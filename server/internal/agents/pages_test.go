@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/lockedpage"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/papers"
 )
 
 const (
@@ -144,7 +145,7 @@ func TestAPageOpensOnlyWhenAnAnswerNamesIt(t *testing.T) {
 	if page.Title != "The plan" || page.SessionID != session.ID || page.Kept {
 		t.Fatalf("the page is %+v", page)
 	}
-	if want := (nodelink.AgentPageWanted{Directory: session.Directory, Address: planAddress}); (*asked)[0] != want {
+	if want := (nodelink.AgentPageWanted{Directory: session.Directory, Address: planAddress, SessionID: session.ID}); (*asked)[0] != want {
 		t.Fatalf("the computer was asked for %+v, want %+v", (*asked)[0], want)
 	}
 	if b.events(session.ID)[2].Attachments != nil || len(b.events(session.ID)) != 3 {
@@ -222,7 +223,7 @@ func TestATitleComesFromThePage(t *testing.T) {
 		"no page":                                                   "the plan",
 		"<title>\u202Eabc</title>":                                  "abc",
 	} {
-		if got := pageTitle("", titleIn(strings.NewReader(page)), planAddress+"#second"); got != want {
+		if got := pageTitle("", papers.Title(strings.NewReader(page), false), planAddress+"#second"); got != want {
 			t.Errorf("%q is called %q, want %q", page, got, want)
 		}
 	}

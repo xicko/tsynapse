@@ -27,6 +27,8 @@ func (d *fakeDeviceTools) Use(_ context.Context, asked core.DeviceAsk) (core.Dev
 	switch {
 	case asked.Tool == nodelink.DeviceList:
 		return core.DeviceAnswer{Text: "The devices"}, nil
+	case asked.Tool == nodelink.DeviceSend:
+		return core.DeviceAnswer{Recipient: &nodelink.AgentRecipient{ID: "phone", Name: "phone"}}, nil
 	case asked.Approved != nil && *asked.Approved == wakeQuestion:
 		return core.DeviceAnswer{Text: "attic is on now."}, nil
 	default:

@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/papers"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 )
 
 var (
-	errNotAPage      = nodelink.Errorf(nodelink.CodeInvalid, "this is not an HTML page")
+	errNotAPage      = nodelink.Errorf(nodelink.CodeInvalid, "this is neither an HTML page nor a Markdown document")
 	errPageElsewhere = nodelink.Errorf(nodelink.CodeForbidden, "only a page in the folder of the session can be shown, or one of the skill "+skillName)
 	errPageGone      = nodelink.Errorf(nodelink.CodeNotFound, "this page is no longer on the computer")
 	errPageEmpty     = nodelink.Errorf(nodelink.CodeInvalid, "this page is empty")
@@ -26,7 +27,7 @@ var (
 )
 
 var pageFiles = &showable{
-	endings: []string{".html", ".htm"}, atMost: nodelink.PageLimit, check: checkPage,
+	endings: papers.Endings, atMost: nodelink.PageLimit, check: checkPage,
 	other: errNotAPage, elsewhere: errPageElsewhere, gone: errPageGone, large: errPageLarge,
 }
 

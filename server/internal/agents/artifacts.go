@@ -1,0 +1,170 @@
+package agents
+
+import (
+	"cmp"
+	"context"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"path"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/papers"
+)
+
+const (
+	artifactPage     = "page"
+	artifactDocument = "document"
+	artifactPicture  = "picture"
+	artifactFile     = "file"
+
+	untitledFile = "File"
+
+	namesLimit    = 20
+	hexadecimalOf = 64
+)
+
+type artifact struct {
+	kind      string
+	title     string
+	path      string
+	address   string
+	seal      string
+	sha256    string
+	recipient string
+	content   *store.AgentAttachment
+	isWork    bool
+}
+
+func (a artifact) identity() string {
+	switch {
+	case a.recipient != "":
+		return "file:" + a.path + " " + a.recipient
+	case a.path != "":
+		return "path:" + a.path
+	case a.kind == artifactPicture && a.content != nil:
+		return "content:" + a.content.ID.String()
+	default:
+		return "title:" + a.title
+	}
+}
+
+func kindOfPaper(name string) string {
+	if papers.IsMarkdown(name) {
+		return artifactDocument
+	}
+	return artifactPage
+}
+
+func withContent(left artifact, content store.AgentAttachment) artifact {
+	left.content, left.sha256 = &content, hex.EncodeToString(content.Sha256)
+	return left
+}
+
+func (c *change) leave(ctx context.Context, left artifact) error {
+	identity := left.identity()
+	if left.address != "" {
+		if err := c.queries.AdoptAgentArtifact(ctx, store.AdoptAgentArtifactParams{SessionID: c.session.ID, Identity: identity, Address: left.address}); err != nil {
+			return fmt.Errorf("find a page by its older name: %w", err)
+		}
+	}
+	if left.recipient == "" {
+		known, err := c.queries.KnowAgentArtifact(ctx, store.KnowAgentArtifactParams{
+			SessionID: c.session.ID, Identity: identity, Address: left.address, Path: left.path, Seal: left.seal, Sha256: left.sha256,
+		})
+		if err != nil {
+			return fmt.Errorf("look for something that an agent left: %w", err)
+		}
+		if known > 0 {
+			return nil
+		}
+	}
+	if err := c.queries.ForgetAgentArtifact(ctx, store.ForgetAgentArtifactParams{SessionID: c.session.ID, Identity: identity}); err != nil {
+		return fmt.Errorf("replace something that an agent left: %w", err)
+	}
+	row := store.LeaveAgentArtifactParams{
+		SessionID: c.session.ID, Identity: identity, Kind: left.kind, Title: left.title, Sequence: c.session.LastSequence, LeftAt: c.now,
+		Sha256: left.sha256, Address: left.address, Path: left.path, Seal: left.seal, Recipient: left.recipient,
+	}
+	if left.content != nil {
+		row.ContentID = &left.content.ID
+	}
+	if left.isWork {
+		row.ReviewedAt = &c.now
+	}
+	if err := c.queries.LeaveAgentArtifact(ctx, row); err != nil {
+		return fmt.Errorf("note what an agent left: %w", err)
+	}
+	c.left = true
+	return nil
+}
+
+func (c *change) leaveNamed(ctx context.Context, names []nodelink.AgentNamedFile) error {
+	for _, named := range names[:min(len(names), namesLimit)] {
+		address, place := storable(named.Address), storable(named.Path)
+		if address == "" || place == "" || address != named.Address || len(address) > pathLimit || len(place) > pathLimit || len(named.Sha256) != hexadecimalOf || len(named.Seal) != hexadecimalOf {
+			continue
+		}
+		left := artifact{
+			kind: kindOfPaper(place), title: pageTitle(named.Title, "", place), path: place, address: address, seal: named.Seal, sha256: named.Sha256,
+			isWork: c.session.IsWorker,
+		}
+		if err := c.leave(ctx, left); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) noteSent(ctx context.Context, session store.AgentSession, sent nodelink.DeviceSendAsk, recipient nodelink.AgentRecipient) error {
+	place := storable(sent.Path)
+	name := oneLine(path.Base(strings.ReplaceAll(place, `\`, "/")), pageTitleLimit)
+	_, err := s.change(ctx, session.ID, func(ctx context.Context, made *change) error {
+		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: oneLine(recipient.Name, pageTitleLimit)})
+	})
+	return err
+}
+
+func (s *Service) artifactAt(ctx context.Context, sessionID uuid.UUID, address string) (store.AgentArtifact, error) {
+	known, err := s.queries.FindAgentArtifactAt(ctx, store.FindAgentArtifactAtParams{SessionID: sessionID, Address: address})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return known, fmt.Errorf("find what an agent named: %w", err)
+	}
+	return known, nil
+}
+
+func (s *Service) reviewAt(ctx context.Context, sessionID uuid.UUID, address, place string, seen keptPage) error {
+	now := s.now()
+	reviewed, err := s.queries.ReviewAgentArtifactAt(ctx, store.ReviewAgentArtifactAtParams{
+		SessionID: sessionID, Address: address, Path: storable(place), Sha256: hex.EncodeToString(seen.content.Sha256), ReviewedAt: &now,
+	})
+	if err != nil {
+		return fmt.Errorf("mark a page as reviewed: %w", err)
+	}
+	if reviewed > 0 {
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	}
+	return nil
+}
+
+func (s *Service) artifactsOf(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]AgentArtifactCount, error) {
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	counted, err := s.queries.CountAgentArtifacts(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("count what agents left: %w", err)
+	}
+	counts := make(map[uuid.UUID]AgentArtifactCount, len(counted))
+	for _, row := range counted {
+		counts[row.SessionID] = AgentArtifactCount{Count: row.AllOfThem, ToReview: row.ToReview}
+	}
+	return counts, nil
+}

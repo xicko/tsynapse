@@ -1,0 +1,116 @@
+package agents
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"path"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+type AgentArtifactCount struct {
+	Count    int64 `json:"count"`
+	ToReview int64 `json:"toReview,omitempty" doc:"How many of them nobody has opened yet"`
+}
+
+type AgentArtifact struct {
+	ID        string    `json:"id" format:"uuid" doc:"A new version of the same page or file has another one"`
+	SessionID string    `json:"sessionId" format:"uuid"`
+	Kind      string    `json:"kind" enum:"page,document,picture,file" doc:"An HTML page, a Markdown document, a picture, or a file that was sent to a device"`
+	Title     string    `json:"title"`
+	FileName  string    `json:"fileName,omitempty" doc:"The name of the file on the computer. Missing for what never was a file"`
+	Sequence  int64     `json:"sequence" doc:"Its place in the chat: the event with it, or the last one before it. 0 when the place is not known"`
+	At        time.Time `json:"at"`
+	Reviewed  bool      `json:"reviewed" doc:"True after somebody opened it on any device, or marked it"`
+	ContentID string    `json:"contentId,omitempty" format:"uuid" doc:"The page, document or picture on the hub. Missing until something that an answer only names was opened"`
+	Address   string    `json:"address,omitempty" doc:"What to open it with when an answer names it"`
+	Recipient string    `json:"recipient,omitempty" doc:"The device that a file was sent to"`
+}
+
+type ListArtifactsInput struct {
+	PathInput
+	core.PageInput
+}
+
+type ReviewArtifactsInput struct {
+	Body struct {
+		IDs       []string `json:"ids,omitempty" nullable:"false" maxItems:"200" doc:"These"`
+		SessionID string   `json:"sessionId,omitempty" format:"uuid" doc:"Everything of this session, together with through"`
+		Through   string   `json:"through,omitempty" format:"uuid" doc:"The newest one that the owner saw in the list. What came after it stays to review"`
+	}
+}
+
+func (s *Service) registerArtifacts(api huma.API) {
+	huma.Register(api, core.Operation("list-agent-artifacts", http.MethodGet, "/agent-sessions/{sessionId}/artifacts", tag, "List the pages, documents, pictures and files that an agent left for the owner, newest first", http.StatusOK), s.listArtifacts)
+	huma.Register(api, core.Operation("review-agent-artifacts", http.MethodPut, "/agent-artifacts/reviewed", tag, "Mark what agents left as reviewed, for all devices", http.StatusNoContent), s.reviewArtifacts)
+}
+
+func (s *Service) listArtifacts(ctx context.Context, input *ListArtifactsInput) (*core.Output[core.Page[AgentArtifact]], error) {
+	sessionID, err := sessionIDFrom(&input.PathInput)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.find(ctx, sessionID); err != nil {
+		return nil, problem(err)
+	}
+	before, err := core.DecodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.queries.ListAgentArtifacts(ctx, store.ListAgentArtifactsParams{SessionID: sessionID, Before: before, RowLimit: int64(input.Limit) + 1})
+	if err != nil {
+		return nil, fmt.Errorf("list what an agent left: %w", err)
+	}
+	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, toArtifact, func(row store.AgentArtifact) uuid.UUID { return row.ID })}, nil
+}
+
+func (s *Service) reviewArtifacts(ctx context.Context, input *ReviewArtifactsInput) (*core.Empty, error) {
+	ids, err := core.ParseIDs("body.ids", input.Body.IDs)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now()
+	wanted := store.ReviewAgentArtifactsParams{ReviewedAt: &now, Ids: ids}
+	if (input.Body.SessionID == "") != (input.Body.Through == "") {
+		return nil, huma.Error422UnprocessableEntity("a session needs the newest one that was seen")
+	}
+	if input.Body.SessionID != "" {
+		named, err := core.ParseIDs("body", []string{input.Body.SessionID, input.Body.Through})
+		if err != nil {
+			return nil, err
+		}
+		wanted.SessionID, wanted.Through = &named[0], &named[1]
+	}
+	reviewed, err := s.queries.ReviewAgentArtifacts(ctx, wanted)
+	if err != nil {
+		return nil, fmt.Errorf("mark what agents left as reviewed: %w", err)
+	}
+	slices.SortFunc(reviewed, func(one, other uuid.UUID) int { return strings.Compare(one.String(), other.String()) })
+	for _, sessionID := range slices.Compact(reviewed) {
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	}
+	return &core.Empty{}, nil
+}
+
+func toArtifact(row store.AgentArtifact) AgentArtifact {
+	shown := AgentArtifact{
+		ID: row.ID.String(), SessionID: row.SessionID.String(), Kind: row.Kind, Title: row.Title, Sequence: row.Sequence, At: row.LeftAt,
+		Reviewed: row.ReviewedAt != nil, Address: row.Address, Recipient: row.Recipient,
+	}
+	if row.Path != "" {
+		shown.FileName = path.Base(strings.ReplaceAll(row.Path, `\`, "/"))
+	}
+	if row.ContentID != nil {
+		shown.ContentID = row.ContentID.String()
+	}
+	return shown
+}

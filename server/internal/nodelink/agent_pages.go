@@ -14,16 +14,30 @@ type AgentPageWanted struct {
 	Directory string `json:"directory"`
 	Address   string `json:"address"`
 	Known     string `json:"known,omitempty"`
+
+	SessionID string `json:"sessionId,omitempty"`
+	Path      string `json:"path,omitempty"`
+	Seal      string `json:"seal,omitempty"`
 }
 
 type AgentPageFound struct {
 	AttachmentID string `json:"attachmentId,omitempty"`
 	Unchanged    bool   `json:"unchanged,omitempty"`
+	Path         string `json:"path,omitempty"`
 }
 
 type AgentPageShown struct {
 	Title        string `json:"title,omitempty"`
 	AttachmentID string `json:"attachmentId"`
+	Path         string `json:"path,omitempty"`
+}
+
+type AgentNamedFile struct {
+	Address string `json:"address"`
+	Path    string `json:"path"`
+	Title   string `json:"title,omitempty"`
+	Sha256  string `json:"sha256"`
+	Seal    string `json:"seal"`
 }
 
 type AgentPictureShown struct {

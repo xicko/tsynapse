@@ -1402,3 +1402,57 @@ FROM counted
 WHERE age <= sqlc.arg('newest')::bigint
 GROUP BY provider
 ORDER BY provider;
+
+-- name: KnowAgentArtifact :execrows
+UPDATE agent_artifacts
+SET address = sqlc.arg('address'), path = sqlc.arg('path'), seal = sqlc.arg('seal')
+WHERE session_id = sqlc.arg('session_id') AND identity = sqlc.arg('identity') AND sha256 = sqlc.arg('sha256') AND sha256 <> '';
+
+-- name: AdoptAgentArtifact :exec
+UPDATE agent_artifacts AS older
+SET identity = sqlc.arg('identity')
+WHERE older.session_id = sqlc.arg('session_id') AND older.identity = 'address:' || sqlc.arg('address')::text
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS other
+        WHERE other.session_id = older.session_id AND other.identity = sqlc.arg('identity')
+    );
+
+-- name: ForgetAgentArtifact :exec
+DELETE FROM agent_artifacts WHERE session_id = $1 AND identity = $2;
+
+-- name: LeaveAgentArtifact :exec
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
+
+-- name: FindAgentArtifactAt :one
+SELECT * FROM agent_artifacts
+WHERE session_id = $1 AND address = $2
+ORDER BY id DESC
+LIMIT 1;
+
+-- name: ListAgentArtifacts :many
+SELECT * FROM agent_artifacts
+WHERE session_id = sqlc.arg('session_id') AND id < sqlc.arg('before')
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: CountAgentArtifacts :many
+SELECT session_id, count(*) AS all_of_them, count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review
+FROM agent_artifacts
+WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[])
+GROUP BY session_id;
+
+-- name: ReviewAgentArtifacts :many
+UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at')
+WHERE reviewed_at IS NULL
+    AND (id = ANY(sqlc.arg('ids')::uuid[]) OR session_id = sqlc.narg('session_id') AND id <= sqlc.narg('through'))
+RETURNING session_id;
+
+-- name: ReviewAgentArtifactAt :execrows
+UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at'), sha256 = sqlc.arg('sha256')
+WHERE session_id = sqlc.arg('session_id') AND address <> ''
+    AND (address = sqlc.arg('address') OR path <> '' AND path = sqlc.arg('path'))
+    AND (reviewed_at IS NULL OR sha256 <> sqlc.arg('sha256'));
+
+-- name: RemoveAgentArtifacts :exec
+DELETE FROM agent_artifacts WHERE session_id = $1;

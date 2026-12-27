@@ -99,6 +99,8 @@ type AgentSession struct {
 	OpinionOf *AgentForkLink `json:"opinionOf,omitempty" doc:"The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"`
 	Opinions  int64          `json:"opinions,omitempty" doc:"How many second opinions there are on what this session planned and answered. Missing without one"`
 
+	Artifacts *AgentArtifactCount `json:"artifacts,omitempty" doc:"What the agent left for the owner in this session: pages, documents, pictures and files. Missing without any"`
+
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
 
@@ -286,6 +288,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerHelpers(api)
 	s.registerChanges(api)
 	s.registerPages(api)
+	s.registerArtifacts(api)
 	s.registerSites(api)
 	s.registerBranch(api)
 	s.registerPullRequests(api)

@@ -45,7 +45,8 @@ func (s *Service) showPicture(ctx context.Context, asking seat, shown nodelink.A
 		text = oneLine(picture.Name, pictureTextLimit)
 	}
 	event := store.CreateAgentEventsParams{Kind: kindPicture, Body: text, Attachments: []uuid.UUID{picture.ID}}
-	err = s.showInChat(ctx, asking, event, func(ctx context.Context, made *change) error {
+	left := withContent(artifact{kind: artifactPicture, title: text}, picture)
+	err = s.showInChat(ctx, asking, event, left, func(ctx context.Context, made *change) error {
 		used, err := made.queries.MeasureShownPictures(ctx, made.session.ID)
 		switch {
 		case err != nil:

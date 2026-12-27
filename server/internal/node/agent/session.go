@@ -62,6 +62,8 @@ type session struct {
 	pageShelves   func() []string
 	sites         *sites.Keeper
 	named         sites.Named
+	filesNamed    func(ctx context.Context, asked *session, answer string) []nodelink.AgentNamedFile
+	begunAt       time.Time
 
 	box     *outbox
 	hub     *hubLink
@@ -144,6 +146,7 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 		turn:     turn,
 		withdraw: withdraw,
 		skills:   noSkills(),
+		begunAt:  time.Now(),
 	}
 }
 
@@ -305,7 +308,11 @@ func (s *session) message(text string) {
 	if strings.TrimSpace(text) != "" {
 		s.goesOn()
 		s.answered(nil)
-		s.landed(s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false))
+		event := nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}
+		if s.filesNamed != nil {
+			event.Names = s.filesNamed(s.context, s, text)
+		}
+		s.landed(s.add(event, false))
 	}
 }
 

@@ -465,6 +465,8 @@ type AgentEvent struct {
 
 	Place *AgentAnswerPlace `json:"place,omitempty"`
 
+	Names []AgentNamedFile `json:"names,omitempty"`
+
 	Unknown *AgentUnknown `json:"unknown,omitempty"`
 }
 

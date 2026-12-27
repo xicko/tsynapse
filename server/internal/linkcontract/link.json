@@ -1323,6 +1323,15 @@
           "messageId": {
             "type": "string"
           },
+          "names": {
+            "items": {
+              "$ref": "#/components/schemas/AgentNamedFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "number": {
             "format": "int64",
             "type": "integer"
@@ -2077,6 +2086,33 @@
         ],
         "type": "object"
       },
+      "AgentNamedFile": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "seal": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "path",
+          "sha256",
+          "seal"
+        ],
+        "type": "object"
+      },
       "AgentOpenPullRequest": {
         "additionalProperties": true,
         "properties": {
@@ -2151,6 +2187,9 @@
           "attachmentId": {
             "type": "string"
           },
+          "path": {
+            "type": "string"
+          },
           "unchanged": {
             "type": "boolean"
           }
@@ -2161,6 +2200,9 @@
         "additionalProperties": true,
         "properties": {
           "attachmentId": {
+            "type": "string"
+          },
+          "path": {
             "type": "string"
           },
           "title": {
@@ -2182,6 +2224,15 @@
             "type": "string"
           },
           "known": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "seal": {
+            "type": "string"
+          },
+          "sessionId": {
             "type": "string"
           }
         },

@@ -47,9 +47,9 @@ func TestOnlyAPictureOfTheSessionIsRead(t *testing.T) {
 		"../private/no-such.png":        errPictureElsewhere,
 		filepath.Join(outside, "a.png"): errPictureElsewhere,
 	} {
-		content, name, err := pictureFiles.read([]string{session}, address)
-		if !errors.Is(err, want) || err == nil && (string(content) != drawing || name != filepath.Base(strings.ReplaceAll(address, "%20", " "))) {
-			t.Errorf("%q is read as %.20q, called %q, with %v, want %v", address, content, name, err, want)
+		content, path, err := pictureFiles.read([]string{session}, address)
+		if !errors.Is(err, want) || err == nil && (string(content) != drawing || filepath.Base(path) != filepath.Base(strings.ReplaceAll(address, "%20", " "))) {
+			t.Errorf("%q is read as %.20q, called %q, with %v, want %v", address, content, path, err, want)
 		}
 	}
 }

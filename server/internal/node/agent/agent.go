@@ -58,6 +58,7 @@ type Executor struct {
 	carry          carrier
 	upload         uploader
 	pageShelves    func() []string
+	seals          nameSeals
 	sites          *sites.Keeper
 	attachments    *attachments
 	tracker        *tracker

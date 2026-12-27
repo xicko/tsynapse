@@ -150,3 +150,18 @@ func (f *ignoredFiles) isLink(name string) bool {
 func (f *ignoredFiles) place(name string) string {
 	return filepath.Join(f.top, filepath.FromSlash(name))
 }
+
+func (p Program) IsFileOfRepository(ctx context.Context, path string) (bool, error) {
+	_, err := p.read(ctx, call{folder: filepath.Dir(path), variables: []string{"GIT_LITERAL_PATHSPECS=0"}, arguments: []string{"check-ignore", "-q", "--", filepath.Base(path)}})
+	var failed *failure
+	switch {
+	case err == nil:
+		return false, nil
+	case errors.As(err, &failed) && failed.code == 1:
+		return true, nil
+	case errors.As(err, &failed) && failed.says("not a git repository"):
+		return false, nil
+	default:
+		return false, fmt.Errorf("ask whether Git ignores a file: %w", err)
+	}
+}

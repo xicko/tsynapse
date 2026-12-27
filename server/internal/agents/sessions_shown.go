@@ -18,6 +18,7 @@ type describedSessions struct {
 	roles  roles
 	forks  forks
 	tokens map[uuid.UUID]AgentTokens
+	left   map[uuid.UUID]AgentArtifactCount
 }
 
 func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSession) (describedSessions, error) {
@@ -42,7 +43,11 @@ func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSessi
 		return describedSessions{}, err
 	}
 	used, err := s.tokensOf(ctx, rows)
-	return describedSessions{known: known, goesOn: goesOn, chains: linked, roles: leading, forks: branched, tokens: used}, err
+	if err != nil {
+		return describedSessions{}, err
+	}
+	left, err := s.artifactsOf(ctx, rows)
+	return describedSessions{known: known, goesOn: goesOn, chains: linked, roles: leading, forks: branched, tokens: used, left: left}, err
 }
 
 func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]bool, error) {
@@ -87,6 +92,9 @@ func (d describedSessions) session(row store.AgentSession) AgentSession {
 	session.Moved = row.ProjectChosen && session.ProjectID != ""
 	if used, isCounted := d.tokens[row.ID]; isCounted {
 		session.Tokens = &used
+	}
+	if left, isAny := d.left[row.ID]; isAny {
+		session.Artifacts = &left
 	}
 	if d.goesOn[row.ID] {
 		session.State = stateWorking

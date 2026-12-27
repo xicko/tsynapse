@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -38,6 +39,15 @@ func (s *Service) useDevice(ctx context.Context, session store.AgentSession, ask
 		return nodelink.AgentCrewAnswer{}, err
 	}
 	answered, err := s.deviceTools.Use(ctx, core.DeviceAsk{NodeID: session.NodeID, Tool: ask.Tool, Arguments: ask.Arguments, Approved: approved, Asker: askerOf(session)})
+	if err == nil && ask.Tool == nodelink.DeviceSend && answered.Recipient != nil {
+		var sent nodelink.DeviceSendAsk
+		if err := json.Unmarshal(ask.Arguments, &sent); err != nil {
+			return nodelink.AgentCrewAnswer{}, errBadArguments
+		}
+		if err := s.noteSent(ctx, session, sent, *answered.Recipient); err != nil {
+			return nodelink.AgentCrewAnswer{}, err
+		}
+	}
 	return nodelink.AgentCrewAnswer{Text: answered.Text, Question: answered.Question, Recipient: answered.Recipient}, err
 }
 

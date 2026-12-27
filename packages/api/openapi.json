@@ -561,6 +561,91 @@
         ],
         "type": "object"
       },
+      "AgentArtifact": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "What to open it with when an answer names it",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "contentId": {
+            "description": "The page, document or picture on the hub. Missing until something that an answer only names was opened",
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The name of the file on the computer. Missing for what never was a file",
+            "type": "string"
+          },
+          "id": {
+            "description": "A new version of the same page or file has another one",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "An HTML page, a Markdown document, a picture, or a file that was sent to a device",
+            "enum": [
+              "page",
+              "document",
+              "picture",
+              "file"
+            ],
+            "type": "string"
+          },
+          "recipient": {
+            "description": "The device that a file was sent to",
+            "type": "string"
+          },
+          "reviewed": {
+            "description": "True after somebody opened it on any device, or marked it",
+            "type": "boolean"
+          },
+          "sequence": {
+            "description": "Its place in the chat: the event with it, or the last one before it. 0 when the place is not known",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "title",
+          "sequence",
+          "at",
+          "reviewed"
+        ],
+        "type": "object"
+      },
+      "AgentArtifactCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toReview": {
+            "description": "How many of them nobody has opened yet",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
       "AgentAsked": {
         "additionalProperties": false,
         "properties": {
@@ -2277,6 +2362,10 @@
             "description": "True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since",
             "type": "boolean"
           },
+          "markdown": {
+            "description": "A Markdown document instead of an HTML page. Its text is the content of the attachment with the same id",
+            "type": "boolean"
+          },
           "sessionId": {
             "format": "uuid",
             "type": "string"
@@ -3136,6 +3225,10 @@
           "archived": {
             "description": "Not in the list, but in the archive and in the search",
             "type": "boolean"
+          },
+          "artifacts": {
+            "$ref": "#/components/schemas/AgentArtifactCount",
+            "description": "What the agent left for the owner in this session: pages, documents, pictures and files. Missing without any"
           },
           "attachments": {
             "description": "What went with the prompt",
@@ -9409,6 +9502,25 @@
         ],
         "type": "object"
       },
+      "PageAgentArtifact": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentArtifact"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageAgentProject": {
         "additionalProperties": false,
         "properties": {
@@ -10888,6 +11000,30 @@
           "nodeId",
           "path"
         ],
+        "type": "object"
+      },
+      "ReviewArtifactsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "description": "These",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "sessionId": {
+            "description": "Everything of this session, together with through",
+            "format": "uuid",
+            "type": "string"
+          },
+          "through": {
+            "description": "The newest one that the owner saw in the list. What came after it stays to review",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RingDeviceInputBody": {
@@ -13731,6 +13867,40 @@
         ]
       }
     },
+    "/agent-artifacts/reviewed": {
+      "put": {
+        "operationId": "review-agent-artifacts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewArtifactsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mark what agents left as reviewed, for all devices",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-attachments": {
       "post": {
         "description": "A picture has at most 10 MB, any other file 50 MB. What goes with no prompt within 24 hours is deleted, everything else goes with the output of its session.",
@@ -16106,6 +16276,73 @@
         ]
       }
     },
+    "/agent-sessions/{sessionId}/artifacts": {
+      "get": {
+        "operationId": "list-agent-artifacts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAgentArtifact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the pages, documents, pictures and files that an agent left for the owner, newest first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-sessions/{sessionId}/branch": {
       "get": {
         "operationId": "get-agent-session-branch",
@@ -17317,7 +17554,7 @@
     },
     "/agent-sessions/{sessionId}/pages": {
       "post": {
-        "description": "The computer of the session gives the page to the hub. It gives only HTML files of at most 4 MB in the folder of the session and in the folder of the skill answer-me-with-html, and only when an answer of this session has the address.",
+        "description": "The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that the agent wrote in this session and named in an answer. An answer of this session has to have the address.",
         "operationId": "open-agent-page",
         "parameters": [
           {
@@ -17369,7 +17606,7 @@
             "description": "Error"
           }
         },
-        "summary": "Open an HTML page that an agent named in an answer",
+        "summary": "Open an HTML page or a Markdown document that an agent named in an answer",
         "tags": [
           "agents"
         ]

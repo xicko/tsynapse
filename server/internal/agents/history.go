@@ -187,6 +187,9 @@ func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before 
 			if err := queries.RemoveAgentApprovals(ctx, sessionID); err != nil {
 				return fmt.Errorf("remove agent approvals: %w", err)
 			}
+			if err := queries.RemoveAgentArtifacts(ctx, sessionID); err != nil {
+				return fmt.Errorf("remove what an agent left: %w", err)
+			}
 			if err := queries.RemoveAgentCrewNotes(ctx, sessionID); err != nil {
 				return fmt.Errorf("remove what a worker told its manager: %w", err)
 			}

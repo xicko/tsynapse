@@ -33,7 +33,7 @@ type showable struct {
 	large     *nodelink.Error
 }
 
-func (s *showable) read(folders []string, address string) (content []byte, name string, err error) {
+func (s *showable) read(folders []string, address string) (content []byte, path string, err error) {
 	named := s.pathsNamed(address)
 	if len(named) == 0 {
 		return nil, "", s.other
@@ -48,7 +48,7 @@ func (s *showable) read(folders []string, address string) (content []byte, name 
 	for _, path := range named {
 		content, err := s.readFrom(places, inFolder(folders, path))
 		if err == nil {
-			return content, filepath.Base(path), nil
+			return content, whereItIs(inFolder(folders, path)), nil
 		}
 		if !errors.As(err, &refusal) {
 			return nil, "", err
@@ -119,6 +119,13 @@ func (s *showable) readFrom(places []string, path string) ([]byte, error) {
 		return nil, s.other
 	}
 	return s.readWithin(places[index], resolved)
+}
+
+func whereItIs(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	return path
 }
 
 func whereItWas(path string) string {

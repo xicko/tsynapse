@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/lockedpage"
+	"github.com/xicko/tsynapse/server/internal/papers"
 )
 
 type AgentPage struct {
@@ -17,6 +18,7 @@ type AgentPage struct {
 	SessionID string    `json:"sessionId" format:"uuid"`
 	Title     string    `json:"title"`
 	SizeBytes int64     `json:"sizeBytes"`
+	Markdown  bool      `json:"markdown,omitempty" doc:"A Markdown document instead of an HTML page. Its text is the content of the attachment with the same id"`
 	CreatedAt time.Time `json:"createdAt" doc:"When the hub got the page"`
 	Kept      bool      `json:"kept,omitempty" doc:"True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since"`
 }
@@ -43,8 +45,8 @@ type AttachedPageInput struct {
 }
 
 func (s *Service) registerPages(api huma.API) {
-	open := core.Operation("open-agent-page", http.MethodPost, "/agent-sessions/{sessionId}/pages", tag, "Open an HTML page that an agent named in an answer", http.StatusOK)
-	open.Description = "The computer of the session gives the page to the hub. It gives only HTML files of at most 4 MB in the folder of the session and in the folder of the skill answer-me-with-html, and only when an answer of this session has the address."
+	open := core.Operation("open-agent-page", http.MethodPost, "/agent-sessions/{sessionId}/pages", tag, "Open an HTML page or a Markdown document that an agent named in an answer", http.StatusOK)
+	open.Description = "The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that the agent wrote in this session and named in an answer. An answer of this session has to have the address."
 	huma.Register(api, open, s.openPage)
 	huma.Register(api, core.Operation("get-agent-page", http.MethodGet, "/agent-pages/{pageId}", tag, "Read what is known about a page of an agent", http.StatusOK), s.getPage)
 	huma.Register(api, pageOperation("view-agent-page", "/agent-pages/{pageId}/view", "Show a page of an agent in a locked frame"), s.viewPage)
@@ -92,5 +94,5 @@ func (s *Service) getPage(ctx context.Context, input *PagePathInput) (*PrivateOu
 }
 
 func toPage(page keptPage) AgentPage {
-	return AgentPage{ID: page.ID.String(), SessionID: page.SessionID.String(), Title: page.Title, SizeBytes: page.content.SizeBytes, CreatedAt: page.CreatedAt}
+	return AgentPage{ID: page.ID.String(), SessionID: page.SessionID.String(), Title: page.Title, SizeBytes: page.content.SizeBytes, Markdown: page.content.MediaType == papers.MarkdownType, CreatedAt: page.CreatedAt}
 }

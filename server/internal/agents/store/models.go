@@ -30,6 +30,23 @@ type AgentApproval struct {
 	Helper     []byte
 }
 
+type AgentArtifact struct {
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	Identity   string
+	Kind       string
+	Title      string
+	Sequence   int64
+	LeftAt     time.Time
+	ReviewedAt *time.Time
+	ContentID  *uuid.UUID
+	Sha256     string
+	Address    string
+	Path       string
+	Seal       string
+	Recipient  string
+}
+
 type AgentAttachment struct {
 	ID        uuid.UUID
 	Name      string

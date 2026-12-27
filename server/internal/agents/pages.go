@@ -6,32 +6,29 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/net/html"
-
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/lockedpage"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/papers"
 )
 
 const (
-	kindPage     = "page"
-	pageEnding   = ".html"
-	untitledPage = "Page"
+	kindPage       = "page"
+	pageEnding     = ".html"
+	documentEnding = ".md"
+	untitledPage   = "Page"
 
 	openPageAction = "agent.page"
 	pageTimeout    = 45 * time.Second
-	titledWithin   = 256 << 10
 	pageTitleLimit = 120
 
 	pagesOfSession = 100 << 20
@@ -42,7 +39,8 @@ var (
 	errNotNamed    = errors.New("the agent named no such page in this session")
 	errManyPages   = errors.New("this session already has 100 MB of pages")
 
-	errCannotShowPages = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show pages. Update it.")
+	errCannotShowPages     = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show pages. Update it.")
+	errCannotShowDocuments = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which shows no Markdown documents. Update it.")
 )
 
 const (
@@ -61,17 +59,19 @@ func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.Agen
 	if asking.session.ApprovalPolicy == readOnlyPolicy {
 		return "", errOnlyReading
 	}
-	content, found, err := s.arrivedPage(ctx, asking.session.NodeID, shown.AttachmentID)
+	isMarkdown := papers.IsMarkdown(shown.Path)
+	content, found, err := s.arrivedPage(ctx, asking.session.NodeID, shown.AttachmentID, isMarkdown)
 	if errors.Is(err, errUnknownPage) {
 		return "", errPageRefused
 	}
 	if err != nil {
 		return "", err
 	}
-	title := pageTitle(shown.Title, found, "")
+	title := pageTitle(shown.Title, found, storable(shown.Path))
 	event := store.CreateAgentEventsParams{Kind: kindPage, Body: title, Attachments: []uuid.UUID{content.ID}}
-	err = s.showInChat(ctx, asking, event, func(ctx context.Context, made *change) error {
-		_, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, "")
+	left := withContent(artifact{kind: kindOfPaper(shown.Path), title: title, path: clipped(storable(shown.Path), pathLimit)}, content)
+	err = s.showInChat(ctx, asking, event, left, func(ctx context.Context, made *change) error {
+		_, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, "", isMarkdown)
 		return err
 	})
 	if errors.Is(err, errManyPages) {
@@ -83,7 +83,7 @@ func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.Agen
 	return "The owner sees the page as a card in the chat and can open it there.", nil
 }
 
-func (s *Service) showInChat(ctx context.Context, asking seat, event store.CreateAgentEventsParams, keep func(ctx context.Context, made *change) error) error {
+func (s *Service) showInChat(ctx context.Context, asking seat, event store.CreateAgentEventsParams, left artifact, keep func(ctx context.Context, made *change) error) error {
 	_, err := s.change(ctx, asking.session.ID, func(ctx context.Context, made *change) error {
 		if made.session.Run != asking.session.Run || !isActive(made.session.State) {
 			return errSessionPassed
@@ -93,7 +93,7 @@ func (s *Service) showInChat(ctx context.Context, asking seat, event store.Creat
 		}
 		event.At = made.now
 		made.add(event)
-		return nil
+		return made.leave(ctx, left)
 	})
 	return err
 }
@@ -110,7 +110,7 @@ func (s *Service) arrivedFrom(ctx context.Context, nodeID, name string) (store.A
 	return content, err
 }
 
-func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content store.AgentAttachment, title string, err error) {
+func (s *Service) arrivedPage(ctx context.Context, nodeID, name string, isMarkdown bool) (content store.AgentAttachment, title string, err error) {
 	content, err = s.arrivedFrom(ctx, nodeID, name)
 	if errors.Is(err, errUnknownAttachment) || err == nil && (content.MediaType != plainType || content.SizeBytes > nodelink.PageLimit) {
 		return content, "", errUnknownPage
@@ -123,10 +123,10 @@ func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content
 		return content, "", err
 	}
 	defer written.Close()
-	return content, titleIn(io.LimitReader(written, titledWithin)), nil
+	return content, papers.Title(written, isMarkdown), nil
 }
 
-func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, content store.AgentAttachment, title, address string) (keptPage, error) {
+func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, content store.AgentAttachment, title, address string, isMarkdown bool) (keptPage, error) {
 	used, err := queries.SumAgentPages(ctx, sessionID)
 	if err != nil {
 		return keptPage{}, fmt.Errorf("measure the pages of a session: %w", err)
@@ -137,7 +137,11 @@ func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionI
 	if err := s.attach(ctx, queries, sessionID, []uuid.UUID{content.ID}); err != nil {
 		return keptPage{}, err
 	}
-	named, err := queries.NameAgentAttachment(ctx, store.NameAgentAttachmentParams{ID: content.ID, Name: title + pageEnding, MediaType: lockedpage.MediaType})
+	ending, mediaType := pageEnding, lockedpage.MediaType
+	if isMarkdown {
+		ending, mediaType = documentEnding, papers.MarkdownType
+	}
+	named, err := queries.NameAgentAttachment(ctx, store.NameAgentAttachmentParams{ID: content.ID, Name: title + ending, MediaType: mediaType})
 	if err != nil {
 		return keptPage{}, fmt.Errorf("name a page: %w", err)
 	}
@@ -161,7 +165,14 @@ func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, add
 	if err != nil && !errors.Is(err, errUnknownPage) {
 		return page, false, err
 	}
-	wanted := nodelink.AgentPageWanted{Directory: workFolder(session), Address: address, Known: hex.EncodeToString(kept.content.Sha256)}
+	left, err := s.artifactAt(ctx, session.ID, address)
+	if err != nil {
+		return page, false, err
+	}
+	wanted := nodelink.AgentPageWanted{
+		Directory: workFolder(session), Address: address, Known: hex.EncodeToString(kept.content.Sha256),
+		SessionID: session.ID.String(), Path: left.Path, Seal: left.Seal,
+	}
 	var found nodelink.AgentPageFound
 	err = s.call(ctx, pageTimeout, session.NodeID, nodelink.MethodAgentPage, wanted, &found)
 	switch {
@@ -169,17 +180,23 @@ func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, add
 		return page, false, errCannotShowPages
 	case isKept && isAway(err):
 		return kept, true, nil
+	case papers.IsMarkdown(withoutPart(address)) && nodelink.HasCode(err, nodelink.CodeInvalid):
+		return page, false, errCannotShowDocuments
 	case err != nil:
 		return page, false, core.NodeError(err)
 	case found.Unchanged && isKept:
-		return kept, false, nil
+		return kept, false, s.reviewAt(ctx, session.ID, address, found.Path, kept)
 	}
 	page, err = s.replacePage(ctx, session, address, found.AttachmentID)
-	return page, false, err
+	if err != nil {
+		return page, false, err
+	}
+	return page, false, s.reviewAt(ctx, session.ID, address, found.Path, page)
 }
 
 func (s *Service) replacePage(ctx context.Context, session store.AgentSession, address, attachmentID string) (page keptPage, err error) {
-	content, title, err := s.arrivedPage(ctx, session.NodeID, attachmentID)
+	isMarkdown := papers.IsMarkdown(withoutPart(address))
+	content, title, err := s.arrivedPage(ctx, session.NodeID, attachmentID, isMarkdown)
 	if err != nil {
 		return page, err
 	}
@@ -201,7 +218,7 @@ func (s *Service) replacePage(ctx context.Context, session store.AgentSession, a
 				return fmt.Errorf("let go of an older page: %w", err)
 			}
 		}
-		page, err = s.keepPage(ctx, queries, session.ID, content, pageTitle("", title, address), address)
+		page, err = s.keepPage(ctx, queries, session.ID, content, pageTitle("", title, address), address, isMarkdown)
 		return err
 	})
 	if err != nil {
@@ -245,28 +262,17 @@ func unescaped(address string) string {
 	return storable(written)
 }
 
-func pageTitle(given, found, address string) string {
+func withoutPart(address string) string {
 	name, _, _ := strings.Cut(unescaped(address), "#")
-	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
+	return name
+}
+
+func pageTitle(given, found, address string) string {
+	name := path.Base(strings.ReplaceAll(withoutPart(address), `\`, "/"))
 	for _, title := range []string{given, found, strings.TrimSuffix(name, path.Ext(name))} {
 		if title = oneLine(title, pageTitleLimit); title != "" {
 			return title
 		}
 	}
 	return untitledPage
-}
-
-func titleIn(page io.Reader) string {
-	tokens := html.NewTokenizer(page)
-	for isTitle := false; ; {
-		kind := tokens.Next()
-		if kind == html.ErrorToken || kind == html.TextToken && isTitle {
-			return string(tokens.Text())
-		}
-		name, _ := tokens.TagName()
-		if kind == html.StartTagToken && slices.Contains([]string{"body", "svg"}, string(name)) {
-			return ""
-		}
-		isTitle = kind == html.StartTagToken && string(name) == "title"
-	}
 }

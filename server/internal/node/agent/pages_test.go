@@ -63,7 +63,7 @@ func TestOnlyAPageOfTheSessionOrOfTheSkillIsRead(t *testing.T) {
 	written(t, filepath.Join(session, "plan.html"), plan)
 	written(t, filepath.Join(session, "deep", "a b.HTM"), plan)
 	written(t, filepath.Join(session, "100%25.html"), plan)
-	written(t, filepath.Join(session, "notes.md"), "secret")
+	written(t, filepath.Join(session, "notes.txt"), "secret")
 	written(t, filepath.Join(session, "empty.html"), " \n")
 	written(t, filepath.Join(session, "latin.html"), "<p>caf\xe9</p>")
 	written(t, filepath.Join(session, "large.html"), strings.Repeat("a", nodelink.PageLimit+1))
@@ -72,7 +72,7 @@ func TestOnlyAPageOfTheSessionOrOfTheSkillIsRead(t *testing.T) {
 	written(t, filepath.Join(outside, "secret.html"), "secret")
 	linked(t, filepath.Join(outside, "secret.html"), filepath.Join(session, "linked.html"))
 	linked(t, outside, filepath.Join(session, "elsewhere"))
-	linked(t, "notes.md", filepath.Join(session, "notes.html"))
+	linked(t, "notes.txt", filepath.Join(session, "notes.html"))
 	linked(t, "plan.html", filepath.Join(session, "same.html"))
 	for address, want := range map[string]error{
 		"file://" + session + "/plan.html":          nil,
@@ -97,9 +97,9 @@ func TestOnlyAPageOfTheSessionOrOfTheSkillIsRead(t *testing.T) {
 		session + "/linked.html":                               errPageElsewhere,
 		session + "/elsewhere/secret.html":                     errPageElsewhere,
 		session + "/gone.html":                                 errPageGone,
-		"file://" + session + "/notes.md":                      errNotAPage,
+		"file://" + session + "/notes.txt":                     errNotAPage,
 		"file://attic" + session + "/plan.html":                errNotAPage,
-		"file://" + session + "/notes.md\x00.html":             errNotAPage,
+		"file://" + session + "/notes.txt\x00.html":            errNotAPage,
 		session + "/notes.html":                                errNotAPage,
 		session + "/folder.html":                               errNotAPage,
 		session + "/large.html":                                errPageLarge,

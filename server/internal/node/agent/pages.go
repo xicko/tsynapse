@@ -25,7 +25,11 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if away == nil {
 		folders = append([]string{directory}, folders...)
 	}
-	content, _, err := pageFiles.read(folders, wanted.Address)
+	content, path, err := pageFiles.read(folders, wanted.Address)
+	if wanted.Seal != "" && errors.Is(err, errPageElsewhere) {
+		path = wanted.Path
+		content, err = e.readSealed(wanted)
+	}
 	if away != nil && (errors.Is(err, errPageElsewhere) || errors.Is(err, errPageGone)) {
 		return nil, away
 	}
@@ -34,18 +38,18 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	}
 	sum := sha256.Sum256(content)
 	if hex.EncodeToString(sum[:]) == wanted.Known {
-		return nodelink.AgentPageFound{Unchanged: true}, nil
+		return nodelink.AgentPageFound{Unchanged: true, Path: path}, nil
 	}
 	id, err := e.upload.send(ctx, sentName, content)
 	if err != nil {
 		e.logger.Warn("a page did not reach the hub", "error", err)
 		return nil, errNotSent
 	}
-	return nodelink.AgentPageFound{AttachmentID: id}, nil
+	return nodelink.AgentPageFound{AttachmentID: id, Path: path}, nil
 }
 
 func (s *session) showPage(ctx context.Context, asked crew.PageAsk) (nodelink.AgentCrewAnswer, error) {
-	content, err := s.pageMeant(asked)
+	content, path, err := s.pageMeant(asked)
 	if err != nil {
 		return refused(err)
 	}
@@ -54,16 +58,15 @@ func (s *session) showPage(ctx context.Context, asked crew.PageAsk) (nodelink.Ag
 		s.logger.Warn("a page did not reach the hub", "session", s.id, "error", err)
 		return refused(errNotSent)
 	}
-	return s.askHub(ctx, nodelink.ShowPage, nodelink.AgentPageShown{Title: asked.Title, AttachmentID: id})
+	return s.askHub(ctx, nodelink.ShowPage, nodelink.AgentPageShown{Title: asked.Title, AttachmentID: id, Path: path})
 }
 
-func (s *session) pageMeant(asked crew.PageAsk) ([]byte, error) {
+func (s *session) pageMeant(asked crew.PageAsk) (content []byte, path string, err error) {
 	if (asked.Path == "") == (asked.HTML == "") || len(asked.Path) > addressLimit {
-		return nil, errOnePage
+		return nil, "", errOnePage
 	}
 	if asked.HTML != "" {
-		return []byte(asked.HTML), checkPage([]byte(asked.HTML))
+		return []byte(asked.HTML), "", checkPage([]byte(asked.HTML))
 	}
-	content, _, err := pageFiles.read(append([]string{s.directory}, s.pageShelves()...), asked.Path)
-	return content, err
+	return pageFiles.read(append([]string{s.directory}, s.pageShelves()...), asked.Path)
 }

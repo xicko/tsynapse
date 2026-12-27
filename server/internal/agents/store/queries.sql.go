@@ -37,6 +37,27 @@ func (q *Queries) AddAgentCrewNote(ctx context.Context, arg AddAgentCrewNotePara
 	return err
 }
 
+const adoptAgentArtifact = `-- name: AdoptAgentArtifact :exec
+UPDATE agent_artifacts AS older
+SET identity = $1
+WHERE older.session_id = $2 AND older.identity = 'address:' || $3::text
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS other
+        WHERE other.session_id = older.session_id AND other.identity = $1
+    )
+`
+
+type AdoptAgentArtifactParams struct {
+	Identity  string
+	SessionID uuid.UUID
+	Address   string
+}
+
+func (q *Queries) AdoptAgentArtifact(ctx context.Context, arg AdoptAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, adoptAgentArtifact, arg.Identity, arg.SessionID, arg.Address)
+	return err
+}
+
 const allowGitHubChanges = `-- name: AllowGitHubChanges :exec
 INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
@@ -212,6 +233,39 @@ type ChooseAgentManagerParams struct {
 func (q *Queries) ChooseAgentManager(ctx context.Context, arg ChooseAgentManagerParams) error {
 	_, err := q.db.Exec(ctx, chooseAgentManager, arg.ID, arg.Manager)
 	return err
+}
+
+const countAgentArtifacts = `-- name: CountAgentArtifacts :many
+SELECT session_id, count(*) AS all_of_them, count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review
+FROM agent_artifacts
+WHERE session_id = ANY($1::uuid[])
+GROUP BY session_id
+`
+
+type CountAgentArtifactsRow struct {
+	SessionID uuid.UUID
+	AllOfThem int64
+	ToReview  int64
+}
+
+func (q *Queries) CountAgentArtifacts(ctx context.Context, sessionIds []uuid.UUID) ([]CountAgentArtifactsRow, error) {
+	rows, err := q.db.Query(ctx, countAgentArtifacts, sessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountAgentArtifactsRow{}
+	for rows.Next() {
+		var i CountAgentArtifactsRow
+		if err := rows.Scan(&i.SessionID, &i.AllOfThem, &i.ToReview); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const countAgentContinuations = `-- name: CountAgentContinuations :one
@@ -1169,6 +1223,40 @@ func (q *Queries) EndScheduledAgentWork(ctx context.Context, arg EndScheduledAge
 	return err
 }
 
+const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient FROM agent_artifacts
+WHERE session_id = $1 AND address = $2
+ORDER BY id DESC
+LIMIT 1
+`
+
+type FindAgentArtifactAtParams struct {
+	SessionID uuid.UUID
+	Address   string
+}
+
+func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifactAtParams) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, findAgentArtifactAt, arg.SessionID, arg.Address)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+	)
+	return i, err
+}
+
 const findAgentAttachments = `-- name: FindAgentAttachments :many
 SELECT id, name, media_type, size_bytes, sha256, created_by, created_at FROM agent_attachments WHERE id = ANY($1::uuid[])
 `
@@ -1597,6 +1685,20 @@ DELETE FROM agent_github_changes WHERE node_id = $1
 
 func (q *Queries) ForbidGitHubChanges(ctx context.Context, nodeID string) error {
 	_, err := q.db.Exec(ctx, forbidGitHubChanges, nodeID)
+	return err
+}
+
+const forgetAgentArtifact = `-- name: ForgetAgentArtifact :exec
+DELETE FROM agent_artifacts WHERE session_id = $1 AND identity = $2
+`
+
+type ForgetAgentArtifactParams struct {
+	SessionID uuid.UUID
+	Identity  string
+}
+
+func (q *Queries) ForgetAgentArtifact(ctx context.Context, arg ForgetAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, forgetAgentArtifact, arg.SessionID, arg.Identity)
 	return err
 }
 
@@ -2303,6 +2405,36 @@ func (q *Queries) KeepAgentTokens(ctx context.Context, arg KeepAgentTokensParams
 	return result.RowsAffected(), nil
 }
 
+const knowAgentArtifact = `-- name: KnowAgentArtifact :execrows
+UPDATE agent_artifacts
+SET address = $1, path = $2, seal = $3
+WHERE session_id = $4 AND identity = $5 AND sha256 = $6 AND sha256 <> ''
+`
+
+type KnowAgentArtifactParams struct {
+	Address   string
+	Path      string
+	Seal      string
+	SessionID uuid.UUID
+	Identity  string
+	Sha256    string
+}
+
+func (q *Queries) KnowAgentArtifact(ctx context.Context, arg KnowAgentArtifactParams) (int64, error) {
+	result, err := q.db.Exec(ctx, knowAgentArtifact,
+		arg.Address,
+		arg.Path,
+		arg.Seal,
+		arg.SessionID,
+		arg.Identity,
+		arg.Sha256,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const knownAgentAttachmentIDs = `-- name: KnownAgentAttachmentIDs :many
 SELECT id FROM agent_attachments WHERE id = ANY($1::uuid[])
 `
@@ -2325,6 +2457,46 @@ func (q *Queries) KnownAgentAttachmentIDs(ctx context.Context, ids []uuid.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const leaveAgentArtifact = `-- name: LeaveAgentArtifact :exec
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+`
+
+type LeaveAgentArtifactParams struct {
+	SessionID  uuid.UUID
+	Identity   string
+	Kind       string
+	Title      string
+	Sequence   int64
+	LeftAt     time.Time
+	ReviewedAt *time.Time
+	ContentID  *uuid.UUID
+	Sha256     string
+	Address    string
+	Path       string
+	Seal       string
+	Recipient  string
+}
+
+func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, leaveAgentArtifact,
+		arg.SessionID,
+		arg.Identity,
+		arg.Kind,
+		arg.Title,
+		arg.Sequence,
+		arg.LeftAt,
+		arg.ReviewedAt,
+		arg.ContentID,
+		arg.Sha256,
+		arg.Address,
+		arg.Path,
+		arg.Seal,
+		arg.Recipient,
+	)
+	return err
 }
 
 const letGoOfAgentSession = `-- name: LetGoOfAgentSession :exec
@@ -2501,6 +2673,54 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 			&i.Questions,
 			&i.Answers,
 			&i.Helper,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentArtifacts = `-- name: ListAgentArtifacts :many
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient FROM agent_artifacts
+WHERE session_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3::bigint
+`
+
+type ListAgentArtifactsParams struct {
+	SessionID uuid.UUID
+	Before    uuid.UUID
+	RowLimit  int64
+}
+
+func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifactsParams) ([]AgentArtifact, error) {
+	rows, err := q.db.Query(ctx, listAgentArtifacts, arg.SessionID, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentArtifact{}
+	for rows.Next() {
+		var i AgentArtifact
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Identity,
+			&i.Kind,
+			&i.Title,
+			&i.Sequence,
+			&i.LeftAt,
+			&i.ReviewedAt,
+			&i.ContentID,
+			&i.Sha256,
+			&i.Address,
+			&i.Path,
+			&i.Seal,
+			&i.Recipient,
 		); err != nil {
 			return nil, err
 		}
@@ -6739,6 +6959,15 @@ func (q *Queries) RemoveAgentApprovals(ctx context.Context, sessionID uuid.UUID)
 	return err
 }
 
+const removeAgentArtifacts = `-- name: RemoveAgentArtifacts :exec
+DELETE FROM agent_artifacts WHERE session_id = $1
+`
+
+func (q *Queries) RemoveAgentArtifacts(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeAgentArtifacts, sessionID)
+	return err
+}
+
 const removeAgentCrewNotes = `-- name: RemoveAgentCrewNotes :exec
 DELETE FROM agent_crew_notes WHERE worker_id = $1
 `
@@ -6883,23 +7112,72 @@ func (q *Queries) RemoveOpenAgentTodos(ctx context.Context, ids []uuid.UUID) (in
 	return result.RowsAffected(), nil
 }
 
-const retitleAgentWorker = `-- name: RetitleAgentWorker :execrows
-UPDATE agent_sessions SET title = $2, title_by = $3
-WHERE id = $1 AND is_worker AND title_by <> 'person' AND (title, title_by) <> ($2, $3)
+const reviewAgentArtifactAt = `-- name: ReviewAgentArtifactAt :execrows
+UPDATE agent_artifacts SET reviewed_at = $1, sha256 = $2
+WHERE session_id = $3 AND address <> ''
+    AND (address = $4 OR path <> '' AND path = $5)
+    AND (reviewed_at IS NULL OR sha256 <> $2)
 `
 
-type RetitleAgentWorkerParams struct {
-	ID      uuid.UUID
-	Title   string
-	TitleBy string
+type ReviewAgentArtifactAtParams struct {
+	ReviewedAt *time.Time
+	Sha256     string
+	SessionID  uuid.UUID
+	Address    string
+	Path       string
 }
 
-func (q *Queries) RetitleAgentWorker(ctx context.Context, arg RetitleAgentWorkerParams) (int64, error) {
-	result, err := q.db.Exec(ctx, retitleAgentWorker, arg.ID, arg.Title, arg.TitleBy)
+func (q *Queries) ReviewAgentArtifactAt(ctx context.Context, arg ReviewAgentArtifactAtParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reviewAgentArtifactAt,
+		arg.ReviewedAt,
+		arg.Sha256,
+		arg.SessionID,
+		arg.Address,
+		arg.Path,
+	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const reviewAgentArtifacts = `-- name: ReviewAgentArtifacts :many
+UPDATE agent_artifacts SET reviewed_at = $1
+WHERE reviewed_at IS NULL
+    AND (id = ANY($2::uuid[]) OR session_id = $3 AND id <= $4)
+RETURNING session_id
+`
+
+type ReviewAgentArtifactsParams struct {
+	ReviewedAt *time.Time
+	Ids        []uuid.UUID
+	SessionID  *uuid.UUID
+	Through    *uuid.UUID
+}
+
+func (q *Queries) ReviewAgentArtifacts(ctx context.Context, arg ReviewAgentArtifactsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, reviewAgentArtifacts,
+		arg.ReviewedAt,
+		arg.Ids,
+		arg.SessionID,
+		arg.Through,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var session_id uuid.UUID
+		if err := rows.Scan(&session_id); err != nil {
+			return nil, err
+		}
+		items = append(items, session_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const rewordAgentTodo = `-- name: RewordAgentTodo :execrows

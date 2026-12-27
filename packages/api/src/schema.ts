@@ -149,6 +149,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-artifacts/reviewed': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Mark what agents left as reviewed, for all devices */
+    readonly put: operations['review-agent-artifacts'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-attachments': {
     readonly parameters: {
       readonly query?: never;
@@ -818,6 +835,23 @@ export interface paths {
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/artifacts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the pages, documents, pictures and files that an agent left for the owner, newest first */
+    readonly get: operations['list-agent-artifacts'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/branch': {
     readonly parameters: {
       readonly query?: never;
@@ -1120,8 +1154,8 @@ export interface paths {
     readonly get?: never;
     readonly put?: never;
     /**
-     * Open an HTML page that an agent named in an answer
-     * @description The computer of the session gives the page to the hub. It gives only HTML files of at most 4 MB in the folder of the session and in the folder of the skill answer-me-with-html, and only when an answer of this session has the address.
+     * Open an HTML page or a Markdown document that an agent named in an answer
+     * @description The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that the agent wrote in this session and named in an answer. An answer of this session has to have the address.
      */
     readonly post: operations['open-agent-page'];
     readonly delete?: never;
@@ -4144,6 +4178,50 @@ export interface components {
       readonly summary: string;
       readonly tool: string;
     };
+    readonly AgentArtifact: {
+      /** @description What to open it with when an answer names it */
+      readonly address?: string;
+      /** Format: date-time */
+      readonly at: string;
+      /**
+       * Format: uuid
+       * @description The page, document or picture on the hub. Missing until something that an answer only names was opened
+       */
+      readonly contentId?: string;
+      /** @description The name of the file on the computer. Missing for what never was a file */
+      readonly fileName?: string;
+      /**
+       * Format: uuid
+       * @description A new version of the same page or file has another one
+       */
+      readonly id: string;
+      /**
+       * @description An HTML page, a Markdown document, a picture, or a file that was sent to a device
+       * @enum {string}
+       */
+      readonly kind: 'page' | 'document' | 'picture' | 'file';
+      /** @description The device that a file was sent to */
+      readonly recipient?: string;
+      /** @description True after somebody opened it on any device, or marked it */
+      readonly reviewed: boolean;
+      /**
+       * Format: int64
+       * @description Its place in the chat: the event with it, or the last one before it. 0 when the place is not known
+       */
+      readonly sequence: number;
+      /** Format: uuid */
+      readonly sessionId: string;
+      readonly title: string;
+    };
+    readonly AgentArtifactCount: {
+      /** Format: int64 */
+      readonly count: number;
+      /**
+       * Format: int64
+       * @description How many of them nobody has opened yet
+       */
+      readonly toReview?: number;
+    };
     readonly AgentAsked: {
       /** @description One for each question */
       readonly answers?: readonly components['schemas']['AgentAnswer'][];
@@ -4888,6 +4966,8 @@ export interface components {
       readonly id: string;
       /** @description True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since */
       readonly kept?: boolean;
+      /** @description A Markdown document instead of an HTML page. Its text is the content of the attachment with the same id */
+      readonly markdown?: boolean;
       /** Format: uuid */
       readonly sessionId: string;
       /** Format: int64 */
@@ -5278,6 +5358,8 @@ export interface components {
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description Not in the list, but in the archive and in the search */
       readonly archived?: boolean;
+      /** @description What the agent left for the owner in this session: pages, documents, pictures and files. Missing without any */
+      readonly artifacts?: components['schemas']['AgentArtifactCount'];
       /** @description What went with the prompt */
       readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /**
@@ -7894,6 +7976,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageAgentArtifact: {
+      readonly items: readonly components['schemas']['AgentArtifact'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageAgentProject: {
       readonly items: readonly components['schemas']['AgentProject'][];
       /** @description Absent on the last page */
@@ -8399,6 +8486,20 @@ export interface components {
       readonly path: string;
       /** @description The device that shall get it. Without it the calling device does */
       readonly to?: string;
+    };
+    readonly ReviewArtifactsInputBody: {
+      /** @description These */
+      readonly ids?: readonly string[];
+      /**
+       * Format: uuid
+       * @description Everything of this session, together with through
+       */
+      readonly sessionId?: string;
+      /**
+       * Format: uuid
+       * @description The newest one that the owner saw in the list. What came after it stays to review
+       */
+      readonly through?: string;
     };
     readonly RingDeviceInputBody: {
       /** @description Let the light of the camera blink and make no sound */
@@ -9420,6 +9521,8 @@ export type AgentAccountPlace = components['schemas']['AgentAccountPlace'];
 export type AgentAccountProblem = components['schemas']['AgentAccountProblem'];
 export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
+export type AgentArtifact = components['schemas']['AgentArtifact'];
+export type AgentArtifactCount = components['schemas']['AgentArtifactCount'];
 export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentBranch = components['schemas']['AgentBranch'];
@@ -9675,6 +9778,7 @@ export type Package = components['schemas']['Package'];
 export type PackageFile = components['schemas']['PackageFile'];
 export type PackageList = components['schemas']['PackageList'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
+export type PageAgentArtifact = components['schemas']['PageAgentArtifact'];
 export type PageAgentProject = components['schemas']['PageAgentProject'];
 export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
@@ -9735,6 +9839,7 @@ export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBo
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
+export type ReviewArtifactsInputBody = components['schemas']['ReviewArtifactsInputBody'];
 export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
 export type Rule = components['schemas']['Rule'];
 export type RuleAction = components['schemas']['RuleAction'];
@@ -10057,6 +10162,37 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentApproval'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'review-agent-artifacts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReviewArtifactsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {
@@ -11509,6 +11645,42 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-artifacts': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAgentArtifact'];
         };
       };
       /** @description Error */

@@ -182,6 +182,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		return err
 	}
 	c.add(entry)
+	if event.Kind == kindMessage {
+		return c.leaveNamed(ctx, event.Names)
+	}
 	return nil
 }
 

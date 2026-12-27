@@ -36,6 +36,7 @@ type change struct {
 	byManager bool
 	paused    bool
 	noted     bool
+	left      bool
 	helpers   helperWork
 }
 
@@ -230,7 +231,7 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 }
 
 func (c *change) numbers() *events.AgentSessionNumbers {
-	if !c.onlyRoom || c.arrived {
+	if !c.onlyRoom || c.arrived || c.left {
 		return nil
 	}
 	room := events.AgentSessionRoom{Used: c.session.RoomUsed, Size: c.session.RoomSize}
@@ -253,7 +254,7 @@ func (s *Service) announce(ctx context.Context, made *change) {
 		ring(s.workMoved)
 	}
 	s.announceCrew(made)
-	if made.touched || made.arrived {
+	if made.touched || made.arrived || made.left {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID, Numbers: made.numbers()})
 	}
 	if made.touched && !made.onlyRoom && made.session.OpinionOf != nil {

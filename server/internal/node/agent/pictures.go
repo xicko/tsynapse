@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"net/http"
+	"path/filepath"
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
@@ -34,11 +35,11 @@ func (s *session) showPicture(ctx context.Context, asked crew.PictureAsk) (nodel
 	if len(asked.Path) > addressLimit {
 		return refused(errPictureGone)
 	}
-	content, name, err := pictureFiles.read([]string{s.directory}, asked.Path)
+	content, path, err := pictureFiles.read([]string{s.directory}, asked.Path)
 	if err != nil {
 		return refused(err)
 	}
-	id, err := s.upload.send(ctx, name, content)
+	id, err := s.upload.send(ctx, filepath.Base(path), content)
 	if err != nil {
 		s.logger.Warn("a picture did not reach the hub", "session", s.id, "error", err)
 		return refused(errNotSent)
