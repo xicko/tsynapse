@@ -1,25 +1,40 @@
 export const touchTarget = 44;
 export const widestPlace = 96;
-const usualPlace = 68;
+const narrowestPlace = 56;
+const letterWidth = 6.2;
+const besideWord = 6;
 const largestScale = 2;
 
-export function placeWidth(room: number, count: number, fontScale: number): number {
-  const usual = usualPlace * Math.min(largestScale, Math.max(1, fontScale));
-  if (count * usual <= room) return Math.min(widestPlace, Math.floor(room / count));
-  const whole = Math.max(1, Math.floor(room / usual - 0.5));
-  return Math.floor(room / (whole + 0.5));
-}
-
+type Widths = readonly number[];
 type View = { readonly offset: number; readonly room: number };
+
+const sum = (widths: Widths) => widths.reduce((total, width) => total + width, 0);
+const startOf = (index: number, widths: Widths) => sum(widths.slice(0, index));
+const middleOf = (index: number, widths: Widths) =>
+  startOf(index, widths) + (widths[index] ?? 0) / 2;
+
+export function placeWidths(room: number, names: readonly string[], fontScale: number): Widths {
+  const scale = Math.min(largestScale, Math.max(1, fontScale));
+  const needed = names.map((name) =>
+    Math.max(narrowestPlace, (name.length * letterWidth + besideWord) * scale),
+  );
+  const spare = room - sum(needed);
+  if (spare >= 0) {
+    const more = spare / names.length;
+    return needed.map((width) => Math.floor(Math.max(width, Math.min(widestPlace, width + more))));
+  }
+  const cut = needed.findLastIndex((_, index) => index > 0 && middleOf(index, needed) <= room);
+  const stretch = room / middleOf(Math.max(1, cut), needed);
+  return needed.map((width) => width * Math.max(1, stretch));
+}
 
 export function offsetToShow(
   index: number,
-  { width, count, offset, room }: View & { readonly width: number; readonly count: number },
+  { widths, offset, room }: View & { readonly widths: Widths },
 ): number {
-  const beside = width / 2;
-  const start = index * width - beside;
-  const end = (index + 1) * width + beside;
-  const farthest = Math.max(0, count * width - room);
+  const start = startOf(index, widths) - (widths[index - 1] ?? 0) / 2;
+  const end = startOf(index + 1, widths) + (widths[index + 1] ?? 0) / 2;
+  const farthest = Math.max(0, sum(widths) - room);
   const wanted = start < offset ? start : end > offset + room ? end - room : offset;
   return Math.min(farthest, Math.max(0, wanted));
 }
@@ -28,10 +43,10 @@ export type Sides = { readonly before: boolean; readonly after: boolean };
 
 export function sidesWithNotice(
   noticed: readonly number[],
-  width: number,
+  widths: Widths,
   { offset, room }: View,
 ): Sides {
-  const middles = noticed.map((index) => (index + 0.5) * width);
+  const middles = noticed.map((index) => middleOf(index, widths));
   return {
     before: middles.some((middle) => middle < offset),
     after: middles.some((middle) => middle > offset + room),

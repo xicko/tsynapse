@@ -8,7 +8,7 @@ import { View, XStack } from 'tamagui';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { arrowKeys } from './arrow-keys';
-import { offsetToShow, placeWidth, sidesWithNotice } from './bar-places';
+import { offsetToShow, placeWidths, sidesWithNotice } from './bar-places';
 import { Fading } from './fading';
 import { TabItem } from './tab-item';
 import { useTabOrder } from './tab-order-store';
@@ -52,9 +52,9 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const [beside, setBeside] = useState(nothingBeside);
 
   const places = order.flatMap((name) => tabNamed(name) ?? []);
-  const count = places.length;
   const room = windowWidth - insets.left - insets.right;
-  const width = placeWidth(room, count, fontScale);
+  const names = places.map(({ title }) => title);
+  const widths = placeWidths(room, names, fontScale);
   const activeName = state.routes[state.index]?.name;
   const activeIndex = places.findIndex(({ name }) => name === activeName);
   const noticed = places.flatMap(({ name }, index) => (notices[name] ? [index] : [])).join();
@@ -62,13 +62,13 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const look = (at: number) => {
     offset.current = at;
     const indexes = noticed ? noticed.split(',').map(Number) : [];
-    const next = sidesWithNotice(indexes, width, { offset: at, room });
+    const next = sidesWithNotice(indexes, widths, { offset: at, room });
     setBeside((now) => (now.before === next.before && now.after === next.after ? now : next));
   };
 
   const follow = (animated: boolean) => {
     const before = offset.current;
-    const at = offsetToShow(Math.max(0, activeIndex), { width, count, offset: before, room });
+    const at = offsetToShow(Math.max(0, activeIndex), { widths, offset: before, room });
     if (at !== before) bar.current?.scrollTo({ x: at, animated });
     look(at);
   };
@@ -84,7 +84,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   useEffect(() => {
     if (isDrawn.current) now.current.follow(!isCalm);
   }, [activeIndex, isCalm]);
-  useEffect(() => now.current.look(offset.current), [noticed, width, room]);
+  useEffect(() => now.current.look(offset.current), [noticed, order, fontScale, room]);
 
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);
@@ -114,12 +114,12 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         >
           <XStack testID="tab-list" role="tablist" {...arrowKeys}>
-            {places.map(({ name, title, icon }) => (
+            {places.map(({ name, title, icon }, index) => (
               <TabItem
                 key={name}
                 title={title}
                 icon={icon}
-                width={width}
+                width={widths[index] ?? 0}
                 active={name === activeName}
                 notice={notices[name]}
                 live={live[name]}

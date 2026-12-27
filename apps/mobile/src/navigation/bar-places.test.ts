@@ -1,48 +1,79 @@
-import { offsetToShow, placeWidth, sidesWithNotice, touchTarget, widestPlace } from './bar-places';
+import { offsetToShow, placeWidths, sidesWithNotice, touchTarget, widestPlace } from './bar-places';
+import { tabs } from './tabs';
+
+const names = tabs.map(({ title }) => title);
+const widthsInFont: Readonly<Record<string, number>> = {
+  Devices: 3.81,
+  Notifications: 6.1,
+  Agents: 3.4,
+  Notes: 2.82,
+  Files: 2.22,
+  Terminals: 4.66,
+  Schedules: 5.01,
+  Copied: 3.41,
+};
+const fontSize = 11;
+const sumOf = (widths: readonly number[]) => widths.reduce((total, width) => total + width, 0);
 
 describe('the width of a place', () => {
   test.each([
     [320, 1],
-    [382, 1],
-    [403, 1],
-    [382, 1.3],
-    [312, 2],
-  ])('in %i points with text times %d the last one is cut in half', (room, fontScale) => {
-    const width = placeWidth(room, 10, fontScale);
-    expect(width).toBeGreaterThanOrEqual(touchTarget);
-    const cut = (room / width) % 1;
-    expect(cut).toBeGreaterThan(0.45);
-    expect(cut).toBeLessThan(0.55);
+    [375, 1],
+    [375, 1.15],
+    [412, 1.3],
+    [360, 2],
+    [690, 1],
+  ])('in %i points with text times %d every name fits', (room, fontScale) => {
+    const widths = placeWidths(room, names, fontScale);
+    for (const [index, name] of names.entries()) {
+      const width = widths[index] ?? 0;
+      expect(width).toBeGreaterThanOrEqual(touchTarget);
+      expect(width).toBeGreaterThan((widthsInFont[name] ?? Infinity) * fontSize * fontScale + 1);
+    }
   });
 
-  test('all of them share the room when they fit, up to a limit', () => {
-    expect(placeWidth(690, 10, 1)).toBe(69);
-    expect(placeWidth(690, 3, 1)).toBe(widestPlace);
+  test.each([
+    [320, 1],
+    [375, 1],
+    [375, 1.15],
+    [412, 1.3],
+  ])('in %i points with text times %d the last one in view is cut in half', (room, fontScale) => {
+    const widths = placeWidths(room, names, fontScale);
+    const middles = widths.map((width, index) => sumOf(widths.slice(0, index)) + width / 2);
+    expect(Math.min(...middles.map((middle) => Math.abs(middle - room)))).toBeLessThan(1);
+  });
+
+  test('when all of them fit, they share the room up to a limit', () => {
+    const widths = placeWidths(690, names, 1);
+    expect(sumOf(widths)).toBeGreaterThan(650);
+    expect(sumOf(widths)).toBeLessThanOrEqual(690);
+    expect(placeWidths(690, ['Devices', 'Files'], 1)).toEqual([widestPlace, widestPlace]);
   });
 });
 
 describe('the bar follows the open page', () => {
-  const bar = { width: 70, count: 10, room: 385 };
+  const widths = [60, 90, 60, 60, 60, 70, 70, 60];
+  const bar = { widths, room: 300 };
 
   test('and does not move while that one is in view', () => {
     expect(offsetToShow(2, { ...bar, offset: 60 })).toBe(60);
   });
 
   test('and shows half of the next one on either side', () => {
-    expect(offsetToShow(7, { ...bar, offset: 0 })).toBe(8 * 70 + 35 - 385);
-    expect(offsetToShow(1, { ...bar, offset: 200 })).toBe(35);
+    expect(offsetToShow(5, { ...bar, offset: 0 })).toBe(400 + 35 - 300);
+    expect(offsetToShow(2, { ...bar, offset: 200 })).toBe(150 - 45);
   });
 
   test('and stops at both ends', () => {
     expect(offsetToShow(0, { ...bar, offset: 200 })).toBe(0);
-    expect(offsetToShow(9, { ...bar, offset: 0 })).toBe(700 - 385);
-    expect(offsetToShow(9, { ...bar, room: 700, offset: 0 })).toBe(0);
+    expect(offsetToShow(7, { ...bar, offset: 0 })).toBe(530 - 300);
+    expect(offsetToShow(7, { ...bar, room: 700, offset: 0 })).toBe(0);
   });
-});
 
-test('a side with a notice out of view is marked', () => {
-  const view = { offset: 100, room: 385 };
-  expect(sidesWithNotice([0, 9], 70, view)).toEqual({ before: true, after: true });
-  expect(sidesWithNotice([2, 5], 70, view)).toEqual({ before: false, after: false });
-  expect(sidesWithNotice([], 70, view)).toEqual({ before: false, after: false });
+  test('a side with a notice out of view is marked', () => {
+    const view = { offset: 100, room: 300 };
+    expect(sidesWithNotice([0, 7], widths, view)).toEqual({ before: true, after: true });
+    expect(sidesWithNotice([1, 4], widths, view)).toEqual({ before: false, after: false });
+    expect(sidesWithNotice([], widths, view)).toEqual({ before: false, after: false });
+  });
 });
