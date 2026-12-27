@@ -6,7 +6,7 @@ function lookAtFocus() {
   const element = document.activeElement;
   if (!element || element === document.body) return undefined;
   const stops = (window.stopsOfTab ??= new Set());
-  const isAgain = stops.has(element);
+  const isAgain = stops.has(element) && element.localName !== 'iframe';
   stops.add(element);
   const role = element.getAttribute('role') ?? element.localName;
   const said = element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 60);
@@ -29,7 +29,7 @@ function lookAtFocus() {
 
 function missedByTab() {
   const pressed =
-    'button, a[href], input, textarea, [role="button"], [role="link"], [role="switch"]';
+    'button, a[href], input, textarea, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="slider"], [role="combobox"]';
   const movedByArrows =
     '[role="toolbar"], [role="tablist"], [role="radiogroup"], [role="listbox"], [role="menu"], [role="grid"], [role="tree"]';
   const nameOf = (element) =>
@@ -40,14 +40,17 @@ function missedByTab() {
   const numbers = [...document.querySelectorAll('[role="spinbutton"]')].map(nameOf);
   const isKeyOfNumber = (name) =>
     numbers.some((number) => /^(Less|More): /.test(name) && name.endsWith(number));
-  const reached = new Set([...(window.stopsOfTab ?? [])].map(nameOf));
-  return [...document.querySelectorAll(pressed)]
+  const reached = Object.groupBy([...(window.stopsOfTab ?? [])].map(nameOf), (name) => name);
+  const shown = [...document.querySelectorAll(pressed)]
     .filter((element) =>
       element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
     )
     .filter((element) => !isOff(element) && !element.closest(movedByArrows))
     .map(nameOf)
-    .filter((name) => !reached.has(name) && !isKeyOfNumber(name));
+    .filter((name) => !isKeyOfNumber(name));
+  return Object.entries(Object.groupBy(shown, (name) => name))
+    .filter(([name, all]) => all.length > (reached[name]?.length ?? 0))
+    .map(([name]) => name);
 }
 
 async function isMarkedLater(page) {
