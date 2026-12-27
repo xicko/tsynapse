@@ -60,6 +60,8 @@ export type ButtonProps = Omit<
 
 export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
+export const inOneLineOrTwo = () => (hasLargeLetters() ? upToTwoLines : { numberOfLines: 1 });
+
 function wordsOf({ look, fontWeight, textProps }: ButtonProps) {
   const mayBreak = look === 'outline' || hasLargeLetters();
   const words = { fontWeight, ...(mayBreak ? upToTwoLines : {}), ...textProps };

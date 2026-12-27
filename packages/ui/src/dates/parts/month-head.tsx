@@ -4,9 +4,10 @@ import { useDirection } from '@tamagui/use-direction';
 import { useWindowDimensions } from 'react-native';
 import { XStack } from 'tamagui';
 
-import { Button } from '../../components/button';
+import { Button, inOneLineOrTwo } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
 import { Text } from '../../components/text';
+import { oneLineOrTwo } from '../../theme/letters';
 
 const largeText = 1.3;
 
@@ -62,14 +63,20 @@ export function MonthHead({
             shrink={1}
             fontSize="$4"
             fontWeight="600"
-            numberOfLines={1}
+            {...inOneLineOrTwo()}
             aria-live="polite"
           >
             {shown}
           </Button.Text>
         </Button>
       ) : (
-        <Text shrink={1} fontSize="$4" fontWeight="600" numberOfLines={1} aria-live="polite">
+        <Text
+          shrink={1}
+          fontSize="$4"
+          fontWeight="600"
+          numberOfLines={oneLineOrTwo()}
+          aria-live="polite"
+        >
           {shown}
         </Text>
       )}

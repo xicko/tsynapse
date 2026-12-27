@@ -1,5 +1,14 @@
 import { t } from '@lingui/core/macro';
-import { faded, focusRing, readAsOne, scale, StatusDot, Text, useChosenInView } from '@tsynapse/ui';
+import {
+  faded,
+  focusRing,
+  growthOfLetters,
+  readAsOne,
+  scale,
+  StatusDot,
+  Text,
+  useChosenInView,
+} from '@tsynapse/ui';
 import { ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
 
@@ -9,7 +18,7 @@ import { arrowKeys } from '@/navigation/arrow-keys';
 import { ChatFace, chatFaceSize } from './chat-face';
 import type { ChatPlace } from './chat-places';
 
-const itemWidth = scale.space[9];
+const itemWidth = () => scale.space[9] * growthOfLetters();
 const beside = pageEdge / 2;
 
 type ChatItemProps = {
@@ -33,7 +42,7 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
       borderWidth={0}
       bg="transparent"
       gap="$1"
-      width={itemWidth}
+      width={itemWidth()}
       py="$1.5"
       rounded="$4"
       cursor="pointer"

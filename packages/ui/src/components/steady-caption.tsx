@@ -1,9 +1,7 @@
 import type { ComponentType } from 'react';
 import { View, XStack } from 'tamagui';
 
-import { hasLargeLetters } from '../theme/letters';
-
-import { upToTwoLines } from './button';
+import { inOneLineOrTwo } from './button';
 import { ButtonWords, pictureSize } from './button-parts';
 import { Swap } from './swap';
 
@@ -23,7 +21,6 @@ type SteadyCaptionProps = {
 };
 
 function Caption({ picture: Shown, children }: CaptionProps) {
-  const lines = hasLargeLetters() ? upToTwoLines : { numberOfLines: 1 };
   return (
     <XStack items="center" justify="center" gap={besideThePicture}>
       {Shown ? (
@@ -31,7 +28,7 @@ function Caption({ picture: Shown, children }: CaptionProps) {
           <Shown size={pictureSize} color="$color" />
         </View>
       ) : null}
-      <ButtonWords shrink={1} {...lines}>
+      <ButtonWords shrink={1} {...inOneLineOrTwo()}>
         {children}
       </ButtonWords>
     </XStack>

@@ -6,6 +6,7 @@ import { reachable } from '../../components/pressable';
 import { Text } from '../../components/text';
 import { faded } from '../../theme/faded';
 import { focusRing } from '../../theme/focus-ring';
+import { oneLineOrTwo } from '../../theme/letters';
 
 const CellFrame = styled(View, {
   tag: 'button',
@@ -45,6 +46,7 @@ type CellProps = {
 };
 
 const isBrowser = Platform.OS === 'web';
+const linesOf = (text: string) => (text.includes(' ') ? oneLineOrTwo() : 1);
 
 function saidOf({ role, said, chosen }: Pick<CellProps, 'role' | 'said' | 'chosen'>) {
   if (role === 'radio') return { 'aria-label': said, 'aria-checked': chosen };
@@ -83,7 +85,8 @@ export function Cell({
         fontSize="$3"
         fontWeight={chosen || marked ? '600' : '400'}
         color={chosen ? '$onAccent' : inSpan ? '$accentText' : '$color'}
-        numberOfLines={1}
+        text="center"
+        numberOfLines={linesOf(text)}
       >
         {text}
       </Text>
