@@ -60,11 +60,13 @@ lint:
 lint-other-systems: export GOBIN := $(CURDIR)/bin
 lint-other-systems:
 	@go install $(LINTER)
-	@hidden=$$(go list -f '{{if .IgnoredGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
-	test -n "$$hidden" || exit 0; \
+	@here=$$(go list -f '{{if .IgnoredGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
 	for system in $(filter-out $(shell go env GOHOSTOS),linux darwin windows); do \
 		export GOOS=$$system CGO_ENABLED=0; \
-		folders=$$(go list -e -f '{{if or .GoFiles .TestGoFiles}}{{.Dir}}{{end}}' $$hidden) || exit 1; \
+		there=$$(go list -e -f '{{if and .IgnoredGoFiles (or .GoFiles .TestGoFiles)}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
+		test -z "$$there" || { echo "vet for $$system"; go vet $$there; } || exit 1; \
+		test -n "$$here" || continue; \
+		folders=$$(go list -e -f '{{if or .GoFiles .TestGoFiles}}{{.Dir}}{{end}}' $$here) || exit 1; \
 		echo "lint for $$system"; \
 		test -z "$$folders" || bin/golangci-lint run --allow-parallel-runners $$folders || exit 1; \
 	done
