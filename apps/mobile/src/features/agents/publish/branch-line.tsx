@@ -1,9 +1,10 @@
-import type { AgentPullRequest, AgentSessionBranch } from '@tsynapse/api';
+import type { AgentPullRequest, AgentSession, AgentSessionBranch } from '@tsynapse/api';
 import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { Text, View, YStack } from 'tamagui';
 
+import { openPull } from '../open-agent';
 import { askToOpen } from '../text/answer/ask-to-open';
 import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
@@ -14,9 +15,10 @@ import { GitHubHelp } from './git-hub-help';
 type PullRequestRowProps = {
   readonly pullRequest: AgentPullRequest;
   readonly branch: AgentSessionBranch;
+  readonly projectId: string | undefined;
 };
 
-function PullRequestRow({ pullRequest, branch }: PullRequestRowProps) {
+function PullRequestRow({ pullRequest, branch, projectId }: PullRequestRowProps) {
   const { number, title, url, state } = pullRequest;
   return (
     <Row
@@ -25,8 +27,8 @@ function PullRequestRow({ pullRequest, branch }: PullRequestRowProps) {
       titleLines={2}
       problem={pullRequestProblem(pullRequest)}
       detail={pullRequestText(pullRequest, branch)}
-      trailing={<ExternalLink size="$icon.standard" color="$textFaint" />}
-      onPress={() => void askToOpen(url)}
+      trailing={projectId ? undefined : <ExternalLink size={18} color="$textFaint" />}
+      onPress={() => (projectId ? openPull(projectId, number) : void askToOpen(url))}
     />
   );
 }
@@ -63,11 +65,13 @@ function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
   );
 }
 
-type BranchLineProps = Omit<BranchRowProps, 'branch'> & {
+type BranchLineProps = {
   readonly branch: AgentSessionBranch | undefined;
+  readonly computer: string;
+  readonly session: AgentSession;
 };
 
-export function BranchLine({ branch, computer, nodeId }: BranchLineProps) {
+export function BranchLine({ branch, computer, session }: BranchLineProps) {
   const isKnown = branch !== undefined && !branch.obstacle;
   return (
     <Reveal open={isKnown} follows inGap="$1">
@@ -75,9 +79,13 @@ export function BranchLine({ branch, computer, nodeId }: BranchLineProps) {
         <YStack pt="$2">
           <Group>
             {branch.pullRequest ? (
-              <PullRequestRow pullRequest={branch.pullRequest} branch={branch} />
+              <PullRequestRow
+                pullRequest={branch.pullRequest}
+                branch={branch}
+                projectId={session.projectId}
+              />
             ) : (
-              <BranchRow branch={branch} computer={computer} nodeId={nodeId} />
+              <BranchRow branch={branch} computer={computer} nodeId={session.nodeId} />
             )}
           </Group>
         </YStack>

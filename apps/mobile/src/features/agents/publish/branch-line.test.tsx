@@ -35,12 +35,13 @@ const open: AgentSessionBranch = {
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const looked = () => hub.countOf('get', branchPath);
 
-async function openChanges(branch?: AgentSessionBranch, shown = changes) {
+async function openChanges(branch?: AgentSessionBranch, shown = changes, inProject = false) {
   hub.answer('get', changesPath, shown);
   if (branch) hub.answer('get', branchPath, branch);
   const session = agents.session({ state: 'idle' });
-  await agents.open(`/agents/changes/${session.id}`);
-  return session;
+  const project = inProject ? agents.project(session) : undefined;
+  const app = await agents.open(`/agents/changes/${session.id}`);
+  return { session, project, app };
 }
 
 test('the pull request is shown while its checks run, and opens after a question', async () => {
@@ -55,6 +56,12 @@ test('the pull request is shown while its checks run, and opens after a question
   });
   await agents.wait(30_000);
   expect(await button('#12 Fix the cart, 1 of 6 checks failed, Open')).toBeOnTheScreen();
+});
+
+test('in a project it leads to the page of the pull request', async () => {
+  const { project, app } = await openChanges(open, changes, true);
+  fireEvent.press(await button(/^#12 Fix the cart/));
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/pulls/${project?.id}/12`));
 });
 
 test('with an open pull request the agent only pushes to it', async () => {
