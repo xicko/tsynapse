@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -69,6 +70,7 @@ func desk(t *testing.T) (*listener, *Teller) {
 
 func event(t *testing.T, fields map[string]string) Told {
 	t.Helper()
+	fields = maps.Clone(fields)
 	fields["session_id"], fields["cwd"] = session, "/home/me/shop"
 	written, err := json.Marshal(fields)
 	if err != nil {
