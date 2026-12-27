@@ -3,6 +3,7 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { ComponentProps } from 'react';
 import { View, YStack } from 'tamagui';
 
+import { showCharacters, showLines } from './more-words';
 import { fold, type FoldedText } from './plain-text';
 import { PlainText } from './plain-text-view';
 import { useUnfoldedStore } from './unfolded-store';
@@ -18,14 +19,10 @@ type FoldableTextProps = Omit<ComponentProps<typeof PlainText>, 'children' | 'co
   readonly kind: keyof typeof limits;
 };
 
-const lines = ['line', 'lines'] as const;
-const characters = ['character', 'characters'] as const;
-
-function whatIsHidden({ hiddenLines, hiddenCharacters }: FoldedText) {
-  return hiddenLines > 0
-    ? ({ more: hiddenLines, unit: lines } as const)
-    : ({ more: hiddenCharacters, unit: characters } as const);
-}
+const whatIsHidden = ({ hiddenLines, hiddenCharacters }: FoldedText) =>
+  hiddenLines > 0
+    ? { more: hiddenLines, inWords: showLines }
+    : { more: hiddenCharacters, inWords: showCharacters };
 
 export function FoldableText({ id, children, kind, ...props }: FoldableTextProps) {
   const unfolded = useUnfoldedStore((state) => state.unfolded.has(id));

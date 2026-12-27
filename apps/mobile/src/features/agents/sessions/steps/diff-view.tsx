@@ -6,6 +6,7 @@ import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
+import { showLines } from '../../text/more-words';
 import { PlainText } from '../../text/plain-text-view';
 import { useShare } from '../../text/use-share';
 
@@ -119,9 +120,6 @@ const kinds: Readonly<Record<AgentChange['kind'], string>> = {
   delete: 'Deleted',
   move: 'Moved',
 };
-
-const showLines = (lines: number) =>
-  plural(lines, { one: 'Show # more line', other: 'Show # more lines' });
 
 const notSent = (lines: number) =>
   plural(lines, {
