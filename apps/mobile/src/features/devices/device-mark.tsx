@@ -5,9 +5,11 @@ import { Text, View } from 'tamagui';
 
 import { Character } from './characters/character';
 import { characterOf, type CharacterOption } from './characters/characters';
-import type { CharacterState } from './characters/poses';
+import { useIsGlad } from './characters/gladness';
+import { stateWhile } from './characters/poses';
 import { useWorkingAgents } from './characters/use-working-agents';
 import { kindOf, type DeviceKind } from './device-facts';
+import { wakeResultOf } from './wake-result';
 
 export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
   phone: Smartphone,
@@ -79,18 +81,18 @@ export function KindPicture({ device }: DeviceProps) {
   );
 }
 
-function stateOf({ online }: Device, workingAgents: number): CharacterState {
-  if (!online) return 'offline';
-  return workingAgents > 0 ? 'working' : 'online';
-}
-
 type CharacterMarkProps = DeviceProps & { readonly character: CharacterOption };
 
 function CharacterMark({ device, character }: CharacterMarkProps) {
-  const workingAgents = useWorkingAgents(device);
+  const state = stateWhile({
+    online: device.online,
+    isWaking: wakeResultOf(device)?.open === true,
+    isGlad: useIsGlad(device.id),
+    isAtWork: useWorkingAgents(device) > 0,
+  });
   return (
     <View mr="$1">
-      <Character character={character} state={stateOf(device, workingAgents)} />
+      <Character character={character} state={state} />
       <View position="absolute" r={-9} b={0}>
         <PlatformIcon platform={device.os} size={smallSystemSize} />
       </View>

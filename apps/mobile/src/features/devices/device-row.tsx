@@ -14,6 +14,7 @@ import { DeviceMark } from './device-mark';
 import { powerStateOf } from './power/power-view';
 import { openDevice } from './open-device';
 import { useDeviceMenu } from './use-device-menu';
+import { wakeResultOf } from './wake-result';
 
 type DeviceRowProps = {
   readonly device: Device;
@@ -29,12 +30,13 @@ function workOf(agents: number): string {
 function factsOf({ device, usualOwner, now }: DeviceRowProps, agents: number): string {
   const { online, facts: said, lastSeenAt, config } = device;
   const seen = lastSeenAt ? `Seen ${timeAgo(lastSeenAt, now)}` : 'Never seen';
+  const isWaking = wakeResultOf(device)?.open === true;
   const about = said?.model
     ? [said.model, systemOf(device)]
     : [systemOf(device), mainAddress(device)];
   const doing = agents > 0 ? [workOf(agents)] : about;
   const powerState = powerStateOf(device);
-  const facts = powerState ? [powerState] : online ? doing : [seen];
+  const facts = powerState ? [powerState] : online ? doing : [isWaking ? 'Waking…' : seen];
   const hasOtherOwner = usualOwner !== undefined && ownerOf(device) !== usualOwner;
   if (device.belongsToOther || hasOtherOwner) facts.push(ownerOf(device));
   if (!config.batterySyncEnabled && hasBattery(device)) facts.push('Battery sync off');

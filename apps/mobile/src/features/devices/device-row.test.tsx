@@ -55,3 +55,11 @@ test.each([
   renderWithHub(hub, <DeviceRow device={device} usualOwner={undefined} now={now} />);
   expect(screen.getByText(text)).toBeOnTheScreen();
 });
+
+test('a computer that is being woken says so, and its animal stirs', () => {
+  const lastWake = { startedAt: '2026-01-02T03:03:55Z', cameOnline: false, sure: true };
+  const device = createDevice({ online: false, lastWake, config: { character: 'penguin' } });
+  renderWithHub(hub, <DeviceRow device={device} usualOwner={undefined} now={now} />);
+  expect(screen.getByText('Waking…')).toBeOnTheScreen();
+  expect(screen.getByTestId('penguin waking', { includeHiddenElements: true })).toBeOnTheScreen();
+});

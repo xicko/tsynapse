@@ -1,4 +1,4 @@
-export type CharacterState = 'online' | 'working' | 'offline';
+export type CharacterState = 'online' | 'working' | 'glad' | 'waking' | 'offline';
 
 type Pose = {
   readonly cells: readonly number[];
@@ -9,6 +9,8 @@ export const beatsOfARound = 24;
 export const beatsOfMovement = 8;
 
 const [still, blink, tailLeft, tailRight] = [0, 1, 2, 3];
+const [asleep, stirs, turns, settles] = [8, 9, 10, 11];
+const [crouch, leap, stretch, yawn] = [12, 13, 14, 15];
 
 const round = (rest: number, ...moves: readonly number[]): readonly number[] => [
   rest,
@@ -26,5 +28,29 @@ export const poses: Readonly<Record<CharacterState, Pose>> = {
     phaseOf: (place) => (place % 3) * beatsOfARound - (place % 4),
   },
   working: { cells: round(7, 4, 5, 6, 7, 4, 5, 6), phaseOf: () => 0 },
-  offline: { cells: [8], phaseOf: () => 0 },
+  glad: {
+    cells: round(still, crouch, leap, leap, crouch, still, tailLeft, tailLeft),
+    phaseOf: () => 0,
+  },
+  waking: {
+    cells: [
+      ...round(asleep, stirs, turns, turns, settles),
+      ...round(asleep, blink, stretch, stretch, yawn, yawn, yawn, blink),
+    ],
+    phaseOf: () => 0,
+  },
+  offline: { cells: [asleep], phaseOf: () => 0 },
 };
+
+type Doing = {
+  readonly online: boolean;
+  readonly isWaking: boolean;
+  readonly isGlad: boolean;
+  readonly isAtWork: boolean;
+};
+
+export function stateWhile({ online, isWaking, isGlad, isAtWork }: Doing): CharacterState {
+  if (!online) return isWaking ? 'waking' : 'offline';
+  if (isGlad) return 'glad';
+  return isAtWork ? 'working' : 'online';
+}

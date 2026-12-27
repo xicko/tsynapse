@@ -2,6 +2,7 @@ import type { AgentSession, Api, HubEvent } from '@tsynapse/api';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { isInView, letRunningFetchesFinish, type QueryRefresher } from '@/events/query-refresher';
+import { hasFinished, hopOn } from '@/features/devices/characters/gladness';
 import { unwrap } from '@/hub/unwrap';
 import type { Turns } from '@/queries/turns';
 
@@ -76,6 +77,7 @@ export function createSessionNews({ api, queryClient, refresher, turns }: NewsRe
       return;
     }
     const copies = currentCopies(queryClient, sessionId);
+    if (hasFinished(session, copies)) hopOn(session.nodeId);
     const isNews = (differs: Differs) =>
       copies.length === 0 || copies.some((copy) => differs(session, copy));
     refresher.refresh([...keepSession(queryClient, session), ...listsThatFailed()], rest);

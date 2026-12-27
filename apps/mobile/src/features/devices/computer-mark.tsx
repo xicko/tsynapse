@@ -4,6 +4,8 @@ import { View } from 'tamagui';
 
 import { Character, smallSizes, type SmallSize } from './characters/character';
 import { characterOf } from './characters/characters';
+import { useIsGlad } from './characters/gladness';
+import { stateWhile } from './characters/poses';
 import { useLookOf } from './devices-queries';
 
 const systemSizes = { row: 12, line: 10 } as const satisfies Record<SmallSize, number>;
@@ -29,15 +31,21 @@ function Room({ place, children }: RoomProps) {
 
 export function ComputerMark({ id, os, place = 'row', isAtWork = false, moves = true }: MarkProps) {
   const { data: look, isPending } = useLookOf(id);
+  const isGlad = useIsGlad(id);
   const character = characterOf(look?.character);
   if (!look || !character) {
     if (os === undefined && !isPending) return null;
     return <Room place={place}>{os ? <PlatformIcon platform={os} /> : null}</Room>;
   }
-  const state = look.online ? (isAtWork ? 'working' : 'online') : 'offline';
+  const state = stateWhile({ ...look, isGlad, isAtWork });
   return (
     <Room place={place}>
-      <Character character={character} state={state} small={place} moves={moves} />
+      <Character
+        character={character}
+        state={state}
+        small={place}
+        moves={moves || state !== 'online'}
+      />
       {os ? (
         <View position="absolute" r="$-1.5" b={0}>
           <PlatformIcon platform={os} size={systemSizes[place]} />

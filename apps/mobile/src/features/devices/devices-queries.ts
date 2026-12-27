@@ -6,6 +6,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { useUnsavedConfig, withChange } from './device-config';
 import { deviceKeys } from './keys';
+import { wakeResultOf } from './wake-result';
 
 function useWithUnsaved() {
   const unsaved = useUnsavedConfig();
@@ -43,7 +44,9 @@ export function useLookOf(deviceId: string) {
     ...deviceList(useHub()),
     select: ({ items }) => {
       const device = items.find(({ id }) => id === deviceId);
-      return device && { character: device.config.character, online: device.online };
+      if (!device) return undefined;
+      const { config, online } = device;
+      return { character: config.character, online, isWaking: wakeResultOf(device)?.open === true };
     },
   });
 }

@@ -1,6 +1,6 @@
 import { characters } from './characters';
-import { beatsOfARound, beatsOfMovement, poses, type CharacterState } from './poses';
-import { beatsUntilChange, cellAt, sharpSize } from './sprite-sheet';
+import { beatsOfARound, beatsOfMovement, poses, stateWhile, type CharacterState } from './poses';
+import { beatsUntilChange, cellAt, columns, rows, sharpSize } from './sprite-sheet';
 
 test('a sheet is read in a circle, also before its beginning', () => {
   expect([-1, 0, 3, 4].map((beats) => cellAt([5, 6, 7, 8], beats))).toEqual([8, 5, 8, 5]);
@@ -16,7 +16,7 @@ test('one that sleeps is a single picture', () => {
   expect(poses.offline.cells).toHaveLength(1);
 });
 
-test.each<CharacterState>(['online', 'working'])(
+test.each<CharacterState>(['online', 'working', 'glad', 'waking'])(
   'all that are %s move in the same part of a round, and rest in the other',
   (state) => {
     const { cells, phaseOf } = poses[state];
@@ -45,4 +45,22 @@ test.each([
 
 test('a page that is made much smaller keeps the size', () => {
   expect(sharpSize(64, 0.5)).toBe(64);
+});
+
+test('no pose asks for a cell that no picture has', () => {
+  const asked = Object.values(poses).flatMap(({ cells }) => cells);
+  expect(Math.max(...asked)).toBeLessThan(columns * rows);
+});
+
+const nothing = { online: true, isWaking: false, isGlad: false, isAtWork: false };
+
+test.each([
+  ['online', nothing],
+  ['working', { ...nothing, isAtWork: true }],
+  ['glad', { ...nothing, isAtWork: true, isGlad: true }],
+  ['offline', { ...nothing, online: false, isGlad: true, isAtWork: true }],
+  ['waking', { ...nothing, online: false, isWaking: true }],
+  ['online', { ...nothing, isWaking: true }],
+])('it is %s while %j', (state, doing) => {
+  expect(stateWhile(doing)).toBe(state);
 });

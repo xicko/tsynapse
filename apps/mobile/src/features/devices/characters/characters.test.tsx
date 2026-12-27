@@ -7,8 +7,12 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
 import { characters } from './characters';
+import { cellPixels, columns, rows } from './sprite-sheet';
 
-type Files = { readonly readFileSync: (file: string, encoding: 'utf8') => string };
+type Bytes = { readonly readUInt32BE: (from: number) => number };
+type Files = {
+  readonly readFileSync: ((file: string, encoding: 'utf8') => string) & ((file: string) => Bytes);
+};
 
 const { readFileSync } = jest.requireActual<Files>('node:fs');
 const hub = installFakeHub();
@@ -40,6 +44,13 @@ test('the app has a picture for each character that the hub gives, and no other'
   const given = Array.from(source.matchAll(/^\t"([a-z-]+)",$/gm), ([, name]) => name);
   expect(given.length).toBeGreaterThan(20);
   expect(characters.map(({ name }) => name).sort()).toEqual(given.sort());
+});
+
+test.each(characters.map(({ name }) => name))('the picture of %s has all cells', (name) => {
+  const folder = (expect.getState().testPath ?? '').replace(/src.features.+$/, '');
+  const picture = readFileSync(`${folder}assets/characters/${name}.png`);
+  const size = [picture.readUInt32BE(16), picture.readUInt32BE(20)];
+  expect(size).toEqual([columns * cellPixels, rows * cellPixels]);
 });
 
 test('the owner gives a device another character, or none', async () => {

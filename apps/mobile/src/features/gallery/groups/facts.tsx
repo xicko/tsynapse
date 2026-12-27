@@ -19,7 +19,7 @@ import { deviceWith } from '../mock-parts';
 import { InLine, nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 const systems = ['windows', 'macOS', 'linux', 'android', 'iOS'];
-const characterStates = ['online', 'working', 'offline'] as const;
+const characterStates = ['online', 'working', 'offline', 'glad', 'waking'] as const;
 const holds = ['off', 'once', 'locked'] as const;
 
 function DeviceFacts({ data }: ShownProps) {
@@ -72,14 +72,14 @@ function Characters() {
         <Character
           key={character.name}
           character={character}
-          state={characterStates[index % 3] ?? 'online'}
+          state={characterStates[index % characterStates.length] ?? 'online'}
         />
       ))}
       {characters.slice(6, 12).map((character, index) => (
         <Character
           key={character.name}
           character={character}
-          state={characterStates[index % 3] ?? 'online'}
+          state={characterStates[index % characterStates.length] ?? 'online'}
           small={index < 3 ? 'row' : 'line'}
         />
       ))}

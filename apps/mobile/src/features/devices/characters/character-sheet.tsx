@@ -60,7 +60,8 @@ function CharacterChoices({ device }: { readonly device: Device }) {
           <KindPicture device={device} />
         )}
         <Text flex={1} fontSize="$2" color="$textMuted">
-          It walks while agents work on the device, and sleeps while the device is offline.
+          It walks while agents work on the device, hops when one has finished, and sleeps while the
+          device is offline.
         </Text>
       </XStack>
       <Problem>{error ? failureMessage(error) : undefined}</Problem>

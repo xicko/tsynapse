@@ -1,5 +1,5 @@
 export const columns = 4;
-export const rows = 3;
+export const rows = 4;
 export const cellPixels = 64;
 export const beat = 160;
 
