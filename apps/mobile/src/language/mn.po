@@ -8769,7 +8769,7 @@ msgstr "Дууссан"
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
 #, fuzzy
 msgid "Finished, your turn"
-msgstr "Дууссан, таны ээлж"
+msgstr "Дууссан, таныг хүлээж байна"
 
 #: apps/mobile/src/features/services/push-test.tsx
 #, fuzzy
@@ -17463,7 +17463,7 @@ msgstr "Бүх компьютерээс хайх"
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
 msgid "Search and commands"
-msgstr "Хайлт ба үйлдлүүд"
+msgstr "Хайлт ба command"
 
 #: apps/mobile/src/features/remote/apps-card.tsx
 #, fuzzy
@@ -25502,7 +25502,7 @@ msgstr "Таны захиалга"
 #: apps/mobile/src/features/agents/session-state.tsx
 #, fuzzy
 msgid "Your turn"
-msgstr "Таны ээлж"
+msgstr "Таныг хүлээж байна"
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #, fuzzy

@@ -273,7 +273,7 @@
   <string name="tsynapse_bubble_starting">Эхэлж байна</string>
   <string name="tsynapse_bubble_working">Ажиллаж байна</string>
   <string name="tsynapse_bubble_waiting">Таны хариуг хүлээж байна</string>
-  <string name="tsynapse_bubble_idle">Дууссан, таны ээлж</string>
+  <string name="tsynapse_bubble_idle">Дууссан, таныг хүлээж байна</string>
   <string name="tsynapse_bubble_stopped">Зогссон</string>
   <string name="tsynapse_bubble_failed">Амжилтгүй</string>
   <string name="tsynapse_bubble_hub_away">Хабад холбогдож чадахгүй байна. Дахин оролдож байна.</string>
