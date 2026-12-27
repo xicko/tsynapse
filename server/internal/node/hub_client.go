@@ -98,6 +98,7 @@ func (c *HubClient) Read(ctx context.Context, path string, query url.Values, res
 	if err != nil {
 		return err
 	}
+	request.Header.Set("Accept-Encoding", "gzip")
 	response, err := c.requests.Do(request)
 	if err != nil && answered.Load() {
 		return unreadable
@@ -111,6 +112,9 @@ func (c *HubClient) Read(ctx context.Context, path string, query url.Values, res
 	}
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("the hub answered %s with %d", path, response.StatusCode)
+	}
+	if unpack(response) != nil {
+		return unreadable
 	}
 	content, err := io.ReadAll(io.LimitReader(response.Body, largestAnswer))
 	if err != nil {

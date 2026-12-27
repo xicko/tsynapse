@@ -8617,6 +8617,15 @@ export interface components {
       /** @description One that does not exist any more is passed over */
       readonly notificationIds: readonly string[];
     };
+    readonly NotificationPage: {
+      readonly items: readonly components['schemas']['Notification'][];
+      /** @description What this page holds. Whoever sends it along when asking for the same page again gets only what is new or changed */
+      readonly known?: string;
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+      /** @description Only when known was sent: the ids of all notifications of this page, the last shown first. What is not among the items is as it was */
+      readonly order?: readonly string[];
+    };
     readonly NotificationRemoval: {
       /**
        * Format: date-time
@@ -8875,11 +8884,6 @@ export interface components {
     };
     readonly PageNote: {
       readonly items: readonly components['schemas']['Note'][];
-      /** @description Absent on the last page */
-      readonly nextCursor?: string;
-    };
-    readonly PageNotification: {
-      readonly items: readonly components['schemas']['Notification'][];
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
@@ -10701,6 +10705,7 @@ export type NotificationButton = components['schemas']['NotificationButton'];
 export type NotificationContent = components['schemas']['NotificationContent'];
 export type NotificationCopy = components['schemas']['NotificationCopy'];
 export type NotificationDeletionInputBody = components['schemas']['NotificationDeletionInputBody'];
+export type NotificationPage = components['schemas']['NotificationPage'];
 export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
@@ -10733,7 +10738,6 @@ export type PageFileEntry = components['schemas']['PageFileEntry'];
 export type PageJob = components['schemas']['PageJob'];
 export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
-export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PagePinnedClip = components['schemas']['PagePinnedClip'];
 export type PageRule = components['schemas']['PageRule'];
@@ -18875,6 +18879,8 @@ export interface operations {
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
+        /** @description The known of the last answer. The items hold only what is new or changed since then */
+        readonly known?: string;
         readonly deviceId?: readonly string[] | null;
         readonly platform?: 'android' | 'windows' | 'macos' | 'linux';
         readonly appId?: string;
@@ -18896,7 +18902,7 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['PageNotification'];
+          readonly 'application/json': components['schemas']['NotificationPage'];
         };
       };
       /** @description Error */

@@ -17,7 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
 )
 
-func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core.Page[Notification]], error) {
+func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[NotificationPage], error) {
 	before, err := core.DecodeCursor(input.Cursor)
 	if err != nil {
 		return nil, err
@@ -56,13 +56,16 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 	for _, row := range rows {
 		s.refreshApp(row)
 	}
-	page := core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })
+	page := NotificationPage{Page: core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })}
 	for index := range page.Items {
 		if err := page.Items[index].addFrom(rows[index]); err != nil {
 			return nil, err
 		}
 	}
-	return &core.Output[core.Page[Notification]]{Body: page}, nil
+	if err := page.leaveOut(input.Known); err != nil {
+		return nil, err
+	}
+	return &core.Output[NotificationPage]{Body: page}, nil
 }
 
 func (s *Service) get(ctx context.Context, input *PathInput) (*core.Output[Notification], error) {

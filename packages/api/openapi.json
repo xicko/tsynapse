@@ -10068,6 +10068,36 @@
         ],
         "type": "object"
       },
+      "NotificationPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "type": "array"
+          },
+          "known": {
+            "description": "What this page holds. Whoever sends it along when asking for the same page again gets only what is new or changed",
+            "type": "string"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          },
+          "order": {
+            "description": "Only when known was sent: the ids of all notifications of this page, the last shown first. What is not among the items is as it was",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "NotificationRemoval": {
         "additionalProperties": false,
         "properties": {
@@ -10827,25 +10857,6 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/Note"
-            },
-            "type": "array"
-          },
-          "nextCursor": {
-            "description": "Absent on the last page",
-            "type": "string"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "type": "object"
-      },
-      "PageNotification": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Notification"
             },
             "type": "array"
           },
@@ -26856,6 +26867,17 @@
             }
           },
           {
+            "description": "The known of the last answer. The items hold only what is new or changed since then",
+            "explode": false,
+            "in": "query",
+            "name": "known",
+            "schema": {
+              "description": "The known of the last answer. The items hold only what is new or changed since then",
+              "maxLength": 1000,
+              "type": "string"
+            }
+          },
+          {
             "explode": true,
             "in": "query",
             "name": "deviceId",
@@ -26936,7 +26958,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageNotification"
+                  "$ref": "#/components/schemas/NotificationPage"
                 }
               }
             },

@@ -185,7 +185,7 @@ func newestItems() url.Values {
 }
 
 func (r *reader) notifications() source {
-	newestOnes := list[notification](r.hub, "/notifications", newestItems())
+	newestOnes := newestNotifications(r.hub)
 	return &feed[notification]{
 		list: func(ctx context.Context) (page[notification], error) {
 			listed, err := newestOnes(ctx)
@@ -199,7 +199,7 @@ func (r *reader) notifications() source {
 			if err != nil || len(foreign) == 0 {
 				return nil, err
 			}
-			names, err := r.deviceNames(ctx)
+			names, err := r.names.read(ctx)
 			if err != nil {
 				return nil, err
 			}
@@ -253,7 +253,7 @@ func (r *reader) files() source {
 			})
 			names := map[string]string{}
 			if len(foreign) > mostSingly {
-				if names, err = r.deviceNames(ctx); err != nil {
+				if names, err = r.names.read(ctx); err != nil {
 					return nil, err
 				}
 			}
@@ -340,7 +340,7 @@ func (r *reader) sessions() source {
 				return nil, nil
 			}
 			slices.SortStableFunc(changed, failedFirst)
-			names, err := r.deviceNames(ctx)
+			names, err := r.names.read(ctx)
 			if err != nil {
 				return nil, err
 			}
@@ -411,23 +411,11 @@ func (r *reader) approvals() source {
 }
 
 func (r *reader) deviceNamesIfKnown(ctx context.Context) map[string]string {
-	names, err := r.deviceNames(ctx)
+	names, err := r.names.read(ctx)
 	if err != nil {
 		return nil
 	}
 	return names
-}
-
-func (r *reader) deviceNames(ctx context.Context) (map[string]string, error) {
-	var listed page[device]
-	if err := r.hub.Read(ctx, "/devices", nil, &listed); err != nil {
-		return nil, err
-	}
-	names := map[string]string{}
-	for _, device := range listed.Items {
-		names[device.ID] = device.DisplayName
-	}
-	return names, nil
 }
 
 func (r *reader) identify(ctx context.Context) error {

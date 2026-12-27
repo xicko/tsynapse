@@ -121,15 +121,25 @@ func (h *HubRequests) Program(ctx context.Context, name, checksum string, offset
 		header.Set("Accept-Encoding", "gzip")
 	}
 	response, err := h.get(ctx, *h.address.JoinPath("/programs", url.PathEscape(name)), header)
-	if err != nil || response.Header.Get("Content-Encoding") != "gzip" {
-		return response, err
+	if err != nil {
+		return nil, err
+	}
+	if err := unpack(response); err != nil {
+		return nil, errors.Join(fmt.Errorf("unpack %s: %w", name, err), response.Body.Close())
+	}
+	return response, nil
+}
+
+func unpack(response *http.Response) error {
+	if response.Header.Get("Content-Encoding") != "gzip" {
+		return nil
 	}
 	reader, err := gzip.NewReader(response.Body)
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("unpack %s: %w", name, err), response.Body.Close())
+		return err
 	}
 	response.Body = unpackedBody{Reader: reader, Closer: response.Body}
-	return response, nil
+	return nil
 }
 
 type unpackedBody struct {

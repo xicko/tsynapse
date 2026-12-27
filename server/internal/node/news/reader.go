@@ -65,6 +65,7 @@ type reader struct {
 	hub     hub
 	logger  *slog.Logger
 	sources map[topic]source
+	names   *deviceNames
 	ownID   string
 
 	waiting        func(requests int)
@@ -74,7 +75,7 @@ type reader struct {
 }
 
 func newReader(hub hub, logger *slog.Logger, waiting func(requests int)) *reader {
-	r := &reader{hub: hub, logger: logger, waiting: waiting, nodeTellsFiles: func() bool { return false }}
+	r := &reader{hub: hub, logger: logger, names: &deviceNames{hub: hub}, waiting: waiting, nodeTellsFiles: func() bool { return false }}
 	r.withdraw, r.dismiss = func([]withdrawal) {}, func([]withdrawal) {}
 	r.sources = map[topic]source{
 		withdrawn:     &withdrawals{hub: hub, withdraw: func(items []withdrawal) { r.withdraw(items) }},

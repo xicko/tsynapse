@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -166,16 +167,25 @@ func TestAnErrorNamesNothingThatTheHubWrote(t *testing.T) {
 	}
 }
 
-func TestAnAnswerIsNeverUnpackedAndNeverTooLong(t *testing.T) {
+func TestAnAnswerIsNeverTooLongAlsoWhenItCameSmall(t *testing.T) {
 	t.Parallel()
-	var accepted atomic.Value
 	routes := http.NewServeMux()
-	routes.HandleFunc("/api/v1/packed", func(response http.ResponseWriter, request *http.Request) {
-		accepted.Store(request.Header.Get("Accept-Encoding"))
+	pack := func(path, content string) {
+		routes.HandleFunc(path, func(response http.ResponseWriter, request *http.Request) {
+			if request.Header.Get("Accept-Encoding") != "gzip" {
+				t.Errorf("%s was asked for with the encoding %q", path, request.Header.Get("Accept-Encoding"))
+			}
+			response.Header().Set("Content-Encoding", "gzip")
+			packed := gzip.NewWriter(response)
+			_, _ = io.WriteString(packed, content)
+			_ = packed.Close()
+		})
+	}
+	pack("/api/v1/packed", `{"items":["one"]}`)
+	pack("/api/v1/bomb", `{"items":["`+strings.Repeat("a", largestAnswer)+`"]}`)
+	routes.HandleFunc("/api/v1/torn", func(response http.ResponseWriter, _ *http.Request) {
 		response.Header().Set("Content-Encoding", "gzip")
-		packed := gzip.NewWriter(response)
-		_, _ = io.WriteString(packed, `{"items":[]}`)
-		_ = packed.Close()
+		_, _ = io.WriteString(response, "a private note")
 	})
 	routes.HandleFunc("/api/v1/long", func(response http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(response, `{"items":["`+strings.Repeat("a", largestAnswer)+`"]}`)
@@ -187,11 +197,13 @@ func TestAnAnswerIsNeverUnpackedAndNeverTooLong(t *testing.T) {
 	defer server.Close()
 	client := newClient(t, config.Node{HubURL: server.URL})
 	var listed struct{ Items []string }
-	if err := client.Read(t.Context(), "/packed", nil, &listed); err == nil || accepted.Load() != "" {
-		t.Errorf("Read(/packed) = %v after asking for %q", err, accepted.Load())
+	if err := client.Read(t.Context(), "/packed", nil, &listed); err != nil || !slices.Equal(listed.Items, []string{"one"}) {
+		t.Errorf("Read(/packed) = %v, %v", listed, err)
 	}
-	if err := client.Read(t.Context(), "/long", nil, &listed); err == nil {
-		t.Error("an answer over the limit was read")
+	for _, path := range []string{"/long", "/bomb", "/torn"} {
+		if err := client.Read(t.Context(), path, nil, &listed); err == nil || strings.Contains(err.Error(), "private") {
+			t.Errorf("Read(%s) = %v", path, err)
+		}
 	}
 	if err := client.Read(t.Context(), "/large", nil, &listed); err != nil {
 		t.Errorf("Read(/large) = %v", err)

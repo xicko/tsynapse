@@ -127,8 +127,15 @@ type MirrorBatchResult struct {
 	Results      []MirrorBatchOutcome `json:"results" nullable:"false"`
 }
 
+type NotificationPage struct {
+	core.Page[Notification]
+	Known string   `json:"known,omitempty" doc:"What this page holds. Whoever sends it along when asking for the same page again gets only what is new or changed"`
+	Order []string `json:"order,omitempty" nullable:"false" doc:"Only when known was sent: the ids of all notifications of this page, the last shown first. What is not among the items is as it was"`
+}
+
 type ListInput struct {
 	core.PageInput
+	Known     string    `query:"known" maxLength:"1000" doc:"The known of the last answer. The items hold only what is new or changed since then"`
 	DeviceIDs []string  `query:"deviceId,explode" maxItems:"50"`
 	Platform  string    `query:"platform" enum:"android,windows,macos,linux"`
 	AppID     string    `query:"appId" maxLength:"255"`

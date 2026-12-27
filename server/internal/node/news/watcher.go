@@ -70,6 +70,7 @@ type Watcher struct {
 	desk     *desk
 	presence *presence
 	readings *readings
+	names    *deviceNames
 	received *telling[received]
 	copying  *copying
 	logger   *slog.Logger
@@ -91,6 +92,7 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 		}
 	})
 	reader.nodeTellsFiles = nodeTellsFiles
+	watcher.names = reader.names
 	takeAway := func(names []string) {
 		for lot := range slices.Chunk(names, namesInLine) {
 			if err := spoken.say(Withdrawal{Names: lot}); err != nil {
@@ -202,6 +204,7 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 		if event.Data.Numbers != nil {
 			continue
 		}
+		w.names.receive(event.Type)
 		w.desk.receive(event.Type)
 		if w.copying != nil {
 			w.copying.receive(event.Type)

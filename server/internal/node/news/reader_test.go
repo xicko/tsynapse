@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node"
 )
 
@@ -427,6 +428,7 @@ func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
 	d.reads(Message{Title: "Fix the tests", Body: "Stopped on My phone, because nobody answered: Bash"})
 	in("failed")
 	delete(d.hub.answers, "/devices")
+	d.reader.names.receive(events.DevicesSynced)
 	if pieces, failed := d.reader.read(t.Context(), topics); len(pieces) != 0 || !slices.Equal(failed, []topic{sessions}) {
 		t.Fatalf("read %v and failed %v", pieces, failed)
 	}
