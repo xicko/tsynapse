@@ -14,6 +14,7 @@ import { AnswerRow } from './answer-row';
 import type { useDecide } from './approval-queries';
 import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
+import { WiderAnswers } from './wider-answers';
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
@@ -24,6 +25,24 @@ type DecisionBarProps = {
   readonly later: string | undefined;
   readonly suggestedReason: string;
 };
+
+function useAlways(approval: AgentApproval, session: AgentSession, isLater: boolean) {
+  const { get } = useComputers();
+  const { command } = approval;
+  if (!command || isLater) return { asks: undefined, always: undefined };
+  const asks = whyItAsks(command);
+  const mayAlways = !asks && get(session.nodeId)?.trust?.mayAllow;
+  const always = mayAlways ? () => openAlways({ approval, command, session }) : undefined;
+  return { asks, always };
+}
+
+function Note({ children }: { readonly children: string }) {
+  return (
+    <Text fontSize="$2" color="$textMuted">
+      {children}
+    </Text>
+  );
+}
 
 export function DecisionBar({
   approval,
@@ -45,13 +64,7 @@ export function DecisionBar({
     const trimmed = reason.trim();
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
-  const { get } = useComputers();
-  const command = later === undefined ? approval.command : undefined;
-  const asks = command && whyItAsks(command);
-  const always =
-    command && !asks && get(session.nodeId)?.trust?.mayAllow
-      ? () => openAlways({ approval, command, session })
-      : undefined;
+  const { asks, always } = useAlways(approval, session, later !== undefined);
   const mayAllow = ready && blocked === undefined;
   const allow = () => {
     if (mayAllow) mutate({ decision: 'allow' });
@@ -114,39 +127,17 @@ export function DecisionBar({
             {t`Deny with a reason…`}
           </Button>
         )}
-        <XStack shrink={1} flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
-          {approval.repeatable ? (
-            <Button
-              key={mayAllow ? 'allow for session' : 'allow for session later'}
-              look="outline"
-              disabled={isPending || !mayAllow}
-              onPress={allowForSession}
-            >
-              {t`Allow for this session`}
-            </Button>
-          ) : null}
-          {always ? (
-            <Button
-              key={mayAllow ? 'always' : 'always later'}
-              look="outline"
-              disabled={isPending || !mayAllow}
-              onPress={always}
-            >
-              {t`Always…`}
-            </Button>
-          ) : null}
-        </XStack>
+        <WiderAnswers
+          mayAllow={mayAllow}
+          isPending={isPending}
+          onSession={approval.repeatable ? allowForSession : undefined}
+          onAlways={always}
+        />
       </XStack>
       {approval.repeatable ? (
-        <Text fontSize="$2" color="$textMuted">
-          {t`Exactly this command, in this folder and session, runs again without a question.`}
-        </Text>
+        <Note>{t`Exactly this command, in this folder and session, runs again without a question.`}</Note>
       ) : null}
-      {asks ? (
-        <Text fontSize="$2" color="$textMuted">
-          {asks}
-        </Text>
-      ) : null}
+      {asks ? <Note>{asks}</Note> : null}
     </YStack>
   );
 }

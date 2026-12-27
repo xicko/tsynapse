@@ -54,6 +54,58 @@ function pressable(label: string, body: string): object {
   };
 }
 
+type BubbleProps = Pick<NoteBubbleProps, 'body' | 'own' | 'endsRun' | 'menu'> & {
+  readonly widest: number;
+  readonly spoken: string;
+  readonly from: string;
+  readonly lines: number | undefined;
+};
+
+function Bubble({ body, own, endsRun, menu, widest, spoken, from, lines }: BubbleProps) {
+  const near = own ? 'borderBottomRightRadius' : 'borderBottomLeftRadius';
+  return (
+    <YStack
+      shrink={0}
+      maxW={widest}
+      minH="$true"
+      justify="center"
+      px="$3.5"
+      py="$2.5"
+      rounded={corner}
+      {...(endsRun ? { [near]: tight } : {})}
+      bg={own ? '$accentSurface' : '$control'}
+      {...pressable(spoken, body)}
+      {...menuTrigger(from, menu)}
+    >
+      <Text fontSize="$3" {...(onWeb ? { select: 'text' } : {})} numberOfLines={lines}>
+        <NoteTextParts body={body} />
+      </Text>
+    </YStack>
+  );
+}
+
+type ToolsBesideProps = {
+  readonly own: boolean;
+  readonly shown: boolean;
+  readonly children: ReactNode;
+};
+
+function ToolsBeside({ own, shown, children }: ToolsBesideProps) {
+  return (
+    <XStack
+      shrink={1}
+      self="flex-end"
+      justify={own ? 'flex-start' : 'flex-end'}
+      opacity={shown ? 1 : 0}
+      pointerEvents={shown ? 'auto' : 'none'}
+    >
+      <XStack shrink={0} rounded={corner} bg="$surface">
+        {children}
+      </XStack>
+    </XStack>
+  );
+}
+
 export function NoteBubble({
   body,
   own,
@@ -70,15 +122,13 @@ export function NoteBubble({
   const [open, setOpen] = useState(false);
   const { shown, watch } = usePointedAt();
   const long = isLong(body);
-  const side = own ? 'flex-end' : 'flex-start';
-  const near = own ? 'borderBottomRightRadius' : 'borderBottomLeftRadius';
   const beside = own ? 0 : room.face + besideGap;
   const from = own ? t`Your message` : t`Message from ${sender}`;
   return (
     <YStack
       px={room.edge}
       pt={startsRun ? '$3' : '$1'}
-      items={side}
+      items={own ? 'flex-end' : 'flex-start'}
       gap="$1"
       {...(onWeb ? { role: 'group', 'aria-label': from } : {})}
       {...watch}
@@ -90,39 +140,20 @@ export function NoteBubble({
       ) : null}
       <XStack width="100%" items="center" flexDirection={own ? 'row-reverse' : 'row'} minH="$true">
         {own ? null : <SenderFace device={device} size={room.face} shown={endsRun} />}
-        <YStack
-          shrink={0}
-          maxW={own ? room.widestOwn : room.widest}
-          minH="$true"
-          justify="center"
-          px="$3.5"
-          py="$2.5"
-          rounded={corner}
-          {...(endsRun ? { [near]: tight } : {})}
-          bg={own ? '$accentSurface' : '$control'}
-          {...pressable(own ? t`You: ${body}` : `${sender}: ${body}`, body)}
-          {...menuTrigger(from, menu)}
-        >
-          <Text
-            fontSize="$3"
-            {...(onWeb ? { select: 'text' } : {})}
-            numberOfLines={long && !open ? shownLines : undefined}
-          >
-            <NoteTextParts body={body} />
-          </Text>
-        </YStack>
+        <Bubble
+          body={body}
+          own={own}
+          endsRun={endsRun}
+          widest={own ? room.widestOwn : room.widest}
+          spoken={own ? t`You: ${body}` : `${sender}: ${body}`}
+          from={from}
+          menu={menu}
+          lines={long && !open ? shownLines : undefined}
+        />
         {onWeb && tools ? (
-          <XStack
-            shrink={1}
-            self="flex-end"
-            justify={own ? 'flex-start' : 'flex-end'}
-            opacity={shown ? 1 : 0}
-            pointerEvents={shown ? 'auto' : 'none'}
-          >
-            <XStack shrink={0} rounded={corner} bg="$surface">
-              {tools}
-            </XStack>
-          </XStack>
+          <ToolsBeside own={own} shown={shown}>
+            {tools}
+          </ToolsBeside>
         ) : null}
       </XStack>
       {long ? (
