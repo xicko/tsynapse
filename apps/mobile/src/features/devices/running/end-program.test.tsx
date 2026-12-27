@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { LargestPrograms } from './largest-programs';
 
@@ -47,6 +48,7 @@ test('ends a program after a yes, and by force only after a second one', async (
   await press('End by force');
   await waitFor(() => expect(asked).toHaveLength(2));
   expect(asked[1]).toEqual({ name: 'browser', force: true });
+  await sheetToClose('browser is still running');
 });
 
 test('warns on the computer of the hub, and a no ends nothing', async () => {
@@ -54,6 +56,7 @@ test('warns on the computer of the hub, and a no ends nothing', async () => {
   await press(/^browser/);
   expect(await screen.findByText(/The hub runs on this computer/)).toBeOnTheScreen();
   await press('Cancel');
+  await sheetToClose('End browser?');
   expect(screen.queryByRole('button', { name: /^system/ })).not.toBeOnTheScreen();
   expect(asked).toEqual([]);
 });
