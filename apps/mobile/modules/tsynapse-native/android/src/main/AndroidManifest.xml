@@ -129,7 +129,11 @@
       android:name=".clipboard.CopiedPictureProvider"
       android:authorities="${applicationId}.copied"
       android:exported="false"
-      android:grantUriPermissions="true" />
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/tsynapse_copied" />
+    </provider>
 
     <activity
       android:name=".clipboard.CopyToOthers"

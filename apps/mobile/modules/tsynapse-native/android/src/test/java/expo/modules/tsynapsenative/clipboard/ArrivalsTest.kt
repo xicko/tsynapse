@@ -48,6 +48,7 @@ class ArrivalsTest {
   @Before
   fun connect() {
     shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    Robolectric.buildContentProvider(CopiedPictureProvider::class.java).create()
     val settings = services.current.settings
     settings.useHub(services.hub.url)
     settings.rememberDevice(services.hub.url, "phone-1", onTailnet = false)
