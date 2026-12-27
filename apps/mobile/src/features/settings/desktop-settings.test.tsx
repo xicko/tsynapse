@@ -359,6 +359,15 @@ test('the node that was installed here has the link, so its switches are not sho
   expect(button('Shell')).toBeOnTheScreen();
 });
 
+test('beside another tsynapse app nothing speaks of the install command', async () => {
+  const status = { state: 'elsewhere', holder: 'app', hub: 'http://hub.test' } as const;
+  await open({ system: 'linux', nodeReport: { status, missing: [] } });
+  expect(
+    screen.getByText(/connected by another tsynapse app, to http:\/\/hub.test/),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(/install command/)).not.toBeOnTheScreen();
+});
+
 test('Windows shows its notifications only to the app, so that switch stays beside an installed node', async () => {
   const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
   const reason = 'Windows does not let this app read notifications';

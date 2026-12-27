@@ -115,6 +115,7 @@ func (s *Seat) runAsApp(ctx context.Context, work Work) error {
 		if !gaveWay {
 			return err
 		}
+		s.say(serviceLock)
 		if clock.AwakeSince(started) >= s.pace.stable {
 			next = s.pace.quiet
 		}
@@ -132,15 +133,19 @@ func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 		}
 	}()
 	for {
-		if s.serviceRuns() {
+		free := clock.AwakeSince(freeSince)
+		switch {
+		case s.serviceRuns():
 			quiet = max(quiet, s.pace.quiet)
 			s.say(serviceLock)
 			freeSince = time.Now()
 			if end == nil {
 				end = s.workBeside(ctx)
 			}
-		} else if clock.AwakeSince(freeSince) >= quiet {
+		case free >= quiet:
 			return ctx.Err() == nil
+		case free >= s.pace.quiet:
+			s.sayNobody(quiet - free)
 		}
 		if !wait(ctx, s.pace.look) {
 			return false
@@ -235,6 +240,15 @@ func (s *Seat) say(name string) {
 	}
 	s.waitsFor = &holder
 	s.logger.Warn("another node of this computer is running", "holder", holder.Kind, "hub", holder.Hub)
+}
+
+func (s *Seat) sayNobody(left time.Duration) {
+	var nobody Holder
+	if s.waitsFor != nil && *s.waitsFor == nobody {
+		return
+	}
+	s.waitsFor = &nobody
+	s.logger.Warn("the hub link is down", "retry", left, "reason", "the installed tsynapse stopped more than once, so this app waits before it takes over")
 }
 
 func wait(ctx context.Context, duration time.Duration) bool {

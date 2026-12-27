@@ -135,7 +135,8 @@ function RemoteAccess({ shell, state }: DesktopProps) {
 }
 
 function Connection({ shell, state }: DesktopProps) {
-  const isElsewhere = state.node && state.nodeReport.status.state === 'elsewhere';
+  const { status } = state.nodeReport;
+  const isElsewhere = state.node && status.state === 'elsewhere';
   return (
     <Group>
       <DesktopSwitch
@@ -147,7 +148,7 @@ function Connection({ shell, state }: DesktopProps) {
       />
       <BelowRow>
         <NodeStatusText report={state.nodeReport} />
-        {isElsewhere ? <ConnectedElsewhere /> : null}
+        {isElsewhere && status.holder === 'service' ? <ConnectedElsewhere /> : null}
       </BelowRow>
     </Group>
   );

@@ -265,6 +265,55 @@ func TestTheAppWaitsLongerAfterEveryShortTurn(t *testing.T) {
 	})
 }
 
+func TestTheAppSaysThatItGaveWayAlsoWhenTheServiceIsGoneAlready(t *testing.T) {
+	t.Parallel()
+	inOwnTime(t, func(t *testing.T, c *computer) {
+		app := c.startWith("app", KindApp, func(ctx context.Context) error {
+			c.begin("app")
+			defer c.end("app")
+			<-ctx.Done()
+			<-time.After(quickPace.quiet / 2)
+			return nil
+		})
+		until.True(c.t, "the app works", func() bool { return c.works("app") })
+		service := c.start("service", KindService)
+		until.StillAfter(2 * quickPace.look)
+		service.stop()
+		until.True(c.t, "the app ends its work", func() bool { return !c.works("app") })
+		until.StillAfter(quickPace.quiet / 2)
+		if c.works("app") || app.log.count("another node of this computer is running") != 1 {
+			t.Fatalf("the app gave way and says nothing: %s", &app.log.text)
+		}
+	})
+}
+
+func TestTheAppSaysThatNobodyIsLinkedWhileItWaitsLonger(t *testing.T) {
+	t.Parallel()
+	inOwnTime(t, func(t *testing.T, c *computer) {
+		app := c.start("app", KindApp)
+		for turn := range 2 {
+			until.True(c.t, "the app works", func() bool { return c.works("app") })
+			service := c.start("service", KindService)
+			until.True(c.t, "the service works", func() bool { return c.works("service") })
+			service.stop()
+			until.True(c.t, "the service stops", func() bool { return !c.works("service") })
+			until.StillAfter(quickPace.quiet - 2*quickPace.look)
+			if app.log.count("the hub link is down") != 0 {
+				t.Fatalf("in turn %d a restart of the service counts as its end", turn)
+			}
+		}
+		until.StillAfter(4 * quickPace.look)
+		if c.works("app") || app.log.count("the hub link is down") != 1 {
+			t.Fatalf("nobody is linked, and the app does not say so: %s", &app.log.text)
+		}
+		before := app.log.count("another node of this computer is running")
+		c.start("service", KindService)
+		until.True(c.t, "the app sees that the service is back", func() bool {
+			return app.log.count("another node of this computer is running") > before
+		})
+	})
+}
+
 func TestTheReasonOfTheWorkIsKept(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []Kind{KindApp, KindService} {

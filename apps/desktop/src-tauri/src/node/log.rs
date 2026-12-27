@@ -207,6 +207,10 @@ mod tests {
                 format!("\"{ELSEWHERE}\", \"holder\", holder.Kind, \"hub\", "),
             ),
             (SEAT, format!("\"{HERE}\"")),
+            (
+                SEAT,
+                format!("\"{LINK_DOWN}\", \"retry\", left, \"reason\", "),
+            ),
             (COMPUTER, format!("messageRests = \"{RESTS}\"")),
             (COMPUTER, format!("messageHolds = \"{CANNOT_REST}\"")),
             (
