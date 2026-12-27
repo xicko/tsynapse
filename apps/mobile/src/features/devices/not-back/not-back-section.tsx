@@ -1,5 +1,5 @@
 import type { Device, NotBackThing } from '@tsynapse/api';
-import { Cog, MoreHorizontal, Play, Plug, SquareTerminal, X } from '@tamagui/lucide-icons';
+import { Cog, Ellipsis, Play, Plug, SquareTerminal, X } from '@tamagui/lucide-icons';
 import { type MenuItem, Reveal, Row, Section, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 
@@ -32,7 +32,7 @@ function ThingRow({ deviceId, thing }: ThingRowProps) {
       icon={icons[thing.kind]}
       title={thing.name}
       detail={detailOf(thing)}
-      trailing={<MoreHorizontal size="$icon.standard" color="$textMuted" />}
+      trailing={<Ellipsis size="$icon.standard" color="$textMuted" />}
       busy={isPending}
       actions={actions}
       onPress={(event) => showMenu(thing.name, actions, event)}
