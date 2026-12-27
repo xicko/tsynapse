@@ -5,6 +5,7 @@ import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
+import { emptyForMissing } from './scripts/lint/empty-for-missing.mjs';
 import { markedTexts } from './scripts/lint/marked-texts.mjs';
 import { saidByTheHub } from './scripts/lint/english-answers.mjs';
 import { linesWithAnEnd } from './scripts/lint/lines-with-an-end.mjs';
@@ -354,6 +355,12 @@ export default defineConfig([
     rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
   },
   { files: partsOfTheApps, ignores: [...tests, '**/gallery/**'], extends: [markedTexts] },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: tests,
+    plugins: { queries: { rules: emptyForMissing } },
+    rules: { 'queries/empty-for-missing': 'error' },
+  },
   {
     files: ['**/scripts/**', 'deploy/**'],
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },

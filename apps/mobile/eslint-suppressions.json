@@ -1,11 +1,176 @@
 {
+  "src/features/agents/accounts/accounts-screen.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/approvals/new-requests.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/auto-at-night.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
   "src/features/agents/beside/terminal-beside.tsx": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
+  "src/features/agents/beside/use-session-terminal.ts": {
+    "queries/empty-for-missing": {
+      "count": 2
+    }
+  },
+  "src/features/agents/computers/computer-actions.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/computers/named-device.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/conversations/computers-with-agents.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/pause-all.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/use-pause-all.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/publish/git-hub-help.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/pulls/merge-button.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/pulls/pull-repair.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/questions/nobody-answers.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/questions/questions-card.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/session-screen.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/start/start-form.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/text/answer/named-computers.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/agents/use-standstill.ts": {
+    "queries/empty-for-missing": {
+      "count": 2
+    }
+  },
+  "src/features/clipboard/trusted-apps.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/adb-port-sheet.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/characters/character-sheet.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/characters/use-working-agents.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/device-actions.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/place-sheet.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/power/power-section.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/wake-button.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/waking/use-sleepers.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/devices/waking/use-wake-then.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/jobs/from-project.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/jobs/job-sheet.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/later/later-sheet.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/notes/notes-queries.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
   "src/features/panel/panel-list.web.tsx": {
     "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/remote/live-view.ts": {
+    "queries/empty-for-missing": {
       "count": 1
     }
   },
@@ -19,6 +184,16 @@
       "count": 1
     }
   },
+  "src/features/services/use-browser-on-iphone.ts": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/known-folders.tsx": {
+    "queries/empty-for-missing": {
+      "count": 1
+    }
+  },
   "src/features/terminals/terminal-screen.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -27,6 +202,11 @@
   "src/navigation/arrow-keys.ts": {
     "no-restricted-syntax": {
       "count": 1
+    }
+  },
+  "src/navigation/use-live.ts": {
+    "queries/empty-for-missing": {
+      "count": 2
     }
   },
   "src/palette/palette.web.tsx": {
