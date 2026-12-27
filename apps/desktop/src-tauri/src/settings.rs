@@ -168,6 +168,8 @@ pub struct Settings {
     pub clipboard: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clipboard_told_for: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pictures_told_for: Option<String>,
     pub panel: PanelChoices,
     pub paste: bool,
     pub update_by_itself: bool,
@@ -189,6 +191,7 @@ impl Default for Settings {
             notifications: true,
             clipboard: true,
             clipboard_told_for: None,
+            pictures_told_for: None,
             panel: PanelChoices::default(),
             paste: false,
             update_by_itself: true,

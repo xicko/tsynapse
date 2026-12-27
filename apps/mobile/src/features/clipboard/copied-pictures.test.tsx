@@ -78,6 +78,23 @@ test('pictures come only after their own switch is on', async () => {
   expect(await row()).toBeOnTheScreen();
 });
 
+test('pictures go by themselves only after one more switch, which an older hub does not have', async () => {
+  settings = {
+    clipboardShared: true,
+    clipboardPictures: false,
+    clipboardPicturesByThemselves: false,
+  };
+  renderWithHub(hub, <CopiedScreen />);
+  const more = () => screen.queryByRole('switch', { name: 'Pictures by themselves' });
+  const pictures = await screen.findByRole('switch', { name: 'Pictures, too' });
+  expect(more()).toBeNull();
+  fireEvent.press(pictures);
+  await waitFor(() => expect(more()).toBeOnTheScreen());
+  expect(more()).not.toBeChecked();
+  fireEvent.press(await screen.findByRole('switch', { name: 'Pictures by themselves' }));
+  await waitFor(() => expect(settings.clipboardPicturesByThemselves).toBe(true));
+});
+
 test('an older hub offers no switch for pictures and is not asked for them', async () => {
   settings = { clipboardShared: true };
   renderWithHub(hub, <CopiedScreen />);

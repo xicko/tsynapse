@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/deadline"
@@ -48,7 +49,7 @@ type SharePictureInput struct {
 
 type GetPictureInput struct {
 	PathInput
-	Copying bool `query:"copying" doc:"It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture"`
+	Copying bool `query:"copying" doc:"It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and what looks the same is not a new picture"`
 }
 
 type copiedPicture struct {
@@ -95,12 +96,38 @@ func (s *Service) createPicture(ctx context.Context, input *SharePictureInput) (
 	if err != nil {
 		return nil, err
 	}
-	kept, _, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey}, pictureKeptFor, emptied)
+	kept, _, err := s.add(ctx, owner, clip{picture: copied, key: input.IdempotencyKey, cameFrom: s.originOf(owner, copied)}, pictureKeptFor, emptied)
 	if err != nil {
 		return nil, err
 	}
 	shown := toClip(kept)
 	return &created{CacheControl: neverStored, Location: httpx.BasePath + "/clips/" + shown.ID, Body: shown}, nil
+}
+
+func (s *Service) originOf(caller identity.Caller, copied *copiedPicture) uuid.UUID {
+	for _, one := range s.shelf.takenBy(caller, echo, s.now()) {
+		if copied.looksLike(one.picture) {
+			return one.id
+		}
+	}
+	return uuid.Nil
+}
+
+func (p ClipPicture) isAsLargeAs(other ClipPicture) bool {
+	isTurned := p.Width == other.Height && p.Height == other.Width
+	return isTurned || p.Width == other.Width && p.Height == other.Height
+}
+
+func (p *copiedPicture) looksLike(other *copiedPicture) bool {
+	if !p.isAsLargeAs(other.ClipPicture) {
+		return false
+	}
+	mine, err := p.thumbnail()
+	if err != nil {
+		return false
+	}
+	theirs, err := other.thumbnail()
+	return err == nil && picture.LookAlike(mine, theirs)
 }
 
 func (s *Service) read(content []byte) (*copiedPicture, error) {

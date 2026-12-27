@@ -340,7 +340,9 @@ func TestTheClipboardWorksWithoutMessages(t *testing.T) {
 	t.Parallel()
 	hub := newLiveHub(t)
 	posted := make(chan string, 2)
-	hub.routes.HandleFunc("GET /api/v1/settings", hub.say(func() string { return `{"clipboardShared":true,"clipboardPictures":true}` }))
+	hub.routes.HandleFunc("GET /api/v1/settings", hub.say(func() string {
+		return `{"clipboardShared":true,"clipboardPictures":true,"clipboardPicturesByThemselves":true}`
+	}))
 	hub.routes.HandleFunc("GET /api/v1/clips/latest", hub.say(func() string {
 		return `{"id":"1","deviceId":"another","picture":{},"copiedAt":"` + time.Now().Format(time.RFC3339) + `"}`
 	}))

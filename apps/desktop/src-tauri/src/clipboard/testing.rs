@@ -9,6 +9,7 @@ pub struct Content {
     pub formats: Vec<String>,
     pub text: String,
     pub picture: Vec<u8>,
+    pub keeps_its_text: bool,
     pub changes_while_read: Option<(Vec<String>, String)>,
     pub changes_with_picture: Option<(Vec<String>, String)>,
     pub reads: usize,
@@ -97,7 +98,7 @@ impl Board for Fake {
             if let Some((formats, text)) = content.changes_while_read.take() {
                 (content.formats, content.text) = (formats, text);
             }
-            Some(content.text.clone())
+            (!content.keeps_its_text).then(|| content.text.clone())
         })
     }
 

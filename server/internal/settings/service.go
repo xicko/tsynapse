@@ -60,6 +60,8 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		ClipboardPictures:  row.ClipboardPictures,
 		SumUpNotifications: row.SumUpNotifications,
 
+		ClipboardPicturesByThemselves: row.ClipboardPicturesByThemselves,
+
 		AgentsReadNotifications: row.AgentsReadNotifications,
 		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
@@ -88,6 +90,8 @@ func toSettings(row store.Setting) (Settings, error) {
 		ClipboardPictures:  row.ClipboardPictures,
 		UpdatedAt:          row.UpdatedAt,
 		SumUpNotifications: row.SumUpNotifications,
+
+		ClipboardPicturesByThemselves: row.ClipboardPicturesByThemselves,
 
 		AgentsReadNotifications: row.AgentsReadNotifications,
 		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,

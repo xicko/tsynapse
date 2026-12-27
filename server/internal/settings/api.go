@@ -28,6 +28,8 @@ type Settings struct {
 	UpdatedAt          time.Time `json:"updatedAt"`
 	SumUpNotifications bool      `json:"sumUpNotifications" required:"false" doc:"When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that"`
 
+	ClipboardPicturesByThemselves bool `json:"clipboardPicturesByThemselves" required:"false" doc:"While clipboardPictures is on, too, a device sends a copied picture by itself and puts the newest one of another device into its clipboard. Without it a picture leaves and arrives only by hand"`
+
 	AgentsReadNotifications bool `json:"agentsReadNotifications" required:"false" doc:"An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any"`
 
 	RingsOnPhoneInUse   bool `json:"ringsOnPhoneInUse" required:"false" doc:"While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them"`
@@ -50,6 +52,8 @@ type UpdateSettingsInput struct {
 		ClipboardShared    *bool   `json:"clipboardShared,omitempty"`
 		ClipboardPictures  *bool   `json:"clipboardPictures,omitempty"`
 		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
+
+		ClipboardPicturesByThemselves *bool `json:"clipboardPicturesByThemselves,omitempty"`
 
 		AgentsReadNotifications *bool `json:"agentsReadNotifications,omitempty" doc:"Only a device that may trust computers can turn this on, usually a phone"`
 
@@ -105,6 +109,8 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		ClipboardShared:    input.Body.ClipboardShared,
 		ClipboardPictures:  input.Body.ClipboardPictures,
 		SumUpNotifications: input.Body.SumUpNotifications,
+
+		ClipboardPicturesByThemselves: input.Body.ClipboardPicturesByThemselves,
 
 		AgentsReadNotifications: input.Body.AgentsReadNotifications,
 		RingsOnPhoneInUse:       input.Body.RingsOnPhoneInUse,

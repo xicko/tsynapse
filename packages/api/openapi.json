@@ -12266,6 +12266,10 @@
             "description": "Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour",
             "type": "boolean"
           },
+          "clipboardPicturesByThemselves": {
+            "description": "While clipboardPictures is on, too, a device sends a copied picture by itself and puts the newest one of another device into its clipboard. Without it a picture leaves and arrives only by hand",
+            "type": "boolean"
+          },
           "clipboardShared": {
             "description": "What is copied on one device can be pasted on the others. The hub keeps it in memory for a day",
             "type": "boolean"
@@ -13562,6 +13566,9 @@
             "type": "boolean"
           },
           "clipboardPictures": {
+            "type": "boolean"
+          },
+          "clipboardPicturesByThemselves": {
             "type": "boolean"
           },
           "clipboardShared": {
@@ -19950,6 +19957,7 @@
     },
     "/clips/latest": {
       "get": {
+        "description": "For a device that puts it into its clipboard by itself, so it is a picture only while clipboardPicturesByThemselves is on.",
         "operationId": "get-latest-clip",
         "parameters": [
           {
@@ -20215,12 +20223,12 @@
             }
           },
           {
-            "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture",
+            "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and what looks the same is not a new picture",
             "explode": false,
             "in": "query",
             "name": "copying",
             "schema": {
-              "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture",
+              "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and what looks the same is not a new picture",
               "type": "boolean"
             }
           }

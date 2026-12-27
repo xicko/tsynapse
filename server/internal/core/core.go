@@ -240,6 +240,8 @@ type SettingsValues struct {
 	ClipboardPictures  bool
 	SumUpNotifications bool
 
+	ClipboardPicturesByThemselves bool
+
 	AgentsReadNotifications bool
 
 	RingsOnPhoneInUse   bool

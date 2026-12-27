@@ -24,6 +24,7 @@ const (
 	decodedLimit     = 160 << 20
 	exifReach        = 128 << 10
 	orientationTag   = 0x0112
+	mostApart        = 12 << 8
 )
 
 var ErrTooDetailed = errors.New("the picture has too many pixels")
@@ -76,6 +77,36 @@ func Shrink(content io.ReaderAt, size int64, mediaType string) ([]byte, error) {
 		return nil, fmt.Errorf("encode the thumbnail: %w", err)
 	}
 	return encoded.Bytes(), nil
+}
+
+func LookAlike(thumbnail, other []byte) bool {
+	first, err := jpeg.Decode(bytes.NewReader(thumbnail))
+	if err != nil {
+		return false
+	}
+	second, err := jpeg.Decode(bytes.NewReader(other))
+	if err != nil || first.Bounds() != second.Bounds() {
+		return false
+	}
+	bounds := first.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if areApart(first.At(x, y), second.At(x, y)) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func areApart(first, second color.Color) bool {
+	red, green, blue, _ := first.RGBA()
+	otherRed, otherGreen, otherBlue, _ := second.RGBA()
+	return max(distance(red, otherRed), distance(green, otherGreen), distance(blue, otherBlue)) > mostApart
+}
+
+func distance(first, second uint32) uint32 {
+	return max(first, second) - min(first, second)
 }
 
 func affordable(measured image.Config) bool {

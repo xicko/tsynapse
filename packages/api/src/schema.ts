@@ -1680,7 +1680,10 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Read what was copied last */
+    /**
+     * Read what was copied last
+     * @description For a device that puts it into its clipboard by itself, so it is a picture only while clipboardPicturesByThemselves is on.
+     */
     readonly get: operations['get-latest-clip'];
     readonly put?: never;
     readonly post?: never;
@@ -9199,6 +9202,8 @@ export interface components {
       readonly alertsEnabled: boolean;
       /** @description Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour */
       readonly clipboardPictures?: boolean;
+      /** @description While clipboardPictures is on, too, a device sends a copied picture by itself and puts the newest one of another device into its clipboard. Without it a picture leaves and arrives only by hand */
+      readonly clipboardPicturesByThemselves?: boolean;
       /** @description What is copied on one device can be pasted on the others. The hub keeps it in memory for a day */
       readonly clipboardShared?: boolean;
       /** @description When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never */
@@ -9680,6 +9685,7 @@ export interface components {
       readonly agentsReadNotifications?: boolean;
       readonly alertsEnabled?: boolean;
       readonly clipboardPictures?: boolean;
+      readonly clipboardPicturesByThemselves?: boolean;
       readonly clipboardShared?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
@@ -14189,7 +14195,7 @@ export interface operations {
   readonly 'get-clip-picture': {
     readonly parameters: {
       readonly query?: {
-        /** @description It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture */
+        /** @description It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and what looks the same is not a new picture */
         readonly copying?: boolean;
       };
       readonly header?: never;

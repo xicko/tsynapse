@@ -79,7 +79,9 @@ type created struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-clips", http.MethodGet, "/clips", tag, "List what was copied on the caller's devices, newest first", http.StatusOK), s.list)
-	huma.Register(api, core.Operation("get-latest-clip", http.MethodGet, "/clips/latest", tag, "Read what was copied last", http.StatusOK), s.latest)
+	newest := core.Operation("get-latest-clip", http.MethodGet, "/clips/latest", tag, "Read what was copied last", http.StatusOK)
+	newest.Description = "For a device that puts it into its clipboard by itself, so it is a picture only while clipboardPicturesByThemselves is on."
+	huma.Register(api, newest, s.latest)
 	sharing := core.Operation("share-clip", http.MethodPost, "/clips", tag, "Share a copied text with the caller's other devices", http.StatusCreated)
 	sharing.MaxBodyBytes = bodyLimit
 	huma.Register(api, sharing, s.create)
@@ -118,7 +120,7 @@ func (s *Service) latest(ctx context.Context, input *KindInput) (*output[Clip], 
 	if err := allowed.texts(); err != nil {
 		return nil, err
 	}
-	found, exists := s.shelf.fetchNewest(owner.Login, input.Pictures, s.now())
+	found, exists := s.shelf.fetchNewest(owner.Login, input.Pictures && allowed.byThemselves, s.now())
 	if !exists {
 		return nil, errNoClip
 	}

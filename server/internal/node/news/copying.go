@@ -94,11 +94,13 @@ type copying struct {
 func newCopying(shared shared, hub hub, say func(line any) error, logger *slog.Logger) *copying {
 	isShared := func(ctx context.Context) (Sharing, error) {
 		var settings struct {
-			ClipboardShared   bool `json:"clipboardShared"`
-			ClipboardPictures bool `json:"clipboardPictures"`
+			ClipboardShared               bool `json:"clipboardShared"`
+			ClipboardPictures             bool `json:"clipboardPictures"`
+			ClipboardPicturesByThemselves bool `json:"clipboardPicturesByThemselves"`
 		}
 		err := hub.Read(ctx, "/settings", nil, &settings)
-		return Sharing{IsOn: settings.ClipboardShared, Pictures: settings.ClipboardShared && settings.ClipboardPictures}, err
+		pictures := settings.ClipboardPictures && settings.ClipboardPicturesByThemselves
+		return Sharing{IsOn: settings.ClipboardShared, Pictures: settings.ClipboardShared && pictures}, err
 	}
 	return &copying{hub: shared, isShared: isShared, ownID: whoAmI(hub), say: say, logger: logger, wake: make(chan struct{}, 1)}
 }

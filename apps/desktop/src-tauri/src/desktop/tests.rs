@@ -11,6 +11,8 @@ use tauri::{async_runtime::block_on, ipc::InvokeResponseBody};
 use super::*;
 use crate::clipboard::testing::Fake;
 
+#[cfg(unix)]
+mod copying;
 mod panel;
 
 const PAGE_STATE: &str = include_str!("../../../../mobile/src/testing/desktop-state.json");
@@ -362,7 +364,7 @@ fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
 
 #[cfg(unix)]
 mod with_programs {
-    use std::{sync::mpsc::RecvTimeoutError, thread, time::Instant};
+    use std::sync::mpsc::RecvTimeoutError;
 
     use super::*;
     use crate::node::install_program;
@@ -390,7 +392,7 @@ cat
             .count()
     }
 
-    fn choose(desktop: &Desktop, edit: impl FnOnce(&mut Settings)) {
+    pub(super) fn choose(desktop: &Desktop, edit: impl FnOnce(&mut Settings)) {
         desktop
             .change(|settings| {
                 edit(settings);
@@ -447,59 +449,6 @@ cat
         block_on(desktop.end_programs());
         assert_eq!(starts(folder.path(), "news"), 2);
         assert_eq!(starts(folder.path(), "node"), 1, "it lost its terminals");
-    }
-
-    const COPIED: &str = "public.utf8-plain-text";
-    const SHARES: &str = r#"#!/bin/sh
-echo '{"level":"INFO","msg":"linked to the hub","device":"nHUB1CNTRL"}' >&2
-[ "$1" = news ] || exec cat
-echo '{"sharing":true}'
-echo '{"kept":{"id":"k1","kind":"password"}}'
-while read -r line; do
-  echo "$line" >> "$0.said"
-  echo '{"letGo":"k1"}'
-  echo '{"paste":{"text":"from the phone","secondsOld":0}}'
-done
-"#;
-
-    #[test]
-    fn a_computer_shares_its_clipboard_while_the_hub_and_its_owner_want_it() {
-        let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("tsyn");
-        install_program(&program, SHARES);
-        let (sender, shown) = channel();
-        let show = move |message: Message| drop(sender.send(message.title));
-        let clipboard = Fake::default();
-        let desktop = start_beside(&clipboard, folder.path(), show, |_| {});
-        let views = watch(&desktop);
-        assert!(!clipboard.is_watched());
-        choose(&desktop, |settings| {
-            settings.use_hub(Some("http://hub.test".into()));
-        });
-        let view = until(&views, |view| view["kept"]["id"] == "k1");
-        assert_eq!(view["kept"]["kind"], "password");
-        let soon = Duration::from_secs(10);
-        let note = "One clipboard for your devices";
-        assert_eq!(shown.recv_timeout(soon).as_deref(), Ok(note));
-
-        clipboard.copy(&[COPIED], "Buy \"milk\"");
-        until(&views, |view| view["kept"].is_null());
-        let end = Instant::now() + soon;
-        while clipboard.there() != "from the phone" && Instant::now() < end {
-            thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(clipboard.there(), "from the phone");
-        let said = fs::read_to_string(folder.path().join("tsyn.said")).unwrap();
-        assert_eq!(said, "{\"copied\":\"Buy \\\"milk\\\"\"}\n");
-
-        choose(&desktop, |settings| settings.clipboard = false);
-        until(&views, |view| view["newsStatus"]["state"] == "linked");
-        choose(&desktop, |settings| settings.notifications = false);
-        until(&views, |view| view["newsStatus"]["state"] == "off");
-        assert!(!clipboard.is_watched());
-        let once = shown.recv_timeout(Duration::from_millis(100));
-        assert!(once.is_err(), "the note came twice");
-        block_on(desktop.end_programs());
     }
 
     #[test]

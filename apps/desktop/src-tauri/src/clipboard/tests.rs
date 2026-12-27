@@ -238,6 +238,17 @@ fn a_picture_travels_only_when_it_is_wanted_and_a_text_goes_before_it() {
 }
 
 #[test]
+fn a_picture_stays_when_the_text_beside_it_cannot_be_read() {
+    let (fake, clipboard, told) = start();
+    clipboard.start(true);
+    fake.with(|content| content.keeps_its_text = true);
+    fake.copy_picture(&[TEXT, PICTURE], b"cells of a large table");
+    assert!(copied(&told).is_empty());
+    fake.copy_picture(&["text/html", PICTURE], b"of a page");
+    assert_eq!(copied(&told), ["9 bytes"]);
+}
+
+#[test]
 fn a_picture_from_another_device_does_not_go_back() {
     let (fake, clipboard, told) = start();
     clipboard.start(true);

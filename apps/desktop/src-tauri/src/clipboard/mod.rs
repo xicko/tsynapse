@@ -313,10 +313,16 @@ fn read(state: &mut State) -> Option<Found> {
     if state.refusal.is_some() || !marks::may_travel(&formats, |format| board.content(format)) {
         return None;
     }
-    let text = board.text().filter(|text| !text.trim().is_empty());
+    let text = board.text();
     if board.formats() != formats {
         return None;
     }
+    if text.is_none() && marks::name_a_text(&formats) {
+        log::info!("nothing of a copy goes to other devices, because its text cannot be read");
+        state.last_put = None;
+        return None;
+    }
+    let text = text.filter(|text| !text.trim().is_empty());
     if text.is_none() && state.takes_pictures {
         return Some(Found::Picture(Shown { board, formats }));
     }

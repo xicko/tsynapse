@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, clipboard_pictures_by_themselves FROM settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
@@ -35,6 +35,7 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.RemoveDoneWorktrees,
 		&i.RingsOnPhoneInUse,
 		&i.ClipboardPictures,
+		&i.ClipboardPicturesByThemselves,
 	)
 	return i, err
 }
@@ -52,32 +53,34 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     time_zone = coalesce($9, time_zone),
     clipboard_shared = coalesce($10, clipboard_shared),
     clipboard_pictures = coalesce($11, clipboard_pictures),
-    sum_up_notifications = coalesce($12, sum_up_notifications),
-    agents_read_notifications = coalesce($13, agents_read_notifications),
-    remove_done_worktrees = coalesce($14, remove_done_worktrees),
-    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($15::jsonb, '{}')),
-    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($16::jsonb, '{}')),
+    clipboard_pictures_by_themselves = coalesce($12, clipboard_pictures_by_themselves),
+    sum_up_notifications = coalesce($13, sum_up_notifications),
+    agents_read_notifications = coalesce($14, agents_read_notifications),
+    remove_done_worktrees = coalesce($15, remove_done_worktrees),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($16::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($17::jsonb, '{}')),
     updated_at = now()
-RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures, clipboard_pictures_by_themselves
 `
 
 type UpdateSettingsParams struct {
-	AlertsEnabled           *bool
-	WakeEnabled             *bool
-	AgentAnswerMinutes      *int32
-	QuietWhileInUse         *bool
-	RingsOnPhoneInUse       *bool
-	AgentHistoryDays        *int32
-	AgentsGoOn              *bool
-	MorningAt               *string
-	TimeZone                *string
-	ClipboardShared         *bool
-	ClipboardPictures       *bool
-	SumUpNotifications      *bool
-	AgentsReadNotifications *bool
-	RemoveDoneWorktrees     *bool
-	AgentPolicies           []byte
-	AgentPolicyExceptions   []byte
+	AlertsEnabled                 *bool
+	WakeEnabled                   *bool
+	AgentAnswerMinutes            *int32
+	QuietWhileInUse               *bool
+	RingsOnPhoneInUse             *bool
+	AgentHistoryDays              *int32
+	AgentsGoOn                    *bool
+	MorningAt                     *string
+	TimeZone                      *string
+	ClipboardShared               *bool
+	ClipboardPictures             *bool
+	ClipboardPicturesByThemselves *bool
+	SumUpNotifications            *bool
+	AgentsReadNotifications       *bool
+	RemoveDoneWorktrees           *bool
+	AgentPolicies                 []byte
+	AgentPolicyExceptions         []byte
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (Setting, error) {
@@ -93,6 +96,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.TimeZone,
 		arg.ClipboardShared,
 		arg.ClipboardPictures,
+		arg.ClipboardPicturesByThemselves,
 		arg.SumUpNotifications,
 		arg.AgentsReadNotifications,
 		arg.RemoveDoneWorktrees,
@@ -119,6 +123,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.RemoveDoneWorktrees,
 		&i.RingsOnPhoneInUse,
 		&i.ClipboardPictures,
+		&i.ClipboardPicturesByThemselves,
 	)
 	return i, err
 }

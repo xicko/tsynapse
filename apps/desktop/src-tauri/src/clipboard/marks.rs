@@ -26,6 +26,20 @@ const FILES: [&str; 6] = [
     "x-special/nautilus-clipboard",
 ];
 
+const TEXTS: [&str; 5] = [
+    "CF_TEXT",
+    "CF_UNICODETEXT",
+    "STRING",
+    "UTF8_STRING",
+    "public.utf8-plain-text",
+];
+
+pub fn name_a_text(formats: &[String]) -> bool {
+    let is_text =
+        |format: &String| TEXTS.contains(&format.as_str()) || format.starts_with("text/plain");
+    formats.iter().any(is_text)
+}
+
 pub fn may_travel(formats: &[String], content: impl Fn(&str) -> Option<Vec<u8>>) -> bool {
     let has = |wanted: &str| formats.iter().any(|format| format == wanted);
     let is_zero =
@@ -91,6 +105,17 @@ mod tests {
             );
         }
         assert!(!travels(&[], None));
+    }
+
+    #[test]
+    fn a_page_beside_a_picture_is_no_plain_text() {
+        for format in TEXTS.into_iter().chain(["text/plain;charset=utf-8"]) {
+            assert!(
+                name_a_text(&["image/png".into(), format.into()]),
+                "{format}"
+            );
+        }
+        assert!(!name_a_text(&["image/png".into(), "text/html".into()]));
     }
 
     #[test]

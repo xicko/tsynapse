@@ -24,7 +24,22 @@ use crate::{
 };
 
 const ANOTHER_HUB: &str = "The hub of this computer changed";
-const SHARED_FROM_NOW_ON: &str = "What you copy on this computer now goes to your other devices, and what you copy there comes here. What looks like a password stays here. You can turn it off in the settings of this app.";
+struct Beginning {
+    name: &'static str,
+    title: &'static str,
+    body: &'static str,
+}
+
+const TEXTS_BEGIN: Beginning = Beginning {
+    name: "clipboard",
+    title: "One clipboard for your devices",
+    body: "What you copy on this computer now goes to your other devices, and what you copy there comes here. What looks like a password stays here. You can turn it off in the settings of this app.",
+};
+const PICTURES_BEGIN: Beginning = Beginning {
+    name: "clipboard-pictures",
+    title: "Pictures go along by themselves",
+    body: "Screenshots and other pictures that you copy on this computer now go to your other devices, too. Nothing looks for a password in them. You can turn it off on the page Copied.",
+};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Kept {
@@ -311,21 +326,32 @@ impl Desktop {
     fn share_the_clipboard(&self, with_pictures: bool) {
         let problem = self.clipboard.start(with_pictures);
         self.show(|view| view.clipboard_problem = problem);
-        let settings = self.settings();
-        if problem.is_some() || settings.clipboard_told_for == settings.hub {
+        if problem.is_some() {
+            return;
+        }
+        self.say_once(|settings| &mut settings.clipboard_told_for, &TEXTS_BEGIN);
+        if with_pictures {
+            self.say_once(|settings| &mut settings.pictures_told_for, &PICTURES_BEGIN);
+        }
+    }
+
+    fn say_once(&self, told_for: fn(&mut Settings) -> &mut Option<String>, beginning: &Beginning) {
+        let mut settings = self.settings();
+        let hub = settings.hub.clone();
+        if *told_for(&mut settings) == hub {
             return;
         }
         let noted = self.change(|settings| {
-            settings.clipboard_told_for.clone_from(&settings.hub);
+            *told_for(settings) = hub;
             Ok(())
         });
         if let Err(error) = noted {
             log::warn!("the note about the clipboard will come again: {error}");
         }
         (self.show_message)(Message {
-            name: Some("clipboard".into()),
-            title: "One clipboard for your devices".into(),
-            body: SHARED_FROM_NOW_ON.into(),
+            name: Some(beginning.name.into()),
+            title: beginning.title.into(),
+            body: beginning.body.into(),
             about: None,
         });
     }

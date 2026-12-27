@@ -101,7 +101,7 @@ func (s *Service) tell() {
 }
 
 type allowance struct {
-	isShared, withPictures bool
+	isShared, withPictures, byThemselves bool
 }
 
 func (a allowance) texts() error {
@@ -129,7 +129,11 @@ func (s *Service) allowed(ctx context.Context) (allowance, error) {
 	case !current.ClipboardPictures:
 		s.ForgetPictures()
 	}
-	return allowance{isShared: current.ClipboardShared, withPictures: current.ClipboardPictures}, nil
+	return allowance{
+		isShared:     current.ClipboardShared,
+		withPictures: current.ClipboardPictures,
+		byThemselves: current.ClipboardPictures && current.ClipboardPicturesByThemselves,
+	}, nil
 }
 
 func (s *Service) share(ctx context.Context, caller identity.Caller, text, key string, sensitive bool) (clip, error) {

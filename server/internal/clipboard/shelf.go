@@ -27,6 +27,7 @@ type clip struct {
 	text       string
 	picture    *copiedPicture
 	key        string
+	cameFrom   uuid.UUID
 	sensitive  bool
 	copiedAt   time.Time
 	movedAt    time.Time
@@ -70,7 +71,7 @@ func (s *shelf) put(owner string, added clip, echo time.Duration, emptied emptie
 	if newest := len(clips) - 1; newest >= 0 && added.isEchoOf(clips[newest], echo) {
 		return clips[newest], false, nil
 	}
-	if back := slices.IndexFunc(clips, func(one clip) bool { return added.comesBackFrom(one, echo) }); back >= 0 {
+	if back := slices.IndexFunc(clips, func(one clip) bool { return one.id == added.cameFrom }); back >= 0 {
 		clips[back].taken = taking{}
 		return clips[back], false, nil
 	}
@@ -87,16 +88,6 @@ func (c clip) isRepeated(earlier clip) bool {
 func (c clip) isEchoOf(earlier clip, within time.Duration) bool {
 	keepsSecret := earlier.sensitive || !c.sensitive
 	return keepsSecret && c.holdsSameAs(earlier) && c.copiedAt.Sub(earlier.movedAt) < within
-}
-
-func (c clip) comesBackFrom(earlier clip, within time.Duration) bool {
-	return c.picture != nil && earlier.picture != nil && c.deviceID == earlier.taken.deviceID &&
-		c.copiedAt.Sub(earlier.taken.at) < within && c.picture.isAsLargeAs(earlier.picture.ClipPicture)
-}
-
-func (p ClipPicture) isAsLargeAs(other ClipPicture) bool {
-	isTurned := p.Width == other.Height && p.Height == other.Width
-	return isTurned || p.Width == other.Width && p.Height == other.Height
 }
 
 func (c clip) holdsSameAs(other clip) bool {
@@ -184,6 +175,18 @@ func (s *shelf) noteTaken(owner identity.Caller, id uuid.UUID, now time.Time) {
 	if place := slices.IndexFunc(clips, func(one clip) bool { return one.id == id }); place >= 0 {
 		clips[place].taken = taking{deviceID: owner.DeviceID, at: now}
 	}
+}
+
+func (s *shelf) takenBy(caller identity.Caller, within time.Duration, now time.Time) []clip {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	found := []clip{}
+	for _, one := range s.clips[caller.Login] {
+		if one.taken.deviceID == caller.DeviceID && now.Sub(one.taken.at) < within {
+			found = append(found, one)
+		}
+	}
+	return found
 }
 
 func (s *shelf) before(owner string, id uuid.UUID, search string, withPictures bool, count int, now time.Time) []clip {

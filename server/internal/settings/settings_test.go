@@ -138,6 +138,16 @@ func TestCopiedPicturesAreSharedOnlyAfterTheOwnerTurnsThemOn(t *testing.T) {
 		}
 		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"clipboardPictures": !want}).Code, http.StatusOK)
 	}
+	for _, want := range []bool{false, true} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).ClipboardPicturesByThemselves; shown != want || current.ClipboardPicturesByThemselves != want {
+			t.Fatalf("they go by themselves is %v and %v, want %v", shown, current.ClipboardPicturesByThemselves, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"clipboardPicturesByThemselves": !want}).Code, http.StatusOK)
+	}
 	if clipboard.pictures != 1 || clipboard.times != 0 {
 		t.Fatalf("the pictures were forgotten %d times and everything %d times, want only the pictures, once", clipboard.pictures, clipboard.times)
 	}

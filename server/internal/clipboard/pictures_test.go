@@ -29,6 +29,7 @@ func newPictureRig(t *testing.T) *rig {
 	t.Helper()
 	r := newRig(t)
 	r.fixture.Settings.Values.ClipboardPictures = true
+	r.fixture.Settings.Values.ClipboardPicturesByThemselves = true
 	return r
 }
 
@@ -252,6 +253,18 @@ func TestTheSamePictureIsSharedOnce(t *testing.T) {
 	r.wantPictures(later, second)
 }
 
+func TestWithoutItsOwnSwitchAPictureArrivesOnlyByHand(t *testing.T) {
+	t.Parallel()
+	r := newPictureRig(t)
+	r.fixture.Settings.Values.ClipboardPicturesByThemselves = false
+	text := r.copies(laptop, "a text")
+	sent := r.shoots(laptop, screenshot(t, 1))
+	if latest := coretest.Decode[Clip](t, r.as(desk).Get("/clips/latest"+withPictures).Body.Bytes()); latest.ID != text.ID {
+		t.Fatalf("a device puts %+v into its clipboard", latest)
+	}
+	r.wantPictures(sent)
+}
+
 func TestAPictureThatADeviceTookDoesNotComeBackFromIt(t *testing.T) {
 	t.Parallel()
 	r := newPictureRig(t)
@@ -271,9 +284,10 @@ func TestAPictureThatADeviceTookDoesNotComeBackFromIt(t *testing.T) {
 	r.wantPictures(own, newest, taken)
 
 	take("?copying=true")
+	another := r.shoots(desk, screenshot(t, 200))
 	other := r.shoots(desk, screenshotOf(t, image.Rect(0, 0, 640, 481), 13))
 	fromElsewhere := r.shoots(laptop, screenshot(t, 14))
 	r.now = r.now.Add(echo)
 	late := r.shoots(desk, screenshot(t, 15))
-	r.wantPictures(late, fromElsewhere, other, own, newest)
+	r.wantPictures(late, fromElsewhere, other, another, own)
 }
