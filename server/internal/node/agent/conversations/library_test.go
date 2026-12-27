@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -79,9 +80,7 @@ func prompt(text string) object {
 }
 
 func with(line object, more object) object {
-	for name, value := range more {
-		line[name] = value
-	}
+	maps.Copy(line, more)
 	return line
 }
 

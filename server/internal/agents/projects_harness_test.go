@@ -2,6 +2,7 @@ package agents
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -56,9 +57,7 @@ func (b *bench) startAt(nodeID, directory string, also ...map[string]any) AgentS
 	chosen["directory"] = directory
 	wanted := map[string]any{"prompt": "go on", "targets": []map[string]any{chosen}}
 	for _, extra := range also {
-		for name, value := range extra {
-			wanted[name] = value
-		}
+		maps.Copy(wanted, extra)
 	}
 	response := b.laptop.Post("/agent-sessions", wanted)
 	coretest.WantStatus(b.t, response.Code, http.StatusCreated)

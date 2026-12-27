@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -181,9 +182,7 @@ func TestABrokenQuestionIsRefused(t *testing.T) {
 func (b *bench) startWithAPlan(changes map[string]any, headers ...any) (AgentSession, int) {
 	b.t.Helper()
 	body := map[string]any{"prompt": "fix the private bug", "targets": []any{target(workshop)}, "planFirst": true}
-	for name, value := range changes {
-		body[name] = value
-	}
+	maps.Copy(body, changes)
 	response := b.laptop.Post("/agent-sessions", append(headers, body)...)
 	if response.Code != http.StatusCreated {
 		return AgentSession{}, response.Code

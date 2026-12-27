@@ -49,8 +49,7 @@ func (e *Executor) push(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if err == nil {
 		return answer, nil
 	}
-	var refused *git.Refused
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*git.Refused](err); ok {
 		answer.Reason = refused.Reason
 	}
 	answer.Obstacle = pushObstacle(err)
@@ -114,8 +113,7 @@ func pushObstacle(err error) string {
 			return obstacle
 		}
 	}
-	var refused *git.Refused
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[*git.Refused](err); ok {
 		return nodelink.PushRefused
 	}
 	return obstacleOf(err)

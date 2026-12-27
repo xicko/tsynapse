@@ -95,8 +95,7 @@ func becomeMonitor(connection *busConnection, reader *busReader) error {
 		reader.owners[service] = owner
 	}
 	_, err := connection.ask(reader.follow, busName+".Monitoring", "BecomeMonitor", watched, uint32(0))
-	var refusal busRefusal
-	if errors.As(err, &refusal) {
+	if refusal, ok := errors.AsType[busRefusal](err); ok {
 		return fmt.Errorf("the session bus does not let this program see notifications: %w", refusal)
 	}
 	return err

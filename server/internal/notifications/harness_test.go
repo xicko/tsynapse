@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -168,9 +169,7 @@ func message(changes map[string]any) map[string]any {
 		"conversation": "Family",
 		"postedAt":     "2030-05-01T11:59:58Z",
 	}
-	for key, value := range changes {
-		content[key] = value
-	}
+	maps.Copy(content, changes)
 	return content
 }
 

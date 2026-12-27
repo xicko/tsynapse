@@ -85,8 +85,7 @@ func post(ctx context.Context, client *http.Client, address, bearer string, payl
 }
 
 func withoutAddress(err error) error {
-	var addressed *url.Error
-	if errors.As(err, &addressed) {
+	if addressed, ok := errors.AsType[*url.Error](err); ok {
 		return addressed.Err
 	}
 	return err

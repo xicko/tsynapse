@@ -82,8 +82,7 @@ func (s *Service) mirrorHandler(nodeID string) nodelink.Handler {
 			return nil, err
 		}
 		_, err = s.accept(ctx, sender, content)
-		var refused huma.StatusError
-		if errors.As(err, &refused) {
+		if _, ok := errors.AsType[huma.StatusError](err); ok {
 			return nil, errInvalidNotification
 		}
 		if err != nil {

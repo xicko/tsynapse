@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,8 +34,8 @@ func (d *desktop) restart(path string) {
 
 func (d *desktop) notes(notes ...string) {
 	var items []string
-	for index := len(notes) - 1; index >= 0; index-- {
-		id, body, _ := strings.Cut(notes[index], " ")
+	for _, note := range slices.Backward(notes) {
+		id, body, _ := strings.Cut(note, " ")
 		items = append(items, fmt.Sprintf(`{"id":%q,"deviceId":"phone","deviceName":"phone","body":%q}`, id, body))
 	}
 	d.hub.answers["/notes"] = `{"items":[` + strings.Join(items, ",") + `]}`

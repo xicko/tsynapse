@@ -2,6 +2,7 @@ package files
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -134,9 +135,7 @@ func TestAGroupHoldsTogether(t *testing.T) {
 		"another recipient": {"group": group, "recipientId": computer},
 	} {
 		fields := map[string]any{"name": "b", "sizeBytes": 1}
-		for field, value := range change {
-			fields[field] = value
-		}
+		maps.Copy(fields, change)
 		if got := h.propose(fields); got.status != http.StatusConflict {
 			t.Errorf("%s: status = %d: %s", name, got.status, got.body)
 		}

@@ -144,11 +144,12 @@ func detailOf(content []byte) string {
 	if json.Unmarshal(content, &problem) != nil {
 		return ""
 	}
-	detail := problem.Detail
+	var detail strings.Builder
+	detail.WriteString(problem.Detail)
 	for _, one := range problem.Errors {
-		detail += fmt.Sprintf(". %s %s", strings.TrimPrefix(one.Location, "body."), one.Message)
+		fmt.Fprintf(&detail, ". %s %s", strings.TrimPrefix(one.Location, "body."), one.Message)
 	}
-	return detail
+	return detail.String()
 }
 
 type movingReader struct {

@@ -158,8 +158,7 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 		return nil, s.explain(ctx, at, err)
 	}
 	first, err := firstOutput(ctx, stream)
-	var refused *nodelink.Error
-	if !errors.As(err, &refused) {
+	if _, ok := errors.AsType[*nodelink.Error](err); !ok {
 		s.noteUse(ctx, at)
 	}
 	if err != nil {

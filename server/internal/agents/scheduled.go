@@ -256,8 +256,7 @@ func refusedOrLater(session store.AgentSession, err error) (core.PromptProgress,
 }
 
 func isRefused(err error) bool {
-	var refused *nodelink.Error
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[*nodelink.Error](err); ok {
 		return !mayWorkLater(err)
 	}
 	return errors.Is(err, errCannotContinue) || errors.Is(err, errWorktreeRemoved) || errors.Is(err, errNoQueue) || errors.Is(err, errOlderNode)

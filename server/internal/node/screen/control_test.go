@@ -110,7 +110,7 @@ func TestTheDisplayStaysOffAlsoAfterAChange(t *testing.T) {
 	if message := second.Told(); !bytes.Equal(message, displayPower(false)) {
 		t.Fatalf("the phone was told %v, want its display off again", message)
 	}
-	viewer.say(nodelink.ScreenInput{Dark: pointerTo(false)})
+	viewer.say(nodelink.ScreenInput{Dark: new(false)})
 	if message := second.Told(); !bytes.Equal(message, displayPower(true)) {
 		t.Fatalf("the phone was told %v, want its display on", message)
 	}

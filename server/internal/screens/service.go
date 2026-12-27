@@ -108,8 +108,7 @@ func (s *Service) start(ctx context.Context, owner string, screen Screen, wanted
 		return nil, s.explain(ctx, screen.NodeID, err)
 	}
 	err = accepted(ctx, stream)
-	var refused *nodelink.Error
-	if !errors.As(err, &refused) {
+	if _, ok := errors.AsType[*nodelink.Error](err); !ok {
 		s.noteUse(ctx, screen.DeviceID)
 	}
 	if err != nil {

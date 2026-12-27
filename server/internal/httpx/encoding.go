@@ -7,7 +7,7 @@ import (
 )
 
 func TakesGzip(request *http.Request) bool {
-	for _, offer := range strings.Split(strings.Join(request.Header.Values("Accept-Encoding"), ","), ",") {
+	for offer := range strings.SplitSeq(strings.Join(request.Header.Values("Accept-Encoding"), ","), ",") {
 		coding, quality, _ := strings.Cut(offer, ";")
 		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
 			continue

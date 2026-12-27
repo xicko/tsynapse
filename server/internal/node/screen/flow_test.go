@@ -59,13 +59,13 @@ func TestAViewerWhoComesBackStartsWithAFreshPicture(t *testing.T) {
 	if message := shown.Told(); message[1] != touchDown {
 		t.Fatalf("the phone was told %v", message)
 	}
-	viewer.say(nodelink.ScreenInput{Watched: pointerTo(false)})
+	viewer.say(nodelink.ScreenInput{Watched: new(false)})
 	if message := shown.Told(); message[1] != touchUp || message[touchPressure] != 0 || !bytes.Equal(message[2:22], touch(touchDown, 10, 20, 576, 1280)[2:22]) {
 		t.Fatalf("the phone was told %v, want that the finger is gone", message)
 	}
 	shown.Picture(300)
 	viewer.seesNothing()
-	viewer.say(nodelink.ScreenInput{Watched: pointerTo(true)})
+	viewer.say(nodelink.ScreenInput{Watched: new(true)})
 	if message := shown.Told(); !bytes.Equal(message, freshVideo()) {
 		t.Fatalf("the phone was told %v, want to start afresh", message)
 	}

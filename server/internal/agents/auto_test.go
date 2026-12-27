@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -75,9 +76,7 @@ func TestTheSameStartIsKnownAfterTheSettingsChanged(t *testing.T) {
 	b := newBench(t)
 	start := func(change map[string]any) (int, []AgentSession) {
 		wanted := map[string]any{"prompt": "fix it", "targets": []map[string]any{target(workshop)}}
-		for name, value := range change {
-			wanted[name] = value
-		}
+		maps.Copy(wanted, change)
 		response := b.laptop.Post("/agent-sessions", "Idempotency-Key: start-000002", wanted)
 		return response.Code, coretest.Decode[AgentSessionList](t, response.Body.Bytes()).Items
 	}

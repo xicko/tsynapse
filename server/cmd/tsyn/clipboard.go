@@ -60,8 +60,7 @@ func runCopy(ctx context.Context, arguments []string, input io.Reader, output io
 		return err
 	}
 	err = shared.Share(ctx, text, *isSecret)
-	var held clipboard.HeldError
-	if errors.As(err, &held) {
+	if _, ok := errors.AsType[clipboard.HeldError](err); ok {
 		return fmt.Errorf("%w. It was not sent. --secret sends it", err)
 	}
 	return err

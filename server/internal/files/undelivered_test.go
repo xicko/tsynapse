@@ -2,6 +2,7 @@ package files
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -20,9 +21,7 @@ func (h *harness) leaveFor(name string, limit map[string]any) File {
 	h.t.Helper()
 	content := pattern(10, 1)
 	fields := map[string]any{"name": name, "sizeBytes": len(content), "recipientId": computer}
-	for key, value := range limit {
-		fields[key] = value
-	}
+	maps.Copy(fields, limit)
 	upload := h.create(fields)
 	h.wantAppended(h.append(upload.ID, 0, content), int64(len(content)), "complete")
 	return h.file(upload.ID)

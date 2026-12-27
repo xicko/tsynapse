@@ -182,8 +182,7 @@ func (s *KeptShell) forward(from *control) {
 	for {
 		output, err := from.output()
 		output = s.questions.without(output)
-		var behind fellBehind
-		if errors.As(err, &behind) {
+		if behind, ok := errors.AsType[fellBehind](err); ok {
 			output, err = s.catchUp(from, behind.pane)
 		}
 		if err != nil {

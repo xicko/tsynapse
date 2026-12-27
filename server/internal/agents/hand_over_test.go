@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -23,9 +24,7 @@ func (b *bench) offers(providers ...nodelink.AgentProvider) {
 func (b *bench) handsOver(provider string, changes map[string]any) AgentHandOverRule {
 	b.t.Helper()
 	wanted := map[string]any{"target": usualTargets[provider], "enabled": true}
-	for name, value := range changes {
-		wanted[name] = value
-	}
+	maps.Copy(wanted, changes)
 	response := b.phone.Put("/agent-hand-overs/"+provider, wanted)
 	coretest.WantStatus(b.t, response.Code, http.StatusOK)
 	return coretest.Decode[AgentHandOverRule](b.t, response.Body.Bytes())

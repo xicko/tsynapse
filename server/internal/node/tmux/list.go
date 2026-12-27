@@ -154,7 +154,7 @@ func (m marks) format(kind string, fields []string) string {
 
 func (m marks) records(output, kind string, fields []string) []record {
 	var records []record
-	for _, printed := range strings.Split(output, m.record) {
+	for printed := range strings.SplitSeq(output, m.record) {
 		values := strings.Split(strings.TrimSuffix(printed, "\n"), m.field)
 		if values[0] != kind || len(values) != len(fields)+1 {
 			continue

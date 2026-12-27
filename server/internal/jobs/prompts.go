@@ -105,7 +105,7 @@ func (s *Service) sweepPrompts(ctx context.Context, running *sync.WaitGroup) (ti
 	for _, run := range open {
 		s.followInTurn(ctx, running, run)
 	}
-	gone, err := s.queries.DeleteDoneJobs(ctx, pointer(now.Add(-doneKeptFor)))
+	gone, err := s.queries.DeleteDoneJobs(ctx, new(now.Add(-doneKeptFor)))
 	if err != nil {
 		return 0, fmt.Errorf("delete prompts that went out long ago: %w", err)
 	}
@@ -113,10 +113,6 @@ func (s *Service) sweepPrompts(ctx context.Context, running *sync.WaitGroup) (ti
 		s.publish(jobID)
 	}
 	return s.untilNextPrompt(ctx, now, len(open) > 0)
-}
-
-func pointer[T any](value T) *T {
-	return &value
 }
 
 func (s *Service) untilNextPrompt(ctx context.Context, now time.Time, follows bool) (time.Duration, error) {

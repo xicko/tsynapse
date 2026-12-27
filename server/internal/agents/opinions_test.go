@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -22,9 +23,7 @@ func (b *bench) judges(shares map[string]float64) {
 
 func (b *bench) judge(id, provider string, about map[string]any, headers ...any) *httptest.ResponseRecorder {
 	wanted := map[string]any{"provider": provider}
-	for name, value := range about {
-		wanted[name] = value
-	}
+	maps.Copy(wanted, about)
 	return b.phone.Post("/agent-sessions/"+id+"/opinions", append([]any{wanted}, headers...)...)
 }
 

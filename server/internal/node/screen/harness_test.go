@@ -172,7 +172,3 @@ func clip(text string, isPaste bool) []byte {
 func answered() []byte {
 	return append([]byte{deviceClip, 0, 0, 0, 6}, "before"...)
 }
-
-func pointerTo[T any](value T) *T {
-	return &value
-}

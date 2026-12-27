@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,12 +48,10 @@ func TestAPageIsLockedInItsFrame(t *testing.T) {
 		}},
 		"the page": {document.Header(), map[string]string{"Connection-Allowlist": "()", "Content-Security-Policy": locked + "frame-src 'none'"}},
 	} {
-		for header, want := range map[string]string{
+		maps.Copy(test.want, map[string]string{
 			"Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), serial=(), hid=(), payment=(), local-fonts=()",
 			"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-DNS-Prefetch-Control": "off",
-		} {
-			test.want[header] = want
-		}
+		})
 		for header, want := range test.want {
 			if got := test.header.Get(header); got != want {
 				t.Errorf("%s has %s = %q, want %q", name, header, got, want)

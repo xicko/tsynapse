@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,9 +20,7 @@ const queue = "0197a000-0000-7000-8000-000000000001"
 
 func item(sequence int, changes map[string]any) map[string]any {
 	content := message(map[string]any{"sequence": sequence, "body": fmt.Sprintf("message %d", sequence)})
-	for key, value := range changes {
-		content[key] = value
-	}
+	maps.Copy(content, changes)
 	return content
 }
 
@@ -30,9 +29,7 @@ func (h *harness) batch(changes map[string]any, items ...map[string]any) map[str
 	if items == nil {
 		body["items"] = []any{}
 	}
-	for key, value := range changes {
-		body[key] = value
-	}
+	maps.Copy(body, changes)
 	return body
 }
 

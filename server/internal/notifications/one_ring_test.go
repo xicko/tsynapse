@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -33,9 +34,7 @@ func (h *ownPhones) show(t *testing.T, phone identity.Caller, app, body string, 
 	t.Helper()
 	h.sequences[phone.DeviceID]++
 	made := h.chat(h.sequences[phone.DeviceID], "Ann", body, map[string]any{"appId": app, "shownAs": app + phone.DeviceID})
-	for name, value := range changes {
-		made[name] = value
-	}
+	maps.Copy(made, changes)
 	return h.mirrorBatch(t, h.serve(t, phone), phone, h.batch(nil, made))
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -30,9 +31,7 @@ func newComputerHarness(t *testing.T) *harness {
 func (h *harness) send(t *testing.T, nodeID string, changes map[string]any) error {
 	t.Helper()
 	content := message(map[string]any{"platform": "linux", "appId": "org.example.Chat", "appName": "Chat", "conversation": ""})
-	for key, value := range changes {
-		content[key] = value
-	}
+	maps.Copy(content, changes)
 	body, err := json.Marshal(content)
 	if err != nil {
 		t.Fatal(err)

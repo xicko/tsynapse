@@ -2,6 +2,7 @@ package secrecy
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -86,10 +87,8 @@ func isPath(word string) bool {
 	if !separators.MatchString(word) || !inPath.MatchString(word) {
 		return false
 	}
-	for _, part := range separators.Split(word, -1) {
-		if isScrambled(part) {
-			return false
-		}
+	if slices.ContainsFunc(separators.Split(word, -1), isScrambled) {
+		return false
 	}
 	return wholePath.MatchString(word) || kindsOf(pathSigns.Replace(word)) < mixedKinds
 }

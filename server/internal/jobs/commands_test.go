@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -70,9 +71,7 @@ func (g *giverStandIn) WhyNotGiver(context.Context, identity.Caller) (string, er
 
 func command(more map[string]any, schedule string) map[string]any {
 	wanted := map[string]any{"nodeId": "node-1", "folder": "~/shop", "line": "docker compose restart web", "icon": "restart"}
-	for name, value := range more {
-		wanted[name] = value
-	}
+	maps.Copy(wanted, more)
 	body := map[string]any{"name": "Restart the shop", "kind": "command", "parameters": map[string]any{"command": wanted}}
 	if schedule != "" {
 		body["schedule"] = schedule

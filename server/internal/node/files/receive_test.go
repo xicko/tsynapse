@@ -2,6 +2,7 @@ package files
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"net/netip"
 	"os"
@@ -58,9 +59,7 @@ func TestOnlyTheIntroducedSenderIsServed(t *testing.T) {
 		t.Helper()
 		for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {
 			all := chunkHeaders(0)
-			for name, value := range headers {
-				all[name] = value
-			}
+			maps.Copy(all, headers)
 			got := sent.send(sent.request(t.Context(), method, all, http.NoBody))
 			sent.want(got, status)
 			if got.header.Get("Upload-Receiver") != "" || strings.Contains(got.body, "a.txt") {

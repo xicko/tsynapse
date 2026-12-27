@@ -40,15 +40,13 @@ func (b *bench) limit(percent *int) (told nodelink.AgentLimitState) {
 	return told
 }
 
-func at(percent int) *int { return &percent }
-
 func TestTheLimitComesFromTheHubAndHoldsAfterARestart(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, agenttest.Install(t), limited(nil))
 	if told := b.load().Limit; told == nil || told.Percent != 100 || !told.Automatic || !told.Approximate {
 		t.Fatalf("without a choice the limit is %+v", told)
 	}
-	b.hub.limit = &nodelink.AgentLimitChoice{Percent: at(40)}
+	b.hub.limit = &nodelink.AgentLimitChoice{Percent: new(40)}
 	b.link()
 	until.True(t, "the limit of the hub holds", func() bool {
 		told := b.load().Limit
@@ -60,7 +58,7 @@ func TestTheLimitComesFromTheHubAndHoldsAfterARestart(t *testing.T) {
 	if told := again.load().Limit; told.Percent != 40 {
 		t.Fatalf("after a restart without the hub the limit is %+v", told)
 	}
-	if told := again.limit(at(250)); told.Percent != 100 || told.Automatic {
+	if told := again.limit(new(250)); told.Percent != 100 || told.Automatic {
 		t.Fatalf("a limit beyond the whole computer became %+v", told)
 	}
 }
@@ -74,7 +72,7 @@ func TestAnOwnerAtTheComputerGetsRoom(t *testing.T) {
 	if told := b.load().Limit; told.Percent != besideTheOwner || !told.Automatic || !told.InUse {
 		t.Fatalf("beside an owner the limit is %+v", told)
 	}
-	if told := b.limit(at(100)); told.Percent != 100 || told.Automatic || told.InUse {
+	if told := b.limit(new(100)); told.Percent != 100 || told.Automatic || told.InUse {
 		t.Fatalf("the choice of the owner became %+v", told)
 	}
 	if told := b.limit(nil); told.Percent != besideTheOwner {
@@ -117,7 +115,7 @@ func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 			agenttest.Children(t, folder)
 			resting := b.start(b.request(name, b.computer.Folder("calm"), "say done"))
 			b.waitForState(resting, stateIdle)
-			if told := b.limit(at(0)); told.Percent != 0 {
+			if told := b.limit(new(0)); told.Percent != 0 {
 				t.Fatalf("the limit is %+v", told)
 			}
 			if reason := b.executor.Busy(); reason != "" {
@@ -139,7 +137,7 @@ func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 					}
 				}
 			}
-			b.limit(at(100))
+			b.limit(new(100))
 			said := func(words string) func(nodelink.AgentEvent) bool {
 				return func(event nodelink.AgentEvent) bool {
 					return event.Kind == "message" && strings.Contains(event.Text, words)
@@ -158,9 +156,9 @@ func TestATurnThatLostItsConnectionInAPauseGoesOn(t *testing.T) {
 	mark := filepath.Join(folder, "go")
 	sessionID := b.start(b.request(claudeName, folder, "run while [ ! -e "+mark+" ]; do sleep 0.05; done\nfail API Error: Connection error."))
 	b.waitForState(sessionID, stateWorking)
-	b.limit(at(0))
+	b.limit(new(0))
 	agenttest.Write(t, mark, "")
-	b.limit(at(100))
+	b.limit(new(100))
 	events := b.waitForState(sessionID, stateFailed)
 	if ended := latest(events); !ended.Interrupted {
 		t.Fatalf("the hub does not hear that the turn may go on: %+v", ended)
@@ -184,11 +182,11 @@ func TestATurnThatFailsBeforeTheEndOfAPauseIsNotedGoesOn(t *testing.T) {
 	mark := filepath.Join(folder, "go")
 	sessionID := b.start(b.request(claudeName, folder, "run while [ ! -e "+mark+" ]; do sleep 0.05; done\nfail API Error: Connection error."))
 	b.waitForState(sessionID, stateWorking)
-	b.limit(at(0))
+	b.limit(new(0))
 	agenttest.Write(t, mark, "")
 	resumed := make(chan error, 1)
 	go func() {
-		resumed <- b.call(nodelink.MethodAgentLimit, nodelink.AgentLimitChoice{Percent: at(100)}, nil)
+		resumed <- b.call(nodelink.MethodAgentLimit, nodelink.AgentLimitChoice{Percent: new(100)}, nil)
 	}()
 	ended := latest(b.waitForState(sessionID, stateFailed))
 	note()
@@ -203,7 +201,7 @@ func TestATurnThatFailsBeforeTheEndOfAPauseIsNotedGoesOn(t *testing.T) {
 func TestAnAgentStartedInAPauseWaits(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, limited(nil))
-	b.limit(at(0))
+	b.limit(new(0))
 	sessionID := b.start(b.request(codexName, b.computer.Folder("app"), "say hello"))
 	time.Sleep(time.Second)
 	if lines := outline(b.hub.received(sessionID)); slices.Contains(lines, "message hello") {

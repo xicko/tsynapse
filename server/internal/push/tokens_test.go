@@ -105,7 +105,7 @@ func TestATokenBelongsToOneDevice(t *testing.T) {
 	}
 
 	var writers sync.WaitGroup
-	for _, deviceID := range strings.Fields("a b c d e f g h") {
+	for deviceID := range strings.FieldsSeq("a b c d e f g h") {
 		writers.Go(func() {
 			if err := service.saveToken(t.Context(), notificationToken(deviceID, "phone")); err != nil {
 				t.Error(err)

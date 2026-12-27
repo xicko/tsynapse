@@ -75,8 +75,7 @@ func (e *Executor) closeSite(_ context.Context, body json.RawMessage, _ *nodelin
 }
 
 func (e *Executor) siteProblem(sessionID string, err error) error {
-	var refused *nodelink.Error
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[*nodelink.Error](err); ok {
 		return err
 	}
 	e.logger.Warn("a running page cannot be shown", "session", sessionID, "error", err)

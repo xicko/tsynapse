@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -24,9 +25,7 @@ func (h *harness) ago(age time.Duration) string {
 
 func (h *harness) chat(sequence int, sender, body string, changes map[string]any) map[string]any {
 	made := item(sequence, map[string]any{"title": sender, "body": body, "shownAs": familyChat, "distinct": true, "postedAt": h.ago(0)})
-	for name, value := range changes {
-		made[name] = value
-	}
+	maps.Copy(made, changes)
 	return made
 }
 

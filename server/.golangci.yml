@@ -15,6 +15,7 @@ linters:
     - iface
     - mirror
     - misspell
+    - modernize
     - musttag
     - nilerr
     - nilnesserr
@@ -70,6 +71,10 @@ linters:
           msg: >-
             This client waits for an answer without end. Take one with a limit, such as
             &http.Client{Timeout: time.Minute}.
+    modernize:
+      disable:
+        - embedlit
+        - stringscut
     revive:
       rules:
         - name: blank-imports

@@ -167,7 +167,7 @@ func Children(t *testing.T, folder string) []int {
 			return false
 		}
 		children = nil
-		for _, entry := range strings.Fields(string(recorded)) {
+		for entry := range strings.FieldsSeq(string(recorded)) {
 			id, err := strconv.Atoi(entry)
 			if err != nil {
 				t.Fatal(err)

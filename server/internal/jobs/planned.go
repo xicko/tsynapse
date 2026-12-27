@@ -115,8 +115,7 @@ func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time
 	plan := planned{maker: maker}
 	wanted.parameters.Agent = wanted.parameters.Agent.withDefaults()
 	checked, err := s.dependencies.Prompts.CheckPrompt(ctx, promptOf(*wanted, uuid.UUID{}, maker))
-	var refused *core.RefusedPrompt
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*core.RefusedPrompt](err); ok {
 		var found problems
 		found.add("parameters.agent."+refused.Field, refused.Reason)
 		return planned{}, found.result()

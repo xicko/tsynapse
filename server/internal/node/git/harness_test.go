@@ -120,8 +120,7 @@ func (b *bench) beginIn(folder string) Baseline {
 }
 
 func explained(err error) string {
-	var failed *failure
-	if errors.As(err, &failed) {
+	if failed, ok := errors.AsType[*failure](err); ok {
 		return err.Error() + ": " + failed.reason
 	}
 	return err.Error()

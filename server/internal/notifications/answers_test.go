@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -35,9 +36,7 @@ func offering(changes map[string]any) map[string]any {
 		"answerable": true,
 		"buttons":    []map[string]any{{"title": "Mark as read", "harmless": true}, {"title": "Delete"}},
 	}
-	for name, value := range changes {
-		made[name] = value
-	}
+	maps.Copy(made, changes)
 	return made
 }
 

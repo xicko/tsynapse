@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -171,9 +172,7 @@ func newPrompt(changes map[string]any) map[string]any {
 	agent := map[string]any{
 		"text": "check the logs", "nodeId": "node-1", "provider": "claude", "directory": "/work/app",
 	}
-	for name, value := range changes {
-		agent[name] = value
-	}
+	maps.Copy(agent, changes)
 	return agent
 }
 

@@ -9,6 +9,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -258,9 +259,7 @@ func TestAnOlderComputerRefusesPicturesAndTakesText(t *testing.T) {
 			return nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "%s is not supported here", method)
 		}
 	}
-	for method, handler := range b.node.handlers() {
-		b.fixture.Nodes.Handlers[method] = handler
-	}
+	maps.Copy(b.fixture.Nodes.Handlers, b.node.handlers())
 	b.linked(workshop)
 	id := b.idle()
 	shot := b.upload("shot.png", pictureOf(t, 1, 1))

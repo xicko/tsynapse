@@ -42,8 +42,7 @@ func (u uploader) send(ctx context.Context, name string, content []byte) (string
 }
 
 func refused(err error) (nodelink.AgentCrewAnswer, error) {
-	var reason *nodelink.Error
-	if errors.As(err, &reason) {
+	if reason, ok := errors.AsType[*nodelink.Error](err); ok {
 		return nodelink.AgentCrewAnswer{Text: reason.Message, Failed: true}, nil
 	}
 	return nodelink.AgentCrewAnswer{}, err

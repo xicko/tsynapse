@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -170,9 +171,7 @@ func (f *fakeFCM) credentials(t *testing.T, changes map[string]string) string {
 		"client_email": "hub@example.com",
 		"token_uri":    f.server.URL + "/token",
 	}
-	for name, value := range changes {
-		account[name] = value
-	}
+	maps.Copy(account, changes)
 	encoded, err := json.Marshal(account)
 	if err != nil {
 		t.Fatal(err)

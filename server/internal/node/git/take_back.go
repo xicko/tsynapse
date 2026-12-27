@@ -164,8 +164,7 @@ func (p Program) Return(ctx context.Context, directory string, baseline Baseline
 		return fmt.Errorf("compare a folder with its index: %w", err)
 	}
 	_, err := inside.run(ctx, nil, "read-tree", "-m", "-u", plan.Now.Tree, plan.Wanted.Tree)
-	var failed *failure
-	if errors.As(err, &failed) {
+	if _, ok := errors.AsType[*failure](err); ok {
 		return errors.Join(ErrChangedSince, err)
 	}
 	return err

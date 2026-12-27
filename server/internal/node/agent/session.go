@@ -271,8 +271,7 @@ func (s *session) conclude(process *process) {
 }
 
 func exitStatus(err error) string {
-	var exited *exec.ExitError
-	if errors.As(err, &exited) {
+	if exited, ok := errors.AsType[*exec.ExitError](err); ok {
 		return exited.Error()
 	}
 	return ""

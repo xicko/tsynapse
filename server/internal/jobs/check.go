@@ -74,8 +74,7 @@ func (c *checker) check(ctx context.Context, address string) health {
 }
 
 func (c *checker) explain(err error) string {
-	var failed *url.Error
-	if errors.As(err, &failed) {
+	if failed, ok := errors.AsType[*url.Error](err); ok {
 		err = failed.Err
 	}
 	var refused webaddress.RefusedError

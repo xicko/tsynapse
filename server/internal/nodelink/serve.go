@@ -89,8 +89,7 @@ func (p *Peer) handle(ctx context.Context, request *serving, handle Handler) fra
 }
 
 func (p *Peer) publicError(method string, err error) *Error {
-	var linkError *Error
-	if errors.As(err, &linkError) {
+	if linkError, ok := errors.AsType[*Error](err); ok {
 		return linkError
 	}
 	if errors.Is(err, context.Canceled) {
