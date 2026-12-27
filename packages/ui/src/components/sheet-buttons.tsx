@@ -16,7 +16,7 @@ import {
   useRoomForPictures,
 } from './room-for-pictures';
 
-const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
+const equalShare = { grow: 1, shrink: 1, flexBasis: 0, px: '$2' } as const;
 const ownWidth = { ...equalShare, flexBasis: 'auto' } as const;
 const natural = { minW: scale.size[11] } as const;
 const aroundWords = scale.space[1];
