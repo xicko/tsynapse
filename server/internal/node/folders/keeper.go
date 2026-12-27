@@ -189,14 +189,9 @@ func (k *keeper) settle(ctx context.Context) error {
 		return k.finish(ctx)
 	}
 	if k.engine == nil {
-		program, err := k.source.program(ctx, k.pin, k.base)
-		if err != nil {
+		if err := k.begin(ctx, len(now.Wanted)); err != nil {
 			return err
 		}
-		if k.engine, err = startEngine(ctx, program, k.base); err != nil {
-			return err
-		}
-		k.logger.Info("folders are synced", "version", k.pin.version, "folders", len(now.Wanted))
 	}
 	if now.Lost {
 		if err := k.recall(ctx); err != nil {
@@ -210,40 +205,71 @@ func (k *keeper) settle(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	report := nodelink.FoldersReport{EngineID: k.engine.id, Port: int(listensAt.Port())}
-	wanted := setup{options: listeningAt(listensAt), folders: []folder{}}
-	running := live{client: k.engine.client}
-	for _, one := range now.Wanted {
+	next := k.plan(ctx, now.Wanted)
+	next.setup.options = listeningAt(listensAt)
+	next.report.Port = int(listensAt.Port())
+	if err := k.engine.apply(ctx, next.setup); err != nil {
+		return err
+	}
+	k.show(next.live)
+	k.tell(next.report)
+	return nil
+}
+
+func (k *keeper) begin(ctx context.Context, folders int) error {
+	program, err := k.source.program(ctx, k.pin, k.base)
+	if err != nil {
+		return err
+	}
+	if k.engine, err = startEngine(ctx, program, k.base); err != nil {
+		return err
+	}
+	k.logger.Info("folders are synced", "version", k.pin.version, "folders", folders)
+	return nil
+}
+
+type plan struct {
+	setup  setup
+	live   live
+	report nodelink.FoldersReport
+}
+
+func (k *keeper) plan(ctx context.Context, folders []nodelink.WantedFolder) plan {
+	made := plan{
+		setup:  setup{folders: []folder{}},
+		live:   live{client: k.engine.client},
+		report: nodelink.FoldersReport{EngineID: k.engine.id},
+	}
+	for _, one := range folders {
 		full, isPaused, err := k.take(ctx, one)
 		told := nodelink.FolderReport{ID: one.ID, Joining: one.Joining}
 		if err != nil {
 			told.Problem = reasonOf(err)
 			k.hasGone = k.hasGone || errors.Is(err, errGone)
 		}
-		report.Folders = append(report.Folders, told)
+		made.report.Folders = append(made.report.Folders, told)
 		if full == "" {
 			continue
 		}
-		engines := []string{k.engine.id}
-		for _, peer := range one.Peers {
-			if peer.EngineID == k.engine.id {
-				continue
-			}
-			engines = append(engines, peer.EngineID)
-			if !slices.ContainsFunc(wanted.devices, func(known device) bool { return known.ID == peer.EngineID }) {
-				wanted.devices = append(wanted.devices, k.network.peer(peer.EngineID, peer.Name, peer.Address))
-			}
+		peers := k.addPeers(&made.setup, one.Peers)
+		made.setup.folders = append(made.setup.folders, equalFolder(one.ID, one.Name, full, append([]string{k.engine.id}, peers...), isPaused))
+		made.live.folders = append(made.live.folders, liveFolder{id: one.ID, joining: one.Joining, isPaused: isPaused, peers: peers})
+	}
+	made.live.devices = made.setup.devices
+	return made
+}
+
+func (k *keeper) addPeers(wanted *setup, peers []nodelink.FolderPeer) (engines []string) {
+	for _, peer := range peers {
+		if peer.EngineID == k.engine.id {
+			continue
 		}
-		wanted.folders = append(wanted.folders, equalFolder(one.ID, one.Name, full, engines, isPaused))
-		running.folders = append(running.folders, liveFolder{id: one.ID, joining: one.Joining, isPaused: isPaused, peers: engines[1:]})
+		engines = append(engines, peer.EngineID)
+		if !slices.ContainsFunc(wanted.devices, func(known device) bool { return known.ID == peer.EngineID }) {
+			wanted.devices = append(wanted.devices, k.network.peer(peer.EngineID, peer.Name, peer.Address))
+		}
 	}
-	if err := k.engine.apply(ctx, wanted); err != nil {
-		return err
-	}
-	running.devices = wanted.devices
-	k.show(running)
-	k.tell(report)
-	return nil
+	return engines
 }
 
 func (k *keeper) recall(ctx context.Context) error {

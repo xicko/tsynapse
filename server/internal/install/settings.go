@@ -36,63 +36,30 @@ const (
 	everyHubMay         = "battery"
 )
 
-func (c Computer) settings(options Options) (map[string]string, []string, error) {
-	values, err := config.ReadFile(c.settingsFile())
+func (c Computer) settings(options Options) (values map[string]string, notes []string, err error) {
+	values, err = config.ReadFile(c.settingsFile())
 	if errors.Is(err, fs.ErrNotExist) {
 		values, err = map[string]string{capabilitiesSetting: firstCapabilities}, nil
 	}
 	if err != nil {
 		return nil, nil, err
 	}
-	var notes []string
 	if options.ReleaseKey != "" {
 		if _, err := release.ReadKeys(options.ReleaseKey); err != nil {
 			return nil, nil, fmt.Errorf("--release-key: %w", err)
 		}
 	}
 	if options.Hub != "" {
-		if c.isAnotherHub(values, options) {
-			assign(values, keySetting, "")
-			withdrawn := withdraw(values)
-			if options.Capabilities == "" && len(withdrawn) > 0 {
-				notes = append(notes, "this is another hub than before, so these are off now: "+strings.Join(withdrawn, ", ")+". To allow them again, name everything it may use with --capabilities")
-			}
-		}
-		if options.HubDevice != "" || values[hubSetting] != options.Hub {
-			assign(values, deviceSetting, options.HubDevice)
-		}
-		values[hubSetting] = options.Hub
+		notes = c.moveTo(values, options)
 	}
 	if values[hubSetting] == "" {
 		return nil, nil, errors.New("name the hub: tsyn install --hub http://hub.example.ts.net:7420")
 	}
-	if options.Capabilities != "" {
-		capabilities, err := readCapabilities(options.Capabilities)
-		if err != nil {
-			return nil, nil, err
-		}
-		values[capabilitiesSetting] = strings.Join(capabilities, ",")
-	}
-	if options.AgentRoots != "" {
-		values[rootsSetting] = options.AgentRoots
-	}
-	if options.ReceiveDir != "" {
-		values[receiveSetting] = options.ReceiveDir
-	}
-	if err := choose(values, awakeSetting, "--stay-awake", options.StayAwake); err != nil {
-		return nil, nil, err
-	}
-	if err := choose(values, backupsSetting, "--keep-backups", options.KeepBackups); err != nil {
-		return nil, nil, err
-	}
-	if err := choose(values, updateSetting, "--update", options.Update); err != nil {
+	if err := allow(values, options); err != nil {
 		return nil, nil, err
 	}
 	if options.ReleaseKey != "" {
-		if known := values[keySetting]; known != "" && known != options.ReleaseKey {
-			notes = append(notes, "the hub names other keys for its releases than at the last installation. This computer trusts only those from now on")
-		}
-		values[keySetting] = options.ReleaseKey
+		notes = append(notes, trust(values, options.ReleaseKey)...)
 	}
 	if err := c.checkFolders(values); err != nil {
 		return nil, nil, err
@@ -104,6 +71,52 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 		values[logSetting] = c.logFile()
 	}
 	return values, notes, nil
+}
+
+func (c Computer) moveTo(values map[string]string, options Options) (notes []string) {
+	if c.isAnotherHub(values, options) {
+		assign(values, keySetting, "")
+		withdrawn := withdraw(values)
+		if options.Capabilities == "" && len(withdrawn) > 0 {
+			notes = append(notes, "this is another hub than before, so these are off now: "+strings.Join(withdrawn, ", ")+". To allow them again, name everything it may use with --capabilities")
+		}
+	}
+	if options.HubDevice != "" || values[hubSetting] != options.Hub {
+		assign(values, deviceSetting, options.HubDevice)
+	}
+	values[hubSetting] = options.Hub
+	return notes
+}
+
+func allow(values map[string]string, options Options) error {
+	if options.Capabilities != "" {
+		capabilities, err := readCapabilities(options.Capabilities)
+		if err != nil {
+			return err
+		}
+		values[capabilitiesSetting] = strings.Join(capabilities, ",")
+	}
+	if options.AgentRoots != "" {
+		values[rootsSetting] = options.AgentRoots
+	}
+	if options.ReceiveDir != "" {
+		values[receiveSetting] = options.ReceiveDir
+	}
+	if err := choose(values, awakeSetting, "--stay-awake", options.StayAwake); err != nil {
+		return err
+	}
+	if err := choose(values, backupsSetting, "--keep-backups", options.KeepBackups); err != nil {
+		return err
+	}
+	return choose(values, updateSetting, "--update", options.Update)
+}
+
+func trust(values map[string]string, keys string) (notes []string) {
+	if known := values[keySetting]; known != "" && known != keys {
+		notes = append(notes, "the hub names other keys for its releases than at the last installation. This computer trusts only those from now on")
+	}
+	values[keySetting] = keys
+	return notes
 }
 
 func choose(values map[string]string, name, option, answer string) error {
