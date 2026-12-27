@@ -22,7 +22,6 @@ func (b *bench) asRule() context.Context {
 func (b *bench) offersAgents(nodeIDs ...string) *answeringNode {
 	b.t.Helper()
 	node := b.answersQuestions()
-	b.compared()
 	b.connected(nodeIDs...)
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentList] = func(string, any) (any, error) {
 		return nodelink.AgentProviders{Providers: []nodelink.AgentProvider{{Name: "claude", Efforts: []string{"low", "high"}, Offers: []string{nodelink.AgentOffersQuestion}}}}, nil
@@ -30,6 +29,10 @@ func (b *bench) offersAgents(nodeIDs ...string) *answeringNode {
 	for _, nodeID := range nodeIDs {
 		if nodeID != workshop {
 			b.fixture.Devices.Items = append(b.fixture.Devices.Items, core.Device{ID: nodeID, Name: nodeID + ".example.ts.net"})
+		}
+		report := nodelink.AgentSync{Instance: instance, KnowsMessages: true, KnowsQueue: true}
+		if err := b.link(b.t.Context(), nodeID, nodelink.MethodAgentSync, report, nil); err != nil {
+			b.t.Fatal(err)
 		}
 	}
 	return node
@@ -104,4 +107,25 @@ func TestAnAgentOfARuleThatDoesNotStartIsAFailure(t *testing.T) {
 	_, err := b.service.StartAgent(b.asRule(), core.AgentTask{Text: "Look"})
 	wantConflict(t, err, "did not start")
 	coretest.WantStatus(t, b.phone.Get("/agent-sessions").Code, http.StatusOK)
+}
+
+func TestAnAgentOfARuleStartsWhenItsComputerIsBack(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	node := b.offersAgents(workshop)
+	answers := b.fixture.Nodes.Handlers[nodelink.MethodAgentStartQuestion]
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentStartQuestion] = func(string, any) (any, error) {
+		return nil, nodelink.ErrDisconnected
+	}
+	place, err := b.service.StartAgent(b.asRule(), core.AgentTask{Text: "Look"})
+	if err != nil || place != "Claude Code on workshop, which starts as soon as the computer answers" {
+		t.Fatalf("asked %q, %v", place, err)
+	}
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentStartQuestion] = answers
+	if err := b.service.launchLate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(node.started) != 1 || node.started[0].Prompt != "Look" {
+		t.Fatalf("the computer that is back was asked for %+v", node.started)
+	}
 }

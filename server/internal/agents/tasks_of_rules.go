@@ -61,7 +61,11 @@ func (s *Service) StartAgent(ctx context.Context, task core.AgentTask) (string, 
 	if err != nil {
 		return "", fmt.Errorf("find the computer of a new agent: %w", err)
 	}
-	return nameOf(chosen.Provider) + " on " + device.DisplayName(), nil
+	place := nameOf(chosen.Provider) + " on " + device.DisplayName()
+	if isUnlaunched(started) {
+		place += ", which starts as soon as the computer answers"
+	}
+	return place, nil
 }
 
 func (s *Service) whoTakes(ctx context.Context, task core.AgentTask) (candidate, error) {
