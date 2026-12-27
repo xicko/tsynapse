@@ -1,10 +1,10 @@
 import type { AgentConversation } from '@tsynapse/api';
 
 import type { EveryAnswer } from './answer-types.ts';
-import { at, idOf } from './basics.ts';
+import { at, idOf, ids } from './basics.ts';
 
 const conversation: AgentConversation = {
-  id: idOf(12),
+  id: ids.conversation,
   provider: 'claude',
   title: 'Compare the two carts',
   directory: '/projects/shop',
