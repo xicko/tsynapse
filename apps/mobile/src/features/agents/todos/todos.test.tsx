@@ -144,6 +144,17 @@ test('an entry that is put away can be brought back', async () => {
   expect(await button(/^Done: /)).toBeOnTheScreen();
 });
 
+test('an entry is put away until a day and a time of ones own', async () => {
+  left(shop(), {});
+  await agents.open('/agents/left');
+  await press(/^Ask me later: /);
+  await press('Another day and time…');
+  fireEvent.changeText(await screen.findByLabelText('Write put away until'), '5 Jan 2044, 7:45');
+  await press('Done');
+  const laterUntil = new Date(2044, 0, 5, 7, 45).toISOString();
+  await waitFor(() => expect(sent()[0]?.[2]).toEqual({ laterUntil, revision: 3 }));
+});
+
 test('a refused answer stays in the list and says why', async () => {
   left(shop(), { kind: 'question', text: 'Which colour?', choices: ['Red', 'Blue'] });
   hub.fail('post', '/agent-todos/{todoId}/answer', 409, {

@@ -6,7 +6,6 @@ import { momentWords } from '@/features/later/moments';
 import { showFailure } from '@/hub/show-failure';
 
 import { hasJustMoved, noteMove } from './just-moved';
-import type { LaterTime } from './later-times';
 import { useSettleTodo, type Settling } from './todo-queries';
 import { takerOf } from './todo-words';
 
@@ -64,8 +63,7 @@ export function useSettling(todo: AgentTodo) {
     finish: () =>
       settle(todo.goesOn ? { how: 'answer', body: {} } : { how: 'change', body: { done: true } }),
     dismiss: () => settle({ how: 'change', body: { done: true } }),
-    putAway: ({ at }: LaterTime) =>
-      settle({ how: 'change', body: { laterUntil: at.toISOString() } }),
+    putAway: (at: Date) => settle({ how: 'change', body: { laterUntil: at.toISOString() } }),
     bringBack,
   };
 }

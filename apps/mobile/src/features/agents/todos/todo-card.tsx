@@ -1,5 +1,6 @@
 import type { AgentTodo } from '@tsynapse/api';
 import {
+  CalendarClock,
   Check,
   Clock,
   FlaskConical,
@@ -9,6 +10,7 @@ import {
   SendHorizontal,
 } from '@tamagui/lucide-icons';
 import { Button, Group, Reveal, Row, RowButton, showMenu, type MenuItem } from '@tsynapse/ui';
+import { pickMoment } from '@tsynapse/ui/dates/moment-field';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -18,7 +20,7 @@ import { MultilineField } from '../multiline-field';
 import { openSession } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
 
-import { laterTimes } from './later-times';
+import { laterTimes, momentText } from './later-times';
 import { authorOf, kindWords } from './todo-words';
 import { useSettling } from './use-settling';
 
@@ -131,13 +133,19 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
   const text = revealHidden(todo.text);
   const isShort = todo.choices.every((choice) => choice.length <= shortChoice);
   const parts = { todo, settling };
+  const askWhen = async () => {
+    const earliest = momentText(new Date());
+    const moment = await pickMoment({ title: 'Put away until', earliest });
+    if (moment) putAway(new Date(moment));
+  };
   const later = (): readonly MenuItem[] => [
     ...laterTimes(Date.now()).map((time) => ({
       name: time.name,
       label: time.label,
       icon: Clock,
-      run: () => putAway(time),
+      run: () => putAway(time.at),
     })),
+    { name: 'own', label: 'Another day and time…', icon: CalendarClock, run: () => void askWhen() },
     ...(isQuestion
       ? [{ name: 'dismiss', label: 'Needs no answer', icon: Check, run: dismiss }]
       : []),

@@ -15,6 +15,14 @@ test('a filter comes back from its address', () => {
   expect(filterFromAddress(addressOfFilter(noFilter))).toEqual(noFilter);
 });
 
+test('own days come back from their address, and those in the wrong order are left out', () => {
+  const ownDays = { ...noFilter, period: { first: '2026-12-22', last: '2027-01-03' } };
+  const address = addressOfFilter(ownDays);
+  expect(address['time']).toBe('2026-12-22/2027-01-03');
+  expect(filterFromAddress(address)).toEqual(ownDays);
+  expect(filterFromAddress({ time: '2027-01-03/2026-12-22' })).toEqual(noFilter);
+});
+
 test('no filter leaves nothing in the address', () => {
   expect(Object.values(addressOfFilter(noFilter)).filter((value) => value !== undefined)).toEqual(
     [],

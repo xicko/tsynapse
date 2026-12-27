@@ -1,9 +1,12 @@
-import { atClock, momentWords } from '@/features/later/moments';
+import { atClock, dateText, momentWords } from '@/features/later/moments';
+import { clockOf } from '@/time/format-time';
 
 const smallHours = 5;
 const evening = 18;
 
 export type LaterTime = { readonly name: string; readonly label: string; readonly at: Date };
+
+export const momentText = (time: Date): string => `${dateText(time)}T${clockOf(time)}`;
 
 export function laterTimes(now: number): readonly LaterTime[] {
   const hour = new Date(now).getHours();

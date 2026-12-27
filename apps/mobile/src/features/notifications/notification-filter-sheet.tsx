@@ -11,19 +11,20 @@ import {
   SheetButton,
   SheetButtons,
   SwitchRow,
+  Reveal,
 } from '@tsynapse/ui';
-import { Chip } from '@tsynapse/ui/choices/chip';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { router } from 'expo-router';
+import { DateSpanField } from '@tsynapse/ui/dates/date-span-field';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { closeSheets } from '@/navigation/close-sheets';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useNow } from '@/time/use-now';
 
 import { deviceChoices } from './device-choices';
 import {
+  lastWeek,
   noFilter,
   periods,
   platforms,
@@ -59,6 +60,7 @@ async function showBlocked() {
 export function NotificationFilterSheet({ payload }: SheetProps<'notification-filter-sheet'>) {
   const [filter, setFilter] = useState(payload?.filter ?? noFilter);
   const { devices } = useTailnetDevices();
+  const now = useNow();
   const change = (part: Partial<NotificationFilter>) =>
     setFilter((current) => ({ ...current, ...part }));
   const apply = () => void SheetManager.hide(sheetId, { payload: filter });
@@ -93,10 +95,18 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
         ) : null}
         <ChoiceGroup
           label="Time range"
-          choices={periods}
-          selected={period}
-          onSelect={(value) => change({ period: value })}
+          choices={[...periods, { value: 'days', label: 'Own days' }]}
+          selected={typeof period === 'object' ? 'days' : period}
+          onSelect={(value) => change({ period: value === 'days' ? lastWeek(now) : value })}
         />
+        <Reveal open={typeof period === 'object'}>
+          <DateSpanField
+            label="From and until"
+            latest={lastWeek(now).last}
+            value={typeof period === 'object' ? period : undefined}
+            onChange={(days) => days && change({ period: days })}
+          />
+        </Reveal>
         <Group>
           <SwitchRow
             label="Only what is still open"

@@ -1,3 +1,6 @@
+import { writeDateSpan, type DateSpan } from '@tsynapse/ui/dates/date-span-field';
+
+import { dateText } from '@/features/later/moments';
 import { startOfDay } from '@/time/start-of-day';
 
 export const platforms = [
@@ -15,7 +18,8 @@ export const periods = [
 ] as const;
 
 export type Platform = (typeof platforms)[number]['value'];
-export type Period = (typeof periods)[number]['value'];
+export type NamedPeriod = (typeof periods)[number]['value'];
+export type Period = NamedPeriod | DateSpan;
 
 export type NotificationApp = { readonly id: string; readonly name: string };
 
@@ -47,7 +51,20 @@ export type FilterQuery = {
   readonly open?: true;
 };
 
+export function lastWeek(now: number): DateSpan {
+  return { first: dateText(startOfDay(now, 6)), last: dateText(startOfDay(now)) };
+}
+
+function boundsOf({ first, last }: DateSpan): Pick<FilterQuery, 'since' | 'until'> {
+  const noonOf = (day: string) => new Date(`${day}T12:00`).getTime();
+  return {
+    since: startOfDay(noonOf(first)).toISOString(),
+    until: new Date(startOfDay(noonOf(last), -1).getTime() - 1).toISOString(),
+  };
+}
+
 function periodBounds(period: Period, now: number): Pick<FilterQuery, 'since' | 'until'> {
+  if (typeof period === 'object') return boundsOf(period);
   switch (period) {
     case 'any':
       return {};
@@ -104,7 +121,10 @@ export function activeFilters(
       deviceIds: deviceIds.filter((other) => other !== deviceId),
     });
   }
-  if (period !== 'any') add('period', labelOf(periods, period), { period: 'any' });
+  if (period !== 'any') {
+    const label = typeof period === 'object' ? writeDateSpan(period) : labelOf(periods, period);
+    add('period', label, { period: 'any' });
+  }
   if (onlyOpen) add('open', 'Still open', { onlyOpen: false });
   return active;
 }

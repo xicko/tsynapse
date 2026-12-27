@@ -38,6 +38,18 @@ test.each([
   expect(filterQuery({ ...noFilter, period }, now)).toEqual(bounds);
 });
 
+test('own days reach from the first moment of the first one to the last of the last one', () => {
+  const period = { first: '2026-03-05', last: '2026-03-07' };
+  const filter = { ...noFilter, period };
+  expect(filterQuery(filter, now)).toEqual({
+    since: localDay(5),
+    until: new Date(2026, 2, 7, 23, 59, 59, 999).toISOString(),
+  });
+  expect(activeFilters(filter, () => undefined)).toEqual([
+    { key: 'period', label: 'Thu 5 Mar 2026 – Sat 7 Mar 2026', without: noFilter },
+  ]);
+});
+
 test('a period keeps the same query during a day and moves with the next one', () => {
   const today = { ...noFilter, period: 'today' } as const;
   expect(filterQuery(today, now + 60_000)).toEqual(filterQuery(today, now));

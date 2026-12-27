@@ -15,7 +15,14 @@ import type { DayLimits } from './parts/writings';
 
 export type { DateSpan };
 
-const loadChoosing: LoadChoosing = async () => (await import('./parts/choose-span')).ChooseDates;
+export const writeDateSpan = (span: DateSpan): string => asDateSpan.shown(dateSpanText(span));
+
+export function readDateSpan(text: string): DateSpan | undefined {
+  const span = asDateSpan.parse(text);
+  return span && !problemInDates({})(span) ? dateSpanOf(span) : undefined;
+}
+
+const loadChoosing: LoadChoosing = async () => (await import('./parts/choosing')).ChooseDates;
 
 export function DateSpanField({
   value,
