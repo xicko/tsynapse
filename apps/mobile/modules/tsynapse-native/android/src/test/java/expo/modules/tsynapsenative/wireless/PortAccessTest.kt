@@ -18,8 +18,10 @@ class PortAccessTest {
 
   @Test
   fun `a port that refuses is closed`() {
-    val port = ServerSocket(0, 50, thisComputer).use { it.localPort }
-    assertEquals(PortAccess.CLOSED, PortAccess.of(port))
+    Socket().use { held ->
+      held.bind(InetSocketAddress(0))
+      assertEquals(PortAccess.CLOSED, PortAccess.of(held.localPort))
+    }
   }
 
   @Test
