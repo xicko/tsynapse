@@ -31,7 +31,7 @@ func TestAComputerThatLeftIsNamedAndRemoved(t *testing.T) {
 		t.Fatal("a computer on the tailnet left it")
 	}
 
-	h.wantAnswer(runner, http.MethodDelete, laptop.DeviceID, http.StatusForbidden, "no login")
+	h.wantAnswer(runner, http.MethodDelete, laptop.DeviceID, http.StatusForbidden, "no owner")
 	h.wantAnswer(server, http.MethodDelete, laptop.DeviceID, http.StatusNoContent)
 	if listed := h.list(); len(listed) != 1 || listed[0].ID != server.DeviceID {
 		t.Fatalf("the list has %+v", listed)

@@ -36,7 +36,7 @@ export function HistoryChart({
   return (
     <YStack gap="$3">
       <Segments
-        label={t`How far back`}
+        label={t`Time span`}
         choices={choicesOf(periods)}
         selected={period}
         onSelect={onPeriod}

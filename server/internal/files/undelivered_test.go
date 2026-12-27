@@ -133,12 +133,12 @@ func TestTheReasonOfAFailedDeliveryIsTold(t *testing.T) {
 	h := newHarnessWithNamedComputer(t)
 	h.fixture.Devices.Items[1].OwnName = "Reading corner"
 	file := h.leaveFor("a.mp4", map[string]any{"keepSeconds": threeDays})
-	h.delivered(computer, file.ID, "it has no room for this file")
+	h.delivered(computer, file.ID, "it has no space for this file")
 	h.clock.advance(undeliveredLifetime - noticePeriod)
 	h.sweep()
 	h.wantPushed(core.Message{
 		Title: wording.AsIs("A file still waits for Reading corner"),
-		Body:  wording.AsIs("a.mp4 is deleted from the hub in a day, unless Reading corner takes it before. Reading corner could not take it: it has no room for this file."),
+		Body:  wording.AsIs("a.mp4 is deleted from the hub in a day, unless Reading corner takes it before. Reading corner could not take it: it has no space for this file."),
 		Data:  map[string]string{"fileId": file.ID},
 	})
 }

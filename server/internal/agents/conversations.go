@@ -87,7 +87,7 @@ func (s *Service) registerConversations(api huma.API) {
 func personOnly(ctx context.Context) error {
 	caller, err := callerOf(ctx)
 	if err == nil && caller.Login == "" {
-		err = huma.Error403Forbidden("the conversations on a computer belong to a person, and this device has no login")
+		err = huma.Error403Forbidden("the conversations on a computer belong to a person, and this device has no owner")
 	}
 	return err
 }

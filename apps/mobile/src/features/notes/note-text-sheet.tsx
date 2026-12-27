@@ -10,7 +10,11 @@ declare module '@tsynapse/ui/sheets' {
 
 export function NoteTextSheet({ payload }: SheetProps<'note-text-sheet'>) {
   return (
-    <BottomSheet id="note-text-sheet" title={t`Select a part`} subtitle={t`Hold the text to begin`}>
+    <BottomSheet
+      id="note-text-sheet"
+      title={t`Select a part`}
+      subtitle={t`Press and hold the text to begin`}
+    >
       <Text select="text" fontSize="$4">
         {payload?.body}
       </Text>

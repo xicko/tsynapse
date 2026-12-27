@@ -400,7 +400,7 @@ func (r *reader) approvals() source {
 			return each(items, func(item approval) piece {
 				from := asking[item.SessionID]
 				return piece{urgent: true, mark: mark{name: approvalMark + item.ID}, Message: Message{
-					Title: cmp.Or(from.Title, say(ctx, wording.Say("An agent needs your approval"))),
+					Title: cmp.Or(from.Title, say(ctx, wording.Say("An agent asks for your permission"))),
 					Body:  say(ctx, item.waitsFor(names[from.NodeID])),
 					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},
 				}}

@@ -151,7 +151,7 @@ test('an entry is put away until a day and a time of ones own', async () => {
   await agents.open('/agents?tab=left');
   await press(/^Ask me later: /);
   await press('Another day and time…');
-  const field = await screen.findByLabelText('Write put away until');
+  const field = await screen.findByLabelText('Write hide until');
   fireEvent.changeText(field, '5 Jan 2044, 7:45');
   fireEvent(field, 'submitEditing');
   const laterUntil = new Date(2044, 0, 5, 7, 45).toISOString();

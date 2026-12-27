@@ -80,7 +80,7 @@ test('each computer with agents is asked, and a slow one holds nobody up', async
     }),
   ).toBeOnTheScreen();
   expect(on('desk').getByText('1 not pushed')).toBeOnTheScreen();
-  expect(screen.getByText('Looking at attic…')).toBeOnTheScreen();
+  expect(screen.getByText('Checking attic…')).toBeOnTheScreen();
   slow.open();
   expect((await answerOf('attic')).getByText('Everything is pushed')).toBeOnTheScreen();
   expect(asked()).toEqual(['desk', 'attic']);
@@ -120,12 +120,12 @@ test('what was not looked at never looks finished', async () => {
   expect(
     await screen.findByText('Update tsynapse on this computer to see this.'),
   ).toBeOnTheScreen();
-  expect(on('desk').getByText('Not looked at')).toBeOnTheScreen();
+  expect(on('desk').getByText('Not checked')).toBeOnTheScreen();
   expect(await screen.findByText('Git is not installed there.')).toBeOnTheScreen();
   expect(
     await screen.findByText('Could not read archive. 1 older branch is not shown.'),
   ).toBeOnTheScreen();
-  expect(on('studio').getByText('Not all looked at')).toBeOnTheScreen();
+  expect(on('studio').getByText('Not all checked')).toBeOnTheScreen();
   expect(screen.queryByText('Everything is pushed')).toBeNull();
   answer({ attic: () => found([]) });
   fireEvent.press(await screen.findByRole('button', { name: 'Ask attic again' }));
@@ -280,12 +280,12 @@ test('a push that cannot be done says why', async () => {
       ]),
   });
   hub.respond('post', '/unfinished-code/push', () =>
-    problem(409, { detail: 'Git on this computer is not signed in to example.com/someone/shop.' }),
+    problem(409, { detail: 'Git on this computer is not logged in to example.com/someone/shop.' }),
   );
   await open();
   await pressPush(/^old/);
   expect(
-    await screen.findByText('Git on this computer is not signed in to example.com/someone/shop.'),
+    await screen.findByText('Git on this computer is not logged in to example.com/someone/shop.'),
   ).toBeOnTheScreen();
   expect(pushes()).toEqual([{ nodeId: 'desk', folder: '/projects/shop', branch: 'old' }]);
   fireEvent.press(screen.getByRole('button', { name: /^draft/ }));

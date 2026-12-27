@@ -313,7 +313,7 @@ test('no more than twenty go at once', async () => {
   expect(screen.getAllByLabelText(/^Remove p-/)).toHaveLength(20);
   expect(libraryAsked).toMatchObject([{ selectionLimit: 20 }]);
   fireEvent.press(button('Add pictures or files'));
-  expect(await screen.findAllByText('Up to 20 go at once')).toHaveLength(3);
+  expect(await screen.findAllByText('Up to 20 can be sent together')).toHaveLength(3);
 });
 
 test('the camera works after the permission, and says what to do without it', async () => {

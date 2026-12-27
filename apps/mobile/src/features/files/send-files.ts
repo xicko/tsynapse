@@ -21,9 +21,9 @@ function tellNotSent(notSent: readonly NotSent[]) {
       ? plural(
           { count: notSent.length },
           {
-            1: 'This phone has no room for a copy of this file',
-            one: 'This phone has no room for a copy of # file',
-            other: 'This phone has no room for a copy of # files',
+            1: 'This phone has no space for a copy of this file',
+            one: 'This phone has no space for a copy of # file',
+            other: 'This phone has no space for a copy of # files',
           },
         )
       : plural(

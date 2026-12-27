@@ -312,7 +312,7 @@ describe('a computer that cannot be reached', () => {
     files.beforeCreate = () => problem(507);
     const { engine } = await send();
     await until(inPhase(engine, 'stopped'));
-    expect(problemOf(engine)).toMatch(/The hub has no room/);
+    expect(problemOf(engine)).toMatch(/The hub has no space/);
     files.beforeCreate = () => undefined;
     engine.resume(onlyTransfer(engine).record.id);
     await until(inPhase(engine, 'finished'));
@@ -347,7 +347,7 @@ describe('a computer that cannot be reached', () => {
     files.beforeAppend = () => problem(507);
     const { engine } = await send();
     await until(inPhase(engine, 'stopped'));
-    expect(problemOf(engine)).toMatch(/The hub has no room/);
+    expect(problemOf(engine)).toMatch(/The hub has no space/);
     computer.beforeIntroduction = () => undefined;
     files.beforeAppend = () => undefined;
     engine.resume(onlyTransfer(engine).record.id);

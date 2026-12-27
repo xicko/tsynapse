@@ -112,7 +112,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
             <EarlierHeader
               earlier={earlier}
               start={t`The start of the helper`}
-              removed={t`Its first steps were removed to save room`}
+              removed={t`Its first steps were removed to save space`}
             />
           </YStack>
         }

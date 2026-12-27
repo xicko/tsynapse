@@ -124,7 +124,7 @@ class InboxTest {
     putPhoto()
     look()
     waitUntil("the hub knows") { hub.deliveries.isNotEmpty() }
-    assertEquals("there is no room for it", hub.deliveries.single().second)
+    assertEquals("there is no space for it", hub.deliveries.single().second)
     assertEquals(Problem.PHONE_FULL, test.find("download-file-1")?.problem)
     test.folders.isFull = false
     look()

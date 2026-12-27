@@ -39,13 +39,13 @@ export function DiskSection({ device, now }: DiskSectionProps) {
   const below = disks.find(({ holdsLinux }) => holdsLinux);
   return (
     <YStack gap="$2">
-      <FactSection title={t`Free room`}>
+      <FactSection title={t`Free space`}>
         {disks.map((disk) => {
           const soon = fullSoon(disk);
           return (
             <Fragment key={disk.name ?? ''}>
               <DiskRow device={device} disk={disk} name={nameOfDisk(disk, disks.length === 1)} />
-              {soon ? <FactRow label={t`Full at this pace`} icon="fullSoon" value={soon} /> : null}
+              {soon ? <FactRow label={t`Full at this speed`} icon="fullSoon" value={soon} /> : null}
             </Fragment>
           );
         })}

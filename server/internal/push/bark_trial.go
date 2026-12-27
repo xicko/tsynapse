@@ -46,7 +46,7 @@ func whyBarkFailed(err error) error {
 	case failed.status == http.StatusTooManyRequests:
 		return huma.Error503ServiceUnavailable("The Bark server has too much to do. Try again in a minute.")
 	case failed.cause != nil:
-		return huma.Error503ServiceUnavailable("The hub does not reach the Bark server. Look whether it runs, and whether the computer of the hub reaches it.")
+		return huma.Error503ServiceUnavailable("The hub does not reach the Bark server. Check whether it runs, and whether the computer of the hub reaches it.")
 	case failed.code != "":
 		return huma.Error502BadGateway(fmt.Sprintf("Apple did not take the message: %s", failed.code))
 	default:

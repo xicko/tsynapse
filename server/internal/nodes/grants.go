@@ -103,7 +103,7 @@ func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, er
 func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
 	if len(caller.Tags) > 0 || caller.Login == "" {
-		return nil, s.refuse(ctx, withdrawAction, input, huma.Error403Forbidden("only a person can take this back, and this device has no login"))
+		return nil, s.refuse(ctx, withdrawAction, input, huma.Error403Forbidden("only a person can take this back, and this device has no owner"))
 	}
 	release, err := s.turns.take(ctx, input.NodeID)
 	if err != nil {

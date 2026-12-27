@@ -116,12 +116,12 @@ test('only what was allowed in the app can be taken back here', async () => {
   });
   expect(await screen.findByText('Set on the hub, with hub.sh trust')).toBeOnTheScreen();
   expect(screen.getAllByText('Take back')).toHaveLength(1);
-  await pressLater('Take back shell from desk');
+  await pressLater('Stop allowing desk to open a terminal');
   expect(await screen.findByText('Not allowed to open a terminal yet')).toBeOnTheScreen();
   expect(sure).toHaveBeenCalledWith(
     expect.objectContaining({
-      title: 'Take back shell from desk?',
-      message: 'Every terminal on this computer ends at once, with what runs in it.',
+      title: 'Stop allowing desk to open a terminal?',
+      message: 'Every terminal on this computer ends immediately, with what runs in it.',
       because: 'lost',
     }),
   );
@@ -130,7 +130,7 @@ test('only what was allowed in the app can be taken back here', async () => {
 test('running work goes on after a no', async () => {
   sure.mockResolvedValue(false);
   show(allowed);
-  await pressLater('Take back shell from desk');
+  await pressLater('Stop allowing desk to open a terminal');
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
   expect(hub.countOf('delete', path)).toBe(0);
 });

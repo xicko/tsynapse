@@ -45,7 +45,7 @@ export function useOrganizing(session: AgentSession) {
       change({ role: 'manager' }, () =>
         showToast({
           title: t`It is the manager now`,
-          message: t`The one before stays on the page of the project.`,
+          message: t`The manager before stays on the page of the project.`,
         }),
       ),
     rename: () => void openSheet('session-name-sheet', { sessionId: session.id }),

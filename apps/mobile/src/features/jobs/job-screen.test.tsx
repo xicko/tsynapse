@@ -165,7 +165,7 @@ test.each([404, 422])('a link to a job that answers %i leads to the list', async
   hub.fail('get', '/jobs/{jobId}', status, { detail: 'job not found' });
   const app = await openApp(hub, '/jobs/old');
   expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
-  fireEvent.press(button('Go to crons'));
+  fireEvent.press(button('Go to schedules'));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
 });
 

@@ -21,7 +21,7 @@ func shown(messages []told) []Message {
 
 func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	t.Parallel()
-	ask := piece{Message: Message{Title: "An agent needs your approval", Body: "It wants to use Bash"}, urgent: true}
+	ask := piece{Message: Message{Title: "An agent asks for your permission", Body: "It wants to use Bash"}, urgent: true}
 	note := piece{Message: Message{Title: "phone", Body: "Buy milk"}}
 	got := shown(digest(t.Context(), slices.Concat([]piece{ask, note}, chats("phone: WhatsApp", 6))))
 	want := []Message{ask.Message, note.Message, {Title: "phone: WhatsApp", Body: "6 new messages"}}

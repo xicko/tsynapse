@@ -59,7 +59,7 @@ func (s *Service) search(ctx context.Context, input *FileSearchInput) (*core.Out
 		return nil, huma.Error401Unauthorized("the caller is unknown")
 	}
 	if caller.Login == "" {
-		return nil, huma.Error403Forbidden("the files of a computer belong to a person, and this device has no login")
+		return nil, huma.Error403Forbidden("the files of a computer belong to a person, and this device has no owner")
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()

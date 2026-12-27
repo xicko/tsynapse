@@ -73,7 +73,7 @@ test('a link that names another address asks where it leads', async () => {
   const link = await screen.findByRole('link', button('bank.example'));
   fireEvent.press(link);
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
-  expect(sure.mock.calls[0]?.[0].message).toContain('It leads to localhost:5173.');
+  expect(sure.mock.calls[0]?.[0].message).toContain('It opens localhost:5173.');
   expect(asked()).toBeUndefined();
   fireEvent.press(link);
   await waitFor(() => expect(openUrl).toHaveBeenCalledWith(invitation));

@@ -116,7 +116,7 @@ export function overviewRows(
     ...approvalRows,
     ...(questions.length > 0 ? [{ kind: 'questions' as const, key: 'questions' }] : []),
     ...projectRows(t`Pinned`, pinned, columns),
-    ...projectRows(t`Stands still`, still, columns),
+    ...projectRows(t`No progress`, still, columns),
     ...projectRows(t`Working now`, running, columns),
     ...projectRows(t`Since you looked`, news, columns),
     ...tmuxRows(tmuxAgents, columns),

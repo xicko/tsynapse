@@ -104,7 +104,7 @@ test('a project is one card: its manager, what it says, its computers and its wo
   const card = await button(/^shop, Working/);
   expect(within(card).getByText('Cards and search are being built.')).toBeOnTheScreen();
   expect(
-    await button('About the project, shop, at work on desk, rests on laptop, 2 workers, 1 more'),
+    await button('About the project, shop, at work on desk, idle on laptop, 2 workers, 1 more'),
   ).toBeOnTheScreen();
   for (const title of ['Release 4', 'Saved cards', 'Faster search', 'Why is it slow?']) {
     expect(screen.queryByText(title)).toBeNull();
@@ -121,7 +121,7 @@ test('the page of a project shows the manager, the workers, the computers and th
   expect(await screen.findByText('example.com/ada/shop')).toBeOnTheScreen();
   expect(await button(/^Release 4, Working, desk · Claude Code/)).toBeOnTheScreen();
   expect(await button(/^Saved cards, Working, desk · Claude Code/)).toBeOnTheScreen();
-  expect(await button(/^Faster search, Rests, laptop · Codex/)).toBeOnTheScreen();
+  expect(await button(/^Faster search, Idle, laptop · Codex/)).toBeOnTheScreen();
   expect(await button(/^Why is it slow\?, Your turn, desk · Claude Code/)).toBeOnTheScreen();
   expect(screen.getByText(/^1 agent, last at work .+ ago \/code\/shop$/)).toBeOnTheScreen();
   await press(/^Faster search/);

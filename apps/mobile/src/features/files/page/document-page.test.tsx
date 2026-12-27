@@ -108,7 +108,7 @@ test('a link of the PDF opens only after a question that names its address', asy
   await open();
   act(() => reader().onLink('javascript:alert(1)'));
   act(() => reader().onLink('https://example.com/terms'));
-  expect(await screen.findByText(/It leads to example\.com/)).toBeOnTheScreen();
+  expect(await screen.findByText(/It opens example\.com/)).toBeOnTheScreen();
   expect(openURL).not.toHaveBeenCalled();
   await press('Open');
   await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://example.com/terms'));

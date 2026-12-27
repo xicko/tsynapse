@@ -16,7 +16,7 @@ test.each([
   [
     'sleep',
     { agents: 2, terminals: 1, transfers: 0 },
-    'This stands still until it wakes: 2 running agents and 1 open terminal.',
+    'This is paused until it wakes: 2 running agents and 1 open terminal.',
   ],
 ] as const)('before %s, %j is said as %s', (action, ends, text) => {
   expect(sentenceAbout(action, ends)).toBe(text);

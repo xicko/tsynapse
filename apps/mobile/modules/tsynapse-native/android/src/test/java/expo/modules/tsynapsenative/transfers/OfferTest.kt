@@ -341,7 +341,7 @@ class OfferTest {
   @Test
   fun `a phone that cannot take it gets it through the hub`() {
     val offer = send()
-    offer.problem = "there is no room for it"
+    offer.problem = "there is no space for it"
     offer.state = "closed"
     assertSentThroughHub(FILM)
   }

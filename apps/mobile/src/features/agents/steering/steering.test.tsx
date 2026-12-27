@@ -110,7 +110,7 @@ test('less permission, and what the session began with, need no question', async
 test('a refusal stays in the sheet and says what helps', async () => {
   offer();
   await openSession({ state: 'working' });
-  const detail = 'The agent takes this change only while it rests.';
+  const detail = 'The agent takes this change only while it is idle.';
   hub.fail('patch', settingsPath, 409, { type: 'urn:tsynapse:agents:only-at-rest', detail });
   fireEvent.press(await button(changeIt));
   fireEvent.press(await choice(/^Only read/));
@@ -145,7 +145,7 @@ test('an older computer shows the settings but offers no change', async () => {
   expect(await screen.findByText('opus · asks first')).toBeOnTheScreen();
   await agents.wait(500);
   expect(screen.queryByRole('button', { name: changeIt })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Room and limits' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Space and limits' })).toBeNull();
 });
 
 test('an older hub shows no line at all', async () => {
@@ -168,8 +168,8 @@ describe('the room of the conversation', () => {
     fireEvent.press(await button(full));
     expect(await screen.findByText('81k of 200k tokens')).toBeOnTheScreen();
     expect(screen.queryByText('Your subscription')).toBeNull();
-    fireEvent.press(await button('Make room'));
-    await sheetToClose('Room and limits');
+    fireEvent.press(await button('Make space'));
+    await sheetToClose('Space and limits');
     expect(sent('POST')).toEqual([{ text: '/compact' }]);
     agents.change(session, { room: { used: 8_000, size: 200_000 } });
     await hub.connect();
@@ -181,14 +181,14 @@ describe('the room of the conversation', () => {
     offer();
     await openSession({ room, state: 'working' });
     fireEvent.press(await button(full));
-    expect(await button('Make room')).toBeDisabled();
-    expect(screen.getByText(/when the agent is done with its turn/)).toBeOnTheScreen();
+    expect(await button('Make space')).toBeDisabled();
+    expect(screen.getByText(/The agent has to finish its turn first/)).toBeOnTheScreen();
   });
 
   test('comes with the limits of the subscription, fresh every time', async () => {
     offer({ limits: [{ name: '5 hours', used: 12 }] });
     await openSession();
-    const ring = await button('Room and limits');
+    const ring = await button('Space and limits');
     offer({
       limits: [
         { name: '5 hours', used: 42, resetsAt: new Date(Date.now() + 2 * 3_600_000).toISOString() },

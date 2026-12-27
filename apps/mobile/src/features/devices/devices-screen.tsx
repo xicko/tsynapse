@@ -23,7 +23,7 @@ const isNode = (listed: Device | Node): listed is Node => 'capabilities' in list
 
 const noDevice = {
   title: t`Choose a device`,
-  message: t`Its facts and controls appear here.`,
+  message: t`Its details and controls appear here.`,
 };
 const noDevices = {
   title: t`No devices yet`,

@@ -29,7 +29,7 @@ func (s *Service) remove(ctx context.Context, input *NodeInput) (*core.Empty, er
 	}()
 	caller, _ := identity.FromContext(ctx)
 	if len(caller.Tags) > 0 || caller.Login == "" {
-		return nil, huma.Error403Forbidden("only a person can remove a computer, and this device has no login")
+		return nil, huma.Error403Forbidden("only a person can remove a computer, and this device has no owner")
 	}
 	release, err := s.turns.take(ctx, input.NodeID)
 	if err != nil {

@@ -51,7 +51,7 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 	d.notes(seen)
 	d.reads()
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","tool":"Bash"}]}`
-	request := Message{Title: "An agent needs your approval", Body: "It wants to use Bash"}
+	request := Message{Title: "An agent asks for your permission", Body: "It wants to use Bash"}
 	d.reads(request)
 	d.reads()
 

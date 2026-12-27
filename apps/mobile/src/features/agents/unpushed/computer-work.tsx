@@ -98,7 +98,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
   const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
-  const failed = older ? t`Not looked at` : t`No answer`;
+  const failed = older ? t`Not checked` : t`No answer`;
   const answer = isFetching ? t`Looking…` : problem ? failed : data && shortAnswer(data);
   if (!isHeard) return null;
   return (

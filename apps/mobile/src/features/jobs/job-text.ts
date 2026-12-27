@@ -101,7 +101,7 @@ export function jobGroups(jobs: readonly Job[]) {
     },
     { label: t`When you press them`, items: pressed },
     { label: t`Off`, items: timed.filter(({ enabled, over }) => !enabled && !over) },
-    { label: t`Over`, items: timed.filter(({ enabled, over }) => !enabled && over) },
+    { label: t`Finished`, items: timed.filter(({ enabled, over }) => !enabled && over) },
   ];
 }
 

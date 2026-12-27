@@ -34,7 +34,7 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
         <SwitchRow
           label={t`Alerts`}
           icon="notifications"
-          hint={t`When it comes or goes`}
+          hint={t`When it goes online or offline`}
           value={alertsEnabled}
           {...stateOf('alertsEnabled')}
           onChange={(value) => change({ alertsEnabled: value })}

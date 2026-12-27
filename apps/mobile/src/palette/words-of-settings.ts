@@ -14,7 +14,7 @@ export const wordsOfAbout =
 export const wordsOfMessages = [
   'notifications tell me when devices come and go or online offline alerts logins',
   'quiet while at a computer is in use ring only where i am on the phone in use',
-  'watch the hub is away in the morning what agents did problems blocked apps and words push',
+  'watch the hub is away offline in the morning what agents did problems blocked apps and words push',
 ].join(' ');
 
 export const wordsOfSecurity = 'logins new devices let in what is noted';

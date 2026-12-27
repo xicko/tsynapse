@@ -40,7 +40,7 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
         gone={{
           title: t`This job is gone`,
           message: t`It was deleted, or the link is old.`,
-          children: <Button onPress={leave}>{t`Go to crons`}</Button>,
+          children: <Button onPress={leave}>{t`Go to schedules`}</Button>,
         }}
       >
         {(found) => (

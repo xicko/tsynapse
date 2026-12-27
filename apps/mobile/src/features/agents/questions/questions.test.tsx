@@ -17,14 +17,14 @@ const claude: AgentQuestionChoice = {
   provider: 'claude',
   left: 62,
   effort: 'low',
-  reason: 'its account has the most room',
+  reason: 'its account has the most usage left',
 };
 const codex: AgentQuestionChoice = {
   nodeId: 'attic',
   provider: 'codex',
   left: 40,
   effort: 'minimal',
-  reason: 'its account has less room',
+  reason: 'its account has less usage left',
 };
 
 const field = () => screen.getByLabelText('Your question');

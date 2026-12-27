@@ -57,7 +57,7 @@ export function usePush({ id: nodeId }: Node) {
     isPending && variables
       ? {
           key: keyOf(variables.work),
-          text: variables.seen ? t`Pushing…` : t`Looking at the files…`,
+          text: variables.seen ? t`Pushing…` : t`Checking the files…`,
         }
       : undefined;
   return { push, isPending, doing };

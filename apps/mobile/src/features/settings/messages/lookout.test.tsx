@@ -36,7 +36,7 @@ test('it is off at first and says what a computer gets', async () => {
   expect(control()).not.toBeChecked();
   expect(
     screen.getByText(
-      'One computer of yours may send messages to your phones while the hub is away',
+      'One computer of yours may send messages to your phones while the hub is offline',
     ),
   ).toBeOnTheScreen();
   expect(screen.queryByRole('radio')).toBeNull();
@@ -45,10 +45,10 @@ test('it is off at first and says what a computer gets', async () => {
 test('the hub finds a computer, and another one can be chosen', async () => {
   await open();
   fireEvent.press(control());
-  await screen.findByText('mini may send messages to your phones while the hub is away');
-  expect(screen.getByRole('radio', { name: 'Found by itself' })).toBeChecked();
+  await screen.findByText('mini may send messages to your phones while the hub is offline');
+  expect(screen.getByRole('radio', { name: 'Chosen automatically' })).toBeChecked();
   fireEvent.press(screen.getByRole('radio', { name: 'desk' }));
-  await screen.findByText('desk may send messages to your phones while the hub is away');
+  await screen.findByText('desk may send messages to your phones while the hub is offline');
   await waitFor(() => expect(screen.getByRole('radio', { name: 'desk' })).toBeChecked());
   await waitFor(() => expect(control()).not.toBeBusy());
   fireEvent.press(control());

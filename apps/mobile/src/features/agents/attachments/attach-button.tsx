@@ -17,7 +17,7 @@ const title = t`Add pictures or files`;
 
 export function AttachButton({ look = 'secondary', count, onPicked }: AttachButtonProps) {
   const room = mostAttachments - count;
-  const blocked = room > 0 ? undefined : t`Up to ${mostAttachments} go at once`;
+  const blocked = room > 0 ? undefined : t`Up to ${mostAttachments} can be sent together`;
   const choose = async (pick: () => Promise<readonly Picked[]>) => {
     try {
       const picked = await pick();

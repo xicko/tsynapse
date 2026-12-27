@@ -43,7 +43,7 @@ function KeyWarning({ device, now }: NowProps) {
     <YStack gap="$2">
       <Problem
         lasts
-      >{t`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
+      >{t`${warning}. Log in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
       <Button
         onPress={() => void openAddress(machinesPage)}
       >{t`Open the Tailscale console`}</Button>

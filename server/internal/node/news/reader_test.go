@@ -248,8 +248,8 @@ func TestAQuestionAndAPlanAreAnnouncedWithoutWhatTheySay(t *testing.T) {
 		`{"id":"1","tool":"question","kind":"question","summary":"secret","questions":[{"text":"secret","choices":[],"multiple":false}]},` +
 		`{"id":"2","tool":"plan","kind":"plan","summary":"# secret"}]}`
 	d.reads(
-		Message{Title: "An agent needs your approval", Body: "It asks you something"},
-		Message{Title: "An agent needs your approval", Body: "It has a plan for you to read"},
+		Message{Title: "An agent asks for your permission", Body: "It asks you something"},
+		Message{Title: "An agent asks for your permission", Body: "It has a plan for you to read"},
 	)
 }
 
@@ -258,7 +258,7 @@ func TestAnApprovalNamesTheToolAndNotWhatTheAgentWantsToRun(t *testing.T) {
 	d := newDesktop(t)
 	d.reads()
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","tool":"Bash","summary":"curl https://example.com/?key=secret"}]}`
-	d.reads(Message{Title: "An agent needs your approval", Body: "It wants to use Bash"})
+	d.reads(Message{Title: "An agent asks for your permission", Body: "It wants to use Bash"})
 	if !slices.Contains(d.hub.asked, "/agent-approvals?limit=100&status=pending") {
 		t.Fatalf("asked for %v, want only the pending ones", d.hub.asked)
 	}
@@ -272,7 +272,7 @@ func TestAnApprovalNamesTheComputerWhenItIsKnown(t *testing.T) {
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","sessionId":"s1","tool":"Bash"},{"id":"2","sessionId":"s2","tool":"Write"}]}`
 	d.reads(
 		Message{Title: "Fix the tests", Body: "My phone waits for your answer: Bash"},
-		Message{Title: "An agent needs your approval", Body: "It wants to use Write"},
+		Message{Title: "An agent asks for your permission", Body: "It wants to use Write"},
 	)
 }
 

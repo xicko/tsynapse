@@ -19,7 +19,7 @@ const app = (appId: string, part: Partial<SummaryApp> = {}): SummaryApp => ({
   ...part,
 });
 const whereTheyGo = () => screen.getAllByText('The texts go to Anthropic or OpenAI');
-const summing = () => screen.queryByRole('switch', { name: 'Sum up late ones' });
+const summing = () => screen.queryByRole('switch', { name: 'Sum up late notifications' });
 const reading = () => screen.queryByRole('switch', { name: 'Let agents read them' });
 const patches = (path: string) =>
   hub.requests
@@ -62,7 +62,7 @@ test('the switch is off at first and names who gets the texts', async () => {
   await waitFor(() => expect(summing()).toBeOnTheScreen());
   expect(summing()).not.toBeChecked();
   expect(whereTheyGo()).toHaveLength(2);
-  fireEvent.press(screen.getByRole('switch', { name: 'Sum up late ones' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Sum up late notifications' }));
   await waitFor(() => expect(patches('/settings')).toEqual([{ sumUpNotifications: true }]));
   await waitFor(() => expect(summing()).toBeChecked());
 });

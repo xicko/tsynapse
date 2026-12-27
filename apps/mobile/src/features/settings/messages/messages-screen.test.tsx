@@ -17,7 +17,7 @@ const settings: Settings = {
 };
 let saved = settings;
 
-const alerts = () => screen.getByRole('switch', { name: 'Devices come and go' });
+const alerts = () => screen.getByRole('switch', { name: 'Devices go online and offline' });
 const quiet = () => screen.getByRole('switch', { name: 'Quiet at a computer' });
 
 function store({ body }: FakeRequest) {

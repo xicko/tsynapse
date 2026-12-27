@@ -79,7 +79,7 @@ func TestTheMostRoomAnswersAQuestion(t *testing.T) {
 	known[at("n9 claude")] = core.AgentRoom{Used: 5, MeasuredAt: b.clock.read().Add(-roomKnownFor - time.Second)}
 
 	items := b.wantOrder("", "n8 codex", "n7 claude", "n7 codex", "n9 claude", "n8 claude")
-	if *items[0].Left != 80 || items[0].ResetsAt == nil || items[0].Effort != "low" || items[0].Chosen || items[0].Reason != "its account has the most room" {
+	if *items[0].Left != 80 || items[0].ResetsAt == nil || items[0].Effort != "low" || items[0].Chosen || items[0].Reason != "its account has the most usage left" {
 		t.Errorf("the first one is %+v", items[0])
 	}
 	if items[3].Left != nil || items[3].ResetsAt != nil || items[3].Reason != "its limits are not known" {
@@ -120,7 +120,7 @@ func TestMainsPowerDecidesBetweenEqualRoom(t *testing.T) {
 	b.answering("n7 claude", "n8 claude")
 	b.used(map[string]float64{"n7 claude": 40.2, "n8 claude": 40})
 	b.fixture.Devices.Items = []core.Device{{ID: workshop, BatteryAt: time.Now(), Battery: 80}, {ID: attic}}
-	if items := b.wantOrder("", "n8 claude", "n7 claude"); items[1].Reason != "it has as much room, but runs on battery" {
+	if items := b.wantOrder("", "n8 claude", "n7 claude"); items[1].Reason != "it has as much usage left, but runs on battery" {
 		t.Errorf("the one on battery is %+v", items[1])
 	}
 	b.used(map[string]float64{"n7 claude": 30, "n8 claude": 40})

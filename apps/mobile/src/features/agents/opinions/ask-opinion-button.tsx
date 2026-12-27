@@ -13,12 +13,12 @@ export function AskOpinionButton({ judged, offered }: AskOpinionButtonProps) {
       look="outline"
       icon={Scale}
       color="$textMuted"
-      aria-label={t`Ask the other one for a second opinion`}
+      aria-label={t`Ask the other agent for a second opinion`}
       aria-haspopup="dialog"
       disabled={!offered}
       onPress={() => openAskOpinion(judged)}
     >
-      {t`Ask the other one`}
+      {t`Ask the other agent`}
     </Button>
   );
 }

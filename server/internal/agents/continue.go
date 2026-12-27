@@ -31,9 +31,9 @@ const (
 	limitsADay      = 3
 	failureHeldBack = time.Minute
 
-	awayTooLong     = "the computer was away for more than an hour"
+	awayTooLong     = "the computer was offline for more than an hour"
 	interruptedMore = "it was interrupted several times within an hour"
-	awayAllDay      = "the computer was away for more than a day after the usage limit was reset"
+	awayAllDay      = "the computer was offline for more than a day after the usage limit was reset"
 	limitedMore     = "it reached the usage limit several times within a day"
 	switchedOff     = "continuing by itself was turned off"
 )

@@ -12,8 +12,8 @@ const byItself = '';
 function hintOf({ enabled, watcher }: Watch): string {
   const name = enabled && watcher?.name;
   return name
-    ? t`${name} may send messages to your phones while the hub is away`
-    : t`One computer of yours may send messages to your phones while the hub is away`;
+    ? t`${name} may send messages to your phones while the hub is offline`
+    : t`One computer of yours may send messages to your phones while the hub is offline`;
 }
 
 function noteOf({ enabled, refusal, problem }: Watch): string | undefined {
@@ -53,7 +53,7 @@ function LookoutChoice({ known }: { readonly known: Watch }) {
         <ChoiceGroup
           label={t`Which computer watches`}
           choices={[
-            { value: byItself, label: t`Found by itself` },
+            { value: byItself, label: t`Chosen automatically` },
             ...shown.computers.map(({ deviceId, name }) => ({ value: deviceId, label: name })),
           ]}
           selected={shown.chosenId ?? byItself}

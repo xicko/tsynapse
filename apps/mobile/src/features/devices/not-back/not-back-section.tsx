@@ -18,7 +18,7 @@ const icons = { service: Cog, tmux: SquareTerminal, port: Plug } as const;
 
 function detailOf({ kind, port = 0, windows }: NotBackThing): string {
   if (kind === 'service') return t`Service`;
-  if (kind === 'port') return t`Held port ${port}`;
+  if (kind === 'port') return t`Used port ${port}`;
   return plural(
     { count: windows.length },
     { 1: 'tmux session', one: 'tmux session, # window', other: 'tmux session, # windows' },

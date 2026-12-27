@@ -128,9 +128,7 @@ describe('a schedule that fails', () => {
   test('is said at its place, and the edge says so while that is out of view', async () => {
     resizeWindow(390);
     await agents.open('/devices');
-    expect(
-      await screen.findByRole('tab', { name: 'Schedules, 1 schedule fails' }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByRole('tab', { name: 'Schedules, 1 job fails' })).toBeOnTheScreen();
     expect(screen.getByTestId('notice-beside', { includeHiddenElements: true })).toBeTruthy();
     fireEvent.scroll(scroller(), { nativeEvent: { contentOffset: { x: 150, y: 0 } } });
     expect(screen.queryAllByTestId('notice-beside', { includeHiddenElements: true })).toEqual([]);

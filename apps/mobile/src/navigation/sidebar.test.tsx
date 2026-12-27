@@ -90,7 +90,7 @@ describe('in a wide window', () => {
     await agents.open('/devices');
     const waiting = await sidebar().findByRole('link', { name: 'Agents, 2 requests wait' });
     expect(within(waiting).getByText('2')).toBeOnTheScreen();
-    const schedules = await sidebar().findByRole('link', { name: 'Schedules, 1 schedule fails' });
+    const schedules = await sidebar().findByRole('link', { name: 'Schedules, 1 job fails' });
     expect(within(schedules).getByTestId('problem-dot')).toBeOnTheScreen();
   });
 

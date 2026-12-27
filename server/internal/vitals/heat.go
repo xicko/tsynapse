@@ -123,6 +123,6 @@ func aboutHeat(device core.Device, felt warmth) core.Finding {
 	if felt.celsius < felt.limit {
 		finding.Detail = wording.Say("Its processor has been that hot for 10 minutes although it had little to do.")
 	}
-	finding.Action = wording.Say("Look if its fans turn and are free of dust, and if air can reach it.")
+	finding.Action = wording.Say("Check whether its fans turn and are free of dust, and whether air can reach it.")
 	return finding
 }

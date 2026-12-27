@@ -342,7 +342,7 @@ func TestACommandOfALoginThatIsNoLongerAllowedDoesNotRun(t *testing.T) {
 		job := hub.create(command(nil, ""))
 		hub.execute("UPDATE jobs SET login = 'gone@example.com'")
 		hub.runNow(job.ID)
-		if run := hub.lastRun(job.ID); run.Status != "failed" || !strings.HasPrefix(run.Message, "the login") {
+		if run := hub.lastRun(job.ID); run.Status != "failed" || !strings.HasPrefix(run.Message, "the person who allowed it") {
 			t.Fatalf("the run is %+v", run)
 		}
 		hub.wantNothingRun()

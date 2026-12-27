@@ -30,7 +30,7 @@ function noteOf({ heldAt, chosen, check }: Omit<ComputerProps, 'helper' | 'onPre
     return chosen ? heldAt : t`It keeps its files and gets no more changes.`;
   }
   if (!chosen) return undefined;
-  if (!check) return t`Looking at the place…`;
+  if (!check) return t`Checking the place…`;
   return check.refusal ? check.path : `${check.path}\n${contentsOf(check)}`;
 }
 

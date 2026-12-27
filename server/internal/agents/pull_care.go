@@ -24,7 +24,7 @@ const (
 	waitsAtMost = 14 * 24 * time.Hour
 )
 
-var loginGone = wording.Say("the login that turned it on may no longer use this hub")
+var loginGone = wording.Say("the person who turned it on may no longer use this hub")
 
 type pullKept struct {
 	projectID uuid.UUID

@@ -9,7 +9,7 @@ export function LostLineNote({ device }: { readonly device: Device }) {
         role="status"
         fontSize="$3"
         color="$textMuted"
-      >{t`Tailscale there lost the line to its own server. Restart it if this stays.`}</Text>
+      >{t`Tailscale there lost the connection to its server. Restart it if this does not end.`}</Text>
     </Reveal>
   );
 }

@@ -52,7 +52,7 @@ export function TerminalRow({
   const since = t`since ${{ time: clockTime(createdAt, useNow()) }}`;
   const details = [
     deviceId ? t`live over ADB` : '',
-    away ? t`computer away` : '',
+    away ? t`computer offline` : '',
     tmux ? `tmux ${sessionTitle(tmux)}` : title,
     running ? t`${{ program: revealHidden(running) }} runs` : '',
     since,

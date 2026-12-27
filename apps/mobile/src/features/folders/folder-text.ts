@@ -42,7 +42,7 @@ export const isLarge = ({ files, bytes, more }: FolderCheck) =>
   more === true || files > mostFiles || bytes > mostBytes;
 
 export function contentsOf(check: FolderCheck): string {
-  if (check.away) return t`Off now. It looks at the place when it is on again.`;
+  if (check.away) return t`Off now. It checks the place when it is on again.`;
   if (!hasFiles(check)) return t`No files there yet`;
   const { files, more } = check;
   const size = formatBytes(check.bytes);

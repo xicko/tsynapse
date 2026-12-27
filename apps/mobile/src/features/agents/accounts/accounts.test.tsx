@@ -204,9 +204,9 @@ test('plans and credits are written in words', () => {
   expect(titleOf({ provider: 'codex', plan: 'plus' })).toBe('Codex · Plus');
   expect(titleOf({ provider: 'codex' })).toBe('Codex');
   expect(creditsShown({ used: 5.68, limit: 23, unit: 'USD' }, now)).toBe(
-    'Beyond the limits: $5.68 of $23.00 used',
+    'Extra usage: $5.68 of $23.00 used',
   );
   expect(creditsShown({ balance: 12.5, unit: 'credit' }, now)).toBe(
-    'Beyond the limits: 12.5 credits left',
+    'Extra usage: 12.5 credits left',
   );
 });

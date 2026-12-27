@@ -27,7 +27,7 @@ export function MessageSettings() {
       <Section label={t`Messages about`}>
         <Group>
           <SwitchRow
-            label={t`Devices come and go`}
+            label={t`Devices go online and offline`}
             icon="devices"
             value={settings?.alertsEnabled}
             {...stateOf('alertsEnabled')}

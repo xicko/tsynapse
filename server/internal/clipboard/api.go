@@ -174,7 +174,7 @@ func ownerOf(ctx context.Context) (identity.Caller, error) {
 		return identity.Caller{}, huma.Error401Unauthorized("the caller is unknown")
 	}
 	if caller.Login == "" {
-		return identity.Caller{}, huma.Error403Forbidden("a clipboard belongs to a person, and this device has no login")
+		return identity.Caller{}, huma.Error403Forbidden("a clipboard belongs to a person, and this device has no owner")
 	}
 	return caller, nil
 }

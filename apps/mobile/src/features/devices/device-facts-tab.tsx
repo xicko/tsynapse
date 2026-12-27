@@ -50,7 +50,7 @@ export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: nu
         ) : null}
         <FactRow label={t`System`} icon="system" value={systemOf(device)} />
         {facts?.chosenName ? (
-          <FactRow label={t`Calls itself`} icon="rename" value={facts.chosenName} />
+          <FactRow label={t`Its own name`} icon="rename" value={facts.chosenName} />
         ) : null}
         {facts?.appVersion && !hasOwnSection ? (
           <FactRow label="tsynapse" icon="version" value={facts.appVersion} />

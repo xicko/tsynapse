@@ -155,7 +155,7 @@ func TestWhoStaysOffAfterAnOutageIsNamed(t *testing.T) {
 	home.pass(4)
 	home.wantTold("Solved: Home is online again. Still off: server and tablet.")
 	home.pass(5)
-	home.wantTold("server should be on, but is offline: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
+	home.wantTold("server should be on, but is offline: Check whether it has power and a network. If it may be off, say so in its settings under Always on.")
 	home.turnOn(serverID, tabletID)
 	home.pass(3)
 	home.wantTold("tablet: Now online", "Solved: server is on again.")
@@ -208,7 +208,7 @@ func TestThePlaceOfTheHubIsNeverOffline(t *testing.T) {
 	home.pass(8)
 	home.wantTold("2 devices: Now offline: tablet, tv")
 	home.pass(4)
-	home.wantTold("server should be on, but is offline: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
+	home.wantTold("server should be on, but is offline: Check whether it has power and a network. If it may be off, say so in its settings under Always on.")
 }
 
 func TestAnOutageThatTheHubSleptThroughIsStillOneMessage(t *testing.T) {

@@ -10,7 +10,7 @@ const { hub } = agents;
 
 const choicesPath = '/agent-sessions/{sessionId}/opinion-choices';
 const opinionsPath = '/agent-sessions/{sessionId}/opinions';
-const ask = 'Ask the other one for a second opinion';
+const ask = 'Ask the other agent for a second opinion';
 const answer = 5;
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -86,7 +86,7 @@ test('another agent is asked, and its answer stands folded below', async () => {
   expect(
     screen.getByRole('radio', { name: 'Claude Code, in a new session. 40% left' }),
   ).not.toBeChecked();
-  expect(screen.getByText('Reads about 3k tokens, and the files it looks into.')).toBeOnTheScreen();
+  expect(screen.getByText('Reads about 3k tokens, and the files that it opens.')).toBeOnTheScreen();
   expect(
     screen.getByText('The task, the answer and the changes go to OpenAI. It only reads.'),
   ).toBeOnTheScreen();

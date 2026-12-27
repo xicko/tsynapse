@@ -20,7 +20,7 @@ const obstacles: Readonly<Record<NonNullable<FolderState['reason']>, string>> = 
   silent: t`Nothing answers there. Often a firewall blocks Syncthing.`,
   refused: t`The computer answers, but Syncthing does not listen there.`,
   no_way: t`No network leads there now.`,
-  no_address: t`None of the two can be called. One of them needs macOS 13 or newer.`,
+  no_address: t`Neither of the two accepts connections. One of them needs macOS 13 or newer.`,
   breaks_off: t`The connection begins and breaks off.`,
 };
 
@@ -71,11 +71,11 @@ function stuck({ files = 0, leftovers = 0 }: FolderState): string {
   const words =
     failed > 0
       ? plural(failed, {
-          one: '# file cannot be written here. Look at the free room and at the rights of the folder.',
+          one: '# file cannot be written here. Check the free space and the permissions of the folder.',
           other:
-            '# files cannot be written here. Look at the free room and at the rights of the folder.',
+            '# files cannot be written here. Check the free space and the permissions of the folder.',
         })
-      : t`Syncthing stopped here. Look at the free room and at the rights of the folder.`;
+      : t`Syncthing stopped here. Check the free space and the permissions of the folder.`;
   return leftovers > 0 ? `${words} ${left}` : words;
 }
 

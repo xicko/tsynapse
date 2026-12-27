@@ -38,7 +38,7 @@ export function AgentBeside({ sessionId, children }: AgentBesideProps) {
   const beside = useBeside(sessionId);
   return (
     <SidePanel
-      label={beside?.label ?? t`Beside the chat`}
+      label={beside?.label ?? t`Beside the conversation`}
       panel={
         beside ? (
           <Swap quick at={beside.kind} style={{ flex: 1 }}>

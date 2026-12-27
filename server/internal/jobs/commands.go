@@ -24,7 +24,7 @@ const (
 	windows        = "windows"
 )
 
-var errNobody = huma.Error403Forbidden("a command belongs to a person, and this device has no login")
+var errNobody = huma.Error403Forbidden("a command belongs to a person, and this device has no owner")
 
 type commandEnd struct {
 	exitCode *int64
@@ -122,7 +122,7 @@ func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result 
 		return outcome{failed: true, message: reason.String()}, didNotRun(reason)
 	}
 	if !s.dependencies.StillAllows(makerOf(job)) {
-		return failed(wording.Say("the login that allowed it may not use this hub any more"))
+		return failed(wording.Say("the person who allowed it may not use this hub any more"))
 	}
 	computer, err := s.dependencies.Devices.Find(ctx, wanted.NodeID)
 	if errors.Is(err, core.ErrNotFound) {

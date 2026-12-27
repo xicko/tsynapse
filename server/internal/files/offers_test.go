@@ -279,9 +279,9 @@ func TestAPhoneSaysWhyItCannotTakeAnOffer(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithStraightPhone(t)
 	made := h.offer(forPhone(pattern(1000, 1), nil))
-	h.want(h.reportAs(straightPhone, made.ID, `{"problem":"there is no room for it"}`), http.StatusNoContent)
+	h.want(h.reportAs(straightPhone, made.ID, `{"problem":"there is no space for it"}`), http.StatusNoContent)
 	told := h.renew(made.ID)
-	if told.State != "closed" || told.Problem == nil || *told.Problem != "there is no room for it" || told.FetchKey != "" {
+	if told.State != "closed" || told.Problem == nil || *told.Problem != "there is no space for it" || told.FetchKey != "" {
 		t.Fatalf("the sender hears %+v", told)
 	}
 	if len(h.arrivals("").Items) != 0 {

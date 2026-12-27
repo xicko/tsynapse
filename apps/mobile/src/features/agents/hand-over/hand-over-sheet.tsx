@@ -54,7 +54,7 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
         <ModelChoice models={provider?.models ?? []} model={model} onChange={setModel} />
         <EffortChoice efforts={efforts} effort={fitting} inGap="$5" onChange={setEffort} />
         <ChoiceGroup
-          label={t`What it may do at most`}
+          label={t`The most it may do`}
           choices={mostChoices}
           selected={most}
           onSelect={setMost}

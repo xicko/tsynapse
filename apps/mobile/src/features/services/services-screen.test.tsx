@@ -54,7 +54,7 @@ test('shows a permission as soon as it is given', async () => {
 
 test('leads to the switch that lets approvals through Do Not Disturb', async () => {
   open();
-  const label = 'Approvals always';
+  const label = 'Requests during Do Not Disturb';
   fireEvent.press(await screen.findByRole('button', { name: `${label}: Silenced` }));
   expect(phone.calls).toEqual(['approval settings']);
 });

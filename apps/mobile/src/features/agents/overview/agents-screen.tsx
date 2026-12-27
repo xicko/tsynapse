@@ -52,7 +52,7 @@ const noAgent = {
 
 const nothingOpen = {
   title: t`Choose what to look at`,
-  message: t`It opens here, beside the chat with its agent.`,
+  message: t`It opens here, beside its conversation.`,
 };
 
 function StartBar() {

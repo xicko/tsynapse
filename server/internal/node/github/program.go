@@ -24,8 +24,8 @@ const (
 )
 
 var (
-	ErrSignedOut   = errors.New("nobody is signed in to the GitHub CLI")
-	ErrNoAccess    = errors.New("the login of the GitHub CLI cannot see the repository")
+	ErrSignedOut   = errors.New("nobody is logged in to the GitHub CLI")
+	ErrNoAccess    = errors.New("the account of the GitHub CLI cannot see the repository")
 	ErrUnreachable = errors.New("GitHub did not answer")
 )
 

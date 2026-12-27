@@ -143,7 +143,7 @@ func (s *Service) repairByItself(ctx context.Context, input *RepairPullRequestIn
 	case read.PullRequest.Fork:
 		return nil, huma.Error409Conflict("it comes from another repository, where agents cannot push")
 	case read.PullRequest.Merge.Hindrance == mayNotWrite:
-		return nil, huma.Error409Conflict("the login of the GitHub CLI on this computer may not write to the repository")
+		return nil, huma.Error409Conflict("the account of the GitHub CLI on this computer may not write to the repository")
 	}
 	_, err = s.wishesOf(ctx, asked.NodeID, asked.Directory, read.PullRequest, s.now())
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {

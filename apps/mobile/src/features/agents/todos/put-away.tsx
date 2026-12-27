@@ -35,11 +35,11 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
 export function PutAway() {
   const now = useNow(minute);
   const query = useLaterTodos(true);
-  useTellMissing(query, t`what is put away`);
+  useTellMissing(query, t`what is hidden until later`);
   const todos = query.data ?? [];
   return (
     <Reveal open={todos.length > 0} inGap="$5">
-      <FoldedList title={t`Put away until later: ${todos.length}`} count={todos.length}>
+      <FoldedList title={t`Hidden until later: ${todos.length}`} count={todos.length}>
         {todos.map((todo) => (
           <PutAwayRow key={todo.id} todo={todo} now={now} />
         ))}

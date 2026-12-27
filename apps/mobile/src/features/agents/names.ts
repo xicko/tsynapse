@@ -13,13 +13,13 @@ export const policies = [
     value: 'ask',
     title: t`Ask me first`,
     short: t`asks first`,
-    explanation: t`Looks around and asks before each change.`,
+    explanation: t`Reads files, and asks before each change.`,
   },
   {
     value: 'edit',
     title: t`Change files on its own`,
     short: t`changes files on its own`,
-    explanation: t`Changes files in its folder without asking. It asks for everything beyond that.`,
+    explanation: t`Changes files in its folder without asking. It asks for everything else.`,
   },
   {
     value: 'auto',
@@ -81,7 +81,11 @@ function whyNotAuto({ provider, withoutAuto }: Running): string {
 export function insteadOfAuto(session: Running): string | undefined {
   const { runningPolicy } = session;
   if (!runningPolicy) return undefined;
-  const does = { ask: t`Asks`, edit: t`Asks beyond its folder`, read_only: t`Only reads` } as const;
+  const does = {
+    ask: t`Asks`,
+    edit: t`Asks outside of its folder`,
+    read_only: t`Only reads`,
+  } as const;
   return t`${{ does: does[runningPolicy] }}, because ${{ why: whyNotAuto(session) }}`;
 }
 

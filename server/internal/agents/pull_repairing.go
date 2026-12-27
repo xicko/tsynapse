@@ -133,7 +133,7 @@ func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair,
 	case read.PullRequest.State != nodelink.PullRequestOpen:
 		return repairLook{isOver: true}, nil
 	case read.PullRequest.Merge.Hindrance == mayNotWrite:
-		return repairEnds(wording.Say("the login of the GitHub CLI may no longer write to the repository")), nil
+		return repairEnds(wording.Say("the account of the GitHub CLI may no longer write to the repository")), nil
 	case s.isStill(read.PullRequest, repairKept(row)):
 		return repairEnds(nothingMoved()), nil
 	}

@@ -116,7 +116,7 @@ function ProblemField({ draft, targets, problems, onChange }: RuleFieldsProps) {
       choices={[{ value: everywhere, label: t`Any problem` }, ...targets.problems]}
       busy={targets.problemsAreLoading}
       error={problems['trigger.problem']}
-      hint={t`One that comes and goes counts once a day.`}
+      hint={t`A problem that comes and goes counts once a day.`}
       onChange={(chosen) =>
         onChange({ problem: chosen === everywhere ? undefined : chosen }, 'trigger.problem')
       }
@@ -244,7 +244,7 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
     <YStack gap="$4">
       <MultilineField
         label={t`What should it do?`}
-        placeholder={t`Look what fills the disk`}
+        placeholder={t`See what fills the disk`}
         value={draft.task}
         error={problems.task}
         maxLength={2000}
@@ -254,9 +254,9 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
       />
       <ChoiceGroup
         label={t`On`}
-        choices={[{ value: everywhere, label: t`Where it fits` }, ...targets.agentComputers]}
+        choices={[{ value: everywhere, label: t`The hub chooses` }, ...targets.agentComputers]}
         selected={draft.agentOn ?? everywhere}
-        hint={t`It hears what happened, and asks you before it does something.`}
+        hint={t`It is told what happened, and asks you before it does something.`}
         onSelect={(chosen) =>
           onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
         }

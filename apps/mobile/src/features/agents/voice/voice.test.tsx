@@ -59,7 +59,7 @@ test('what was said becomes a draft, stays unsent and leaves no sound behind', a
   await speakFor(8_000);
   expect(microphone.asked).toBe(1);
   expect(screen.getByText('0:08')).toBeOnTheScreen();
-  expect(screen.queryByText(/Nothing is heard/)).toBeNull();
+  expect(screen.queryByText(/There is no sound/)).toBeNull();
   expect(recordedFiles()).toHaveLength(1);
   press(stopButton);
   await comesAfterwards('Fix the test. Then push.');
@@ -307,10 +307,10 @@ test('it says when another app has the microphone, and goes on', async () => {
   await speakFor(5_000);
   microphone.loudness = -160;
   await agents.wait(4_000);
-  expect(screen.getByText(/Nothing is heard/)).toBeOnTheScreen();
+  expect(screen.getByText(/There is no sound/)).toBeOnTheScreen();
   microphone.loudness = -30;
   await agents.wait(1_000);
-  expect(screen.queryByText(/Nothing is heard/)).toBeNull();
+  expect(screen.queryByText(/There is no sound/)).toBeNull();
   expect(button(stopButton)).toBeEnabled();
 });
 

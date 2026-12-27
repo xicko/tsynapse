@@ -4,12 +4,12 @@ const details = /^Show the details/;
 const command = ['Terminal', /^Model and/, 'Send command'];
 
 export const sheets = [
-  { on: 'agent', button: 'Ask the other one for a second opinion' },
+  { on: 'agent', button: 'Ask the other agent for a second opinion' },
   { on: 'agent', button: /^Edit: / },
   { on: 'agent', button: 'Quote' },
   { on: 'agent', button: /^Change this session/ },
   { on: 'agent', button: /of the conversation is used$/ },
-  { on: 'agent', button: 'Go on from here in a new session' },
+  { on: 'agent', button: 'Continue from here in a new session' },
   { on: 'agent', button: /^News from / },
   { on: 'agent', button: [details, 'Send later'] },
   { on: 'agent', button: [details, 'Rename'] },
@@ -36,7 +36,7 @@ export const sheets = [
   { on: 'computer', button: /^Sleep or shut down/ },
   { on: 'computer', button: 'Add a command' },
   { on: 'computer-settings', button: /^MAC address, / },
-  { on: 'computer-settings', button: /^Take back agents from / },
+  { on: 'computer-settings', button: /^Stop allowing .* to run coding agents/ },
   { on: 'copied', button: 'Delete all' },
   { on: 'copied', button: /^About / },
   { on: 'crons', button: /^Run / },

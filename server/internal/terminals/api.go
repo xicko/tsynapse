@@ -123,7 +123,7 @@ func ownerOf(ctx context.Context) (string, error) {
 		return "", huma.Error401Unauthorized("the caller is unknown")
 	}
 	if caller.Login == "" {
-		return "", huma.Error403Forbidden("a terminal belongs to a person, and this device has no login")
+		return "", huma.Error403Forbidden("a terminal belongs to a person, and this device has no owner")
 	}
 	return caller.Login, nil
 }

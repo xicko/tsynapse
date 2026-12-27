@@ -92,7 +92,7 @@ test('a person holds a computer on its version', async () => {
 
 test('a refusal is shown and the switch stays as it was', async () => {
   await show({ state: 'current', automatic: true });
-  hub.fail('put', '/nodes/{nodeId}/updates', 403, { detail: 'this device has no login' });
+  hub.fail('put', '/nodes/{nodeId}/updates', 403, { detail: 'this device has no owner' });
   fireEvent.press(screen.getByRole('switch', { name: 'Update by itself' }));
   expect(await screen.findByText('Not changed')).toBeOnTheScreen();
   expect(follow()).toBeChecked();

@@ -78,12 +78,12 @@ test.each([
   ['upload', 'file-changed', 'choose', 'This file changed or is gone since you chose it.'],
   ['upload', 'gone', 'restart', 'The hub no longer has this upload.'],
   ['upload', 'mismatch', 'restart', 'What arrived is not the same as the file'],
-  ['upload', 'hub-full', 'continue', 'The hub has no room for this file.'],
+  ['upload', 'hub-full', 'continue', 'The hub has no space for this file.'],
   ['upload', 'unreadable', 'continue', 'This file cannot be read right now.'],
   ['upload', 'refused', 'continue', 'Not on Sundays.'],
   ['download', 'gone', 'none', 'This file is no longer on the hub.'],
   ['download', 'damaged', 'restart', 'What arrived is damaged'],
-  ['download', 'phone-full', 'continue', 'This phone has no room for the file.'],
+  ['download', 'phone-full', 'continue', 'This phone has no space for the file.'],
   ['download', 'sender-gone', 'continue', 'The device that sends it is offline.'],
 ] as const)('explains why an %s stopped: %s', (kind, problem, remedy, text) => {
   const engine = start();

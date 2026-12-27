@@ -15,7 +15,7 @@ const asleep = (minutes: number) =>
 
 function headingsAndTitles(): readonly string[] {
   return within(screen.getByTestId('agents-list'))
-    .getAllByText(/^(Stands still|Working now|Earlier|title .*)$/)
+    .getAllByText(/^(No progress|Working now|Earlier|title .*)$/)
     .map(({ props }) => String(props['children']));
 }
 
@@ -26,9 +26,9 @@ test('an agent that is quiet, or whose computer is away, stands above the ones t
   agents.session({ title: 'title quiet', nodeId: 'laptop', quietSince, lastTool: 'Bash' });
   agents.session({ title: 'title away', nodeId: 'desk' });
   await agents.open('/agents');
-  await screen.findByText('Stands still');
+  await screen.findByText('No progress');
   expect(headingsAndTitles()).toEqual([
-    'Stands still',
+    'No progress',
     'title away',
     'title quiet',
     'Working now',
@@ -36,14 +36,14 @@ test('an agent that is quiet, or whose computer is away, stands above the ones t
   ]);
   const quiet = `Quiet since ${clockTime(quietSince, Date.now())}, last: Bash`;
   expect(screen.getByText(quiet)).toBeOnTheScreen();
-  expect(screen.getByText(/^Computer away since /)).toBeOnTheScreen();
+  expect(screen.getByText(/^Computer offline since /)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: new RegExp(`^title quiet, ${quiet}`) })).toBeEnabled();
 });
 
 test('a session goes back to the others with its next sign of life', async () => {
   const session = agents.session({ title: 'title quiet', quietSince: minutesAgo(30) });
   await agents.open('/agents');
-  await screen.findByText('Stands still');
+  await screen.findByText('No progress');
   await hub.connect();
   agents.change(session, { quietSince: undefined });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
@@ -64,7 +64,7 @@ test('the page of a session says it too, and offers to wake the computer', async
     ],
   });
   await agents.open(`/agents/${session.id}`);
-  expect(await screen.findByText(/^Computer away since /)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Computer offline since /)).toBeOnTheScreen();
   expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
   expect(await screen.findByRole('button', { name: 'Wake desk' })).toBeOnTheScreen();
   hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
@@ -111,13 +111,15 @@ test('only an agent that should be working stands still, and a short break is no
   expect(standstillOf(session({}), asleep(0.5), now)).toBeUndefined();
   expect(standstillOf(session({}), computer('desk'), now)).toBeUndefined();
   expect(standstillOf(session({}), undefined, now)).toBeUndefined();
-  expect(standstillOf(session({ state: 'starting' }), away, now)).toMatch(/^Computer away since/);
+  expect(standstillOf(session({ state: 'starting' }), away, now)).toMatch(
+    /^Computer offline since/,
+  );
   expect(standstillOf(session({}), computer('desk', { connected: false }), now)).toBe(
-    'Computer away',
+    'Computer offline',
   );
   const hidden = session({ quietSince: minutesAgo(30), lastTool: 'Ba\u202Esh' });
   expect(standstillOf(hidden, computer('desk'), now)).toMatch(/last: Ba\\u\{202E\}sh$/);
   const isPaused = true;
   expect(standstillOf(session({}), computer('desk'), now, isPaused)).toMatch(/^Paused/);
-  expect(standstillOf(session({}), asleep(12), now, isPaused)).toMatch(/^Computer away/);
+  expect(standstillOf(session({}), asleep(12), now, isPaused)).toMatch(/^Computer offline/);
 });

@@ -176,7 +176,7 @@ describe('a span of moments', () => {
     fireEvent.press(await screen.findByRole('radio', { name: '18:00' }));
     press('button', 'Done');
     await waitFor(() => expect(told.mock.calls).toEqual([[{ from: '2031-12-26T18:00' }]]));
-    press('button', 'Take away from');
+    press('button', 'Clear the start');
     expect(told).toHaveBeenLastCalledWith({ from: undefined });
   });
 
@@ -212,7 +212,7 @@ describe('a span of moments', () => {
 
   test('can be emptied from inside', async () => {
     const told = await openAt('from: Friday, 26 December 2031', { from: '2031-12-26' });
-    const [, inside] = screen.getAllByRole('button', { name: 'Take away from' });
+    const [, inside] = screen.getAllByRole('button', { name: 'Clear the start' });
     if (inside) fireEvent.press(inside);
     press('button', 'Done');
     await waitFor(() => expect(told.mock.calls).toEqual([[{}]]));

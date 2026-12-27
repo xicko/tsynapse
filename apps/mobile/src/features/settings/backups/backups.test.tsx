@@ -131,7 +131,7 @@ test('fewer backups say how many go, and nothing goes without a yes', async () =
   fireEvent.press(radio('3'));
   expect(await screen.findByText('Keep only 3 backups?')).toBeOnTheScreen();
   expect(
-    screen.getByText('The 9 oldest ones go at the next backup and cannot come back.'),
+    screen.getByText('The next backup deletes the 9 oldest ones. This cannot be undone.'),
   ).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
   await sheetToClose('Keep only 3 backups?');

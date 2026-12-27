@@ -14,7 +14,7 @@ function waitingRequests(count: number): Notice | undefined {
 
 function failingSchedules(count: number): Notice | undefined {
   if (count === 0) return undefined;
-  return { text: plural(count, { one: '# schedule fails', other: '# schedules fail' }) };
+  return { text: plural(count, { one: '# job fails', other: '# jobs fail' }) };
 }
 
 function problemsOfTheHub(count: number): Notice | undefined {

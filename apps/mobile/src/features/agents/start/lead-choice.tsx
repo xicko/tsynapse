@@ -36,7 +36,7 @@ export function LeadChoice({ project, leads, onChange }: LeadChoiceProps) {
           <SwitchRow
             label={t`Make it the manager`}
             icon="manager"
-            hint={t`The one before stays with the project`}
+            hint={t`The manager before stays in the project`}
             value={leads}
             onChange={onChange}
           />

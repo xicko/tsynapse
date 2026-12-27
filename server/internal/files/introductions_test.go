@@ -92,11 +92,11 @@ func TestAnIntroductionThatFailsSaysWhy(t *testing.T) {
 	h := newHarnessWithComputer(t)
 	h.want(h.introduce(requestKey, forComputer(nil)), http.StatusServiceUnavailable)
 	h.fixture.Nodes.Handlers[nodelink.MethodFilesExpect] = func(string, any) (any, error) {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "it has no room for this file")
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "it has no space for this file")
 	}
 	got := h.introduce(requestKey, forComputer(nil))
 	h.want(got, http.StatusServiceUnavailable)
-	if !strings.Contains(string(got.body), "no room") {
+	if !strings.Contains(string(got.body), "no space") {
 		t.Fatalf("the answer hides the reason: %s", got.body)
 	}
 	h.want(h.introduce(requestKey, forComputer(map[string]any{"recipientId": "n-moved"})), http.StatusServiceUnavailable)

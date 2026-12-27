@@ -15,10 +15,10 @@ export function standstillOf(
   if (state !== 'starting' && state !== 'working') return undefined;
   if (computer?.connected === false) {
     const since = computer.disconnectedAt;
-    if (!since) return t`Computer away`;
+    if (!since) return t`Computer offline`;
     return now - Date.parse(since) < shortBreak
       ? undefined
-      : t`Computer away since ${{ clockTime: clockTime(since, now) }}`;
+      : t`Computer offline since ${{ clockTime: clockTime(since, now) }}`;
   }
   if (isPaused) return t`Paused, the limit is 0%`;
   if (!quietSince) return undefined;

@@ -146,7 +146,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       <Reveal open={error !== null && joining.length > 0} inGap="$4">
         <Problem
           lasts
-        >{t`Could not look at the places. The hub tries again before anything begins.`}</Problem>
+        >{t`Could not check the places. The hub tries again before anything begins.`}</Problem>
       </Reveal>
       <Reveal open={large.length > 0} inGap="$4">
         <Notice

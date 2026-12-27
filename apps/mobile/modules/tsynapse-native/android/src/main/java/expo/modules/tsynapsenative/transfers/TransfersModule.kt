@@ -25,7 +25,7 @@ private const val BETWEEN_CHANGES = 300L
 private const val MORE_FOR_EACH = 2L
 
 private class NoRoomForCopyException(cause: IOException) :
-  CodedException("ERR_NO_ROOM", "This phone has no room for a copy of the chosen file.", cause)
+  CodedException("ERR_NO_ROOM", "This phone has no space for a copy of the chosen file.", cause)
 
 private class FileNotReadableException(cause: IOException) :
   CodedException("ERR_FILE_NOT_READABLE", "The chosen file cannot be read.", cause)

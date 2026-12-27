@@ -264,7 +264,7 @@ test.each([
   hub.answer('get', '/terminals', { items: [createTerminal('one')] });
   await openTerminalTab(hub, 'one');
   act(() => streamOf('one').receive('{"node":"away"}'));
-  expect(await screen.findByText('desk is away, the terminal waits for it')).toBeOnTheScreen();
+  expect(await screen.findByText('desk is offline, the terminal waits for it')).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTimeAsync(1_000));
   if (!isOffered) {
     expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();

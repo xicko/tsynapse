@@ -26,7 +26,7 @@ export function AgentNotifications({
     <Section label={t`Notifications`}>
       <Group>
         <SwitchRow
-          label={t`Sum up late ones`}
+          label={t`Sum up late notifications`}
           icon="sumUp"
           hint={t`The texts go to Anthropic or OpenAI`}
           onInfo={explains('notifications')}

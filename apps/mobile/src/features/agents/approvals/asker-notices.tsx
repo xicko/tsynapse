@@ -12,7 +12,7 @@ export function AskerNotices({ asker }: { readonly asker: Asker }) {
     return (
       <YStack gap="$2">
         <Notice title={t`${{ computer: asker.name }} is not connected`} />
-        <WakeOffer computer={asker.computer} inGap="$2" then={t`Then it hears your answer.`} />
+        <WakeOffer computer={asker.computer} inGap="$2" then={t`Then it gets your answer.`} />
       </YStack>
     );
   }

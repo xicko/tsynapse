@@ -20,9 +20,9 @@ type RunToStop = {
 const questionAbout = (name: string, waits: boolean): Parameters<typeof confirm>[0] =>
   waits
     ? {
-        title: t`Take off ${name}?`,
+        title: t`Remove ${name}?`,
         message: t`It does not run when the computer is back.`,
-        confirmLabel: t`Take off`,
+        confirmLabel: t`Remove`,
         icon: 'takeBack',
         because: 'lost',
       }
@@ -42,7 +42,7 @@ export function useStopRun({ jobId, runId, name, waits = false }: RunToStop) {
     mutationFn: () =>
       unwrap(api.POST('/jobs/{jobId}/runs/{runId}/stop', { params: { path: { jobId, runId } } })),
     onError: (error) =>
-      showFailure(waits ? t`${name} was not taken off` : t`${name} was not stopped`, error),
+      showFailure(waits ? t`${name} was not removed` : t`${name} was not stopped`, error),
     onSettled: () => refreshJobs(queryClient),
   });
   const stop = async () => {

@@ -27,7 +27,7 @@ function questionFor(reason: Reason, computer: string) {
     case 'asked':
       return {
         title: t`End this agent?`,
-        message: t`What it does on ${computer} ends at once. A message can start it again later.`,
+        message: t`What it does on ${computer} ends immediately. A message can start it again later.`,
         confirmLabel: t`End`,
         icon: 'power',
         because: 'lost',

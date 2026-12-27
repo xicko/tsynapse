@@ -88,7 +88,7 @@ test('a file that is left out is let go', async () => {
 
 test('what is missing is said', async () => {
   await offer({ count: 812 });
-  expect(said()).toMatch(/^Up to 500 files go at once, and these are 812\./);
+  expect(said()).toMatch(/^Up to 500 files can be sent together, and these are 812\./);
   await offer({});
   expect(said()).toBe('There is no file in this folder.');
   expect(mockOpen).not.toHaveBeenCalled();

@@ -29,7 +29,7 @@ export function sentenceAbout(action: PowerAction, ends: Ends | undefined): stri
   if (parts.length === 0) return t`No agent, terminal or transfer runs there.`;
   const all = inAList(parts);
   return action === 'sleep'
-    ? t`This stands still until it wakes: ${all}.`
+    ? t`This is paused until it wakes: ${all}.`
     : t`This ends there: ${all}.`;
 }
 

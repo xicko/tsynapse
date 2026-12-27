@@ -35,7 +35,7 @@ test('what the owner switched off is no problem', () => {
 
 test('silence counts only while the device is online', () => {
   const silent = { ...sender, lastHeardAt: hours(27) };
-  expect(senderProblem(silent, true, now)).toMatch(/^Nothing heard since /);
+  expect(senderProblem(silent, true, now)).toMatch(/^Nothing received since /);
   expect(senderProblem(silent, false, now)).toBeUndefined();
   expect(senderProblem({ ...sender, lastHeardAt: hours(25) }, true, now)).toBeUndefined();
 });

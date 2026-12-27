@@ -123,7 +123,7 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 		return result{state: stateFailed, told: s.inWords(row, err)}
 	}
 	if by.isEcho {
-		return result{state: stateSkipped, told: wording.Say("What a rule sent starts none, and this came from %s", by.links[len(by.links)-1].nameFor(row.Login))}
+		return result{state: stateSkipped, told: wording.Say("A message from a rule starts no other rule, and this one came from %s", by.links[len(by.links)-1].nameFor(row.Login))}
 	}
 	own := s.linkTo(ctx, row, trigger, actions)
 	if reason, title := by.refusal(own); !reason.IsEmpty() {

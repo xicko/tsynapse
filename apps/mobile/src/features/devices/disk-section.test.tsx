@@ -61,12 +61,12 @@ test('a computer that is off says how old the number is', async () => {
   expect(await screen.findByText('240 GB of 932 GB')).toBeOnTheScreen();
   expect(screen.getByText('Free')).toBeOnTheScreen();
   expect(screen.getByText('2 days ago')).toBeOnTheScreen();
-  expect(screen.queryByText('Full at this pace')).toBeNull();
+  expect(screen.queryByText('Full at this speed')).toBeNull();
 });
 
 test('a computer that says nothing about its disks has no such part', async () => {
   await openComputer({});
-  expect(screen.queryByText('Free room')).toBeNull();
+  expect(screen.queryByText('Free space')).toBeNull();
 });
 
 test('each disk shows how its room went', async () => {

@@ -94,7 +94,7 @@ export const stops = {
     remedy: 'restart',
   },
   hubFull: {
-    problem: t`The hub has no room for this file. Delete something there, then continue.`,
+    problem: t`The hub has no space for this file. Delete something there, then continue.`,
     remedy: 'continue',
   },
   senderGone: {
@@ -104,7 +104,7 @@ export const stops = {
   fileGone: { problem: t`This file is no longer on the hub.`, remedy: 'none' },
   damaged: { problem: t`What arrived is damaged, so it was thrown away.`, remedy: 'restart' },
   phoneFull: {
-    problem: t`This phone has no room for the file. Free some space, then continue.`,
+    problem: t`This phone has no space for the file. Free some space, then continue.`,
     remedy: 'continue',
   },
 } as const satisfies Record<string, Stop>;

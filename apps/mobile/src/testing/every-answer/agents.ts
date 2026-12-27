@@ -416,7 +416,7 @@ export const agentAnswers = {
   '/agent-commands': {
     items: [
       { name: 'review', insert: '/review ', about: 'Read the change again' },
-      { name: 'compact', insert: '/compact ', about: 'Make room', hint: 'what to keep' },
+      { name: 'compact', insert: '/compact ', about: 'Make space', hint: 'what to keep' },
     ],
   },
   '/agent-files': {

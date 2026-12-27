@@ -49,7 +49,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
         <Reveal open={outdatedSince !== undefined}>
           {outdatedSince ? (
             <Problem lasts>
-              {t`Not updated since ${{ clockTime: clockTime(outdatedSince, now) }}. The hub does not hear from Tailscale.`}
+              {t`Not updated since ${{ clockTime: clockTime(outdatedSince, now) }}. The hub gets no answer from Tailscale.`}
             </Problem>
           ) : null}
         </Reveal>

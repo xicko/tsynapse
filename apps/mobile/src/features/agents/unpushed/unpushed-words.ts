@@ -73,14 +73,14 @@ export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
           }),
         ]
       : []),
-    ...(!complete && unread.length === 0 ? [t`There was no time to look at everything.`] : []),
+    ...(!complete && unread.length === 0 ? [t`There was no time to check everything.`] : []),
   ];
   return notes.length > 0 ? notes.join(' ') : undefined;
 }
 
 export function shortAnswer({ items, obstacle, complete }: UnfinishedCodeList): string {
-  if (obstacle) return t`Not looked at`;
+  if (obstacle) return t`Not checked`;
   const left = items.filter(({ pushedAs }) => !pushedAs).length;
   if (left > 0) return t`${left} not pushed`;
-  return complete ? t`Everything is pushed` : t`Not all looked at`;
+  return complete ? t`Everything is pushed` : t`Not all checked`;
 }

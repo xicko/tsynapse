@@ -107,7 +107,7 @@ export function lateText(ids: readonly string[], seen: Pick<Seen, 'devices' | 'i
   return absentOf({ ids }, seen).length > 0 ? late : `${areOn(ids, seen.devices)} ${late}`;
 }
 
-const unheard = t`No computer that is on shares its network, so it may not hear the call.`;
+const unheard = t`No computer that is on shares its network, so the signal may not reach it.`;
 
 export function progressOf(wish: Pick<Wish, 'ids'>, seen: Pick<Seen, 'devices' | 'isReady'>) {
   const absent = absentOf(wish, seen);

@@ -26,7 +26,7 @@ export function computersText(computers: readonly NamedComputer[]): string {
   const names = (atWork: boolean) =>
     computers.filter(({ isAtWork }) => isAtWork === atWork).map(({ name }) => name);
   const [busy, resting] = [names(true).join(', '), names(false).join(', ')];
-  return [busy && t`at work on ${busy}`, resting && t`rests on ${resting}`]
+  return [busy && t`at work on ${busy}`, resting && t`idle on ${resting}`]
     .filter(Boolean)
     .join(', ');
 }

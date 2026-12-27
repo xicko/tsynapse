@@ -142,7 +142,7 @@ test('where live text does not work, no room is kept for it the next time', asyn
   expect(recognizer.listened).toHaveLength(tries);
   microphone.loudness = -160;
   await agents.wait(4_000);
-  expect(screen.getByText(/Nothing is heard/)).toBeOnTheScreen();
+  expect(screen.getByText(/There is no sound/)).toBeOnTheScreen();
   press('Cancel the recording');
   await agents.wait(11 * minute);
   recognizer.liveError = undefined;
@@ -286,7 +286,7 @@ test('when nothing is heard, that is said in the room of the words', async () =>
   hearLive('fix the test');
   microphone.loudness = -160;
   await agents.wait(4_000);
-  expect(screen.getByText(/Nothing is heard/)).toBeOnTheScreen();
+  expect(screen.getByText(/There is no sound/)).toBeOnTheScreen();
   expect(screen.queryByText('fix the test')).toBeNull();
   microphone.loudness = -30;
   await agents.wait(1_000);

@@ -130,7 +130,7 @@ func TestTheFirstAgentWaitsForTheSecond(t *testing.T) {
 	}{
 		"finished":   {event: state(0, 1, stateIdle), line: "Codex finished its turn, so this session does not continue by itself"},
 		"stopped":    {event: state(0, 1, stateStopped), held: heldStopped, line: "Codex was stopped, so this session does not continue by itself"},
-		"unanswered": {event: nodelink.AgentEvent{Run: 1, Kind: "state", State: stateIdle, Tool: "Bash"}, held: heldUnanswered, line: "nobody answered Codex, so this session does not go on by itself"},
+		"unanswered": {event: nodelink.AgentEvent{Run: 1, Kind: "state", State: stateIdle, Tool: "Bash"}, held: heldUnanswered, line: "nobody answered Codex, so this session does not continue by itself"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

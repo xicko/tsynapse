@@ -64,8 +64,8 @@ function noticeOf(
     case 'away':
       return {
         title: phone
-          ? t`The computer that reaches ${computer} is away, the live view waits for it`
-          : t`${computer} is away, the terminal waits for it`,
+          ? t`The computer that reaches ${computer} is offline, the live view waits for it`
+          : t`${computer} is offline, the terminal waits for it`,
         message: t`What you type now is not sent.`,
       };
     case 'waiting':

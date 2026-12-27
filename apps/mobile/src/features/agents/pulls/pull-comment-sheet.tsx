@@ -61,7 +61,7 @@ function CommentForm(request: CommentRequest) {
       />
       <Text fontSize="$2" color="$textMuted">
         {[
-          t`It goes to GitHub under the login of ${computer}.`,
+          t`It is sent to GitHub with the account of ${computer}.`,
           isPublic && t`Everybody can read it there.`,
         ]
           .filter(Boolean)

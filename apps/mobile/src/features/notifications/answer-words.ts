@@ -16,7 +16,7 @@ const messages: Readonly<Record<Outcome, (deviceName: string) => string>> = {
   unreachable: (deviceName) =>
     t`${deviceName} did not fetch it in 20 seconds. See if it is on and has a network.`,
   unknown: (deviceName) =>
-    t`${deviceName} got it, but did not say how it ended. Look into the chat before you send it again.`,
+    t`${deviceName} got it, but did not say how it ended. Check the chat before you send it again.`,
 };
 
 export function wordsFor(outcome: Outcome, deviceName = t`The phone`): Words {

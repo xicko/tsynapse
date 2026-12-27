@@ -41,7 +41,7 @@ func aboutDisk(outlook diskspace.Outlook) core.Finding {
 		Title:   wording.Say("Only %s free on the hub", diskspace.InGigabytes(outlook.Free)),
 		Detail:  wording.Say("Its disk has %s.", diskspace.InGigabytes(outlook.Total)),
 		Action:  wording.Say("When it is full, the whole hub stops. Delete files in the app or what else fills the disk, or give the hub a larger one."),
-		Over:    wording.Say("The hub has room again, %s are free.", diskspace.InGigabytes(outlook.Free)),
+		Over:    wording.Say("The hub has space again, %s are free.", diskspace.InGigabytes(outlook.Free)),
 	}
 	if outlook.FillsUp() {
 		finding.Title = wording.Say("The disk of the hub fills up %s", outlook.Soon())
@@ -65,6 +65,6 @@ func (s *Service) lookAtFolder(ctx context.Context) ([]core.Finding, error) {
 	if errors.Is(err, errAway) {
 		finding.Detail = wording.Say("Its folder for files belongs to another database, or it is empty. Until that is solved, nobody can send or open a file, and nothing in the folder is changed.")
 	}
-	finding.Action = wording.Say("Look whether the disk with TSYN_FILES_DIR is connected, or restore the backup that belongs to it.")
+	finding.Action = wording.Say("Check whether the disk with TSYN_FILES_DIR is connected, or restore the backup that belongs to it.")
 	return []core.Finding{finding}, nil
 }

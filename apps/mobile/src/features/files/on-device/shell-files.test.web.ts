@@ -44,7 +44,7 @@ test('a file that cannot be read is not left out without a word', async () => {
 
 test('a folder that is too large says so', async () => {
   pick({ count: 812 });
-  expect((await pickFolder()).problem).toMatch(/^Up to 500 files go at once/);
+  expect((await pickFolder()).problem).toMatch(/^Up to 500 files can be sent together/);
 });
 
 describe('a file of which the page has only the bytes', () => {

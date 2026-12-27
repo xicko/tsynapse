@@ -120,7 +120,7 @@ test('a row leads to its place in the chat', async () => {
   fireEvent.press(await tab('Artifacts, 1'));
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ view: 'artifacts' }));
   await press('More for The plan');
-  await press('Show in the chat');
+  await press('Show in the conversation');
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ at: '2' }));
   expect(await tab('Chat')).toBeSelected();
   expect(reviews()).toEqual([]);
@@ -231,7 +231,7 @@ test('a row of the list over all sessions leads to its place in the chat', async
   left = [artifact(815, {})];
   const app = await agents.open('/agents?tab=artifacts');
   await press('More for The plan');
-  await press('Show in the chat');
+  await press('Show in the conversation');
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
   expect(app.getSearchParams()).toMatchObject({ at: '2' });
   expect(reviews()).toEqual([]);

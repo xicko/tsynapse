@@ -380,7 +380,7 @@ test('a link opens with a tap and from the menu', async () => {
 test('a part of a note can be selected in its own window', async () => {
   await openOnlyFirst();
   await chooseFor('Note 1', 'Select a part');
-  expect(await screen.findByText('Hold the text to begin')).toBeOnTheScreen();
+  expect(await screen.findByText('Press and hold the text to begin')).toBeOnTheScreen();
   fireEvent.press(button('Close'));
   await sheetToClose('Select a part');
 });

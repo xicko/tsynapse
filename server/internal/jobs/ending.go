@@ -60,13 +60,13 @@ func (e *ending) decide(progress core.PromptProgress) {
 		}
 	case e.failures >= failuresInRow:
 		e.over = overFailures
-		e.tells = wording.Say("The schedule is over, because %d runs in a row failed", failuresInRow)
+		e.tells = wording.Say("It does not run any more, because %d runs in a row failed", failuresInRow)
 	case e.job.MostRuns != nil && e.runsMade >= *e.job.MostRuns:
 		e.over = overRuns
-		e.tells = wording.Say("The schedule is over, because it ran %s", times(e.runsMade))
+		e.tells = wording.Say("It does not run any more, because it ran %s", times(e.runsMade))
 	case e.job.DueAt == nil:
 		e.over = overEnded
-		e.tells = wording.Say("The schedule is over, because its next time is after its end. It ran %s", times(e.runsMade))
+		e.tells = wording.Say("It does not run any more, because its next time is after its end. It ran %s", times(e.runsMade))
 	}
 }
 

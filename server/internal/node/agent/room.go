@@ -10,7 +10,7 @@ import (
 
 const (
 	compactMessage  = "/compact"
-	shortenedDetail = "the conversation was shortened to make room"
+	shortenedDetail = "the conversation was shortened to make space"
 	compactFailed   = "failed"
 )
 

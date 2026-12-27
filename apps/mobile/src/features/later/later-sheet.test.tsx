@@ -226,7 +226,7 @@ test('the schedules show what became of a prompt', async () => {
   hub.answer('get', '/jobs/{jobId}', () => jobs[0] ?? createJob());
   hub.answer('get', '/jobs/{jobId}/runs', { items: [lastRun] });
   const app = await agents.open('/crons');
-  expect(await screen.findByText('Over')).toBeOnTheScreen();
+  expect(await screen.findByText('Finished')).toBeOnTheScreen();
   expect(screen.getByText(/3 runs in a row failed/)).toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'Night' })).toBeNull();
   fireEvent.press(button(/^Night/));

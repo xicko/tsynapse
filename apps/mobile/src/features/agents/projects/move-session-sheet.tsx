@@ -49,7 +49,7 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
         <SwitchRow
           label={t`Make it the manager`}
           icon="manager"
-          hint={t`The one before stays with the project`}
+          hint={t`The manager before stays in the project`}
           value={leads}
           onChange={setWanted}
         />

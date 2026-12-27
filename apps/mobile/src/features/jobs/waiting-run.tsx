@@ -45,11 +45,11 @@ export function WaitingRun({ job, run, until, now }: WaitingRunProps) {
       <Button
         look="outline"
         icon={X}
-        aria-label={t`Take off ${name}`}
+        aria-label={t`Remove ${name}`}
         busy={stopping}
         onPress={() => void stop()}
       >
-        {t`Take off`}
+        {t`Remove`}
       </Button>
     </HowLong>
   );

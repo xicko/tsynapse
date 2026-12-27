@@ -123,7 +123,7 @@ function creditsLeft({ used, limit, balance, unit }: Told<AgentAccountCredits>):
 export function creditsShown(credits: Told<AgentAccountCredits>, now: number): string {
   const { unlimited, resetsAt } = credits;
   const hasBegunAgain = resetsAt !== undefined && Date.parse(resetsAt) <= now;
-  if (hasBegunAgain) return t`Beyond the limits: started again, not read since`;
+  if (hasBegunAgain) return t`Extra usage: started again, not read since`;
   const again = resetsAt && comingTime(resetsAt, now);
   const facts = [
     creditsLeft(credits),
@@ -132,7 +132,7 @@ export function creditsShown(credits: Told<AgentAccountCredits>, now: number): s
   ]
     .filter(Boolean)
     .join(', ');
-  return t`Beyond the limits: ${facts}`;
+  return t`Extra usage: ${facts}`;
 }
 
 export function whyWithout(place: Pick<AgentAccountPlace, 'provider' | 'state' | 'problem'>) {

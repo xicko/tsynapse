@@ -161,9 +161,7 @@ test('a key that runs out is said in the list and on the page', async () => {
   ]);
   expect(screen.getByText('Key expires in 9 days')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^book, / }));
-  expect(
-    await screen.findByText(/^Key expires in 9 days\. Sign in to Tailscale/),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText(/^Key expires in 9 days\. Log in to Tailscale/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Open the Tailscale console' }));
   expect(openURL).toHaveBeenCalledWith('https://login.tailscale.com/admin/machines');
 });
@@ -173,7 +171,7 @@ test('a list that the hub could not renew says since when', async () => {
   let outdated = true;
   hub.answer('get', '/devices', () => ({ items: devices, syncedAt, outdated }));
   await openDevices();
-  expect(screen.getByText(/^Not updated since .*14:05\. The hub does not hear/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Not updated since .*14:05\. The hub gets no answer/)).toBeOnTheScreen();
   await hub.connect();
   outdated = false;
   hub.publish({ type: 'devices.synced', data: undefined });

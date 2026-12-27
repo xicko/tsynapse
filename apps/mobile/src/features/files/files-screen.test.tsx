@@ -196,7 +196,7 @@ describe('uploading', () => {
     press('Choose files');
     expect(
       await screen.findByText(
-        'Up to 500 files go at once, and these are 501. Make an archive of them and send that.',
+        'Up to 500 files can be sent together, and these are 501. Make an archive of them and send that.',
       ),
     ).toBeOnTheScreen();
     expect(button('Upload')).toBeDisabled();
@@ -261,7 +261,7 @@ describe('uploading', () => {
     await screen.findByText('No files yet');
     await upload('film.mp4');
     await openTab('Sent');
-    expect(await screen.findByText(/The hub has no room for this file/)).toBeOnTheScreen();
+    expect(await screen.findByText(/The hub has no space for this file/)).toBeOnTheScreen();
     files.beforeCreate = () => undefined;
     press('Continue film.mp4');
     expect(await screen.findByText('File uploaded')).toBeOnTheScreen();

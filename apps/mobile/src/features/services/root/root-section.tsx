@@ -38,7 +38,7 @@ function LeftAlone({ phoneRoot, root, onChanged }: RootSectionProps) {
     void phoneRoot.setUp(step).then(onChanged, onChanged);
   return (
     <YStack gap="$2">
-      <Hint>{t`Android refused these, or you took them away.`}</Hint>
+      <Hint>{t`Android refused these, or you turned them off.`}</Hint>
       <Group>
         {[...root.leftAlone, ...root.failed].map((step) => (
           <Row key={step} title={nameOf(step)} icon="again" onPress={() => setUp(step)} />

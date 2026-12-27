@@ -73,7 +73,7 @@ test.each<[AnswerResult['outcome'], string, RegExp]>([
   ['gone', 'Nothing was sent', /^My phone does not show this notification any more/],
   ['off', 'Nothing was sent', /Turn it on there, under Background services/],
   ['unreachable', 'Nothing was sent', /^My phone did not fetch it/],
-  ['unknown', 'Not confirmed', /Look into the chat before you send it again/],
+  ['unknown', 'Not confirmed', /Check the chat before you send it again/],
 ])('says what to do when it ended as %s, and keeps the text', async (outcome, title, message) => {
   endsWith(outcome);
   show();

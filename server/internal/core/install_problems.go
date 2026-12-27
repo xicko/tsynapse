@@ -21,7 +21,7 @@ var installProblems = map[string]string{
 	"INSTALL_FAILED_NO_MATCHING_ABIS":      forOtherChip,
 	"INSTALL_FAILED_CPU_ABI_INCOMPATIBLE":  forOtherChip,
 	"INSTALL_FAILED_OLDER_SDK":             "The build needs a newer Android than this phone has.",
-	"INSTALL_FAILED_INSUFFICIENT_STORAGE":  "The phone has no room for the build. The owner has to make some.",
+	"INSTALL_FAILED_INSUFFICIENT_STORAGE":  "The phone has no space for the build. The owner has to free some.",
 	"INSTALL_FAILED_USER_RESTRICTED":       ownerMustLet,
 	"INSTALL_FAILED_VERIFICATION_FAILURE":  ownerMustLet,
 	"INSTALL_FAILED_MISSING_SPLIT":         "This APK is only a part of an app. Build one that has everything.",

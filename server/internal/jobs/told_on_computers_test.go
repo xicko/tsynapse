@@ -32,6 +32,6 @@ func TestTheEndOfAScheduleOfPromptsIsAnnounced(t *testing.T) {
 	onPrompts(t, func(hub *harness) {
 		hub.create(often("30 * * * *", newPrompt(nil), map[string]any{"mostRuns": 1}))
 		hub.nextRuns(core.PromptFinished, 1)
-		hub.wantTold("The schedule is over, because it ran once", true)
+		hub.wantTold("It does not run any more, because it ran once", true)
 	})
 }

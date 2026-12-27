@@ -27,7 +27,7 @@ export function useSettling(todo: AgentTodo) {
       showToast({ title: t`Done`, action: { label: t`Undo`, onPress: reopen } });
     } else if (body.laterUntil) {
       showToast({
-        title: t`Put away`,
+        title: t`Hidden until later`,
         message: comesBack(body.laterUntil),
         action: { label: t`Undo`, onPress: bringBack },
       });

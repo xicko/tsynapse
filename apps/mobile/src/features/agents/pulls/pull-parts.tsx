@@ -170,7 +170,7 @@ function WriteComment({ place, pull }: PullCommentsProps) {
           <SwitchRow
             label={t`Comment and merge`}
             icon="write"
-            hint={t`Through ${nameOf(nodeId)}, with its GitHub login`}
+            hint={t`Through ${nameOf(nodeId)}, with its GitHub account`}
             value={mayChange}
             saving={isPending}
             onChange={takeBack}

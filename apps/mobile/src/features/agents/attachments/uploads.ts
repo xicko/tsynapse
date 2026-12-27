@@ -139,7 +139,7 @@ export function attach(place: Place, picked: readonly Picked[]): void {
   for (const { content } of tooMany) content.discard();
   if (tooMany.length > 0) {
     showToast({
-      title: t`Up to ${mostAttachments} pictures and files go at once`,
+      title: t`Up to ${mostAttachments} pictures and files can be sent together`,
       message: plural(tooMany.length, {
         one: '# of them was not added.',
         other: '# of them were not added.',

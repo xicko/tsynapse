@@ -130,7 +130,7 @@ func TestAFileThatWasDeliveredStaysInTheHistory(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithComputer(t)
 	file := h.sendToComputer(requestKey, pattern(10, 1))
-	h.delivered(computer, file.ID, "it has no room for this file")
+	h.delivered(computer, file.ID, "it has no space for this file")
 	if early := h.arrivals("").Items; len(early) != 0 {
 		t.Fatalf("a file that was not taken is in the history: %+v", early)
 	}

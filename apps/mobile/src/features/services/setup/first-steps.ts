@@ -32,7 +32,7 @@ export const firstSteps: readonly FirstStep[] = [
   },
   {
     title: t`Keep working while the phone sleeps`,
-    reason: t`Otherwise Android holds everything back until you pick the phone up.`,
+    reason: t`Otherwise Android delays everything until you pick up the phone.`,
     action: t`Allow it`,
     repair: allowBattery,
     isDone: (state) => state.batteryUnrestricted,

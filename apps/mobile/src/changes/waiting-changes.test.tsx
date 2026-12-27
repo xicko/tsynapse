@@ -22,7 +22,7 @@ const hub = installFakeHub();
 const written = '2026-01-02T03:04:05Z';
 let saved: Settings;
 
-const alerts = () => screen.getByRole('switch', { name: 'Devices come and go' });
+const alerts = () => screen.getByRole('switch', { name: 'Devices go online and offline' });
 const quiet = () => screen.getByRole('switch', { name: 'Quiet at a computer' });
 const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH' || method === 'DELETE');

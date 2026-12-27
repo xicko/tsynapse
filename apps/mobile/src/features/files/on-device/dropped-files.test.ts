@@ -60,7 +60,7 @@ test('reads a folder that comes in parts, and refuses one that is too large', as
   expect(some.files).toHaveLength(250);
   const { files, problem } = await readDrop({ items: [dropped('a'), dropped('trip', many(500))] });
   expect(namesIn(files)).toEqual(['a']);
-  expect(problem).toMatch(/^Up to 500 files go at once, and these are 501\./);
+  expect(problem).toMatch(/^Up to 500 files can be sent together, and these are 501\./);
 });
 
 test('counts what is too much, up to a point', async () => {

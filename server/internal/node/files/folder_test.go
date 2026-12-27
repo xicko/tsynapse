@@ -115,7 +115,7 @@ func TestAFileNeedsRoom(t *testing.T) {
 	h := newHarness(t)
 	content := pattern(100, 1)
 	h.setFree(reservedBytes + 99)
-	if _, err := h.expect(t.Context(), described("a.txt", content)); !nodelink.HasCode(err, nodelink.CodeUnavailable) || !strings.Contains(err.Error(), "no room") {
+	if _, err := h.expect(t.Context(), described("a.txt", content)); !nodelink.HasCode(err, nodelink.CodeUnavailable) || !strings.Contains(err.Error(), "no space") {
 		t.Fatalf("a file without room got %v", err)
 	}
 	h.setFree(plentyOfRoom)

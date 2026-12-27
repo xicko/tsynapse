@@ -31,7 +31,7 @@ function diskText(disk: HubStatus['disk']): string {
   return t`${free} free of ${total}`;
 }
 
-const pushOver = (name: string) => t`Push over ${name}`;
+const pushOver = (name: string) => t`Push messages through ${name}`;
 
 function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly now: number }) {
   if (devices.length === 0) return null;
@@ -70,7 +70,7 @@ function Report({ status }: { readonly status: HubStatus }) {
       </FactSection>
       <AppTrialSection now={now} />
       {storage ? (
-        <FactSection title={t`What takes the room`}>
+        <FactSection title={t`What uses the space`}>
           {storage.map((stored) => (
             <FactRow key={stored.kind} {...storeOf(stored)} value={formatBytes(stored.sizeBytes)} />
           ))}

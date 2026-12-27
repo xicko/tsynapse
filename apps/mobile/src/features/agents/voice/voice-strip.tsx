@@ -17,7 +17,7 @@ import { offersVoice, type Voice } from './use-voice';
 
 const stripWithField = 96;
 
-const deaf = t`Nothing is heard. A call or another app may have the microphone, or it is switched off.`;
+const deaf = t`There is no sound. A call or another app may use the microphone, or it is turned off.`;
 
 const reasons: Record<Reason, string> = {
   away: t`Paused, because this page was not in front. What you said is still here.`,

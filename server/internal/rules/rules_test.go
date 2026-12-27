@@ -249,7 +249,7 @@ func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	bench.arrive("com.example.push", "Tell me", "This is urgent")
 	bench.arrive("com.example.mail", "Anna", "Tell me what is urgent")
 	bench.wantRan(sayUrgent, sayUrgent)
-	bench.wantRuns(rule, "done: Did a message", "skipped: What a rule sent starts none, and this came from “Tell me”", "done: Did a message")
+	bench.wantRuns(rule, "done: Did a message", "skipped: A message from a rule starts no other rule, and this one came from “Tell me”", "done: Did a message")
 }
 
 func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
@@ -261,7 +261,7 @@ func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
 	bench.arrive("com.example.mail", "Anna", "Urgent")
 	bench.arrive("com.example.push", "A page from Tell me", board.URL)
 	bench.wantRan(board)
-	bench.wantRuns(rule, "skipped: What a rule sent starts none, and this came from “Tell me”", "done: Did example.com/urgent to desk")
+	bench.wantRuns(rule, "skipped: A message from a rule starts no other rule, and this one came from “Tell me”", "done: Did example.com/urgent to desk")
 }
 
 func TestAnAgentIsToldWhatHappenedButNoText(t *testing.T) {

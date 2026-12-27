@@ -101,7 +101,7 @@ test('the place of Wake never turns into Sleep, and sleep asks first', async () 
   expect(await screen.findByText('Sleep: desk?')).toBeOnTheScreen();
   expect(
     screen.getByText(
-      'This stands still until it wakes: 1 open terminal. No other connected computer can wake it again.',
+      'This is paused until it wakes: 1 open terminal. No other connected computer can wake it again.',
     ),
   ).toBeOnTheScreen();
   fireEvent.press(button('Cancel'));

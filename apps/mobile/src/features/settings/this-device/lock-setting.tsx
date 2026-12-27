@@ -6,7 +6,7 @@ import { authenticate, findLockProblem } from '@/lock/authenticate';
 import { type LockDelay, lockDelays, useLockStore } from '@/lock/lock-store';
 
 const nameOf = (delay: LockDelay) =>
-  delay === 0 ? t`At once` : plural(delay, { one: '# minute', other: '# minutes' });
+  delay === 0 ? t`Immediately` : plural(delay, { one: '# minute', other: '# minutes' });
 
 const choices = lockDelays.map((value) => ({ value, label: nameOf(value) }));
 
@@ -42,7 +42,7 @@ export function LockSetting() {
       <Reveal open={lockEnabled} inGap="$2">
         <View pt="$3">
           <ChoiceGroup
-            label={t`Ask again when the app was away for`}
+            label={t`Ask again after leaving the app for`}
             choices={choices}
             selected={lockAfter}
             onSelect={(delay) => void changeDelay(delay)}

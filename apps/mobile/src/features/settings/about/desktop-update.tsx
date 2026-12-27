@@ -29,7 +29,7 @@ function progress(update: DesktopUpdate): string | undefined {
       return undefined;
     case 'hub-away': {
       const { reason } = update;
-      return t`No look for a new version: ${reason}.`;
+      return t`Could not look for a new version: ${reason}.`;
     }
     case 'on-hub': {
       const { release } = update;

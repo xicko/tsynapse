@@ -101,7 +101,7 @@ describe('a link in an answer', () => {
     await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
     expect(sure).toHaveBeenCalledWith({
       title: 'Open this link?',
-      message: 'It leads to evil.test.\n\nhttps://evil.test/a?b=c',
+      message: 'It opens evil.test.\n\nhttps://evil.test/a?b=c',
       confirmLabel: 'Open',
       icon: 'open',
       because: 'outside',
@@ -114,8 +114,8 @@ describe('a link in an answer', () => {
   });
 
   test.each([
-    ['https://xn--80ak6aa92e.test/', 'It leads to xn--80ak6aa92e.test.'],
-    ['https://аррӏе.com/', 'It leads to аррӏе.com.'],
+    ['https://xn--80ak6aa92e.test/', 'It opens xn--80ak6aa92e.test.'],
+    ['https://аррӏе.com/', 'It opens аррӏе.com.'],
   ])('warns when %s can look like another address', async (target, leads) => {
     renderInApp(<AnswerText>{`[Apple](${target})`}</AnswerText>);
     sure.mockResolvedValueOnce(false);
@@ -130,7 +130,7 @@ describe('a link in an answer', () => {
     openUrl.mockRejectedValueOnce(new Error('no app'));
     fireEvent.press(link());
     expect(await screen.findByText('Could not open the link')).toBeOnTheScreen();
-    const message = 'It writes a mail.\n\nmailto:me@x.test';
+    const message = 'It opens a new mail.\n\nmailto:me@x.test';
     expect(sure).toHaveBeenCalledWith(expect.objectContaining({ message }));
   });
 });

@@ -32,7 +32,7 @@ export function SizeBar({ terminal }: { readonly terminal: Terminal }) {
           {fits ? t`Another screen shows this size too.` : t`It keeps the size of another screen.`}
         </Text>
         <Button height="$true" disabled={away === true} busy={change.isPending} onPress={choose}>
-          {fits ? t`Give the size back` : t`Fit to this screen`}
+          {fits ? t`Use the size from before` : t`Fit to this screen`}
         </Button>
       </XStack>
     </Reveal>

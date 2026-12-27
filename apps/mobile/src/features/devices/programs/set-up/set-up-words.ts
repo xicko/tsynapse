@@ -23,7 +23,7 @@ export function restOf({ there, unnumbered }: Offer): string | undefined {
       one: '# program of this list is there already.',
       other: '# programs of this list are there already.',
     }),
-    names && t`Get by hand, because the number in the App Store is not known: ${names}.`,
+    names && t`Install by hand, because the number in the App Store is not known: ${names}.`,
   ];
   return lines.filter(Boolean).join(' ') || undefined;
 }

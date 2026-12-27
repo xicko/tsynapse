@@ -201,7 +201,7 @@ class TransferNoticeTest {
     granted()
     val outcomes = OutcomeNotice(context)
     outcomes.tell(ending("a", Outcome.STOPPED, Problem.HUB_FULL))
-    assertEquals("Stopped: the hub has no room for it", shown()?.text(NotificationCompat.EXTRA_TEXT))
+    assertEquals("Stopped: the hub has no space for it", shown()?.text(NotificationCompat.EXTRA_TEXT))
     outcomes.appIsInFront(true)
     outcomes.appIsInFront(false)
     outcomes.tellPaused(listOf(film))

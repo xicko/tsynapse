@@ -113,7 +113,7 @@ test('says why root is not used after a refusal or without su', async () => {
 test('shows what is left alone and sets it up again when asked', async () => {
   const root = rootIs('on', { leftAlone: ['battery'], failed: ['unused'] });
   await openScreen(root, { batteryUnrestricted: false });
-  expect(screen.getByText(/you took them away/)).toBeOnTheScreen();
+  expect(screen.getByText(/you turned them off/)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: /^Permissions while/ })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^Work while the phone sleeps/ }));
   await waitFor(() => expect(phone.rootCalls).toEqual(['set up battery']));

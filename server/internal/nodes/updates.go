@@ -136,7 +136,7 @@ func (s *Service) follow(ctx context.Context, input *FollowInput) (*core.Empty, 
 	}()
 	caller, _ := identity.FromContext(ctx)
 	if len(caller.Tags) > 0 || caller.Login == "" {
-		return nil, huma.Error403Forbidden("only a person can choose how a computer is updated, and this device has no login")
+		return nil, huma.Error403Forbidden("only a person can choose how a computer is updated, and this device has no owner")
 	}
 	turn, err := s.turns.take(ctx, input.NodeID)
 	if err != nil {

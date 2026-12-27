@@ -117,7 +117,7 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
 });
 
 test('a computer whose Tailscale lost its own server says so while that lasts', async () => {
-  const note = /Tailscale there lost the line to its own server/;
+  const note = /Tailscale there lost the connection to its server/;
   devices = [mini, { ...server, lostLine: true }];
   await openApp(hub, '/devices/server');
   expect(await screen.findByText(note)).toBeOnTheScreen();

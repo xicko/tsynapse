@@ -79,7 +79,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         </StatusRow>
         {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
           <StatusRow
-            label={t`Approvals always`}
+            label={t`Requests during Do Not Disturb`}
             icon="quiet"
             on={approvalsPassDoNotDisturb}
             optional

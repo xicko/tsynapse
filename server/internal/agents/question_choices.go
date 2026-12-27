@@ -226,12 +226,12 @@ func (c candidate) reason(before []candidate) string {
 	case c.rank() == rankTight:
 		return "its account is nearly used up"
 	case !slices.ContainsFunc(before, func(other candidate) bool { return other.rank() == rankKnown }):
-		return "its account has the most room"
+		return "its account has the most usage left"
 	case c.onBattery && slices.ContainsFunc(before, func(other candidate) bool { return isEqual(other) && !other.onBattery }):
-		return "it has as much room, but runs on battery"
+		return "it has as much usage left, but runs on battery"
 	case slices.ContainsFunc(before, isEqual):
-		return "it has as much room"
+		return "it has as much usage left"
 	default:
-		return "its account has less room"
+		return "its account has less usage left"
 	}
 }

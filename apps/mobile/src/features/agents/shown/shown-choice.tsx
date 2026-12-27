@@ -5,7 +5,7 @@ import { YStack } from 'tamagui';
 
 import { useShownWorkStore, workChoices } from './shown-work';
 
-const label = t`Shown in the chat`;
+const label = t`Shown in the conversation`;
 
 export function ShownChoice() {
   const shown = useShownWorkStore((state) => state.shown);

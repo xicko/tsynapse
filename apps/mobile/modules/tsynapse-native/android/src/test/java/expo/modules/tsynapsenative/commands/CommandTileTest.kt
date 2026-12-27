@@ -148,7 +148,7 @@ class CommandTileTest {
     shows("Restart the web server", "Did not run")
     runAnswer = { MockResponse().setResponseCode(500) }
     pressed()
-    shows("Restart the web server", "Hub is away")
+    shows("Restart the web server", "Hub is offline")
     jobs = emptyList()
     service.onStopListening()
     service.onStartListening()

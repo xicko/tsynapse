@@ -120,6 +120,6 @@ test('without room the button says why, and a terminal that is gone leaves its p
   answerTerminals(hub, [one, two, three]);
   await openAt('/terminal?id=two&view=r50(one,r50(two,r50(three,gone)))', 'two');
   expect(shownOn()).toHaveLength(3);
-  expect(await button('Divide to the right. There is no room for another one')).toBeDisabled();
+  expect(await button('Divide to the right. There is no space for another one')).toBeDisabled();
   expect(await button('Divide downwards')).toBeEnabled();
 });

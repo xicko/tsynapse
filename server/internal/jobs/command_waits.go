@@ -23,7 +23,7 @@ import (
 const (
 	hoursPerDay = 24
 
-	takenOff         = "it was taken off"
+	takenOff         = "it was removed"
 	nextTimeCame     = "its next time came"
 	commandChanged   = "the command was changed"
 	backupWasBrought = "a backup of the hub was restored while it waited"

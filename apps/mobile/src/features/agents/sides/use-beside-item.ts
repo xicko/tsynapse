@@ -9,7 +9,7 @@ import { canDivide } from '@/navigation/split/can-divide';
 import { openBeside } from './shown-sides';
 
 export function useBesideItem(sessionId: string | undefined, isShown = false): readonly MenuItem[] {
-  const blocked = useFitsTwo() ? undefined : t`There is no room for another one`;
+  const blocked = useFitsTwo() ? undefined : t`There is no space for another one`;
   const isOffered = useHasDetails() && canDivide && !isShown;
   if (!isOffered || sessionId === undefined) return [];
   const run = () => openBeside(sessionId);

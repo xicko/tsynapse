@@ -359,7 +359,7 @@ func TestAMergeByItselfStopsAndSaysWhy(t *testing.T) {
 		"the login is gone": {func(m *merging) {
 			m.fixture.Dependencies.Config.AllowedLogins = nil
 			m.service.mayUse = m.fixture.Dependencies.StillAllows
-		}, "No longer merged by itself: the login that turned it on may no longer use this hub"},
+		}, "No longer merged by itself: the person who turned it on may no longer use this hub"},
 		"changes on GitHub are taken off": {func(m *merging) {
 			coretest.WantStatus(m.t, m.phone.Put("/agent-github-changes/laptop", map[string]any{"allowed": false}).Code, http.StatusNoContent)
 		}, "No longer merged by itself: changes on GitHub through laptop were turned off"},

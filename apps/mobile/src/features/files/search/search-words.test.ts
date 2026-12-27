@@ -10,10 +10,10 @@ const answer = (source: FileSearch['source'], complete: boolean, count = 1) => (
 
 test.each([
   [answer('spotlight', true), undefined, '1 found'],
-  [answer('spotlight', false), 'It could not look everywhere.', '1+ found'],
+  [answer('spotlight', false), 'It could not search everywhere.', '1+ found'],
   [answer('spotlight', false, 100), /best 100/, '100+ found'],
   [answer('windows_search', true), /that Windows indexes/, '1 found'],
-  [answer('locate', false), /once a day.* It could not look everywhere\.$/, '1+ found'],
+  [answer('locate', false), /once a day.* It could not search everywhere\.$/, '1+ found'],
   [answer('walk', true, 0), 'Only the home folder was searched.', 'Nothing found'],
   [answer('walk', false, 0), 'Only a part of the home folder was searched.', 'Nothing found'],
 ])('%j says how it was searched', (given, said, count) => {

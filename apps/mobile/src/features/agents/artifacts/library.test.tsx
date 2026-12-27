@@ -84,7 +84,7 @@ test('a star is given and taken in the menu of a row', async () => {
   expect(await button(/^Two ways to pay, .*, with a star$/)).toBeOnTheScreen();
   await choose('With a star');
   await press('More for Prices');
-  await press('Take the star away');
+  await press('Remove the star');
   await waitFor(() => expect(screen.queryByText('Prices')).not.toBeOnTheScreen());
   expect(await button(/^Two ways to pay, /)).toBeOnTheScreen();
 });
@@ -111,14 +111,14 @@ test('it asks before the last thing that keeps something goes', async () => {
   made = [artifact(805, { title: 'Prices', starred: true, onlyStar: true, sequence: 0 })];
   await agents.open('/agents?tab=artifacts&list=starred');
   await press('More for Prices');
-  await press('Take the star away');
+  await press('Remove the star');
   expect(await screen.findByText(/^Only the star keeps "Prices"/)).toBeOnTheScreen();
   await press('Cancel');
   await waitFor(() => expect(screen.queryByText(/^Only the star/)).not.toBeOnTheScreen());
   expect(await button(/^Prices, .*, with a star$/)).toBeOnTheScreen();
   await press('More for Prices');
-  await press('Take the star away');
-  await press('Take it away');
+  await press('Remove the star');
+  await press('Remove it');
   await waitFor(() => expect(made[0]?.starred).toBe(false));
 });
 

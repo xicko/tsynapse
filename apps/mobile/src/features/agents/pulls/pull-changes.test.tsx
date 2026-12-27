@@ -124,7 +124,7 @@ test('the command of the project is typed into a terminal, and GitHub is left al
 });
 
 test.each([
-  ['blocked', /^A rule of the repository holds the merge back/],
+  ['blocked', /^A rule of the repository blocks the merge/],
   ['queue', /merges through a queue/],
   ['draft', 'A draft cannot be merged yet.'],
 ] as const)('a merge that is held back says why: %s', async (hindrance, reason) => {

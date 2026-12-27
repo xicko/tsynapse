@@ -69,9 +69,9 @@ const fillForm = async () => {
   await press('Add a command');
   fireEvent.changeText(await screen.findByLabelText('Name'), 'Restart the shop');
   fireEvent.changeText(screen.getByLabelText('Command'), 'true');
-  await press(/^When the computer is away/);
+  await press(/^When the computer is offline/);
   await press('Wait up to 12 h');
-  await screen.findByRole('button', { name: 'When the computer is away, Wait up to 12 h' });
+  await screen.findByRole('button', { name: 'When the computer is offline, Wait up to 12 h' });
   await press('Save');
 };
 
@@ -102,10 +102,10 @@ test('a run that waits says until when, and it can be taken off', async () => {
   expect(await screen.findByText('Waits, because desk is not connected')).toBeOnTheScreen();
   expect(screen.queryByText('Output')).toBeNull();
   sure.mockResolvedValueOnce(false);
-  await press('Take off Restart the shop');
+  await press('Remove Restart the shop');
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
   expect(posted()).toHaveLength(0);
-  await press('Take off Restart the shop');
+  await press('Remove Restart the shop');
   await waitFor(() => expect(posted()).toHaveLength(1));
   expect(posted()[0]?.path).toBe('/jobs/job-1/runs/run-9/stop');
 });

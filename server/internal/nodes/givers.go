@@ -42,7 +42,7 @@ func (s *Service) WhyNotGiver(ctx context.Context, caller identity.Caller) (stri
 	from := s.trust.from
 	switch {
 	case len(caller.Tags) > 0 || caller.Login == "" || caller.DeviceID == "":
-		return "only a person can allow this, and this device has no login", nil
+		return "only a person can allow this, and this device has no owner", nil
 	case from.areNobody():
 		return fmt.Sprintf("%s=none on the hub turns this off", giversSetting), nil
 	case from.areKnownByID():

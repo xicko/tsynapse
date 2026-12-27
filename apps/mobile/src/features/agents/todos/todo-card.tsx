@@ -149,7 +149,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
   const parts = { todo, settling };
   const askWhen = async () => {
     const earliest = momentText(new Date());
-    const moment = await pickMoment({ title: t`Put away until`, earliest });
+    const moment = await pickMoment({ title: t`Hide until`, earliest });
     if (moment) putAway(new Date(moment));
   };
   const later = (): readonly MenuItem[] => [

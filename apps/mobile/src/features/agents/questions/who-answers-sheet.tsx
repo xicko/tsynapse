@@ -84,7 +84,7 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
         choices={[
           {
             value: undefined,
-            label: t`Whoever has the most room`,
+            label: t`Whoever has the most usage left`,
             explanation: t`tsynapse looks again for each question.`,
           },
           ...places.map((place) => ({

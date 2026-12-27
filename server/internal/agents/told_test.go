@@ -19,7 +19,7 @@ func TestOnlyWhatTheHubSaysInASessionIsTranslated(t *testing.T) {
 			AgentEvent{Kind: kindState, Tool: "Bash", Detail: "Kettle дээрээс татгалзсан: " + hubWords},
 		},
 		"a message that was not delivered": {
-			AgentEvent{Kind: kindError, Text: "Not delivered, because the computer was away for 24 hours:\n" + hubWords},
+			AgentEvent{Kind: kindError, Text: "Not delivered, because the computer was offline for 24 hours:\n" + hubWords},
 			AgentEvent{Kind: kindError, Text: "Хүргээгүй: компьютер 24 цаг холболтгүй байсан:\n" + hubWords},
 		},
 		"an error of the agent": {AgentEvent{Kind: kindError, Text: "API Error: 529"}, AgentEvent{Kind: kindError, Text: "API Error: 529"}},

@@ -229,7 +229,7 @@ func TestAMessageIsNotDeliveredAfterADay(t *testing.T) {
 	b.comeBack(id)
 	b.wantSent()
 	last := b.events(id)[len(b.events(id))-1]
-	if last.Kind != kindError || last.Text != "Not delivered, because the computer was away for 24 hours:\ngo on" {
+	if last.Kind != kindError || last.Text != "Not delivered, because the computer was offline for 24 hours:\ngo on" {
 		t.Fatalf("the owner reads %+v", last)
 	}
 	b.say(b.phone, id, "message-1", "go on", http.StatusConflict)

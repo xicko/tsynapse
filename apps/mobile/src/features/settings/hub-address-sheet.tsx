@@ -25,7 +25,7 @@ function endsWorkHere(): boolean {
 const askToSwitch = () =>
   confirm({
     title: t`Use another hub?`,
-    message: t`Every agent on this computer ends at once, and a terminal may end too.`,
+    message: t`Every agent on this computer ends immediately, and a terminal may end, too.`,
     confirmLabel: t`Change hub`,
     icon: 'disconnect',
     because: 'lost',

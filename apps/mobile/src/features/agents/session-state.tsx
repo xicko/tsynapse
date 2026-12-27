@@ -19,7 +19,7 @@ const states = {
 
 const unanswered = { label: t`Stopped, nobody answered`, color: '$warningText' } as const;
 
-const rests = { label: t`Rests`, color: '$textMuted' } as const;
+const rests = { label: t`Idle`, color: '$textMuted' } as const;
 
 const interrupted = { label: t`Interrupted, continues by itself`, color: '$warningText' } as const;
 

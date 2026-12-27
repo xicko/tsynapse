@@ -8,7 +8,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { Hint } from './service-rows';
 
-const taken = t`Firebase took the message. If it does not appear within a minute, look whether Android silences this app.`;
+const taken = t`Firebase took the message. If it does not appear within a minute, check whether Android silences this app.`;
 
 export function usePushTest() {
   const { api } = useHub();

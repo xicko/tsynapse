@@ -29,7 +29,7 @@ function Falls({ falls, workIn }: FallsProps) {
   const now = useNow();
   return (
     <YStack>
-      <Text fontSize="$2" fontWeight="600" color="$textMuted">{t`Fell fastest`}</Text>
+      <Text fontSize="$2" fontWeight="600" color="$textMuted">{t`Fastest drop`}</Text>
       {falls.map((fall) => {
         const { from, until, high, low } = fall;
         const work = workIn?.(fall);

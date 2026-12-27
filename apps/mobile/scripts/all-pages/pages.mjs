@@ -69,7 +69,7 @@ export const pages = [
   { name: 'components', path: '/settings/components', shows: 'Dates and times' },
   ...galleryPages,
   { name: 'licenses', path: '/settings/licenses', shows: 'The libraries inside' },
-  { name: 'settings-messages', path: '/settings/messages', shows: 'Devices come and go' },
+  { name: 'settings-messages', path: '/settings/messages', shows: 'Devices go online and offline' },
   { name: 'noted', path: '/settings/noted', shows: 'What each computer notices' },
   { name: 'security', path: '/settings/security', shows: 'Failed logins on server' },
   { name: 'skills', path: '/settings/skills', shows: 'example-skill-0' },

@@ -16,7 +16,7 @@ function stateOf(sender: NotificationSender, online: boolean, now: number): stri
   }
   if (online && now - Date.parse(sender.lastHeardAt) > quietFor) {
     const time = clockTime(sender.lastHeardAt, now);
-    return t`Nothing heard since ${time}`;
+    return t`Nothing received since ${time}`;
   }
   if (sender.lastShownAt === undefined) return t`Sent to the hub`;
   const time = timeAgo(sender.lastShownAt, now);

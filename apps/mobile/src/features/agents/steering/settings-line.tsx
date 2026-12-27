@@ -20,7 +20,7 @@ function RoomButton({ session }: { readonly session: AgentSession }) {
   const { room } = session;
   const { width } = useWindowDimensions();
   const percent = room ? percentOf(room) : 0;
-  const label = room ? t`${percent}% of the conversation is used` : t`Room and limits`;
+  const label = room ? t`${percent}% of the conversation is used` : t`Space and limits`;
   return (
     <FadeIn>
       <Button

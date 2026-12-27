@@ -36,7 +36,7 @@ export function ChatAndArtifacts({ session, chat }: ChatAndArtifactsProps) {
       label={t`This session`}
       isRowShown={count > 0}
       tabs={[
-        { name: 'chat', label: t`Chat`, icon: MessagesSquare },
+        { name: 'chat', label: t`Conversation`, icon: MessagesSquare },
         { name: 'artifacts', label: t`Artifacts`, icon: Shapes, count: toReview },
       ]}
       selected={isList ? 'artifacts' : 'chat'}

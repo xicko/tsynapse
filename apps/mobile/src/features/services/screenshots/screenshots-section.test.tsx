@@ -91,10 +91,10 @@ test('another folder is not taken', async () => {
 });
 
 test('says what waits and why, and lets the owner open the folder again', async () => {
-  open({ reason: 'computer-refuses', waiting: 2, detail: 'it has no room for this file' });
+  open({ reason: 'computer-refuses', waiting: 2, detail: 'it has no space for this file' });
   expect(
     await screen.findByText(
-      'mini does not take them. It says: it has no room for this file. 2 screenshots wait on this phone and go by themselves later.',
+      'mini does not take them. It says: it has no space for this file. 2 screenshots wait on this phone and are sent later.',
     ),
   ).toBeOnTheScreen();
   phone.screenshots &&= {

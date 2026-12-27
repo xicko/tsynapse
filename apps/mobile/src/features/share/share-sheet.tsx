@@ -84,7 +84,7 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
       <Group>
         <Row
           title={t`Ask`}
-          detail={t`Whoever has room answers`}
+          detail={t`Whoever has usage left answers`}
           icon="question"
           onPress={() => onChoose(() => askAbout(hub, given))}
         />

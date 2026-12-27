@@ -12,7 +12,7 @@ import { BarkAddress } from './bark-address';
 import { useBarkTest, useDisconnectBark, useMirrorToBark, useSaveBark } from './bark-queries';
 
 const appStore = 'https://apps.apple.com/app/id1403753865';
-const taken = t`The Bark server took the message. If it does not appear within a minute, look whether iOS allows notifications of Bark.`;
+const taken = t`The Bark server took the message. If it does not appear within a minute, check whether iOS allows notifications of Bark.`;
 
 const words: Readonly<Record<Exclude<Bark['state'], 'off'>, string>> = {
   new: t`Nothing was sent since the hub started`,

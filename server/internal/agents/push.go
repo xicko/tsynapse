@@ -110,7 +110,7 @@ func whyNotPushed(told nodelink.AgentPush) string {
 		}
 		return everythingPushed
 	case nodelink.PushSignedOut:
-		return fmt.Sprintf("Git on this computer is not signed in to %s, or may not push there.", remote)
+		return fmt.Sprintf("Git on this computer is not logged in to %s, or may not push there.", remote)
 	case nodelink.PushLoginWaits:
 		return "The login manager of this computer did not answer. It probably waits for you on its screen. Answer there, then push again."
 	case nodelink.PushUnknownHost:

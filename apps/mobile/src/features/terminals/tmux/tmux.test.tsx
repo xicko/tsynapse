@@ -227,7 +227,7 @@ describe('the size', () => {
     await openTerminalTab(hub, 'attached');
     expect(await screen.findByText('It keeps the size of another screen.')).toBeOnTheScreen();
     press('Fit to this screen');
-    await pressLater('Give the size back');
+    await pressLater('Use the size from before');
     expect(await screen.findByRole('button', { name: 'Fit to this screen' })).toBeOnTheScreen();
     expect(sent('PATCH')).toEqual([{ tmux: { fits: true } }, { tmux: { fits: false } }]);
   });

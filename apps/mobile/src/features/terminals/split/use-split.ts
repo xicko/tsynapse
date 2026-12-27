@@ -85,7 +85,7 @@ export function useSplit({ activeId, isThere }: SplitOptions) {
     if (!whole || !activeId) return t`No terminal is shown`;
     if (idsIn(whole).length >= mostShown) return t`Up to ${mostShown} fit beside each other`;
     const next = divided(whole, activeId, { direction, added: '' });
-    return fits(next, room, least) ? undefined : t`There is no room for another one`;
+    return fits(next, room, least) ? undefined : t`There is no space for another one`;
   };
 
   return {

@@ -31,7 +31,7 @@ const told: Readonly<Record<Obstacle, Told>> = {
   },
   unreadable: {
     title: t`Git could not read the repository`,
-    message: t`Look there with git status. An old version of Git can be the reason too.`,
+    message: t`Check it there with git status. An old version of Git can be the reason, too.`,
   },
 };
 

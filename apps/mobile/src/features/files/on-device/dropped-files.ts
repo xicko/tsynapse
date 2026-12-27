@@ -18,8 +18,8 @@ const madeBySystem = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 export function tooMany(count: number): string {
   const files = Math.min(count, mostCounted).toLocaleString('en');
   return count > mostCounted
-    ? t`Up to ${mostFiles} files go at once, and these are more than ${files}. Make an archive of them and send that.`
-    : t`Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of them and send that.`;
+    ? t`Up to ${mostFiles} files can be sent together, and these are more than ${files}. Make an archive of them and send that.`
+    : t`Up to ${mostFiles} files can be sent together, and these are ${files}. Make an archive of them and send that.`;
 }
 
 export const emptyFolder = t`There is no file in this folder.`;

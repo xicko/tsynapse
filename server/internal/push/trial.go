@@ -96,7 +96,7 @@ func whyNotSent(err error) error {
 		return huma.Error503ServiceUnavailable("Firebase has too much to do. Try again in a minute.")
 	}
 	if failed.temporary() {
-		return huma.Error503ServiceUnavailable("The hub does not reach Firebase. Look whether it reaches the internet.")
+		return huma.Error503ServiceUnavailable("The hub does not reach Firebase. Check whether it reaches the internet.")
 	}
 	return huma.Error502BadGateway(fmt.Sprintf("Firebase did not take the message: %s", failed.Error()))
 }

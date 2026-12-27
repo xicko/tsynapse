@@ -26,8 +26,8 @@ const (
 
 var (
 	stopsThere  = wording.Say("When nothing is left, agents, downloads and updates stop there.")
-	stopsLinux  = wording.Say("It holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows room.")
-	roomInLinux = wording.Say("Deleting in Linux makes no room before its disk file is made smaller.")
+	stopsLinux  = wording.Say("It holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows free space.")
+	roomInLinux = wording.Say("Deleting files in Linux frees no space until its disk file is made smaller.")
 )
 
 var driveName = regexp.MustCompile(`^([A-Z]:)?$`)
@@ -148,11 +148,11 @@ func aboutDisk(finding core.Finding, computer string, disk nodelink.Disk) core.F
 	finding.Title = wording.Say("Only %s free on %s", free, place)
 	finding.Detail = wording.Say("The disk has %s.", diskspace.InGigabytes(outlook.Total))
 	finding.Action = wording.Say("Empty the bin there, and delete what you do not need any more.")
-	finding.Over = wording.Say("%s has room again, %s are free.", place, free)
+	finding.Over = wording.Say("%s has space again, %s are free.", place, free)
 	if outlook.FillsUp() {
 		finding.Title = wording.Say("%s fills up %s", drive, outlook.Soon())
 		finding.Detail = outlook.Pace()
-		finding.Action = wording.Say("Look for what grows, such as a log or the cache of builds.")
+		finding.Action = wording.Say("Check what grows, such as a log or the cache of builds.")
 		finding.Over = wording.Say("%s no longer fills up, %s are free.", drive, free)
 	}
 	if disk.Role == nodelink.DiskHost {

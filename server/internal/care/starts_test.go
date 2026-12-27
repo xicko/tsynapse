@@ -32,7 +32,7 @@ func TestAHubThatStopsAgainAndAgainSaysWhy(t *testing.T) {
 	}
 	bench.look(1)
 	bench.wantTold("The hub stops again and again: The last reason: the port is taken. " +
-		"Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back.")
+		"See ~/tsynapse/hub.sh logs. If an update caused it, go back with ~/tsynapse/hub.sh back.")
 	bench.look(50)
 	bench.wantTold()
 	bench.look(20)

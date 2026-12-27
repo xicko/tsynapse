@@ -66,7 +66,7 @@ func (s *Service) request(ctx context.Context, input *RequestFileInput) (*core.O
 		return nil, huma.Error401Unauthorized("the caller is unknown")
 	}
 	if caller.Login == "" {
-		return nil, huma.Error403Forbidden("the files of a computer belong to a person, and this device has no login")
+		return nil, huma.Error403Forbidden("the files of a computer belong to a person, and this device has no owner")
 	}
 	body := input.Body
 	recipientID, err := s.recipientOf(ctx, caller, body.To)

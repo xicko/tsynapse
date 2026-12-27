@@ -142,7 +142,7 @@ test('steps that were removed are told', async () => {
   agents.helperDoes(session, helper, { text: 'The answer' });
   await openPage(session, helper);
   expect(await screen.findByText('The answer')).toBeOnTheScreen();
-  expect(screen.getByText('Its first steps were removed to save room')).toBeOnTheScreen();
+  expect(screen.getByText('Its first steps were removed to save space')).toBeOnTheScreen();
 });
 
 test('a helper that is gone and a hub that is away say so', async () => {

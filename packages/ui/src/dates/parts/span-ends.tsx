@@ -19,8 +19,8 @@ const names = {
   until: t`Until`,
 } as const satisfies Record<End, string>;
 const takeAway = {
-  from: t`Take away from`,
-  until: t`Take away until`,
+  from: t`Clear the start`,
+  until: t`Clear the end`,
 } as const satisfies Record<End, string>;
 
 const Frame = styled(XStack, {

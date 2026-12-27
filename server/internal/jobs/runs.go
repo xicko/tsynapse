@@ -37,7 +37,7 @@ const (
 var (
 	errAlreadyRunning = errors.New("the job is already running")
 	errDisabled       = errors.New("the job is disabled")
-	errTooLate        = errors.New("the database was away for too long after the scheduled time")
+	errTooLate        = errors.New("the database could not be reached for too long after the scheduled time")
 )
 
 type startResult struct {

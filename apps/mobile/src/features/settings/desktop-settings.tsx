@@ -22,21 +22,21 @@ type DesktopProps = {
 
 const nodeOff = {
   title: t`Disconnect this computer?`,
-  message: t`Every agent on this computer ends at once, and a terminal may end too.`,
+  message: t`Every agent on this computer ends immediately, and a terminal may end, too.`,
   confirmLabel: t`Disconnect`,
   icon: 'disconnect',
 } as const;
 
 const terminalOff = {
   title: t`Turn off the shell on this computer?`,
-  message: t`Every terminal on this computer ends at once, with what runs in it.`,
+  message: t`Every terminal on this computer ends immediately, with what runs in it.`,
   confirmLabel: t`Turn off`,
   icon: 'power',
 } as const;
 
 const agentOff = {
   title: t`Turn off agents on this computer?`,
-  message: t`Every agent on this computer ends at once.`,
+  message: t`Every agent on this computer ends immediately.`,
   confirmLabel: t`Turn off`,
   icon: 'power',
 } as const;
@@ -186,7 +186,7 @@ function ThisApp({ shell, state }: DesktopProps) {
         <DesktopSwitch
           label={t`Paste when chosen`}
           icon="paste"
-          hint={t`Into the program in front, no passwords`}
+          hint={t`Into the active program, no passwords`}
           value={state.paste}
           change={shell.setPaste}
         />

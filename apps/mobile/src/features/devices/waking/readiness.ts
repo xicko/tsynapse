@@ -104,7 +104,7 @@ const unreadNames: Readonly<Record<string, string>> = {
   'magic-packet': t`whether its network card listens for the wake packet`,
   'may-wake': t`whether its network card may wake it`,
   'fast-startup': t`Fast Startup`,
-  battery: t`what holds on battery`,
+  battery: t`what happens on battery`,
 };
 
 export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {
@@ -125,5 +125,5 @@ export function whyUnread(node: Node | undefined): string {
 
 export function doubtAbout(device: Pick<Device, 'os' | 'wakeReadiness'>): string | undefined {
   const missing = device.wakeReadiness?.checks.find(({ state }) => state === 'missing');
-  return missing && t`It may not hear it: ${{ title: fixOf(missing, device).title }}`;
+  return missing && t`The signal may not reach it: ${{ title: fixOf(missing, device).title }}`;
 }

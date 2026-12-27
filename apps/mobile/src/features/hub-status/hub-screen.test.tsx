@@ -91,7 +91,7 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
     ],
   });
   await openApp(hub, '/hub');
-  expect(await screen.findByText('What takes the room')).toBeOnTheScreen();
+  expect(await screen.findByText('What uses the space')).toBeOnTheScreen();
   expect(screen.getByText('Files')).toBeOnTheScreen();
   expect(screen.getByText('435 MB')).toBeOnTheScreen();
   expect(screen.getByText('Change log')).toBeOnTheScreen();
@@ -101,7 +101,7 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
   hub.answer('get', '/hub/status', status);
   await openApp(hub, '/hub');
   expect(await screen.findByText('This hub')).toBeOnTheScreen();
-  expect(screen.queryByText('What takes the room')).toBeNull();
+  expect(screen.queryByText('What uses the space')).toBeNull();
 });
 
 const trial: AppTrial = {

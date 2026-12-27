@@ -25,7 +25,7 @@ test('a link is no address that a browser opens, and the keyboard reaches it', a
   await doing(() => link?.click());
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(confirm).toHaveBeenCalledWith(
-    expect.objectContaining({ message: 'It leads to x.test.\n\nhttps://x.test/a' }),
+    expect.objectContaining({ message: 'It opens x.test.\n\nhttps://x.test/a' }),
   );
   await leave();
 });

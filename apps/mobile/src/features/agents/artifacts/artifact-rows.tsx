@@ -84,7 +84,7 @@ function ArtifactRow({
       ? [
           {
             name: 'chat',
-            label: t`Show in the chat`,
+            label: t`Show in the conversation`,
             icon: MessageSquareText,
             run: onShowInChat,
           },
@@ -98,7 +98,7 @@ function ArtifactRow({
       ? []
       : [
           starred
-            ? { name: 'star', label: t`Take the star away`, icon: StarOff, run: onStar }
+            ? { name: 'star', label: t`Remove the star`, icon: StarOff, run: onStar }
             : { name: 'star', label: t`Keep it here with a star`, icon: Star, run: onStar },
         ]),
     { name: 'choose', label: t`Select`, icon: ListChecks, run: () => selection.choose([id]) },
@@ -207,9 +207,9 @@ export function ArtifactRows({
     const isSure =
       !(starred && onlyStar) ||
       (await confirm({
-        title: t`Take the star away?`,
+        title: t`Remove the star?`,
         message: t`Only the star keeps "${revealHidden(title)}". Without it, the hub deletes it.`,
-        confirmLabel: t`Take it away`,
+        confirmLabel: t`Remove it`,
         icon: 'takeBack',
         because: 'lost',
       }));

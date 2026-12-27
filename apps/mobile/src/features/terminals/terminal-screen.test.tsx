@@ -112,12 +112,12 @@ describe('without a terminal', () => {
   });
 
   test('a device that may not see them reads why, without another try', async () => {
-    const detail = 'a terminal belongs to a person, and this device has no login';
+    const detail = 'a terminal belongs to a person, and this device has no owner';
     hub.fail('get', '/terminals', 403, { detail });
     await openTerminalTab(hub);
     expect(await screen.findByText('Not allowed')).toBeOnTheScreen();
     expect(
-      screen.getByText('A terminal belongs to a person, and this device has no login.'),
+      screen.getByText('A terminal belongs to a person, and this device has no owner.'),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
@@ -409,7 +409,7 @@ describe('closing', () => {
     await openTerminalTab(hub, 'one');
     fireEvent.press(await header('desk'));
     expect(
-      await screen.findByRole('button', { name: /^laptop, computer away · since/ }),
+      await screen.findByRole('button', { name: /^laptop, computer offline · since/ }),
     ).toBeOnTheScreen();
     await pressLater(/^Close the terminal on desk/);
     expect(await screen.findByText('make runs in it on desk and is ended.')).toBeOnTheScreen();

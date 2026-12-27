@@ -330,7 +330,7 @@ func (s *Service) give(ctx context.Context, input *GiveAppInput) (*core.Empty, e
 	}()
 	caller, _ := identity.FromContext(ctx)
 	if len(caller.Tags) > 0 || caller.Login == "" {
-		return nil, huma.Error403Forbidden("only a person can give a new app to all phones, and this device has no login")
+		return nil, huma.Error403Forbidden("only a person can give a new app to all phones, and this device has no owner")
 	}
 	if code != input.Body.VersionCode {
 		return nil, errOtherApp

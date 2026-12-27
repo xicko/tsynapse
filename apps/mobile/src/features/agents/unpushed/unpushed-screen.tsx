@@ -60,16 +60,15 @@ export function UnpushedScreen() {
           >
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
               {here.length + away.length === 0 ? (
-                <NoAgentComputer
-                  nodes={nodes}
-                  title={t`No computer to look at`}
+                <EmptyState
+                  title={t`No computer to check`}
                   message={t`A computer that runs Claude Code or Codex appears here.`}
                 />
               ) : null}
               <InOrderOfAnswers
-                looking={(names) => t`Looking at ${names}…`}
+                looking={(names) => t`Checking ${names}…`}
                 looked={(count) =>
-                  plural(count, { one: 'Looked at # computer', other: 'Looked at # computers' })
+                  plural(count, { one: 'Checked # computer', other: 'Checked # computers' })
                 }
                 items={here}
                 computerOf={itself}

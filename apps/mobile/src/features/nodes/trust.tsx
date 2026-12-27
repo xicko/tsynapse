@@ -26,35 +26,35 @@ const said: Readonly<Record<TrustedCapability, Said>> = {
     ask: (name) => t`Allow ${name} to control phones?`,
     allowed: t`May control phones`,
     withheld: t`Not allowed to control phones yet`,
-    takeBack: (name) => t`Take back phone control over adb from ${name}`,
+    takeBack: (name) => t`Stop allowing ${name} to control phones`,
   },
   terminal: {
     allow: (name) => t`Allow ${name} to open a terminal`,
     ask: (name) => t`Allow ${name} to open a terminal?`,
     allowed: t`May open a terminal`,
     withheld: t`Not allowed to open a terminal yet`,
-    takeBack: (name) => t`Take back shell from ${name}`,
+    takeBack: (name) => t`Stop allowing ${name} to open a terminal`,
   },
   agent: {
     allow: (name) => t`Allow ${name} to run coding agents`,
     ask: (name) => t`Allow ${name} to run coding agents?`,
     allowed: t`May run coding agents`,
     withheld: t`Not allowed to run coding agents yet`,
-    takeBack: (name) => t`Take back agents from ${name}`,
+    takeBack: (name) => t`Stop allowing ${name} to run coding agents`,
   },
   backup: {
     allow: (name) => t`Allow ${name} to keep copies of the backups`,
     ask: (name) => t`Allow ${name} to keep copies of the backups?`,
     allowed: t`May keep copies of the backups`,
     withheld: t`Not allowed to keep copies of the backups yet`,
-    takeBack: (name) => t`Take back copies of the backups from ${name}`,
+    takeBack: (name) => t`Stop allowing ${name} to keep copies of the backups`,
   },
   folders: {
     allow: (name) => t`Allow ${name} to sync folders`,
     ask: (name) => t`Allow ${name} to sync folders?`,
     allowed: t`May sync folders`,
     withheld: t`Not allowed to sync folders yet`,
-    takeBack: (name) => t`Take back synced folders from ${name}`,
+    takeBack: (name) => t`Stop allowing ${name} to sync folders`,
   },
 };
 
@@ -70,12 +70,12 @@ type Ending = { readonly ask: (name: string) => string; readonly message: string
 
 const endings: Readonly<Partial<Record<TrustedCapability, Ending>>> = {
   terminal: {
-    ask: (name) => t`Take back shell from ${name}?`,
-    message: t`Every terminal on this computer ends at once, with what runs in it.`,
+    ask: (name) => t`Stop allowing ${name} to open a terminal?`,
+    message: t`Every terminal on this computer ends immediately, with what runs in it.`,
   },
   agent: {
-    ask: (name) => t`Take back agents from ${name}?`,
-    message: t`Every agent on this computer ends at once.`,
+    ask: (name) => t`Stop allowing ${name} to run coding agents?`,
+    message: t`Every agent on this computer ends immediately.`,
   },
 };
 

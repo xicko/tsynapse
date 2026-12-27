@@ -57,7 +57,7 @@ export function whyNobody(choices: readonly AgentOpinionChoice[], now: number): 
 export function whatItTakes({ usual }: AgentOpinionChoice, textTokens: number): string {
   return usual
     ? t`Takes about ${tokensShown(usual)}, as the last ones did.`
-    : t`Reads about ${inThousands(textTokens)} tokens, and the files it looks into.`;
+    : t`Reads about ${inThousands(textTokens)} tokens, and the files that it opens.`;
 }
 
 export function whoReads({ provider }: AgentOpinionChoice, isPlan: boolean): string {

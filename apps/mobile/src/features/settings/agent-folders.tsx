@@ -17,7 +17,7 @@ type AgentFoldersProps = {
 const askToRemove = (folder: string) =>
   confirm({
     title: t`Remove ${folder}?`,
-    message: t`Every agent that works in it ends at once.`,
+    message: t`Every agent that works in it ends immediately.`,
     confirmLabel: t`Remove`,
     icon: 'delete',
     because: 'lost',

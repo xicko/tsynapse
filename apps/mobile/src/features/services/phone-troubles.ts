@@ -30,14 +30,14 @@ const rootTroubles: Partial<Record<NonNullable<ServiceState['root']>['use'], Tro
   refused: {
     kind: 'root-refused',
     title: t`Root is no longer allowed for tsynapse`,
-    reason: t`Everything works the way without root until you allow it again.`,
+    reason: t`Until you allow it again, everything works without root.`,
     action: t`Ask for root again`,
     repair: askRootAgain,
   },
   gone: {
     kind: 'root-gone',
     title: t`This phone has no root any more`,
-    reason: t`tsynapse works the way without it now.`,
+    reason: t`tsynapse works without it now.`,
     action: t`Continue without root`,
     repair: goOnWithoutRoot,
   },

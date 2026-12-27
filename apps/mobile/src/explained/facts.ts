@@ -7,7 +7,7 @@ export const explained = {
     t`It installs its updates without a question.`,
     t`It keeps ADB open if you open it here, and finds the network cards of computers nearby.`,
     t`It changes no other app and no other module, but lets Tailscale work while the phone sleeps.`,
-    t`What you take away in the settings of Android stays away.`,
+    t`What you turn off in the settings of Android stays off.`,
   ],
   connection: [
     t`The phone looks for the hub about every 15 minutes.`,
@@ -48,7 +48,7 @@ export const explained = {
     t`What looks like a password or a code waits until you send it. A password of plain words looks like any other text.`,
   ],
   notifications: [
-    t`When a device was away, an agent on one of your computers says in a few sentences what matters.`,
+    t`After a device was offline, an agent on one of your computers says in a few sentences what matters.`,
     t`With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.`,
     t`Codes, passwords and news about money are left out. Long numbers and links are taken out.`,
     t`You choose the apps under Apps for agents. Banks and payments are never sent.`,
@@ -60,8 +60,8 @@ export const explained = {
     t`Neither the backups nor the copies are encrypted.`,
   ],
   rights: [
-    t`Ask me first: it looks around and asks before each change.`,
-    t`Change files on its own: it asks for everything beyond a change in its folder.`,
+    t`Ask me first: it reads files, and asks before each change.`,
+    t`Change files on its own: it asks for everything except changes in its folder.`,
     t`Auto: Claude Code or Codex looks at risky commands, and stops them or asks you. This check can be wrong.`,
     t`Only read: it changes nothing and never asks.`,
     t`A session that exists keeps what it has. You can choose something else for each new one.`,

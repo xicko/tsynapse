@@ -19,7 +19,7 @@ const looks = {
   unknown: { icon: CircleHelp, color: '$textMuted', title: t`Not known whether it can wake` },
 } as const;
 
-const firmware = t`Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.`;
+const firmware = t`Nobody can see from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.`;
 const afterShutdown = t`A Mac wakes from sleep, but not after it was shut down.`;
 
 type FixRowProps = {

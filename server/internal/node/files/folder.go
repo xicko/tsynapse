@@ -26,7 +26,7 @@ const (
 var (
 	errNoFolder = errors.New("set TSYN_RECEIVE_DIR to the folder for received files")
 	errAway     = errors.New("its folder for received files is not available")
-	errNoRoom   = errors.New("it has no room for this file")
+	errNoRoom   = errors.New("it has no space for this file")
 	errStorage  = errors.New("it could not write to its folder for received files")
 	errDamaged  = errors.New("what arrived there does not match the hash of the file")
 )

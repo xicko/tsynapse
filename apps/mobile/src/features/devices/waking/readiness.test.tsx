@@ -102,7 +102,7 @@ test('a computer that is on but may not look says how it can', async () => {
   expect(screen.queryByText(/with tsynapse up to date/)).toBeNull();
 });
 
-test('a MacBook says what holds on battery, and that a shutdown is different', async () => {
+test('a MacBook says what happens on battery, and that a shutdown is different', async () => {
   await openDevice({
     os: 'macOS',
     ...read('ready', check('network-access', 'ok'), check('battery', 'limited')),
@@ -139,7 +139,7 @@ test('the doubt before a wake names the first thing that is missing', () => {
     check('fast-startup', 'missing'),
   );
   expect(doubtAbout({ os: 'windows', wakeReadiness })).toBe(
-    'It may not hear it: Fast Startup is on',
+    'The signal may not reach it: Fast Startup is on',
   );
   expect(doubtAbout({ os: 'windows' })).toBeUndefined();
 });

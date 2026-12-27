@@ -66,7 +66,7 @@ test('GitHub is asked again only while checks run', async () => {
 test('a computer without a login says what to run there, and looks again', async () => {
   hub.answer('get', listPath, { obstacle: 'signed_out', nodeId: 'desk', total: 0, items: [] });
   await agents.open(`/agents/pulls/${shop().id}`);
-  expect(await screen.findByText('Sign in to GitHub on desk once')).toBeOnTheScreen();
+  expect(await screen.findByText('Log in to GitHub on desk once')).toBeOnTheScreen();
   expect(screen.getByText('gh auth login')).toBeOnTheScreen();
   expect(await button('Open a terminal')).toBeOnTheScreen();
   hub.answer('get', listPath, listOf([pull(12)]));
@@ -222,7 +222,7 @@ test('a look that fails leaves the list, and a login that is gone replaces it', 
   expect(await button(/^#12 Change 12/)).toBeOnTheScreen();
   hub.answer('get', listPath, { obstacle: 'signed_out', nodeId: 'desk', total: 0, items: [] });
   fireEvent.press(await button('Retry'));
-  expect(await screen.findByText('Sign in to GitHub on desk once')).toBeOnTheScreen();
+  expect(await screen.findByText('Log in to GitHub on desk once')).toBeOnTheScreen();
 });
 
 test('a number that belongs to no pull request says so', async () => {

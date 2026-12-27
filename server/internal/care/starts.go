@@ -94,7 +94,7 @@ func aboutRestarts(starts []store.HubStart, now time.Time) core.Finding {
 	finding.Level = 1
 	finding.Title = wording.Say("The hub stops again and again")
 	finding.Detail = wording.Say("It started %d times in 10 minutes.", recent)
-	finding.Action = wording.Say("Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back.")
+	finding.Action = wording.Say("See ~/tsynapse/hub.sh logs. If an update caused it, go back with ~/tsynapse/hub.sh back.")
 	if lastReason != "" {
 		finding.Action = wording.Say("The last reason: %s. %s", lastReason, finding.Action)
 	}

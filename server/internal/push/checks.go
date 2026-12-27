@@ -42,7 +42,7 @@ func (s *Service) lookAtDelivery(ctx context.Context) ([]core.Finding, error) {
 	if settings.FCMCredentialsFile != "" {
 		s.trySignIn(ctx)
 		finding := aboutWay(providerFCM, "Firebase", s.outcomes.of(providerFCM), s.dependencies.Now())
-		finding.Action = wording.Say("Look whether the hub reaches the internet.")
+		finding.Action = wording.Say("Check whether the hub reaches the internet.")
 		if s.outcomes.of(providerFCM).refused {
 			finding.Action = newKeyAction
 		}
@@ -50,9 +50,9 @@ func (s *Service) lookAtDelivery(ctx context.Context) ([]core.Finding, error) {
 	}
 	if settings.NtfyURL != "" && settings.NtfyTopic != "" {
 		finding := aboutWay(providerNtfy, "ntfy", s.outcomes.of(providerNtfy), s.dependencies.Now())
-		finding.Action = wording.Say("Look whether the hub reaches the ntfy server, and whether TSYN_NTFY_URL is right.")
+		finding.Action = wording.Say("Check whether the hub reaches the ntfy server, and whether TSYN_NTFY_URL is right.")
 		if s.outcomes.of(providerNtfy).refused {
-			finding.Action = wording.Say("Look at TSYN_NTFY_TOKEN and whether it may write to the topic.")
+			finding.Action = wording.Say("Check TSYN_NTFY_TOKEN, and whether it may write to the topic.")
 		}
 		findings = append(findings, finding)
 	}
@@ -68,10 +68,10 @@ func (s *Service) lookAtBark(ctx context.Context, connected []store.ListPushToke
 		return nil
 	}
 	way := aboutWay(providerBark, "Bark", s.outcomes.of(providerBark), s.dependencies.Now())
-	way.Action = wording.Say("Look whether the Bark server runs, and whether the hub reaches it.")
+	way.Action = wording.Say("Check whether the Bark server runs, and whether the hub reaches it.")
 	if s.outcomes.of(providerBark).refused {
 		way.Detail = wording.Say("The Bark server refuses the hub.")
-		way.Action = wording.Say("Look whether the Bark server asks for a password. The hub cannot give one.")
+		way.Action = wording.Say("Check whether the Bark server asks for a password. The hub cannot give one.")
 	}
 	findings := []core.Finding{way}
 	for _, row := range connected {

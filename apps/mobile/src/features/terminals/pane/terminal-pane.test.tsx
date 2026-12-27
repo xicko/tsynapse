@@ -188,7 +188,7 @@ describe('a link in the output', () => {
 
   test('opens only after its real target was shown', async () => {
     emulate(({ onLink }) => onLink('https://example.com@evil.test/login'));
-    expect(await screen.findByText(/It leads to evil\.test\./)).toBeOnTheScreen();
+    expect(await screen.findByText(/It opens evil\.test\./)).toBeOnTheScreen();
     expect(openURL).not.toHaveBeenCalled();
     press('Open');
     await waitFor(() =>
@@ -270,7 +270,7 @@ describe('the connection', () => {
 
   test('of the computer is named when it is the one that is lost', async () => {
     act(() => streamOf('one').receive('{"node":"away"}'));
-    expect(await screen.findByText('desk is away, the terminal waits for it')).toBeOnTheScreen();
+    expect(await screen.findByText('desk is offline, the terminal waits for it')).toBeOnTheScreen();
     emulate(({ onInput }) => onInput('x', true));
     act(() => streamOf('one').receive('{"node":"linked"}'));
     expect(screen.queryByText(/is away/)).toBeNull();

@@ -12,19 +12,19 @@ type ThisDevice = {
 
 const phone: ThisDevice = {
   title: t`This phone`,
-  detail: t`Look, lock, permissions`,
+  detail: t`Appearance, lock, permissions`,
   icon: 'phone',
 };
 
 const computer: ThisDevice = {
   title: t`This computer`,
-  detail: t`Look, connection, clipboard`,
+  detail: t`Appearance, connection, clipboard`,
   icon: 'computer',
 };
 
 const browser: ThisDevice = {
   title: t`This browser`,
-  detail: t`Look and language`,
+  detail: t`Appearance and language`,
   icon: 'browser',
 };
 

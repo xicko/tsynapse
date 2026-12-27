@@ -27,7 +27,7 @@ export function howItWasSearched({ source, complete, outdated, items }: Answer) 
     return t`These are the best ${mostFound}. Type more of the name to find others.`;
   }
   if (source === 'walk') return t`Only a part of the home folder was searched.`;
-  return [found, t`It could not look everywhere.`].filter(Boolean).join(' ');
+  return [found, t`It could not search everywhere.`].filter(Boolean).join(' ');
 }
 
 export const nameOf = ({ name }: Pick<FoundFile, 'name'>) => revealHidden(name);

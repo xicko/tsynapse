@@ -248,7 +248,7 @@ func TestAWaitingCommandCanBeTakenOff(t *testing.T) {
 		hub.push.take()
 		stop := "/jobs/" + jobID + "/runs/" + runID + "/stop"
 		coretest.WantStatus(t, hub.api.Post(stop).Code, http.StatusNoContent)
-		hub.wantEnded(jobID, "skipped", "it was taken off")
+		hub.wantEnded(jobID, "skipped", "it was removed")
 		hub.wantPushes()
 		coretest.WantStatus(t, hub.api.Post(stop).Code, http.StatusConflict)
 	})

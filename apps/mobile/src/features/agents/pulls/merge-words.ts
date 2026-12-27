@@ -14,7 +14,7 @@ const held: Readonly<Partial<Record<Hindrance, string>>> = {
   draft: t`A draft cannot be merged yet.`,
   conflicts: t`It can be merged when its conflicts are solved.`,
   behind: t`Its branch has to take in the newest changes first.`,
-  blocked: t`A rule of the repository holds the merge back, for example a review or a check that is missing.`,
+  blocked: t`A rule of the repository blocks the merge, for example because a review or a check is missing.`,
   queue: t`This repository merges through a queue, which only GitHub can add to.`,
 };
 
@@ -30,8 +30,8 @@ const now: Readonly<Partial<Record<Hindrance, string>>> = {
   ...held,
   ended: t`It was merged or closed in the meantime.`,
   moved: t`Something was pushed after this page was loaded. Look at it once more.`,
-  no_right: t`The login of the GitHub CLI may not merge here.`,
-  unknown: t`GitHub still looks whether it can be merged. Try again in a moment.`,
+  no_right: t`The account of the GitHub CLI may not merge here.`,
+  unknown: t`GitHub still checks whether it can be merged. Try again in a moment.`,
 };
 
 export const whyNotDone = ({ hindrance, said }: AgentPullRequestDone): string =>
@@ -60,7 +60,7 @@ function wayText({ merge, commitsInAll, branch, base }: AgentWholePullRequest): 
   return ways[merge.method ?? 'merge'](commitsInAll, revealHidden(branch), revealHidden(base));
 }
 
-const loginText = (computer: string) => t`It is done with the GitHub login of ${computer}.`;
+const loginText = (computer: string) => t`It is done with the GitHub account of ${computer}.`;
 
 export function mergeText(pull: AgentWholePullRequest, computer: string): string {
   const { checks, review } = pull;
@@ -84,7 +84,7 @@ export function whenReadyText(pull: Waiting, computer: string): string {
     wayText(pull),
     waitsFor
       ? `${later} ${t`What is pushed until then is merged, too.`}`
-      : t`Nothing holds it back now, so it happens in a moment.`,
+      : t`Nothing blocks it now, so it happens in a moment.`,
     loginText(computer),
   ].join('\n\n');
 }
@@ -105,7 +105,7 @@ const waits: Readonly<Partial<Record<Missing, (pull: AgentWholePullRequest) => s
   review: () => t`Waits: a review is missing`,
   discussions: () => t`Waits: a discussion is open`,
   behind: ({ base }) => t`Waits: it is behind ${revealHidden(base)}`,
-  blocked: () => t`Waits: a rule of GitHub holds it back`,
+  blocked: () => t`Waits: a rule of GitHub blocks it`,
   checks_missing: () => t`Waits: checks have not begun yet`,
   quiet: () => t`Merges in a few minutes`,
   repair: () => t`Waits: an agent repairs it`,
@@ -127,6 +127,6 @@ export function whenReadyHint(pull: Waiting, now: number): string {
   }
   const state = atGitHub
     ? t`GitHub merges it by its rules`
-    : (waits[waitsFor]?.(pull) ?? t`Waits: GitHub still looks`);
+    : (waits[waitsFor]?.(pull) ?? t`Waits: GitHub still checks`);
   return [state, turnedOnText({ by, since }, now)].filter(Boolean).join('\n');
 }

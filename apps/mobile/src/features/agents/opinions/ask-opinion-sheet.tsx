@@ -108,7 +108,7 @@ function WhoCan({ judged, session }: WhoCanProps) {
   return (
     <QueryView
       query={choices}
-      loading={t`Looking who has room…`}
+      loading={t`Looking who has usage left…`}
       failed={t`Could not find out who can be asked`}
       fits="content"
     >

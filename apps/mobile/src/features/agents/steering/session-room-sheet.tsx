@@ -53,16 +53,16 @@ function MakeRoom({ session }: RoomRequest) {
     <YStack gap="$3">
       <Text fontSize="$2" color="$textMuted">
         {inTurn
-          ? t`Possible when the agent is done with its turn.`
+          ? t`The agent has to finish its turn first.`
           : t`The agent sums up the conversation. Details can get lost.`}
       </Text>
-      <Failure what={t`Make room`} error={message.error} />
+      <Failure what={t`Make space`} error={message.error} />
       <Button
         icon={Shrink}
         busy={message.isPending}
         disabled={inTurn}
         onPress={() => message.mutate({ text: makesRoom, attachments: [], comments: [], key })}
-      >{t`Make room`}</Button>
+      >{t`Make space`}</Button>
     </YStack>
   );
 }
@@ -100,7 +100,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
 
 export function SessionRoomSheet({ payload }: SheetProps<'session-room-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title={t`Room and limits`}>
+    <BottomSheet id={sheetId} title={t`Space and limits`}>
       {payload ? <RoomAndLimits session={payload.session} /> : null}
     </BottomSheet>
   );

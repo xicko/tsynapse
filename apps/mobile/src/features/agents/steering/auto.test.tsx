@@ -104,7 +104,7 @@ test.each([
   [
     'refused',
     'edit',
-    'Asks beyond its folder, because Codex offers no Auto here',
+    'Asks outside of its folder, because Codex offers no Auto here',
     'Changes files: no Auto here',
   ],
 ] as const)(

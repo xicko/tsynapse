@@ -203,7 +203,7 @@ describe('after the app was away', () => {
     expect(storage.getNumber(storageKeys.lockAfter)).toBe(1);
 
     device.authenticateAsync.mockResolvedValue({ success: true });
-    fireEvent.press(choice('At once'));
+    fireEvent.press(choice('Immediately'));
     fireEvent.press(choice('30 minutes'));
     await waitFor(() => expect(choice('30 minutes')).toBeChecked());
   });

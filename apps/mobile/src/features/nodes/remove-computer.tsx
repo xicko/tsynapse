@@ -34,7 +34,7 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
   const remove = async () => {
     const agreed = await confirm({
       title: t`Remove ${{ displayName: node.displayName }}?`,
-      message: t`What you allowed it is taken back. While tsynapse runs there, it comes back.`,
+      message: t`It loses what you allowed. While tsynapse runs there, it appears again.`,
       confirmLabel: t`Remove`,
       icon: 'delete',
       because: 'lost',

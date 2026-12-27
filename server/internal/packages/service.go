@@ -100,7 +100,7 @@ func onlyForAPerson(ctx context.Context) error {
 		return huma.Error401Unauthorized("the caller is unknown")
 	}
 	if caller.Login == "" {
-		return huma.Error403Forbidden("the programs of a computer belong to a person, and this device has no login")
+		return huma.Error403Forbidden("the programs of a computer belong to a person, and this device has no owner")
 	}
 	return nil
 }

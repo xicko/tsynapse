@@ -108,7 +108,7 @@ const helps: Readonly<Partial<Record<Unknown, (computer: string) => Help>>> = {
     link: gitHubProgram,
   }),
   no_access: (computer) => ({
-    text: t`The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,
+    text: t`The GitHub account on ${computer} cannot see this repository, so its pull request is not known.`,
   }),
   unreachable: () => ({ text: t`GitHub did not answer, so its pull request is not known.` }),
 };

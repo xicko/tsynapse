@@ -102,7 +102,7 @@ class GroupTest {
     }
     sendTrip()
     test.hold()
-    waitForNotice("Trip", "2 of 3 files done. Stopped: the hub has no room for it")
+    waitForNotice("Trip", "2 of 3 files done. Stopped: the hub has no space for it")
     assertEquals(1, shown().size)
     assertTrue(told.isEmpty())
     hub.before = { null }

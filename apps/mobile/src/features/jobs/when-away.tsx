@@ -25,7 +25,7 @@ export function WhenAway({ draft: { waitHours }, onChange }: WhenAwayProps) {
   const hours = [...new Set([...waits, waitHours])].sort((a, b) => a - b);
   return (
     <SelectField
-      label={t`When the computer is away`}
+      label={t`When the computer is offline`}
       value={`${waitHours}`}
       offers={hours.map((count) => ({ value: `${count}`, label: waitLabel(count) }))}
       onChange={(chosen) => onChange({ waitHours: Number(chosen) })}

@@ -42,8 +42,8 @@ func TestARuleStartsAnotherOneButNeverInACircle(t *testing.T) {
 	bench.now = bench.now.Add(2 * time.Minute)
 	bench.happen(deskOn)
 	bench.wantRan()
-	bench.wantRuns(report, "skipped: It ends here, or it would go in a circle: “Arrive”, then “Report”, then “Again”, then “Report”", "done: Did Report")
-	circle := "Rules go in a circle: “Arrive”, then “Report”, then “Again”, then “Report”. The last one did not run. Press to change it."
+	bench.wantRuns(report, "skipped: It stops here, because the rules would start each other again and again: “Arrive”, then “Report”, then “Again”, then “Report”", "done: Did Report")
+	circle := "Rules start each other again and again: “Arrive”, then “Report”, then “Again”, then “Report”. The last one did not run. Press to change it."
 	bench.wantTold(circle)
 	if told := bench.Push.Sent()[0]; told.Data["ruleId"] != report.ID || told.Category != "rules" {
 		t.Errorf("the message is %+v", told)
@@ -70,7 +70,7 @@ func TestARuleDoesNotStartItselfThroughItsJob(t *testing.T) {
 	bench.now = bench.now.Add(comingFor)
 	bench.happen(deskOn)
 	bench.wantRan(runReport)
-	bench.wantTold("Rules go in a circle: “Update”, then “Update”. The last one did not run. Press to change it.")
+	bench.wantTold("Rules start each other again and again: “Update”, then “Update”. The last one did not run. Press to change it.")
 	bench.now = bench.now.Add(time.Second)
 	bench.happen(deskOn)
 	bench.wantRan(runReport)
@@ -90,7 +90,7 @@ func TestTheNewsOfACircleStartsNoRuleInAnyLanguage(t *testing.T) {
 		bench.arrive("com.example.push", told.Title.In(spoken), told.Body.In(spoken))
 	}
 	bench.wantRan()
-	echo := "skipped: What a rule sent starts none, and this came from “Update”"
+	echo := "skipped: A message from a rule starts no other rule, and this one came from “Update”"
 	bench.wantRuns(named, echo)
 }
 
@@ -98,7 +98,7 @@ func TestAFailedJobIsRunAgainOnce(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	again := bench.create("Again", RuleTrigger{Kind: core.MomentJobFailed, JobID: jobID}, runReport)
-	refused := "skipped: It ends here, or it would go in a circle: “Again”, then “Again”"
+	refused := "skipped: It stops here, because the rules would start each other again and again: “Again”, then “Again”"
 	bench.tell(jobFailed)
 	bench.now = bench.now.Add(5 * time.Hour)
 	bench.tell(jobFailed)
@@ -129,8 +129,8 @@ func TestAChainHasAnEnd(t *testing.T) {
 		t.Fatalf("%d rules ran in a row", ran)
 	}
 	order := "“Rule 1”, then “Rule 2”, then “Rule 3”, then “Rule 4”, then “Rule 5”, then “Rule 6”"
-	bench.wantRuns(last, "skipped: It ends here, because 5 rules started one another: "+order)
-	bench.wantTold("Many rules started one another: " + order + ". The last one did not run. Press to change it.")
+	bench.wantRuns(last, "skipped: It stops here, because 5 rules started each other: "+order)
+	bench.wantTold("Many rules started each other: " + order + ". The last one did not run. Press to change it.")
 }
 
 func TestAChainKeepsTheLockItBeganWith(t *testing.T) {
@@ -160,6 +160,6 @@ func TestTheRulesOfSomebodyElseAreNotNamed(t *testing.T) {
 	bench.tell(jobFailed)
 	bench.happen(deskOn)
 	bench.wantRan(runReport, wakeDesk)
-	bench.wantRuns(mine, "skipped: It ends here, or it would go in a circle: “Mine”, then a rule of somebody else, then “Mine”", "done: Did Report")
+	bench.wantRuns(mine, "skipped: It stops here, because the rules would start each other again and again: “Mine”, then a rule of somebody else, then “Mine”", "done: Did Report")
 	coretest.WantStatus(t, owner.Get("/rules/"+theirs.ID).Code, 404)
 }

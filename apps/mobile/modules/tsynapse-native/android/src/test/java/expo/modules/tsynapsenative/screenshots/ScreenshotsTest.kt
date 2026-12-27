@@ -200,11 +200,11 @@ class ScreenshotsTest {
     turnOn()
     take("one.png")
     hub.before = { request ->
-      val body = """{"status":503,"detail":"it has no room for this file"}"""
+      val body = """{"status":503,"detail":"it has no space for this file"}"""
       if (request.path.orEmpty().endsWith("upload-introductions")) TestHub.problem(503).setBody(body) else null
     }
     assertTrue(send())
-    assertEquals(mapOf("reason" to "computer-refuses", "waiting" to 1, "detail" to "it has no room for this file"), obstacle())
+    assertEquals(mapOf("reason" to "computer-refuses", "waiting" to 1, "detail" to "it has no space for this file"), obstacle())
     hub.before = { null }
     connect(true, "battery")
     assertTrue(send())

@@ -65,7 +65,7 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
     if (mayChange) return true;
     const sure = await confirm({
       title: t`Comment and merge through ${nameOf(nodeId)}?`,
-      message: t`It uses the GitHub login of that computer, and only for what you ask for here. A switch below the comments turns it off.`,
+      message: t`It uses the GitHub account of that computer, and only for what you ask for here. A switch below the comments turns it off.`,
       confirmLabel: t`Allow`,
       icon: 'agree',
       because: 'access',

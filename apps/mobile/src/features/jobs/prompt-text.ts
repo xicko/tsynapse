@@ -7,10 +7,10 @@ import { folderName, policyInShort, providerName } from '../agents/names';
 
 const overTexts = {
   done: t`Done`,
-  ended: t`Over, because its last day is past`,
-  runs: t`Over, because it ran as often as you wanted`,
+  ended: t`Finished, because its last day is past`,
+  runs: t`Finished, because it ran as often as you wanted`,
   failures: t`Stopped, because 3 runs in a row failed`,
-  gone: t`Over, because its session was deleted`,
+  gone: t`Finished, because its session was deleted`,
 } as const;
 
 export function newSessionText(

@@ -27,7 +27,7 @@ const elsewhere = t`Only repositories on github.com can be shown.`;
 
 const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
   signed_out: (computer) => ({
-    title: t`Sign in to GitHub on ${computer} once`,
+    title: t`Log in to GitHub on ${computer} once`,
     help: {
       text: t`The pull requests come through the GitHub CLI there. Run this in a terminal:`,
       command: 'gh auth login',
@@ -36,14 +36,14 @@ const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
   no_program: (computer) => ({
     title: t`${computer} has no GitHub CLI`,
     help: {
-      text: t`The pull requests come through it. Install it there and sign in with gh auth login.`,
+      text: t`The pull requests come through it. Install it there and log in with gh auth login.`,
       link: gitHubProgram,
     },
   }),
   older_computer: computerNeedsUpdate,
   no_access: (computer) => ({
-    title: t`This repository is hidden from that login`,
-    message: t`The GitHub account on ${computer} cannot see it. Sign in there with one that can.`,
+    title: t`This repository is hidden from that account`,
+    message: t`The GitHub account on ${computer} cannot see it. Log in there with one that can.`,
   }),
   unreachable: () => ({ title: t`GitHub did not answer` }),
   no_git: (computer) => ({
@@ -53,7 +53,7 @@ const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
   slow: (computer) => ({ title: t`${computer} did not answer in time` }),
   unreadable: (computer) => ({
     title: t`Git could not read the repository`,
-    message: t`Look on ${computer} with git status.`,
+    message: t`Check it on ${computer} with git status.`,
   }),
   above: () => ({
     title: t`The repository is out of reach`,

@@ -9,7 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
-const overAfterFailures = "claude in app: The schedule is over, because 3 runs in a row failed"
+const overAfterFailures = "claude in app: It does not run any more, because 3 runs in a row failed"
 
 func (h *harness) nextRuns(result core.PromptState, count int) {
 	h.t.Helper()
@@ -29,7 +29,7 @@ func TestAScheduleEndsAfterItsRuns(t *testing.T) {
 		if over := hub.wantOver(job.ID, "runs", 2); over.NextRunAt != nil {
 			t.Fatalf("the next run is at %s", over.NextRunAt)
 		}
-		hub.wantPushes("claude in app: The schedule is over, because it ran 2 times")
+		hub.wantPushes("claude in app: It does not run any more, because it ran 2 times")
 		hub.restart(time.Minute)
 		hub.nextRuns(core.PromptFinished, 2)
 		hub.wantSent("check the logs", "check the logs")
@@ -44,7 +44,7 @@ func TestAScheduleEndsAtItsTime(t *testing.T) {
 		hub.wantOver(job.ID, "", 1)
 		hub.nextRuns(core.PromptFinished, 1)
 		hub.wantOver(job.ID, "ended", 2)
-		hub.wantPushes("claude in app: The schedule is over, because its next time is after its end. It ran 2 times")
+		hub.wantPushes("claude in app: It does not run any more, because its next time is after its end. It ran 2 times")
 		hub.nextRuns(core.PromptFinished, 2)
 		hub.wantSent("check the logs", "check the logs")
 		hub.wantPushes()

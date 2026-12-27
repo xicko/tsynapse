@@ -2,7 +2,7 @@
   <string name="tsynapse_mirror_label">tsynapse notification mirror</string>
   <string name="tsynapse_channels_messages">Messages from the hub</string>
   <string name="tsynapse_channels_this_phone">This phone</string>
-  <string name="tsynapse_channel_approvals">Agents that wait for your approval</string>
+  <string name="tsynapse_channel_approvals">Agents that wait for your answer</string>
   <string name="tsynapse_channel_agents">Agents that finished or stopped</string>
   <string name="tsynapse_channel_at_work">Agents at work now</string>
   <string name="tsynapse_channel_notes">Chat</string>
@@ -65,12 +65,12 @@
   <string name="tsynapse_transfer_downloaded">Downloaded to this phone</string>
   <string name="tsynapse_transfer_too_late">The upload had already finished</string>
   <string name="tsynapse_transfer_paused">Paused</string>
-  <string name="tsynapse_transfer_hub_full">Stopped: the hub has no room for it</string>
-  <string name="tsynapse_transfer_phone_full">Stopped: this phone has no room for it</string>
+  <string name="tsynapse_transfer_hub_full">Stopped: the hub has no space for it</string>
+  <string name="tsynapse_transfer_phone_full">Stopped: this phone has no space for it</string>
   <string name="tsynapse_transfer_file_changed">Stopped: choose the file again</string>
   <string name="tsynapse_transfer_damaged">Stopped: what arrived is damaged</string>
   <string name="tsynapse_transfer_gone">Stopped: the hub no longer has it</string>
-  <string name="tsynapse_transfer_sender_gone">Stopped: the device that sends it is away</string>
+  <string name="tsynapse_transfer_sender_gone">Stopped: the device that sends it is offline</string>
   <string name="tsynapse_transfer_unreadable">Stopped: the file cannot be read now</string>
   <string name="tsynapse_transfer_refused">Stopped: open tsynapse to see why</string>
   <string name="tsynapse_group_part">%1$d of %2$s</string>
@@ -83,7 +83,7 @@
   <string name="tsynapse_file_saved_in">Saved in %1$s</string>
   <string name="tsynapse_file_open">Open</string>
   <string name="tsynapse_file_share">Share</string>
-  <string name="tsynapse_file_no_room">there is no room for it</string>
+  <string name="tsynapse_file_no_room">there is no space for it</string>
   <string name="tsynapse_file_damaged">what arrived was damaged</string>
   <string name="tsynapse_file_declined">the download was stopped there</string>
   <string name="tsynapse_file_refused">the download did not work</string>
@@ -118,7 +118,7 @@
   <string name="tsynapse_connection_refused_title">The hub refuses this phone</string>
   <string name="tsynapse_connection_refused_text">Check which accounts the hub allows.</string>
   <string name="tsynapse_lost_messages_title">Some messages did not reach this phone</string>
-  <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was away for too long. Open tsynapse to see everything.</string>
+  <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was offline for too long. Open tsynapse to see everything.</string>
   <string name="tsynapse_update_ask_title">Do you want to update tsynapse?</string>
   <string name="tsynapse_update_repair_title">tsynapse stopped working. Do you want to update it?</string>
   <string name="tsynapse_update_ask_text">Version %1$s is on your hub.</string>
@@ -201,7 +201,7 @@
   <string name="tsynapse_tile_waking">Waking</string>
   <string name="tsynapse_tile_did_not_wake">Did not wake</string>
   <string name="tsynapse_tile_cannot_wake">Cannot be woken</string>
-  <string name="tsynapse_tile_hub_away">Hub is away</string>
+  <string name="tsynapse_tile_hub_away">Hub is offline</string>
   <string name="tsynapse_widget_devices_label">Devices</string>
   <string name="tsynapse_widget_devices_description">Which devices are online and how full their batteries are</string>
   <string name="tsynapse_widget_online">%1$d online</string>

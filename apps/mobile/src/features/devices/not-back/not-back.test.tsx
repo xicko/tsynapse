@@ -64,7 +64,7 @@ const press = async (name: string | RegExp) =>
 test('starts what can start, leaves off the rest, and then says nothing', async () => {
   const chosen = openWith(work, web);
   expect(await screen.findByText('tmux session, 2 windows')).toBeOnTheScreen();
-  expect(screen.getByText('Held port 3000')).toBeOnTheScreen();
+  expect(screen.getByText('Used port 3000')).toBeOnTheScreen();
   await press(/^work/);
   await press('Start');
   await waitFor(() => expect(screen.queryByText('work')).not.toBeOnTheScreen());

@@ -31,7 +31,7 @@ const (
 	deliveryInterval = time.Minute
 	deliveriesAtOnce = 8
 
-	tooOldReason     = "the computer was away for 24 hours"
+	tooOldReason     = "the computer was offline for 24 hours"
 	notAllowedReason = "its sender may no longer use this hub"
 )
 

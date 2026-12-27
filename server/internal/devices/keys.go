@@ -55,7 +55,7 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 		Urgent:   isHub,
 		Title:    wording.Say("%s: Tailscale key has expired", name),
 		Detail:   wording.Say("It is no longer on the tailnet, so the hub and your devices do not reach it."),
-		Action:   wording.Say("Sign in to Tailscale there again."),
+		Action:   wording.Say("Log in to Tailscale there again."),
 		Over:     wording.Say("The Tailscale key of %s is in order again.", name),
 	}
 	if finding.Level == 0 || finding.Level == expiredLevel {
@@ -64,11 +64,11 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 	left := inDays(device.KeyExpiresAt.Sub(now))
 	finding.Title = wording.Say("%s: Tailscale key expires in %s", name, left)
 	finding.Detail = wording.Say("Then it leaves the tailnet, and the hub and your devices no longer reach it.")
-	finding.Action = wording.Say("Sign in to Tailscale there again, or turn off key expiry for it on %s.", machinesPage)
+	finding.Action = wording.Say("Log in to Tailscale there again, or turn off key expiry for it on %s.", machinesPage)
 	if isHub {
 		finding.Title = wording.Say("The hub stops in %s, its key expires", left)
 		finding.Detail = wording.Say("Then no phone and no computer reaches the hub, and it cannot send a message about it.")
-		finding.Action = wording.Say("Sign in to Tailscale again on %s, or turn off key expiry for it on %s.", name, machinesPage)
+		finding.Action = wording.Say("Log in to Tailscale again on %s, or turn off key expiry for it on %s.", name, machinesPage)
 	}
 	return finding
 }

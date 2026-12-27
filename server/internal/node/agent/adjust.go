@@ -20,7 +20,7 @@ const (
 
 var (
 	errNeedsRestart = errors.New("the agent takes this change only when it starts")
-	errOnlyAtRest   = nodelink.Errorf(nodelink.CodeUnavailable, "the agent takes this change only while it rests")
+	errOnlyAtRest   = nodelink.Errorf(nodelink.CodeUnavailable, "the agent takes this change only while it is idle")
 	errNoAnswer     = errors.New("the agent did not answer a request to change")
 
 	effortPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,39}$`)

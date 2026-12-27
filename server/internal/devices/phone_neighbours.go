@@ -83,7 +83,7 @@ func (s *Service) requirePhone(ctx context.Context, deviceID string) error {
 		return toProblem(err)
 	}
 	if len(caller.Tags) > 0 || !strings.EqualFold(row.Device.Os, "android") {
-		return huma.Error403Forbidden("only an Android phone with a login may look for the network cards of computers")
+		return huma.Error403Forbidden("only an Android phone with an owner may look for the network cards of computers")
 	}
 	return nil
 }

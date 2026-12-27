@@ -9,7 +9,7 @@ export type WakeResult = {
   readonly text: string;
 };
 
-const missed = t`No computer that is on shares its network, so the packets may not have reached it.`;
+const missed = t`No computer that is on shares its network, so the signal may not have reached it.`;
 const ignored = t`Check Wake on LAN in its BIOS and its system, and that Tailscale starts there without a login.`;
 
 function secondsBetween(start: string, end: string): number {

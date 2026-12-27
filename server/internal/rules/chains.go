@@ -56,9 +56,9 @@ func (c chain) refusal(next link) (reason, title wording.Text) {
 	order := c.with(next).inOrderFor(next.login)
 	switch {
 	case slices.ContainsFunc(c.links, func(one link) bool { return one.id == next.id }):
-		return wording.Say("It ends here, or it would go in a circle: %s", order), wording.Say("Rules go in a circle")
+		return wording.Say("It stops here, because the rules would start each other again and again: %s", order), wording.Say("Rules start each other again and again")
 	case len(c.links) >= longestChain:
-		return wording.Say("It ends here, because %d rules started one another: %s", len(c.links), order), wording.Say("Many rules started one another")
+		return wording.Say("It stops here, because %d rules started each other: %s", len(c.links), order), wording.Say("Many rules started each other")
 	default:
 		return wording.Text{}, wording.Text{}
 	}
