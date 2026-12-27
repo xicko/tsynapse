@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -15,6 +16,8 @@ var (
 	errNoJournal     = errors.New("this computer keeps no system journal")
 	errSilentJournal = fmt.Errorf("the system journal gave no answer within %v", journalLimit)
 )
+
+var asLines = []string{"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE,SYSLOG_RAW"}
 
 type journal struct {
 	read    reader
@@ -53,7 +56,7 @@ func (j *journal) look(ctx context.Context) error {
 }
 
 func (j *journal) ask(ctx context.Context, each func(line []byte), wanted ...string) error {
-	arguments := append([]string{"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE,SYSLOG_RAW"}, wanted...)
+	arguments := slices.Concat(asLines, wanted)
 	limited, cancel := context.WithTimeoutCause(ctx, journalLimit, errSilentJournal)
 	defer cancel()
 	err := j.read(limited, arguments, each)

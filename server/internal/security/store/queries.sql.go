@@ -115,6 +115,15 @@ func (q *Queries) ExpireEvents(ctx context.Context, lastBefore time.Time) (int64
 	return result.RowsAffected(), nil
 }
 
+const expireLoginKeys = `-- name: ExpireLoginKeys :exec
+DELETE FROM security_login_keys WHERE heard_at < $1
+`
+
+func (q *Queries) ExpireLoginKeys(ctx context.Context, heardBefore time.Time) error {
+	_, err := q.db.Exec(ctx, expireLoginKeys, heardBefore)
+	return err
+}
+
 const expireLogins = `-- name: ExpireLogins :exec
 DELETE FROM security_logins WHERE noted_at < $1
 `
@@ -186,6 +195,20 @@ type ForgetLoginsBeyondParams struct {
 
 func (q *Queries) ForgetLoginsBeyond(ctx context.Context, arg ForgetLoginsBeyondParams) error {
 	_, err := q.db.Exec(ctx, forgetLoginsBeyond, arg.DeviceID, arg.Services, arg.Most)
+	return err
+}
+
+const forgetOtherLoginKeys = `-- name: ForgetOtherLoginKeys :exec
+DELETE FROM security_login_keys WHERE device_id = $1 AND fingerprint <> ALL($2::text[])
+`
+
+type ForgetOtherLoginKeysParams struct {
+	DeviceID     string
+	Fingerprints []string
+}
+
+func (q *Queries) ForgetOtherLoginKeys(ctx context.Context, arg ForgetOtherLoginKeysParams) error {
+	_, err := q.db.Exec(ctx, forgetOtherLoginKeys, arg.DeviceID, arg.Fingerprints)
 	return err
 }
 
@@ -322,6 +345,35 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]Secur
 	return items, nil
 }
 
+const listHoldersOfKey = `-- name: ListHoldersOfKey :many
+SELECT device_id, used_at FROM security_login_keys WHERE fingerprint = $1 ORDER BY first_heard_at, device_id
+`
+
+type ListHoldersOfKeyRow struct {
+	DeviceID string
+	UsedAt   *time.Time
+}
+
+func (q *Queries) ListHoldersOfKey(ctx context.Context, fingerprint string) ([]ListHoldersOfKeyRow, error) {
+	rows, err := q.db.Query(ctx, listHoldersOfKey, fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHoldersOfKeyRow{}
+	for rows.Next() {
+		var i ListHoldersOfKeyRow
+		if err := rows.Scan(&i.DeviceID, &i.UsedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listKnownLogins = `-- name: ListKnownLogins :many
 SELECT at, address, service FROM security_logins WHERE device_id = $1 AND at = ANY($2::timestamptz[])
 `
@@ -396,6 +448,22 @@ func (q *Queries) ListOwed(ctx context.Context) ([]SecurityEvent, error) {
 	return items, nil
 }
 
+const markKeyUsed = `-- name: MarkKeyUsed :exec
+UPDATE security_login_keys SET used_at = $1::timestamptz
+WHERE device_id = $2 AND fingerprint = $3 AND used_at IS NULL
+`
+
+type MarkKeyUsedParams struct {
+	UsedAt      time.Time
+	DeviceID    string
+	Fingerprint string
+}
+
+func (q *Queries) MarkKeyUsed(ctx context.Context, arg MarkKeyUsedParams) error {
+	_, err := q.db.Exec(ctx, markKeyUsed, arg.UsedAt, arg.DeviceID, arg.Fingerprint)
+	return err
+}
+
 const markTold = `-- name: MarkTold :exec
 UPDATE security_events SET told_at = $1::timestamptz, is_owed = false WHERE id = ANY($2::uuid[])
 `
@@ -448,5 +516,22 @@ type StoreChoiceParams struct {
 
 func (q *Queries) StoreChoice(ctx context.Context, arg StoreChoiceParams) error {
 	_, err := q.db.Exec(ctx, storeChoice, arg.Kind, arg.Choice, arg.ChosenAt)
+	return err
+}
+
+const storeLoginKeys = `-- name: StoreLoginKeys :exec
+INSERT INTO security_login_keys (device_id, fingerprint, first_heard_at, heard_at)
+SELECT $1, unnest($2::text[]), $3, $3
+ON CONFLICT (device_id, fingerprint) DO UPDATE SET heard_at = excluded.heard_at
+`
+
+type StoreLoginKeysParams struct {
+	DeviceID     string
+	Fingerprints []string
+	HeardAt      time.Time
+}
+
+func (q *Queries) StoreLoginKeys(ctx context.Context, arg StoreLoginKeysParams) error {
+	_, err := q.db.Exec(ctx, storeLoginKeys, arg.DeviceID, arg.Fingerprints, arg.HeardAt)
 	return err
 }

@@ -158,6 +158,7 @@ type Places struct {
 	Hub  string
 	Near map[string][]string
 	At   map[netip.Addr]string
+	Out  map[netip.Addr][]string
 	Err  error
 }
 
@@ -166,6 +167,10 @@ func (p *Places) DeviceAt(_ context.Context, address netip.Addr, _ string, _ tim
 		return deviceID, p.Err
 	}
 	return "", cmp.Or(p.Err, core.ErrNotFound)
+}
+
+func (p *Places) ReachesFrom(_ context.Context, deviceID string, address netip.Addr, _ time.Time) (bool, error) {
+	return slices.Contains(p.Out[address], deviceID), p.Err
 }
 
 func (p *Places) HubDevice() string {

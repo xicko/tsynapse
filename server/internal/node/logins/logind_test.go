@@ -14,6 +14,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
+const leader = 113
+
 var patience = until.Patience()
 
 type fakeSession struct {
@@ -59,6 +61,7 @@ func (f *fakeLogind) answer(question bustest.Question) (body []any, problem stri
 			"Service":    dbus.MakeVariant(session.service),
 			"Timestamp":  dbus.MakeVariant(uint64(session.began.UnixMicro())),
 			"Name":       dbus.MakeVariant("somebody"),
+			"Leader":     dbus.MakeVariant(uint32(leader)),
 		}}, ""
 	}
 	return nil, ""
@@ -98,9 +101,9 @@ func TestLoginsFromOtherComputersAreSeen(t *testing.T) {
 		"/session/early": {remote: true, host: "100.64.0.1", service: "sshd", began: at},
 	})
 	watched := &logind{dial: fake.Dial}
-	told := make(chan nodelink.Login, 10)
+	told := make(chan session, 10)
 	ended := make(chan error, 1)
-	watch := func() { ended <- watched.watch(t.Context(), func() {}, func(login nodelink.Login) { told <- login }) }
+	watch := func() { ended <- watched.watch(t.Context(), func() {}, func(seen session) { told <- seen }) }
 	go watch()
 	want := func(service nodelink.LoginService, address string, began time.Time) {
 		t.Helper()
@@ -108,7 +111,7 @@ func TestLoginsFromOtherComputersAreSeen(t *testing.T) {
 		if address != "" {
 			login.Address = netip.MustParseAddr(address)
 		}
-		if got := within(t, "a login", told); got != login {
+		if got := within(t, "a login", told); got != (session{login: login, process: leader}) {
 			t.Fatalf("saw %+v, want %+v", got, login)
 		}
 	}

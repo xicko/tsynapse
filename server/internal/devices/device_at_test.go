@@ -26,6 +26,13 @@ func (t *town) wantAtTime(at time.Time, address, seenBy, want string) {
 	}
 }
 
+func (t *town) wantOut(address, deviceID string, want bool) {
+	t.t.Helper()
+	if got, err := t.service.ReachesFrom(t.t.Context(), deviceID, netip.MustParseAddr(address), t.clock.read()); err != nil || got != want {
+		t.t.Fatalf("whether %s is out there at %s is %v, %v, want %v", deviceID, address, got, err, want)
+	}
+}
+
 func TestAnAddressBelongsToADevice(t *testing.T) {
 	t.Parallel()
 	town := newTown(t, phone(), server(), tv())
@@ -43,6 +50,11 @@ func TestAnAddressBelongsToADevice(t *testing.T) {
 	town.wantAt(firstPublic, laptopID, "")
 	town.wantAt("::1", laptopID, laptopID)
 
+	town.wantOut(firstPublic, laptopID, true)
+	town.wantOut(firstPublic, phoneID, true)
+	town.wantOut(firstPublic, serverID, false)
+	town.wantOut("192.168.7.20", laptopID, false)
+
 	before := town.clock.read()
 	town.look()
 	town.turnOff(tvID)
@@ -51,6 +63,7 @@ func TestAnAddressBelongsToADevice(t *testing.T) {
 	town.wantAt("192.168.7.50", laptopID, "")
 	town.wantAtTime(before, "192.168.7.50", laptopID, tvID)
 	town.wantAt(tvAddress, laptopID, tvID)
+	town.wantOut(firstPublic, tvID, false)
 }
 
 func TestAnAddressOnTheInternetBelongsToTheDeviceThatHasIt(t *testing.T) {

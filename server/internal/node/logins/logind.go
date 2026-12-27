@@ -32,6 +32,11 @@ type logind struct {
 	dial func(ctx context.Context) (*dbus.Conn, error)
 }
 
+type session struct {
+	login   nodelink.Login
+	process uint32
+}
+
 type listedSession struct {
 	ID   string
 	User uint32
@@ -40,7 +45,7 @@ type listedSession struct {
 	Path dbus.ObjectPath
 }
 
-func (l *logind) watch(ctx context.Context, began func(), tell func(nodelink.Login)) error {
+func (l *logind) watch(ctx context.Context, began func(), tell func(session)) error {
 	connection, err := l.dial(ctx)
 	if err != nil {
 		return fmt.Errorf("reach the system bus: %w", err)
@@ -56,8 +61,8 @@ func (l *logind) watch(ctx context.Context, began func(), tell func(nodelink.Log
 		return fmt.Errorf("list the sessions: %w", err)
 	}
 	began()
-	for _, session := range open {
-		look(ctx, connection, session.Path, tell)
+	for _, one := range open {
+		look(ctx, connection, one.Path, tell)
 	}
 	for {
 		select {
@@ -82,7 +87,7 @@ func sessionIn(signal *dbus.Signal) (dbus.ObjectPath, bool) {
 	return path, isPath
 }
 
-func look(ctx context.Context, connection *dbus.Conn, path dbus.ObjectPath, tell func(nodelink.Login)) {
+func look(ctx context.Context, connection *dbus.Conn, path dbus.ObjectPath, tell func(session)) {
 	ctx, cancel := context.WithTimeout(ctx, questionTimeout)
 	defer cancel()
 	var known map[string]dbus.Variant
@@ -90,15 +95,16 @@ func look(ctx context.Context, connection *dbus.Conn, path dbus.ObjectPath, tell
 		return
 	}
 	if login, isRemote := loginOf(known); isRemote {
-		tell(login)
+		process, _ := known["Leader"].Value().(uint32)
+		tell(session{login: login, process: process})
 	}
 }
 
-func loginOf(session map[string]dbus.Variant) (nodelink.Login, bool) {
-	isRemote, _ := session["Remote"].Value().(bool)
-	host, _ := session["RemoteHost"].Value().(string)
-	service, _ := session["Service"].Value().(string)
-	began, _ := session["Timestamp"].Value().(uint64)
+func loginOf(known map[string]dbus.Variant) (nodelink.Login, bool) {
+	isRemote, _ := known["Remote"].Value().(bool)
+	host, _ := known["RemoteHost"].Value().(string)
+	service, _ := known["Service"].Value().(string)
+	began, _ := known["Timestamp"].Value().(uint64)
 	if !isRemote || began == 0 || began > math.MaxInt64 {
 		return nodelink.Login{}, false
 	}

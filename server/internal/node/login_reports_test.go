@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -27,7 +28,7 @@ func (h *loginHub) Call(_ context.Context, method string, parameters, _ any) err
 	defer h.mutex.Unlock()
 	told := parameters.(nodelink.Logins)
 	if len(told.Logins) == 0 {
-		h.heard = append(h.heard, fmt.Sprintf("%s %+v", method, told.Sees))
+		h.heard = append(h.heard, strings.Join(append([]string{fmt.Sprintf("%s %+v", method, told.Sees)}, told.Keys...), " "))
 	}
 	for _, login := range told.Logins {
 		h.heard = append(h.heard, method+" "+login.Address.String())
@@ -56,6 +57,7 @@ type keptLogins struct {
 	mutex   sync.Mutex
 	waiting []nodelink.Login
 	sees    nodelink.LoginSight
+	keys    []string
 	news    chan struct{}
 }
 
@@ -64,7 +66,7 @@ func (k *keptLogins) News() <-chan struct{} { return k.news }
 func (k *keptLogins) Waiting() nodelink.Logins {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	return nodelink.Logins{Logins: slices.Clone(k.waiting), Sees: k.sees}
+	return nodelink.Logins{Logins: slices.Clone(k.waiting), Sees: k.sees, Keys: k.keys}
 }
 
 func (k *keptLogins) Told(told nodelink.Logins) {
@@ -124,6 +126,20 @@ func TestTheHubHearsWhenAComputerSeesNothingAnyMore(t *testing.T) {
 		hub.wants(t, "node.logins {Logins:false FailedLogins:false}")
 		until.StillAfter(time.Hour)
 		hub.wants(t)
+	})
+}
+
+func TestTheHubHearsOfANewKeyWithinTheHour(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kept, hub := &keptLogins{news: make(chan struct{}, 1)}, &loginHub{}
+		reports, _ := hub.link(t, kept)
+		reports.begin()
+		hub.wants(t, "node.logins {Logins:false FailedLogins:false}")
+		kept.mutex.Lock()
+		kept.keys = []string{"SHA256:new"}
+		kept.mutex.Unlock()
+		until.StillAfter(lookForKeysAgain)
+		hub.wants(t, "node.logins {Logins:false FailedLogins:false} SHA256:new")
 	})
 }
 

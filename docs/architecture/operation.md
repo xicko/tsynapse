@@ -161,7 +161,7 @@ What happened to the devices that matters for their security is a short list. It
 | --- | --- | --- |
 | `new-device` | Tailscale names a device that the hub has never seen | told |
 | `moved-name` | a device has the name that another one had last, so whoever uses the name reaches another computer | told |
-| `unknown-login` | somebody logged in to a computer from an address that is none of the devices | told |
+| `unknown-login` | somebody logged in to a computer from an address that is none of the devices, or one of your computers used a key there for the first time | told |
 | `tunnel-login` | somebody logged in to a computer from itself, as through `ssh -R`. Nobody sees where it really came from | told |
 | `failed-logins` | at least 5 logins over SSH from one address nearby failed within 10 minutes | told |
 | `failed-logins-nearby` | fewer than 5 from each address nearby, one number a day. More than 50 are told once a day, with the address when it was only one | told |
@@ -178,7 +178,9 @@ What happened to the devices that matters for their security is a short list. It
 - **A row has two names where they differ,** the one in the hub and the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
 - **A computer can only fill its own part:** at most 20 rows with an address in 24 hours for each kind. Further ones share one row.
 
-**Logins** come from `systemd-logind`, so far only on Linux. It sees SSH, Tailscale SSH and what else opens such a session. Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM. The name of the account stays on the computer. An address is known when Tailscale gave it to a device that was online then, or when it was the private address of a device at the same [place](devices.md#places). The public IPv4 address of the home counts as unknown, because all devices there share it.
+**Logins** come from `systemd-logind`, so far only on Linux. It sees SSH, Tailscale SSH and what else opens such a session. Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM. The name of the account stays on the computer. An address is known when Tailscale gave it to a device that was online then, or when it was the private address of a device at the same [place](devices.md#places). The public IPv4 address of the home alone counts as unknown, because all devices there share it.
+
+**The SSH key names the computer behind a shared address.** The journal has the fingerprint of the key that the SSH server accepted, and each computer tells the hub the fingerprints of its own keys: the `.pub` files in `~/.ssh` that have their private file beside them, which `tsyn` never opens. A login counts as one from that computer only when both fit, the key and the public address from which Tailscale sees it at that time. So a stolen key rings when somebody uses it elsewhere, and so does a stranger at the same address. The first login with a key rings, too, and says so. It stays unknown without the right to read the journal, with a certificate, and with a key that lies only in an agent.
 
 **Failed logins** come from the system journal, the only place that has them. `tsyn` asks for no rights: it takes one of the groups `adm`, `systemd-journal` or `wheel`, and the computer says when it cannot see them, also when the journal gives no answer within 30 seconds. **A line is only believed where a stranger cannot write.** Whoever tries to log in chooses the name, and the SSH server writes it into its lines and cuts them at 500 characters. The journal then takes the spaces off the end and keeps the line as it came in `SYSLOG_RAW`. So an address counts only at the fixed end of a line that has fewer than 390 characters and no `SYSLOG_RAW`. Others are counted without one.
 

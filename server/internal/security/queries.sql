@@ -90,3 +90,21 @@ WHERE security_logins.device_id = @device_id
 
 -- name: ExpireLogins :exec
 DELETE FROM security_logins WHERE noted_at < @noted_before;
+
+-- name: StoreLoginKeys :exec
+INSERT INTO security_login_keys (device_id, fingerprint, first_heard_at, heard_at)
+SELECT @device_id, unnest(@fingerprints::text[]), @heard_at, @heard_at
+ON CONFLICT (device_id, fingerprint) DO UPDATE SET heard_at = excluded.heard_at;
+
+-- name: ForgetOtherLoginKeys :exec
+DELETE FROM security_login_keys WHERE device_id = @device_id AND fingerprint <> ALL(@fingerprints::text[]);
+
+-- name: ListHoldersOfKey :many
+SELECT device_id, used_at FROM security_login_keys WHERE fingerprint = @fingerprint ORDER BY first_heard_at, device_id;
+
+-- name: MarkKeyUsed :exec
+UPDATE security_login_keys SET used_at = @used_at::timestamptz
+WHERE device_id = @device_id AND fingerprint = @fingerprint AND used_at IS NULL;
+
+-- name: ExpireLoginKeys :exec
+DELETE FROM security_login_keys WHERE heard_at < @heard_before;

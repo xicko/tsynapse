@@ -154,6 +154,7 @@ type Places interface {
 	HubDevice() string
 	Beside(ctx context.Context, deviceID string) ([]string, error)
 	DeviceAt(ctx context.Context, address netip.Addr, seenBy string, at time.Time) (string, error)
+	ReachesFrom(ctx context.Context, deviceID string, address netip.Addr, at time.Time) (bool, error)
 }
 
 const ScreenAction = "adb.screen"

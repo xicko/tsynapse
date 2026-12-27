@@ -8,6 +8,7 @@ import (
 const (
 	MostLogins      = 100
 	LongestFailures = time.Hour
+	MostLoginKeys   = 20
 )
 
 type LoginService string
@@ -21,6 +22,7 @@ type Login struct {
 	Service LoginService `json:"service"`
 	Address netip.Addr   `json:"address,omitzero"`
 	At      time.Time    `json:"at"`
+	Key     string       `json:"key,omitempty"`
 }
 
 type FailedLogins struct {
@@ -41,4 +43,5 @@ type Logins struct {
 	Logins []Login        `json:"logins"`
 	Failed []FailedLogins `json:"failed,omitempty"`
 	Sees   LoginSight     `json:"sees"`
+	Keys   []string       `json:"keys,omitzero"`
 }

@@ -778,6 +778,7 @@
   "the job is disabled": "ажил унтраалттай байна",
   "the job was changed since it was read, look at it again": "уншсанаас хойш ажил өөрчлөгдсөн байна, дахин харна уу",
   "the key for the seal has %d bytes": "битүүмжлэх түлхүүр %d байт байна",
+  "the keys were not stored": "түлхүүрүүдийг хадгалсангүй",
   "the last output before the stop is missing, because the computer already held as much as it may keep for the hub": "компьютер хабд зориулж хадгалж болох хэмжээндээ хүрсэн тул зогсохын өмнөх сүүлийн гаралт дутуу байна",
   "the limit is not valid": "хязгаар буруу байна",
   "the limit was not found": "хязгаар олдсонгүй",

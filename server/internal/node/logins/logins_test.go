@@ -21,11 +21,11 @@ type tries struct {
 	login  nodelink.Login
 }
 
-func (t *tries) watch(_ context.Context, began func(), tell func(nodelink.Login)) error {
+func (t *tries) watch(_ context.Context, began func(), tell func(session)) error {
 	t.at = append(t.at, time.Now())
 	if len(t.at) == t.begins {
 		began()
-		tell(t.login)
+		tell(session{login: t.login})
 	}
 	return errors.New("no bus")
 }

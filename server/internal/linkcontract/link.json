@@ -5743,6 +5743,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "key": {
+            "type": "string"
+          },
           "service": {
             "type": "string"
           }
@@ -5775,6 +5778,15 @@
           "failed": {
             "items": {
               "$ref": "#/components/schemas/FailedLogins"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "keys": {
+            "items": {
+              "type": "string"
             },
             "type": [
               "array",

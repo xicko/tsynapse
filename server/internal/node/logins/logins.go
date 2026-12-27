@@ -20,7 +20,7 @@ const (
 )
 
 type sessions interface {
-	watch(ctx context.Context, began func(), tell func(nodelink.Login)) error
+	watch(ctx context.Context, began func(), tell func(session)) error
 }
 
 type reader func(ctx context.Context, arguments []string, each func(line []byte)) error
@@ -35,6 +35,7 @@ type Keeper struct {
 	read     reader
 	logger   *slog.Logger
 	news     chan struct{}
+	keys     func() []string
 
 	mutex   sync.Mutex
 	waiting []nodelink.Login
@@ -45,11 +46,13 @@ type Keeper struct {
 
 func New(logger *slog.Logger) *Keeper {
 	open, read := thisComputer()
-	return keeping(open, read, logger)
+	keeper := keeping(open, read, logger)
+	keeper.keys = keysOfThisUser
+	return keeper
 }
 
 func keeping(open sessions, read reader, logger *slog.Logger) *Keeper {
-	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), failed: map[counter]nodelink.FailedLogins{}}
+	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), keys: func() []string { return nil }, failed: map[counter]nodelink.FailedLogins{}}
 }
 
 func (k *Keeper) Run(ctx context.Context) {
@@ -69,7 +72,7 @@ func (k *Keeper) followSessions(ctx context.Context) {
 		err := k.sessions.watch(ctx, func() {
 			problem, wait = "", firstPause
 			k.look(func(sees *nodelink.LoginSight) { sees.Logins = true })
-		}, k.add)
+		}, func(seen session) { k.add(k.withKey(ctx, seen)) })
 		if ctx.Err() != nil {
 			return
 		}
@@ -147,6 +150,7 @@ func (k *Keeper) News() <-chan struct{} {
 }
 
 func (k *Keeper) Waiting() nodelink.Logins {
+	keys := k.keys()
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
 	if len(k.offered) == 0 {
@@ -156,6 +160,7 @@ func (k *Keeper) Waiting() nodelink.Logins {
 		Logins: append([]nodelink.Login{}, k.waiting[:min(len(k.waiting), nodelink.MostLogins)]...),
 		Failed: slices.Clone(k.offered),
 		Sees:   k.sees,
+		Keys:   keys,
 	}
 }
 

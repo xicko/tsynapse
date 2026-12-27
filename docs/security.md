@@ -329,6 +329,7 @@ A computer accepts files only with `files`, which is off at first.
 | Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
 
 - **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. The names in the journal stay there.
+- **Of SSH keys** a computer sends the fingerprints of its own ones and that of the key of a login, never a key, a file name or a comment. They are in the database and its backups until the computer no longer has the key, or was away for 180 days. Nobody can read them over the API.
 - **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error.
 - **A chat between two devices is kept apart, but it is no secret.** The hub gives it only to these two. Its text lies readable in the database and in every backup, and other devices can see who writes to whom and when, without the text.
 - **A device with a tag has no owner.** What only the owner of a device reads, every allowed login reads about such a one.

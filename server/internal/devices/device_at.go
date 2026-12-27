@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,6 +28,7 @@ func (h holder) had(at time.Time) bool {
 
 type internet struct {
 	holders atomic.Pointer[map[netip.Addr]holder]
+	sharing atomic.Pointer[map[netip.Addr][]holder]
 	looked  chan struct{}
 	once    sync.Once
 }
@@ -36,28 +38,39 @@ func (i *internet) haveLooked() {
 }
 
 func (i *internet) keep(rows []store.ListDevicesRow, told map[string]toldEndpoints) {
-	holders := map[netip.Addr]holder{}
+	holders, sharing := map[netip.Addr]holder{}, map[netip.Addr][]holder{}
 	for _, row := range rows {
 		current := holder{deviceID: row.Device.ID, isOnline: row.Device.Online}
 		if row.Device.LastSeenAt != nil {
 			current.seenAt = *row.Device.LastSeenAt
 		}
 		for _, endpoint := range told[row.Device.ID].endpoints {
-			address := endpoint.Addr()
+			address := endpoint.Addr().Unmap()
+			if isPublicIPv4(address) {
+				sharing[address] = append(sharing[address], current)
+			}
 			if before, isTaken := holders[address]; publicIPv6.Contains(address) && (!isTaken || !before.isOnline) {
 				holders[address] = current
 			}
 		}
 	}
 	i.holders.Store(&holders)
+	i.sharing.Store(&sharing)
 	i.haveLooked()
 }
 
-func (i *internet) deviceAt(ctx context.Context, address netip.Addr, at time.Time) (string, error) {
+func (i *internet) wait(ctx context.Context) error {
 	select {
 	case <-i.looked:
+		return nil
 	case <-ctx.Done():
-		return "", fmt.Errorf("wait for the addresses of the devices on the internet: %w", ctx.Err())
+		return fmt.Errorf("wait for the addresses of the devices on the internet: %w", ctx.Err())
+	}
+}
+
+func (i *internet) deviceAt(ctx context.Context, address netip.Addr, at time.Time) (string, error) {
+	if err := i.wait(ctx); err != nil {
+		return "", err
 	}
 	if holders := i.holders.Load(); holders != nil {
 		if found, isKnown := (*holders)[address]; isKnown && found.had(at) {
@@ -82,4 +95,15 @@ func (s *Service) DeviceAt(ctx context.Context, address netip.Addr, seenBy strin
 	default:
 		return "", core.ErrNotFound
 	}
+}
+
+func (s *Service) ReachesFrom(ctx context.Context, deviceID string, address netip.Addr, at time.Time) (bool, error) {
+	if !isPublicIPv4(address) {
+		return false, nil
+	}
+	if err := s.internet.wait(ctx); err != nil {
+		return false, err
+	}
+	sharing := s.internet.sharing.Load()
+	return sharing != nil && slices.ContainsFunc((*sharing)[address], func(one holder) bool { return one.deviceID == deviceID && one.had(at) }), nil
 }

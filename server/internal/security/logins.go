@@ -37,6 +37,8 @@ type attempt struct {
 	failures int64
 	since    time.Time
 	isFew    bool
+	key      string
+	firstOf  string
 }
 
 func (a attempt) source() string {
@@ -77,6 +79,10 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 			s.see(nodeID, told.Sees)
 			ctx, cancel := context.WithTimeout(ctx, reportTimeout)
 			defer cancel()
+			if err := s.keepKeys(ctx, nodeID, told.Keys); err != nil {
+				s.dependencies.Logger.Error("note the keys of a computer", "node", nodeID, "error", err)
+				return nil, nodelink.Errorf(nodelink.CodeInternal, "the keys were not stored")
+			}
 			if err := s.noteLogins(ctx, nodeID, told); err != nil {
 				s.dependencies.Logger.Error("note the logins of a computer", "node", nodeID, "error", err)
 				return nil, nodelink.Errorf(nodelink.CodeInternal, "the logins were not stored")
@@ -102,8 +108,8 @@ func (s *Service) noteLogins(ctx context.Context, nodeID string, told nodelink.L
 		return err
 	}
 	happened := make([]core.SecurityEvent, 0, len(attempts))
-	for _, made := range attempts {
-		event, err := s.eventOf(ctx, nodeID, made)
+	for index := range attempts {
+		event, err := s.eventOf(ctx, nodeID, &attempts[index])
 		if err != nil {
 			return err
 		}
@@ -124,7 +130,7 @@ func (s *Service) noteLogins(ctx context.Context, nodeID string, told nodelink.L
 func (s *Service) recentIn(nodeID string, told nodelink.Logins) []attempt {
 	reported := make([]attempt, 0, len(told.Logins)+len(told.Failed))
 	for _, login := range told.Logins {
-		reported = append(reported, attempt{at: login.At, address: login.Address, service: string(login.Service)})
+		reported = append(reported, attempt{at: login.At, address: login.Address, service: string(login.Service), key: login.Key})
 	}
 	for _, failed := range told.Failed {
 		reported = append(reported, attempt{
@@ -193,6 +199,14 @@ func (s *Service) remember(ctx context.Context, queries *store.Queries, nodeID s
 	if err := queries.RememberLogins(ctx, kept); err != nil {
 		return fmt.Errorf("remember which logins are noted: %w", err)
 	}
+	for _, made := range attempts {
+		if made.firstOf == "" {
+			continue
+		}
+		if err := queries.MarkKeyUsed(ctx, store.MarkKeyUsedParams{DeviceID: made.firstOf, Fingerprint: made.key, UsedAt: made.at}); err != nil {
+			return fmt.Errorf("remember that a key was used: %w", err)
+		}
+	}
 	for _, beyond := range []store.ForgetLoginsBeyondParams{
 		{DeviceID: nodeID, Services: loginServices, Most: mostKnownLogins},
 		{DeviceID: nodeID, Services: failureServices, Most: mostKnownFailures},
@@ -212,7 +226,7 @@ func timesOf(attempts []attempt) []time.Time {
 	return times
 }
 
-func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (core.SecurityEvent, error) {
+func (s *Service) eventOf(ctx context.Context, nodeID string, made *attempt) (core.SecurityEvent, error) {
 	event := core.SecurityEvent{DeviceID: nodeID, Service: made.service, At: made.at, Count: made.failures, FirstAt: made.since}
 	if made.failures > 0 && !made.isFew && !made.address.IsValid() {
 		event.Kind = core.FailedLoginsOutside
@@ -226,6 +240,15 @@ func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (cor
 			return event, err
 		}
 	}
+	if source == "" {
+		holder, err := s.holderOf(ctx, *made)
+		if err != nil {
+			return event, err
+		}
+		if source = holder.deviceID; holder.isFirst {
+			made.firstOf = source
+		}
+	}
 	switch {
 	case made.isFew:
 		event.Kind, event.OtherDeviceID = core.FailedLoginsNearby, source
@@ -234,6 +257,8 @@ func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (cor
 	case source == nodeID:
 		event.Kind = core.TunnelLogin
 		return event, nil
+	case made.firstOf != "":
+		event.Kind, event.OtherDeviceID = core.UnknownLogin, source
 	case source != "":
 		event.Kind, event.OtherDeviceID = core.KnownLogin, source
 	default:

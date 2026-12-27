@@ -36,6 +36,7 @@ type Service struct {
 
 	seeing sync.Mutex
 	sights map[string]nodelink.LoginSight
+	keys   map[string]heardKeys
 
 	mutex    sync.Mutex
 	noting   sync.WaitGroup
@@ -48,6 +49,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:      store.New(dependencies.Database),
 		changing:     semaphore.NewWeighted(1),
 		sights:       map[string]nodelink.LoginSight{},
+		keys:         map[string]heardKeys{},
 	}
 }
 
@@ -79,6 +81,9 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ExpireLogins(ctx, now.Add(-loginsKnownFor)); err != nil {
 		return fmt.Errorf("forget old logins: %w", err)
+	}
+	if err := s.queries.ExpireLoginKeys(ctx, now.Add(-retention)); err != nil {
+		return fmt.Errorf("forget the keys of computers that are gone: %w", err)
 	}
 	return nil
 }

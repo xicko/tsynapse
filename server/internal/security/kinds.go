@@ -47,7 +47,7 @@ var kinds = []kind{
 	{id: core.MovedName, label: wording.Say("A known name belongs to another device"), atFirst: withMessage, leaves: itself, say: sayMovedName},
 	{id: core.UnknownLogin, label: wording.Say("A login from a device that is not yours"), atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayUnknownLogin, sayAll: sayUnknownLogins},
 	{id: core.TunnelLogin, label: wording.Say("A login through a tunnel"), atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayTunnelLogins},
-	{id: core.FailedLogins, label: wording.Say("Failed logins from one address nearby"), atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayAllFailedLogins(failedFrom)},
+	{id: core.FailedLogins, label: wording.Say("Failed logins from one address nearby"), atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayAllFailedLogins(deviceOrAddress)},
 	{id: core.FailedLoginsNearby, label: wording.Say("More than 50 failed logins a day nearby"), atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, countsAll: true, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayAllFailedLogins(nearby)},
 	{id: core.FailedLoginsOutside, label: wording.Say("Failed logins from the internet"), atFirst: inList, leaves: nobody, say: sayFailedLoginsOutside},
 	{id: core.KnownLogin, label: wording.Say("A login from a device of the tailnet"), atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayKnownLogins},
@@ -108,6 +108,10 @@ func cameFrom(event store.SecurityEvent, source wording.Text) wording.Text {
 }
 
 func sayUnknownLogin(event store.SecurityEvent) (title, detail wording.Text) {
+	if event.OtherDeviceID != "" {
+		return wording.Say("Login with a new key on %s", event.DeviceName),
+			sentences(wording.Say("%s from %s, first time with this key.", wayOf(event), sourceOf(event)), ifNotYou)
+	}
 	return wording.Say("Unknown login on %s", event.DeviceName), sentences(cameFrom(event, strangerIn(event)), ifNotYou)
 }
 
@@ -134,7 +138,7 @@ func sourceOrStranger(event store.SecurityEvent) wording.Text {
 	return strangerIn(event)
 }
 
-func failedFrom(event store.SecurityEvent) wording.Text {
+func deviceOrAddress(event store.SecurityEvent) wording.Text {
 	if event.OtherDeviceID != "" {
 		return sourceOf(event)
 	}
@@ -149,7 +153,7 @@ func nearby(event store.SecurityEvent) wording.Text {
 	if isFromSeveral(event) {
 		return wording.Say("the tailnet or the local network")
 	}
-	return failedFrom(event)
+	return deviceOrAddress(event)
 }
 
 func sayFailedLoginsNearby(event store.SecurityEvent) (title, detail wording.Text) {
@@ -183,7 +187,7 @@ func addressIn(event store.SecurityEvent) wording.Text {
 func theComputerItself(store.SecurityEvent) wording.Text { return wording.Say("the computer itself") }
 
 func sayUnknownLogins(events []store.SecurityEvent) (title, detail wording.Text) {
-	return wording.Say("%d unknown logins on %s", countOf(events), computerOf(events)), sentences(cameFromAll(events, addressIn), ifNotYou)
+	return wording.Say("%d unknown logins on %s", countOf(events), computerOf(events)), sentences(cameFromAll(events, deviceOrAddress), ifNotYou)
 }
 
 func sayTunnelLogins(events []store.SecurityEvent) (title, detail wording.Text) {

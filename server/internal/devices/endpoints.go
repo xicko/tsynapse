@@ -76,7 +76,7 @@ func readEndpoints(endpoints []netip.AddrPort, cards []store.DeviceCard, isPhone
 		switch {
 		case address.Is4() && address.IsPrivate():
 			private = withAddress(private, address)
-		case address.Is4() && address.IsGlobalUnicast() && !carrierRange.Contains(address):
+		case isPublicIPv4(address):
 			found.public = withAddress(found.public, address)
 		case publicIPv6.Contains(address):
 			found.links = withAddress(found.links, address)
@@ -87,6 +87,10 @@ func readEndpoints(endpoints []netip.AddrPort, cards []store.DeviceCard, isPhone
 		found.homes = likelyHomes(private, isPhone)
 	}
 	return found
+}
+
+func isPublicIPv4(address netip.Addr) bool {
+	return address.Is4() && address.IsGlobalUnicast() && !address.IsPrivate() && !carrierRange.Contains(address)
 }
 
 func withAddress(known []netip.Addr, address netip.Addr) []netip.Addr {
