@@ -1,3 +1,6 @@
+import { Workflow } from '@tamagui/lucide-icons';
+import type { MenuItem } from '@tsynapse/ui';
+
 import { openSheet } from '@/sheets/open-sheet';
 
 import type { RuleDraft } from './rule-draft';
@@ -37,3 +40,10 @@ export function fewWordsOf(title: string): string {
 export function makeRuleFrom(start: RuleStart): void {
   void openSheet('rule-sheet', { start });
 }
+
+export const ruleItem = (start: RuleStart): MenuItem => ({
+  name: 'rule',
+  label: 'Make a rule',
+  icon: Workflow,
+  run: () => makeRuleFrom(start),
+});

@@ -23,12 +23,13 @@ function menuOf(device: Partial<Device>) {
   );
 }
 
-const always = {
+const ofTheHub = {
   Details: 'possible',
   'Copy IP': 'possible',
   'Copy name': 'possible',
   Rename: 'possible',
 };
+const always = { ...ofTheHub, 'Make a rule': 'possible' };
 
 test('a phone with a port has a shell, but not while it is offline', () => {
   expect(menuOf({ config: withPort })).toEqual({ ...always, 'Phone control': 'possible' });
@@ -59,8 +60,8 @@ test('the computer of the hub can be neither waked nor turned off', () => {
     wakeUp: 'likely',
   };
   const computer = { os: 'linux', config: withMac, hostsHub: true };
-  expect(menuOf({ ...computer, power })).toEqual(always);
-  expect(menuOf({ ...computer, online: false })).toEqual(always);
+  expect(menuOf({ ...computer, power })).toEqual(ofTheHub);
+  expect(menuOf({ ...computer, online: false })).toEqual(ofTheHub);
 });
 
 test('a computer that is on and offers it can sleep instead of being waked', () => {
@@ -90,4 +91,8 @@ test('a computer that is on and offers it can sleep instead of being waked', () 
     powerChange: { ...powerChange, state: 'gone' },
   } as const;
   expect(menuOf(gone)).toMatchObject({ Wake: 'It restarts now' });
+});
+
+test('a device whose key expired starts no rule, because nobody sees it go on', () => {
+  expect(menuOf({ online: false, keyExpired: true })).not.toHaveProperty('Make a rule');
 });

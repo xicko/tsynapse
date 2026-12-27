@@ -93,6 +93,15 @@ test('a list says what each tag does, and what is gone', async () => {
   expect(screen.getByText('Starts its rules · never tapped')).toBeOnTheScreen();
 });
 
+test('makes a rule of a tag', async () => {
+  tags = [desk];
+  renderWithHub(hub, <TagsScreen />);
+  await screen.findByText('Wake desk');
+  fireEvent(button(/^Wake desk/), 'accessibilityAction', { nativeEvent: { actionName: 'rule' } });
+  expect(await screen.findByRole('radio', { name: 'An NFC tag is tapped' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Wake desk' })).toBeChecked();
+});
+
 test('a hub without tags asks for an update', async () => {
   hub.fail('get', '/tags', 404);
   renderWithHub(hub, <TagsScreen />);

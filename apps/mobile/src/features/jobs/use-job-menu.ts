@@ -3,6 +3,7 @@ import { History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons
 import { confirm, type MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
+import { ruleItem } from '@/features/rules/rule-start';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
@@ -53,6 +54,8 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const { askAndDelete, run, running } = useJobActions(job);
   const { enabled, toggle } = useJobSwitch(job);
   const blocked = running ? 'It is running' : undefined;
+  const runsAgain = !isDone(job) && job.waitsForYes !== true;
+  const ending = job.lastRun?.status === 'failed' ? 'job-failed' : 'job-done';
   const hasNoSwitch = isDone(job) || isPressed(job) || job.waitsForYes === true;
   return [
     { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
@@ -70,6 +73,7 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
             run: toggle,
           },
         ]),
+    ...(runsAgain ? [ruleItem({ trigger: ending, endedJob: job.id })] : []),
     {
       name: 'delete',
       label: 'Delete',

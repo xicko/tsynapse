@@ -2,6 +2,7 @@ import type { Tag } from '@tsynapse/api';
 import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Row, type MenuItem } from '@tsynapse/ui';
 
+import { ruleItem } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { deedOf, isGone, lastTapOf } from './tag-words';
@@ -11,6 +12,7 @@ function useTagMenu(tag: Tag): readonly MenuItem[] {
   const remove = useDeleteTag(tag);
   return [
     { name: 'edit', label: 'Edit', icon: Pencil, run: () => editTag(tag) },
+    ruleItem({ trigger: 'tag', tag: tag.id }),
     { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: remove },
   ];
 }

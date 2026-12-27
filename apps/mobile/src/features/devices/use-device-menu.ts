@@ -6,6 +6,7 @@ import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
+import { ruleItem } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
@@ -62,6 +63,9 @@ export function deviceMenu(
   if (!takesPower && isComputer(device) && macAddressOf(device) && !staysOn) {
     const blocked = whyNotWaked(device, waking);
     items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
+  }
+  if (!staysOn && !device.keyExpired) {
+    items.push(ruleItem({ trigger: online ? 'device-on' : 'device-off', deviceId: id }));
   }
   const part = 'Name and address';
   if (address) {

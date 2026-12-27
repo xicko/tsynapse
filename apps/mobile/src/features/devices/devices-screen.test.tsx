@@ -59,6 +59,18 @@ test('this device leads, then what is on, then what is off', async () => {
   expect(screen.getByText('Never seen')).toBeOnTheScreen();
 });
 
+test.each([
+  { of: /^desk, offline/, starts: 'A device goes off', chosen: 'desk' },
+  { of: /^phone, online/, starts: 'A device goes on', chosen: 'phone' },
+])('makes a rule that begins with “$starts”', async ({ of, starts, chosen }) => {
+  await openDevices();
+  fireEvent(screen.getByRole('button', { name: of }), 'accessibilityAction', {
+    nativeEvent: { actionName: 'rule' },
+  });
+  expect(await screen.findByRole('radio', { name: starts })).toBeChecked();
+  expect(screen.getByRole('radio', { name: chosen })).toBeChecked();
+});
+
 test('an owner is named only for a device of somebody else', async () => {
   devices = [
     createDevice({ id: 'mine', current: true }),

@@ -350,6 +350,9 @@ test('a device of one choice is forgotten with another', async () => {
   await openRules();
   press('New rule');
   fireEvent.press(await screen.findByRole('radio', { name: 'phone' }));
+  pick('radio', 'A device goes off');
+  expect(screen.getByRole('radio', { name: 'desk' })).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'server' })).toBeNull();
   pick('radio', 'An agent is done');
   expect(screen.queryByRole('radio', { name: 'phone' })).toBeNull();
   expect(screen.getByRole('radio', { name: 'Any computer' })).toBeChecked();

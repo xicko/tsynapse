@@ -4,6 +4,7 @@ import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { XStack, YStack } from 'tamagui';
 
+import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
@@ -48,6 +49,12 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
           onPress={() => mute({ kind, label, muted: !muted })}
         >
           {muted ? 'Tell me again' : 'Mute'}
+        </Button>
+        <Button
+          aria-label={`Make a rule: ${title}`}
+          onPress={() => makeRuleFrom({ trigger: 'problem', problem: kind })}
+        >
+          Make a rule
         </Button>
       </XStack>
     </Card>

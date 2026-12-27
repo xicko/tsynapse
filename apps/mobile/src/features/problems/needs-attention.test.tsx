@@ -94,6 +94,17 @@ test('a muted kind stays in the list and leaves the dot', async () => {
   ).toBeOnTheScreen();
 });
 
+test('makes a rule of a problem, for the whole kind', async () => {
+  resizeWindow(1280);
+  await openApp(hub, '/settings');
+  await cards();
+  fireEvent.press(screen.getByRole('button', { name: `Make a rule: ${key.title}` }));
+  expect(await screen.findByRole('radio', { name: 'There is a problem' })).toBeChecked();
+  expect(
+    await screen.findByRole('button', { name: 'Which problem, A Tailscale key expires' }),
+  ).toBeOnTheScreen();
+});
+
 test('on a phone the settings on the bar say why', async () => {
   resizeWindow(390);
   await openApp(hub, '/devices');

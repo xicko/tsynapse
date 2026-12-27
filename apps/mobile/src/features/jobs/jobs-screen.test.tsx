@@ -58,7 +58,14 @@ test('the actions of a row switch, edit and delete its job', async () => {
     (button(name).props['accessibilityActions'] as { label: string }[]).map(({ label }) => label);
   const choose = (actionName: string) =>
     fireEvent(button(/^Stand up/), 'accessibilityAction', { nativeEvent: { actionName } });
-  expect(actionsOf(/^Stand up/)).toEqual(['History', 'Run now', 'Edit', 'Pause', 'Delete']);
+  expect(actionsOf(/^Stand up/)).toEqual([
+    'History',
+    'Run now',
+    'Edit',
+    'Pause',
+    'Make a rule',
+    'Delete',
+  ]);
   expect(actionsOf(/^Water/)).toContain('Turn on');
 
   choose('switch');
@@ -68,6 +75,17 @@ test('the actions of a row switch, edit and delete its job', async () => {
   await waitFor(() => expect(hub.countOf('delete', '/jobs/{jobId}')).toBe(1));
   choose('edit');
   expect(await screen.findByTestId('job-sheet')).toBeOnTheScreen();
+});
+
+test.each([
+  { status: 'failed', starts: 'A job fails' },
+  { status: 'succeeded', starts: 'A job is done' },
+] as const)('makes a rule of a job that $status', async ({ status, starts }) => {
+  change('stand', lastRun({ status }));
+  await open();
+  fireEvent(button(/^Stand up/), 'accessibilityAction', { nativeEvent: { actionName: 'rule' } });
+  expect(await screen.findByRole('radio', { name: starts })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Stand up' })).toBeChecked();
 });
 
 test('puts what fails first and what is off last, each with its plan', async () => {

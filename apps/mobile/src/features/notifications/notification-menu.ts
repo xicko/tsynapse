@@ -1,9 +1,9 @@
 import type { Notification } from '@tsynapse/api';
-import { Ban, Copy, Filter, Info, ListChecks, Trash2, Workflow } from '@tamagui/lucide-icons';
+import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
-import { fewWordsOf, makeRuleFrom } from '@/features/rules/rule-start';
+import { fewWordsOf, makeRuleFrom, ruleItem, type RuleStart } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
 
 import type { NotificationApp } from './notification-filter';
@@ -25,17 +25,19 @@ export async function blockApp(appId: string): Promise<void> {
   await openSheet('notification-rule-sheet', { kind: 'app', pattern: appId });
 }
 
-export function makeRuleOf(notification: Notification): void {
+function startOf(notification: Notification): RuleStart {
   const { appId, title = '' } = notification;
   const name = appNameOf(notification);
   const words = fewWordsOf(title);
   const isOnlyItsApp = words.toLowerCase() === name.toLowerCase();
-  makeRuleFrom({
+  return {
     trigger: 'message',
     app: { id: appId, name },
     words: isOnlyItsApp ? '' : words,
-  });
+  };
 }
+
+export const makeRuleOf = (notification: Notification) => makeRuleFrom(startOf(notification));
 
 export function notificationMenu({
   notification,
@@ -57,12 +59,7 @@ export function notificationMenu({
     },
     { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
     { name: 'only', label: 'Only this app', icon: Filter, run: () => onOnly(app) },
-    {
-      name: 'rule',
-      label: 'Make a rule',
-      icon: Workflow,
-      run: () => makeRuleOf(notification),
-    },
+    ruleItem(startOf(notification)),
     { name: 'block', label: 'Block this app', icon: Ban, run: () => void blockApp(appId) },
     {
       name: 'delete',

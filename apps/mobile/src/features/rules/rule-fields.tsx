@@ -87,7 +87,7 @@ function MessageFields({ draft, problems, onChange }: Omit<RuleFieldsProps, 'tar
 
 function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   const aboutHome = isAboutHome(draft.trigger);
-  const choices = aboutHome ? targets.phones : targets.devices;
+  const choices = aboutHome ? targets.phones : targets.goOnAndOff;
   if (targets.areKnown && choices.length === 0) {
     return <Nothing>No phone of yours is in the tailnet yet.</Nothing>;
   }
