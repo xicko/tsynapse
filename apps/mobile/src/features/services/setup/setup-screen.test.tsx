@@ -47,6 +47,7 @@ test('a new phone is led through the permissions once', async () => {
   change({ batteryUnrestricted: true });
   await lookAgain();
   expect(step(battery, 'done')).toBeOnTheScreen();
+  expect(screen.getByTestId('quiet cat looksAround', { includeHiddenElements: true })).toBeTruthy();
   expect(phone.calls).toEqual(
     expect.arrayContaining(['mirror settings', 'app info', 'battery question']),
   );

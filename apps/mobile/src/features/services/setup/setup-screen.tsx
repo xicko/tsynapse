@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
-import { Button, LoadingState, Text } from '@tsynapse/ui';
+import { Button, LoadingState, Reveal, Text } from '@tsynapse/ui';
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'tamagui';
+import { ScrollView, View } from 'tamagui';
 import { tsynapseNative, type BackgroundServices, type ServiceState } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { QuietCat } from '@/features/devices/characters/quiet-cat';
 import { lastTab } from '@/navigation/last-tab';
 
 import { useServiceState } from '../service-state';
@@ -55,6 +56,11 @@ function Steps({ services, state, onChanged }: StepsProps) {
             onChanged={onChanged}
           />
         ))}
+        <Reveal open={isDone} inGap="$4">
+          <View items="center">
+            <QuietCat scene="looksAround" />
+          </View>
+        </Reveal>
         <Button look={isDone ? 'primary' : 'outline'} onPress={goOn}>
           {isDone ? t`Start` : t`Not now`}
         </Button>

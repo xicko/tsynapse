@@ -11,6 +11,9 @@ import {
 } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
+import { XStack } from 'tamagui';
+
+import { QuietCat } from '@/features/devices/characters/quiet-cat';
 
 import { useUpdateOfferStore, type OfferPhase, type UpdateOffer } from './update-offer';
 
@@ -68,9 +71,12 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
   return (
     <>
       <Swap at={phase}>
-        <Spoken role="status" gap="$2">
-          <Text>{text}</Text>
-        </Spoken>
+        <XStack items="flex-end" gap="$3">
+          <Spoken role="status" gap="$2" flex={1} minW={0}>
+            <Text>{text}</Text>
+          </Spoken>
+          {phase === 'asks' ? <QuietCat scene="looksAround" /> : null}
+        </XStack>
       </Swap>
       <Reveal open={percent !== undefined}>
         <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
