@@ -7,11 +7,13 @@ import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
+import { NeedsUpdate } from '@/components/needs-update';
 import { Notice } from '@/components/notice';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { newId } from '@/features/files/transfers/transfer';
+import { isMissing } from '@/hub/is-missing';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -108,6 +110,7 @@ function WhoCan({ judged, session }: WhoCanProps) {
       </YStack>
     );
   }
+  if (isMissing(choices.error)) return <NeedsUpdate />;
   return (
     <QueryView
       query={choices}

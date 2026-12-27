@@ -143,6 +143,14 @@ test('when nobody has room it says so', async () => {
   expect(received).toHaveLength(0);
 });
 
+test('an older hub asks for its update', async () => {
+  hub.fail('get', choicesPath, 404, { detail: 'nothing is here' });
+  await open(finished());
+  await waitFor(() => expect(askButtons()).toHaveLength(1));
+  fireEvent.press(button(ask));
+  expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
+});
+
 test('a computer that is away is not asked who has room', async () => {
   agents.known.nodes = [computer('desk', { connected: false })];
   await open(finished());
