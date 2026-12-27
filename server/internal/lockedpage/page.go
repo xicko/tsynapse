@@ -13,10 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
-	"golang.org/x/net/html/charset"
 
 	"github.com/xicko/tsynapse/server/internal/deadline"
 	"github.com/xicko/tsynapse/server/internal/httpx"
@@ -32,7 +30,6 @@ const (
 	documentName = "document"
 	withReplies  = "?replies=true"
 	sameHost     = "'self'"
-	byteOrder    = "\uFEFF"
 	patience     = 30 * time.Second
 	lookedAt     = 512
 )
@@ -75,7 +72,7 @@ func isText(content []byte) bool {
 
 func Frame(input Input, title, place string, framers []string, logger *slog.Logger) *huma.StreamResponse {
 	policy := lock + "frame-src " + strings.Join(documentAddresses(input.host, place), " ") + "; frame-ancestors " + strings.Join(append([]string{sameHost}, framers...), " ")
-	return send([]byte(frameOf(title, input.Replies)), policy, "(response-origin)", logger)
+	return send([]byte(frameOf(title, input.Replies)), usualLetters, policy, "(response-origin)", logger)
 }
 
 func frameOf(title string, passesReplies bool) string {
@@ -102,32 +99,20 @@ func Document(input Input, open func() (io.ReadCloser, error), logger *slog.Logg
 	if !isText(written) {
 		return nil, errNotAPage
 	}
-	written = bytes.TrimPrefix(inUTF8(written), []byte(byteOrder))
+	written, letters := lettersOf(written)
 	if input.Replies {
 		written = append([]byte(replies), written...)
 	}
-	return send(written, lock+"frame-src 'none'", "()", logger), nil
+	return send(written, letters, lock+"frame-src 'none'", "()", logger), nil
 }
 
-func inUTF8(content []byte) []byte {
-	if utf8.Valid(content) {
-		return content
-	}
-	encoding, _, _ := charset.DetermineEncoding(content, MediaType)
-	read, err := encoding.NewDecoder().Bytes(content)
-	if err != nil {
-		return content
-	}
-	return read
-}
-
-func send(content []byte, policy, connections string, logger *slog.Logger) *huma.StreamResponse {
+func send(content []byte, letters, policy, connections string, logger *slog.Logger) *huma.StreamResponse {
 	return &huma.StreamResponse{Body: func(response huma.Context) {
 		response.SetHeader("Cache-Control", "no-store")
 		response.SetHeader("Connection-Allowlist", connections)
 		response.SetHeader("Content-Length", strconv.Itoa(len(content)))
 		response.SetHeader("Content-Security-Policy", policy)
-		response.SetHeader("Content-Type", MediaType+"; charset=utf-8")
+		response.SetHeader("Content-Type", MediaType+"; charset="+letters)
 		response.SetHeader("Permissions-Policy", features)
 		response.SetHeader("Referrer-Policy", "no-referrer")
 		response.SetHeader("X-Content-Type-Options", "nosniff")
