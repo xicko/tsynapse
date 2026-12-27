@@ -31,9 +31,11 @@ const rows = [
 const now = 'Now and the last hour';
 const before = 'The last 7 days';
 
-type VitalsProps = { readonly deviceId: string; readonly isConnected: boolean };
+type DeviceProps = { readonly device: Device };
+type VitalsProps = DeviceProps & { readonly isConnected: boolean };
 
-function Vitals({ deviceId, isConnected }: VitalsProps) {
+function Vitals({ device, isConnected }: VitalsProps) {
+  const deviceId = device.id;
   const { data: vitals, error } = useVitals(deviceId, isConnected);
   const { data: history, error: problem } = useVitalHistory(
     deviceId,
@@ -87,7 +89,7 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
       ) : null}
       {isConnected && allowsTerminals ? (
         <FactFold head="Largest programs">
-          <LargestPrograms deviceId={deviceId} />
+          <LargestPrograms device={device} />
         </FactFold>
       ) : null}
       {error && !vitals ? (
@@ -99,7 +101,7 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
   );
 }
 
-export function VitalSection({ device }: { readonly device: Device }) {
+export function VitalSection({ device }: DeviceProps) {
   const nodes = useNodes();
   useTellMissing(nodes, 'measurements and programs', isComputer(device));
   const node = nodes.data?.find(({ id }) => id === device.id);
@@ -114,7 +116,7 @@ export function VitalSection({ device }: { readonly device: Device }) {
       icon={Activity}
       inGap="$5"
     >
-      <Vitals key={String(isConnected)} deviceId={device.id} isConnected={isConnected} />
+      <Vitals key={String(isConnected)} device={device} isConnected={isConnected} />
     </LatePart>
   );
 }

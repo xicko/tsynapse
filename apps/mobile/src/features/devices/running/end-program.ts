@@ -1,4 +1,4 @@
-import type { RunningProgram } from '@tsynapse/api';
+import type { Device, RunningProgram } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
 
@@ -9,14 +9,16 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { deviceKeys } from '../keys';
 
+export type Computer = Pick<Device, 'id' | 'hostsHub'>;
 type Ending = Pick<RunningProgram, 'name'> & { readonly force: boolean };
 
-const askToEnd = ({ name, processes }: RunningProgram) =>
+const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
   confirm({
     title: `End ${name}?`,
     message: [
       processes > 1 && `All ${processes} of its processes end.`,
       'What is not saved there can be lost.',
+      hostsHub && 'The hub runs on this computer. If it needs this program, no device reaches it.',
     ]
       .filter(Boolean)
       .join(' '),
@@ -32,7 +34,7 @@ const askToForce = (name: string) =>
     destroys: true,
   });
 
-export function useEndProgram(deviceId: string) {
+export function useEndProgram({ id: deviceId, hostsHub }: Computer) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const { mutate, isPending } = useSingleMutation({
@@ -63,7 +65,7 @@ export function useEndProgram(deviceId: string) {
   };
 
   const end = async (program: RunningProgram) => {
-    if (await askToEnd(program)) send({ name: program.name, force: false });
+    if (await askToEnd(program, hostsHub)) send({ name: program.name, force: false });
   };
 
   return { end, isEnding: isPending };

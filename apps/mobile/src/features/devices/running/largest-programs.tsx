@@ -6,7 +6,7 @@ import { percentShown } from '@/features/agents/load/load-words';
 import { formatBytes } from '@/features/files/file-facts';
 import { problemOf } from '@/hub/failure';
 
-import { useEndProgram } from './end-program';
+import { useEndProgram, type Computer } from './end-program';
 import { useRunningPrograms } from './use-running-programs';
 
 const columns: readonly Column<RunningProgram>[] = [
@@ -33,9 +33,9 @@ const busiestFirst = { key: 'processor', descending: true } as const;
 const nothing: readonly RunningProgram[] = [];
 const canBeEnded = ({ canEnd }: RunningProgram) => canEnd;
 
-export function LargestPrograms({ deviceId }: { readonly deviceId: string }) {
-  const { data, error, refetch } = useRunningPrograms(deviceId);
-  const { end, isEnding } = useEndProgram(deviceId);
+export function LargestPrograms({ device }: { readonly device: Computer }) {
+  const { data, error, refetch } = useRunningPrograms(device.id);
+  const { end, isEnding } = useEndProgram(device);
   const items = data?.items ?? nothing;
   return (
     <YStack gap="$2">

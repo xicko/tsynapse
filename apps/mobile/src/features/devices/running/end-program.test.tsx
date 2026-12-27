@@ -6,6 +6,8 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { LargestPrograms } from './largest-programs';
 
+jest.mock('../history/use-looks', () => ({ useLooks: () => true }));
+
 const hub = installFakeHub();
 const route = '/devices/{deviceId}/running-programs';
 
@@ -20,7 +22,7 @@ const program = (name: string, canEnd = true): RunningProgram => ({
 const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 
-function openWith(left: (force: boolean) => number) {
+function openWith(left: (force: boolean) => number, hostsHub = false) {
   const asked: unknown[] = [];
   hub.answer('get', route, {
     items: [program('browser'), program('system', false)],
@@ -30,7 +32,7 @@ function openWith(left: (force: boolean) => number) {
     asked.push(body);
     return { left: left((body as { readonly force: boolean }).force) };
   });
-  renderWithHub(hub, <LargestPrograms deviceId="desk" />);
+  renderWithHub(hub, <LargestPrograms device={{ id: 'desk', hostsHub }} />);
   return asked;
 }
 
@@ -47,9 +49,10 @@ test('ends a program after a yes, and by force only after a second one', async (
   expect(asked[1]).toEqual({ name: 'browser', force: true });
 });
 
-test('a no ends nothing, and what the computer needs is no button', async () => {
-  const asked = openWith(() => 0);
+test('warns on the computer of the hub, and a no ends nothing', async () => {
+  const asked = openWith(() => 0, true);
   await press(/^browser/);
+  expect(await screen.findByText(/The hub runs on this computer/)).toBeOnTheScreen();
   await press('Cancel');
   expect(screen.queryByRole('button', { name: /^system/ })).not.toBeOnTheScreen();
   expect(asked).toEqual([]);
