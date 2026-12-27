@@ -11,7 +11,7 @@ import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
 import { daysOf, iconOf, whenText } from './event-facts';
-import { useSecurityEvents } from './security-queries';
+import { missesLogins, useSecurityEvents, useSecurityWatchers } from './security-queries';
 
 function EventRow({ event }: { readonly event: SecurityEvent }) {
   const { deviceId, kind, title, detail } = event;
@@ -27,6 +27,7 @@ function EventRow({ event }: { readonly event: SecurityEvent }) {
 
 export function SecurityScreen() {
   const query = useSecurityEvents();
+  const watchers = useSecurityWatchers().data?.items;
   const now = useNow();
   if (isMissing(query.error)) {
     return <NeedsUpdate />;
@@ -40,6 +41,7 @@ export function SecurityScreen() {
             <Group>
               <Row
                 title={t`What is noted`}
+                detail={watchers?.some(missesLogins) ? t`Not every login is seen` : undefined}
                 icon="noted"
                 onPress={() => router.push('/settings/noted')}
               />

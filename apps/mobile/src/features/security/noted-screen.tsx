@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { SecurityWatcher } from '@tsynapse/api';
 import { ChoiceGroup, Text } from '@tsynapse/ui';
-import { ScrollView } from 'tamagui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { explains } from '@/explained/explained-sheet';
@@ -11,7 +11,12 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 
 import { NotedShape } from './noted-shape';
-import { useChooseSecurity, useSecurityKinds, useSecurityWatchers } from './security-queries';
+import {
+  missesLogins,
+  useChooseSecurity,
+  useSecurityKinds,
+  useSecurityWatchers,
+} from './security-queries';
 
 const choices = [
   { value: 'off', label: t`Off` },
@@ -36,12 +41,14 @@ function Watchers() {
         <Text fontSize="$3">{t`Only computers with Linux notice logins so far.`}</Text>
       ) : null}
       {watchers.map((watcher) => (
-        <FactRow
-          key={watcher.deviceId}
-          label={nameOf(watcher.deviceId)}
-          icon="computer"
-          value={seenBy(watcher)}
-        />
+        <YStack key={watcher.deviceId}>
+          <FactRow label={nameOf(watcher.deviceId)} icon="computer" value={seenBy(watcher)} />
+          {missesLogins(watcher) ? (
+            <Text fontSize="$2" color="$textMuted">
+              {t`Its account may not read the system journal`}
+            </Text>
+          ) : null}
+        </YStack>
       ))}
     </FactSection>
   );

@@ -27,6 +27,7 @@ func TestTheSystemdUnit(t *testing.T) {
 		"systemctl --user enable " + unitName,
 		"loginctl show-user me --property=Linger",
 		"loginctl enable-linger me",
+		"systemctl is-active ssh.service sshd.service ssh.socket sshd.socket",
 		"systemctl --user restart " + unitName,
 	}
 	if !slices.Equal(laptop.commands, want) {
@@ -66,6 +67,27 @@ func TestALinuxThatAsksForAnAdministratorStillGetsANode(t *testing.T) {
 	laptop.mustUninstall(t)
 	if laptop.ran("disable-linger") {
 		t.Error("undid what it had not done")
+	}
+}
+
+func TestOnlyWhoeverMissesLoginsHearsOfTheJournal(t *testing.T) {
+	const offer = "sudo usermod -aG systemd-journal me"
+	active := func() (string, error) { return "active", nil }
+	tests := map[string]struct {
+		server, journal func() (string, error)
+		offers          bool
+	}{
+		"without an SSH server": {server: notFound, journal: notFound},
+		"with the right":        {server: active, journal: func() (string, error) { return "a line", nil }},
+		"without the right":     {server: active, journal: notFound, offers: true},
+		"with nothing to read":  {server: active, journal: func() (string, error) { return "", nil }, offers: true},
+	}
+	for name, test := range tests {
+		laptop := newMachine(t, "linux")
+		laptop.answers["systemctl is-active"], laptop.answers["journalctl"] = test.server, test.journal
+		if told := laptop.mustInstall(t, ourHub); strings.Contains(told, offer) != test.offers {
+			t.Errorf("%s: %s", name, told)
+		}
 	}
 }
 

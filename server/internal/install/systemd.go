@@ -13,7 +13,11 @@ import (
 const (
 	unitName   = "tsynapse-node.service"
 	lingerMark = "linger"
+
+	journalGroup = "systemd-journal"
 )
+
+var sshServices = []string{"ssh.service", "sshd.service", "ssh.socket", "sshd.socket"}
 
 type systemd struct {
 	computer Computer
@@ -67,8 +71,19 @@ func (s systemd) apply(ctx context.Context, node service, say reporter) error {
 	if err := s.startWithoutLogin(ctx); err != nil {
 		say("the node starts only after you log in. To start it with the computer, run: sudo loginctl enable-linger %s", s.computer.account.Name)
 	}
+	if s.missesLogins(ctx) {
+		say("tsyn may not read the system journal, so failed logins stay unseen and your own computers can look like strangers. To change that, run: sudo usermod -aG %s %s, and restart the computer", journalGroup, s.computer.account.Name)
+	}
 	_, err := s.control(ctx, "restart", unitName)
 	return err
+}
+
+func (s systemd) missesLogins(ctx context.Context) bool {
+	if _, err := s.computer.run(ctx, "systemctl", append([]string{"is-active"}, sshServices...)...); err != nil {
+		return false
+	}
+	entry, err := s.computer.run(ctx, "journalctl", "--system", "--quiet", "--no-pager", "--lines=1", "--output=cat")
+	return entry == "" || err != nil && !errors.Is(err, exec.ErrNotFound)
 }
 
 func (s systemd) explain(err error, node service) error {

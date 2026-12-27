@@ -69,7 +69,8 @@ export const explained = {
   security: [
     t`A kind of login sends at most 3 messages a day for each computer. The list has all of them.`,
     t`Only computers with Linux notice logins so far.`,
-    t`For failed logins, the account of tsynapse there has to be in the group systemd-journal.`,
+    t`To see failed logins and to know your own computers, tsynapse has to read the system journal there.`,
+    t`On that computer, run sudo usermod -aG systemd-journal with the name of its account. Then restart it.`,
   ],
   load: [
     t`100% is the whole computer with every processor at work.`,

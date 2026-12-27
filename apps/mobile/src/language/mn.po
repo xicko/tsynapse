@@ -8948,11 +8948,6 @@ msgstr "Жишээ нь: утас тань гэртээ ирэхэд компь�
 msgid "For failed checks and comments"
 msgstr "Амжилтгүй шалгалт, сэтгэгдэлд"
 
-#: apps/mobile/src/explained/facts.ts
-#, fuzzy
-msgid "For failed logins, the account of tsynapse there has to be in the group systemd-journal."
-msgstr "Амжилтгүй нэвтрэлтийг харахын тулд тэнд tsynapse-ийн хэрэглэгч systemd-journal бүлэгт байх ёстой."
-
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "For one app only, start from one of its notifications."
@@ -10800,6 +10795,11 @@ msgstr "Асааж чадсангүй"
 #, fuzzy
 msgid "It writes a mail."
 msgstr "Имэйл бичнэ."
+
+#: apps/mobile/src/features/security/noted-screen.tsx
+#, fuzzy
+msgid "Its account may not read the system journal"
+msgstr "Хэрэглэгч нь системийн журнал унших эрхгүй"
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-queries.ts
 #, fuzzy
@@ -13886,6 +13886,11 @@ msgstr "Хараахан дуусаагүй"
 msgid "Not ended"
 msgstr "Дуусгаж чадсангүй"
 
+#: apps/mobile/src/features/security/security-screen.tsx
+#, fuzzy
+msgid "Not every login is seen"
+msgstr "Бүх нэвтрэлт харагдахгүй байна"
+
 #: apps/mobile/src/features/agents/approvals/question-request.tsx
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 #, fuzzy
@@ -14722,6 +14727,11 @@ msgstr "Ямар ч branch дээр биш"
 #, fuzzy
 msgid "On schedule"
 msgstr "Хуваарийн дагуу"
+
+#: apps/mobile/src/explained/facts.ts
+#, fuzzy
+msgid "On that computer, run sudo usermod -aG systemd-journal with the name of its account. Then restart it."
+msgstr "Тэр компьютер дээр sudo usermod -aG systemd-journal, ард нь хэрэглэгчийн нэрийг бичээд ажиллуулна уу. Дараа нь дахин асаана уу."
 
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
@@ -22201,6 +22211,11 @@ msgstr "хянаагүй"
 #, fuzzy
 msgid "To review"
 msgstr "Хянаагүй"
+
+#: apps/mobile/src/explained/facts.ts
+#, fuzzy
+msgid "To see failed logins and to know your own computers, tsynapse has to read the system journal there."
+msgstr "Амжилтгүй нэвтрэлтийг харах, өөрийн компьютерыг таних бол tsynapse тэнд системийн журнал уншдаг байх ёстой."
 
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 #, fuzzy

@@ -71,6 +71,7 @@ func newMachine(t *testing.T, system string) *machine {
 	fake.download(t, "the first version")
 	fake.answers["launchctl print gui/501/"+launchdLabel] = notFound
 	fake.answers["loginctl show-user"] = func() (string, error) { return "Linger=no", nil }
+	fake.answers["systemctl is-active"] = notFound
 	return fake
 }
 

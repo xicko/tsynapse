@@ -127,7 +127,7 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 
 | System | Good to know |
 | --- | --- |
-| Linux | The node starts with the computer. If the command asks for `sudo loginctl enable-linger`, it starts only after you log in until you do that |
+| Linux | The node starts with the computer. If the command asks for `sudo loginctl enable-linger`, it starts only after you log in until you do that. If it asks for `sudo usermod -aG systemd-journal`, [Security](architecture/operation.md#security-events) does not see every login until you do that and restart the computer |
 | macOS 12 and newer | The node starts when you log in. macOS may ask whether `tsyn` may find devices on the local network: allow it. When the release has the app, the command also puts it into **Applications**, and `--without-app` leaves it out |
 | Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights. When the release has the app, the command installs it too, and `--without-app` leaves it out. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a window of its own |
 

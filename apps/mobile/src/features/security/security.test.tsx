@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
 
 const now = new Date(2026, 4, 4, 18, 0);
 const hub = installFakeHub();
+const missing = 'Its account may not read the system journal';
 
 const failed: SecurityEvent = {
   id: 'failed',
@@ -65,6 +66,24 @@ test('what happened stands under its day with its time and number', async () => 
   });
 });
 
+test.each([
+  [false, 1],
+  [true, 0],
+])(
+  'the page says when not every login is seen, failed ones too: %s',
+  async (failedLogins, said) => {
+    hub.answer('get', '/security-events', () => ({ items: [failed] }));
+    hub.answer('get', '/security-watchers', () => ({
+      items: [{ deviceId: 'server', logins: true, failedLogins }],
+    }));
+    renderWithHub(hub, <SecurityScreen />);
+    expect(await screen.findByText('Failed logins on server')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryAllByText('Not every login is seen')).toHaveLength(said),
+    );
+  },
+);
+
 test('an older hub asks for an update', async () => {
   hub.fail('get', '/security-events', 404);
   renderWithHub(hub, <SecurityScreen />);
@@ -99,9 +118,11 @@ test('each kind has its choice, and a computer that cannot see everything is nam
   expect(kinds.map(({ choice }) => choice)).toEqual(['message', 'off']);
 
   expect(await screen.findByText('Logins, but not failed ones')).toBeOnTheScreen();
+  expect(screen.getAllByText(missing)).toHaveLength(1);
   expect(screen.getByText('Nothing')).toBeOnTheScreen();
 
   failedLogins = true;
   hub.publish({ type: 'security.updated', data: undefined });
   expect(await screen.findByText('Logins, also failed ones')).toBeOnTheScreen();
+  expect(screen.queryByText(missing)).toBeNull();
 });
