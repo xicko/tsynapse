@@ -4318,6 +4318,9 @@
       "CrewMessage": {
         "additionalProperties": true,
         "properties": {
+          "name": {
+            "type": "string"
+          },
           "text": {
             "type": "string"
           },
@@ -4414,6 +4417,18 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "CrewWork": {
+        "additionalProperties": true,
+        "properties": {
+          "what": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
         "type": "object"
       },
       "DeviceDeed": {
@@ -8127,6 +8142,32 @@
         }
       }
     },
+    "/agent.crew/name_work": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewWork"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/open_app": {
       "post": {
         "requestBody": {
@@ -11513,6 +11554,7 @@
                   "message_worker",
                   "missing",
                   "model",
+                  "name_work",
                   "nested",
                   "network-access",
                   "newest_only",

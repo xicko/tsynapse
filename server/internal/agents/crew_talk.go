@@ -151,11 +151,12 @@ func (s *Service) messageWorker(ctx context.Context, asking seat, wanted nodelin
 	if err := s.queries.AddAgentCrewNote(ctx, store.AddAgentCrewNoteParams{ID: id, WorkerID: worker.ID, Kind: noteSent, At: s.now(), ToldAt: new(s.now())}); err != nil {
 		return "", fmt.Errorf("note that a manager wrote to a worker: %w", err)
 	}
-	return s.named(worker, s.computer(ctx, worker.NodeID)) + " has your message. Its answer comes to you by itself when it ends its turn.", nil
+	kept := s.renameWorker(ctx, &worker, wanted.Name)
+	return s.named(worker, s.computer(ctx, worker.NodeID)) + " has your message. Its answer comes to you by itself when it ends its turn." + kept, nil
 }
 
 func (s *Service) mayWriteTo(ctx context.Context, asking seat, worker store.AgentSession) error {
-	name := worker.Title
+	name := calledIn(worker)
 	switch {
 	case !worker.IsWorker || worker.ProjectID == nil || *worker.ProjectID != asking.project.ID:
 		return errNotLeading

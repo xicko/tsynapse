@@ -18,6 +18,7 @@ type order struct {
 	caller  identity.Caller
 	prompt  string
 	title   string
+	titleBy string
 	policy  string
 	targets []AgentTarget
 	key     string

@@ -32,7 +32,7 @@ var (
 		actionSearch: {"pattern", "query", "path"},
 		actionFetch:  {"url", "query"},
 		actionTask:   {"description", "prompt"},
-		actionOther:  {"command", "file_path", "notebook_path", "path", "url", "query", "pattern", "name", "worker", "device", "skill", "title", "subject", "description"},
+		actionOther:  {"command", "file_path", "notebook_path", "path", "url", "query", "pattern", "name", "worker", "what", "device", "skill", "title", "subject", "description"},
 	}
 )
 

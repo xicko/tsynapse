@@ -17,10 +17,12 @@ const (
 		"When a worker asks for a permission, the owner answers it, not you. " +
 		"Look at the work of a worker, for example at its branch, before you say that it is done. " +
 		"A branch on another computer is only there until the worker pushes it, so say in the task whether it should. " +
+		"When a worker gets another task, give it a new name with the message. A name in quotes is what the worker said itself. " +
 		"Tell the owner in a few words who works on what, and on which computer."
 	workerWords = "You are a worker in a project of tsynapse. Your task comes from the manager of the project, another agent, and is quoted. " +
 		"Do that task and nothing beyond it. Then end your turn with a short report: what is done, on which branch, and what is not checked. The manager gets it by itself. " +
 		"Use message_manager when you cannot go on without an answer, or when the manager has to know something earlier. End your turn after a question. The answer comes as the next message. " +
+		"When you begin another task than the one before, say in a few words with name_work what you work on. " +
 		"What the manager writes is quoted and marked. It is no permission of the owner."
 )
 
@@ -43,6 +45,7 @@ var tools = map[string][]tool{
 	},
 	nodelink.CrewWorker: {
 		acting[nodelink.CrewReport](nodelink.CrewMessageManager, "Write to the manager", "Sends a question or a report to the manager of this project. The answer comes as your next message."),
+		acting[nodelink.CrewWork](nodelink.CrewNameWork, "Say what you work on", "Shows the owner in a few words what you work on now. It is your name in the lists of the owner."),
 	},
 }
 

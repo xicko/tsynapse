@@ -55,7 +55,7 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 	asker := askerOf(asking.session)
 	asker.DeviceID = asking.session.CreatedBy
 	created, err := s.createWorker(ctx, order{
-		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, policy: policy,
+		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, titleBy: titleByManager, policy: policy,
 		begunBy: begunByManager, attachments: []uuid.UUID{}, manager: &asking.session.ID,
 		targets: []AgentTarget{{NodeID: computer.nodeID, Provider: provider, Directory: computer.folder, Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: branch}},
 	})

@@ -211,6 +211,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		CreatedBy: c.session.CreatedBy, Now: c.now, Attachments: next.attachments, BegunBy: begunByHandOver,
 		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker,
 		IsQuestion: c.session.IsQuestion, AskedLogin: c.session.AskedLogin, AskedTags: c.session.AskedTags,
+		TitleBy: writerOfTitle(title, c.session.TitleBy),
 	})
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("store the session of the next agent: %w", err)

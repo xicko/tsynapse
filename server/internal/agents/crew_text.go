@@ -93,7 +93,7 @@ func sentence(text string) string {
 }
 
 func (s *Service) named(worker store.AgentSession, computer string) string {
-	return fmt.Sprintf("%s (%s) on %s", worker.Title, handleOf(worker), computer)
+	return fmt.Sprintf("%s (%s) on %s", calledIn(worker), handleOf(worker), computer)
 }
 
 func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string {

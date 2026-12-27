@@ -16,6 +16,7 @@ import { useOrganizeSession } from './organize-queries';
 const sheetId = 'session-name-sheet';
 const longestName = 200;
 const longestSuggestion = 80;
+const followsWork = 'Leave it empty, and the name says what the worker does now.';
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -51,6 +52,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
         label="Name"
         placeholder={automatic}
         value={name}
+        hint={session.role === 'worker' ? followsWork : undefined}
         error={form.problems.title}
         maxLength={longestName}
         autoCapitalize="sentences"

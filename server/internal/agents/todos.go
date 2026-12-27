@@ -159,7 +159,7 @@ func (s *Service) listLeftForOwner(ctx context.Context, asking seat, _ struct{})
 	}
 	authors := map[uuid.UUID]string{}
 	for _, session := range sessions {
-		authors[session.ID] = "from " + session.Title + " (" + handleOf(session) + ")"
+		authors[session.ID] = "from " + calledIn(session) + " (" + handleOf(session) + ")"
 	}
 	authors[asking.session.ID] = "from you"
 	open, settled := []string{"Open:"}, []string{"Settled by the owner within the last day:"}

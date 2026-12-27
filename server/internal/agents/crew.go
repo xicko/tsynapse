@@ -62,6 +62,7 @@ var crewTools = map[string]crewTool{
 	nodelink.CrewWaitForWorkers: {nodelink.CrewManager, asked((*Service).waitForWorkers)},
 	nodelink.CrewStopWorker:     {nodelink.CrewManager, asked((*Service).stopWorker)},
 	nodelink.CrewMessageManager: {nodelink.CrewWorker, asked((*Service).messageManager)},
+	nodelink.CrewNameWork:       {nodelink.CrewWorker, asked((*Service).nameWork)},
 }
 
 var openToAll = map[string]func(*Service, context.Context, seat, json.RawMessage) (string, error){

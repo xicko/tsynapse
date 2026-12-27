@@ -174,3 +174,4 @@ How agents are started, what they may do, how they wait, and how several work to
 | Agents leave questions, things to try and things to do with a tool | Finding them in the text of an answer means guessing. It would miss some, and show others that nobody meant |
 | An entry is settled by the message that carries its answer, in one transaction | With two steps a crash between them loses the answer or sends it twice |
 | Workers leave entries themselves, and the manager tidies them up | Through the manager alone nothing would be left while it does not run, and the entry would not open the conversation in which it came up |
+| A worker has one name that changes, not a name and a line below it with what it does | The lists, the notifications and the panel show the name already, and a second line makes every row higher. The id behind the name stays, so the manager still finds its worker |

@@ -25,6 +25,7 @@ const (
 	CrewWaitForWorkers = "wait_for_workers"
 	CrewStopWorker     = "stop_worker"
 	CrewMessageManager = "message_manager"
+	CrewNameWork       = "name_work"
 )
 
 const (
@@ -82,6 +83,7 @@ type CrewStart struct {
 type CrewMessage struct {
 	Worker string `json:"worker" jsonschema:"the id or the name of the worker"`
 	Text   string `json:"text" jsonschema:"what you want to tell it"`
+	Name   string `json:"name,omitempty" jsonschema:"a short new name for the worker, only when this is another task than its name says"`
 }
 
 type CrewRead struct {
@@ -99,4 +101,8 @@ type CrewStop struct {
 
 type CrewReport struct {
 	Text string `json:"text" jsonschema:"your question or what the manager should know"`
+}
+
+type CrewWork struct {
+	What string `json:"what" jsonschema:"a few words, such as repair the login page"`
 }

@@ -23,7 +23,7 @@ func TestAnAgentGetsTheToolsOfItsRole(t *testing.T) {
 	b := startBench(t, nil)
 	for _, provider := range []string{"claude", "codex"} {
 		for role, tools := range map[string]string{
-			nodelink.CrewManager: managerTools, nodelink.CrewWorker: "You are a message_manager", nodelink.CrewNone: "", "": "no tools",
+			nodelink.CrewManager: managerTools, nodelink.CrewWorker: "You are a message_manager name_work", nodelink.CrewNone: "", "": "no tools",
 		} {
 			request := b.request(provider, b.computer.Folder("app"), "crew\nsay looked")
 			request.Crew = role

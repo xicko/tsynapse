@@ -59,6 +59,7 @@ describe('what an agent did', () => {
     const steps = [
       ['start_worker', 'fix', 'Started the worker fix'],
       ['message_worker', 'fix', 'Wrote to fix'],
+      ['name_work', 'the cart', 'Said what it works on: the cart'],
       ['list_workers', '', 'Looked at the workers'],
       ['wait_for_workers', '', 'Waited for the workers'],
       ['wake_device', 'attic', 'Woke attic'],
@@ -74,7 +75,7 @@ describe('what an agent did', () => {
         tool: index % 2 === 0 ? `mcp__tsynapse__${name}` : `tsynapse.${name}`,
       })),
     );
-    fireEvent.press(row(/^Used 9 other tools/));
+    fireEvent.press(row(/^Used 10 other tools/));
     for (const [, , title] of steps) expect(row(new RegExp(title))).toBeOnTheScreen();
   });
 
