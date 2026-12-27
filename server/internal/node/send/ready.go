@@ -158,8 +158,9 @@ func (r *readyFiles) handOut(response http.ResponseWriter, request *http.Request
 	header.Set("Connection", "close")
 	header.Set("ETag", strconv.Quote(file.source.sum))
 	if err := file.source.check(); err != nil {
-		file.stop(err)
 		straight.Refuse(response, http.StatusConflict, ErrChanged.Error())
+		_ = controller.Flush()
+		file.stop(err)
 		return
 	}
 	http.ServeContent(response, request, "", time.Time{}, &handedOut{
