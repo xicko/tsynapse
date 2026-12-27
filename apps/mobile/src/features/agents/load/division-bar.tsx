@@ -32,7 +32,7 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
           ) : null,
         )}
       </XStack>
-      <XStack gap="$3">
+      <XStack items="flex-end" gap="$3">
         {parts.map(({ name, label, color, edge, room }) => (
           <YStack key={name} grow={room} flexBasis={0} minW={0}>
             <XStack items="center" gap="$1.5">
