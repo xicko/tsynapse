@@ -20,6 +20,7 @@ import { ActionLine } from '@/components/action-line';
 import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
+import { TileChoice } from '@/components/tile-choice';
 import { explains } from '@/explained/explained-sheet';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
@@ -209,6 +210,27 @@ function Giving({ data }: ShownProps) {
   );
 }
 
+const noTile = {
+  chosen: () => null,
+  choose: () => Promise.resolve('there' as const),
+};
+
+function TileChoices({ data }: ShownProps) {
+  const [first] = data.items;
+  return (
+    <Group>
+      <TileChoice
+        tiles={noTile}
+        tileName={first?.title ?? ''}
+        id="example"
+        name={first?.title ?? ''}
+        does={data.line}
+        offers={data.text}
+      />
+    </Group>
+  );
+}
+
 export const rows: SpecimenGroup = {
   title: 'Rows and cards',
   specimens: [
@@ -220,6 +242,7 @@ export const rows: SpecimenGroup = {
     { name: 'Facts', also: ['Fact'], Shown: FactLines },
     { name: 'Section', also: ['WithInfo'], Shown: Sections },
     { name: 'ActionLine', Shown: Lines },
+    { name: 'TileChoice', Shown: TileChoices },
     { name: 'PageTabs', Shown: Tabs },
     { name: 'SwipeAway', Shown: Swiped },
     { name: 'PageColumn', Shown: Column },

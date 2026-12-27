@@ -93,9 +93,8 @@ test('all that sleep are woken together, and each is searched when it is on', as
   change('attic', { online: true }, true);
   tell('attic');
   await waitFor(() => expect(asked()).toEqual(['laptop', 'attic']));
-  expect(
-    await within(screen.getByLabelText('attic')).findByText('Nothing found'),
-  ).toBeOnTheScreen();
+  const attic = within(await screen.findByLabelText('attic'));
+  expect(await attic.findByText('Nothing found')).toBeOnTheScreen();
   expect(await screen.findByText(/^Waiting for desk\./)).toBeOnTheScreen();
   expect(asked()).toEqual(['laptop', 'attic']);
 });
