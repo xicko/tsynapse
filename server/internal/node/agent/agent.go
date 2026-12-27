@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -243,24 +242,32 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return fmt.Errorf("open the folder for agent events: %w", err)
 	}
+	if err := e.open(state); err != nil {
+		return errors.Join(err, state.Close())
+	}
+	go e.limit.keep(e.isBusy)
+	return nil
+}
+
+func (e *Executor) open(state *os.Root) error {
 	if err := e.openHub(); err != nil {
-		return errors.Join(err, state.Close())
+		return err
 	}
-	kept, err := openAttachments(state, e.stateDirectory, e.fetch, e.logger)
+	attachments, err := openAttachments(state, e.stateDirectory, e.fetch, e.logger)
 	if err != nil {
-		return errors.Join(err, state.Close())
+		return err
 	}
-	followed, err := openTracker(state, e.stateDirectory, e.git, e.beginPatience, e.turnLimits, e.logger)
+	tracker, err := openTracker(state, e.stateDirectory, e.git, e.beginPatience, e.turnLimits, e.logger)
 	if err != nil {
-		return errors.Join(err, state.Close())
+		return err
 	}
-	trees, err := openWorktrees(state, e.stateDirectory, e.logger)
+	worktrees, err := openWorktrees(state, e.stateDirectory, e.logger)
 	if err != nil {
-		return errors.Join(err, state.Close())
+		return err
 	}
 	questions, err := openQuestionFolders(state, e.stateDirectory, e.logger)
 	if err != nil {
-		return errors.Join(err, state.Close())
+		return err
 	}
 	shelf, err := skills.OpenShelf(state, e.stateDirectory)
 	if err != nil {
@@ -271,13 +278,12 @@ func (e *Executor) recover() error {
 		for _, box := range boxes {
 			box.close()
 		}
-		return errors.Join(err, state.Close())
+		return err
 	}
-	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
+	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, attachments, tracker, worktrees
 	e.questions, e.skillShelf = questions, shelf
 	e.leftBehind.records = leftovers.OpenRecords(state)
 	e.limit.open(state)
-	go e.limit.keep(e.isBusy)
 	return nil
 }
 
@@ -323,136 +329,6 @@ func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
 
 func (e *Executor) tell() {
 	poke.Send(e.news)
-}
-
-func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-	_, _ = e.openFolders()
-	found := make([]*nodelink.AgentProvider, len(e.providers))
-	var group sync.WaitGroup
-	for index, provider := range e.providers {
-		group.Go(func() {
-			program, err := e.locate(ctx, provider.name())
-			if errors.Is(err, errNotInstalled) {
-				return
-			}
-			if err != nil {
-				found[index] = &nodelink.AgentProvider{Name: provider.name(), Problem: err.Error()}
-				return
-			}
-			version, err := e.versions.of(ctx, program)
-			if err != nil {
-				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
-				return
-			}
-			answer := &nodelink.AgentProvider{
-				Name: provider.name(), Version: version, Plans: true, Limits: e.limits.of(provider.name()),
-			}
-			var details sync.WaitGroup
-			details.Go(func() { answer.Problem = e.loginProblem(ctx, provider, program, version) })
-			details.Go(func() {
-				known, _ := e.modelsOf(ctx, provider, program, version)
-				answer.Models, answer.Efforts, answer.Offers = known.models, known.efforts, known.offers()
-			})
-			details.Wait()
-			found[index] = answer
-		})
-	}
-	group.Wait()
-	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.allowed(), Missing: e.absent()}
-	for _, provider := range found {
-		if provider != nil {
-			answer.Providers = append(answer.Providers, *provider)
-		}
-	}
-	return answer, nil
-}
-
-func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-	var request nodelink.AgentStart
-	if err := json.Unmarshal(body, &request); err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the start request is not valid")
-	}
-	if err := checkStart(request); err != nil {
-		return nil, err
-	}
-	provider, program, err := e.providerFor(ctx, request.Provider)
-	if err != nil {
-		return nil, err
-	}
-	if err := e.checkMemory(ctx, provider, program, request.ResumeToken); err != nil {
-		return nil, err
-	}
-	directory, worktree, err := e.workplace(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	attached, err := e.attachments.collect(ctx, request.SessionID, request.Attachments)
-	if err != nil {
-		return nil, err
-	}
-	started := nodelink.AgentStarted{Instance: e.instance, Worktree: worktree}
-	if request.Question {
-		started.Directory = directory
-	} else {
-		e.tracker.begin(ctx, request.SessionID, directory)
-	}
-	opened, err := e.reserve(ctx, request, directory)
-	if err != nil {
-		return nil, err
-	}
-	if opened != nil {
-		opened.attachments, opened.limits, opened.limit = e.attachments, e.limits, e.limit
-		if !request.Question {
-			opened.copy = e.workingCopyOf(ctx, directory)
-		}
-		e.limit.tell(opened)
-		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
-		opened.withoutAuto, opened.suggests = e.startsWith(ctx, provider, program, request)
-		if err := opened.open(provider, program, request, directory, attached); err != nil {
-			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
-			e.release(opened)
-			return nil, nodelink.Errorf(nodelink.CodeInternal, "the agent did not start")
-		}
-		e.logger.Info("an agent started", "session", request.SessionID, "run", request.Run, "provider", request.Provider)
-		go func() {
-			<-opened.done
-			e.release(opened)
-		}()
-	}
-	return started, nil
-}
-
-func (e *Executor) providerFor(ctx context.Context, name string) (provider, string, error) {
-	index := slices.IndexFunc(e.providers, func(provider provider) bool { return provider.name() == name })
-	if index < 0 {
-		return nil, "", nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", name)
-	}
-	program, err := e.locate(ctx, name)
-	if errors.Is(err, errNotInstalled) {
-		return nil, "", nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", name)
-	}
-	if err != nil {
-		return nil, "", nodelink.Errorf(nodelink.CodeNotFound, "%s", err)
-	}
-	return e.providers[index], program, nil
-}
-
-func checkStart(request nodelink.AgentStart) error {
-	switch {
-	case uuid.Validate(request.SessionID) != nil || request.Run < 1 || request.LastEvent < 0:
-		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
-	case strings.TrimSpace(request.Prompt) == "" && len(request.Attachments) == 0:
-		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
-	case len(request.SkillsOff) > nodelink.MostSkillsTurnedOff:
-		return errBadSkillChoice
-	case request.Fork != nil && (request.ResumeToken != "" || !isForkable(*request.Fork)):
-		return errBadFork
-	case request.Question && request.Worktree != nil:
-		return nodelink.Errorf(nodelink.CodeInvalid, "a question has no worktree")
-	case request.Plans && request.ApprovalPolicy == policyReadOnly:
-		return nodelink.Errorf(nodelink.CodeInvalid, "a session that may only read has no plan to approve")
-	}
-	return choices{model: request.Model, effort: request.Effort, policy: request.ApprovalPolicy}.check()
 }
 
 func (e *Executor) release(ended *session) {

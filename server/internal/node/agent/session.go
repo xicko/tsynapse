@@ -156,6 +156,43 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 
 func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string, attached []attached) error {
 	s.remember(request.MessageID)
+	settings := s.runOf(program, request, directory)
+	launched, err := provider.launch(settings)
+	if err != nil {
+		s.neverRan()
+		return fmt.Errorf("prepare the agent: %w", err)
+	}
+	relay := &relay{ready: make(chan struct{})}
+	process, err := startProcess(s.context, processOptions{
+		program:     program,
+		arguments:   launched.arguments,
+		directory:   directory,
+		environment: launched.environment,
+		sessionID:   s.id,
+		receive:     relay.receive,
+		skipped:     func() { s.problem("a message from the agent was too long to read") },
+		remember:    roster{folder: s.box.folder, sessionID: s.id, logger: s.logger}.save,
+		enter:       func(process int) *throttle.Place { return s.limit.enter(s.context, directory, s.id, process) },
+	})
+	if err != nil {
+		launched.close()
+		s.neverRan()
+		return err
+	}
+	talk := provider.converse(settings, process.write)
+	s.mutex.Lock()
+	s.process, s.conversation = process, talk
+	s.mutex.Unlock()
+	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID, preface: prefaceFor(request, directory)})
+	relay.connect(talk)
+	go s.follow(process, launched.close)
+	if err != nil {
+		s.end(stateFailed, "the agent did not take the prompt")
+	}
+	return err
+}
+
+func (s *session) runOf(program string, request nodelink.AgentStart, directory string) run {
 	planning := &atomic.Bool{}
 	planning.Store(request.Plans)
 	settings := run{
@@ -185,60 +222,29 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		queueProgram: s.queueProgram,
 		fork:         request.Fork,
 	}
-	release := func() {
-		s.closeCrew()
-		s.skills.giveBack()
-	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
-	launched, err := provider.launch(settings)
-	if err != nil {
-		release()
-		s.cancel()
-		close(s.done)
-		return fmt.Errorf("prepare the agent: %w", err)
-	}
-	relay := &relay{ready: make(chan struct{})}
-	process, err := startProcess(s.context, processOptions{
-		program:     program,
-		arguments:   launched.arguments,
-		directory:   directory,
-		environment: launched.environment,
-		sessionID:   s.id,
-		receive:     relay.receive,
-		skipped:     func() { s.problem("a message from the agent was too long to read") },
-		remember:    roster{folder: s.box.folder, sessionID: s.id, logger: s.logger}.save,
-		enter:       func(process int) *throttle.Place { return s.limit.enter(s.context, directory, s.id, process) },
-	})
-	if err != nil {
-		launched.close()
-		release()
-		s.cancel()
-		close(s.done)
-		return err
-	}
-	talk := provider.converse(settings, process.write)
-	s.mutex.Lock()
-	s.process, s.conversation = process, talk
-	s.mutex.Unlock()
-	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID, preface: prefaceFor(request, directory)})
-	relay.connect(talk)
-	go s.follow(process, func() {
-		launched.close()
-		release()
-	})
-	if err != nil {
-		s.end(stateFailed, "the agent did not take the prompt")
-	}
-	return err
+	return settings
 }
 
-func (s *session) follow(process *process, release func()) {
+func (s *session) neverRan() {
+	s.giveBack()
+	s.cancel()
+	close(s.done)
+}
+
+func (s *session) giveBack() {
+	s.closeCrew()
+	s.skills.giveBack()
+}
+
+func (s *session) follow(process *process, closeLaunched func()) {
 	<-process.exited
 	process.stop()
 	process.drain()
 	s.conversation.leave()
 	s.cancel()
-	release()
+	closeLaunched()
+	s.giveBack()
 	s.conclude(process)
 	close(s.done)
 }
