@@ -408,7 +408,7 @@ WHERE place_addresses.address <> excluded.address;
 -- name: ForgetPlaceAddresses :exec
 DELETE FROM place_addresses
 USING devices
-WHERE devices.id = place_addresses.device_id AND devices.removed_at IS NOT NULL;
+WHERE devices.id = place_addresses.device_id AND (devices.removed_at IS NOT NULL OR devices.id = ANY(@ids::text[]));
 
 -- name: MarkEmptyPlaces :exec
 UPDATE places

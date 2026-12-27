@@ -181,11 +181,11 @@ func (q *Queries) ForgetOldBatteryLevels(ctx context.Context, keptFrom time.Time
 const forgetPlaceAddresses = `-- name: ForgetPlaceAddresses :exec
 DELETE FROM place_addresses
 USING devices
-WHERE devices.id = place_addresses.device_id AND devices.removed_at IS NOT NULL
+WHERE devices.id = place_addresses.device_id AND (devices.removed_at IS NOT NULL OR devices.id = ANY($1::text[]))
 `
 
-func (q *Queries) ForgetPlaceAddresses(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, forgetPlaceAddresses)
+func (q *Queries) ForgetPlaceAddresses(ctx context.Context, ids []string) error {
+	_, err := q.db.Exec(ctx, forgetPlaceAddresses, ids)
 	return err
 }
 

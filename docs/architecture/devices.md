@@ -13,7 +13,7 @@ The list comes from the Tailscale on the computer of the hub, over its local soc
 
 ### Devices of other people
 
-A tailnet can hold devices of people who do not use this hub. The hub does nothing by itself to a device whose owner is not in `TSYN_ALLOWED_LOGINS`: it tries no port, reads no battery and looks for no network card. What somebody does by hand still works. A device with a tag has no owner and never counts as one of them.
+A tailnet can hold devices of people who do not use this hub. The hub does nothing by itself to a device whose owner is not in `TSYN_ALLOWED_LOGINS`: it tries no port, reads no battery, looks for no network card and does not keep where the device is. What somebody does by hand still works. A device with a tag has no owner and never counts as one of them.
 
 ## Characters
 

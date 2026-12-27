@@ -109,9 +109,6 @@ func (s *Service) keepHome(ctx context.Context, now time.Time) (isNew bool, err 
 		if err := queries.ForgetKeptPlaces(ctx, now.Add(-placeMemory)); err != nil {
 			return fmt.Errorf("forget places: %w", err)
 		}
-		if err := queries.ForgetPlaceAddresses(ctx); err != nil {
-			return fmt.Errorf("forget which addresses devices had at a place: %w", err)
-		}
 		isNew, err = s.decideHome(ctx, queries)
 		return err
 	})

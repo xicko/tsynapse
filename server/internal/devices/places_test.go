@@ -125,6 +125,31 @@ func (t *town) wantAddress(deviceID, address string) {
 	}
 }
 
+func TestTheHubDoesNotKeepWhereDevicesOfOtherPeopleAre(t *testing.T) {
+	t.Parallel()
+	guest := tv()
+	town := newTown(t, phone(), guest)
+	town.put(laptopAddress, firstPublic, "192.168.7.20")
+	town.put(phoneAddress, firstPublic, "192.168.7.23")
+	town.put(tvAddress, firstPublic, "192.168.7.50")
+	town.look()
+	home := town.wantTogether(laptopID, phoneID, tvID)
+	coretest.WantStatus(t, town.api.Patch("/places/"+home, map[string]any{"name": "Home"}).Code, http.StatusNoContent)
+	town.look()
+	ofOther(guest)
+	town.look()
+	town.look()
+	town.wantTogether(laptopID, phoneID)
+	town.wantNowhere(tvID)
+	town.wantAt("192.168.7.50", laptopID, "")
+	for _, table := range []string{"device_places", "place_addresses"} {
+		var kept int
+		if err := town.pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table+" WHERE device_id = $1", tvID).Scan(&kept); err != nil || kept != 0 {
+			t.Errorf("%s keeps %d rows of it, %v", table, kept, err)
+		}
+	}
+}
+
 func cardAt(ending, address, router string) nodelink.WakeCard {
 	card := cardOf(ending, "Ethernet", nodelink.MediumWired)
 	card.Address, card.Router = netip.MustParsePrefix(address), router

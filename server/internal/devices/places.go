@@ -89,6 +89,9 @@ func (s *Service) askWhere(ctx context.Context, rows []store.ListDevicesRow, now
 	current := make(map[string]toldEndpoints, len(rows))
 	for _, row := range rows {
 		device := row.Device
+		if s.dependencies.BelongsToOther(device.OwnerLogin) {
+			continue
+		}
 		known, isKnown := s.places.told[device.ID]
 		isFresh := isKnown && known.online == device.Online && (!device.Online || now.Sub(known.askedAt).Abs() < placeInterval)
 		address := mainAddress(device.Addresses)
@@ -235,6 +238,19 @@ func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, s
 		if _, isSettled := settled[found.deviceID]; !isSettled && found.stored && found.online {
 			left = append(left, found.deviceID)
 		}
+	}
+	others := []string{}
+	for _, row := range rows {
+		if !s.dependencies.BelongsToOther(row.Device.OwnerLogin) {
+			continue
+		}
+		others = append(others, row.Device.ID)
+		if row.PlaceID != nil {
+			left = append(left, row.Device.ID)
+		}
+	}
+	if err := s.queries.ForgetPlaceAddresses(ctx, others); err != nil {
+		return nil, fmt.Errorf("forget which addresses devices had at a place: %w", err)
 	}
 	if err := s.queries.ForgetPlaces(ctx, store.ForgetPlacesParams{Ids: left, ForgottenAt: now.Add(-placeMemory)}); err != nil {
 		return nil, fmt.Errorf("forget where devices were: %w", err)
