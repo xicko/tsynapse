@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -42,9 +45,9 @@ func TestASuggestedRuleIsOneSentence(t *testing.T) {
 func TestASuggestedRuleRunsForThePersonWhoAsked(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	id, err := bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{wakeDesk}})
-	if err != nil {
-		t.Fatal(err)
+	id, inTheWay, err := bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{wakeDesk}})
+	if err != nil || len(inTheWay) != 0 {
+		t.Fatalf("turned on with %q in the way, %v", inTheWay, err)
 	}
 	rule := bench.read(Rule{ID: id})
 	if !rule.Enabled || rule.Name != "When phone comes home, wake desk" || rule.MostPerHour != core.UsualRunsPerHour {
@@ -55,11 +58,21 @@ func TestASuggestedRuleRunsForThePersonWhoAsked(t *testing.T) {
 
 	long := core.Action{Kind: core.ActionMessage, Text: strings.Repeat("ä", 500)}
 	bench.actions.names[long] = long.Text
-	id, err = bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{long}})
+	id, _, err = bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{long}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	coretest.WantStatus(t, bench.api.Patch("/rules/"+id, map[string]any{"name": bench.read(Rule{ID: id}).Name}).Code, http.StatusOK)
+}
+
+func TestASuggestedRuleTellsWhatStandsInItsWay(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.actions.failures[wakeDesk] = huma.Error409Conflict("no network card of it is known")
+	_, inTheWay, err := bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{wakeDesk, runReport}})
+	if want := []string{"Does desk: No network card of it is known"}; err != nil || !slices.Equal(inTheWay, want) {
+		t.Fatalf("told %q, %v, want %q", inTheWay, err, want)
+	}
 }
 
 func TestASuggestedRuleThatCannotWorkSaysWhy(t *testing.T) {
@@ -76,8 +89,8 @@ func TestASuggestedRuleThatCannotWorkSaysWhy(t *testing.T) {
 		"full moon":      {core.SuggestedRule{Trigger: RuleTrigger{Kind: "full-moon", DeviceID: deskID}, Actions: []core.Action{wakeDesk}}, string(errNoSuch)},
 		"a desk at home": {core.SuggestedRule{Trigger: RuleTrigger{Kind: core.MomentHome, DeviceID: deskID}, Actions: []core.Action{wakeDesk}}, "The rule cannot work like this. trigger.deviceId: Only a phone or tablet of your own tells whether it is at home."},
 	} {
-		var told core.AgentRefusalError
-		if _, err := bench.service.TurnOn(bench.asCaller(), one.suggested); !errors.As(err, &told) || string(told) != one.want {
+		var told core.AgentRefusal
+		if _, _, err := bench.service.TurnOn(bench.asCaller(), one.suggested); !errors.As(err, &told) || string(told) != one.want {
 			t.Errorf("%s: %v, want %q", name, err, one.want)
 		}
 	}
@@ -88,7 +101,7 @@ func TestASuggestedRuleThatCannotWorkSaysWhy(t *testing.T) {
 	for range mostRules {
 		bench.create("Off", deskOff, runReport)
 	}
-	if _, err := bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: deskOff, Actions: []core.Action{wakeDesk}}); err == nil || !strings.HasPrefix(err.Error(), "There are 50 rules already") {
+	if _, _, err := bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: deskOff, Actions: []core.Action{wakeDesk}}); err == nil || !strings.HasPrefix(err.Error(), "There are 50 rules already") {
 		t.Errorf("one rule too many: %v", err)
 	}
 }

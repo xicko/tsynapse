@@ -38,7 +38,7 @@ type RuleParts struct {
 type RuleSuggestions interface {
 	Parts(ctx context.Context) (RuleParts, error)
 	InWords(ctx context.Context, suggested SuggestedRule) (string, error)
-	TurnOn(ctx context.Context, suggested SuggestedRule) (ruleID string, err error)
+	TurnOn(ctx context.Context, suggested SuggestedRule) (ruleID string, inTheWay []string, err error)
 }
 
 type JobNames interface {

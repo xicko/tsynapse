@@ -81,10 +81,10 @@ func (s *Service) InWords(ctx context.Context, suggested core.SuggestedRule) (st
 	return inOneSentence(happening, deeds), nil
 }
 
-func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (string, error) {
+func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (ruleID string, inTheWay []string, err error) {
 	sentence, err := s.InWords(ctx, suggested)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	var wanted CreateRuleInput
 	wanted.Body.Name = cmp.Or(suggested.Name, shortened(sentence))
@@ -92,9 +92,27 @@ func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (str
 	wanted.Body.MostPerHour, wanted.Body.Enabled = cmp.Or(suggested.MostPerHour, core.UsualRunsPerHour), true
 	made, err := s.create(ctx, &wanted)
 	if err != nil {
-		return "", toldToAgent(err)
+		return "", nil, toldToAgent(err)
 	}
-	return made.Body.ID, nil
+	return made.Body.ID, s.inTheWayOf(ctx, made.Body.ID), nil
+}
+
+func (s *Service) inTheWayOf(ctx context.Context, ruleID string) []string {
+	trial, err := s.try(ctx, &PathInput{RuleID: ruleID})
+	if err != nil {
+		s.dependencies.Logger.Error("try a rule that an agent suggested", "rule", ruleID, "error", err)
+		return nil
+	}
+	var problems []string
+	if trial.Body.Problem != "" {
+		problems = append(problems, trial.Body.Problem)
+	}
+	for _, step := range trial.Body.Steps {
+		if step.Problem != "" {
+			problems = append(problems, step.Text+": "+step.Problem)
+		}
+	}
+	return problems
 }
 
 func isTooLong(suggested core.SuggestedRule) bool {

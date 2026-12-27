@@ -35,14 +35,18 @@ func (s *Service) propose(ctx context.Context, asked core.DeviceAsk, wanted node
 	if !isApproved(asked, question) {
 		return core.DeviceAnswer{Question: &question}, nil
 	}
-	ruleID, err := s.rules.TurnOn(ctx, suggested)
+	ruleID, inTheWay, err := s.rules.TurnOn(ctx, suggested)
 	if err != nil {
 		return core.DeviceAnswer{}, err
 	}
 	if err := s.audit.Record(ctx, ruleAction, ruleID, core.Succeeded); err != nil {
 		s.logger.Error("record a rule of an agent", "rule", ruleID, "error", err)
 	}
-	return core.DeviceAnswer{Text: "The rule is on: " + sentence + ". The owner finds it under Schedules, Rules, and can change it or turn it off there."}, nil
+	told := "The rule is on: " + sentence + ". The owner finds it under Schedules, Rules, and can change it or turn it off there."
+	if len(inTheWay) > 0 {
+		told += " It could not do everything now, so tell the owner why. " + strings.Join(inTheWay, ". ") + "."
+	}
+	return core.DeviceAnswer{Text: told}, nil
 }
 
 func (s *Service) suggestedBy(ctx context.Context, wanted nodelink.DeviceRuleAsk) (core.SuggestedRule, error) {

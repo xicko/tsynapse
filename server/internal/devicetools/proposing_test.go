@@ -16,9 +16,10 @@ import (
 )
 
 type fakeRules struct {
-	parts  core.RuleParts
-	made   []core.SuggestedRule
-	logins []string
+	parts    core.RuleParts
+	made     []core.SuggestedRule
+	logins   []string
+	inTheWay []string
 }
 
 func (r *fakeRules) Parts(context.Context) (core.RuleParts, error) {
@@ -29,11 +30,11 @@ func (r *fakeRules) InWords(_ context.Context, suggested core.SuggestedRule) (st
 	return "When " + string(suggested.Trigger.Kind) + " " + suggested.Trigger.DeviceID + suggested.Trigger.JobID + ", " + string(suggested.Actions[0].Kind) + " " + suggested.Actions[0].DeviceID, nil
 }
 
-func (r *fakeRules) TurnOn(ctx context.Context, suggested core.SuggestedRule) (string, error) {
+func (r *fakeRules) TurnOn(ctx context.Context, suggested core.SuggestedRule) (ruleID string, inTheWay []string, err error) {
 	caller, _ := identity.FromContext(ctx)
 	r.logins = append(r.logins, caller.Login)
 	r.made = append(r.made, suggested)
-	return "r1", nil
+	return "r1", r.inTheWay, nil
 }
 
 func newProposing() (*fakeRules, *Service) {
@@ -75,6 +76,10 @@ func TestARuleOfAnAgentIsTurnedOnOnlyAfterAYes(t *testing.T) {
 	}
 	if entries := recorded(service); !slices.Equal(entries, []coretest.AuditEntry{{Action: ruleAction, Target: "r1", Outcome: core.Succeeded}}) {
 		t.Fatalf("recorded %+v", entries)
+	}
+	rules.inTheWay = []string{"Wakes server: No network card of it is known", "Runs Report: It is turned off"}
+	if done, err := service.Use(t.Context(), proposal(wanted, &want)); err != nil || !strings.HasSuffix(done.Text, " tell the owner why. Wakes server: No network card of it is known. Runs Report: It is turned off.") {
+		t.Fatalf("what stands in the way: %+v, %v", done, err)
 	}
 }
 

@@ -26,3 +26,4 @@ When this happens, do that.
 | A rule sends a page as a message, and a press there opens it | A page that opens by itself would take the screen away from somebody who types, and nobody may be there. It is the way of "Open on a computer", with the same check of the address |
 | An agent of a rule asks before it does something, also where the settings allow more | Nobody chose the moment and nobody may be looking. Somebody who wants more makes a job with a prompt and lets the rule run it |
 | An agent of a rule does not get the text of the message that started it | Whoever sends a message would give the agent its task. It can read notifications when the owner allowed that |
+| The form offers only what can work, plus what the rule has already | Of eight computers two could run an agent, and a trial was the first to say so. What a rule has already stays, so it can be read and changed when a computer is gone for a while |
