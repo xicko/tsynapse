@@ -1,19 +1,21 @@
 import { t } from '@lingui/core/macro';
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
+import { Button, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, XStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
+import { isForAgents } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { computerTooOld } from '@/hub/needs-update';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
+import { NoAgentComputer } from '../computers/no-agent-computer';
 import { TokenDays, TokenDaysOfAll } from '../days/token-days';
 import { asSentence, LeftOut } from '../left-out';
 import { providerName } from '../names';
@@ -90,18 +92,20 @@ export function AccountsScreen() {
             contentContainerStyle={{ grow: 1 }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           >
-            <PageColumn kind="text" pt="$2" pb={spaceBelow} gap="$3">
-              <XStack {...endGoesBelow} items="center" columnGap="$3" pl="$1">
-                <Text {...textBeforeAnEnd()} fontSize="$2" color="$textMuted" aria-live="polite">
-                  {isAsking ? t`Asking your computers…` : t`Times are in your time zone.`}
-                </Text>
-                <Button
-                  look="outline"
-                  icon={RefreshCw}
-                  disabled={isAsking}
-                  onPress={refresh}
-                >{t`Read again`}</Button>
-              </XStack>
+            <PageColumn kind="text" grow={1} pt="$2" pb={spaceBelow} gap="$3">
+              {isEmpty && nodes && !nodes.some(isForAgents) ? null : (
+                <XStack {...endGoesBelow} items="center" columnGap="$3" pl="$1">
+                  <Text {...textBeforeAnEnd()} fontSize="$2" color="$textMuted" aria-live="polite">
+                    {isAsking ? t`Asking your computers…` : t`Times are in your time zone.`}
+                  </Text>
+                  <Button
+                    look="outline"
+                    icon={RefreshCw}
+                    disabled={isAsking}
+                    onPress={refresh}
+                  >{t`Read again`}</Button>
+                </XStack>
+              )}
               {items.map((account) => (
                 <AccountCard key={account.id} account={account} nodes={nodes} now={now} />
               ))}
@@ -110,8 +114,9 @@ export function AccountsScreen() {
                   <TokenDaysOfAll />
                 </TokenDays>
               ) : null}
-              {isEmpty && !isAsking ? (
-                <EmptyState
+              {isEmpty && nodes && !isAsking ? (
+                <NoAgentComputer
+                  nodes={nodes}
                   title={t`No accounts yet`}
                   message={t`Log in to Claude Code or Codex on a computer that runs agents.`}
                 />

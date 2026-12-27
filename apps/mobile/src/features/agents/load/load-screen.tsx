@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
-import { EmptyState, Text, WithInfo } from '@tsynapse/ui';
+import { Text, WithInfo } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
@@ -11,6 +11,7 @@ import { isMissing } from '@/hub/is-missing';
 import { computerTooOld } from '@/hub/needs-update';
 import { QueryView } from '@/queries/query-view';
 
+import { NoAgentComputer } from '../computers/no-agent-computer';
 import { asSentence, LeftOut } from '../left-out';
 import { useComputers } from '../use-computers';
 
@@ -49,13 +50,14 @@ export function LoadScreen() {
         const isEmpty = items.length + problems.length + away.length === 0;
         return (
           <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
-            <PageColumn kind="text" pt="$3" pb={spaceBelow} gap="$5">
+            <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
               {isEmpty ? null : <PauseAll />}
               {items.map((load) => (
                 <ComputerLoad key={load.nodeId} name={nameOf(load.nodeId)} load={load} />
               ))}
               {isEmpty && nodes ? (
-                <EmptyState
+                <NoAgentComputer
+                  nodes={nodes}
                   title={t`No computer to measure`}
                   message={t`A computer that runs Claude Code or Codex appears here.`}
                 />

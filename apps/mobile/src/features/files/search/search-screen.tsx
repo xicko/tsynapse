@@ -8,6 +8,7 @@ import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { useSettled } from '@/components/use-settled';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
+import { FirstComputer } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { SearchedComputers } from '@/features/nodes/searched-computers';
 import { hostsOf, type Host } from '@/features/terminals/hosts';
@@ -45,12 +46,7 @@ function Computers({ words }: { readonly words: string }) {
       {(nodes) => {
         const hosts = hostsOf(nodes, mayWake);
         if (hosts.length === 0) {
-          return (
-            <EmptyState
-              title={t`No computers yet`}
-              message={t`Add one with the plus under Devices.`}
-            />
-          );
+          return <FirstComputer message={t`Find any file on your computers from here.`} />;
         }
         if (words.length < shortestSearch) {
           return (
@@ -71,18 +67,22 @@ export function SearchScreen() {
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const words = useSettled(typed.trim(), pauseBeforeAsking);
   useKeepInAddress({ q: words || undefined });
+  const { data: nodes } = useNodes();
+  const hasComputers = !nodes || hostsOf(nodes).length > 0;
   return (
     <View flex={1} bg="$background">
-      <PageColumn kind="list" pt="$3" pb="$2">
-        <XStack>
-          <SearchField
-            label={t`Search files on all computers`}
-            value={typed}
-            autoFocus={typed === ''}
-            onChange={setTyped}
-          />
-        </XStack>
-      </PageColumn>
+      {hasComputers ? (
+        <PageColumn kind="list" pt="$3" pb="$2">
+          <XStack>
+            <SearchField
+              label={t`Search files on all computers`}
+              value={typed}
+              autoFocus={typed === ''}
+              onChange={setTyped}
+            />
+          </XStack>
+        </PageColumn>
+      ) : null}
       <YStack flex={1} minH={0}>
         <Computers words={words} />
       </YStack>

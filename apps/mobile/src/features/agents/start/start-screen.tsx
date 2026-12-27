@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession, AgentWholePullRequest } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'tamagui';
 
 import { isUuid } from '@/components/is-uuid';
+import { FirstComputer } from '@/features/nodes/first-computer';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
@@ -54,10 +54,7 @@ function Start({
     >
       {(options) =>
         options.length === 0 ? (
-          <EmptyState
-            title={t`No computers yet`}
-            message={t`Add one with the plus under Devices.`}
-          />
+          <FirstComputer message={t`Claude Code and Codex run on your own computers.`} />
         ) : (
           <StartForm
             options={options}

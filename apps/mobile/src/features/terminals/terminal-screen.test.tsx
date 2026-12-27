@@ -94,10 +94,11 @@ describe('without a terminal', () => {
     expect(screen.getAllByRole('button', { name: /^Open a terminal on/ })).toHaveLength(1);
   });
 
-  test('a tailnet without computers says what to run', async () => {
+  test('a tailnet without computers offers to add one', async () => {
     hub.answer('get', '/nodes', { items: [] });
     await openTerminalTab(hub);
     expect(await screen.findByText('No computers yet')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add a computer' })).toBeOnTheScreen();
   });
 
   test('a failure is shown and can be tried again', async () => {

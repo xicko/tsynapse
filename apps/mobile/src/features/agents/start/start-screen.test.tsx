@@ -334,6 +334,7 @@ describe('what is missing or wrong', () => {
     agents.known.nodes = [];
     await agents.open('/agents/start');
     expect(await screen.findByText('No computers yet')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add a computer' })).toBeOnTheScreen();
   });
 });
 

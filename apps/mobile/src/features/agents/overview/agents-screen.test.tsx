@@ -110,6 +110,16 @@ test('the tab shows on every screen how many requests wait, and follows changes'
   await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 1 at work'));
 });
 
+test('without a computer the page offers to add one, and nothing that needs one', async () => {
+  agents.known.nodes = [];
+  await openList();
+  expect(await screen.findByText('No agents yet')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Add a computer' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Start an agent' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ask anything' })).toBeNull();
+  expect(screen.queryByLabelText('Search agents')).toBeNull();
+});
+
 test('an empty list says what to do and leads to the start', async () => {
   const app = await openList();
   expect(await screen.findByText('No agents yet')).toBeOnTheScreen();

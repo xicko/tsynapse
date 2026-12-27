@@ -3,17 +3,18 @@ import type { Node } from '@tsynapse/api';
 import { ChoiceGroup, EmptyState, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View, XStack } from 'tamagui';
+import { ScrollView, View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { NeedsUpdate } from '@/components/needs-update';
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDevices } from '@/features/devices/devices-queries';
 import { FaceInChip } from '@/features/devices/face-in-chip';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
 import { whoIsOlder } from '../changes/change-queries';
+import { NoAgentComputer } from '../computers/no-agent-computer';
 import { useProviders } from '../use-providers';
 
 import { SkillList } from './skill-list';
@@ -97,7 +98,10 @@ function firstOf(nodes: readonly Node[], withCodex: ReadonlySet<string>): Node |
   return connected.find(({ id }) => withCodex.has(id)) ?? connected[0] ?? nodes[0];
 }
 
-function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
+const offersAgents = ({ capabilities }: Node) => capabilities.includes('agent');
+
+function Chosen({ all }: { readonly all: readonly Node[] }) {
+  const nodes = all.filter(offersAgents);
   const inAddress = textIn(useLocalSearchParams(), 'computer');
   const { data } = useProviders(providersLast);
   const [chosen, setChosen] = useState(inAddress);
@@ -109,10 +113,15 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
 
   if (!node) {
     return (
-      <EmptyState
-        title={t`No computer runs agents`}
-        message={t`Skills belong to a computer. Allow agents in the settings of one, under Devices.`}
-      />
+      <ScrollView contentContainerStyle={{ grow: 1 }}>
+        <PageColumn kind="text" grow={1} pt={pageEdge} pb={spaceBelow}>
+          <NoAgentComputer
+            nodes={all}
+            title={t`No computer runs agents`}
+            message={t`The skills of Claude Code and Codex on your computers appear here.`}
+          />
+        </PageColumn>
+      </ScrollView>
     );
   }
   return (
@@ -137,9 +146,7 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
 export function SkillsScreen() {
   const { data, error, dataUpdatedAt, refetch } = useNodes();
   const { isFetched } = useProviders(providersLast);
-  const nodes = isFetched
-    ? data?.filter(({ capabilities }) => capabilities.includes('agent'))
-    : undefined;
+  const nodes = isFetched ? data : undefined;
 
   return (
     <View flex={1} bg="$background">
@@ -149,7 +156,7 @@ export function SkillsScreen() {
         shape={<SkillsPageShape />}
         failed={t`Could not load your computers`}
       >
-        {(found) => <Chosen nodes={found} />}
+        {(found) => <Chosen all={found} />}
       </QueryView>
     </View>
   );

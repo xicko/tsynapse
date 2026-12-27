@@ -2686,6 +2686,7 @@ msgstr "Command нэмэх"
 
 #: apps/mobile/src/features/devices/devices-header.tsx
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
+#: apps/mobile/src/features/nodes/first-computer.tsx
 #: apps/mobile/src/palette/page-entries.ts
 msgid "Add a computer"
 msgstr "Компьютер нэмэх"
@@ -2712,12 +2713,6 @@ msgstr "Дахин нэмэх"
 
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 msgid "Add it with the plus under Devices."
-msgstr "Төхөөрөмж хуудасны “+” товчоор нэмнэ үү."
-
-#: apps/mobile/src/features/agents/start/start-screen.tsx
-#: apps/mobile/src/features/files/search/search-screen.tsx
-#: apps/mobile/src/features/terminals/terminal-choices.tsx
-msgid "Add one with the plus under Devices."
 msgstr "Төхөөрөмж хуудасны “+” товчоор нэмнэ үү."
 
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
@@ -4734,6 +4729,11 @@ msgstr "Сонгох: {said}"
 #: apps/mobile/src/features/jobs/time-zone-field.tsx
 msgid "City or country"
 msgstr "Хот эсвэл улс"
+
+#: apps/mobile/src/features/agents/start/start-screen.tsx
+#, fuzzy
+msgid "Claude Code and Codex run on your own computers."
+msgstr "Claude Code болон Codex таны өөрийн компьютер дээр ажиллана."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "Claude Code finds your skills by itself."
@@ -7247,6 +7247,11 @@ msgstr "Өөр branch хайх"
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 msgid "Find another folder"
 msgstr "Өөр фолдер хайх"
+
+#: apps/mobile/src/features/files/search/search-screen.tsx
+#, fuzzy
+msgid "Find any file on your computers from here."
+msgstr "Компьютерууд дээрх ямар ч файлаа эндээс олно уу."
 
 #: apps/mobile/src/features/agents/helpers/helper-words.ts
 #: apps/mobile/src/features/agents/morning/morning-parts.ts
@@ -10819,9 +10824,7 @@ msgstr "Хэмжих компьютер алга"
 msgid "No computer with an agent is connected."
 msgstr "Агенттай компьютер холбогдоогүй байна."
 
-#: apps/mobile/src/features/agents/start/start-screen.tsx
-#: apps/mobile/src/features/files/search/search-screen.tsx
-#: apps/mobile/src/features/terminals/terminal-choices.tsx
+#: apps/mobile/src/features/nodes/first-computer.tsx
 msgid "No computers yet"
 msgstr "Одоогоор компьютер алга"
 
@@ -12329,6 +12332,11 @@ msgstr "Шинийг нээх компьютер"
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 msgid "Open a pull request…"
 msgstr "Pull request нээх…"
+
+#: apps/mobile/src/features/terminals/terminal-choices.tsx
+#, fuzzy
+msgid "Open a shell on any of your computers from here."
+msgstr "Аль ч компьютер дээрээ shell-ийг эндээс нээнэ үү."
 
 #: apps/mobile/src/features/agents/publish/git-hub-help.tsx
 msgid "Open a terminal"
@@ -15248,10 +15256,6 @@ msgid "Skills"
 msgstr "Ур чадвар"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
-msgid "Skills belong to a computer. Allow agents in the settings of one, under Devices."
-msgstr "Ур чадвар компьютерт хамаардаг. Төхөөрөмж хэсгээс аль нэг компьютерийн тохиргоог нээж, агентуудыг зөвшөөрнө үү."
-
-#: apps/mobile/src/features/agents/skills/skills-screen.tsx
 msgid "Skills in the folder .claude/skills of this computer appear here."
 msgstr "Энэ компьютерийн .claude/skills фолдер доторх ур чадвар энд гарна."
 
@@ -17215,6 +17219,11 @@ msgstr "Shell дууслаа"
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "The shell ended with code {code}"
 msgstr "Shell {code} кодтой дууслаа"
+
+#: apps/mobile/src/features/agents/skills/skills-screen.tsx
+#, fuzzy
+msgid "The skills of Claude Code and Codex on your computers appear here."
+msgstr "Компьютерууд дээрх тань Claude Code болон Codex-ийн ур чадварууд энд харагдана."
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 msgid "The skills on {computer} cannot be read"

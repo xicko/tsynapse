@@ -9,8 +9,9 @@ import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { pageEdge } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
-import { HeaderAction } from '@/navigation/header-action';
+import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useFitsTwo } from '@/navigation/details/use-list-width';
 import { useHasSidebar } from '@/navigation/layout-store';
@@ -153,6 +154,7 @@ export function AgentsScreen() {
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
   const { requests, sessions, projects, conversations } = shown;
+  const canStart = useNodes().data?.length !== 0;
   return (
     <View flex={1} bg="$background">
       <PageTabs label={t`Parts of agents`} tabs={tabs} selected={tab} onSelect={setTab}>
@@ -183,9 +185,10 @@ export function AgentsScreen() {
             />
           </WithDetails>
         ) : null}
-        {tab === 'agents' && !wide ? <StartBar /> : null}
+        {tab === 'agents' && !wide && canStart ? <StartBar /> : null}
       </PageTabs>
-      {wide ? <HeaderAction {...start} /> : null}
+      {wide && canStart ? <HeaderAction {...start} /> : null}
+      {canStart ? null : <NoHeaderAction />}
     </View>
   );
 }

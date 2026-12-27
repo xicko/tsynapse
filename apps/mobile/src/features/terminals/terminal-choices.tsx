@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
-import { EmptyState, Section } from '@tsynapse/ui';
+import { Section } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
+import { FirstComputer } from '@/features/nodes/first-computer';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { QueryView } from '@/queries/query-view';
@@ -75,12 +76,7 @@ export function TerminalChoices({
       >
         {(nodes) => {
           if (nodes.length === 0) {
-            return (
-              <EmptyState
-                title={t`No computers yet`}
-                message={t`Add one with the plus under Devices.`}
-              />
-            );
+            return <FirstComputer message={t`Open a shell on any of your computers from here.`} />;
           }
           const hosts = hostsOf(nodes, sleepers.mayWake);
           return (

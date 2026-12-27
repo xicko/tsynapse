@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { EmptyState, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshControl } from 'react-native';
 import { ScrollView } from 'tamagui';
@@ -12,6 +12,7 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
+import { NoAgentComputer } from '../computers/no-agent-computer';
 import { agentKeys } from '../keys';
 import { LeftOut } from '../left-out';
 
@@ -59,7 +60,8 @@ export function UnpushedScreen() {
           >
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
               {here.length + away.length === 0 ? (
-                <EmptyState
+                <NoAgentComputer
+                  nodes={nodes}
                   title={t`No computer to look at`}
                   message={t`A computer that runs Claude Code or Codex appears here.`}
                 />

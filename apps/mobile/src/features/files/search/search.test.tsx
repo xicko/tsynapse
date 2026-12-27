@@ -86,6 +86,14 @@ test('each computer that is on is asked once, and a slow one holds nobody up', a
   expect(screen.getByText(/^Does not offer terminals\./)).toBeOnTheScreen();
 });
 
+test('without a computer there is no field, only the way to add one', async () => {
+  known.nodes = [];
+  await agents.open('/find');
+  expect(await screen.findByText('No computers yet')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Add a computer' })).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Search files on all computers')).toBeNull();
+});
+
 test('a computer that cannot answer says why and can be asked again', async () => {
   hub.respond('get', '/file-search', ({ query }) =>
     query['nodeId'] === 'desk'
