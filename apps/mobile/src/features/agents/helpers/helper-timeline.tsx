@@ -1,5 +1,5 @@
 import type { AgentHelper } from '@tsynapse/api';
-import { StateRing } from '@tsynapse/ui';
+import { scale, StateRing } from '@tsynapse/ui';
 import { useEffect, useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -25,7 +25,7 @@ import { HelperTask } from './helper-task';
 import { endingOf, signOf } from './helper-words';
 
 const dayChangeCheck = 10 * 60_000;
-const lineHeight = 44;
+const lineHeight = scale.size.true;
 
 const keyOf = ({ key }: TimelineRow) => key;
 

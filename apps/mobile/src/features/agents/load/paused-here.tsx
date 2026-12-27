@@ -13,7 +13,7 @@ export function PausedHere({ computer }: { readonly computer: string }) {
         title={`Agents on ${computer} are paused`}
         message="The limit is 0%. Raise it, and this one goes on."
       />
-      <Button height={44} onPress={() => router.push(loadHref)}>
+      <Button height="$true" onPress={() => router.push(loadHref)}>
         Change the limit
       </Button>
     </YStack>

@@ -74,7 +74,7 @@ check('size', {
       '<View maxW="$width.narrow" />',
     ],
     ['<Svg width={44} />', '44 has a name for "width": scale.size.true.'],
-    ['<View minH={50} />', isNoStep(50, 'minH', '$8 (48) and $true (44)')],
+    ['<View minH={50} />', isNoStep(50, 'minH', '$8 (48) and $row (52)')],
   ],
 });
 

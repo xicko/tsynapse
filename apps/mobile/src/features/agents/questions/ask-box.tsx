@@ -78,7 +78,7 @@ function WhoLine({ words, canChange }: { readonly words: string; readonly canCha
     <Button
       look="ghost"
       height="auto"
-      minH={44}
+      minH="$true"
       px="$2"
       ml="$-2"
       justify="flex-start"
@@ -159,7 +159,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
         onTryAgain={attachments.tryAgain}
       />
       <WithVoice voice={voice} tallest={tallestField} below>
-        <View shrink={givesWay.early} minH={44}>
+        <View shrink={givesWay.early} minH="$true">
           <MultilineField
             label="Your question"
             labelShown={false}
@@ -173,7 +173,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
               return key === 'Escape';
             }}
             maxLength={longestQuestion}
-            minH={44}
+            minH={scale.size.true}
             tallest={tallestField}
             pl={scale.size.true}
             {...(offersVoice ? { pr: scale.size.true } : {})}
@@ -225,7 +225,7 @@ export function AskButton() {
   return (
     <Button
       look={open || hasBegun ? 'selected' : 'outline'}
-      height={44}
+      height="$true"
       px="$3"
       icon={MessageCircleQuestion}
       aria-expanded={open}

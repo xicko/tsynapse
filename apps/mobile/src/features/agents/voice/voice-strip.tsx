@@ -56,7 +56,7 @@ function Words({ children }: { readonly children: ReactNode }) {
 function Clock({ draft, millis }: { readonly draft: string; readonly millis: number }) {
   const seconds = useRecordingStore((state) => state.seconds[draft]);
   return (
-    <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
+    <Text role="timer" minW="$true" fontVariant={['tabular-nums']} color="$color">
       {clock(seconds ?? Math.floor(millis / 1_000))}
     </Text>
   );
@@ -66,7 +66,7 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
   const { doing, draft, recording, finish, cancel } = voice;
   const isOff = doing?.name !== 'recording';
   return (
-    <XStack items="center" gap="$2" minH={44} role="group" aria-label="Recording">
+    <XStack items="center" gap="$2" minH="$true" role="group" aria-label="Recording">
       <Clock draft={draft} millis={recording?.millis ?? 0} />
       <View flex={1}>
         <LevelMeter />
@@ -83,7 +83,8 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
 
 function RecognizingPart({ voice }: { readonly voice: Voice }) {
   return (
-    <XStack items="center" gap="$2" minH={44}>
+    <XStack items="center" gap="$2" minH="$true">
+      <Spinner size="small" color="$textMuted" />
       <View flex={1}>
         <Waiting atOnce label="Turning it into text…" />
       </View>

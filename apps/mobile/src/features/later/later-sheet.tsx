@@ -1,6 +1,6 @@
 import type { AgentPrompt, Job } from '@tsynapse/api';
 import { CalendarClock, Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Problem, Reveal, useTypedText } from '@tsynapse/ui';
+import { BottomSheet, Problem, Reveal, scale, useTypedText } from '@tsynapse/ui';
 import type { SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
@@ -162,7 +162,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
           onSubmit={() => void save()}
           error={form.problems.text}
           maxLength={promptLimit}
-          minH={88}
+          minH={scale.size[11]}
           tallest={200}
         />
         <WhenFields

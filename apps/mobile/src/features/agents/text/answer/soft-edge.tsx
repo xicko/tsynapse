@@ -1,4 +1,4 @@
-import { motion, settleCurve } from '@tsynapse/ui';
+import { motion, scale, settleCurve } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -53,7 +53,11 @@ export function SoftEdge({ at, grows, lineHeight }: SoftEdgeProps) {
   const paper = background.val;
   const newWidth = Math.max(0, at.length - from) * widthOfLetter * lineHeight;
   return (
-    <View aria-hidden pointerEvents="none" style={{ width: 0, height: 1, ...inTheLine }}>
+    <View
+      aria-hidden
+      pointerEvents="none"
+      style={{ width: 0, height: scale.line.hairline, ...inTheLine }}
+    >
       <Animated.View
         style={{
           position: 'absolute',

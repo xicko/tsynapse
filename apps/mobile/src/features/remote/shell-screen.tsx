@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Hand, ScreenShare, SquareTerminal, Wrench } from '@tamagui/lucide-icons';
-import { EmptyState, FadeIn, PageTabs } from '@tsynapse/ui';
+import { EmptyState, FadeIn, PageTabs, scale } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
@@ -27,7 +27,7 @@ const firstSection: Section = 'actions';
 const isLarge = (section: string) => section === 'screen' || section === 'terminal';
 const large = sections.filter(({ value }) => isLarge(value));
 const small = sections.filter(({ value }) => !isLarge(value));
-const controlsWidth = 380;
+const controlsWidth = scale.width.narrow;
 const filling = { flex: 1 } as const;
 const icons = {
   screen: ScreenShare,

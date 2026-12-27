@@ -73,9 +73,18 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
     .filter(Boolean)
     .join('. ');
   return (
-    <PageColumn kind="text" px="$2">
-      <FoldHead dense open={open} name={label} onToggle={onToggle}>
-        <XStack items="center" gap="$3">
+    <PageColumn kind="text" px={0}>
+      <Button
+        look="ghost"
+        height="auto"
+        minH="$true"
+        px="$4"
+        justify="flex-start"
+        aria-label={label}
+        aria-expanded={open}
+        onPress={onToggle}
+      >
+        <XStack flex={1} minW={0} items="center" gap="$3">
           <View shrink={0}>
             <RollingText
               fontSize="$2"

@@ -1,9 +1,11 @@
+import { oneOff } from '@tsynapse/ui';
 import { Text, View } from 'tamagui';
 
 export type Notice = { readonly text: string; readonly count?: number };
 
 const mostShown = 9;
 const largestBadgeScale = 1.4;
+const forTwoDigits = oneOff(18, 'as small as two digits allow');
 
 function Badge({ count }: { readonly count: number }) {
   return (
@@ -11,15 +13,20 @@ function Badge({ count }: { readonly count: number }) {
       position="absolute"
       t="$-1.5"
       l="$3.5"
-      minW={18}
-      minH={18}
+      minW={forTwoDigits}
+      minH={forTwoDigits}
       px="$1"
       rounded="$round"
       items="center"
       justify="center"
       bg="$accent"
     >
-      <Text fontSize={11} maxFontSizeMultiplier={largestBadgeScale} fontWeight="700" color="$white">
+      <Text
+        fontSize="$0.5"
+        maxFontSizeMultiplier={largestBadgeScale}
+        fontWeight="700"
+        color="$white"
+      >
         {count > mostShown ? `${mostShown}+` : count}
       </Text>
     </View>
@@ -33,8 +40,8 @@ function Dot() {
       position="absolute"
       t="$-0.5"
       r="$-1"
-      width={9}
-      height={9}
+      width="$2"
+      height="$2"
       rounded="$round"
       bg="$dangerText"
     />

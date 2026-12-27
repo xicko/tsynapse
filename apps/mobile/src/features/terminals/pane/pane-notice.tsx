@@ -37,7 +37,7 @@ const floating = {
   t: '$2',
   l: '$2',
   r: '$2',
-  maxW: 520,
+  maxW: '$width.narrow',
   mx: 'auto',
 } as const;
 
@@ -139,7 +139,7 @@ export function PaneNotice(props: PaneNoticeProps) {
           {actions.map(({ label, onPress }, index) => (
             <Button
               key={label}
-              height={44}
+              height="$true"
               look={index === 0 ? 'primary' : 'secondary'}
               onPress={onPress}
             >

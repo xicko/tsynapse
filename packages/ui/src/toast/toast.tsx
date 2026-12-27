@@ -25,7 +25,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
   return (
     <XStack
       width="92%"
-      maxW={440}
+      maxW="$width.narrow"
       items="center"
       gap="$3"
       px="$4"

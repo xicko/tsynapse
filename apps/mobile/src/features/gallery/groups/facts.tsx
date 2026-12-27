@@ -1,4 +1,5 @@
 import { File } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -159,7 +160,7 @@ function SmallButtons({ data }: ShownProps) {
 
 function LongFields({ data }: ShownProps) {
   const [text, setText] = useState(data.text);
-  const shared = { minH: 88, tallest: 200, onChangeText: setText };
+  const shared = { minH: scale.size[11], tallest: 200, onChangeText: setText };
   return (
     <YStack gap="$4">
       <MultilineField {...shared} label={data.labels[0] ?? ''} hint={data.line} value={text} />

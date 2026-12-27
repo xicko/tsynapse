@@ -76,7 +76,7 @@ export function PanelFooter({ shell, state, canClear, onClear }: PanelFooterProp
       shrink={0}
       items="center"
       gap="$4"
-      height={44}
+      height="$true"
       pl="$4"
       pr="$1.5"
       borderTopWidth="$line.hairline"
@@ -87,8 +87,8 @@ export function PanelFooter({ shell, state, canClear, onClear }: PanelFooterProp
       <XStack flex={1} />
       <Button
         look="ghost"
-        width={36}
-        height={36}
+        width="$7"
+        height="$7"
         p={0}
         aria-label="More"
         aria-haspopup="menu"

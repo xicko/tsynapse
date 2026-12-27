@@ -50,7 +50,7 @@ function WordsField({ question, given, onChange, onSubmit }: FieldsProps) {
       onSubmit={onSubmit}
       autoFocus={!isOnly}
       maxLength={wordsLimit}
-      minH={72}
+      minH={scale.size[10]}
     />
   );
 }

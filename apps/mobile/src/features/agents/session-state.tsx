@@ -69,7 +69,7 @@ export function SessionState(props: SessionStateProps) {
 export function StateLine({ label, color }: StateLineProps) {
   return (
     <XStack items="center" gap="$2" shrink={1} minW={0}>
-      <View width={8} height={8} rounded="$round" bg={color} />
+      <View width="$2" height="$2" rounded="$round" bg={color} />
       <Text shrink={1} text="left" fontSize="$2" fontWeight="500" color={color} numberOfLines={2}>
         {label}
       </Text>

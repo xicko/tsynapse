@@ -45,7 +45,7 @@ export const LibraryRow = memo(function LibraryRow({ library, open, onToggle }: 
       <Button
         look="ghost"
         height="auto"
-        minH={52}
+        minH="$row"
         mx="$-2"
         px="$2"
         py="$2"

@@ -41,7 +41,7 @@ export const SkillRow = memo(function SkillRow({ skill, onChoose }: SkillRowProp
       <YStack
         px="$4"
         py="$2.5"
-        minH={52}
+        minH="$row"
         gap="$0.5"
         borderTopWidth="$line.hairline"
         borderColor="$borderColor"

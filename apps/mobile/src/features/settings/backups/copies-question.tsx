@@ -23,13 +23,13 @@ export function CopiesQuestion() {
         {offers.length === 1 ? (
           <AllowButton node={first} capability="backup" label="Keep copies" />
         ) : (
-          <Button size="$3" minH={44} onPress={() => void openSheet('backup-sheet')}>
+          <Button size="$3" minH="$true" onPress={() => void openSheet('backup-sheet')}>
             Choose a computer
           </Button>
         )}
         <Button
           size="$3"
-          minH={44}
+          minH="$true"
           look="outline"
           busy={isPending}
           onPress={() => mutate({ copiesAsked: true })}

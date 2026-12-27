@@ -72,7 +72,7 @@ export function FlatRow({ sign, end, children, onPress, ...told }: FlatRowProps)
       look="ghost"
       tag="button"
       height="auto"
-      minH={44}
+      minH="$true"
       px="$2"
       py={0}
       justify="flex-start"
@@ -81,7 +81,7 @@ export function FlatRow({ sign, end, children, onPress, ...told }: FlatRowProps)
       <XStack flex={1} minW={0} items="center" gap="$2">
         {sign}
         {children}
-        <View width={16}>{end}</View>
+        <View width="$4">{end}</View>
       </XStack>
     </Button>
   );

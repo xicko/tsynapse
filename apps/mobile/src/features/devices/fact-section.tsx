@@ -41,7 +41,7 @@ type FactRowProps = {
 
 export function FactRow({ label, value, canCopy = false, onChange }: FactRowProps) {
   return (
-    <XStack items="center" gap="$2" minH={canCopy || onChange ? 44 : 28}>
+    <XStack items="center" gap="$2" minH={canCopy || onChange ? '$true' : '$6'}>
       <Text flex={1} fontSize="$3" color="$textMuted">
         {label}
       </Text>

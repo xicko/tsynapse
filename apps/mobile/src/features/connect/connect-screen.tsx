@@ -48,7 +48,7 @@ export function ConnectScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
       >
-        <YStack width="100%" maxW={480} p="$5" gap="$5">
+        <YStack width="100%" maxW="$width.narrow" p="$5" gap="$5">
           <YStack gap="$2">
             <H4>Connect to your hub</H4>
             <Text color="$textMuted">

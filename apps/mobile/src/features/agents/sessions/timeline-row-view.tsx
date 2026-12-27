@@ -1,4 +1,5 @@
-import { Line } from '@tsynapse/ui/show/line';
+import { scale } from '@tsynapse/ui';
+import { Text, View, XStack } from 'tamagui';
 
 import type { Helpers } from '../helpers/helper-queries';
 import { HelperRow } from '../helpers/helper-row';
@@ -7,6 +8,18 @@ import { AnswerPartText } from '../text/answer-text';
 import { EventRow } from './event-row';
 import { StepsRowView } from './steps/steps-row';
 import type { StoredRow } from './timeline-rows';
+
+function NewsLine() {
+  return (
+    <XStack items="center" gap="$3">
+      <View flex={1} height={scale.line.hairline} bg="$info" />
+      <Text role="heading" fontSize="$1" fontWeight="600" color="$infoText">
+        Since you looked
+      </Text>
+      <View flex={1} height={scale.line.hairline} bg="$info" />
+    </XStack>
+  );
+}
 
 type TimelineRowViewProps = {
   readonly id: string;

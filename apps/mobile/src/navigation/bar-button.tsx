@@ -4,7 +4,7 @@ import { styled, YStack, type YStackProps } from 'tamagui';
 
 const Frame = styled(YStack, {
   tag: 'button',
-  minH: 56,
+  minH: '$bar',
   items: 'center',
   justify: 'center',
   px: 0,

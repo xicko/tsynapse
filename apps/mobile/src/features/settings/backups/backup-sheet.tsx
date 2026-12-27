@@ -5,6 +5,8 @@ import {
   ChoiceGroup,
   confirm,
   Group,
+  LoadingState,
+  oneOff,
   Problem,
   Reveal,
   SwitchRow,
@@ -29,6 +31,8 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
+const asTheAnswer = oneOff(200, 'about as high as the answer, so that nothing jumps');
+const hours = [0, 1, 2, 3, 4, 5, 6, 12, 18, 22] as const;
 const numbers = [3, 7, 14, 30] as const;
 
 async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
@@ -105,6 +109,21 @@ function Choices({ state }: { readonly state: BackupState }) {
       </YStack>
       <CopyKeepers state={state} now={now} />
     </SheetScroll>
+  );
+}
+
+function Content() {
+  const { data: state, error, refetch } = useBackups();
+  const problem = useProblem(error);
+  if (state) return <Choices state={state} />;
+  return (
+    <YStack height={asTheAnswer}>
+      {problem ? (
+        <ErrorState title="No answer" message={problem} onRetry={() => void refetch()} />
+      ) : (
+        <LoadingState message="Reading the backups…" />
+      )}
+    </YStack>
   );
 }
 

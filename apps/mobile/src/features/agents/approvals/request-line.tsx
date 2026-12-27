@@ -1,6 +1,6 @@
 import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
-import { focusRing, Reveal } from '@tsynapse/ui';
+import { focusRing, Reveal, scale } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
@@ -19,7 +19,7 @@ const pressable = {
   ...(Platform.OS === 'web' ? {} : { accessible: true }),
   tag: 'button',
   role: 'button',
-  minH: 44,
+  minH: scale.size.true,
   borderWidth: 0,
   bg: 'transparent',
   items: 'center',
@@ -74,7 +74,7 @@ export function RequestLine() {
             {text}
           </Text>
         </XStack>
-        <View {...pressable} aria-label="Hide" width={44} justify="center" onPress={hide}>
+        <View {...pressable} aria-label="Hide" width="$true" justify="center" onPress={hide}>
           <X size="$icon.standard" color="$accentText" />
         </View>
       </XStack>

@@ -1,14 +1,14 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
-import { Button, FadeIn } from '@tsynapse/ui';
+import { Button, FadeIn, scale } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import type { useDecide } from './approval-queries';
 import { FailedAnswer } from './failed-answer';
 import { TimeLeft } from './time-left';
 
-const buttonWidth = 112;
-const barHeight = 44;
+const buttonWidth = scale.size[12];
+const barHeight = scale.size.true;
 
 type AnswerBarProps = {
   readonly approval: AgentApproval;

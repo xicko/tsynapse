@@ -12,7 +12,7 @@ const Frame = styled(XStack, {
   tag: 'button',
   items: 'center',
   shrink: 0,
-  height: 44,
+  height: '$true',
   mx: '$2',
   px: '$3',
   gap: '$3.5',
@@ -67,7 +67,7 @@ export function SidebarRow({
       current={current}
       onPress={onPress}
     >
-      <View width={24} items="center" shrink={0}>
+      <View width="$5" items="center" shrink={0}>
         {Icon ? (
           <Icon
             size={scale.icon.large}

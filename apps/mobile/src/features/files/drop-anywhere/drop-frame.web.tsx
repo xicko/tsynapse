@@ -51,7 +51,7 @@ export function DropFrame({ targetId, box }: Hovered) {
           items="center"
           gap="$2"
           px="$4"
-          minH={44}
+          minH="$true"
           maxW="90%"
           rounded="$7"
           bg="$background"

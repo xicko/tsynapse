@@ -17,7 +17,7 @@ export function TodosLine() {
       <Button
         look="ghost"
         width="100%"
-        height={44}
+        height="$true"
         px="$1"
         justify="flex-start"
         aria-label={words}

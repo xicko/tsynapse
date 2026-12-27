@@ -115,7 +115,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             flex={1}
             minW={0}
             height="auto"
-            minH={44}
+            minH="$true"
             px="$4"
             justify="flex-start"
             aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
@@ -150,7 +150,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
           </PageColumn>
         </Reveal>
       </GivingWay>
-      <Line />
+      <View height={scale.line.hairline} bg="$borderColor" />
     </>
   );
 }

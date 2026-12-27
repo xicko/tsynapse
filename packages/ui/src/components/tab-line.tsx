@@ -2,11 +2,13 @@ import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 
-const thickness = 2;
-const widthBeforeStretching = 100;
+const thickness = scale.line.strong;
+const onePoint = oneOff(1, 'it is stretched to the width of its tab');
 
 export type TabPlace = { readonly left: number; readonly width: number };
 
@@ -25,7 +27,7 @@ export function TabLine({ at, place: { left, width } }: TabLineProps) {
         position: 'absolute',
         bottom: 0,
         left: 0,
-        width: widthBeforeStretching,
+        width: onePoint,
         height: thickness,
         backgroundColor: theme.accentText.val,
         transformOrigin: 'left',

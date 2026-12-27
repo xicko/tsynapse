@@ -1,6 +1,6 @@
 import { Bot, ChevronRight } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { Button, FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
 import { memo, useState } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -12,7 +12,7 @@ import { revealHidden } from '../text/plain-text';
 import { endingOf, helperName, kindOfHelper, signOf, titleOfNewest } from './helper-words';
 import { WorkOf } from './time-taken';
 
-const lineHeight = 20;
+const lineHeight = scale.lineHeight[2];
 
 function needsItsLine(helper: AgentHelper | undefined): helper is AgentHelper {
   return helper !== undefined && (helper.state === 'working' || Boolean(helper.reason));
@@ -53,7 +53,7 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
     <Button
       look="ghost"
       height="auto"
-      minH={44}
+      minH="$true"
       mx="$-2"
       px="$2"
       py="$2"
@@ -62,7 +62,7 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
       onPress={() => openHelper(sessionId, start.helperId)}
     >
       <XStack flex={1} minW={0} items="center" gap="$2">
-        <View width={16}>{helper ? <StateRing state={signOf(helper)} cools /> : null}</View>
+        <View width="$4">{helper ? <StateRing state={signOf(helper)} cools /> : null}</View>
         <YStack flex={1} minW={0}>
           <XStack height={lineHeight} items="center" gap="$2">
             <Bot size="$icon.standard" color="$textMuted" />

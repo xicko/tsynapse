@@ -164,7 +164,7 @@ export function PanelList({ shell, state }: PanelListProps) {
           unstyled
           flex={1}
           minW={0}
-          height={48}
+          height="$8"
           fontFamily="$body"
           fontSize="$4"
           color="$color"

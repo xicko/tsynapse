@@ -26,10 +26,16 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
       {words ? (
         <View role="status">
           {folds ? (
-            <FoldHead
-              open={open}
-              name={`${open ? 'Hide' : 'Show'} them. ${title}`}
-              onToggle={setWanted}
+            <Button
+              look="ghost"
+              height="auto"
+              minH="$true"
+              px="$2"
+              py="$1"
+              justify="flex-start"
+              aria-label={`${open ? 'Hide' : 'Show'} them. ${title}`}
+              aria-expanded={open}
+              onPress={() => setWanted(!open)}
             >
               <XStack flex={1} minW={0} items="center" gap="$2">
                 <View grow={1} shrink={1} flexBasis={0} minW={0}>

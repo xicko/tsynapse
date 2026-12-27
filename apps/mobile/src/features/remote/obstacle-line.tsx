@@ -1,4 +1,4 @@
-import { Button, Problem } from '@tsynapse/ui';
+import { Button, Problem, scale } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import type { WayOut } from './obstacles';
@@ -11,11 +11,11 @@ type ObstacleLineProps = {
 export function ObstacleLine({ text, wayOut }: ObstacleLineProps) {
   return (
     <XStack items="center" justify="space-between" flexWrap="wrap" columnGap="$3" rowGap="$1">
-      <Problem grow={1} shrink={1} flexBasis={260} py="$1" select="text">
+      <Problem grow={1} shrink={1} flexBasis={scale.width.short} py="$1" select="text">
         {text}
       </Problem>
       {wayOut ? (
-        <Button height={44} px="$3" onPress={wayOut.onPress}>
+        <Button height="$true" px="$3" onPress={wayOut.onPress}>
           {wayOut.label}
         </Button>
       ) : null}

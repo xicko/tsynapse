@@ -25,7 +25,7 @@ function QuickActionButton({
     <Button
       {...column}
       height="auto"
-      minH={70}
+      minH="$9"
       px="$1"
       py="$2"
       flexDirection="column"
@@ -44,7 +44,7 @@ function QuickActionButton({
 
 function SendingStatus({ sending }: { readonly sending: number }) {
   return (
-    <View minH={20}>
+    <XStack role="status" height={scale.lineHeight[2]} items="center" gap="$2">
       {sending > 0 ? (
         <Waiting label={sending > 1 ? `Sending, ${sending} waiting…` : 'Sending…'} />
       ) : null}

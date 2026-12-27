@@ -1,6 +1,6 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp, Check } from '@tamagui/lucide-icons';
-import { Button, useTypedText } from '@tsynapse/ui';
+import { Button, oneOff, scale, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -11,7 +11,7 @@ import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
 import { TimeLeft } from './time-left';
 
-const buttonWidth = 112;
+const buttonWidth = oneOff(112, 'three fit beside each other on a phone');
 
 type PlanBarProps = {
   readonly approval: AgentApproval;
@@ -59,7 +59,7 @@ export function PlanBar({
           onSubmit={sendChange}
           autoFocus={suggestedChange === ''}
           maxLength={reasonLimit}
-          minH={72}
+          minH={scale.size[10]}
         />
       ) : (
         <Text fontSize="$2" color="$color">

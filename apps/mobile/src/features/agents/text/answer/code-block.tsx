@@ -47,7 +47,7 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
       bg="$surface"
       overflow="hidden"
     >
-      <XStack height={44} shrink={0} items="center" justify="space-between" pl="$3">
+      <XStack height="$true" shrink={0} items="center" justify="space-between" pl="$3">
         <Text fontSize="$1" color="$textMuted" select="none">
           {languageName(language) ?? 'Code'}
         </Text>

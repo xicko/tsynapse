@@ -9,7 +9,7 @@ export function LiveMark({ live }: { readonly live: Live }) {
   return (
     <View position="absolute" b="$-0.5" r="$-1" pointerEvents="none" aria-hidden>
       <Fading shown={live !== ''} testID="live-dot">
-        <View width={8} height={8} rounded="$1" bg="$successText" />
+        <View width="$2" height="$2" rounded="$1" bg="$successText" />
       </Fading>
     </View>
   );

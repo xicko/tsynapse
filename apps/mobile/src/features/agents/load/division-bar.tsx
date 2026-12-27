@@ -25,10 +25,10 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
           {whole}
         </Text>
       </XStack>
-      <XStack height={10} rounded="$round" overflow="hidden" gap="$0.5" aria-hidden>
+      <XStack height="$2.5" rounded="$round" overflow="hidden" gap="$0.5" aria-hidden>
         {parts.map(({ name, color }) =>
           division[name].percent > 0 ? (
-            <View key={name} grow={division[name].percent} flexBasis={0} minW={2} bg={color} />
+            <View key={name} grow={division[name].percent} flexBasis={0} minW="$0.5" bg={color} />
           ) : null,
         )}
       </XStack>
@@ -37,8 +37,8 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
           <YStack key={name} grow={room} flexBasis={0} minW={0}>
             <XStack items="center" gap="$1.5">
               <View
-                width={8}
-                height={8}
+                width="$2"
+                height="$2"
                 rounded="$round"
                 borderWidth="$line.hairline"
                 bg={color}
@@ -51,7 +51,7 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
             </XStack>
             <Text
               fontSize={name === 'agents' ? '$5' : '$3'}
-              lineHeight={24}
+              lineHeight="$4"
               fontWeight="600"
               fontVariant={['tabular-nums']}
             >

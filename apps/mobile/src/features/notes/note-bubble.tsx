@@ -66,11 +66,11 @@ export function NoteBubble({
         items="center"
         gap="$1"
         flexDirection={own ? 'row-reverse' : 'row'}
-        minH={44}
+        minH="$true"
       >
         <YStack
           shrink={1}
-          minH={44}
+          minH="$true"
           justify="center"
           px="$3.5"
           py="$2.5"

@@ -7,7 +7,7 @@ import { pickRecentCommand } from './command-history-sheet';
 import { suggestionsFor } from './recent-commands';
 import { useRemoteStore } from './remote-store';
 
-const widest = 280;
+const widest = scale.width.short;
 
 type CommandSuggestionsProps = {
   readonly deviceId: string;
@@ -39,7 +39,7 @@ export function CommandSuggestions({ deviceId, typed, onPick }: CommandSuggestio
         {suggestionsFor(commands, deviceId, typed).map((text) => (
           <Button
             key={text}
-            height={44}
+            height="$true"
             px="$3"
             maxW={widest}
             aria-label={text}

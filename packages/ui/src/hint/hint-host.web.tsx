@@ -39,7 +39,7 @@ function HintBox({ text, beside }: Hint) {
       {...place}
       z="$hint"
       width={'max-content' as never}
-      maxW={260}
+      maxW="$width.short"
       px="$2"
       py="$1"
       rounded="$3"

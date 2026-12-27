@@ -1,8 +1,7 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
-import { Line } from '@tsynapse/ui/show/line';
-import { Text, XStack } from 'tamagui';
+import { Button, Reveal, scale } from '@tsynapse/ui';
+import { Text, View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -32,7 +31,7 @@ function LineOfProject({ project, role }: LineProps) {
           look="ghost"
           width="100%"
           height="auto"
-          minH={44}
+          minH="$true"
           px="$4"
           justify="flex-start"
           aria-label={`About the project. ${label.filter(Boolean).join(', ')}`}
@@ -55,7 +54,7 @@ function LineOfProject({ project, role }: LineProps) {
           </XStack>
         </Button>
       </PageColumn>
-      <Line />
+      <View height={scale.line.hairline} bg="$borderColor" />
     </>
   );
 }

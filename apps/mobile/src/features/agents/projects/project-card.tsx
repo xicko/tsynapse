@@ -107,7 +107,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         shown={isShown('project')}
         onPress={() => openProject(project.id)}
       >
-        <XStack flex={1} minW={0} minH={32} items="center" gap="$3">
+        <XStack flex={1} minW={0} minH="$6" items="center" gap="$3">
           <ProjectComputers computers={computers} />
           {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
           {todos > 0 ? (

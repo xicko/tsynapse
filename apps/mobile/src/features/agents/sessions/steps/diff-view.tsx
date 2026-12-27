@@ -73,7 +73,7 @@ const Line = memo(
         pressStyle={{ opacity: faded.pressed }}
         onPress={() => onPick(line)}
       >
-        <Text minW={40} px="$2" text="right" fontSize="$1" lineHeight="$1" color={color}>
+        <Text minW="$7" px="$2" text="right" fontSize="$1" lineHeight="$1" color={color}>
           {place.line}
         </Text>
         <PlainText code select="none" fontSize="$1" lineHeight="$1" color={color}>

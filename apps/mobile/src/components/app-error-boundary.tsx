@@ -23,7 +23,7 @@ function Details({ text }: { readonly text: string }) {
       </Button>
       <Reveal open={open}>
         <YStack items="center" gap="$3" pt="$2">
-          <Text text="center" maxW={420} fontSize="$2" color="$textMuted">
+          <Text text="center" maxW="$width.narrow" fontSize="$2" color="$textMuted">
             {text}
           </Text>
           <CopyButton label="Copy" text={text} />

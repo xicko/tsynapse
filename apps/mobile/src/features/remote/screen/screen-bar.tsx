@@ -50,8 +50,8 @@ function BarButton({ label, opensMenu = false, ...rest }: BarButtonProps) {
       grow={1}
       shrink={1}
       flexBasis={0}
-      maxW={72}
-      height={48}
+      maxW="$10"
+      height="$8"
       p={0}
       aria-label={label}
       {...keepFocus}

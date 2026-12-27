@@ -21,7 +21,7 @@ function CloseButton({ sessionId, port, name }: CloseButtonProps) {
   return (
     <Button
       look="outline"
-      height={44}
+      height="$true"
       px="$3"
       busy={isPending}
       aria-label={`Close ${name} for every device`}
@@ -49,7 +49,7 @@ function SiteLine({ sessionId, site, computer }: SiteLineProps) {
         {isOpen ? <CloseButton sessionId={sessionId} port={port} name={name} /> : null}
         <Button
           look="outline"
-          height={44}
+          height="$true"
           px="$3"
           busy={isPending}
           aria-label={`Open ${name}`}

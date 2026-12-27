@@ -1,6 +1,5 @@
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
-import { Button, Card, confirm, PlatformIcon, StatusDot } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
+import { Button, Card, confirm, PlatformIcon, scale, StatusDot } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -35,13 +34,13 @@ function Computer({ computer, node, state, children }: ComputerProps) {
           {computer.path}
         </PlainText>
         <XStack gap="$2">
-          <View height={18} justify="center">
+          <View height={scale.lineHeight[2]} justify="center">
             <StatusDot tone={tone} />
           </View>
           <Text
             flex={1}
             fontSize="$2"
-            lineHeight={18}
+            lineHeight="$2"
             color={tone === 'danger' || tone === 'success' ? colors[tone] : '$textMuted'}
           >
             {words}

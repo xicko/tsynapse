@@ -80,7 +80,7 @@ function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHost
         flex={1}
         minW={0}
         height="auto"
-        minH={52}
+        minH="$row"
         px="$3"
         justify="flex-start"
         icon={<ComputerMark id={node.id} os={node.os} />}
@@ -93,9 +93,9 @@ function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHost
         </Button.Text>
       </Button>
       <Button
-        width={52}
+        width="$row"
         height="auto"
-        minH={52}
+        minH="$row"
         p={0}
         icon={FolderOpen}
         aria-label={`Open in a folder on ${name}`}

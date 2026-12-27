@@ -1,5 +1,5 @@
 import type { Device, Presence } from '@tsynapse/api';
-import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, ErrorState, LoadingState, oneOff } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
@@ -10,6 +10,7 @@ import { useNow } from '@/time/use-now';
 import { useDevices } from './devices-queries';
 import { phonesOf, presenceSentence, stateNames, useCarry, usePresence } from './presence';
 
+const asTheAnswer = oneOff(200, 'about as high as the answer, so that nothing jumps');
 const sheetId = 'presence-sheet';
 const automatic = '';
 
@@ -51,14 +52,13 @@ function PresenceFacts({ presence, devices }: FactsProps) {
 function Content() {
   const { data: devices = [] } = useDevices();
   return (
-    <QueryView
-      query={usePresence()}
-      loading="Asking the hub…"
-      failed="Could not load where you are"
-      fits="content"
-    >
-      {(presence) => <PresenceFacts presence={presence} devices={devices} />}
-    </QueryView>
+    <YStack height={asTheAnswer}>
+      {problem ? (
+        <ErrorState title="No answer" message={problem} onRetry={() => void refetch()} />
+      ) : (
+        <LoadingState message="Asking the hub…" />
+      )}
+    </YStack>
   );
 }
 

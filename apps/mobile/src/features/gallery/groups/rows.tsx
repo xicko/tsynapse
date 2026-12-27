@@ -170,7 +170,7 @@ function Tabs({ data }: ShownProps) {
     count: index === 1 ? data.count : 0,
   }));
   return (
-    <View height={110}>
+    <View height="$12">
       <PageTabs label="Examples" tabs={tabs} selected={chosen} onSelect={setChosen}>
         <Text p="$4">{tabs.find(({ name }) => name === chosen)?.label}</Text>
       </PageTabs>
@@ -199,7 +199,7 @@ function Column({ data }: ShownProps) {
 
 function Giving({ data }: ShownProps) {
   return (
-    <YStack maxH={140} borderWidth="$line.hairline" borderColor="$borderColor">
+    <YStack maxH="$12" borderWidth="$line.hairline" borderColor="$borderColor">
       <GivingWay>
         <Text>{data.text}</Text>
       </GivingWay>

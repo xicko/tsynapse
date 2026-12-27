@@ -15,7 +15,7 @@ import { View } from 'tamagui';
 import { kindOf } from './file-kind';
 import { Picture } from './view/picture';
 
-export const badgeSize = 40;
+export const badgeSize = scale.size[7];
 
 const badges = {
   image: { icon: FileImage, color: '$infoText', bg: '$infoSurface' },

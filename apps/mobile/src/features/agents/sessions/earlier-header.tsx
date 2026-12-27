@@ -1,11 +1,10 @@
-import { Button, Problem } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, Problem, scale } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import type { EarlierEvents } from './timeline';
 
-const earlierHeight = 76;
+const earlierHeight = scale.size[10];
 
 type EarlierHeaderProps = {
   readonly earlier: Omit<EarlierEvents, 'loaded' | 'forget'>;

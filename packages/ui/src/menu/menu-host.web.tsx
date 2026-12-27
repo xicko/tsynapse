@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { StyleSheet } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
 import { focusRing } from '../theme/focus-ring';
 import { shadow } from '../theme/shadows';
@@ -10,6 +11,7 @@ import { shadow } from '../theme/shadows';
 import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
 import { partsOf } from './parts';
 
+const widest = oneOff(320, 'it fits on the smallest phone');
 const edge = 8;
 const tallest = 560;
 const apart = {
@@ -25,7 +27,7 @@ const Entry = styled(XStack, {
   items: 'center',
   gap: '$3',
   shrink: 0,
-  minH: 44,
+  minH: '$true',
   px: '$3',
   py: '$1.5',
   borderWidth: 0,
@@ -171,8 +173,8 @@ function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
         position="absolute"
         {...place}
         width={'max-content' as never}
-        minW={200}
-        maxW={320}
+        minW="$width.short"
+        maxW={widest}
         maxH={Math.min(tallest, window.innerHeight - 2 * edge)}
         p="$1"
         bg="$raised"

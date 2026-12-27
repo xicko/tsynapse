@@ -1,6 +1,5 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { FadeIn, Reveal, StateRing } from '@tsynapse/ui';
-import { ShowMore } from '@tsynapse/ui/show/show-more';
+import { Button, FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
 import { memo, useLayoutEffect, useRef } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -75,7 +74,7 @@ function Highlight(props: HighlightProps) {
   return (
     <Reveal open={step !== undefined}>
       {step ? (
-        <XStack height={20} pl="$6" pr="$2">
+        <XStack height={scale.lineHeight[2]} pl="$6" pr="$2">
           <TitleLine parts={titleParts(titleOf(step))} />
         </XStack>
       ) : null}

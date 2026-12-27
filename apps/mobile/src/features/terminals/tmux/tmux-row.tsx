@@ -35,7 +35,7 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
         flex={1}
         minW={0}
         height="auto"
-        minH={52}
+        minH="$row"
         px="$3"
         py="$2"
         justify="flex-start"
@@ -53,9 +53,9 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
         </YStack>
       </Button>
       <Button
-        width={52}
+        width="$row"
         height="auto"
-        minH={52}
+        minH="$row"
         p={0}
         icon={X}
         aria-label={`End the tmux session ${name} on ${computer}`}

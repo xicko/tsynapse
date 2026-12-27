@@ -6,7 +6,7 @@ import { View } from 'tamagui';
 
 import { scale } from '../theme/scale';
 export const thumbSize = scale.size[5];
-const trackHeight = 6;
+const trackHeight = scale.size['1.5'];
 
 const trackHeight = scale.size[1.5];
 

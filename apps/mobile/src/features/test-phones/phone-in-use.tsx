@@ -3,6 +3,7 @@ import { Button, Reveal } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
+import { columnWidths } from '@/components/page-column';
 import { openSession } from '@/features/agents/open-agent';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useDevices } from '@/features/devices/devices-queries';
@@ -25,7 +26,7 @@ function StopUse({ deviceId, name }: StopProps) {
   const { mutate, isPending } = useTakeBackTestPhone(deviceId);
   return (
     <Button
-      height={44}
+      height="$true"
       px="$3"
       busy={isPending}
       aria-label={`Stop the agent on ${name}`}
@@ -48,7 +49,7 @@ function UsedPhone({ use, device, now }: UsedPhoneProps) {
       title="An agent uses this phone"
       detail={`Since ${clockTime(use.since, now)}: ${revealHidden(use.title)}`}
     >
-      <Button look="outline" height={44} px="$3" onPress={() => openSession(use.sessionId)}>
+      <Button look="outline" height="$true" px="$3" onPress={() => openSession(use.sessionId)}>
         Session
       </Button>
       <StopUse deviceId={device.id} name={device.displayName} />
@@ -69,7 +70,7 @@ function RestingPhone({ until, deviceId, now }: RestingPhoneProps) {
       title="Taken back from the agents"
       detail={`They can use it again at ${clockTime(until, now)}`}
     >
-      <Button look="outline" height={44} px="$3" busy={isPending} onPress={() => mutate(true)}>
+      <Button look="outline" height="$true" px="$3" busy={isPending} onPress={() => mutate(true)}>
         Allow it now
       </Button>
     </ActionLine>
@@ -83,7 +84,7 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
   return (
     <Reveal open={use !== undefined || until !== undefined} appears follows>
       <View px="$3" py="$2" borderBottomWidth="$line.hairline" borderBottomColor="$borderColor">
-        <View width="100%" maxW={560} self="center">
+        <View width="100%" maxW={columnWidths.controls} self="center">
           {use ? <UsedPhone use={use} device={device} now={now} /> : null}
           {until && !use ? <RestingPhone until={until} deviceId={device.id} now={now} /> : null}
         </View>
@@ -99,7 +100,7 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
     <ActionLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
       <Button
         look="outline"
-        height={44}
+        height="$true"
         px="$3"
         aria-label={`See the screen of ${name}`}
         onPress={() => openScreen(phone.deviceId)}
@@ -120,7 +121,7 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
       detail={`It runs on ${computer?.displayName ?? 'its computer'}, only for this session`}
     >
       <Button
-        height={44}
+        height="$true"
         px="$3"
         busy={isPending}
         aria-label="Stop the simulated phone"

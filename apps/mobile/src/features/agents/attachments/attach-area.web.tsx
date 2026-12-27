@@ -52,7 +52,7 @@ function DropHint({ to }: { readonly to: string }) {
           items="center"
           gap="$2"
           px="$4"
-          minH={44}
+          minH="$true"
           rounded="$7"
           bg="$background"
         >

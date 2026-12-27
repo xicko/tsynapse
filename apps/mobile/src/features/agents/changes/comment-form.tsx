@@ -1,6 +1,6 @@
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, IconButton, useTypedText } from '@tsynapse/ui';
+import { Button, IconButton, scale, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -106,7 +106,7 @@ export function CommentForm(props: CommentFormProps) {
         onSubmit={save}
         maxLength={noteLimit}
         autoFocus={Platform.OS === 'web'}
-        minH={44}
+        minH={scale.size.true}
         tallest={160}
       />
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">

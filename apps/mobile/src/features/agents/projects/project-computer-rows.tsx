@@ -34,7 +34,7 @@ export function ProjectComputerRows({ computers }: Pick<AgentProject, 'computers
             detail={`${doingAt(computer, now)}\n${folders}`}
             problem={node?.connected === false ? 'Not connected' : undefined}
             leading={
-              <View width={24} items="center">
+              <View width="$5" items="center">
                 {node ? (
                   <PlatformIcon platform={node.os} />
                 ) : (

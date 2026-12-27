@@ -54,7 +54,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
         expanded={open}
         onPress={() => toggle(unfoldedName)}
       >
-        <XStack flex={1} minW={0} minH={32} items="center" gap="$2">
+        <XStack flex={1} minW={0} minH="$6" items="center" gap="$2">
           <Text fontSize="$4" fontWeight="600">
             Questions
           </Text>

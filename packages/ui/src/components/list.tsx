@@ -17,6 +17,8 @@ import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
+const insideRow = { items: 'center', gap: '$3', minH: '$row', px: '$4', py: '$2.5' } as const;
+
 const RowFrame = styled(XStack, {
   ...rowShape,
   tag: 'button',

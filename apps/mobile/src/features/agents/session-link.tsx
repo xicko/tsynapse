@@ -15,7 +15,7 @@ export function SessionLink({ label, sessionId, sequence }: SessionLinkProps) {
     <Button
       look="ghost"
       height="auto"
-      minH={44}
+      minH="$true"
       px="$2"
       justify="flex-start"
       onPress={() => openSession(sessionId, sequence)}

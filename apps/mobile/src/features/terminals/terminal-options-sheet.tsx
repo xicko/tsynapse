@@ -47,7 +47,7 @@ function TextSize() {
           disabled={textSize <= smallestText}
           onPress={() => setTextSize(textSize - 1)}
         />
-        <Text role="status" aria-label={`Text size ${textSize}`} minW={32} text="center">
+        <Text role="status" aria-label={`Text size ${textSize}`} minW="$6" text="center">
           {textSize}
         </Text>
         <IconButton

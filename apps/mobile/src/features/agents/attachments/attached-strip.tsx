@@ -37,8 +37,8 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       position="absolute"
       t={0}
       r={0}
-      width={44}
-      height={44}
+      width="$true"
+      height="$true"
       p="$1"
       items="flex-end"
       cursor="pointer"
@@ -46,7 +46,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       pressStyle={{ opacity: faded.pressed }}
       onPress={onPress}
     >
-      <View width={24} height={24} rounded="$4" items="center" justify="center" bg="$raised">
+      <View width="$5" height="$5" rounded="$4" items="center" justify="center" bg="$raised">
         <X size="$icon.small" color="$color" />
       </View>
     </View>
@@ -82,7 +82,7 @@ type FailureLineProps = { readonly item: Shown; readonly onTryAgain: () => void 
 function FailureLine({ item: { name, progress }, onTryAgain }: FailureLineProps) {
   if (progress?.name !== 'failed') return null;
   return (
-    <XStack items="center" gap="$2" minH={44}>
+    <XStack items="center" gap="$2" minH="$true">
       <Problem flex={1}>{`${name} was not uploaded. ${progress.problem}`}</Problem>
       {progress.again ? (
         <Button aria-label={`Upload ${name} again`} onPress={onTryAgain}>

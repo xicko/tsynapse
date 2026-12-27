@@ -1,7 +1,8 @@
+import { scale } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-const roomForText = 150;
+const roomForText = scale.size[12];
 
 type ActionLineProps = {
   readonly title: string;

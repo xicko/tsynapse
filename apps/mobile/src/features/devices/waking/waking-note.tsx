@@ -15,7 +15,7 @@ export function WakingNote({ waking, inGap = '$2' }: WakingNoteProps) {
   return (
     <Reveal open={note !== undefined} appears follows inGap={inGap}>
       {note ? (
-        <XStack items="center" gap="$2" minH={44}>
+        <XStack items="center" gap="$2" minH="$true">
           <Text
             flex={1}
             fontSize="$2"

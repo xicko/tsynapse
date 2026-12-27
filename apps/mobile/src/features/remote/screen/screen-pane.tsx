@@ -107,7 +107,7 @@ function AskFirst({ device }: { readonly device: Device }) {
         title={`The screen of ${device.displayName}`}
         message="The phone does not show that somebody looks."
       >
-        <Button look="primary" icon={Eye} height={48} onPress={() => askForScreen(device.id)}>
+        <Button look="primary" icon={Eye} height="$8" onPress={() => askForScreen(device.id)}>
           Show the screen
         </Button>
       </EmptyState>

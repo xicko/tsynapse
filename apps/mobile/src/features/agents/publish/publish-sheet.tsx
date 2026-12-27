@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, scale } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -96,7 +96,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
           onSubmit={send}
           error={form.problems.text}
           maxLength={wishLimit}
-          minH={64}
+          minH={scale.size[9]}
           tallest={160}
         />
         <Text fontSize="$2" color="$textMuted">

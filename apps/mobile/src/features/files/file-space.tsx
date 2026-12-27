@@ -1,4 +1,4 @@
-import { faded, focusRingOutside, ProgressBar } from '@tsynapse/ui';
+import { faded, focusRingOutside, ProgressBar, scale } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
@@ -13,7 +13,7 @@ const pressed = {
   focusVisibleStyle: focusRingOutside,
 } as const;
 
-const textHeight = 28;
+const textHeight = scale.size[6];
 const toReachIt = { top: 8, bottom: 8 };
 
 type FileSpaceProps = { readonly onPress: () => void };

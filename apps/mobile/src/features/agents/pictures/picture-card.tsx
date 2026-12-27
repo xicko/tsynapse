@@ -1,5 +1,6 @@
 import { FileImage } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
+import { scale } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, View, YStack } from 'tamagui';
 
@@ -12,8 +13,8 @@ import { clockTime } from '@/time/format-time';
 import { attachmentAddress, isShown } from '../attachments/attachment';
 import { revealHidden } from '../text/plain-text';
 
-const height = 270;
-const widest = 480;
+const widest = scale.width.narrow;
+const height = (widest * 9) / 16;
 
 type PictureCardProps = { readonly event: AgentEvent; readonly now: number };
 

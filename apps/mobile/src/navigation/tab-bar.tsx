@@ -32,7 +32,7 @@ function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: 
       aria-hidden
     >
       <Fading shown={shown} testID="notice-beside">
-        <View width={7} height={7} rounded="$1" bg="$dangerText" />
+        <View width="$2" height="$2" rounded="$1" bg="$dangerText" />
       </Fading>
     </View>
   );

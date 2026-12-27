@@ -2,7 +2,7 @@ import { fullnessOf, scale } from '@tsynapse/ui';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from 'tamagui';
 
-const size = 20;
+const size = scale.icon.standard;
 const line = scale.line.strong;
 const middle = size / 2;
 const radius = (size - line) / 2;

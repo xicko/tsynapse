@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { YStack } from 'tamagui';
 
+import { columnWidths } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { CommandCard } from './command-card';
@@ -16,8 +17,6 @@ import { useStartLiveView } from './live-view';
 import { LiveViews } from './live-views';
 import { parseCommand, straightenQuotes } from './parse-command';
 import { useRemoteStore } from './remote-store';
-
-const maxWidth = 1000;
 
 function progressOf(runs: readonly CommandRun[]): string {
   return runs.map(({ id, status }) => `${id}${status}`).join();
@@ -72,7 +71,7 @@ export function TerminalTab({ device }: { readonly device: Device }) {
 
   return (
     <KeyboardFrame>
-      <YStack flex={1} width="100%" maxW={maxWidth} self="center" px="$3" pb="$3" gap="$3">
+      <YStack flex={1} width="100%" maxW={columnWidths.list} self="center" px="$3" pb="$3" gap="$3">
         <LiveViews deviceId={device.id} />
         <ScrollView
           ref={transcript}

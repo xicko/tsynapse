@@ -114,7 +114,7 @@ export function Composer({ session, computer }: ComposerProps) {
     >
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
-          <View shrink={givesWay.early} minH={44} justify="flex-end">
+          <View shrink={givesWay.early} minH="$true" justify="flex-end">
             <MultilineField
               label="Message to the agent"
               labelShown={false}
@@ -124,7 +124,7 @@ export function Composer({ session, computer }: ComposerProps) {
               onSubmit={send}
               takesKey={takesKey}
               maxLength={messageLimit - size}
-              minH={44}
+              minH={scale.size.true}
               tallest={tallestField}
               pl={scale.size.true}
               {...(offersVoice ? { pr: scale.size.true } : {})}

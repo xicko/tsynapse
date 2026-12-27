@@ -1,9 +1,10 @@
 import type { X } from '@tamagui/lucide-icons';
 
+import { scale } from '../theme/scale';
 import { Button, type ButtonProps } from './button';
 
-const usualSide = 44;
-const largeSide = 48;
+const usualSide = scale.size.true;
+const largeSide = scale.size[8];
 
 type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'color' | 'icon' | 'size'> & {
   readonly label: string;

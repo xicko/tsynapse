@@ -36,7 +36,7 @@ export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
     <Button
       ref={ref}
       look="ghost"
-      height={44}
+      height="$true"
       px="$3"
       maxW="100%"
       aria-label={`Terminal: ${name}`}

@@ -29,7 +29,7 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
         {offered.map(({ action, label }) => (
           <Button
             key={action}
-            height={44}
+            height="$true"
             px="$3"
             aria-label={`${label}: ${name}`}
             busy={running === action}

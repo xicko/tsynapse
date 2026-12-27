@@ -28,7 +28,7 @@ function TimeIsOver({ onLive }: Pick<OutputProps, 'onLive'>) {
       <Text role="status" fontSize="$2" color="$warningText">
         Stopped after 30 seconds
       </Text>
-      <Button height={44} px="$3" icon={Radio} onPress={onLive}>
+      <Button height="$true" px="$3" icon={Radio} onPress={onLive}>
         Run live
       </Button>
     </XStack>

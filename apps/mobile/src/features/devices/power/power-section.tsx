@@ -39,7 +39,7 @@ function NoticeArea({ notice, busy, insist }: NoticeAreaProps) {
           {notice?.text}
         </Text>
         {anyway ? (
-          <Button minH={44} busy={busy} onPress={() => insist(anyway)}>
+          <Button minH="$true" busy={busy} onPress={() => insist(anyway)}>
             {`${actionNames[anyway]} anyway`}
           </Button>
         ) : null}

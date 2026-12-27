@@ -18,8 +18,8 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
   return (
     <YStack items="center" gap="$3" py="$3" role="status">
       <View
-        width={72}
-        height={72}
+        width="$10"
+        height="$10"
         rounded="$round"
         items="center"
         justify="center"
@@ -31,11 +31,11 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
         {title}
       </Text>
       {trouble ? (
-        <Problem text="center" maxW={420}>
+        <Problem text="center" maxW="$width.narrow">
           {trouble}
         </Problem>
       ) : null}
-      <Text text="center" maxW={420} color="$textMuted">
+      <Text text="center" maxW="$width.narrow" color="$textMuted">
         {children}
       </Text>
     </YStack>

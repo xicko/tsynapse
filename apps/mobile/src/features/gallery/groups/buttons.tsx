@@ -90,7 +90,7 @@ function HeaderButtons() {
 
 function Floating() {
   return (
-    <View height={160}>
+    <View height="$12">
       <FloatingButtons>
         <FloatingButton label="Edit" icon={Pencil} onPress={nothingHappens} />
         <FloatingButton label="Add" icon={Plus} onPress={nothingHappens} />

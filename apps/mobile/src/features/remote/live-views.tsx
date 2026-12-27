@@ -15,7 +15,7 @@ export function LiveViews({ deviceId }: { readonly deviceId: string }) {
   return (
     <YStack gap="$2" pt="$3" role="group" aria-label="Live views">
       {views.map(({ id, running, createdAt }) => (
-        <Button key={id} height={44} icon={Radio} onPress={() => showLiveView(id)}>
+        <Button key={id} height="$true" icon={Radio} onPress={() => showLiveView(id)}>
           <Text shrink={1} fontSize="$2" numberOfLines={1}>
             {`Live: ${running ? revealHidden(running) : 'shell'}, since ${clockTime(createdAt, now)}`}
           </Text>

@@ -5,6 +5,7 @@ import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { columnWidths } from '@/components/page-column';
 import { useHasSidebar } from '@/navigation/layout-store';
 
 import { usePhonesOnCable } from './adb-connections';
@@ -65,15 +66,19 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
         look="ghost"
         {...(wide ? { self: 'center', maxW: '100%' } : { rounded: 0 })}
         height="auto"
-        minH={48}
+        minH="$8"
         py="$1.5"
         aria-label={`Device: ${device.displayName}, ${state}`}
         aria-haspopup="menu"
         onPress={choose}
       >
         <XStack items="center" gap="$2.5" maxW="100%">
-          <View width={20} items="center">
-            {waits ? <Waiting atOnce /> : <StatusDot tone={tones[connection.kind]} />}
+          <View width="$5" items="center">
+            {waits ? (
+              <Spinner size="small" color="$color" />
+            ) : (
+              <StatusDot tone={tones[connection.kind]} />
+            )}
           </View>
           <YStack shrink={1} minW={0}>
             <Text fontWeight="600" numberOfLines={1}>
@@ -90,7 +95,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
       </Button>
       <Reveal open={connection.kind === 'missing'}>
         {connection.kind === 'missing' ? (
-          <View px="$3" pb="$2" width="100%" maxW={560} self="center">
+          <View px="$3" pb="$2" width="100%" maxW={columnWidths.controls} self="center">
             <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
           </View>
         ) : null}

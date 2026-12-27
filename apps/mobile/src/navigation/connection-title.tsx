@@ -49,7 +49,7 @@ export function ConnectionTitle({ children }: { readonly children: string }) {
       items="center"
       justify="center"
       gap={beside ? '$3' : 0}
-      minH={44}
+      minH="$true"
       maxW={beside ? '100%' : width - besideTheTitle}
     >
       <HeaderTitle style={headerOptions.headerTitleStyle}>{children}</HeaderTitle>

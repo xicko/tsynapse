@@ -32,8 +32,8 @@ export function computersText(computers: readonly NamedComputer[]): string {
 export function WorkDot({ isAtWork }: { readonly isAtWork: boolean }) {
   return (
     <View
-      width={8}
-      height={8}
+      width="$2"
+      height="$2"
       rounded="$round"
       borderWidth="$line.fine"
       borderColor={isAtWork ? '$infoText' : '$borderStrong'}

@@ -17,8 +17,8 @@ type KeyButtonProps = {
 const shape = {
   ...keepFocus,
   size: '$3',
-  height: 44,
-  minW: 44,
+  height: '$true',
+  minW: '$true',
   shrink: 0,
   px: '$2',
   rounded: '$3',

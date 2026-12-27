@@ -56,7 +56,7 @@ export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonPr
   return (
     <Button
       size="$3"
-      minH={44}
+      minH="$true"
       busy={isPending}
       aria-label={`Allow ${node.displayName} to ${uses[capability]}`}
       onPress={() => void allow()}
@@ -78,7 +78,7 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
   return (
     <Button
       size="$3"
-      minH={44}
+      minH="$true"
       look="outline"
       busy={isPending}
       aria-label={`${label} ${capabilityName(capability)} from ${node.displayName}`}

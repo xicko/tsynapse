@@ -8,7 +8,7 @@ const Option = styled(XStack, {
   role: 'option',
   items: 'center',
   gap: '$3',
-  minH: 48,
+  minH: '$8',
   px: '$3',
   py: '$1.5',
   rounded: '$3',

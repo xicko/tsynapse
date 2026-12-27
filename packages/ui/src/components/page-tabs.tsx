@@ -13,11 +13,11 @@ import { Swap } from './swap';
 import { TabLine } from './tab-line';
 import { useChosenInView } from './chosen-in-view';
 
-const rowHeight = 44;
+const rowHeight = scale.size.true;
 const insideTab = scale.space[3];
 const besideTabs = scale.space[1];
 const nextOnePeeks = 40;
-const widestLabel = 220;
+const widestLabel = scale.width.short;
 const aboveTheLine = oneOff(-6, 'the line below the chosen tab stays free');
 const showsRealFocus = { forceStyle: undefined };
 
@@ -142,7 +142,14 @@ export function PageTabs<Name extends string>({
       onValueChange={choose}
     >
       <View height={rowHeight + 1} justify="flex-end">
-        <View position="absolute" b={0} l={0} r={0} height={1} bg="$borderColor" />
+        <View
+          position="absolute"
+          b={0}
+          l={0}
+          r={0}
+          height={scale.line.hairline}
+          bg="$borderColor"
+        />
         <Swap quick at={instead ? 'instead' : 'tabs'}>
           {instead ?? <TabRow label={label} tabs={tabs} selected={selected} />}
         </Swap>

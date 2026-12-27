@@ -4,8 +4,7 @@ import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { useDirection } from '@tamagui/use-direction';
 import { View } from 'tamagui';
 
-import { useAwake } from '../motion/awake';
-import { useInView } from '../motion/in-view';
+import { scale } from '../theme/scale';
 import { settleCurve } from '../theme/curves';
 import { faded } from '../theme/faded';
 import { motion } from '../theme/motion';
@@ -15,7 +14,7 @@ import { scale } from '../theme/scale';
 import { fullnessOf } from './fullness';
 
 const usualHeight = scale.size['1.5'];
-const thinHeight = oneOff(3, 'it is a line below other words');
+const thinHeight = scale.size[1];
 const all = 100;
 
 const partOfUnknown = 30;

@@ -80,7 +80,7 @@ type ComputerResultsProps = { readonly node: Computer; readonly words: string };
 export function ComputerResults({ node, words }: ComputerResultsProps) {
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>
-      <XStack items="center" gap="$2" px="$1" minH={28}>
+      <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} size={scale.icon.standard} />
         <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
           {node.displayName}

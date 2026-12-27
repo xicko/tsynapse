@@ -19,7 +19,7 @@ export function PauseAllButton({ short = false }: { readonly short?: boolean }) 
   return (
     <Button
       look={short ? 'outline' : 'secondary'}
-      minH={44}
+      minH="$true"
       icon={isPaused ? Play : Pause}
       busy={isPending}
       aria-label={label}

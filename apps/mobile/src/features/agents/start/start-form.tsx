@@ -258,7 +258,7 @@ export function StartForm({
                     takesKey={takesKey}
                     error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
                     maxLength={promptLimit}
-                    minH={120}
+                    minH={scale.size[12]}
                     {...(offersVoice
                       ? {
                           pr: scale.size.true,
@@ -337,7 +337,7 @@ export function StartForm({
         <BottomBar>
           <StartFailure error={start.error} />
           <WakingNote waking={waking} />
-          <XStack gap="$2" width="100%" maxW={420} self="center">
+          <XStack gap="$2" width="100%" maxW="$width.narrow" self="center">
             <IconButton
               label="Plan for later"
               icon={CalendarClock}

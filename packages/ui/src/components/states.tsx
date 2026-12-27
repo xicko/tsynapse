@@ -40,7 +40,7 @@ function Title({ children, danger = false }: { readonly children: string; danger
 function Message({ children }: { readonly children: string | undefined }) {
   if (!children) return null;
   return (
-    <Text text="center" width="100%" maxW={420} color="$textMuted">
+    <Text text="center" width="100%" maxW="$width.narrow" color="$textMuted">
       {children}
     </Text>
   );

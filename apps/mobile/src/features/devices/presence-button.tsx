@@ -20,7 +20,7 @@ export function PresenceButton({ devices }: PresenceButtonProps) {
     <FadeIn>
       <Button
         look="ghost"
-        height={44}
+        height="$true"
         px="$2"
         icon={House}
         aria-label={`You: ${name}. Show more`}

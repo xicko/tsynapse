@@ -117,7 +117,7 @@ function OwnWords({ todo, settling }: PartProps) {
         onSubmit={send}
         autoFocus
         maxLength={wordsLimit}
-        minH={72}
+        minH={scale.size[10]}
       />
       <Button
         look="primary"

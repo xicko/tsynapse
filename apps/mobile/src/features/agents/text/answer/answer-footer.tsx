@@ -1,4 +1,5 @@
-import { FadeIn } from '@tsynapse/ui';
+import { Copy } from '@tamagui/lucide-icons';
+import { Button, FadeIn, scale } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { useAnswerForks } from '../../forks/answer-forks';
@@ -9,7 +10,7 @@ import { OpinionsMade } from '../../opinions/opinion-row';
 import { AnswerActions } from './answer-actions';
 import { CopyAndQuote } from './copy-and-quote';
 
-const height = 44;
+const height = scale.size.true;
 
 type AnswerFooterProps = {
   readonly copies: string | undefined;

@@ -21,7 +21,7 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
       items="center"
       gap="$2"
       px="$2"
-      minH={56}
+      minH="$bar"
       borderBottomWidth="$line.hairline"
       borderColor="$borderColor"
     >

@@ -27,7 +27,7 @@ function HeadingText({ heading: { level, text }, growing }: HeadingProps) {
 function TaskBox({ done }: { readonly done: boolean }) {
   const Icon = done ? SquareCheck : Square;
   return (
-    <View role="img" aria-label={done ? 'Done' : 'Not done'} height={24} justify="center">
+    <View role="img" aria-label={done ? 'Done' : 'Not done'} height="$5" justify="center">
       <Icon size={scale.icon.standard} color="$textMuted" />
     </View>
   );
@@ -39,7 +39,7 @@ const Item = memo(
   function Item({ item: { done, blocks }, mark, growing }: ItemProps) {
     return (
       <XStack role="listitem" gap="$2">
-        <View minW={20} items="flex-end">
+        <View minW="$5" items="flex-end">
           {done === undefined ? (
             <Text select="none" fontSize="$4" lineHeight="$4" color="$textMuted">
               {mark}
@@ -113,11 +113,7 @@ const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
     case 'table':
       return <TableBlock table={block} />;
     case 'rule':
-      return (
-        <View my="$1">
-          <Line tone="strong" />
-        </View>
-      );
+      return <View role="separator" height={scale.line.hairline} my="$1" bg="$borderStrong" />;
   }
 });
 

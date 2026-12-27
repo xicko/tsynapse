@@ -100,7 +100,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         opacity={1}
         mt={Math.round(height * 0.15)}
         width="100%"
-        maxW={640}
+        maxW="$width.wide"
         maxH={Math.round(height * 0.7)}
         bg="$raised"
         rounded="$4"
@@ -116,7 +116,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
             unstyled
             flex={1}
             minW={0}
-            height={56}
+            height="$bar"
             fontSize="$4"
             color="$color"
             placeholderTextColor="$textMuted"

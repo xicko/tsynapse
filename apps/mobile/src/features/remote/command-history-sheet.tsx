@@ -30,7 +30,7 @@ function RecentCommandRow({ text }: { readonly text: string }) {
         flex={1}
         minW={0}
         height="auto"
-        minH={44}
+        minH="$true"
         py="$2"
         justify="flex-start"
         aria-label={text}

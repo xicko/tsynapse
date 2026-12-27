@@ -1,4 +1,5 @@
 import type { AgentAccount } from '@tsynapse/api';
+import { scale } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
 import { Meter } from '@/components/meter';
@@ -15,7 +16,7 @@ export function LimitBars({ account: { limits, measuredAt }, now }: LimitBarsPro
   return (
     <XStack flexWrap="wrap" columnGap="$5" rowGap="$3">
       {limits.map((limit) => (
-        <View key={limit.name} flexBasis={220} grow={1} shrink={1} minW={0}>
+        <View key={limit.name} flexBasis={scale.width.short} grow={1} shrink={1} minW={0}>
           <Meter {...limitShown(limit, now)} warning={paceShown(limit, { measuredAt, now })} />
         </View>
       ))}

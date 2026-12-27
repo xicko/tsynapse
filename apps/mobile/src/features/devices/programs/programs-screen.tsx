@@ -134,6 +134,27 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
   );
 }
 
+type ComputerNameProps = { readonly deviceId: string; readonly summary: string | undefined };
+
+function ComputerName({ deviceId, summary }: ComputerNameProps) {
+  const { data: device } = useDevice(deviceId);
+  return (
+    <XStack items="center" gap="$3" minH="$true">
+      <PlatformIcon platform={device?.os ?? ''} />
+      <YStack flex={1} minW={0}>
+        <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
+          {device?.displayName ?? 'Computer'}
+        </Text>
+        {summary ? (
+          <Text fontSize="$2" color="$textMuted">
+            {summary}
+          </Text>
+        ) : null}
+      </YStack>
+    </XStack>
+  );
+}
+
 export function ProgramsScreen() {
   const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
   const query = usePrograms(deviceId);

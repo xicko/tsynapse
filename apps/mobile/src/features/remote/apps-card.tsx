@@ -89,7 +89,7 @@ export function AppsCard({ device }: { readonly device: Device }) {
           wayOut={wayOutOf(error, device, () => void refetch())}
         />
       ) : (
-        <View minH={data ? undefined : 160}>
+        <View minH={data ? undefined : '$12'}>
           <QueryView
             query={query}
             loading="Asking the phone for its apps…"

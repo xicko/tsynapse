@@ -10,7 +10,7 @@ import { useDesktopAction } from '@/features/settings/use-desktop-action';
 const Strip = styled(XStack, {
   items: 'center',
   gap: '$3',
-  minH: 48,
+  minH: '$8',
   px: '$4',
   py: '$1',
   borderBottomWidth: '$line.hairline',

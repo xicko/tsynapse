@@ -1,6 +1,6 @@
 import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, scale } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { XStack } from 'tamagui';
@@ -138,7 +138,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
           onSubmit={save}
           error={form.problems.text}
           maxLength={messageLimit}
-          minH={120}
+          minH={scale.size[12]}
           tallest={280}
         />
         <AttachedStrip

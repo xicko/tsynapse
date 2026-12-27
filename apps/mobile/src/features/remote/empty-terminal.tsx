@@ -12,7 +12,7 @@ type EmptyTerminalProps = {
 
 function Starter({ title, text, onPick }: StarterCommand & Pick<EmptyTerminalProps, 'onPick'>) {
   return (
-    <Button height={44} px="$3" aria-label={`${title}: ${text}`} onPress={() => onPick(text)}>
+    <Button height="$true" px="$3" aria-label={`${title}: ${text}`} onPress={() => onPick(text)}>
       {title}
     </Button>
   );
@@ -36,7 +36,7 @@ export function EmptyTerminal({ starting, onPick, onLive }: EmptyTerminalProps) 
           {liveCommands.map(({ title, words }) => (
             <Button
               key={title}
-              height={44}
+              height="$true"
               px="$3"
               icon={Radio}
               disabled={starting}

@@ -1,4 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
+import { scale } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -45,7 +46,7 @@ import { SessionTimeline } from './session-timeline';
 import { WaitingMessages } from './waiting-messages';
 import { useWaitingMessages } from './waiting-queries';
 
-const usualTimeline = 120;
+const usualTimeline = scale.size[12];
 
 type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
 

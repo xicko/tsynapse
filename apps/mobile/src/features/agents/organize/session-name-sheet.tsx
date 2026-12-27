@@ -65,7 +65,7 @@ function NameForm({ session }: { readonly session: AgentSession }) {
       {suggestion && suggestion !== session.title ? (
         <Button
           height="auto"
-          minH={44}
+          minH="$true"
           py="$2"
           justify="flex-start"
           icon={TextQuote}

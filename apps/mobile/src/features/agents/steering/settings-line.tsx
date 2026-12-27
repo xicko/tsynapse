@@ -24,8 +24,8 @@ function RoomButton({ session }: { readonly session: AgentSession }) {
     <FadeIn>
       <Button
         look="ghost"
-        height={44}
-        minW={44}
+        height="$true"
+        minW="$true"
         px="$2"
         aria-label={label}
         onPress={() => openRoom(session)}
@@ -55,7 +55,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
       {isOffered(provider, 'settings') ? (
         <Button
           look="ghost"
-          height={44}
+          height="$true"
           shrink={1}
           minW={0}
           px="$2"
@@ -70,7 +70,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
           </XStack>
         </Button>
       ) : (
-        <View height={44} px="$2" justify="center" shrink={1} minW={0}>
+        <View height="$true" px="$2" justify="center" shrink={1} minW={0}>
           {text}
         </View>
       )}

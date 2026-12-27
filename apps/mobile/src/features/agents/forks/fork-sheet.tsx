@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Split } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Reveal } from '@tsynapse/ui';
+import { BottomSheet, Button, Reveal, scale } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
@@ -140,7 +140,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
           }}
           onSubmit={start}
           maxLength={messageLimit}
-          minH={88}
+          minH={scale.size[11]}
           tallest={200}
         />
       </SheetScroll>

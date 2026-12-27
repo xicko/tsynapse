@@ -22,7 +22,7 @@ export function NewPageLine() {
         <Text shrink={1} fontSize="$2" fontWeight="600" color="$warningText">
           The hub was updated. Load the page again when you are done here.
         </Text>
-        <Button size="$3" minH={44} onPress={() => loadPage()}>
+        <Button size="$3" minH="$true" onPress={() => loadPage()}>
           Load again
         </Button>
       </XStack>

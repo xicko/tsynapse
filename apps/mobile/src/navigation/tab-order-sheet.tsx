@@ -41,7 +41,7 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
     <XStack
       items="center"
       gap="$3"
-      minH={52}
+      minH="$row"
       pl="$4"
       pr="$2"
       borderTopWidth="$line.hairline"

@@ -12,7 +12,7 @@ const Option = styled(XStack, {
   role: 'option',
   items: 'center',
   gap: '$2',
-  height: 48,
+  height: '$8',
   px: '$3',
   rounded: '$3',
   cursor: 'pointer',
@@ -21,8 +21,8 @@ const Option = styled(XStack, {
 
 const Tool = styled(View, {
   role: 'button',
-  width: 32,
-  height: 32,
+  width: '$6',
+  height: '$6',
   items: 'center',
   justify: 'center',
   rounded: '$3',
@@ -102,14 +102,14 @@ export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
       {...{ onMouseMove: (event: PointerPlace) => onPointer(place, event) }}
     >
       <YStack flex={1} minW={0}>
-        <Text fontSize="$3" lineHeight={20} numberOfLines={1}>
+        <Text fontSize="$3" lineHeight="$2" numberOfLines={1}>
           {line}
         </Text>
-        <Text fontSize="$2" lineHeight={16} color="$textMuted" numberOfLines={1}>
+        <Text fontSize="$2" lineHeight="$1" color="$textMuted" numberOfLines={1}>
           {facts}
         </Text>
       </YStack>
-      <XStack shrink={0} width={58} justify="flex-end">
+      <XStack shrink={0} width="$9" justify="flex-end">
         {chosen ? <Tools entry={entry} canPin={canPin} onPin={onPin} onDelete={onDelete} /> : null}
         {!chosen && place < lastNumber ? (
           <Text fontSize="$2" color="$textMuted" aria-hidden>

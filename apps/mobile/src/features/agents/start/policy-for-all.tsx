@@ -22,7 +22,7 @@ export function PolicyForAll({ policy, agents, settings }: PolicyForAllProps) {
   const keep = () =>
     mutate({ agentPolicies: Object.fromEntries(agents.map((agent) => [agent, policy])) });
   return (
-    <View minH={44} justify="center">
+    <View minH="$true" justify="center">
       <Swap at={isStanding ? 'kept' : 'offered'}>
         {isStanding ? (
           <Text px="$2" fontSize="$2" color="$textMuted">

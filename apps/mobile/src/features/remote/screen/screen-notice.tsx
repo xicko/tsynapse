@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Card, FadeIn } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Button, Card, FadeIn, scale } from '@tsynapse/ui';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
@@ -41,7 +40,7 @@ function Notice({ title, message, actions = [] }: NoticeProps) {
       {actions.length > 0 ? (
         <XStack gap="$2" flexWrap="wrap">
           {actions.map(({ label, onPress }) => (
-            <Button key={label} height={44} onPress={onPress}>
+            <Button key={label} height="$true" onPress={onPress}>
               {label}
             </Button>
           ))}
@@ -72,7 +71,7 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
             text={explain(state.error, device, now)}
             wayOut={wayOutOf(state.error, device, onRetry)}
           />
-          <Button height={44} onPress={onRetry}>
+          <Button height="$true" onPress={onRetry}>
             Try again
           </Button>
         </YStack>
@@ -103,7 +102,10 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
 export function ScreenNotice(props: ScreenNoticeProps) {
   return (
     <View {...inFront} items="center" justify="center" p="$4" pointerEvents="box-none">
-      <FadeIn after={props.state.kind === 'opening' ? 150 : 0} style={{ maxWidth: 420 }}>
+      <FadeIn
+        after={props.state.kind === 'opening' ? 150 : 0}
+        style={{ maxWidth: scale.width.narrow }}
+      >
         <Card>
           <NoticeOf {...props} />
         </Card>

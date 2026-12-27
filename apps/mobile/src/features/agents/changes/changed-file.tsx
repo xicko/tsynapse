@@ -94,7 +94,7 @@ export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {
       <Button
         look="ghost"
         height="auto"
-        minH={56}
+        minH="$bar"
         mx="$-2"
         px="$2"
         py="$2"

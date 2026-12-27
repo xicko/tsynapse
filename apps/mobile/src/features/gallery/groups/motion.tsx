@@ -105,7 +105,7 @@ function Captions({ data }: ShownProps) {
 
 function Bodies({ data }: ShownProps) {
   return (
-    <View height={140} borderWidth="$line.hairline" borderColor="$borderColor">
+    <View height="$12" borderWidth="$line.hairline" borderColor="$borderColor">
       <ScrollingBody>
         <Text>{data.text}</Text>
       </ScrollingBody>

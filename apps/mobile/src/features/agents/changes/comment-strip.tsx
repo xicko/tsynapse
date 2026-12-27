@@ -10,7 +10,7 @@ import type { LineComment } from './comment-store';
 import { placeOf } from './comment-text';
 import { nameAndFolder } from './counts';
 
-const tallest = 220;
+const tallest = scale.width.short;
 
 type CommentStripProps = {
   readonly comments: readonly LineComment[];

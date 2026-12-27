@@ -21,9 +21,9 @@ import type { LiveBlocks, LiveState } from './live-blocks';
 import { useLiveText } from './use-live-text';
 import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
 
-const lineHeight = 44;
+const lineHeight = scale.size.true;
 const leastBelow = scale.space[3];
-const roomBelow = 88;
+const roomBelow = scale.size[11];
 const shownLines = 6;
 const calmBefore = 300;
 
@@ -109,7 +109,7 @@ function LastOutput({ blocks, id }: TextOfProps) {
       borderLeftWidth="$line.strong"
       borderColor="$infoBorder"
     >
-      <PlainText code shrink={0} fontSize="$1" lineHeight={20} color="$textMuted">
+      <PlainText code shrink={0} fontSize="$1" lineHeight="$2" color="$textMuted">
         {lastLines(useLiveText(blocks, id), shownLines)}
       </PlainText>
     </YStack>

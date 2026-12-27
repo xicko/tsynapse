@@ -52,7 +52,7 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
         {hubUrl}
       </Text>
       {problem ? (
-        <Problem text="center" maxW={420}>
+        <Problem text="center" maxW="$width.narrow">
           {problem}
         </Problem>
       ) : null}

@@ -30,7 +30,7 @@ export function SizeBar({ terminal }: { readonly terminal: Terminal }) {
         <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={2}>
           {fits ? 'Another screen shows this size too.' : 'It keeps the size of another screen.'}
         </Text>
-        <Button height={44} disabled={away === true} busy={change.isPending} onPress={choose}>
+        <Button height="$true" disabled={away === true} busy={change.isPending} onPress={choose}>
           {fits ? 'Give the size back' : 'Fit to this screen'}
         </Button>
       </XStack>

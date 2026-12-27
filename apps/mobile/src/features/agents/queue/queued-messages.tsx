@@ -43,7 +43,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
         flex={1}
         minW={0}
         height="auto"
-        minH={44}
+        minH="$true"
         px="$2"
         py="$1"
         justify="flex-start"

@@ -61,7 +61,7 @@ function StartBar() {
         look="primary"
         icon={start.icon}
         width="100%"
-        maxW={420}
+        maxW="$width.narrow"
         self="center"
         onPress={start.onPress}
       >

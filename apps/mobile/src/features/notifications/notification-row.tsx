@@ -26,7 +26,7 @@ import { idsOf } from './use-notification-rows';
 const touchBeyond = { top: 4, bottom: 4 } as const;
 
 function SmallButton(props: ButtonProps) {
-  return <Button height={36} px="$3" fontSize="$2" hitSlop={touchBeyond} {...props} />;
+  return <Button height="$7" px="$3" fontSize="$2" hitSlop={touchBeyond} {...props} />;
 }
 
 function CopyCode({ code }: { readonly code: string }) {

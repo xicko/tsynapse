@@ -36,7 +36,7 @@ export function ProgramList({ title, packages, note, trouble, whole = false }: P
       {shown.length > 0 ? (
         <Card py="$2" gap="$1">
           {shown.map((entry) => (
-            <XStack key={`${entry.kind}:${entry.name}`} items="center" gap="$3" minH={32}>
+            <XStack key={`${entry.kind}:${entry.name}`} items="center" gap="$3" minH="$6">
               <PlainText flex={1} minW={0} fontSize="$3">
                 {entry.name}
               </PlainText>

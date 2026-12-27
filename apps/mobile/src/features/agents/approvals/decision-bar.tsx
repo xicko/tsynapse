@@ -1,4 +1,4 @@
-import { Button, useTypedText } from '@tsynapse/ui';
+import { Button, oneOff, scale, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -11,7 +11,7 @@ import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
 import { TimeLeft } from './time-left';
 
-const buttonWidth = 116;
+const buttonWidth = oneOff(112, 'three fit beside each other on a phone');
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
@@ -59,7 +59,7 @@ export function DecisionBar({
           onSubmit={deny}
           autoFocus={suggestedReason === ''}
           maxLength={reasonLimit}
-          minH={72}
+          minH={scale.size[10]}
         />
       ) : null}
       {blocked ? (

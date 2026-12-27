@@ -20,7 +20,7 @@ export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
   unknown: Monitor,
 };
 
-const size = 40;
+const size = scale.size[7];
 const systemSize = scale.icon.small;
 
 type DeviceProps = { readonly device: Device };
@@ -38,7 +38,7 @@ function HubMark() {
       borderColor="$borderStrong"
       bg="$surface"
     >
-      <Text fontSize="$0.5" lineHeight={14} fontWeight="600" color="$textMuted">
+      <Text fontSize="$0.5" lineHeight="$0.5" fontWeight="600" color="$textMuted">
         Hub
       </Text>
     </View>

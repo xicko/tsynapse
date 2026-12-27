@@ -42,7 +42,7 @@ const large = oneOff(28, 'large enough to judge its lines');
 function Page({ children }: { readonly children: ReactNode }) {
   return (
     <View
-      minH={240}
+      minH="$12"
       borderWidth="$line.hairline"
       borderColor="$borderColor"
       rounded="$4"
