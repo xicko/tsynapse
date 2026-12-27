@@ -1,5 +1,5 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 
@@ -9,7 +9,7 @@ import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
 import { Name } from './name';
-import { fromTheStart, offLook, reachable, shortWait } from './pressable';
+import { describedBy, fromTheStart, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import {
@@ -164,6 +164,7 @@ type RowTextProps = {
   readonly title: string;
   readonly titleLines?: number | undefined;
   readonly detail?: string | undefined;
+  readonly detailId?: string;
   readonly detailLines?: number | undefined;
   readonly problem?: string | undefined;
   readonly danger?: boolean;
@@ -175,6 +176,7 @@ function RowText({
   title,
   titleLines,
   detail,
+  detailId,
   detailLines,
   problem,
   danger = false,
@@ -198,6 +200,7 @@ function RowText({
       </Reveal>
       <Reveal open={Boolean(detail)} inGap={rowGap}>
         <Text
+          {...(detailId ? { id: detailId } : {})}
           {...fromTheStart}
           {...rowDetail}
           color="$textMuted"
@@ -231,7 +234,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'children'> & {
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'children' | 'detailId'> & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
   readonly leading?: ReactNode;
@@ -319,6 +322,7 @@ type SwitchRowProps = {
 type TextOfSwitch = Pick<RowTextProps, 'title' | 'detail' | 'detailLines' | 'problem' | 'children'>;
 
 type OverSwitchProps = TextOfSwitch & {
+  readonly detailId: string;
   readonly onInfo: OnInfo;
   readonly track: ReactNode;
 };
@@ -326,6 +330,7 @@ type OverSwitchProps = TextOfSwitch & {
 function OverSwitch({
   title,
   detail,
+  detailId,
   detailLines,
   problem,
   onInfo,
@@ -347,7 +352,7 @@ function OverSwitch({
             </Problem>
           </Reveal>
           <Reveal open={Boolean(detail)}>
-            <Text fontSize="$2" color="$textMuted" numberOfLines={detailLines}>
+            <Text id={detailId} fontSize="$2" color="$textMuted" numberOfLines={detailLines}>
               {detail}
             </Text>
           </Reveal>
@@ -372,9 +377,12 @@ export function SwitchRow({
   children,
 }: SwitchRowProps) {
   const off = disabled || value === undefined;
+  const detailId = useId();
+  const detail = value === undefined ? 'No data' : hint;
   const text = {
     title: label,
-    detail: value === undefined ? 'No data' : hint,
+    detail,
+    detailId,
     detailLines: hintLines,
     problem,
     children,
@@ -386,6 +394,7 @@ export function SwitchRow({
     ...untouched,
     role: 'switch',
     'aria-label': [label, problem].filter(Boolean).join(', '),
+    ...describedBy(detailId, detail),
     'aria-invalid': problem !== undefined,
     'aria-checked': value ?? false,
     'aria-disabled': off,

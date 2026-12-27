@@ -55,6 +55,7 @@ export function DeviceLine({ actions = [], beside, mark, ...props }: DeviceLineP
   const { displayName, battery } = device;
   const warning = keyWarning(device, now);
   const workingAgents = useWorkingAgents(device);
+  const said = [summaryOf(device), workingAgents > 0 && workOf(workingAgents), warning];
   return (
     <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
@@ -64,7 +65,7 @@ export function DeviceLine({ actions = [], beside, mark, ...props }: DeviceLineP
           shown={shown}
           problem={warning}
           detail={factsOf(props, workingAgents)}
-          label={`${[summaryOf(device), warning].filter(Boolean).join('. ')}. Show details`}
+          label={`${said.filter(Boolean).join('. ')}. Show details`}
           leading={mark ?? <DeviceMark device={device} />}
           trailing={
             <XStack items="center" gap="$2">

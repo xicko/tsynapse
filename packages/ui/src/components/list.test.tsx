@@ -55,6 +55,13 @@ test('a switch with an icon beside it says what is wrong, too', async () => {
   expect(change).toHaveBeenCalledWith(false);
 });
 
+test.each([undefined, jest.fn()])('a switch explains itself, not only to the eye', (onInfo) => {
+  renderThemed(
+    <SwitchRow label="Alerts" hint="A message by day" value onInfo={onInfo} onChange={jest.fn()} />,
+  );
+  expect(toggle().props.accessibilityHint).toBe('A message by day');
+});
+
 test('a switch reports the other value and stays usable while it saves', async () => {
   const change = jest.fn();
   renderThemed(<SwitchRow label="Alerts" value saving onChange={change} />);

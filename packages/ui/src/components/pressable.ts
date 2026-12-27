@@ -9,6 +9,11 @@ export const withoutPointer = Platform.OS === 'web' ? ({ pointerEvents: 'none' }
 export const offLook = (disabled: boolean) =>
   disabled ? { opacity: faded.off, ...withoutPointer } : { opacity: 1 };
 
+export function describedBy(id: string, words: string | undefined) {
+  if (!words) return {};
+  return Platform.OS === 'web' ? { 'aria-describedby': id } : { accessibilityHint: words };
+}
+
 export const shortWait = 150;
 
 export const fromTheStart = { text: Platform.OS === 'web' ? 'start' : 'left' } as const;

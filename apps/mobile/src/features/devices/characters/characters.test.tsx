@@ -87,6 +87,10 @@ test.each([
   }));
   await openApp(hub, '/devices');
   expect(await screen.findByText('attic')).toBeOnTheScreen();
-  if (text) expect(await screen.findByText(text)).toBeOnTheScreen();
-  else expect(screen.queryByText(/working/)).toBeNull();
+  if (text) {
+    expect(await screen.findByText(text)).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: new RegExp(`${text}. Show details$`) }),
+    ).toBeVisible();
+  } else expect(screen.queryByText(/working/)).toBeNull();
 });

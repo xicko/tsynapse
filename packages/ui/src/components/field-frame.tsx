@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from 'react';
-import { Platform } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
 import { faded } from '../theme/faded';
 import { FieldNote } from './field-note';
+import { describedBy } from './pressable';
 import { Text } from './text';
 
 export type FieldWords = {
@@ -19,13 +19,11 @@ export function useFieldWords(
   { wrong = error !== undefined, disabled }: StateOfField,
 ) {
   const noteId = useId();
-  const note = error ?? hint;
   const said = {
     'aria-label': label,
     'aria-disabled': disabled,
     'aria-invalid': wrong,
-    'aria-describedby': note ? noteId : undefined,
-    ...(Platform.OS === 'web' ? {} : { accessibilityHint: note }),
+    ...describedBy(noteId, error ?? hint),
   };
   return { noteId, said };
 }
