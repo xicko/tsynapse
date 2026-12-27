@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -143,25 +144,30 @@ func TestOnlyANewInstallationMayTurnTheComputerOff(t *testing.T) {
 	}
 }
 
-func TestAnotherHubGetsNoShell(t *testing.T) {
+func TestAnotherHubStartsWithNothingAllowed(t *testing.T) {
+	everything := strings.Join(config.Capabilities(), ",")
 	for name, test := range map[string]struct {
 		next Options
 		want string
 	}{
-		"another device":              {Options{Hub: "http://hub.example.ts.net:7420", HubDevice: "nOTHER9CNTRL"}, "wake"},
-		"another address, no device":  {Options{Hub: "http://other.example.ts.net:7420"}, "wake"},
-		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent,notifications,files"},
+		"another device":              {Options{Hub: "http://hub.example.ts.net:7420", HubDevice: "nOTHER9CNTRL"}, "battery"},
+		"another address, no device":  {Options{Hub: "http://other.example.ts.net:7420"}, "battery"},
+		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, everything},
 		"another device, asked again": {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", Capabilities: "terminal"}, "terminal"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			laptop := newMachine(t, "linux")
-			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent,notifications,files", AgentRoots: "~/code,/srv/code", ReceiveDir: laptop.home})
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: everything, AgentRoots: "~/code,/srv/code", ReceiveDir: laptop.home})
 			output := laptop.mustInstall(t, test.next)
 			values := laptop.values(t)
 			if values[capabilitiesSetting] != test.want || values[hubSetting] != test.next.Hub || values[deviceSetting] != test.next.HubDevice {
 				t.Fatalf("settings = %v", values)
 			}
-			if told := strings.Contains(output, "it may not use terminal, agent, notifications, files here"); told != (test.want == "wake") {
+			if hasFolders := values[rootsSetting] != "" || values[receiveSetting] != ""; hasFolders != (test.want == everything) {
+				t.Errorf("the folders are still there: %v, settings = %v", hasFolders, values)
+			}
+			off := strings.Join(slices.DeleteFunc(config.Capabilities(), func(name string) bool { return name == "battery" }), ", ")
+			if told := strings.Contains(output, "these are off now: "+off+". "); told != (test.want == "battery") {
 				t.Errorf("told = %v in:\n%s", told, output)
 			}
 		})
@@ -191,6 +197,41 @@ func TestANodeForOneThingDoesNotGetMoreFromAnotherHub(t *testing.T) {
 	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"})
 	if capabilities := laptop.values(t)[capabilitiesSetting]; capabilities != "battery" {
 		t.Fatalf("capabilities = %q", capabilities)
+	}
+}
+
+func TestAnotherHubDoesNotGetTheFoldersOfTheOneBefore(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "agent", AgentRoots: "~/code"})
+	next := Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", Capabilities: "agent"}
+	if _, err := laptop.install(t, next); err == nil || !strings.Contains(err.Error(), "--agent-roots") {
+		t.Fatalf("Install() = %v, want a question for the folders", err)
+	}
+	if values := laptop.values(t); values[deviceSetting] != hubDevice || values[rootsSetting] != "~/code" {
+		t.Fatalf("the refused installation left %v", values)
+	}
+	next.AgentRoots = "~/shared"
+	laptop.mustInstall(t, next)
+	if values := laptop.values(t); values[deviceSetting] != "nOTHER9CNTRL" || values[rootsSetting] != "~/shared" {
+		t.Fatalf("the settings are %v", values)
+	}
+}
+
+func TestSettingsWithoutCapabilitiesStartOverToo(t *testing.T) {
+	field, _ := reflect.TypeFor[config.Node]().FieldByName("Capabilities")
+	if usual := field.Tag.Get("envDefault"); usual != unnamedCapabilities {
+		t.Fatalf("a node without the setting offers %q, and the installation reckons with %q", usual, unnamedCapabilities)
+	}
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice})
+	values := laptop.values(t)
+	delete(values, capabilitiesSetting)
+	if err := config.WriteFile(laptop.settingsFile(), values); err != nil {
+		t.Fatal(err)
+	}
+	output := laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"})
+	if capabilities := laptop.values(t)[capabilitiesSetting]; capabilities != "battery" || !strings.Contains(output, "off now: wake, adb. ") {
+		t.Fatalf("capabilities = %q, told:\n%s", capabilities, output)
 	}
 }
 
@@ -396,7 +437,7 @@ func TestAHubThatMovedKeepsWhatItMayDo(t *testing.T) {
 		t.Fatalf("the settings are %v", values)
 	}
 	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"})
-	if values := laptop.values(t); values[capabilitiesSetting] != "wake" {
+	if values := laptop.values(t); values[capabilitiesSetting] != "battery" {
 		t.Fatalf("a stranger may use %v", values)
 	}
 }

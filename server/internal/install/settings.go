@@ -1,6 +1,7 @@
 package install
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -30,10 +31,10 @@ const (
 	filesCapability   = "files"
 	foldersCapability = "folders"
 
-	firstCapabilities = "battery,wake,adb,power"
+	firstCapabilities   = "battery,wake,adb,power"
+	unnamedCapabilities = "battery,wake,adb"
+	everyHubMay         = "battery"
 )
-
-var personal = []string{"terminal", agentCapability, "notifications", filesCapability, foldersCapability}
 
 func (c Computer) settings(options Options) (map[string]string, []string, error) {
 	values, err := config.ReadFile(c.settingsFile())
@@ -52,10 +53,9 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	if options.Hub != "" {
 		if c.isAnotherHub(values, options) {
 			assign(values, keySetting, "")
-			if options.Capabilities == "" {
-				if withdrawn := withdraw(values); len(withdrawn) > 0 {
-					notes = append(notes, "this is another hub than before, so it may not use "+strings.Join(withdrawn, ", ")+" here. To allow that, name everything it may use with --capabilities")
-				}
+			withdrawn := withdraw(values)
+			if options.Capabilities == "" && len(withdrawn) > 0 {
+				notes = append(notes, "this is another hub than before, so these are off now: "+strings.Join(withdrawn, ", ")+". To allow them again, name everything it may use with --capabilities")
 			}
 		}
 		if options.HubDevice != "" || values[hubSetting] != options.Hub {
@@ -137,18 +137,15 @@ func (c Computer) isAnotherHub(values map[string]string, options Options) bool {
 }
 
 func withdraw(values map[string]string) []string {
-	var kept, withdrawn []string
-	for capability := range strings.SplitSeq(values[capabilitiesSetting], ",") {
-		if slices.Contains(personal, strings.TrimSpace(capability)) {
-			withdrawn = append(withdrawn, strings.TrimSpace(capability))
-		} else {
-			kept = append(kept, capability)
+	var withdrawn []string
+	for capability := range strings.SplitSeq(cmp.Or(values[capabilitiesSetting], unnamedCapabilities), ",") {
+		if capability = strings.TrimSpace(capability); capability != everyHubMay {
+			withdrawn = append(withdrawn, capability)
 		}
 	}
-	if len(kept) == 0 {
-		kept = []string{"battery"}
-	}
-	assign(values, capabilitiesSetting, strings.Join(kept, ","))
+	values[capabilitiesSetting] = everyHubMay
+	assign(values, rootsSetting, "")
+	assign(values, receiveSetting, "")
 	return withdrawn
 }
 

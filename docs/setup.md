@@ -380,7 +380,7 @@ This brings back all devices, also when the old server is gone. Nothing changes 
 
 6. **Wait a minute.** Phones, browsers and computers come back by themselves, and what you allowed on your phone still counts. A computer checks that the new server has the key of your hub, which is in the backup, and writes `the hub moved to another computer` in its log. One that is off now does so when it is on again. The computer that keeps copies goes on in the same folder and fetches only what is new.
 
-If a computer writes `another computer answers at the address of the hub` instead, it never got the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](#3-a-computer) there again, with the same `--capabilities` as before. In the desktop app, turn off what the hub may do there and turn it on again.
+If a computer writes `another computer answers at the address of the hub` instead, it never got the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](#3-a-computer) there again, with the same `--capabilities` and folders as before. In the desktop app, turn off what the hub may do there and turn it on again.
 
 **An app for macOS that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
 
