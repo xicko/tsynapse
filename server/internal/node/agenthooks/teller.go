@@ -81,7 +81,13 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	if told.IsHurried {
 		return t.hurry(ctx, told, own)
 	}
-	return t.untilHeard(ctx, told, own)
+	if err := t.report(ctx, told); err != nil {
+		if before.state == Waits || before.state == GoesOn {
+			return errors.Join(err, t.write(told.ID, note{state: GoesOn, mark: own.mark}))
+		}
+		return errors.Join(err, t.forget(told.ID, own))
+	}
+	return nil
 }
 
 func (t *Teller) hurry(ctx context.Context, told Told, own note) error {

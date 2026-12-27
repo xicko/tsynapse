@@ -332,6 +332,23 @@ func TestNothingOldStaysAfterTheHubWasAway(t *testing.T) {
 	}
 }
 
+func TestAQuestionIsTakenBackAfterADoneThatTheHubMissed(t *testing.T) {
+	t.Parallel()
+	inTime(t, func(with *talk) {
+		with.asks()
+		with.hub.isAway(true)
+		done := event(with.t, map[string]string{"hook_event_name": eventNews, "notification_type": restsUnread})
+		if err := with.teller.Tell(with.t.Context(), done); !errors.Is(err, errAway) {
+			with.t.Fatalf("without the hub it gives %v", err)
+		}
+		with.hub.isAway(false)
+		if err := with.teller.Tell(with.t.Context(), event(with.t, map[string]string{"hook_event_name": eventEnd})); err != nil {
+			with.t.Fatal(err)
+		}
+		with.want(Waits, GoesOn)
+	})
+}
+
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)
