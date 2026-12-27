@@ -1,6 +1,7 @@
 import type { Me } from '@tsynapse/api';
 
 import { askHub } from './ask-hub';
+import { rememberPlace } from './hub-places';
 import { othersFor, savedRoute, saveRoute } from './saved-route';
 import { onLate, tellMoved } from './traffic';
 
@@ -90,6 +91,7 @@ export function createHubRoute(hubUrl: string): HubRoute {
       const isStillNamed = present === hubUrl || others.includes(present);
       route = { hubId, others: isStillNamed ? others : [...others, present], present };
       saveRoute(hubUrl, route);
+      rememberPlace(hubUrl, hubId);
     },
     doubt: () => void search(),
     watch: () => {

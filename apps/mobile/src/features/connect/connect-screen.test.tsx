@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import type { DesktopShell } from '@/desktop/desktop-shell';
 import * as desktop from '@/desktop/shell';
 import { useHubStore } from '@/hub/hub-store';
+import { answerConnect } from '@/testing/answer-connect';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { renderInApp } from '@/testing/render-in-app';
@@ -63,7 +64,7 @@ describe('the desktop app', () => {
   );
 
   test('connects to the hub it found with one press', async () => {
-    hub.answer('get', '/settings', settings);
+    answerConnect(hub);
     startWith(() => Promise.resolve([{ name: 'attic', address: hub.url }]));
     fireEvent.press(await screen.findByRole('button', { name: /^Connect to attic/ }));
     expect(hubUrl()).toBeNull();

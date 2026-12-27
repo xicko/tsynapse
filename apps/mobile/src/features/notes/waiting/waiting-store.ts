@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { newId } from '@/features/files/transfers/transfer';
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 
 const toEveryone = 'waiting-note/';
@@ -119,3 +120,5 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
     },
   };
 });
+
+readAgainWhenHubMoves(() => useWaitingStore.setState({ notes: savedWaiting() }));

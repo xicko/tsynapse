@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage, storageKeys } from '@/storage/storage';
 
 const keptSessions = 200;
@@ -41,3 +42,5 @@ export const useLastLookStore = create<LookState>((set, get) => ({
     set({ looks });
   },
 }));
+
+readAgainWhenHubMoves(() => useLastLookStore.setState({ looks: savedLooks() }));

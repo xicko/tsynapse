@@ -4,6 +4,7 @@ import { screen } from 'expo-router/testing-library';
 import { useHubStore } from '@/hub/hub-store';
 import { tabs } from '@/navigation/tabs';
 import { storage, storageKeys } from '@/storage/storage';
+import { answerConnect } from '@/testing/answer-connect';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
@@ -15,7 +16,7 @@ const hub = installFakeHub();
 const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
 
 beforeEach(() => {
-  hub.answer('get', '/settings', settings);
+  answerConnect(hub);
   hub.answer('get', '/devices', { items: [] });
 });
 

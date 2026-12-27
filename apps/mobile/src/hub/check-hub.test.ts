@@ -1,7 +1,8 @@
 import { saveLanguage } from '@/language/language';
+import { answerConnect } from '@/testing/answer-connect';
 import { installFakeHub, json } from '@/testing/fake-hub';
 
-import { findHubProblem } from './check-hub';
+import { findHub, findHubProblem } from './check-hub';
 
 const hub = installFakeHub();
 const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
@@ -71,4 +72,12 @@ test('a cancelled check reports nothing', async () => {
   const found = check(controller.signal);
   controller.abort();
   await expect(found).rejects.toThrow();
+});
+
+test('a hub says which one it is, and a check without that answer is no check', async () => {
+  const { signal } = new AbortController();
+  answerConnect(hub, 'hub-7');
+  expect(await findHub(hub.url, signal)).toEqual({ hubId: 'hub-7' });
+  hub.fail('get', '/me', 500, { detail: 'the database is away' });
+  expect((await findHub(hub.url, signal)).problem).toMatch(/the database is away/);
 });

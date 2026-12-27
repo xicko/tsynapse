@@ -29,17 +29,38 @@ function refusal({ status, problem, message }: ApiError): string {
   return t`The hub refused the request: ${message}.`;
 }
 
+const apiOf = (hubUrl: string) =>
+  createApi({ hubUrl, fetch: hubFetchWithin(checkLimit), language: chosenLanguage });
+
+function problemOf(error: unknown, hubUrl: string, signal: AbortSignal): string {
+  if (signal.aborted) throw error;
+  if (error instanceof ApiError) return refusal(error);
+  return isUnreachable(error) ? unreachableMessage(hubUrl) : notAHub;
+}
+
 export async function findHubProblem(
   hubUrl: string,
   signal: AbortSignal,
 ): Promise<string | undefined> {
-  const api = createApi({ hubUrl, fetch: hubFetchWithin(checkLimit), language: chosenLanguage });
   try {
-    const { data } = await api.GET('/settings', { signal });
+    const { data } = await apiOf(hubUrl).GET('/settings', { signal });
     return isSettings(data) ? undefined : notAHub;
   } catch (error) {
-    if (signal.aborted) throw error;
-    if (error instanceof ApiError) return refusal(error);
-    return isUnreachable(error) ? unreachableMessage(hubUrl) : notAHub;
+    return problemOf(error, hubUrl, signal);
+  }
+}
+
+type Found =
+  | { readonly hubId: string | undefined; readonly problem?: undefined }
+  | { readonly problem: string };
+
+export async function findHub(hubUrl: string, signal: AbortSignal): Promise<Found> {
+  const problem = await findHubProblem(hubUrl, signal);
+  if (problem !== undefined) return { problem };
+  try {
+    const { data } = await apiOf(hubUrl).GET('/me', { signal });
+    return { hubId: data?.hubId };
+  } catch (error) {
+    return { problem: problemOf(error, hubUrl, signal) };
   }
 }

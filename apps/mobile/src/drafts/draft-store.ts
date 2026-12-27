@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { whenChangedElsewhere } from '@/storage/other-windows';
 import { storage } from '@/storage/storage';
 
@@ -84,6 +85,8 @@ export const useDraftStore = create<DraftState>((set) => ({
     storage.set(prefix + name, JSON.stringify(draft));
   },
 }));
+
+readAgainWhenHubMoves(() => useDraftStore.setState({ texts: savedDrafts() }));
 
 whenChangedElsewhere((key) => {
   if (!key.startsWith(prefix)) return;

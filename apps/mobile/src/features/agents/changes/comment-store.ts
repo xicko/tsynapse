@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 
 import { isSamePlace, type LinePlace } from '../sessions/steps/numbered-lines';
@@ -67,6 +68,8 @@ export const useCommentStore = create<CommentState>((set) => ({
     }));
   },
 }));
+
+readAgainWhenHubMoves(() => useCommentStore.setState({ bySession: savedComments() }));
 
 type FileLine = LinePlace & Pick<LineComment, 'path' | 'view'>;
 

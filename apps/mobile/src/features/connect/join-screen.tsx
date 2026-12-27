@@ -38,8 +38,8 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
 
   const connect = async () => {
     const checked = await check(hubUrl);
-    if (checked === undefined) return;
-    saveHubUrl(checked);
+    if (!checked) return;
+    saveHubUrl(checked.hubUrl, checked.hubId);
     goOn();
   };
 

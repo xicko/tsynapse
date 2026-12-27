@@ -7,6 +7,7 @@ export const storageKeys = {
   hubUrl: 'hub-url',
   hubHeard: 'hub-heard',
   hubRoute: 'hub-route',
+  hubPlaces: 'hub-places',
   theme: 'theme',
   language: 'language',
   phoneKnowsLanguage: 'phone-knows-language',

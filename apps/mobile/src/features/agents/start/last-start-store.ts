@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage, storageKeys } from '@/storage/storage';
 import { isRecord } from '@/storage/is-record';
 
@@ -70,3 +71,5 @@ export const useLastStartStore = create<LastStartState>((set, get) => ({
     set({ byHub });
   },
 }));
+
+readAgainWhenHubMoves(() => useLastStartStore.setState({ byHub: savedStarts() }));

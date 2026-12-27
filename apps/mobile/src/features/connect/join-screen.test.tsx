@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
+import { answerConnect } from '@/testing/answer-connect';
 import { installFakeHub } from '@/testing/fake-hub';
 import { startApp } from '@/testing/open-app';
 
@@ -13,7 +14,6 @@ jest.mock('expo-local-authentication', () => ({
 }));
 
 const hub = installFakeHub();
-const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
 const hubUrl = () => useHubStore.getState().hubUrl;
 const link = (address: string) => `/connect?hub=${encodeURIComponent(address)}`;
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 test('a scanned code connects only after a press', async () => {
-  hub.answer('get', '/settings', settings);
+  answerConnect(hub);
   const app = await startApp(link(hub.url));
   expect(screen.getByText(hub.url)).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTimeAsync(5_000));

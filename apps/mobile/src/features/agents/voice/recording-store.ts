@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 
 import type { Trouble } from './on-device/types';
@@ -115,3 +116,5 @@ export const useRecordingStore = create<RecordingState>((set) => ({
       notes: note ? { ...notes, [draft]: note } : without(notes, draft),
     })),
 }));
+
+readAgainWhenHubMoves(() => useRecordingStore.setState({ byDraft: savedRecordings() }));

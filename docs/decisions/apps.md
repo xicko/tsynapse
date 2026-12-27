@@ -5,6 +5,7 @@ Looks, lists, offline use and what the Android app does in the background.
 | Decision | Why |
 | --- | --- |
 | The app has one query cache per hub address and drops it when the address changes | Data of one hub can never show up under another |
+| Drafts, waiting messages and changes, unfinished transfers and what the app remembers for a hub go along when the same hub gets another address. The hub says by its id which one it is, and another hub gets nothing | The address was the only name of a hub, so going from its number to its name left everything typed behind. The id is no proof, so the owner enters or accepts the new address first |
 | The app reads the network state with `expo-network`, not NetInfo | NetInfo asks a public server whether the internet works. A tailnet needs no such request |
 | The app replaces an events socket that was quiet for a minute, then refetches what is on screen | A socket whose hub lost power looks open for ever, and the hub's pings never reach JavaScript. |
 | The apps change between the addresses of the hub in the page, with a new socket to each address as the test. The address in the settings stays | A connection from before the VPN can go on while every new one hangs, so an answer over an old connection proves nothing, and only a socket is always a new connection. One way in the page serves the desktop app, browsers and phones. A relay on loopback would open the hub to every program on the computer |

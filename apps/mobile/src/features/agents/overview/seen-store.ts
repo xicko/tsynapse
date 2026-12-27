@@ -1,6 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage, storageKeys } from '@/storage/storage';
 import { isRecord } from '@/storage/is-record';
 
@@ -60,6 +61,8 @@ export const useSeenStore = create<SeenState>((set, get) => {
     },
   };
 });
+
+readAgainWhenHubMoves(() => useSeenStore.setState({ byHub: savedSeen() }));
 
 export function hasNews(session: AgentSession, seen: Seen | undefined): boolean {
   const { id, lastSequence, seenThrough = 0 } = session;

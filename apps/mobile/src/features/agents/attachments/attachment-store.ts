@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 
 import type { Attached, Progress } from './attachment';
@@ -78,6 +79,8 @@ export const useAttachmentStore = create<AttachmentState>((set, get) => ({
   tell: (key, progress) => set(({ doing }) => ({ doing: { ...doing, [key]: progress } })),
   settle: (key) => set(({ doing: { [key]: _, ...doing } }) => ({ doing })),
 }));
+
+readAgainWhenHubMoves(() => useAttachmentStore.setState({ byDraft: savedAttachments() }));
 
 export const isUnderWay = ({ doing }: Pick<AttachmentState, 'doing'>): boolean =>
   Object.values(doing).some((progress) => progress.name !== 'failed' || progress.again);

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage, storageKeys } from '@/storage/storage';
 
 const mostFolders = 5;
@@ -42,3 +43,5 @@ export const useFolderStore = create<FolderState>((set, get) => ({
     set({ byPlace });
   },
 }));
+
+readAgainWhenHubMoves(() => useFolderStore.setState({ byPlace: savedFolders() }));

@@ -6,8 +6,8 @@ import type { DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { useHubStore } from '@/hub/hub-store';
 import desktopState from '@/testing/desktop-state.json';
-import { installFakeHub, problem } from '@/testing/fake-hub';
-import { createGate } from '@/testing/gate';
+import { answerConnect } from '@/testing/answer-connect';
+import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
 const hub = installFakeHub();
@@ -170,7 +170,7 @@ test('a failure can be tried again', async () => {
 });
 
 test('the hub address changes only after the new one was checked', async () => {
-  hub.answer('get', '/settings', { alertsEnabled: true, wakeEnabled: true, updatedAt: '' });
+  answerConnect(hub);
   await openApp(hub, '/hub');
   fireEvent.press(await screen.findByRole('button', { name: /^Address, / }));
   const field = await screen.findByLabelText('Hub address');
@@ -187,7 +187,7 @@ test('the hub address changes only after the new one was checked', async () => {
 });
 
 test('a computer where agents work changes its hub only after a yes', async () => {
-  hub.answer('get', '/settings', { alertsEnabled: true, wakeEnabled: true, updatedAt: '' });
+  answerConnect(hub);
   await openApp(hub, '/hub');
   const state = { ...(desktopState as DesktopState), node: true, agent: true };
   act(() => useDesktopStore.setState({ state }));

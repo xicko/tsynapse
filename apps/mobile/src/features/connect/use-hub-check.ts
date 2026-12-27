@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { parseHubAddress } from '@/hub/address';
-import { findHubProblem } from '@/hub/check-hub';
+import { findHub } from '@/hub/check-hub';
+
+type Checked = { readonly hubUrl: string; readonly hubId: string | undefined };
 
 type HubCheck = {
   readonly checking: boolean;
   readonly problem: string | undefined;
-  readonly check: (input: string) => Promise<string | undefined>;
+  readonly check: (input: string) => Promise<Checked | undefined>;
   readonly cancel: () => void;
 };
 
@@ -24,7 +26,7 @@ export function useHubCheck(): HubCheck {
 
   const check = async (input: string) => {
     cancel();
-    const { url, problem: invalid } = parseHubAddress(input);
+    const { url: hubUrl, problem: invalid } = parseHubAddress(input);
     if (invalid !== undefined) {
       setProblem(invalid);
       return undefined;
@@ -33,11 +35,11 @@ export function useHubCheck(): HubCheck {
     running.current = controller;
     setChecking(true);
     try {
-      const found = await findHubProblem(url, controller.signal);
+      const found = await findHub(hubUrl, controller.signal);
       if (controller.signal.aborted) return undefined;
-      setProblem(found);
+      setProblem(found.problem);
       setChecking(false);
-      return found === undefined ? url : undefined;
+      return found.problem === undefined ? { hubUrl, hubId: found.hubId } : undefined;
     } catch (error) {
       if (controller.signal.aborted) return undefined;
       throw error;

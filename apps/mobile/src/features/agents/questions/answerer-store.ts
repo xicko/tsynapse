@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readAgainWhenHubMoves } from '@/hub/hub-places';
 import { storage, storageKeys } from '@/storage/storage';
 import { isRecord } from '@/storage/is-record';
 
@@ -45,3 +46,5 @@ export const useAnswererStore = create<AnswererState>((set, get) => ({
     set({ byHub });
   },
 }));
+
+readAgainWhenHubMoves(() => useAnswererStore.setState({ byHub: savedAnswerers() }));

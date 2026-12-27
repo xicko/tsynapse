@@ -29,11 +29,11 @@ const askToSwitch = () =>
     because: 'lost',
   });
 
-async function switchHub(hubUrl: string) {
+async function switchHub(hubUrl: string, hubId: string | undefined) {
   const isOther = hubUrl !== useHubStore.getState().hubUrl;
   if (isOther && endsWorkHere() && !(await askToSwitch())) return;
   await SheetManager.hide(sheetId);
-  useHubStore.getState().saveHubUrl(hubUrl);
+  useHubStore.getState().saveHubUrl(hubUrl, hubId);
   showToast({ title: t`Hub changed`, message: hubUrl });
 }
 
@@ -41,7 +41,10 @@ export function HubAddressSheet() {
   const hubUrl = useHubStore((state) => state.hubUrl);
   return (
     <BottomSheet id={sheetId} title={t`Change hub`} subtitle={hubUrl ?? undefined}>
-      <HubAddressForm submitLabel={t`Check and use`} onConnected={(next) => void switchHub(next)} />
+      <HubAddressForm
+        submitLabel={t`Check and use`}
+        onConnected={(next, hubId) => void switchHub(next, hubId)}
+      />
     </BottomSheet>
   );
 }
