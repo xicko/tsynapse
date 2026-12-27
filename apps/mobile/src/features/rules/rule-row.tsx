@@ -53,7 +53,7 @@ export function RuleRow({ rule, now, shown }: RuleRowProps) {
       <View flex={1} minW={0}>
         <Row
           title={rule.name}
-          titleLines={3}
+          titleLines={5}
           icon={icons[rule.trigger.kind] ?? Workflow}
           detail={[isNamedAfterIt ? undefined : sentence, lastRunWords(rule, now)]
             .filter(Boolean)
@@ -66,7 +66,7 @@ export function RuleRow({ rule, now, shown }: RuleRowProps) {
           onPress={() => openRule(rule)}
         />
       </View>
-      <View px="$2">
+      <View paddingInlineEnd="$4">
         <RuleSwitch rule={rule} />
       </View>
     </XStack>

@@ -260,7 +260,7 @@ export function StartForm({
         <BottomBar>
           <StartFailure error={start.error} />
           <WakingNote waking={waking} />
-          <XStack gap="$2" width="100%" maxW="$width.narrow" self="center">
+          <XStack gap="$2">
             <IconButton
               label={t`Plan for later`}
               icon={CalendarClock}

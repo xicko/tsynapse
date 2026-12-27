@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { Button, scale, Text } from '@tsynapse/ui';
+import { Button, scale, Section, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 
@@ -25,7 +25,7 @@ function QuickActionButton({
 }: QuickActionButtonProps) {
   return (
     <Button
-      {...column}
+      grow={1}
       height="auto"
       minH="$9"
       px="$1"
@@ -66,26 +66,24 @@ export function ActionsTab({ device }: { readonly device: Device }) {
           <SendTextCard device={device} />
           <UnlockCard device={device} />
           {quickActionGroups.map(({ title, rows }) => (
-            <YStack key={title} role="group" aria-label={title} gap="$2">
-              <Text role="heading" fontSize="$4" fontWeight="600">
-                {title}
-              </Text>
-              {rows.map((row, rowIndex) => (
-                <XStack key={rowIndex} gap="$2">
-                  {row.map((action, index) =>
-                    action ? (
-                      <QuickActionButton
-                        key={action.name ?? action.label}
-                        action={action}
-                        onPress={() => send(() => action.input)}
-                      />
-                    ) : (
-                      <View key={index} {...column} />
-                    ),
-                  )}
-                </XStack>
-              ))}
-            </YStack>
+            <View key={title} role="group" aria-label={title}>
+              <Section label={title}>
+                {rows.map((row, rowIndex) => (
+                  <XStack key={rowIndex} gap="$2">
+                    {row.map((action, index) => (
+                      <View key={action?.label ?? index} {...column}>
+                        {action ? (
+                          <QuickActionButton
+                            action={action}
+                            onPress={() => send(() => action.input)}
+                          />
+                        ) : null}
+                      </View>
+                    ))}
+                  </XStack>
+                ))}
+              </Section>
+            </View>
           ))}
         </PageColumn>
       </KeyboardAwareScrollView>

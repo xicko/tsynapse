@@ -8,7 +8,7 @@ import { PageColumn, pageEdge } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
-import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
+import { useContentSize, useHasDetails, useHasSidebar } from '@/navigation/layout-store';
 import { FeedList } from '@/queries/feed-list';
 import { useToldAsRead } from '@/reading/use-told-as-read';
 import { useToday } from '@/time/use-now';
@@ -80,6 +80,7 @@ export function ChatView({ place, devices, ownId, awaitsItself }: ChatViewProps)
   useToldAsRead('note', notes.items, ownId, deviceId);
   useTellReceived(deviceId, notes.items);
   const framed = useHasSidebar();
+  const isBesideList = useHasDetails();
   const room = roomBeside(useContentSize().width, useWindowDimensions().fontScale, framed);
 
   const send = (body: string) => {
@@ -113,7 +114,7 @@ export function ChatView({ place, devices, ownId, awaitsItself }: ChatViewProps)
     <View flex={1} bg="$background">
       <KeyboardFrame>
         <PageColumn kind="list" px={0} flex={1} pb="$3">
-          <View flex={1} mb="$3" {...(framed ? frame : {})}>
+          <View flex={1} mt={isBesideList ? pageEdge : 0} mb="$3" {...(framed ? frame : {})}>
             <FeedList
               feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
               newestAt="bottom"

@@ -24,16 +24,16 @@ export function TagsScreen() {
   }
   return (
     <View flex={1} bg="$background">
-      <PageColumn kind="text" pt={pageEdge} gap="$4">
-        <NfcOff />
-        {canUseTags() ? (
+      {canUseTags() ? (
+        <PageColumn kind="text" pt={pageEdge} gap="$4">
+          <NfcOff />
           <Button
             look="primary"
             icon={Plus}
             onPress={() => void openSheet('tag-sheet')}
           >{t`New tag`}</Button>
-        ) : null}
-      </PageColumn>
+        </PageColumn>
+      ) : null}
       <GroupedList
         query={query}
         loading={t`Loading tags…`}

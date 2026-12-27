@@ -55,13 +55,13 @@ function End({ job }: Pick<JobRowProps, 'job'>) {
   const { name } = job;
   const { run, running } = useJobActions(job);
   if (isDone(job) || job.waitsForYes) return null;
-  return (
+  return isCommand(job) ? (
     <View px="$2">
-      {isCommand(job) ? (
-        <IconButton label={t`Run ${name}`} icon={Play} busy={running} onPress={() => void run()} />
-      ) : (
-        <JobSwitch job={job} />
-      )}
+      <IconButton label={t`Run ${name}`} icon={Play} busy={running} onPress={() => void run()} />
+    </View>
+  ) : (
+    <View paddingInlineEnd="$4">
+      <JobSwitch job={job} />
     </View>
   );
 }

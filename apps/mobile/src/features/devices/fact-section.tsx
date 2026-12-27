@@ -9,6 +9,7 @@ import {
   RoomForPictures,
   type RowIcon,
   RowPicture,
+  scale,
   Section,
   Text,
   textBeforeAnEnd,
@@ -21,6 +22,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { CopyButton } from '@/components/copy-button';
 
 export const leastLetters = 14;
+const toTheEdge = (scale.icon.large - scale.size.true) / 2;
 
 type FactSectionProps = {
   readonly title: string;
@@ -97,8 +99,16 @@ export function FactRow({ label, icon, value, canCopy = false, onChange }: FactR
           {value || '—'}
         </Text>
       </XStack>
-      {canCopy && value ? <CopyButton iconOnly label={t`Copy ${label}`} text={value} /> : null}
-      {onChange ? <IconButton label={t`Change ${label}`} icon={Pencil} onPress={onChange} /> : null}
+      {canCopy && value ? (
+        <View marginInlineEnd={toTheEdge}>
+          <CopyButton iconOnly label={t`Copy ${label}`} text={value} />
+        </View>
+      ) : null}
+      {onChange ? (
+        <View marginInlineEnd={toTheEdge}>
+          <IconButton label={t`Change ${label}`} icon={Pencil} onPress={onChange} />
+        </View>
+      ) : null}
     </XStack>
   );
 }

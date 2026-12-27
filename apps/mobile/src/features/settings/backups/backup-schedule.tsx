@@ -37,7 +37,7 @@ function WhenAndHowMany({ state, now }: ScheduleProps) {
     if (await agreesToFewer(chosen, state.stored ?? 0)) mutate({ kept: chosen });
   };
   return (
-    <YStack gap="$4" pt="$4" px="$1">
+    <YStack gap="$4" pt="$4">
       <TimeField
         wholeHours
         changes="when left"
