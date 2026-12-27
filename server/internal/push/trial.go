@@ -18,6 +18,7 @@ const (
 	trialCategory = "test"
 	trialKey      = "test"
 	trialFor      = 5 * time.Minute
+	trialPatience = 20 * time.Second
 	isStarting    = "The hub is just starting. Try again in a moment."
 )
 
@@ -35,7 +36,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if err != nil {
 		return nil, err
 	}
-	limited, cancel := context.WithTimeout(ctx, s.pace.trialPatience)
+	limited, cancel := context.WithTimeout(ctx, trialPatience)
 	defer cancel()
 	if input.Provider == providerBark {
 		return nil, s.testBark(limited, input.DeviceID, outgoing)

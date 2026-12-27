@@ -24,7 +24,6 @@ type pace struct {
 	copies        time.Duration
 	answers       time.Duration
 	untilAway     time.Duration
-	trialPatience time.Duration
 }
 
 var defaultPace = pace{
@@ -42,7 +41,6 @@ var defaultPace = pace{
 	copies:        time.Second,
 	answers:       time.Second,
 	untilAway:     3 * time.Minute,
-	trialPatience: 20 * time.Second,
 }
 
 func (p pace) next(failures int, err error, now time.Time) (time.Duration, bool) {

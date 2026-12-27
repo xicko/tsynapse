@@ -22,7 +22,6 @@ var quickPace = pace{
 	mostPatience:  10 * time.Second,
 	storeDelay:    5 * time.Millisecond,
 	storePatience: time.Minute,
-	trialPatience: time.Minute,
 	timeout:       time.Minute,
 	lastOrders:    20 * time.Millisecond,
 	drain:         5 * time.Second,
