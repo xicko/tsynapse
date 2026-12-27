@@ -89,7 +89,15 @@ private val perHub = listOf(
   WORK_PUT_AWAY,
 )
 
-private val goesAlong = setOf(BUBBLE_ANSWERS)
+private val goesAlong = setOf(
+  BUBBLE_ANSWERS,
+  WAKE_TILE,
+  COMMAND_TILE,
+  TRUSTED_APPS,
+  SCREENSHOTS,
+  ANSWERS_FROM_ELSEWHERE,
+  TELLS_USE,
+)
 
 internal class ServiceSettings(
   private val database: ServiceDatabase,

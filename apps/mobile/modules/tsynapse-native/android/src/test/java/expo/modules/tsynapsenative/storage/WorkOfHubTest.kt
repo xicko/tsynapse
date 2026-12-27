@@ -63,6 +63,27 @@ class WorkOfHubTest {
     assertEquals(listOf("upload-1"), transfersOf(BY_ADDRESS))
   }
 
+  private val choices = listOf(
+    SettingName.WAKE_TILE,
+    SettingName.COMMAND_TILE,
+    SettingName.TRUSTED_APPS,
+    SettingName.SCREENSHOTS,
+    SettingName.ANSWERS_FROM_ELSEWHERE,
+    SettingName.TELLS_USE,
+  )
+
+  private fun chosen() = choices.associateWith(settings::listing)
+
+  @Test
+  fun `a new address of the same hub turns nothing off, and any other address does`() {
+    choices.forEach { settings.rememberListing(BY_ADDRESS, it, "chosen") }
+    settings.useHub(BY_NAME, before = BY_ADDRESS)
+    assertEquals(choices.associateWith { "chosen" }, chosen())
+    settings.useHub(BY_ADDRESS)
+    saysWhoItIs(BY_ADDRESS, "hub-1")
+    assertEquals(choices.associateWith { null }, chosen())
+  }
+
   @Test
   fun `after another hub the first one finds its transfers at any address, and gets no answer of the other`() {
     settings.useHub(OTHER)

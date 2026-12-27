@@ -8,7 +8,7 @@ A device keeps its notifications in a queue and hands them over in batches, a ph
 
 - **None is lost while the hub is away, and none is stored twice.** They wait for up to 14 days. Each queue has an id and numbers its entries, so a lost answer does no harm. When the room is full, the app that takes the most loses its oldest.
 - **One bad notification does not hold up the others.**
-- **The queue belongs to a hub, not to an address.** When the new address turns out to be another hub, it is deleted. Answers that are not sent yet and transfers go along when the hub named the new address or the owner says that it is the same hub. Otherwise the answers are deleted, and the transfers stay with the old address.
+- **The queue belongs to a hub, not to an address.** When the new address turns out to be another hub, it is deleted. Answers that are not sent yet, transfers and what the owner turned on for this hub go along when the hub named the new address or the owner says that it is the same hub. That is the tiles, the apps that may copy, screenshots, answers from other devices and telling whether the phone is in use. Otherwise all of it is off, the answers are deleted, and the transfers stay with the old address.
 - **The list is in the order in which notifications were shown,** also when they come late or from a device with a wrong clock.
 - **Never sent:** those of tsynapse itself and of ntfy, progress bars, and what a program calls transient. The hub also recognises its own pushes when they come back.
 

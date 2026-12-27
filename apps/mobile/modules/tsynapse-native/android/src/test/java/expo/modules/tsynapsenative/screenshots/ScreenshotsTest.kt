@@ -245,6 +245,17 @@ class ScreenshotsTest {
   }
 
   @Test
+  fun `the access to the folder goes along with the same hub, and not with another one`() {
+    turnOn()
+    settings.useHub("http://hub.example.ts.net:7420", before = hub.url)
+    held.giveBackUnused()
+    assertEquals(tree, screenshots.readableFolder)
+    settings.useHub("http://other.test:7420")
+    held.giveBackUnused()
+    assertTrue(documents.accessible().isEmpty())
+  }
+
+  @Test
   fun `takes no other folder`() {
     val camera = provider.storeTree(listOf("Camera/one.png"), pattern(100))
     assertFalse(turnOn(camera))
