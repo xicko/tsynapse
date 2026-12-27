@@ -196,8 +196,10 @@ func TestAPushUsesTheSSHOfTheOwner(t *testing.T) {
 	if err := executabletest.WriteFile(standIn, []byte("#!/bin/sh\nfor last; do :; done\nexec sh -c \"$last\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "core.sshCommand", standIn)
-	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "ssh.variant", "ssh")
+	forWork := filepath.Join(b.home, "for-work")
+	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "includeIf.gitdir:"+b.folder+"/.path", forWork)
+	b.git(b.home, "config", "--file", forWork, "core.sshCommand", standIn)
+	b.git(b.home, "config", "--file", forWork, "ssh.variant", "ssh")
 	b.git(b.folder, "config", "core.sshCommand", "false")
 	b.git(b.folder, "remote", "set-url", "--push", "origin", "git@example.com:"+there.folder)
 	b.write("a.txt", "two\n")
