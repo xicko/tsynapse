@@ -250,6 +250,25 @@ func TestEveryChangeFromAComputerNeedsANewYesExceptAPause(t *testing.T) {
 	})
 }
 
+func TestAChangeThatDoesNotNameTheLineIsNoYesForIt(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		job := hub.create(command(nil, "0 9 * * *"))
+		line := map[string]any{"command": map[string]any{"nodeId": "node-1", "line": "docker compose restart web"}}
+		hub.giver.refusal = "only a phone or tablet can allow this"
+		hub.change(job.ID, map[string]any{"parameters": line})
+		hub.giver.refusal = ""
+		for _, change := range []map[string]any{{"enabled": true}, {"name": "Show the time"}, {"schedule": "0 10 * * *"}, {"enabled": false}} {
+			if changed := hub.change(job.ID, change); !changed.WaitsForYes {
+				t.Errorf("%v allowed a line that nobody read", change)
+			}
+			hub.wantRunRefused(job.ID, http.StatusConflict)
+		}
+		if changed := hub.change(job.ID, map[string]any{"parameters": line}); changed.WaitsForYes {
+			t.Error("whoever writes the line on a phone has to allow it, too")
+		}
+	})
+}
+
 func TestARefusedPressDoesNotStandInTheWayOfTheNext(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		job := hub.create(command(map[string]any{"asksFirst": true}, ""))

@@ -74,7 +74,11 @@ func (s *Service) plannedCommand(ctx context.Context, wanted *definition, now ti
 
 func (s *Service) plannedCommandAgain(ctx context.Context, wanted *definition, current store.Job, input *UpdateJobInput, now time.Time) (planned, error) {
 	if !onlyPauses(input) {
-		return s.plannedCommand(ctx, wanted, now)
+		plan, err := s.plannedCommand(ctx, wanted, now)
+		if waits := current.AllowedAt == nil; waits && input.Body.Parameters == nil {
+			plan.allowedAt, plan.allowedBy = nil, ""
+		}
+		return plan, err
 	}
 	if _, err := personOf(ctx); err != nil {
 		return planned{}, err
