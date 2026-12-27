@@ -18,7 +18,7 @@ func TestTheTurnsOfASessionComeFromItsNode(t *testing.T) {
 	b := newBench(t)
 	id := b.startOne().ID
 	since := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
-	asked := b.answerWith(nodelink.MethodAgentTurns, nodelink.AgentTurns{Since: since, Turns: []nodelink.AgentTurn{
+	asked := b.answerWith(nodelink.MethodAgentTurns, nodelink.AgentTurns{Since: since, Apart: true, Turns: []nodelink.AgentTurn{
 		{Number: 1, Last: 2, Prompt: "secret words", Began: since, Ended: since.Add(time.Minute), Files: 3, Added: 4, Removed: 5},
 		{Number: 3, Prompt: strings.Repeat("ä", turnPromptMax+1), Began: since.Add(time.Hour)},
 	}}, nil)
@@ -28,7 +28,7 @@ func TestTheTurnsOfASessionComeFromItsNode(t *testing.T) {
 		t.Fatalf("the answer may be kept: %q", kept)
 	}
 	found := coretest.Decode[AgentTurnList](t, response.Body.Bytes())
-	if len(found.Items) != 2 || !found.Since.Equal(since) {
+	if len(found.Items) != 2 || !found.Since.Equal(since) || !found.Apart {
 		t.Fatalf("the phone received %+v", found)
 	}
 	first, second := found.Items[0], found.Items[1]

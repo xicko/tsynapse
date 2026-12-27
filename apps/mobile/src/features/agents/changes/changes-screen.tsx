@@ -61,10 +61,12 @@ type SummaryProps = {
   readonly computer: string;
   readonly range: Range;
   readonly turns: readonly AgentTurn[];
+  readonly inWorktree: boolean;
   readonly branch: AgentSessionBranch | undefined;
 };
 
-function Summary({ session, changes, computer, range, turns, branch }: SummaryProps) {
+function Summary(props: SummaryProps) {
+  const { session, changes, computer, range, turns, inWorktree, branch } = props;
   const now = useNow();
   const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
@@ -91,11 +93,11 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
             Open the session
           </Button>
         )}
-        <TakeBackButton session={session} computer={computer} turns={turns} range={range} />
+        <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
-      <WhyNotTakenBack session={session} turns={turns} range={range} />
-      <BranchLine branch={branch} computer={computer} session={session} />
+      <WhyNotTakenBack {...{ session, turns, inWorktree, range }} />
+      <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
     </YStack>
   );
 }
@@ -126,7 +128,8 @@ type FileListProps = SummaryProps & {
 const fileKey = ({ path }: AgentChangedFile) => path;
 
 function FileList(props: FileListProps) {
-  const { session, changes, computer, range, turns, branch, refetch, picked, onPick } = props;
+  const { session, changes, computer, range, turns, inWorktree, branch } = props;
+  const { refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);
   const [open, setOpen] = useState(none);
@@ -183,7 +186,7 @@ function FileList(props: FileListProps) {
       ListEmptyComponent={
         isEmpty ? (
           <EmptyState {...nothing}>
-            <TakeBackButton session={session} computer={computer} turns={turns} range={range} />
+            <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
           </EmptyState>
         ) : undefined
       }
@@ -330,6 +333,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
               computer={name}
               range={range}
               turns={turns}
+              inWorktree={known.data?.apart === true}
               branch={branch.data}
               refetch={() => Promise.all([query.refetch(), branch.refetch()])}
               picked={picked}

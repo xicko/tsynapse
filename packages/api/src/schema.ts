@@ -5490,13 +5490,14 @@ export interface components {
       /** @description What happens to the files when the turn is taken back */
       readonly files: readonly components['schemas']['AgentChangedFile'][];
       /**
-       * @description Why the last turn cannot be taken back
+       * @description Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand
        * @enum {string}
        */
       readonly obstacle?:
         | 'no_worktree'
         | 'at_work'
         | 'shared'
+        | 'not_alone'
         | 'no_turn'
         | 'nothing'
         | 'state_gone'
@@ -5706,6 +5707,8 @@ export interface components {
       readonly takesBack?: number;
     };
     readonly AgentTurnList: {
+      /** @description True when the session works in a linked worktree of Git and not in the main folder of a repository, so that its last turn can be taken back */
+      readonly apart?: boolean;
       /** @description The last turns, oldest first */
       readonly items: readonly components['schemas']['AgentTurn'][];
       /**

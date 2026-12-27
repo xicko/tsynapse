@@ -22,11 +22,12 @@ export function nextStep(
   return isShown ? { turn: last.number, ...rootOf(last, turns) } : undefined;
 }
 
-export function hasOwnWorktree({ worktree }: AgentSession): boolean {
-  return worktree?.directory !== undefined && !worktree.removed;
+export function worksApart({ worktree }: AgentSession, inWorktree: boolean): boolean {
+  return worktree ? worktree.directory !== undefined && !worktree.removed : inWorktree;
 }
 
-export const whyNot = 'Only a session with a worktree of its own can undo a turn.';
+export const whyNot =
+  'A turn can only be undone in a Git worktree, not in the main folder of a repository.';
 
 export function wordsFor({ name, isGone }: NextStep) {
   return isGone
@@ -44,14 +45,19 @@ export function wordsFor({ name, isGone }: NextStep) {
       };
 }
 
-type OwnObstacle = 'no_worktree' | 'at_work' | 'shared' | 'no_turn' | 'nothing' | 'state_gone';
+type OwnObstacle =
+  'no_worktree' | 'at_work' | 'shared' | 'not_alone' | 'no_turn' | 'nothing' | 'state_gone';
 
 const told: Readonly<Record<OwnObstacle, Told>> = {
-  no_worktree: { title: 'This session works in your folder', message: whyNot },
+  no_worktree: { title: 'This is the main folder', message: whyNot },
   at_work: { title: 'The agent works', message: 'Wait until its turn has ended, or stop it.' },
   shared: {
     title: 'Another agent works there',
     message: 'It uses the same worktree. Wait until its turn has ended, or stop it.',
+  },
+  not_alone: {
+    title: 'Another session is open here',
+    message: 'It belongs to the same worktree. Archive it, then look again.',
   },
   no_turn: { title: 'There is no turn yet', message: 'The agent has changed nothing here.' },
   nothing: {

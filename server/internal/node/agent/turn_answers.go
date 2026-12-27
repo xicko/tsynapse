@@ -33,7 +33,7 @@ func (e *Executor) turns(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nodelink.AgentTurns{Obstacle: e.obstacle(asked.SessionID, err)}, nil
 	}
-	answer := nodelink.AgentTurns{Since: known.Baseline.Taken}
+	answer := nodelink.AgentTurns{Since: known.Baseline.Taken, Apart: e.worksApart(ctx, known.Baseline.Folder)}
 	for _, turn := range kept.Turns {
 		answer.Turns = append(answer.Turns, nodelink.AgentTurn{
 			Number: turn.Number, Last: turn.Last, Prompt: turn.Prompt, Began: turn.Began, Ended: turn.Ended,
@@ -41,6 +41,15 @@ func (e *Executor) turns(ctx context.Context, body json.RawMessage, _ *nodelink.
 		})
 	}
 	return answer, nil
+}
+
+func (e *Executor) worksApart(ctx context.Context, folder string) bool {
+	program, err := e.git(ctx)
+	if err != nil {
+		return false
+	}
+	isApart, err := program.IsApart(ctx, folder)
+	return err == nil && isApart
 }
 
 type span struct {

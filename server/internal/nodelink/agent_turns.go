@@ -16,6 +16,7 @@ type AgentTurns struct {
 	Obstacle string      `json:"obstacle,omitempty"`
 	Since    time.Time   `json:"since,omitzero"`
 	Turns    []AgentTurn `json:"turns,omitempty"`
+	Apart    bool        `json:"apart,omitempty"`
 }
 
 type AgentTurn struct {

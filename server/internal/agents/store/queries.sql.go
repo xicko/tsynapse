@@ -5116,6 +5116,38 @@ func (q *Queries) ListOpenAgentApprovals(ctx context.Context, now time.Time) ([]
 	return items, nil
 }
 
+const listOpenAgentFolders = `-- name: ListOpenAgentFolders :many
+SELECT DISTINCT coalesce(nullif(worktree_directory, ''), directory)::text AS folder FROM agent_sessions
+WHERE node_id = $1 AND id <> $2 AND NOT archived AND NOT is_question AND NOT worktree_removed
+    AND approval_policy <> $3
+`
+
+type ListOpenAgentFoldersParams struct {
+	NodeID    string
+	Except    uuid.UUID
+	ReadsOnly string
+}
+
+func (q *Queries) ListOpenAgentFolders(ctx context.Context, arg ListOpenAgentFoldersParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listOpenAgentFolders, arg.NodeID, arg.Except, arg.ReadsOnly)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var folder string
+		if err := rows.Scan(&folder); err != nil {
+			return nil, err
+		}
+		items = append(items, folder)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenAgentTodos = `-- name: ListOpenAgentTodos :many
 SELECT id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at FROM agent_todos WHERE session_id = $1 AND status = 'open' ORDER BY id
 `

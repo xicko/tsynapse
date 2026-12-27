@@ -18,8 +18,13 @@ import (
 
 func (b *bench) takeBack(sessionID, state string) nodelink.AgentTakeBack {
 	b.t.Helper()
+	return b.askToTakeBack(nodelink.AgentTakeBackAsk{SessionID: sessionID, State: state})
+}
+
+func (b *bench) askToTakeBack(asked nodelink.AgentTakeBackAsk) nodelink.AgentTakeBack {
+	b.t.Helper()
 	var answer nodelink.AgentTakeBack
-	if err := b.call(nodelink.MethodAgentTakeBack, nodelink.AgentTakeBackAsk{SessionID: sessionID, State: state}, &answer); err != nil {
+	if err := b.call(nodelink.MethodAgentTakeBack, asked, &answer); err != nil {
 		b.t.Fatal(err)
 	}
 	return answer
@@ -139,6 +144,57 @@ func TestATurnThatTookOverMainLeavesTheWorkOfOthers(t *testing.T) {
 	if left := b.computer.Git(place, "status", "--short"); left != " M a.txt\n" {
 		t.Fatalf("after it Git says %q", left)
 	}
+}
+
+func TestATurnIsTakenBackInAWorktreeMadeByHand(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	main := b.computer.Repository("app", map[string]string{"a.txt": "one\n", "in/b.txt": "one\n"})
+	place := filepath.Join(main, ".worktrees", "hand")
+	b.computer.Git(main, "worktree", "add", "-q", "-b", "hand", place)
+	near := filepath.Join(main, ".worktrees", "hand too")
+	b.computer.Git(main, "worktree", "add", "-q", "-b", "near", near)
+	link := filepath.Join(b.computer.Home, "link")
+	if err := os.Symlink(filepath.Join(place, "in"), link); err != nil {
+		t.Fatal(err)
+	}
+	inMain := b.start(b.request(claudeName, main, "run echo two > a.txt"))
+	b.turnsEnd(inMain, 1)
+	id := b.start(b.request(claudeName, place, "run echo two > a.txt"))
+	b.turnsEnd(id, 1)
+	if b.turnsOf(inMain).Apart || !b.turnsOf(id).Apart {
+		t.Error("the turns do not tell the worktree from the main folder")
+	}
+	for _, one := range []struct {
+		asked  nodelink.AgentTakeBackAsk
+		wanted string
+	}{
+		{nodelink.AgentTakeBackAsk{SessionID: inMain, AnyWorktree: true}, nodelink.ObstacleMainFolder},
+		{nodelink.AgentTakeBackAsk{SessionID: id}, nodelink.ObstacleNoWorktree},
+		{nodelink.AgentTakeBackAsk{SessionID: id, AnyWorktree: true, Others: []string{main, place}}, nodelink.ObstacleNotAlone},
+		{nodelink.AgentTakeBackAsk{SessionID: id, AnyWorktree: true, Others: []string{link}}, nodelink.ObstacleNotAlone},
+		{nodelink.AgentTakeBackAsk{SessionID: id, AnyWorktree: true, Others: []string{filepath.Join(place, "gone", "folder")}}, nodelink.ObstacleNotAlone},
+	} {
+		look := b.askToTakeBack(one.asked)
+		if look.Obstacle != one.wanted || look.Done || len(look.Changes.Files) > 0 {
+			t.Errorf("instead of %s the answer to %+v is %+v", one.wanted, one.asked, look)
+		}
+	}
+	asked := nodelink.AgentTakeBackAsk{SessionID: id, AnyWorktree: true, Others: []string{main, near, filepath.Join(main, "gone")}}
+	look := b.askToTakeBack(asked)
+	if !slices.Equal(namesOf(look.Changes), []string{"change a.txt"}) {
+		t.Fatalf("the look gives %+v", look)
+	}
+	asked.State, asked.Others = look.State, append(asked.Others, place)
+	if late := b.askToTakeBack(asked); late.Done || late.Obstacle != nodelink.ObstacleNotAlone {
+		t.Fatalf("after another session came the answer is %+v", late)
+	}
+	asked.Others = nil
+	if done := b.askToTakeBack(asked); !done.Done {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	b.expectText(filepath.Join(place, "a.txt"), "one\n")
+	b.expectText(filepath.Join(main, "a.txt"), "two\n")
 }
 
 func TestNoTurnIsTakenBackWhereItMustNot(t *testing.T) {

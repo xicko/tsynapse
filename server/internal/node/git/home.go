@@ -23,6 +23,20 @@ type Home struct {
 }
 
 func (p Program) Home(ctx context.Context, folder string) (Home, error) {
+	home, err := p.placeOf(ctx, folder)
+	if err != nil {
+		return Home{}, err
+	}
+	home.Remote, err = p.remoteOf(ctx, folder)
+	return home, err
+}
+
+func (p Program) IsApart(ctx context.Context, folder string) (bool, error) {
+	home, err := p.placeOf(ctx, folder)
+	return home.IsApart, err
+}
+
+func (p Program) placeOf(ctx context.Context, folder string) (Home, error) {
 	output, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-parse", "--show-toplevel", "--git-dir", "--git-common-dir"}})
 	if err != nil {
 		return Home{}, unreadable(err)
@@ -38,9 +52,7 @@ func (p Program) Home(ctx context.Context, folder string) (Home, error) {
 		}
 		lines[index] = path
 	}
-	home := Home{Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}
-	home.Remote, err = p.remoteOf(ctx, folder)
-	return home, err
+	return Home{Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}, nil
 }
 
 func mainFolder(top, own, common string) string {

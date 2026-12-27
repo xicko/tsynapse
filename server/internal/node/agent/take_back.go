@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -23,6 +25,8 @@ const (
 
 var (
 	errNotApart     = errors.New("the session does not work in a worktree of its own")
+	errMainFolder   = errors.New("the session works in the main folder of a repository")
+	errNotAlone     = errors.New("another session is open in the same worktree")
 	errNoTurnYet    = errors.New("the session has no turn yet")
 	errKeepsMoving  = nodelink.Errorf(nodelink.CodeUnavailable, "the files change right now, look again in a moment")
 	errHalfReturned = nodelink.Errorf(nodelink.CodeInternal, "Git put back only a part of the files. The changes show what is different")
@@ -51,7 +55,7 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 	defer cancel()
 	var answer nodelink.AgentTakeBack
 	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) error {
-		noted, err := e.notesApart(asked.SessionID, program, baseline)
+		noted, err := e.notesApart(ctx, asked, program, baseline)
 		if err != nil {
 			return err
 		}
@@ -64,6 +68,10 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 		return nil, refused
 	case errors.Is(err, errNotApart):
 		answer.Obstacle = nodelink.ObstacleNoWorktree
+	case errors.Is(err, errMainFolder):
+		answer.Obstacle = nodelink.ObstacleMainFolder
+	case errors.Is(err, errNotAlone):
+		answer.Obstacle = nodelink.ObstacleNotAlone
 	case errors.Is(err, errNoTurnYet):
 		answer.Obstacle = nodelink.ObstacleNoTurn
 	case errors.Is(err, git.ErrStateGone):
@@ -76,13 +84,53 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 	return answer, nil
 }
 
-func (e *Executor) notesApart(sessionID string, program git.Program, baseline git.Baseline) (*notes, error) {
-	own, found, err := e.worktrees.load(sessionID)
-	if err != nil {
-		return nil, err
+func (e *Executor) mayTakeBack(ctx context.Context, asked nodelink.AgentTakeBackAsk, program git.Program, baseline git.Baseline) error {
+	own, found, err := e.worktrees.load(asked.SessionID)
+	switch {
+	case err != nil:
+		return err
+	case found && own.Ready && !own.Removed && contains(own.Path, baseline.Folder):
+		return nil
+	case found || !asked.AnyWorktree:
+		return errNotApart
 	}
-	if !found || !own.Ready || own.Removed || !contains(own.Path, baseline.Folder) {
-		return nil, errNotApart
+	isApart, err := program.IsApart(ctx, baseline.Folder)
+	if err != nil {
+		return err
+	}
+	if !isApart {
+		return errMainFolder
+	}
+	top, err := os.Stat(baseline.Top)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(asked.Others, func(folder string) bool { return isWithin(top, folder) }) {
+		return errNotAlone
+	}
+	return nil
+}
+
+func isWithin(top os.FileInfo, folder string) bool {
+	if resolved, err := filepath.EvalSymlinks(folder); err == nil {
+		folder = resolved
+	}
+	for {
+		if details, err := os.Stat(folder); err == nil && os.SameFile(top, details) {
+			return true
+		}
+		above := filepath.Dir(folder)
+		if above == folder {
+			return false
+		}
+		folder = above
+	}
+}
+
+func (e *Executor) notesApart(ctx context.Context, asked nodelink.AgentTakeBackAsk, program git.Program, baseline git.Baseline) (*notes, error) {
+	sessionID := asked.SessionID
+	if err := e.mayTakeBack(ctx, asked, program, baseline); err != nil {
+		return nil, err
 	}
 	kept, err := e.tracker.turnsOf(sessionID)
 	if err != nil {

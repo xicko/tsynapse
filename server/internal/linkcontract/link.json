@@ -3628,6 +3628,18 @@
       "AgentTakeBackAsk": {
         "additionalProperties": true,
         "properties": {
+          "anyWorktree": {
+            "type": "boolean"
+          },
+          "others": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "sessionId": {
             "type": "string"
           },
@@ -3840,6 +3852,9 @@
       "AgentTurns": {
         "additionalProperties": true,
         "properties": {
+          "apart": {
+            "type": "boolean"
+          },
           "obstacle": {
             "type": "string"
           },
@@ -11638,6 +11653,7 @@
                   "login_waits",
                   "look_at_phone",
                   "magic-packet",
+                  "main_folder",
                   "manager",
                   "may-wake",
                   "merge",
@@ -11664,6 +11680,7 @@
                   "no_way",
                   "no_worktree",
                   "none",
+                  "not_alone",
                   "not_begun",
                   "not_found",
                   "nothing",

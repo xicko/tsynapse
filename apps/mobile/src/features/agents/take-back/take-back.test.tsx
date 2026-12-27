@@ -153,12 +153,22 @@ test.each([
   expect(await button('Undo')).toBeDisabled();
 });
 
+test('a worktree that somebody made by hand has the button and says who else is there', async () => {
+  list = { ...list, apart: true };
+  shown = look({ obstacle: 'not_alone', files: [] });
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/changes/${session.id}`);
+  fireEvent.press(await button('Undo turn 2'));
+  expect(await screen.findByText('Another session is open here')).toBeOnTheScreen();
+  expect(await button('Undo')).toBeDisabled();
+});
+
 test('a folder of the owner has no button and says why at the turn', async () => {
   const session = agents.session({ state: 'idle' });
   await agents.open(`/agents/changes/${session.id}`);
   fireEvent.press(await button(/^Shown: /));
   fireEvent.press(await button(/^Turn 2: /));
-  expect(await screen.findByText(/^Only a session with a worktree of its own/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^A turn can only be undone in a Git worktree/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Undo turn/ })).toBeNull();
 });
 

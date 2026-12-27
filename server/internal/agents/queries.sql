@@ -500,6 +500,11 @@ SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory):
 WHERE node_id = $1 AND NOT archived AND NOT is_question AND NOT worktree_removed
 ORDER BY folder, updated_at DESC, id;
 
+-- name: ListOpenAgentFolders :many
+SELECT DISTINCT coalesce(nullif(worktree_directory, ''), directory)::text AS folder FROM agent_sessions
+WHERE node_id = sqlc.arg('node_id') AND id <> sqlc.arg('except') AND NOT archived AND NOT is_question AND NOT worktree_removed
+    AND approval_policy <> sqlc.arg('reads_only');
+
 -- name: ListLastAgentSessionsInFolders :many
 SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id') AND NOT is_question AND NOT archived

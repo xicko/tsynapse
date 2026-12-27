@@ -22,6 +22,7 @@ type AgentTurnList struct {
 	Obstacle string      `json:"obstacle,omitempty" enum:"no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the turns are not known"`
 	Since    *time.Time  `json:"since,omitempty" doc:"When the session began to follow its folder. The numbers of the turns start again when this changes."`
 	Items    []AgentTurn `json:"items" nullable:"false" doc:"The last turns, oldest first"`
+	Apart    bool        `json:"apart,omitempty" doc:"True when the session works in a linked worktree of Git and not in the main folder of a repository, so that its last turn can be taken back"`
 }
 
 type AgentTurn struct {
@@ -70,7 +71,7 @@ func (s *Service) listTurns(ctx context.Context, input *PathInput) (*PrivateOutp
 	if err != nil {
 		return nil, err
 	}
-	list := AgentTurnList{Obstacle: known(found.Obstacle, obstacles, nodelink.ObstacleUnreadable), Items: []AgentTurn{}}
+	list := AgentTurnList{Obstacle: known(found.Obstacle, obstacles, nodelink.ObstacleUnreadable), Items: []AgentTurn{}, Apart: found.Apart}
 	if !found.Since.IsZero() {
 		list.Since = &found.Since
 	}

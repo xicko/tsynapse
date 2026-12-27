@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -25,15 +26,17 @@ const (
 
 var (
 	takeBackObstacles = append([]string{
-		nodelink.ObstacleNoWorktree, nodelink.ObstacleAtWork, obstacleShared, nodelink.ObstacleNoTurn, nodelink.ObstacleNothing, nodelink.ObstacleStateGone,
+		nodelink.ObstacleNoWorktree, nodelink.ObstacleAtWork, obstacleShared, nodelink.ObstacleNotAlone, nodelink.ObstacleNoTurn, nodelink.ObstacleNothing, nodelink.ObstacleStateGone,
 	}, obstacles...)
 	stayReasons = []string{nodelink.StaysLarge, nodelink.StaysNested, nodelink.StaysChangedLater, nodelink.StaysInTheWay}
+
+	errOnlyOwnWorktrees = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot take back a turn in a worktree that somebody made by hand. Update it.")
 
 	errCannotTakeBack = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot take back a turn. Update it.")
 )
 
 type AgentTakeBack struct {
-	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,no_turn,nothing,state_gone,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back"`
+	Obstacle  string     `json:"obstacle,omitempty" enum:"no_worktree,at_work,shared,not_alone,no_turn,nothing,state_gone,no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the last turn cannot be taken back. no_worktree: the session works in the main folder of a repository. shared: another agent works in its worktree now. not_alone: another session that is not in the archive belongs to the same worktree, which somebody made by hand"`
 	TakenBack bool       `json:"takenBack" doc:"False when nothing was written, because this was only a look or because the files changed since the look"`
 	State     string     `json:"state,omitempty" doc:"Names what this answer shows. Send it to say yes to exactly that"`
 	Turn      int64      `json:"turn" doc:"The number of the last turn"`
@@ -120,8 +123,8 @@ func (s *Service) takeTurnBackAlone(ctx context.Context, sessionID uuid.UUID, st
 func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, session store.AgentSession, state string) (nodelink.AgentTakeBack, error) {
 	var found nodelink.AgentTakeBack
 	switch {
-	case session.WorktreeDirectory == "":
-		found.Obstacle = nodelink.ObstacleNoWorktree
+	case session.WorktreeFrom != "" && session.WorktreeDirectory == "":
+		found.Obstacle = nodelink.ObstacleNoTurn
 	case session.WorktreeRemoved:
 		found.Obstacle = nodelink.ObstacleNoFolder
 	case !isResting(session.State):
@@ -138,14 +141,31 @@ func (s *Service) askToTakeBack(ctx context.Context, timeout time.Duration, sess
 		return found, err
 	}
 	asked := nodelink.AgentTakeBackAsk{SessionID: session.ID.String(), State: state}
+	if session.WorktreeFrom == "" {
+		others, err := s.queries.ListOpenAgentFolders(ctx, store.ListOpenAgentFoldersParams{NodeID: session.NodeID, Except: session.ID, ReadsOnly: readOnlyPolicy})
+		if err != nil {
+			return found, fmt.Errorf("list where other agents work: %w", err)
+		}
+		asked.AnyWorktree, asked.Others = true, others
+	}
 	err := s.call(ctx, timeout, session.NodeID, nodelink.MethodAgentTakeBack, asked, &found)
-	return found, err
+	switch {
+	case err != nil:
+		return found, err
+	case found.Obstacle == nodelink.ObstacleMainFolder:
+		found.Obstacle = nodelink.ObstacleNoWorktree
+	case found.Obstacle == nodelink.ObstacleNoWorktree && asked.AnyWorktree:
+		return found, errOnlyOwnWorktrees
+	}
+	return found, nil
 }
 
 func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[AgentTakeBack], error) {
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return nil, errCannotTakeBack
+	case errors.Is(err, errOnlyOwnWorktrees):
+		return nil, errOnlyOwnWorktrees
 	case err != nil:
 		return nil, problem(clientError(err))
 	}

@@ -4,17 +4,18 @@ import { Button, Text } from '@tsynapse/ui';
 import type { Range } from '../changes/ranges';
 
 import { openTakeBack } from './take-back-sheet';
-import { hasOwnWorktree, nextStep, whyNot, wordsFor } from './take-back-text';
+import { nextStep, whyNot, wordsFor, worksApart } from './take-back-text';
 
 type TakeBackProps = {
   readonly session: AgentSession;
   readonly computer: string;
   readonly turns: readonly AgentTurn[];
+  readonly inWorktree: boolean;
   readonly range: Range;
 };
 
-export function TakeBackButton({ session, computer, turns, range }: TakeBackProps) {
-  const step = hasOwnWorktree(session) ? nextStep(session, turns, range) : undefined;
+export function TakeBackButton({ session, computer, turns, inWorktree, range }: TakeBackProps) {
+  const step = worksApart(session, inWorktree) ? nextStep(session, turns, range) : undefined;
   if (!step) return null;
   return (
     <Button
@@ -27,9 +28,11 @@ export function TakeBackButton({ session, computer, turns, range }: TakeBackProp
   );
 }
 
-export function WhyNotTakenBack({ session, turns, range }: Omit<TakeBackProps, 'computer'>) {
+type WhyNotProps = Omit<TakeBackProps, 'computer'>;
+
+export function WhyNotTakenBack({ session, turns, inWorktree, range }: WhyNotProps) {
   const isAsked = range.name === 'turn' && nextStep(session, turns, range) !== undefined;
-  if (!isAsked || hasOwnWorktree(session) || session.worktree?.removed) return null;
+  if (!isAsked || worksApart(session, inWorktree) || session.worktree?.removed) return null;
   return (
     <Text fontSize="$2" color="$textMuted">
       {whyNot}

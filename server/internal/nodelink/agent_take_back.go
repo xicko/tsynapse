@@ -6,6 +6,8 @@ const MethodAgentTakeBack = "agent.takeBack"
 
 const (
 	ObstacleNoWorktree = "no_worktree"
+	ObstacleMainFolder = "main_folder"
+	ObstacleNotAlone   = "not_alone"
 	ObstacleAtWork     = "at_work"
 	ObstacleNoTurn     = "no_turn"
 	ObstacleNothing    = "nothing"
@@ -22,6 +24,9 @@ const (
 type AgentTakeBackAsk struct {
 	SessionID string `json:"sessionId"`
 	State     string `json:"state,omitempty"`
+
+	AnyWorktree bool     `json:"anyWorktree,omitempty"`
+	Others      []string `json:"others,omitempty"`
 }
 
 type AgentTakeBack struct {
