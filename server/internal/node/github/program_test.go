@@ -23,7 +23,7 @@ func standIn(t *testing.T, script string) (Program, string) {
 	if err := executabletest.WriteFile(path, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return New(path, []string{"PATH=/usr/bin:/bin", "TSYN_SECRET=private", "GH_DEBUG=api"}), folder
+	return New(path, []string{"PATH=/usr/bin:/bin", "TSYN_SECRET=only-for-the-node", "GH_DEBUG=api"}), folder
 }
 
 func answering(t *testing.T, answer string, code string) Program {
@@ -138,7 +138,7 @@ func TestTheNameOfABranchIsNeverAnArgument(t *testing.T) {
 		}
 	}
 	environment, err := os.ReadFile(filepath.Join(folder, "environment"))
-	if err != nil || strings.Contains(string(environment), "private") || strings.Contains(string(environment), "GH_DEBUG=api") {
+	if err != nil || strings.Contains(string(environment), "only-for-the-node") || strings.Contains(string(environment), "GH_DEBUG=api") {
 		t.Errorf("the environment is %s, %v", environment, err)
 	}
 }
