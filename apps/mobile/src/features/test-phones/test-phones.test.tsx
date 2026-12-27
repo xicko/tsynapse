@@ -72,7 +72,7 @@ describe('a phone for tests', () => {
     expect(await theSwitch()).not.toBeChecked();
     fireEvent.press(await theSwitch());
     await waitFor(async () => expect(await theSwitch()).toBeChecked());
-    expect(sure.mock.calls[0]?.[0].message).toMatch(/also notifications.*apps with your accounts/);
+    expect(sure.mock.calls[0]?.[0].message).toMatch(/all notifications.*those with your accounts/);
     expect(mockAuthenticate).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/^Allowed by my tablet/)).toBeOnTheScreen();
   });

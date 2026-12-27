@@ -108,7 +108,7 @@ describe('wake', () => {
   );
 
   test.each([
-    [true, /^desk did not come online within 3 minutes. The packets were sent on its own network/],
+    [true, /^desk did not come online within 3 minutes. Check Wake on LAN/],
     [
       false,
       /^desk did not come online within 3 minutes. No computer that is on shares its network/,

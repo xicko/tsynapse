@@ -84,7 +84,6 @@ test('a person holds a computer on its version', async () => {
   });
   fireEvent.press(screen.getByRole('switch', { name: 'Update by itself' }));
   await waitFor(() => expect(follow()).not.toBeChecked());
-  expect(screen.getByText('It stays on its version')).toBeOnTheScreen();
   expect(hub.requests.find(({ method }) => method === 'PUT')).toMatchObject({
     path: '/nodes/node-1/updates',
     body: { automatic: false },

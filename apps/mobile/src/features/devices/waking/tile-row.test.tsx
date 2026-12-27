@@ -40,7 +40,7 @@ test('says how to add the tile when Android does not offer it', async () => {
   await openControls(desk);
   fireEvent.press(screen.getByRole('button', { name: row }));
   expect(await screen.findByText('The tile is for desk now')).toBeOnTheScreen();
-  expect(screen.getByText(/press the pencil/)).toBeOnTheScreen();
+  expect(screen.getByText(/Add the tile/)).toBeOnTheScreen();
 });
 
 test.each([

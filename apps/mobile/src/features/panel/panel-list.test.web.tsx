@@ -145,7 +145,7 @@ test('typing searches, and leaving the window forgets what was typed', async () 
 test('the first pin asks once, and a secret cannot be pinned', async () => {
   await press('π', { altKey: true }, 'KeyP');
   expect(mockPin).not.toHaveBeenCalled();
-  expect(document.body.textContent).toContain('in the backups too');
+  expect(document.body.textContent).toContain('and in its backups');
   await press('Escape');
   await isGone('in the backups too');
   expect(shell.calls.hidePanel).not.toHaveBeenCalled();

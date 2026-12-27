@@ -75,7 +75,7 @@ test('a computer is allowed after a question and the lock of the phone', async (
   expect(await screen.findByText(/^Allowed by phone/)).toBeOnTheScreen();
   const asked = sure.mock.calls[0]?.[0];
   expect(asked?.title).toBe('Allow desk to open a terminal?');
-  expect(asked?.message).toMatch(/open a shell on this computer and run any command/);
+  expect(asked?.message).toMatch(/run any command there/);
   expect(mockAuthenticate).toHaveBeenCalledTimes(1);
   expect(hub.countOf('put', path)).toBe(1);
 });

@@ -77,7 +77,7 @@ test('what could not be read is not known, never ready', async () => {
 test('a computer whose node did not read it yet is not known', async () => {
   await openDevice({});
   expect(screen.getByText('Not known whether it can wake')).toBeOnTheScreen();
-  expect(screen.getByText(/with tsynapse up to date there/)).toBeOnTheScreen();
+  expect(screen.getByText(/with tsynapse up to date/)).toBeOnTheScreen();
 });
 
 test('a MacBook says what holds on battery, and that a shutdown is different', async () => {

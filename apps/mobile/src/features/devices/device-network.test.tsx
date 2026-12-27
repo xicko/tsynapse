@@ -113,7 +113,7 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
 });
 
 test('a computer whose Tailscale lost its own server says so while that lasts', async () => {
-  const note = /Tailscale has lost its line to its own server/;
+  const note = /Tailscale there lost the line to its own server/;
   devices = [mini, { ...server, lostLine: true }];
   await openApp(hub, '/devices/server');
   expect(await screen.findByText(note)).toBeOnTheScreen();
@@ -162,9 +162,7 @@ test('the computer of the hub is marked in the list and in its details', async (
   });
   expect(screen.getAllByText('Hub', { includeHiddenElements: true })).toHaveLength(1);
   fireEvent.press(row);
-  expect(
-    await screen.findByText('The hub runs on this device, so it always stays on'),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText('The hub runs here')).toBeOnTheScreen();
 });
 
 test('the list says who wakes a device, and offers no wake that nobody can send', async () => {

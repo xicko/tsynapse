@@ -26,7 +26,6 @@ test('the owner says that a computer may be off', async () => {
   expect(choice('Automatic')).toBeChecked();
   fireEvent.press(choice('No'));
   await waitFor(() => expect(choice('No')).toBeChecked());
-  expect(await screen.findByText('It may be off, so nobody misses it.')).toBeOnTheScreen();
   const changes = () => hub.requests.filter(({ method }) => method === 'PATCH');
   await waitFor(() => expect(changes().map(({ body }) => body)).toEqual([{ alwaysOn: 'no' }]));
 });

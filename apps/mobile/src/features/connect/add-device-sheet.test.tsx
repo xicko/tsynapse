@@ -31,6 +31,6 @@ test('an address that only works here gets no code', async () => {
     </HubSessionProvider>,
   );
   open();
-  expect(await screen.findByText(/only works on this computer/)).toBeOnTheScreen();
+  expect(await screen.findByText(/works only on this computer/)).toBeOnTheScreen();
   expect(code()).toBeNull();
 });
