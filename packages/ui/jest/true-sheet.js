@@ -1,12 +1,15 @@
 const { Component, createElement } = require('react');
 const { View } = require('react-native');
 
+const movement = 20;
+
 class TrueSheet extends Component {
   componentDidMount() {
     this.props.onWillPresent?.({ nativeEvent: null });
   }
 
-  async dismiss() {
+  async dismiss(animated = true) {
+    if (animated) await new Promise((gone) => setTimeout(gone, movement));
     this.props.onDidDismiss?.({ nativeEvent: null });
   }
 
