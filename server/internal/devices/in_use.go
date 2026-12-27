@@ -128,7 +128,7 @@ func (s *Service) putActivity(ctx context.Context, input *ActivityInput) (*core.
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	hasChanged := false
+	var hasChanged bool
 	if said := input.Body; said.InUse {
 		lasts := cmp.Or(time.Duration(said.Seconds)*time.Second, inUseFor)
 		hasChanged = s.uses.begin(input.DeviceID, lasts, said.PhonesRing, s.dependencies.Now())

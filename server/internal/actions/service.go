@@ -97,7 +97,13 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 	case core.ActionWake:
 		return "Wakes " + target.Name, s.hands.Waker.Wakeable(ctx, action.DeviceID)
 	case core.ActionRunJob:
-		return "Runs " + target.Name, s.jobs.MayStart(ctx, uuid.MustParse(action.JobID))
+		return "Runs " + target.Name, s.hands.Jobs.MayStart(ctx, uuid.MustParse(action.JobID))
+	case core.ActionRing:
+		return "Rings " + target.Name, s.hands.Ringer.Ringable(ctx, action.DeviceID)
+	case core.ActionPauseAgents:
+		return "Pauses " + target.Name, nil
+	case core.ActionResumeAgents:
+		return "Lets " + target.Name + " go on", nil
 	default:
 		return "Sends “" + target.Name + "”", nil
 	}
