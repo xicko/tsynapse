@@ -102,6 +102,7 @@ export function TypedValue({
       id={id}
       flex={1}
       minW={0}
+      height="auto"
       minH="$true"
       borderWidth="$line.hairline"
       borderColor={isWrong ? '$danger' : '$borderColor'}

@@ -52,6 +52,11 @@ test('a day is chosen with one press, also in another month', async () => {
   ).toBeOnTheScreen();
 });
 
+test('the written day is as high as its text when that is large', async () => {
+  await open(DateField, '2031-12-26', 'When, Friday, 26 December 2031');
+  expect(screen.getByLabelText('Write when')).toHaveStyle({ height: 'auto', minHeight: 44 });
+});
+
 test('a month far away is two presses away', async () => {
   await open(DateField, '2031-12-26', 'When, Friday, 26 December 2031');
   fireEvent.press(screen.getByRole('button', { name: /^December 2031/ }));
