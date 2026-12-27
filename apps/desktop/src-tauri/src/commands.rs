@@ -349,12 +349,12 @@ pub struct Taken {
 
 #[tauri::command]
 pub fn take_text(app: AppHandle, desktop: App<'_>, taken: Taken) -> Result<()> {
-    let is_secret = taken.seconds_left.is_some();
-    let put = desktop.take_text(taken.text, taken.seconds_left)?;
-    if is_secret {
-        panel::hide(&app);
-    } else {
+    if taken.seconds_left.is_none() && panel::is_about_to_paste(&app) {
+        let put = desktop.take_text(panel::without_last_breaks(&taken.text), None)?;
         panel::hide_and_paste(&app, put);
+    } else {
+        desktop.take_text(taken.text, taken.seconds_left)?;
+        panel::hide(&app);
     }
     Ok(())
 }

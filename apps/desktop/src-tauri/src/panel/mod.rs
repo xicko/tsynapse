@@ -22,6 +22,7 @@ use tauri::{
 };
 use tokio::time::sleep;
 
+pub use self::front::without_last_breaks;
 use self::stage::PanelWindow;
 use crate::{
     clipboard, desktop::Desktop, errand::Errands, error::Result, page::Page, settings::Theme,
@@ -156,15 +157,17 @@ pub fn hide(app: &AppHandle) {
     app.state::<Panel>().hide();
 }
 
+pub fn is_about_to_paste(app: &AppHandle) -> bool {
+    let may_paste = app.state::<Arc<Desktop>>().settings().allowed.paste;
+    may_paste && has_the_focus(app) && app.state::<Panel>().front().is_some()
+}
+
 pub fn hide_and_paste(app: &AppHandle, put: u64) {
-    let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
-    let may_paste = desktop.settings().allowed.paste && has_the_focus(app);
-    let front = app.state::<Panel>().front().take();
-    let Some(front) = front.filter(|_| may_paste) else {
+    let Some(front) = app.state::<Panel>().front().take() else {
         hide(app);
         return;
     };
-    let app = app.clone();
+    let (app, desktop) = (app.clone(), Arc::clone(&app.state::<Arc<Desktop>>()));
     spawn_blocking(move || {
         let is_still_copied = || desktop.still_has_text(put);
         if let Err(missed) = front::paste_into(&front, is_still_copied, || hide(&app)) {

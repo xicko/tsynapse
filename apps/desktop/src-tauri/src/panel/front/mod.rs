@@ -49,6 +49,10 @@ pub fn takes_keys() -> bool {
     cfg!(not(target_os = "macos")) && !clipboard::is_closed_to_apps()
 }
 
+pub fn without_last_breaks(text: &str) -> String {
+    text.trim_end_matches(['\r', '\n']).to_owned()
+}
+
 pub fn paste_into(
     front: &impl Front,
     is_still_copied: impl Fn() -> bool,
@@ -179,6 +183,11 @@ mod tests {
         let (pasted, steps) = Screen::new(0, u32::MAX).paste(true);
         assert_eq!(pasted, Err(Missed::AnotherWindow));
         assert_eq!(steps, ["back", "the panel leaves"]);
+    }
+
+    #[test]
+    fn a_command_does_not_run_by_the_line_break_at_its_end() {
+        assert_eq!(without_last_breaks("  one\r\ntwo\r\n\n"), "  one\r\ntwo");
     }
 
     #[test]
