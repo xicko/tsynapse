@@ -64,7 +64,7 @@ func Problem(status int, kind, detail string) error {
 const ThisComputer = "this computer"
 
 func TooOld(computer, doWhat string) string {
-	return "tsynapse on " + computer + " is too old to " + doWhat + ". Update it under Devices."
+	return fmt.Sprintf("tsynapse on %s is too old to %s. Update it under Devices.", computer, doWhat)
 }
 
 func ProblemType(kind string) string {

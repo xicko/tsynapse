@@ -14,10 +14,14 @@ func Say(english string, values ...any) Text {
 	said := AsIs(fmt.Sprintf(english, values...))
 	for spoken, catalog := range catalogs {
 		if pattern, isTranslated := catalog[english]; isTranslated {
-			said.in[spoken] = fmt.Sprintf(pattern, valuesIn(Language(spoken), values)...)
+			said.in[spoken] = fill(pattern, Language(spoken), values)
 		}
 	}
 	return said
+}
+
+func fill(pattern string, spoken Language, values []any) string {
+	return fmt.Sprintf(pattern, valuesIn(spoken, values)...)
 }
 
 func AsIs(text string) Text {

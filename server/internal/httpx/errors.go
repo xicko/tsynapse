@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/xicko/tsynapse/server/internal/httperror"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func concealCauses(logger *slog.Logger) huma.Transformer {
@@ -27,6 +28,23 @@ func concealCauses(logger *slog.Logger) huma.Transformer {
 		concealed.Errors = nil
 		return &concealed, nil
 	}
+}
+
+func inTheLanguageOfTheReader(ctx huma.Context, _ string, value any) (any, error) {
+	problem, isProblem := value.(*huma.ErrorModel)
+	reader := wording.OfReader(ctx.Context())
+	if !isProblem || reader == wording.English {
+		return value, nil
+	}
+	told := *problem
+	told.Detail = wording.Known(problem.Detail).In(reader)
+	told.Errors = make([]*huma.ErrorDetail, 0, len(problem.Errors))
+	for _, wrong := range problem.Errors {
+		said := *wrong
+		said.Message = wording.Known(wrong.Message).In(reader)
+		told.Errors = append(told.Errors, &said)
+	}
+	return &told, nil
 }
 
 func beginLarge(_ huma.Context, _ string, value any) (any, error) {

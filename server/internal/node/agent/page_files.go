@@ -19,7 +19,7 @@ const (
 
 var (
 	errNotAPage      = nodelink.Errorf(nodelink.CodeUnfit, "this is neither an HTML page nor a Markdown document")
-	errPageElsewhere = nodelink.Errorf(nodelink.CodeForbidden, "only a page in the folder of the session can be shown, or one of the skill "+skillName)
+	errPageElsewhere = nodelink.Errorf(nodelink.CodeForbidden, "only a page in the folder of the session can be shown, or one of the skill %s", skillName)
 	errPageGone      = nodelink.Errorf(nodelink.CodeNotFound, "this page is no longer on the computer")
 	errPageEmpty     = nodelink.Errorf(nodelink.CodeUnfit, "this page is empty")
 	errPageLarge     = nodelink.Errorf(nodelink.CodeUnfit, "a page may have at most %d MB", nodelink.PageLimit>>20)

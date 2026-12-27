@@ -23,6 +23,13 @@ const rejectProblems: Middleware = {
   },
 };
 
+const askInLanguage = (language: () => string): Middleware => ({
+  onRequest({ request }) {
+    request.headers.set('Accept-Language', language());
+    return request;
+  },
+});
+
 async function readProblem(response: Response): Promise<ErrorModel | undefined> {
   if (!response.headers.get('content-type')?.includes('json')) return undefined;
   try {
@@ -35,9 +42,10 @@ async function readProblem(response: Response): Promise<ErrorModel | undefined> 
 export type ApiOptions = {
   readonly hubUrl: string | (() => string);
   readonly fetch?: (request: Request) => Promise<Response>;
+  readonly language?: () => string;
 };
 
-export function createApi({ hubUrl, fetch }: ApiOptions) {
+export function createApi({ hubUrl, fetch, language = () => 'en' }: ApiOptions) {
   const addressNow = typeof hubUrl === 'function' ? hubUrl : () => hubUrl;
   class RequestToHub extends Request {
     constructor(path: string, init?: RequestInit) {
@@ -48,7 +56,7 @@ export function createApi({ hubUrl, fetch }: ApiOptions) {
     Request: RequestToHub as typeof Request,
     ...(fetch ? { fetch } : {}),
   });
-  client.use(rejectProblems);
+  client.use(rejectProblems, askInLanguage(language));
   return client;
 }
 

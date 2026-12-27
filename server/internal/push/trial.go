@@ -91,7 +91,7 @@ func whyNotSent(err error) error {
 		return huma.Error409Conflict("The app and the key of the hub belong to different Firebase projects. Use a key of the project that the app was built with.")
 	}
 	if _, meaning := saidAboutTheWay(err); meaning == saysItIsRefused {
-		return huma.Error409Conflict("Firebase refuses the key of the hub. " + newKeyAction.String())
+		return huma.Error409Conflict(fmt.Sprintf("Firebase refuses the key of the hub. %s", newKeyAction))
 	}
 	if failed.status == http.StatusTooManyRequests {
 		return huma.Error503ServiceUnavailable("Firebase has too much to do. Try again in a minute.")
@@ -99,5 +99,5 @@ func whyNotSent(err error) error {
 	if failed.temporary() {
 		return huma.Error503ServiceUnavailable("The hub does not reach Firebase. Look whether it reaches the internet.")
 	}
-	return huma.Error502BadGateway("Firebase did not take the message: " + failed.Error())
+	return huma.Error502BadGateway(fmt.Sprintf("Firebase did not take the message: %s", failed.Error()))
 }

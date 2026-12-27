@@ -148,7 +148,7 @@ func (s *Service) commentOnPullRequest(ctx context.Context, input *CommentOnPull
 	case err != nil:
 		return nil, err
 	case done.Body.Hindrance != "":
-		return nil, huma.Error409Conflict("GitHub refused the comment. " + done.Body.Said)
+		return nil, huma.Error409Conflict(fmt.Sprintf("GitHub refused the comment. %s", done.Body.Said))
 	default:
 		return &core.Empty{}, nil
 	}

@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strconv"
@@ -21,7 +22,7 @@ var (
 	errBusy         = huma.Error409Conflict("another chunk of this upload is still arriving")
 	errWrongOffset  = huma.Error409Conflict("the upload continues at another offset")
 	errTooLong      = huma.NewError(http.StatusRequestEntityTooLarge, "the chunk is longer than the upload or the chunk limit allows")
-	errWrongType    = huma.Error415UnsupportedMediaType("a chunk is sent as " + chunkType)
+	errWrongType    = huma.Error415UnsupportedMediaType(fmt.Sprintf("a chunk is sent as %s", chunkType))
 	errNoThumbnail  = huma.Error404NotFound("there is no thumbnail of this file")
 	errNotSender    = huma.Error403Forbidden("only the device that sent the file can add its thumbnail")
 	errNoView       = huma.Error415UnsupportedMediaType("there is no view of this kind of file, download it instead")

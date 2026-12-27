@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/security/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -94,12 +95,12 @@ func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output
 			page.NextCursor = cursorAfter(rows[index-1])
 			break
 		}
-		page.Items = append(page.Items, toEvent(row))
+		page.Items = append(page.Items, toEvent(row, wording.OfReader(ctx)))
 	}
 	return &core.Output[core.Page[SecurityEvent]]{Body: page}, nil
 }
 
-func toEvent(row store.SecurityEvent) SecurityEvent {
+func toEvent(row store.SecurityEvent, reader wording.Language) SecurityEvent {
 	title, detail := say(row)
 	address := row.Address
 	if address == furtherAddresses {
@@ -114,8 +115,8 @@ func toEvent(row store.SecurityEvent) SecurityEvent {
 		OtherName:     row.OtherName,
 		Service:       row.Service,
 		Address:       address,
-		Title:         title.String(),
-		Detail:        detail.String(),
+		Title:         title.In(reader),
+		Detail:        detail.In(reader),
 		Count:         row.Count,
 		FirstAt:       row.FirstAt,
 		LastAt:        row.LastAt,
@@ -153,7 +154,7 @@ func (s *Service) listKinds(ctx context.Context, _ *core.Empty) (*core.Output[Se
 	}
 	listed := SecurityKindList{Items: make([]SecurityKind, 0, len(kinds))}
 	for _, known := range kinds {
-		listed.Items = append(listed.Items, SecurityKind{Kind: string(known.id), Label: known.label.String(), Choice: choices[known.id]})
+		listed.Items = append(listed.Items, SecurityKind{Kind: string(known.id), Label: known.label.In(wording.OfReader(ctx)), Choice: choices[known.id]})
 	}
 	return &core.Output[SecurityKindList]{Body: listed}, nil
 }
@@ -182,7 +183,7 @@ func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*
 		s.dependencies.Logger.Error("record what was chosen for security events", "error", err)
 	}
 	s.publish()
-	return &core.Output[SecurityKind]{Body: SecurityKind{Kind: input.Kind, Label: known.label.String(), Choice: choice}}, nil
+	return &core.Output[SecurityKind]{Body: SecurityKind{Kind: input.Kind, Label: known.label.In(wording.OfReader(ctx)), Choice: choice}}, nil
 }
 
 func (s *Service) keepChoice(ctx context.Context, kind core.SecurityKind, choice string) error {

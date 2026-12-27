@@ -38,6 +38,23 @@ test('each request goes to the address that the hub has then', async () => {
   ]);
 });
 
+test('the hub is asked in the language that is chosen then', async () => {
+  const seen: (string | null)[] = [];
+  let language = 'en';
+  const api = createApi({
+    hubUrl: 'http://hub:7420',
+    fetch: (request) => {
+      seen.push(request.headers.get('accept-language'));
+      return Promise.resolve(Response.json({ items: [] }));
+    },
+    language: () => language,
+  });
+  await api.GET('/devices');
+  language = 'mn';
+  await api.GET('/devices');
+  assert.deepEqual(seen, ['en', 'mn']);
+});
+
 test('a problem becomes an error with its status', async () => {
   const api = createApi({
     hubUrl: 'http://hub:7420',

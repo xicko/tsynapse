@@ -85,5 +85,5 @@ func (s *Service) whoTakes(ctx context.Context, task core.AgentTask) (candidate,
 	if len(obstacles) > 0 {
 		reason = obstacles[0].Message
 	}
-	return candidate{}, huma.Error409Conflict("no agent can start now: " + reason)
+	return candidate{}, huma.Error409Conflict(fmt.Sprintf("no agent can start now: %s", reason))
 }

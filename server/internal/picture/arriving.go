@@ -2,6 +2,7 @@ package picture
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"mime"
 	"time"
@@ -21,7 +22,7 @@ const (
 )
 
 var (
-	errWrongType = huma.Error415UnsupportedMediaType("send the picture as " + BinaryType)
+	errWrongType = huma.Error415UnsupportedMediaType(fmt.Sprintf("send the picture as %s", BinaryType))
 	errLarge     = huma.Error413RequestEntityTooLarge("a picture may have at most 10 MB")
 	errNone      = huma.Error422UnprocessableEntity("there is no picture")
 	errMany      = huma.Error503ServiceUnavailable("other pictures are still on their way. Try again in a moment")

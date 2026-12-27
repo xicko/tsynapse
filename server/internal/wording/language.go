@@ -3,6 +3,7 @@ package wording
 import (
 	_ "embed"
 	"encoding/json"
+	"maps"
 
 	"golang.org/x/text/language"
 )
@@ -19,15 +20,24 @@ var Languages = []Language{English, Mongolian}
 var (
 	//go:embed mongolian.json
 	mongolian []byte
+	//go:embed mongolian-answers.json
+	mongolianAnswers []byte
 
 	tags     = [...]language.Tag{English: language.English, Mongolian: language.Mongolian}
 	nearest  = language.NewMatcher(tags[:])
-	catalogs = [len(tags)]map[string]string{Mongolian: read(mongolian)}
+	answers  = read(mongolianAnswers)
+	catalogs = [len(tags)]map[string]string{Mongolian: joined(read(mongolian), answers)}
 )
 
 func Nearest(wanted string) Language {
 	_, index := language.MatchStrings(nearest, wanted)
 	return Language(index)
+}
+
+func joined(said, answered map[string]string) map[string]string {
+	all := maps.Clone(said)
+	maps.Copy(all, answered)
+	return all
 }
 
 func read(catalog []byte) map[string]string {

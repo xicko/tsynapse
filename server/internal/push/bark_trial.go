@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -37,7 +38,7 @@ func whyBarkFailed(err error) error {
 	case failed.code == barkUnknown:
 		return huma.Error409Conflict("The Bark server does not know this device. Open Bark, copy the address again and paste it here.")
 	case failed.code == barkElsewhere:
-		return huma.Error409Conflict("No Bark server answers there. " + barkExample)
+		return huma.Error409Conflict(fmt.Sprintf("No Bark server answers there. %s", barkExample))
 	case errors.As(failed.cause, &refused):
 		return huma.Error409Conflict("The hub never calls that kind of address. Use the name or the address that the Bark server has in your network.")
 	case failed.status == http.StatusUnauthorized, failed.status == http.StatusForbidden:
@@ -47,8 +48,8 @@ func whyBarkFailed(err error) error {
 	case failed.cause != nil:
 		return huma.Error503ServiceUnavailable("The hub does not reach the Bark server. Look whether it runs, and whether the computer of the hub reaches it.")
 	case failed.code != "":
-		return huma.Error502BadGateway("Apple did not take the message: " + failed.code)
+		return huma.Error502BadGateway(fmt.Sprintf("Apple did not take the message: %s", failed.code))
 	default:
-		return huma.Error502BadGateway("The Bark server did not take the message: " + failed.Error())
+		return huma.Error502BadGateway(fmt.Sprintf("The Bark server did not take the message: %s", failed.Error()))
 	}
 }

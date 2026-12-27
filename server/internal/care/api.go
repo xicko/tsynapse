@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const tag = "problems"
@@ -63,24 +64,25 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[Problem
 	}
 	listed := ProblemList{Items: []Problem{}, Kinds: []ProblemKind{}}
 	for _, check := range s.checks {
-		listed.Kinds = append(listed.Kinds, ProblemKind{Kind: check.Kind, Label: check.Label.String(), Muted: slices.Contains(muted, check.Kind)})
+		listed.Kinds = append(listed.Kinds, ProblemKind{Kind: check.Kind, Label: check.Label.In(wording.OfReader(ctx)), Muted: slices.Contains(muted, check.Kind)})
 	}
 	for _, problem := range open {
 		if _, isKnown := s.find(problem.Kind); isKnown {
-			listed.Items = append(listed.Items, toProblem(problem, slices.Contains(muted, problem.Kind)))
+			listed.Items = append(listed.Items, toProblem(problem, wording.OfReader(ctx), slices.Contains(muted, problem.Kind)))
 		}
 	}
 	return &core.Output[ProblemList]{Body: listed}, nil
 }
 
-func toProblem(problem store.Problem, isMuted bool) Problem {
+func toProblem(problem store.Problem, reader wording.Language, isMuted bool) Problem {
+	texts := textsOf(problem)
 	return Problem{
 		Kind:     problem.Kind,
 		Subject:  problem.Subject,
 		DeviceID: problem.DeviceID,
-		Title:    problem.Title,
-		Detail:   problem.Detail,
-		Action:   problem.Action,
+		Title:    texts.Title.In(reader),
+		Detail:   texts.Detail.In(reader),
+		Action:   texts.Action.In(reader),
 		Urgent:   problem.Urgent,
 		Muted:    isMuted,
 		Since:    problem.Since,
@@ -106,5 +108,5 @@ func (s *Service) update(ctx context.Context, input *UpdateProblemKindInput) (*c
 		s.dependencies.Logger.Error("record a change of what is muted", "error", err)
 	}
 	s.publish()
-	return &core.Output[ProblemKind]{Body: ProblemKind{Kind: check.Kind, Label: check.Label.String(), Muted: input.Body.Muted}}, nil
+	return &core.Output[ProblemKind]{Body: ProblemKind{Kind: check.Kind, Label: check.Label.In(wording.OfReader(ctx)), Muted: input.Body.Muted}}, nil
 }

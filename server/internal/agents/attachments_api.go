@@ -48,7 +48,7 @@ var (
 	errAttachmentGone    = errors.New("an attachment is no longer on the hub, add it again")
 	errUnknownAttachment = errors.New("there is no such attachment")
 
-	errWrongType       = huma.Error415UnsupportedMediaType("an attachment is sent as " + binaryType)
+	errWrongType       = huma.Error415UnsupportedMediaType(fmt.Sprintf("an attachment is sent as %s", binaryType))
 	errPictureTooLarge = huma.NewError(http.StatusRequestEntityTooLarge, "a picture may have at most 10 MB")
 )
 

@@ -73,7 +73,7 @@ func (s *Service) download(_ context.Context, input *ProgramInput) (*huma.Stream
 func problem(err error) error {
 	switch {
 	case errors.Is(err, errNone):
-		return huma.Error404NotFound(errNone.Error() + ", start it from a release or set TSYN_PROGRAMS_DIR")
+		return huma.Error404NotFound("this hub has no programs to give out, start it from a release or set TSYN_PROGRAMS_DIR")
 	case errors.Is(err, fs.ErrNotExist):
 		return huma.Error503ServiceUnavailable("the programs of this hub are missing", err)
 	default:

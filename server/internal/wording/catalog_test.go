@@ -28,7 +28,7 @@ func TestEveryTextIsInTheCatalogAndNothingElse(t *testing.T) {
 			t.Errorf("%s: add this text to server/internal/wording/mongolian.json: %q", at, text)
 		}
 	}
-	for text := range catalogs[Mongolian] {
+	for text := range read(mongolian) {
 		if _, isSaid := said[text]; !isSaid {
 			t.Errorf("nothing says this text any more, take it out of server/internal/wording/mongolian.json: %q", text)
 		}
@@ -49,7 +49,24 @@ func TestATranslationTakesTheSameValues(t *testing.T) {
 
 func textsOfTheHub(t *testing.T) map[string]string {
 	t.Helper()
-	files, said := token.NewFileSet(), map[string]string{}
+	said := map[string]string{}
+	inspectTheCode(t, func(node ast.Node, folder, at string) {
+		call, isCall := node.(*ast.CallExpr)
+		if !isCall || !isSay(call.Fun, folder) {
+			return
+		}
+		if text, isWritten := written(call.Args[0]); isWritten {
+			said[text] = at
+		} else {
+			t.Errorf("%s: write the text itself here, so that it is found for the catalog", at)
+		}
+	})
+	return said
+}
+
+func inspectTheCode(t *testing.T, look func(node ast.Node, folder, at string)) {
+	t.Helper()
+	files := token.NewFileSet()
 	err := filepath.WalkDir("../..", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_test.go") {
 			return err
@@ -59,21 +76,9 @@ func textsOfTheHub(t *testing.T) map[string]string {
 			return err
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
-			call, isCall := node.(*ast.CallExpr)
-			if !isCall || !isSay(call.Fun, file.Name.Name) {
-				return true
+			if node != nil {
+				look(node, file.Name.Name, files.Position(node.Pos()).String())
 			}
-			at := files.Position(call.Pos()).String()
-			text, isWritten := call.Args[0].(*ast.BasicLit)
-			if !isWritten {
-				t.Errorf("%s: write the text itself here, so that it is found for the catalog", at)
-				return true
-			}
-			unquoted, err := strconv.Unquote(text.Value)
-			if err != nil {
-				t.Errorf("%s: %v", at, err)
-			}
-			said[unquoted] = at
 			return true
 		})
 		return nil
@@ -81,7 +86,15 @@ func textsOfTheHub(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return said
+}
+
+func written(value ast.Expr) (string, bool) {
+	literal, isLiteral := value.(*ast.BasicLit)
+	if !isLiteral || literal.Kind != token.STRING {
+		return "", false
+	}
+	text, err := strconv.Unquote(literal.Value)
+	return text, err == nil
 }
 
 func isSay(called ast.Expr, folder string) bool {

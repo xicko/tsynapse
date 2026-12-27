@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type handlerFunc = func(http.Handler) http.Handler
@@ -122,6 +123,15 @@ func noteCallers(note func(deviceID string)) handlerFunc {
 			next.ServeHTTP(response, request)
 		})
 	}
+}
+
+func noteLanguage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if wanted := request.Header.Get("Accept-Language"); wanted != "" {
+			request = request.WithContext(wording.ForReader(request.Context(), wording.Nearest(wanted)))
+		}
+		next.ServeHTTP(response, request)
+	})
 }
 
 func hostName(host string) string {

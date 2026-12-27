@@ -25,7 +25,7 @@ func (s *Service) places(ctx context.Context, folderID, name string, computers [
 	var full []string
 	for _, check := range checks {
 		if check.Refusal != "" {
-			return nil, core.Problem(409, refusedKind, "On "+s.nameOf(ctx, check.NodeID)+": "+check.Refusal)
+			return nil, core.Problem(409, refusedKind, fmt.Sprintf("On %s: %s", s.nameOf(ctx, check.NodeID), check.Refusal))
 		}
 		hasFiles := check.Files > 0 || check.More
 		if hasFiles {
@@ -34,7 +34,7 @@ func (s *Service) places(ctx context.Context, folderID, name string, computers [
 		chosen = append(chosen, chosenPlace{nodeID: check.NodeID, path: check.Path, mayHoldFiles: hasFiles || check.Away && joins})
 	}
 	if !joins && (len(full) > 1 || len(full) > 0 && isHeld) {
-		return nil, core.Problem(409, joinKind, "there are files already on "+strings.Join(full, ", ")+". They would come together with the others")
+		return nil, core.Problem(409, joinKind, fmt.Sprintf("there are files already on %s. They would come together with the others", strings.Join(full, ", ")))
 	}
 	return chosen, nil
 }

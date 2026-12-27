@@ -56,3 +56,19 @@ func TestAProblemOfTheVersionBeforeIsToldInItsWords(t *testing.T) {
 		t.Fatalf("the texts are %+v", texts)
 	}
 }
+
+func TestProblemsAreListedInTheLanguageOfTheReader(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.find("disk", withoutLink())
+	bench.look(1)
+	for _, reader := range wording.Languages {
+		listed, err := bench.service.list(wording.ForReader(t.Context(), reader), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := listed.Body.Items[0], withoutLink(); got.Title != want.Title.In(reader) || got.Action != want.Action.In(reader) {
+			t.Errorf("language %d lists %+v", reader, got)
+		}
+	}
+}

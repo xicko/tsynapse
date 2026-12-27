@@ -50,7 +50,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			noteCallers(options.Heard),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {
-			versioned.Use(middleware.Compress(compressionLevel, "application/json", "application/problem+json"))
+			versioned.Use(middleware.Compress(compressionLevel, "application/json", "application/problem+json"), noteLanguage)
 			api = humachi.New(versioned, apiConfig(options.Version, options.Logger))
 			if options.Events != nil {
 				versioned.Method(http.MethodGet, "/events", options.Events)
@@ -73,7 +73,7 @@ func apiConfig(version string, logger *slog.Logger) huma.Config {
 	config.Info.Description = "The tsynapse hub. The caller is identified by Tailscale, so requests carry no token."
 	config.Servers = []*huma.Server{{URL: BasePath}}
 	config.CreateHooks = nil
-	config.Transformers = []huma.Transformer{concealCauses(logger), beginLarge}
+	config.Transformers = []huma.Transformer{concealCauses(logger), inTheLanguageOfTheReader, beginLarge}
 	config.RejectUnknownQueryParameters = true
 	return config
 }

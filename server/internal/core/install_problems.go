@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -9,7 +10,6 @@ import (
 )
 
 const (
-	otherProblem  = "The phone did not install the build. It says "
 	unknownReason = "The phone did not install the build, and did not say why. Look at its screen, it may ask something."
 	forOtherChip  = "The build has no libraries for the processor of this phone. Most phones need arm64-v8a, a simulated one that of your computer."
 	ownerMustLet  = "The phone does not allow installations over ADB. The owner has to allow them in the developer options of the phone."
@@ -37,6 +37,6 @@ func InstallProblem(code string) error {
 	case code == nodelink.UnknownInstallProblem:
 		return huma.NewError(http.StatusBadGateway, unknownReason)
 	default:
-		return huma.NewError(http.StatusBadGateway, otherProblem+code+".")
+		return huma.NewError(http.StatusBadGateway, fmt.Sprintf("The phone did not install the build. It says %s.", code))
 	}
 }

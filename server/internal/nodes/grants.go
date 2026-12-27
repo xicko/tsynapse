@@ -134,7 +134,7 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 		})
 	}
 	if isFixed {
-		return nil, s.refuse(ctx, withdrawAction, input, huma.Error409Conflict(trustSetting+" on the hub allows this, so it has to be changed there"))
+		return nil, s.refuse(ctx, withdrawAction, input, huma.Error409Conflict(fmt.Sprintf("%s on the hub allows this, so it has to be changed there", trustSetting)))
 	}
 	return nil, nil
 }
