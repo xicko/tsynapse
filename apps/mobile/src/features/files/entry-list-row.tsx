@@ -2,6 +2,7 @@ import { ChosenMark, type MenuItem, Row, Text } from '@tsynapse/ui';
 
 import type { Selection } from '@/selection/use-selection';
 import { shortTime, timeAgo } from '@/time/format-time';
+import { useClock } from '@/time/use-now';
 
 import { groupCount, groupDelivery } from './entry-text';
 import { badgeSize } from './file-badge';
@@ -14,7 +15,6 @@ import { FileThumbnail } from './view/file-thumbnail';
 
 type EntryListRowProps = {
   readonly entry: StoredEntry;
-  readonly now: number;
   readonly shown: boolean | undefined;
   readonly selection: Selection;
   readonly selectionActions: readonly MenuItem[];
@@ -25,13 +25,7 @@ function Badge({ entry }: { readonly entry: StoredEntry }) {
   return <FileThumbnail file={entry.file} />;
 }
 
-export function EntryListRow({
-  entry,
-  now,
-  shown,
-  selection,
-  selectionActions,
-}: EntryListRowProps) {
+export function EntryListRow({ entry, shown, selection, selectionActions }: EntryListRowProps) {
   const { id } = entry;
   const stored = 'group' in entry ? entry.group : entry.file;
   const { sizeBytes, createdAt } = stored;
@@ -43,21 +37,25 @@ export function EntryListRow({
     'group' in entry ? groupDelivery(entry.group, recipient) : deliveryOf(entry.file, recipient);
   const count = 'group' in entry ? groupCount(entry.group) : undefined;
   const size = formatBytes(sizeBytes);
-  const left = timeLeftOf(stored, now);
+  const added = useClock((now) => shortTime(createdAt, now));
+  const addedInWords = useClock((now) => timeAgo(createdAt, now));
+  const left = useClock((now) => timeLeftOf(stored, now));
+  const expires = useClock((now) => expiryOf(stored, now));
+  const isUrgent = useClock((now) => expiresSoon(stored, now));
   const chosen = selection.isChosen([id]);
   const menu = useEntryMenu(entry, () => selection.choose([id]), shown);
-  const facts = [count, size, from, timeAgo(createdAt, now), delivery, expiryOf(stored, now)];
+  const facts = [count, size, from, addedInWords, delivery, expires];
   return (
     <Row
       title={name}
       titleLines={1}
-      detail={[count, size, from, shortTime(createdAt, now), delivery].filter(Boolean).join(' · ')}
+      detail={[count, size, from, added, delivery].filter(Boolean).join(' · ')}
       detailLines={2}
       label={[name, ...facts].filter(Boolean).join(', ')}
       leading={chosen ? <ChosenMark size={badgeSize} /> : <Badge entry={entry} />}
       trailing={
         left ? (
-          <Text fontSize="$2" color={expiresSoon(stored, now) ? '$warningText' : '$textMuted'}>
+          <Text fontSize="$2" color={isUrgent ? '$warningText' : '$textMuted'}>
             {left}
           </Text>
         ) : null

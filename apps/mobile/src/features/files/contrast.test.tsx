@@ -40,13 +40,7 @@ function transferIn(phase: Phase): Transfer {
 function OneEntry({ entry }: { readonly entry: StoredEntry }) {
   const selection = useSelection([[entry.id]]);
   return (
-    <EntryListRow
-      entry={entry}
-      now={now}
-      shown={undefined}
-      selection={selection}
-      selectionActions={[]}
-    />
+    <EntryListRow entry={entry} shown={undefined} selection={selection} selectionActions={[]} />
   );
 }
 

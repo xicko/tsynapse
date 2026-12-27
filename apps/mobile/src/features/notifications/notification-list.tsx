@@ -58,7 +58,6 @@ type NotificationListProps = {
   readonly filtered: boolean;
   readonly selection: Selection;
   readonly selectionActions: readonly MenuItem[];
-  readonly now: number;
   readonly deviceName: (deviceId: string) => string | undefined;
   readonly isShown: (notificationId: string) => boolean | undefined;
   readonly onOpen: (notificationId: string) => void;
@@ -71,7 +70,6 @@ export function NotificationList({
   filtered,
   selection,
   selectionActions,
-  now,
   deviceName,
   isShown,
   onOpen,
@@ -98,7 +96,6 @@ export function NotificationList({
           <NotificationRow
             row={row}
             deviceName={devicesOf(row.notification).map(deviceName).filter(Boolean).join(', ')}
-            now={now}
             shown={selection.choosing ? undefined : isShown(row.notification.id)}
             chosen={selection.isChosen(idsOf(row))}
             selectionActions={selectionActions}

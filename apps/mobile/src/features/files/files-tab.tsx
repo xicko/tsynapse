@@ -8,7 +8,6 @@ import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem } from '@/navigation/details/shown-item';
 import { GroupedList } from '@/queries/grouped-list';
 import { selectionMenu } from '@/selection/selection-bar';
-import { useNow } from '@/time/use-now';
 
 import { EntryListRow } from './entry-list-row';
 import { EntryPage } from './entry-page';
@@ -57,7 +56,6 @@ export function FilesTab({
   onOrder,
   onTab,
 }: FilesTabProps) {
-  const now = useNow();
   const { shown, isShown } = useShownItem();
   const nothingFound = {
     title: t`No file found`,
@@ -108,7 +106,6 @@ export function FilesTab({
         renderItem={(entry) => (
           <EntryListRow
             entry={entry}
-            now={now}
             shown={isShown(entry.id)}
             selection={selection}
             selectionActions={selectionMenu(selection, actions)}

@@ -6,6 +6,7 @@ import { memo } from 'react';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { timeInDay } from '@/time/format-time';
+import { useClock } from '@/time/use-now';
 
 import { firstLabel } from './first-label';
 import { NoteBubble } from './note-bubble';
@@ -21,7 +22,6 @@ type NoteRowProps = {
   readonly recipient: string | undefined;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
-  readonly now: number;
 };
 
 export const NoteRow = memo(function NoteRow({
@@ -32,9 +32,9 @@ export const NoteRow = memo(function NoteRow({
   recipient,
   startsRun,
   endsRun,
-  now,
 }: NoteRowProps) {
-  const { id, body, deviceName, createdAt, deliveredAt } = note;
+  const { id, body, deviceName, createdAt } = note;
+  const time = useClock((now) => timeInDay(createdAt, now));
   const deleteNote = useDeleteNote();
   const remove = () => deleteNote(id);
   const removal = {
@@ -57,7 +57,7 @@ export const NoteRow = memo(function NoteRow({
       room={room}
       startsRun={startsRun}
       endsRun={endsRun}
-      foot={endsRun ? (waits ? t`Waiting for ${recipient} · ${time}` : time) : undefined}
+      foot={endsRun ? time : undefined}
       menu={menu}
       tools={
         <>

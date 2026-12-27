@@ -5,7 +5,7 @@ import { Waiting } from '@tsynapse/ui/show/waiting';
 import { View, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
-import { useNow } from '@/time/use-now';
+import { useToday } from '@/time/use-now';
 
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
@@ -17,8 +17,6 @@ import { useFollowEnd } from '../sessions/use-follow-end';
 
 import type { useConversation } from './conversation-queries';
 import { conversationRows, usedText, type ConversationRow } from './conversation-rows';
-
-const dayChangeCheck = 10 * 60_000;
 
 const keyOf = ({ key }: ConversationRow) => key;
 
@@ -52,7 +50,7 @@ type ConversationTimelineProps = LaterProps & {
 
 export function ConversationTimeline({ id, query, parts, opensAtEnd }: ConversationTimelineProps) {
   const { list, following, moved, held, resized, jumpToEnd } = useFollowEnd(opensAtEnd);
-  const now = useNow(dayChangeCheck);
+  const today = useToday();
   const { hasPreviousPage, isFetchingPreviousPage, isFetchPreviousPageError } = query;
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const rows = conversationRows(parts.flatMap(({ items }) => items));
@@ -82,7 +80,7 @@ export function ConversationTimeline({ id, query, parts, opensAtEnd }: Conversat
           row={row}
           helpers={undefined}
           isGoingOn={false}
-          now={now}
+          now={today}
         />
       </View>
     );

@@ -3,11 +3,13 @@ import { router } from 'expo-router';
 
 import { PageColumn } from '@/components/page-column';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useNow } from '@/time/use-now';
 
 import { senderProblem } from './sender-text';
 import { useNotificationSenders } from './senders-queries';
 
-export function SenderProblems({ now }: { readonly now: number }) {
+export function SenderProblems() {
+  const now = useNow();
   const senders = useNotificationSenders();
   const { devices } = useTailnetDevices();
   const problems = senders.flatMap((sender) => {

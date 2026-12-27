@@ -7,7 +7,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
-import { useNow } from '@/time/use-now';
+import { useToday } from '@/time/use-now';
 
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
@@ -30,7 +30,6 @@ import type { Helpers } from './helper-queries';
 import { HelperTask } from './helper-task';
 import { endingOf, signOf } from './helper-words';
 
-const dayChangeCheck = 10 * 60_000;
 const lineHeight = scale.size.true;
 
 const keyOf = ({ key }: TimelineRow) => key;
@@ -66,7 +65,7 @@ function State({ helper }: { readonly helper: AgentHelper }) {
 function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) {
   const { events, pageStarts, earlier } = timeline;
   const { list, following, moved, held, resized, jumpToEnd } = end;
-  const now = useNow(dayChangeCheck);
+  const today = useToday();
   useForgetEarlier(earlier, end);
   const shown = useShownWorkStore((state) => state.shown);
   const rows = shownRows(timelineRows(events, { pageStarts }), shown);
@@ -89,7 +88,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
             row={row}
             helpers={helpers}
             isGoingOn={helper.state === 'working'}
-            now={now}
+            now={today}
           />
         )}
       </View>

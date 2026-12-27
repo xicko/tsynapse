@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { View } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
-import { useNow } from '@/time/use-now';
+import { useToday } from '@/time/use-now';
 
 import { AnswerForksOf } from '../forks/answer-forks';
 import { ForkOrigin } from '../forks/fork-links';
@@ -38,7 +38,6 @@ import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 import { useForgetEarlier } from './use-forget-earlier';
 import { useLooking, useNewsLine } from './use-looking';
 
-const dayChangeCheck = 10 * 60_000;
 const goingOn: readonly AgentSession['state'][] = ['working', 'waiting'];
 
 type SessionTimelineProps = {
@@ -79,7 +78,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   useSoughtLetter(session.id, events, from);
   const { list, following, moved, held, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
-  const now = useNow(dayChangeCheck);
+  const today = useToday();
   const newsAfter = useNewsLine(session, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
@@ -113,7 +112,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
             row={row}
             helpers={helpers}
             isGoingOn={goingOn.includes(session.state)}
-            now={now}
+            now={today}
           />
         </View>
       </ArrivingRow>

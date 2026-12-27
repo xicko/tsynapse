@@ -17,6 +17,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { useCopy } from '@/features/devices/copy-button';
 import { timeInDay } from '@/time/format-time';
+import { useClock } from '@/time/use-now';
 
 import { AppIcon, appIconSize } from './app-icon';
 import type { EntryRow } from './notification-days';
@@ -46,7 +47,6 @@ function CopyCode({ code }: { readonly code: string }) {
 type NotificationRowProps = {
   readonly row: EntryRow;
   readonly deviceName: string | undefined;
-  readonly now: number;
   readonly shown: boolean | undefined;
   readonly chosen: boolean | undefined;
   readonly selectionActions: readonly MenuItem[];
@@ -62,7 +62,6 @@ type NotificationRowProps = {
 export const NotificationRow = memo(function NotificationRow({
   row,
   deviceName,
-  now,
   shown,
   chosen,
   selectionActions,
@@ -82,6 +81,7 @@ export const NotificationRow = memo(function NotificationRow({
   const code = oneTimeCodeOf(textOf(notification));
   const canFold = unfolded.length > 0;
   const ids = idsOf(row);
+  const time = useClock((now) => timeInDay(postedAt, now));
   const open = () => onOpen(id);
   const putAway = () => onAway(ids);
   const menu = notificationMenu({
@@ -123,7 +123,7 @@ export const NotificationRow = memo(function NotificationRow({
                   {headingOf(notification)}
                 </Text>
                 <Text shrink={0} fontSize="$2" color="$textMuted">
-                  {timeInDay(postedAt, now)}
+                  {time}
                 </Text>
               </XStack>
               {conversation ? (

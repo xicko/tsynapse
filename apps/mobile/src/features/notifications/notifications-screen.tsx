@@ -19,7 +19,7 @@ import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useSelection } from '@/selection/use-selection';
 import { openSheet } from '@/sheets/open-sheet';
-import { useNow } from '@/time/use-now';
+import { useToday } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
 import { addressOfFilter, filterFromAddress } from './filter-address';
@@ -46,7 +46,7 @@ export function NotificationsScreen() {
   const { devices, nameOf } = useTailnetDevices();
   const away = useAway();
   const putAway = usePutAway();
-  const now = useNow();
+  const today = useToday();
   const search = useSettled(filter.search);
   useKeepInAddress(addressOfFilter({ ...filter, search }));
 
@@ -72,9 +72,9 @@ export function NotificationsScreen() {
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
-  const query = filterQuery({ ...filter, search });
+  const query = filterQuery({ ...filter, search }, today);
   const ofOneDevice = query.deviceId?.length === 1;
-  const list = useNotificationRows(query, away, now);
+  const list = useNotificationRows(query, away, today);
   const selection = useSelection(entriesIn(list.rows), shown);
   const deleteChosen = () => {
     selection.clear();
@@ -119,20 +119,14 @@ export function NotificationsScreen() {
                 </XStack>
               )}
             </Swap>
-            <ActiveFilters
-              filter={filter}
-              devices={devices}
-              deviceName={nameOf}
-              now={now}
-              onChange={setFilter}
-            />
+            <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+            <SenderProblems />
           </PageColumn>
           <NotificationList
             list={list}
             filtered={Object.keys(query).length > 0}
             selection={selection}
             selectionActions={selectionMenu(selection, actions)}
-            now={now}
             deviceName={ofOneDevice ? nobody : nameOf}
             isShown={isShown}
             onOpen={(id) => void open(id)}
