@@ -13,6 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -192,6 +193,108 @@ func TestAnEndThatTheHubDidNotHearIsToldByTheHelper(t *testing.T) {
 	if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
 		t.Fatalf("the hub heard %v, want %v", hub.states(), want)
 	}
+}
+
+type talk struct {
+	t          *testing.T
+	hub        *listener
+	teller     *Teller
+	transcript string
+	helpers    sync.WaitGroup
+}
+
+func inTime(t *testing.T, test func(with *talk)) {
+	t.Helper()
+	folder := t.TempDir()
+	transcript := filepath.Join(folder, "talk.jsonl")
+	if err := os.WriteFile(transcript, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	synctest.Test(t, func(t *testing.T) {
+		with := &talk{t: t, hub: &listener{}, transcript: transcript}
+		with.teller = NewTeller(with.hub, folder)
+		with.teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, false }
+		with.teller.Agent = func() func() bool { return func() bool { return true } }
+		test(with)
+		with.helpers.Wait()
+	})
+}
+
+func (w *talk) asks() {
+	told := event(w.t, map[string]string{"hook_event_name": eventNews, "notification_type": needsYes, "transcript_path": w.transcript})
+	w.helpers.Go(func() {
+		if err := w.teller.Tell(w.t.Context(), told); err != nil {
+			w.t.Error(err)
+		}
+	})
+	until.StillAfter(time.Second)
+}
+
+func (w *talk) isAnswered() {
+	w.t.Helper()
+	if err := os.Chtimes(w.transcript, time.Now(), time.Now()); err != nil {
+		w.t.Fatal(err)
+	}
+	until.StillAfter(2 * lookEvery)
+}
+
+func (w *talk) want(states ...State) {
+	w.t.Helper()
+	if heard := w.hub.states(); !slices.Equal(heard, states) {
+		w.t.Fatalf("the hub heard %v, want %v", heard, states)
+	}
+}
+
+func TestTheNextQuestionIsToldAfterAnAnswerThatTheHubMissed(t *testing.T) {
+	t.Parallel()
+	inTime(t, func(with *talk) {
+		with.asks()
+		with.hub.isAway(true)
+		with.isAnswered()
+		until.StillAfter(time.Minute)
+		with.hub.isAway(false)
+		with.asks()
+		with.want(Waits, Waits)
+		until.StillAfter(time.Hour)
+		with.want(Waits, Waits)
+		with.isAnswered()
+		with.want(Waits, Waits, GoesOn)
+	})
+}
+
+func TestTheHelperTriesUntilTheHubIsBack(t *testing.T) {
+	t.Parallel()
+	inTime(t, func(with *talk) {
+		with.hub.isAway(true)
+		with.asks()
+		until.StillAfter(time.Hour)
+		with.want()
+		with.hub.isAway(false)
+		until.StillAfter(2 * longestPauses * lookEvery)
+		with.want(Waits)
+		with.hub.isAway(true)
+		with.isAnswered()
+		until.StillAfter(time.Hour)
+		with.hub.isAway(false)
+		until.StillAfter(2 * longestPauses * lookEvery)
+		with.want(Waits, GoesOn)
+	})
+}
+
+func TestADoneThatTheHubMissedIsToldTheNextTime(t *testing.T) {
+	t.Parallel()
+	inTime(t, func(with *talk) {
+		with.hub.isAway(true)
+		done := event(with.t, map[string]string{"hook_event_name": eventNews, "notification_type": restsUnread})
+		if err := with.teller.Tell(with.t.Context(), done); !errors.Is(err, errAway) {
+			with.t.Fatalf("without the hub it gives %v", err)
+		}
+		with.hub.isAway(false)
+		if err := with.teller.Tell(with.t.Context(), done); err != nil {
+			with.t.Fatal(err)
+		}
+		with.want(Done)
+	})
 }
 
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
