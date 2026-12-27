@@ -13,6 +13,7 @@ type Layout = Pick<
   | 'pt'
   | 'px'
   | 'py'
+  | 'ref'
   | 'select'
   | 'shrink'
   | 'text'

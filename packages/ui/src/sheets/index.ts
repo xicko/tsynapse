@@ -6,6 +6,7 @@ export { SheetFooter } from './sheet-footer';
 export { SheetHost } from './sheet-host';
 export { SheetList } from './sheet-list';
 export { ToastsAboveSheets } from './toasts-above-sheets';
+export { useShowFirstWrong } from './wrong-fields';
 
 type Carried = { readonly payload?: unknown; readonly returnValue?: unknown };
 type Nothing = { readonly payload: undefined; readonly returnValue: undefined };

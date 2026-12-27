@@ -4,6 +4,9 @@ import type { TamaguiElement } from 'tamagui';
 const field = 'input, textarea';
 const pressable = 'button, [tabindex="0"]';
 
+export const focusable = `${field}, ${pressable}`;
+export const opensAKeyboard = () => window.matchMedia('(pointer: coarse)').matches;
+
 function usePart() {
   const element = useRef<HTMLElement>(null);
   const place = useCallback((given: TamaguiElement | null) => {
@@ -30,9 +33,8 @@ export function useFocusInside(isOnTop: boolean) {
   useFocusBack();
   useEffect(() => {
     if (!isOnTop || card.current?.contains(document.activeElement)) return;
-    const opensAKeyboard = window.matchMedia('(pointer: coarse)').matches;
     const first =
-      (opensAKeyboard ? null : body.current?.querySelector<HTMLElement>(field)) ??
+      (opensAKeyboard() ? null : body.current?.querySelector<HTMLElement>(field)) ??
       body.current?.querySelector<HTMLElement>(pressable) ??
       buttons.current?.querySelector<HTMLElement>(pressable) ??
       card.current?.querySelector<HTMLElement>(pressable);

@@ -1,9 +1,10 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { useCallback, useReducer, useRef, type ContextType } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { useTheme, View, YStack } from 'tamagui';
+import { useTheme, View, YStack, type TamaguiElement } from 'tamagui';
 
+import { boxOf } from '../components/measured';
 import { HeightsAtOnce } from '../components/reveal';
 import { HintHostInside } from '../hint/hint-host';
 import { scale } from '../theme/scale';
@@ -11,6 +12,7 @@ import { ListInside } from './list-inside';
 import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetFrameProps } from './sheet-frame-props';
 import { useNativeSheet } from './use-native-sheet';
+import { useWrongFields, WrongFieldsInside, type Scroller } from './wrong-fields';
 
 type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
@@ -32,11 +34,26 @@ function useList() {
   return { scrollableRef, setList };
 }
 
+const scrollView: Scroller<ScrollViewInstance> = {
+  topOfContent: (view) => boxOf(view.getInnerViewRef())?.top,
+  scrollTo: (view, y, animated) => view.scrollTo({ y, animated }),
+};
+
 export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameProps) {
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const { place, footer } = useFooter();
   const { scrollableRef, setList } = useList();
+  const view = useRef<ScrollViewInstance>(null);
+  const buttons = useRef<TamaguiElement>(null);
+  const wrongFields = useWrongFields({ view, buttons, scroller: scrollView });
+  const setView = useCallback(
+    (scroller: ScrollViewInstance | null) => {
+      view.current = scroller;
+      setList(scroller);
+    },
+    [view, setList],
+  );
   const hasFooter = footer.length > 0;
   const body = (
     <YStack shrink={1} px="$4" pt="$4" pb="$2" gap="$4">
@@ -67,18 +84,24 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
         }
         footerOptions={{ position: 'absolute' }}
         footerStyle={hasFooter && { backgroundColor: theme.raised.val }}
-        footer={<YStack {...(hasFooter ? buttonsBelow : roomBelow)}>{footer}</YStack>}
+        footer={
+          <YStack ref={buttons} {...(hasFooter ? buttonsBelow : roomBelow)}>
+            {footer}
+          </YStack>
+        }
       >
         <FooterPlace value={place}>
-          <ListInside value={setList}>
-            {scrolls ? (
-              <ScrollView ref={setList} keyboardShouldPersistTaps="handled">
-                {body}
-              </ScrollView>
-            ) : (
-              body
-            )}
-          </ListInside>
+          <WrongFieldsInside value={wrongFields}>
+            <ListInside value={setList}>
+              {scrolls ? (
+                <ScrollView ref={setView} keyboardShouldPersistTaps="handled">
+                  {body}
+                </ScrollView>
+              ) : (
+                body
+              )}
+            </ListInside>
+          </WrongFieldsInside>
         </FooterPlace>
         <SafeAreaInsetsContext value={noEdges}>
           <HintHostInside />

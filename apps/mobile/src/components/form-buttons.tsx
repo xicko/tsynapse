@@ -1,5 +1,6 @@
 import { Problem, Reveal, SheetButton, SheetButtons, type PictureName } from '@tsynapse/ui';
-import { SheetFooter } from '@tsynapse/ui/sheets';
+import { SheetFooter, useShowFirstWrong } from '@tsynapse/ui/sheets';
+import { useEffect, useRef, useState } from 'react';
 import { YStack } from 'tamagui';
 
 type FormButtonsProps = {
@@ -12,6 +13,21 @@ type FormButtonsProps = {
   readonly onSubmit: () => void;
 };
 
+function useAnsweredPress(busy: boolean, onSubmit: () => void) {
+  const showFirstWrong = useShowFirstWrong();
+  const [presses, setPresses] = useState(0);
+  const answered = useRef(presses);
+  useEffect(() => {
+    if (busy || answered.current === presses) return undefined;
+    answered.current = presses;
+    return showFirstWrong?.();
+  }, [busy, presses, showFirstWrong]);
+  return () => {
+    setPresses((before) => before + 1);
+    onSubmit();
+  };
+}
+
 export function FormButtons({
   submitLabel,
   icon,
@@ -21,6 +37,7 @@ export function FormButtons({
   onCancel,
   onSubmit,
 }: FormButtonsProps) {
+  const press = useAnsweredPress(busy, onSubmit);
   return (
     <SheetFooter>
       <YStack gap="$3">
@@ -31,13 +48,7 @@ export function FormButtons({
           <SheetButton icon="dismiss" onPress={onCancel}>
             Cancel
           </SheetButton>
-          <SheetButton
-            look="primary"
-            icon={icon}
-            busy={busy}
-            disabled={disabled}
-            onPress={onSubmit}
-          >
+          <SheetButton look="primary" icon={icon} busy={busy} disabled={disabled} onPress={press}>
             {submitLabel}
           </SheetButton>
         </SheetButtons>

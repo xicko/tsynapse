@@ -17,6 +17,8 @@ import type { SheetForm, SheetFrameProps } from './sheet-frame-props';
 import { SheetAround, useSheetAround } from './shown-sheets';
 import { useFocusInside } from './use-focus-inside';
 import { usePullAway } from './use-pull-away';
+import { scrollingBody } from './scrolling-body-of-sheet';
+import { useWrongFields, WrongFieldsInside } from './wrong-fields';
 
 const dimmed = oneOff('rgba(0, 0, 0, 0.3)', 'the page behind gets darker in light and dark');
 const dialogWidth = oneOff(480, 'one column of a form, and buttons that stay together');
@@ -78,6 +80,7 @@ function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: 
   const { bottom } = useSafeAreaInsets();
   const { body, placeCard, placeBody, placeButtons } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
+  const wrongFields = useWrongFields({ view: body, scroller: scrollingBody });
   const pullAway = usePullAway(atTheEdge, onClose);
   const { place, footer } = useFooter();
   const { pb, ...sides } = inside[form];
@@ -120,11 +123,13 @@ function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: 
             </View>
           </GestureDetector>
           <FooterPlace value={place}>
-            <Body ref={placeBody} shrink={1} minH={0}>
-              <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
-                {children}
-              </YStack>
-            </Body>
+            <WrongFieldsInside value={wrongFields}>
+              <Body ref={placeBody} shrink={1} minH={0}>
+                <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
+                  {children}
+                </YStack>
+              </Body>
+            </WrongFieldsInside>
           </FooterPlace>
           {hasFooter ? (
             <YStack ref={placeButtons} shrink={0} gap="$3" px={sides.px} pt="$2" pb={pb}>
