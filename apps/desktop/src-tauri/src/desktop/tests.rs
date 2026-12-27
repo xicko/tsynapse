@@ -182,7 +182,6 @@ fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
     };
     desktop.show(|view| view.node_report = status("nHUB1CNTRL"));
     assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
-    assert_eq!(desktop.hub_of_the_panel().unwrap().device, "nHUB1CNTRL");
     desktop.show(|view| view.settings.hub = Some("http://hub.test".into()));
     let hub = LinkedHub {
         address: "http://hub.test".into(),
@@ -222,6 +221,7 @@ fn notifications_can_be_agreed_to_beside_an_installed_node() {
         "nHUB1CNTRL"
     );
     assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+    assert_eq!(desktop.hub_of_the_panel().unwrap().device, "nHUB1CNTRL");
     desktop.show(|view| view.node_report.status = Status::Starting);
     assert!(matches!(
         desktop.hub_for_notifications(),
