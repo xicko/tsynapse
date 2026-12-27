@@ -3,7 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { useEffect } from 'react';
 import { Text } from 'tamagui';
 
-import { LockSetting } from '@/features/settings/lock-setting';
+import { LockSetting } from '@/features/settings/this-device/lock-setting';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { phone, resetPhone } from '@/testing/fake-phone';

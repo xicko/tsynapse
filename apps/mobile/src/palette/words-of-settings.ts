@@ -1,12 +1,14 @@
-export const wordsOfSettings = [
-  'theme light dark color of the app bottom bar order security noted',
+export const wordsOfThisDevice = [
+  'theme light dark color of the app bottom bar order biometric lock permissions',
   'connect this computer to the hub receive files folder',
   'wake others control phones through this computer',
   'sleep and shut down from other devices shell on this computer agents sync folders',
   'stay awake while working send show notifications share the clipboard',
   'keys for the open the panel copied texts shortcut paste a chosen text at once when start at login tray icon',
-  'update by itself allow this app to install its updates version biometric lock licenses',
 ].join(' ');
+
+export const wordsOfAbout =
+  'update by itself allow this app to install its updates version licenses reload';
 
 export const wordsOfMessages = [
   'notifications tell me when devices come and go or online offline alerts logins',

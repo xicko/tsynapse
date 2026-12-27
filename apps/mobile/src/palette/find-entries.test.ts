@@ -3,12 +3,13 @@ import { X } from '@tamagui/lucide-icons';
 import type { Entry } from './entry';
 import { findEntries } from './find-entries';
 import {
+  wordsOfAbout,
   wordsOfAgents,
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
   wordsOfMessages,
-  wordsOfSettings,
+  wordsOfThisDevice,
 } from './words-of-settings';
 
 const entry = (label: string, part: Partial<Entry> = {}): Entry => ({
@@ -56,9 +57,9 @@ test.each([
   ['Quiet while a computer is in use', 'Messages'],
   ['Ring only on the phone in use', 'Messages'],
   ['Let agents read notifications', 'Settings for agents'],
-  ['Shell on this computer', 'Settings'],
-  ['Stay awake while working', 'Settings'],
-  ['Control phones through this computer', 'Settings'],
+  ['Shell on this computer', 'This device'],
+  ['Stay awake while working', 'This device'],
+  ['Control phones through this computer', 'This device'],
   ['Agents go on after a restart or a limit', 'Settings for agents'],
   ['Remove finished worktrees', 'Settings for agents'],
   ['Another choice for one computer', 'Settings for agents'],
@@ -69,9 +70,11 @@ test.each([
   ['Change hub address', 'Hub'],
   ['Backups', 'Hub'],
   ['Wake on LAN', 'Hub'],
+  ['Licenses', 'About'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [
-    entry('Settings', { words: wordsOfSettings }),
+    entry('This device', { words: wordsOfThisDevice }),
+    entry('About', { words: wordsOfAbout }),
     entry('Agents', { words: wordsOfAgents }),
     entry('Settings for agents', { words: wordsOfAgentSettings }),
     entry('Copied', { words: wordsOfCopied }),

@@ -29,6 +29,7 @@ import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-s
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
 import { openFolders } from '@/features/folders/open-folders';
+import { thisDevice } from '@/features/settings/this-device/this-device';
 import { useNextTerminal } from '@/features/terminals/use-next-terminal';
 import { hasPageKeys, pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
@@ -41,19 +42,19 @@ import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-sto
 import type { Entry } from './entry';
 import { sizeEntries } from './size-entries';
 import {
+  wordsOfAbout,
   wordsOfAgents,
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
   wordsOfMessages,
-  wordsOfSettings,
+  wordsOfThisDevice,
 } from './words-of-settings';
 
 const searchedAs: Partial<Record<PlaceName, string>> = {
   agents: wordsOfAgents,
   copied: `copied ${wordsOfCopied}`,
   devices: 'devices computers',
-  settings: `settings ${wordsOfSettings}`,
 };
 
 export function usePageEntries(): readonly Entry[] {
@@ -136,6 +137,22 @@ export function useActionEntries(): readonly Entry[] {
       words: wordsOfAgentSettings,
       icon: Settings,
       run: () => router.push('/settings/agents'),
+    },
+    {
+      id: 'this device',
+      kind: 'Action',
+      label: thisDevice().title,
+      words: wordsOfThisDevice,
+      icon: pictures[thisDevice().icon],
+      run: () => router.push('/settings/this-device'),
+    },
+    {
+      id: 'about',
+      kind: 'Action',
+      label: t`About`,
+      words: wordsOfAbout,
+      icon: pictures.version,
+      run: () => router.push('/settings/about'),
     },
     {
       id: 'message settings',

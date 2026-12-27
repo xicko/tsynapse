@@ -210,10 +210,10 @@ The app needs Android 8 or newer.
 
 1. Install Tailscale from the Play Store, sign in with the same account and turn it on.
 2. In the browser of a computer, open the hub and go to **Settings > Hub > Connect another device**. Scan the code with the camera of the phone and open the link.
-3. The app is not there yet, so press **Go on in the browser** on the phone. Then open **Settings > Get the Android app**. This entry is only there when the release has the app, see [step 1](#the-android-app).
+3. The app is not there yet, so press **Go on in the browser** on the phone. Then open **Settings > This browser > Get the Android app**. This entry is only there when the release has the app, see [step 1](#the-android-app).
 4. Open the file that arrives and install it. Android asks once whether the browser may install apps.
 5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it finds a hub with the name `hub` or `tsynapse` by itself, and otherwise you type the address.
-6. The app leads once through the three permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > Background services**.
+6. The app leads once through the three permissions that it needs. If Android calls one of them a restricted setting, open **App info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > This phone > Background services**.
 
 **For push messages** the hub also needs a key of your Firebase project: steps 3 and 4 of [push messages](../apps/mobile/README.md#push-messages). The hub finds it by itself. With several keys in `~/tsynapse/credentials/` the hub uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
@@ -300,12 +300,12 @@ After an update, macOS may ask again whether `tsyn` may open a folder such as Do
 
 An open page of the web app loads itself again. With typed text, an upload or an open terminal it only offers to.
 
-**The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. Then notifications, transfers and the connection go on without the app being opened. **Settings > Version** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
+**The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. Then notifications, transfers and the connection go on without the app being opened. **Settings > About** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
 
 - Press **Allow to install updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
 - **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Chat** first.
 
-**The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads and installs a new version while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > Desktop app** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
+**The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads and installs a new version while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > About** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
 
 An iPhone only says that it is older than the hub.
 
@@ -464,8 +464,8 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 | Something went wrong before the last update of the hub | `~/tsynapse/logs` keeps the logs of the last two hubs before this one. Read them with `zcat` or `zgrep` |
 | No device finds the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
-| The app on the phone does not update | **Settings > Version** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
-| The desktop app came back in the old version | **Settings > Desktop app** says why. It tries that version again only when you press **Install and start again** |
+| The app on the phone does not update | **Settings > About** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
+| The desktop app came back in the old version | **Settings > About** says why. It tries that version again only when you press **Install and start again** |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
 ## Remove everything

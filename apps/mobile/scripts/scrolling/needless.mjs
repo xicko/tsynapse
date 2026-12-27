@@ -18,7 +18,8 @@ const pages = [
     opened: 'Changed',
   },
   { path: '/crons', shows: 'Stand up', opens: ['New job'] },
-  { path: '/settings', shows: 'Theme', opens: [] },
+  { path: '/settings', shows: 'What rings, and how loud', opens: [] },
+  { path: '/settings/this-device', shows: 'Theme', opens: [] },
   { path: '/hub', shows: 'Backups', opens: ['Connect another device'] },
 ];
 const onlyBesidePages = 'Search';

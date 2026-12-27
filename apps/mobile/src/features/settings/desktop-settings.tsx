@@ -10,7 +10,6 @@ import { ClipboardProblem } from '@/features/clipboard/clipboard-problem';
 import { AgentFolders } from './agent-folders';
 import { ConnectedElsewhere } from './connected-elsewhere';
 import { DesktopSwitch } from './desktop-switch';
-import { DesktopVersion } from './desktop-update';
 import { MirrorNotifications } from './mirror-notifications';
 import { hasProblem, NodeStatusText, StatusText } from './node-status';
 import { PanelShortcut } from './panel-shortcut';
@@ -214,7 +213,6 @@ function ShellSettings(props: DesktopProps) {
       <Connection {...props} />
       <RemoteAccess {...props} />
       <ThisApp {...props} />
-      <DesktopVersion {...props} />
     </>
   );
 }

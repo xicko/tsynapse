@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: From Settings > Version, of the hub and of the app
+      description: From Settings > About, of the hub and of the app
     validations:
       required: true
   - type: dropdown

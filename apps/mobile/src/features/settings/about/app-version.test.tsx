@@ -6,7 +6,7 @@ import { changeUpdate, phone, resetPhone } from '@/testing/fake-phone';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { AndroidApp } from './android-app';
+import { AndroidApp } from '../this-device/android-app';
 import { AppVersion } from './app-version';
 
 jest.mock('@/releases/own-release', () => ({ ownRelease: () => '2026-12-22-0123456789ab' }));

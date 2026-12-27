@@ -9,6 +9,12 @@ export function HubRow() {
   useTellProblems();
   const notice = useProblemNotice();
   return (
-    <Row title={t`Hub`} icon="hub" problem={notice?.text} onPress={() => router.push('/hub')} />
+    <Row
+      title={t`Hub`}
+      detail={notice ? undefined : t`Address and backups`}
+      icon="hub"
+      problem={notice?.text}
+      onPress={() => router.push('/hub')}
+    />
   );
 }

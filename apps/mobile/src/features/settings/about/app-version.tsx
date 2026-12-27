@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 import { tsynapseNative, type AppUpdates, type AppUpdateState } from 'tsynapse-native';
 
+import { findShell } from '@/desktop/shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { openScreen } from '@/features/services/open-screen';
 import { ageText, compareReleases } from '@/releases/compare-releases';
@@ -104,7 +104,7 @@ function AndroidVersion({ updates }: { readonly updates: AppUpdates }) {
 export function AppVersion() {
   const { updates } = tsynapseNative;
   if (updates) return <AndroidVersion updates={updates} />;
-  if (Platform.OS !== 'ios') return null;
+  if (findShell()) return null;
   return (
     <Section label={t`Version`}>
       <Versions own={ownRelease()} />

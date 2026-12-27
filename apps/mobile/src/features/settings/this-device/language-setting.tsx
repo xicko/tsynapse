@@ -3,7 +3,7 @@ import { ChoiceGroup } from '@tsynapse/ui';
 
 import { languageChoice, saveLanguage, type LanguageChoice } from '@/language/language';
 
-import { reload } from './reload';
+import { reload } from '../reload';
 
 const choices = [
   { value: 'device', label: t`System` },

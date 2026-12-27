@@ -144,7 +144,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 ## Android background services
 
-`modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background services**.
+`modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > This phone > Background services**.
 
 One SQLite file in `storage/`, left out of backups, holds the address of the hub, the choices and what waits. Each other folder is one service, such as `mirror/`, `push/`, `update/`, `bubble/` or `wireless/`.
 

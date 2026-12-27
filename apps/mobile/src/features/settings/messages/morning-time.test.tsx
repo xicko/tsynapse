@@ -38,7 +38,7 @@ test('the settings lead to the messages, and from there to what ran by itself', 
   };
   hub.answer('get', '/agent-morning', nothing);
   const app = await agents.open('/settings');
-  fireEvent.press(await screen.findByRole('button', { name: 'Messages' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Messages/ }));
   fireEvent.press(await screen.findByRole('button', { name: /^While you were away/ }));
   expect(await screen.findByText('Nothing ran by itself')).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/agents/away');

@@ -1079,7 +1079,7 @@ msgstr "{days} өдөр"
 msgid "{decision} from {device}"
 msgstr "{decision}, {device} дээрээс"
 
-#: apps/mobile/src/features/settings/lock-setting.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "{delay, plural, one {# minute} other {# minutes}}"
 msgstr "{delay, plural, one {# минут} other {# минут}}"
@@ -3216,6 +3216,13 @@ msgstr "Ээлжийг зөвхөн Git worktree дотор буцааж бол�
 msgid "A whole number"
 msgstr "Бүхэл тоо"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/palette/page-entries.ts
+#, fuzzy
+msgid "About"
+msgstr "Аппын тухай"
+
 #: packages/ui/src/components/with-info.tsx
 #, fuzzy
 msgid "About {label}"
@@ -3400,6 +3407,11 @@ msgstr "Нэмсэн"
 #, fuzzy
 msgid "Address"
 msgstr "Хаяг"
+
+#: apps/mobile/src/features/hub-status/hub-row.tsx
+#, fuzzy
+msgid "Address and backups"
+msgstr "Хаяг, нөөцлөлт"
 
 #: apps/mobile/src/features/services/bark/bark-address.tsx
 #, fuzzy
@@ -3774,7 +3786,7 @@ msgstr "Sleep-хийх, унтраахыг зөвшөөрөх"
 msgid "Allow this command on {computer}?"
 msgstr "Энэ command-ыг {computer} дээр зөвшөөрөх үү?"
 
-#: apps/mobile/src/features/settings/app-version.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
 #, fuzzy
 msgid "Allow to install updates"
 msgstr "Шинэчлэлт суулгахыг зөвшөөрөх"
@@ -3995,7 +4007,7 @@ msgstr "Background үйлчилгээ дотор бас {more} зүйл байн
 msgid "and a click"
 msgstr "ба хулганаар дарах"
 
-#: apps/mobile/src/features/settings/android-app.tsx
+#: apps/mobile/src/features/settings/this-device/android-app.tsx
 #, fuzzy
 msgid "Android app"
 msgstr "Android апп"
@@ -4293,7 +4305,6 @@ msgstr "Өөр зүйл (заавал биш)"
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
-#: apps/mobile/src/features/settings/app-actions.tsx
 #, fuzzy
 msgid "App"
 msgstr "Апп"
@@ -4496,7 +4507,7 @@ msgstr "{line}: дахин асуудаг болгох"
 msgid "Ask again for {name}"
 msgstr "{name}: дахин асуудаг болгох"
 
-#: apps/mobile/src/features/settings/lock-setting.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "Ask again when the app was away for"
 msgstr "Аппаас гарснаас хойш дахин асуух хүртэлх хугацаа"
@@ -4739,7 +4750,7 @@ msgstr "Нэг даалгаварт өдөрт дээд тал нь 3 удаа."
 msgid "At most, in an hour"
 msgstr "Нэг цагт дээд тал нь"
 
-#: apps/mobile/src/features/settings/lock-setting.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "At once"
 msgstr "Шууд"
@@ -4922,7 +4933,7 @@ msgid "Back up now"
 msgstr "Одоо нөөцлөх"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/this-device-screen.tsx
 #, fuzzy
 msgid "Background services"
 msgstr "Background үйлчилгээ"
@@ -5032,12 +5043,7 @@ msgstr "Хязгаараас гадуур: {facts}"
 msgid "Beyond the limits: started again, not read since"
 msgstr "Хязгаараас гадуур: дахин эхэлсэн, түүнээс хойш уншаагүй"
 
-#: apps/mobile/src/navigation/details/divider-line.web.tsx
-#, fuzzy
-msgid "Bigger"
-msgstr "Томруулах"
-
-#: apps/mobile/src/features/settings/lock-setting.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "Biometric lock"
 msgstr "Биометр түгжээ"
@@ -5080,7 +5086,7 @@ msgstr "Цэнхэр"
 msgid "Both times are the same"
 msgstr "Хоёр цаг ижил байна"
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/this-device-screen.tsx
 #: apps/mobile/src/navigation/tab-order-sheet.tsx
 #, fuzzy
 msgid "Bottom bar"
@@ -6124,7 +6130,7 @@ msgstr "Хажуугийн цэсийг хураах"
 msgid "Colon"
 msgstr "Тодорхойлох цэг"
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/look-settings.tsx
 #, fuzzy
 msgid "Color"
 msgstr "Өнгө"
@@ -6274,7 +6280,7 @@ msgid "Comparing the folder…"
 msgstr "Фолдерыг харьцуулж байна…"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/app-actions.tsx
+#: apps/mobile/src/features/settings/about/about-screen.tsx
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
 msgid "Components"
@@ -7487,7 +7493,7 @@ msgstr "Cron {expression}"
 msgid "Cron expression"
 msgstr "Cron илэрхийлэл"
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/look-settings.tsx
 #, fuzzy
 msgid "Dark"
 msgstr "Бараан"
@@ -7756,7 +7762,7 @@ msgid "descending"
 msgstr "буурахаар эрэмбэлсэн"
 
 #: apps/mobile/src/desktop/desktop-link.tsx
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/palette/errands.tsx
 #, fuzzy
 msgid "Desktop app"
@@ -9180,11 +9186,6 @@ msgstr "Энэ хурдаар дүүрэх нь"
 msgid "Full name"
 msgstr "Бүтэн нэр"
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
-#, fuzzy
-msgid "General"
-msgstr "Ерөнхий"
-
 #: apps/mobile/src/features/files/search/use-get-here.ts
 #, fuzzy
 msgid "Get {name}?"
@@ -9211,7 +9212,7 @@ msgstr "Англи хэлний багцыг татах"
 msgid "Get it here"
 msgstr "Энд авах"
 
-#: apps/mobile/src/features/settings/android-app.tsx
+#: apps/mobile/src/features/settings/this-device/android-app.tsx
 #, fuzzy
 msgid "Get the Android app"
 msgstr "Android аппыг авах"
@@ -9839,8 +9840,8 @@ msgstr "Хаб ба компьютерууд"
 msgid "Hub changed"
 msgstr "Хаб солигдлоо"
 
-#: apps/mobile/src/features/settings/app-version.tsx
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Hub: {hub}"
 msgstr "Хаб: {hub}"
@@ -10068,7 +10069,7 @@ msgstr "Өөрийн үгээр"
 msgid "Indigo"
 msgstr "Индиго"
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Install and start again"
 msgstr "Суулгаад дахин эхлүүлэх"
@@ -10093,7 +10094,7 @@ msgstr "Тэнд Git суулгаад дахин эхлүүлнэ үү."
 msgid "Install Homebrew first"
 msgstr "Эхлээд Homebrew суулгана уу"
 
-#: apps/mobile/src/features/settings/app-version.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
 #, fuzzy
 msgid "Install now"
 msgstr "Одоо суулгах"
@@ -11163,7 +11164,7 @@ msgstr "Нэр, хөгжүүлэгч эсвэл Google Play дэх ангилл�
 msgid "Known once the computer was on with tsynapse up to date."
 msgstr "tsynapse-ийн сүүлийн хувилбартай компьютер нэг удаа асахад тодорхой болно."
 
-#: apps/mobile/src/features/settings/language-setting.tsx
+#: apps/mobile/src/features/settings/this-device/language-setting.tsx
 #, fuzzy
 msgid "Language"
 msgstr "Хэл"
@@ -11481,12 +11482,12 @@ msgid "Level"
 msgstr "Түвшин"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/app-actions.tsx
+#: apps/mobile/src/features/settings/about/about-screen.tsx
 #, fuzzy
 msgid "Licenses"
 msgstr "Лиценз"
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/look-settings.tsx
 #, fuzzy
 msgid "Light"
 msgstr "Цайвар"
@@ -11958,7 +11959,7 @@ msgstr "{device}-г түгжих"
 msgid "Lock anyway"
 msgstr "Хүчээр түгжих"
 
-#: apps/mobile/src/features/settings/lock-setting.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "Lock not available"
 msgstr "Түгжээ ашиглах боломжгүй"
@@ -11984,6 +11985,7 @@ msgid "Log in to Claude Code or Codex on a computer that runs agents."
 msgstr "Агент ажиллуулдаг компьютер дээр Claude Code эсвэл Codex-д нэвтэрнэ үү."
 
 #: apps/mobile/src/features/settings/messages/message-settings.tsx
+#: apps/mobile/src/features/settings/settings-screen.tsx
 #, fuzzy
 msgid "Logins and new devices"
 msgstr "Нэвтрэлт, шинэ төхөөрөмж"
@@ -12003,6 +12005,11 @@ msgstr "Зөвхөн амжилттай нэвтрэлт"
 #, fuzzy
 msgid "Look again"
 msgstr "Дахин шалгах"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "Look and language"
+msgstr "Харагдах байдал, хэл"
 
 #: apps/mobile/src/features/agents/attachments/attachment-tile.tsx
 #, fuzzy
@@ -12029,7 +12036,7 @@ msgstr "Дахин эхлүүлэхээс өмнө агентын жагсаал
 msgid "Look at the picture: {about}"
 msgstr "Зургийг харах: {about}"
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Look for an update"
 msgstr "Шинэчлэлт шалгах"
@@ -12058,6 +12065,16 @@ msgstr "Тэнд git status-аар шалгана уу. Git-ийн хуучин 
 #, fuzzy
 msgid "Look what fills the disk"
 msgstr "Дискний зайг юу эзэлж байгааг харах"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "Look, connection, clipboard"
+msgstr "Харагдах байдал, холболт, clipboard"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "Look, lock, permissions"
+msgstr "Харагдах байдал, түгжээ, зөвшөөрөл"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 #, fuzzy
@@ -13070,7 +13087,7 @@ msgid "NFC is off"
 msgstr "NFC унтраалттай"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/this-device-screen.tsx
 #, fuzzy
 msgid "NFC tags"
 msgstr "NFC таг"
@@ -13420,7 +13437,7 @@ msgstr "Tailnet-д байхгүй болсон"
 msgid "No longer on the tailnet."
 msgstr "Tailnet-д байхгүй болсон."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "No look for a new version: {reason}."
 msgstr "Шинэ хувилбар шалгаагүй: {reason}."
@@ -13698,7 +13715,7 @@ msgstr "Одоо хэн ч хариулж чадахгүй"
 msgid "Nobody can look at it now"
 msgstr "Одоо үүнийг үзэж өгөх агент алга"
 
-#: apps/mobile/src/features/settings/language-setting.tsx
+#: apps/mobile/src/features/settings/this-device/language-setting.tsx
 #, fuzzy
 msgid "Nobody has checked the Mongolian yet"
 msgstr "Монгол орчуулгыг хараахан хэн ч шалгаагүй"
@@ -15537,7 +15554,7 @@ msgstr "{computer} дээрх tmux session {name}-г нээх, {details}"
 msgid "Open this link?"
 msgstr "Энэ холбоосыг нээх үү?"
 
-#: apps/mobile/src/features/settings/android-app.tsx
+#: apps/mobile/src/features/settings/this-device/android-app.tsx
 #, fuzzy
 msgid "Open this page on the phone and install the file."
 msgstr "Энэ хуудсыг утсан дээрээ нээгээд файлыг суулгана уу."
@@ -15967,7 +15984,7 @@ msgstr "Хувь"
 msgid "Period"
 msgstr "Цэг"
 
-#: apps/mobile/src/features/settings/app-actions.tsx
+#: apps/mobile/src/features/settings/this-device/this-device-screen.tsx
 #, fuzzy
 msgid "Permissions of this app"
 msgstr "Энэ аппын зөвшөөрлүүд"
@@ -16848,7 +16865,7 @@ msgstr "Татгалзаад зогсоох"
 msgid "Rejected"
 msgstr "Татгалзсан"
 
-#: apps/mobile/src/features/settings/app-actions.tsx
+#: apps/mobile/src/features/settings/about/about-screen.tsx
 #, fuzzy
 msgid "Reload"
 msgstr "Дахин ачаалах"
@@ -17764,8 +17781,8 @@ msgid "second opinions"
 msgstr "хоёр дахь саналууд"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/lock-setting.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #, fuzzy
 msgid "Security"
 msgstr "Аюулгүй байдал"
@@ -19571,8 +19588,8 @@ msgstr "Syncthing энд зогссон. Сул зай болон фолдеры
 
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
-#: apps/mobile/src/features/settings/language-setting.tsx
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/language-setting.tsx
+#: apps/mobile/src/features/settings/this-device/look-settings.tsx
 #, fuzzy
 msgid "System"
 msgstr "Систем"
@@ -20525,7 +20542,7 @@ msgstr "Хариулсан тул хаб олсон"
 msgid "The hub has a problem: {message}."
 msgstr "Хабад асуудал гарлаа: {message}."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "The hub has no newer app for this system."
 msgstr "Хаб дээр энэ системд зориулсан аппын илүү шинэ хувилбар алга."
@@ -21303,7 +21320,7 @@ msgstr "Жагсаалт нь Codex-ийн үүнд зориулсан {1} то�
 msgid "Their list takes about {0} tokens of every conversation."
 msgstr "Жагсаалт нь яриа бүрд {0} орчим токен эзэлнэ."
 
-#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/settings/this-device/look-settings.tsx
 #, fuzzy
 msgid "Theme"
 msgstr "Загвар"
@@ -21560,16 +21577,21 @@ msgstr "Энэ апп хабаас хуучин байна."
 msgid "This app takes over when that one stops."
 msgstr "Тэр нь зогсоход энэ апп үргэлжлүүлнэ."
 
-#: apps/mobile/src/features/settings/app-version.tsx
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "This app: {own}"
 msgstr "Энэ апп: {own}"
 
-#: apps/mobile/src/features/settings/app-version.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
 #, fuzzy
 msgid "This app: version not known"
 msgstr "Энэ апп: хувилбар нь мэдэгдэхгүй"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "This browser"
+msgstr "Энэ хөтөч"
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
@@ -21595,6 +21617,11 @@ msgstr "Энэ command {phone} утаснаас апп эсвэл өгөгдли
 #, fuzzy
 msgid "this computer"
 msgstr "энэ компьютер"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "This computer"
+msgstr "Энэ компьютер"
 
 #: apps/mobile/src/features/clipboard/kept-here.tsx
 #, fuzzy
@@ -21636,7 +21663,7 @@ msgstr "Энэ компьютер бүртгэлд байхгүй болсон."
 msgid "This computer offers nothing to the hub."
 msgstr "Энэ компьютер дээр хабын ашиглах зүйл асаагаагүй байна."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "This copy cannot update itself. Install the app of the hub once."
 msgstr "Энэ хуулбар өөрийгөө шинэчилж чадахгүй. Хабын аппыг нэг удаа суулгана уу."
@@ -21819,7 +21846,7 @@ msgstr "Энэ хаб дээрх хуулбар. Компьютер дээрх �
 msgid "This is the main folder"
 msgstr "Энэ нь гол фолдер"
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "This is the newest app for a Mac that the hub has."
 msgstr "Энэ бол хабад байгаа Mac-д зориулсан хамгийн шинэ апп."
@@ -21933,6 +21960,11 @@ msgstr "Энэ хуудас хабаас хуучин байна. Үргэлжл
 #, fuzzy
 msgid "This page stopped working"
 msgstr "Энэ хуудас ажиллахаа больсон"
+
+#: apps/mobile/src/features/settings/this-device/this-device.ts
+#, fuzzy
+msgid "This phone"
+msgstr "Энэ утас"
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
@@ -23198,8 +23230,8 @@ msgid "Update {agent} on {computer} for this."
 msgstr "Үүний тулд {computer} дээр {agent}-г шинэчилнэ үү."
 
 #: apps/mobile/src/features/nodes/updates.tsx
-#: apps/mobile/src/features/settings/app-version.tsx
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Update by itself"
 msgstr "Өөрөө шинэчлэгдэх"
@@ -23269,7 +23301,7 @@ msgstr "Нэг ээлжийн өөрчлөлтийг харахын тулд {co
 msgid "Update tsynapse on this computer to see this."
 msgstr "Үүнийг харахын тулд энэ компьютерийн tsynapse-г шинэчилнэ үү."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Updates"
 msgstr "Шинэчлэлт"
@@ -23532,7 +23564,7 @@ msgstr "Хэрэгсэл ашиглаж байна"
 
 #: apps/mobile/src/features/devices/computer-section.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
-#: apps/mobile/src/features/settings/app-version.tsx
+#: apps/mobile/src/features/settings/about/app-version.tsx
 #, fuzzy
 msgid "Version"
 msgstr "Хувилбар"
@@ -23547,12 +23579,12 @@ msgstr "{release} хувилбар гэмтэлтэй ирсэн. Апп нэг 
 msgid "Version {release} has arrived."
 msgstr "{release} хувилбар ирсэн."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Version {release} is being installed. The app starts again."
 msgstr "{release} хувилбарыг суулгаж байна. Апп дахин эхэлнэ."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
 msgid "Version {release} is downloading, {percent}%."
@@ -23563,13 +23595,13 @@ msgstr "{release} хувилбарыг татаж байна, {percent}%."
 msgid "Version {release} is downloading."
 msgstr "{release} хувилбарыг татаж байна."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
 msgid "Version {release} is on the hub."
 msgstr "{release} хувилбар хаб дээр байна."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
 msgid "Version {release} is ready and waits: {reason}."
 msgstr "{release} хувилбар бэлэн, хүлээж байна: {reason}."
@@ -23589,13 +23621,13 @@ msgstr "{release} хувилбар бэлэн боллоо. Энэ апп дэл
 msgid "Version {release} waits for Wi-Fi."
 msgstr "{release} хувилбар Wi-Fi хүлээж байна."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
 msgid "Version {release} waits, because you chose later. The app asks again tomorrow."
 msgstr "Та дараа гэж сонгосон тул {release} хувилбар хүлээж байна. Апп маргааш дахин асууна."
 
-#: apps/mobile/src/features/settings/desktop-update.tsx
+#: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-offer.ts
 #, fuzzy
 msgid "Version {release} was not installed: {reason}."
@@ -23606,10 +23638,15 @@ msgstr "{release} хувилбар суугаагүй: {reason}."
 msgid "Version {version}"
 msgstr "Хувилбар {version}"
 
-#: apps/mobile/src/features/settings/android-app.tsx
+#: apps/mobile/src/features/settings/this-device/android-app.tsx
 #, fuzzy
 msgid "Version {version}, {size}"
 msgstr "Хувилбар {version}, {size}"
+
+#: apps/mobile/src/features/settings/settings-screen.tsx
+#, fuzzy
+msgid "Version and licenses"
+msgstr "Хувилбар, лиценз"
 
 #: apps/mobile/src/theme/theme-store.ts
 #, fuzzy
@@ -24582,6 +24619,11 @@ msgstr "Шинэ session юу хийж болох вэ"
 msgid "What other devices may do here"
 msgstr "Бусад төхөөрөмж энд юу хийж болох вэ"
 
+#: apps/mobile/src/features/settings/settings-screen.tsx
+#, fuzzy
+msgid "What rings, and how loud"
+msgstr "Юу, хэр чанга дуугарах"
+
 #: apps/mobile/src/features/problems/problem-messages.tsx
 #, fuzzy
 msgid "what sends a message"
@@ -24623,6 +24665,11 @@ msgstr "хаб юу ашигладаггүй"
 #, fuzzy
 msgid "What the tag does by itself stays."
 msgstr "Тагийн өөрөө хийдэг зүйл хэвээр үлдэнэ."
+
+#: apps/mobile/src/features/settings/settings-screen.tsx
+#, fuzzy
+msgid "What they may do by themselves"
+msgstr "Өөрсдөө юу хийж болох"
 
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 #, fuzzy

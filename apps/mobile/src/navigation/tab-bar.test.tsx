@@ -162,7 +162,7 @@ describe('the order', () => {
 
   test('can be set by hand and is kept', async () => {
     resizeWindow(390);
-    await agents.open('/settings');
+    await agents.open('/settings/this-device');
     const sheet = await openSheet();
     expect(sheet.getByRole('radio', { name: 'By use' })).toBeChecked();
     expect(sheet.getByRole('button', { name: 'Move Notifications forward' })).toBeDisabled();

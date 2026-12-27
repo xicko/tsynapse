@@ -4,11 +4,13 @@ import { Group, Section, Text } from '@tsynapse/ui';
 
 import { WideButton } from '@/components/wide-button';
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
+import { useDesktopStore } from '@/desktop/desktop-store';
+import { findShell } from '@/desktop/shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { ageText, compareReleases } from '@/releases/compare-releases';
 
-import { DesktopSwitch } from './desktop-switch';
-import { useDesktopAction } from './use-desktop-action';
+import { DesktopSwitch } from '../desktop-switch';
+import { useDesktopAction } from '../use-desktop-action';
 import { VersionLines } from './version-lines';
 
 type DesktopVersionProps = {
@@ -124,4 +126,10 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
       </VersionLines>
     </Section>
   );
+}
+
+export function DesktopAppVersion() {
+  const state = useDesktopStore((store) => store.state);
+  const shell = findShell();
+  return shell && state ? <DesktopVersion shell={shell} state={state} /> : null;
 }

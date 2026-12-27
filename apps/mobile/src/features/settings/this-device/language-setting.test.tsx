@@ -4,9 +4,9 @@ import { chosenLanguage } from '@/language/language';
 import { renderInApp } from '@/testing/render-in-app';
 
 import { LanguageSetting } from './language-setting';
-import { reload } from './reload';
+import { reload } from '../reload';
 
-jest.mock('./reload', () => ({ reload: jest.fn() }));
+jest.mock('../reload', () => ({ reload: jest.fn() }));
 
 const press = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
 

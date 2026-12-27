@@ -182,6 +182,7 @@ export const pictures = {
   blocked: Ban,
   bottomBar: PanelBottom,
   branch: GitBranch,
+  browser: Globe,
   changed: FilePen,
   character: PawPrint,
   choices: SlidersHorizontal,

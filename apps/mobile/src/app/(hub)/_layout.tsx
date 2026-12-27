@@ -20,6 +20,7 @@ import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
 import { TellLanguage } from '@/features/settings/tell-language';
 import { TellTimeZone } from '@/features/settings/tell-time-zone';
+import { thisDevice } from '@/features/settings/this-device/this-device';
 import { ShareReceiver } from '@/features/share/share-receiver';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
@@ -107,6 +108,7 @@ function HubPages() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="services" options={page(servicesTitle)} />
       <Stack.Screen name="settings" options={page(t`Settings`)} />
+      <Stack.Screen name="settings/about" options={page(t`About`)} />
       <Stack.Screen name="settings/agents" options={page(t`Settings for agents`)} />
       <Stack.Screen name="settings/agent-apps" options={page(t`Apps for agents`)} />
       <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
@@ -120,6 +122,7 @@ function HubPages() {
       <Stack.Screen name="settings/noted" options={page(t`What is noted`)} />
       <Stack.Screen name="settings/security" options={page(t`Security`)} />
       <Stack.Screen name="settings/skills" options={page(t`Skills`)} />
+      <Stack.Screen name="settings/this-device" options={page(thisDevice().title)} />
       <Stack.Screen name="settings/tags" options={page(t`NFC tags`)} />
       <Stack.Screen
         name="setup"

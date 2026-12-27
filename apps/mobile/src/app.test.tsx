@@ -35,7 +35,7 @@ describe('the first run', () => {
   });
 
   test.each([
-    ['/settings', 'Theme'],
+    ['/settings', 'What rings, and how loud'],
     ['/storage', 'No files yet'],
   ])('%s waits for a hub and then opens', async (path, content) => {
     hub.answer('get', '/file-entries', { items: [] });
