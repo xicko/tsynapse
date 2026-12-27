@@ -20,7 +20,8 @@ const allowed = [...new Set([...commandsOf(main), ...commandsOf(panel)])].sort()
 test('the pages may call the commands that they use, and no others', () => {
   const [, declared] = /COMMANDS[^=]*= &\[(.*?)\]/s.exec(read('../src-tauri/build.rs'));
   const used = names(read('../../mobile/src/desktop/shell.web.ts'), /call(?:<[^>]*>)?\('(\w+)'/g);
-  const handled = names(read('../src-tauri/src/lib.rs'), /commands::(?:\w+::)?(\w+),/g);
+  const [, handlers] = /generate_handler!\[(.*?)\]/s.exec(read('../src-tauri/src/lib.rs'));
+  const handled = names(handlers, /\w+::(\w+)/g);
   assert.deepEqual(used, allowed);
   assert.deepEqual(names(declared, /"(\w+)"/g), allowed);
   assert.deepEqual(handled, allowed);
