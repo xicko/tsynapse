@@ -61,7 +61,7 @@ type PhoneTypeAsk struct {
 type PhoneSwipeAsk struct {
 	Direction    string `json:"direction,omitempty" jsonschema:"where the finger moves: up, down, left or right. up shows what is further down"`
 	Element      string `json:"element,omitempty" jsonschema:"the element to swipe on, such as a list. Without it, the middle of the screen"`
-	X            *int   `json:"x,omitempty" jsonschema:"instead of a direction: where the finger begins, in pixels of the last picture"`
+	X            *int   `json:"x,omitempty" jsonschema:"where the finger begins, in pixels of the last picture. With y, to_x and to_y it counts instead of a direction"`
 	Y            *int   `json:"y,omitempty"`
 	ToX          *int   `json:"to_x,omitempty" jsonschema:"where the finger ends"`
 	ToY          *int   `json:"to_y,omitempty"`

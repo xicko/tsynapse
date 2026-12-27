@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -361,15 +362,17 @@ func (s *Service) swipe(ctx context.Context, held hold, wanted nodelink.PhoneSwi
 }
 
 func pathOf(last *view, wanted nodelink.PhoneSwipeAsk) (from, to place, err error) {
-	if wanted.Direction == "" {
-		if wanted.X == nil || wanted.Y == nil || wanted.ToX == nil || wanted.ToY == nil {
-			return from, to, errNoDirection
-		}
+	places := []*int{wanted.X, wanted.Y, wanted.ToX, wanted.ToY}
+	isMissing := func(place *int) bool { return place == nil }
+	if !slices.ContainsFunc(places, isMissing) {
 		if from, err = last.placeOf("", wanted.X, wanted.Y); err != nil {
 			return from, to, err
 		}
 		to, err = last.placeOf("", wanted.ToX, wanted.ToY)
 		return from, to, err
+	}
+	if len(slices.DeleteFunc(places, isMissing)) > 0 {
+		return from, to, errNoDirection
 	}
 	on, err := last.areaOf(wanted.Element)
 	if err != nil {
