@@ -28,7 +28,7 @@ func Handler(root fs.FS) http.Handler {
 		header.Set("Content-Security-Policy", "frame-ancestors 'none'")
 		header.Set("Cache-Control", keepNever)
 		if slices.Contains(strings.Split(request.URL.Path, "/"), "..") {
-			httperror.Write(response, http.StatusBadRequest, "this path leaves its folder")
+			httperror.WriteFor(response, request, http.StatusBadRequest, "this path leaves its folder")
 			return
 		}
 		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
@@ -40,7 +40,7 @@ func Handler(root fs.FS) http.Handler {
 				cache = keepForAge
 			}
 		case namedByContent:
-			httperror.Write(response, http.StatusNotFound, "this version of the app has no such file")
+			httperror.WriteFor(response, request, http.StatusNotFound, "this version of the app has no such file")
 			return
 		case name != "" && exists(root, name+".html"):
 			name += ".html"
@@ -48,7 +48,7 @@ func Handler(root fs.FS) http.Handler {
 			name = entryPage
 		}
 		if err := files.serve(response, request, name, cache); err != nil {
-			httperror.Write(response, http.StatusInternalServerError, "the file could not be read")
+			httperror.WriteFor(response, request, http.StatusInternalServerError, "the file could not be read")
 		}
 	})
 }

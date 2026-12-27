@@ -47,12 +47,12 @@ type viewer struct {
 func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 	owner, err := ownerOf(request.Context())
 	if err != nil {
-		httperror.Report(response, err)
+		httperror.Report(response, request, err)
 		return
 	}
 	shown, err := s.find(owner, chi.URLParam(request, "screenId"))
 	if err != nil {
-		httperror.Report(response, err)
+		httperror.Report(response, request, err)
 		return
 	}
 	connection, err := websocket.Accept(response, request, &websocket.AcceptOptions{InsecureSkipVerify: true})

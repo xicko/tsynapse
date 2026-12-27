@@ -81,11 +81,11 @@ func apiConfig(version string, logger *slog.Logger) huma.Config {
 }
 
 func notFound(response http.ResponseWriter, request *http.Request) {
-	httperror.Write(response, http.StatusNotFound, "no route for "+request.Method+" "+request.URL.Path)
+	httperror.WriteFor(response, request, http.StatusNotFound, "no route for "+request.Method+" "+request.URL.Path)
 }
 
 func methodNotAllowed(response http.ResponseWriter, request *http.Request) {
-	httperror.Write(response, http.StatusMethodNotAllowed, request.Method+" is not allowed here")
+	httperror.WriteFor(response, request, http.StatusMethodNotAllowed, request.Method+" is not allowed here")
 }
 
 func NewServer(handler http.Handler) *http.Server {

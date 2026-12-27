@@ -58,3 +58,25 @@ func TestAProblemIsToldInTheLanguageOfTheReader(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAccountThatMayNotUseTheHubReadsItInItsLanguage(t *testing.T) {
+	t.Parallel()
+	handler, _ := NewRouter(Options{
+		Version:      "test",
+		Logger:       slog.New(slog.DiscardHandler),
+		Resolver:     identity.Fixed{Caller: identity.Caller{Login: "other@example.com"}},
+		Policy:       identity.Policy{Logins: []string{"me@example.com"}},
+		AllowedHosts: []string{"hub"},
+	})
+	for wanted, want := range map[string]string{"": "This account may not use the hub", "mn": "Энэ бүртгэлд хабыг ашиглах эрх алга"} {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/refuse", nil)
+		request.Host = "hub"
+		request.Header.Set("Accept-Language", wanted)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		var problem huma.ErrorModel
+		if err := json.Unmarshal(recorder.Body.Bytes(), &problem); err != nil || problem.Detail != want || recorder.Code != http.StatusForbidden {
+			t.Errorf("%q reads %d %q, want %q, error %v", wanted, recorder.Code, problem.Detail, want, err)
+		}
+	}
+}

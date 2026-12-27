@@ -6,7 +6,14 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
+
+func WriteFor(response http.ResponseWriter, request *http.Request, status int, detail string) {
+	reader := wording.Nearest(request.Header.Get("Accept-Language"))
+	Write(response, status, wording.Known(detail).In(reader))
+}
 
 func Write(response http.ResponseWriter, status int, detail string) {
 	response.Header().Set("Content-Type", "application/problem+json")
@@ -18,10 +25,10 @@ func Write(response http.ResponseWriter, status int, detail string) {
 	})
 }
 
-func Report(response http.ResponseWriter, err error) {
+func Report(response http.ResponseWriter, request *http.Request, err error) {
 	var problem huma.StatusError
 	if !errors.As(err, &problem) {
 		problem = huma.Error500InternalServerError("something went wrong")
 	}
-	Write(response, problem.GetStatus(), problem.Error())
+	WriteFor(response, request, problem.GetStatus(), problem.Error())
 }

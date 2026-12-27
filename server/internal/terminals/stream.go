@@ -12,16 +12,16 @@ import (
 func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 	joined, err := s.join(request)
 	if err != nil {
-		httperror.Report(response, err)
+		httperror.Report(response, request, err)
 		return
 	}
 	arriving, err := arrivalOf(request)
 	if err != nil {
-		httperror.Report(response, err)
+		httperror.Report(response, request, err)
 		return
 	}
 	if !s.arrive() {
-		httperror.Write(response, http.StatusServiceUnavailable, "the hub is stopping")
+		httperror.WriteFor(response, request, http.StatusServiceUnavailable, "the hub is stopping")
 		return
 	}
 	defer s.active.Done()

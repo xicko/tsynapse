@@ -25,7 +25,7 @@ const (
 func (s *Service) showLive(response http.ResponseWriter, request *http.Request) {
 	view, leave, err := s.openLive(request)
 	if err != nil {
-		httperror.Report(response, err)
+		httperror.Report(response, request, err)
 		return
 	}
 	defer leave()

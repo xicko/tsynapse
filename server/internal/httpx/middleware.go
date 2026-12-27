@@ -42,7 +42,7 @@ func recoverPanics(logger *slog.Logger) handlerFunc {
 					panic(recovered)
 				}
 				logger.Error("panic", "error", recovered, "stack", string(debug.Stack()))
-				httperror.Write(response, http.StatusInternalServerError, "something went wrong")
+				httperror.WriteFor(response, request, http.StatusInternalServerError, "something went wrong")
 			}()
 			next.ServeHTTP(response, request)
 		})
@@ -53,7 +53,7 @@ func checkHost(allowed []string) handlerFunc {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 			if !slices.Contains(allowed, hostName(request.Host)) {
-				httperror.Write(response, http.StatusMisdirectedRequest, "this host name is not served here")
+				httperror.WriteFor(response, request, http.StatusMisdirectedRequest, "this host name is not served here")
 				return
 			}
 			next.ServeHTTP(response, request)
@@ -71,7 +71,7 @@ func checkOrigin(allowed []string) handlerFunc {
 			}
 			response.Header().Add("Vary", "Origin")
 			if !slices.Contains(allowed, origin) {
-				httperror.Write(response, http.StatusForbidden, "this origin is not allowed")
+				httperror.WriteFor(response, request, http.StatusForbidden, "this origin is not allowed")
 				return
 			}
 			header := response.Header()
@@ -94,19 +94,19 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 			caller, err := resolver.Resolve(request.Context(), request.RemoteAddr)
 			if errors.Is(err, identity.ErrUnknownPeer) {
-				httperror.Write(response, http.StatusUnauthorized, "the caller is not on this tailnet")
+				httperror.WriteFor(response, request, http.StatusUnauthorized, "the caller is not on this tailnet")
 				return
 			}
 			if err != nil {
 				if request.Context().Err() == nil {
 					logger.Error("identify a caller", "error", err)
 				}
-				httperror.Write(response, http.StatusServiceUnavailable, "the caller could not be identified")
+				httperror.WriteFor(response, request, http.StatusServiceUnavailable, "the caller could not be identified")
 				return
 			}
 			rememberVisitor(request.Context(), caller)
 			if !policy.Allows(caller) {
-				httperror.Write(response, http.StatusForbidden, "this account may not use the hub")
+				httperror.WriteFor(response, request, http.StatusForbidden, "this account may not use the hub")
 				return
 			}
 			next.ServeHTTP(response, request.WithContext(identity.WithCaller(request.Context(), caller)))
