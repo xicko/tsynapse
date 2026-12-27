@@ -1432,11 +1432,6 @@
       "count": 3
     }
   },
-  "src/selection/selection-bar.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/virtual-list/virtual-list.web.tsx": {
     "no-restricted-syntax": {
       "count": 1
