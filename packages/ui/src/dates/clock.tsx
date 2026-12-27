@@ -10,6 +10,7 @@ type ClockProps = {
   readonly label: string;
   readonly value: string | undefined;
   readonly disabled?: boolean;
+  readonly wholeHours?: boolean;
   readonly onChange: (time: string) => void;
 };
 
@@ -45,7 +46,13 @@ function Part({ name, label, values, chosen, disabled, said, onChoose }: PartPro
   );
 }
 
-export function Clock({ label, value, disabled = false, onChange }: ClockProps) {
+export function Clock({
+  label,
+  value,
+  disabled = false,
+  wholeHours = false,
+  onChange,
+}: ClockProps) {
   const { hour, minute } = partsOfClock(value);
   return (
     <YStack gap="$3">
@@ -58,15 +65,17 @@ export function Clock({ label, value, disabled = false, onChange }: ClockProps) 
         said={(one) => clockText({ hour: one, minute: minute ?? 0 })}
         onChoose={(one) => onChange(clockText({ hour: one, minute: minute ?? 0 }))}
       />
-      <Part
-        name="Minute"
-        label={label}
-        values={minutes}
-        chosen={minute}
-        disabled={disabled}
-        said={(one) => `${one} minutes past`}
-        onChoose={(one) => onChange(clockText({ hour: hour ?? 0, minute: one }))}
-      />
+      {wholeHours ? null : (
+        <Part
+          name="Minute"
+          label={label}
+          values={minutes}
+          chosen={minute}
+          disabled={disabled}
+          said={(one) => `${one} minutes past`}
+          onChoose={(one) => onChange(clockText({ hour: hour ?? 0, minute: one }))}
+        />
+      )}
     </YStack>
   );
 }

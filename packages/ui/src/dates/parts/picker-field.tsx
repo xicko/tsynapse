@@ -7,7 +7,7 @@ import { FieldNote } from '../../components/field-note';
 import { IconButton } from '../../components/icon-button';
 import { focusRing, reachable, unavailable } from '../../components/pressable';
 import { pick, type LoadChoosing, type PickRequest } from './pick';
-import { TypedValue, useTypedValue, type Writing } from './typed-value';
+import { TypedValue, useTypedValue, type WhenItChanges, type Writing } from './typed-value';
 
 export type PickerFieldProps = {
   readonly label: string;
@@ -17,6 +17,7 @@ export type PickerFieldProps = {
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly canBeEmpty?: boolean;
+  readonly changes?: WhenItChanges;
   readonly onChange: (value: string | undefined) => void;
 };
 
@@ -59,6 +60,7 @@ export function PickerField({
   disabled = false,
   busy = false,
   canBeEmpty = false,
+  changes = 'while typing',
   onChange,
   icon: Icon,
   nothing,
@@ -74,14 +76,16 @@ export function PickerField({
   const isTyped = useShowsDialogs();
   const [isOpening, setIsOpening] = useState(false);
   const limits = { earliest, latest, ...(problemOf ? { problemOf } : {}) };
-  const typed = useTypedValue({ writing, value, canBeEmpty, onChange, ...limits });
+  const typed = useTypedValue({ writing, value, canBeEmpty, changes, onChange, ...limits });
   const off = disabled || busy;
   const problem = (isTyped ? typed.problem : undefined) ?? error;
   const open = async () => {
     setIsOpening(true);
     const request = { title: label, value, writing, canBeEmpty, closesAtOnce, ...limits };
     const picked = await pick(request, loadChoosing).finally(() => setIsOpening(false));
-    if (picked && picked.value !== value) onChange(picked.value);
+    if (!picked) return;
+    typed.forget();
+    if (picked.value !== value) onChange(picked.value);
   };
   const said = [label, value ? inWords(value) : nothing, problem].filter(Boolean).join(', ');
   const end = busy ? (

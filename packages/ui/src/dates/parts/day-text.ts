@@ -24,7 +24,7 @@ const weekdayNames = [
 ] as const;
 
 const shortened = 3;
-const yearFirst = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+const yearFirst = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/;
 const dayFirst = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/;
 const inWords = /^(?:[a-z]+,?\s+)?(\d{1,2})\.?\s+([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 
@@ -43,7 +43,7 @@ function monthOf(name: string): number {
 
 export function parseDay(text: string): string | undefined {
   const typed = text.trim();
-  const [, year, month, day] = yearFirst.exec(typed) ?? [];
+  const [, year, , month, day] = yearFirst.exec(typed) ?? [];
   if (year) return dayOf(Number(year), Number(month), Number(day));
   const [, date, number, itsYear] = dayFirst.exec(typed) ?? [];
   if (date) return dayOf(Number(itsYear), Number(number), Number(date));

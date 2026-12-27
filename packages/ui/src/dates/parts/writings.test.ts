@@ -1,9 +1,10 @@
 import { dayInWords } from './day-text';
-import { asClock, asDay, outsideOf } from './writings';
+import { asClock, asDay, notAnHour, outsideOf } from './writings';
 
 test.each([
   ['2026-12-26', '2026-12-26'],
   [' 2026-1-5 ', '2026-01-05'],
+  ['2026/01/31', '2026-01-31'],
   ['26 Dec 2026', '2026-12-26'],
   ['Sat 26 December 2026', '2026-12-26'],
   ['26. 12. 2026', '2026-12-26'],
@@ -30,6 +31,7 @@ test('what a field shows can be typed again', () => {
 test.each([
   ['7', '07:00'],
   ['0730', '07:30'],
+  ['7h45', '07:45'],
   ['7:30 pm', '19:30'],
   ['12 am', '00:00'],
   ['23.59', '23:59'],
@@ -37,8 +39,18 @@ test.each([
   expect(asClock.parse(text)).toBe(time);
 });
 
-test.each(['', '24:00', '7:60', '13 pm', 'noon'])('the time %j is refused', (text) => {
-  expect(asClock.parse(text)).toBeUndefined();
+test.each(['', '24:00', '7:60', '9:5', '0 am', '-1', '9:30:00', '13 pm', 'noon'])(
+  'the time %j is refused',
+  (text) => {
+    expect(asClock.parse(text)).toBeUndefined();
+  },
+);
+
+test('only a whole hour is an hour', () => {
+  expect([notAnHour('07:00'), notAnHour('07:30')]).toEqual([
+    undefined,
+    'Only whole hours, such as 07:00',
+  ]);
 });
 
 test('a day outside of the limits says which day is the last one', () => {

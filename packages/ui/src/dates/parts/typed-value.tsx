@@ -9,46 +9,65 @@ export type Writing = {
   readonly shown: (value: string) => string;
 };
 
+export type WhenItChanges = 'while typing' | 'when left';
+
 type TypedOptions = {
   readonly writing: Writing;
   readonly value: string | undefined;
   readonly canBeEmpty: boolean;
-  readonly problemOf?: (value: string) => string | undefined;
+  readonly changes?: WhenItChanges;
+  readonly problemOf?: ((value: string) => string | undefined) | undefined;
   readonly onChange: (value: string | undefined) => void;
 };
 
-type Typed = { readonly text: string; readonly gives: string | undefined };
+type Typed = {
+  readonly text: string;
+  readonly over: string | undefined;
+  readonly gives: string | undefined;
+  readonly isLeft: boolean;
+};
 
 export function useTypedValue({
   writing,
   value,
   canBeEmpty,
+  changes = 'while typing',
   problemOf = () => undefined,
   onChange,
 }: TypedOptions) {
-  const [typed, setTyped] = useState<Typed>();
-  const [isLeft, setIsLeft] = useState(false);
-  const text = typed && typed.gives === value ? typed.text : value ? writing.shown(value) : '';
-  const read = writing.parse(text);
-  const isMissing = text.trim() === '' && !canBeEmpty;
-  const isUnreadable = text.trim() !== '' && !read;
-  const problem = read
-    ? problemOf(read)
-    : isLeft && (isMissing || isUnreadable)
-      ? `Write it as ${writing.example}`
-      : undefined;
-  const type = (next: string) => {
-    const wanted = writing.parse(next);
-    const gives = wanted && !problemOf(wanted) ? wanted : undefined;
-    setTyped({ text: next, gives });
-    setIsLeft(false);
+  const [last, setTyped] = useState<Typed>();
+  const typed = last && [last.over, last.gives].includes(value) ? last : undefined;
+  const text = typed?.text ?? (value ? writing.shown(value) : '');
+
+  const problemIn = ({ text: written, isLeft }: Typed): string | undefined => {
+    const read = writing.parse(written);
+    if (read) return problemOf(read);
+    const isAllowed = !isLeft || (canBeEmpty && written.trim() === '');
+    return isAllowed ? undefined : `Write it as ${writing.example}`;
+  };
+  const tell = (gives: string | undefined) => {
     if (gives !== value) onChange(gives);
   };
-  const leave = () => {
-    setIsLeft(typed !== undefined);
-    if (read && !problemOf(read)) setTyped(undefined);
+  const type = (written: string) => {
+    const read = writing.parse(written);
+    const gives = read && !problemOf(read) ? read : undefined;
+    setTyped({ text: written, over: value, gives, isLeft: false });
+    if (changes === 'while typing') tell(gives);
   };
-  return { text, problem, type, leave };
+  const leave = () => {
+    if (!typed) return;
+    const left = { ...typed, isLeft: true };
+    const isWrong = problemIn(left) !== undefined;
+    setTyped(isWrong ? left : undefined);
+    if (changes === 'when left' && !isWrong) tell(typed.gives);
+  };
+  return {
+    text,
+    problem: typed && problemIn(typed),
+    type,
+    leave,
+    forget: () => setTyped(undefined),
+  };
 }
 
 type TypedValueProps = {
