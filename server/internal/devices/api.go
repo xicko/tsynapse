@@ -66,6 +66,7 @@ type Device struct {
 
 	Place           *Place         `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
 	Connection      *Connection    `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
+	InUseSince      *time.Time     `json:"inUseSince,omitempty" doc:"Somebody uses it now, and began then. Missing while nobody does and while the hub does not know. Only for a caller of its owner, and while it is online"`
 	WakeHelp        *WakeHelp      `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer, and not for the one that the hub runs on"`
 	WakeReadiness   *WakeReadiness `json:"wakeReadiness,omitempty" doc:"What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on"`
 	ExitNode        bool           `json:"exitNode,omitempty" doc:"Other devices may send all their traffic through it"`
@@ -135,6 +136,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("update-place", http.MethodPatch, "/places/{placeId}", tag, "Name a place, or say whether it is home", http.StatusNoContent), s.patchPlace)
 	huma.Register(api, core.Operation("get-presence", http.MethodGet, "/presence", tag, "Read whether the owner is at home", http.StatusOK), s.getPresence)
 	huma.Register(api, core.Operation("update-presence", http.MethodPatch, "/presence", tag, "Say which phone the owner carries", http.StatusNoContent), s.patchPresence)
+	huma.Register(api, core.Operation("put-activity", http.MethodPut, "/devices/{deviceId}/activity", tag, "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows", http.StatusNoContent), s.putActivity)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
 	huma.Register(api, core.Operation("get-battery-history", http.MethodGet, "/devices/{deviceId}/battery-history", tag, "Read how the battery of a device went in the last 7 days. Only for its owner", http.StatusOK), s.batteryHistory)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)

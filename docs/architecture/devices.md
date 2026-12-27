@@ -54,6 +54,16 @@ On Linux the node reads only the sensor of the processor, because reading the on
 
 **The history goes back 7 days.** The state is kept once a minute and read in steps, each the mean of its minutes. The room on the disks is kept when a computer tells it: once an hour, within 5 minutes when a hundredth of a disk came or went or when little is left. A longer silence means that the computer was off or away.
 
+## Which device is in use
+
+`tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. Two devices can be in use at once.
+
+- **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
+- **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once.
+- **Input from another computer does not count.** macOS counts only what its own keyboards and mice do. On Windows and Linux a session that is shown elsewhere is not in use. What a program types into the session itself cannot be told apart there.
+- **Silence is not use.** The computer says it again every 2 minutes, and the hub forgets it 30 seconds after that.
+- **It waits instead of asking.** The system tells about a lock. The last input is read only when the answer can have changed: once in 2 minutes while somebody is there, every 10 seconds while nobody is and the screen is open.
+
 ## Waking computers
 
 A node tells the hub which network cards its computer has and in which networks, so a computer that is off can be woken although nobody typed an address.

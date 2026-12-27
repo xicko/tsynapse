@@ -11,10 +11,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
 type onePhone struct {
-	core.Devices
+	coretest.Devices
 	online  atomic.Bool
 	problem atomic.Pointer[error]
 }

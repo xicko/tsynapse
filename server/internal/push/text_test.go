@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
 func TestLongTextIsCutBetweenCharacters(t *testing.T) {
@@ -33,7 +34,7 @@ func TestLongTextIsCutBetweenCharacters(t *testing.T) {
 func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 	t.Parallel()
 	for _, character := range []string{"a", "é", "漢", "\U0001F600", `"`, "\n", "\x01"} {
-		service := New(core.Dependencies{Now: time.Now, Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
+		service := New(core.Dependencies{Now: time.Now, Devices: &coretest.Devices{}, Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
 		err := service.Send(t.Context(), core.Message{
 			Title:    strings.Repeat(character, 200),
 			Body:     strings.Repeat(character, 4000),

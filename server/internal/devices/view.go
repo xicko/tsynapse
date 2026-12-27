@@ -89,6 +89,9 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	if s.mayLocate(seen.caller, row.Device) {
 		device.Place = toPlace(row)
 		device.Connection = s.connectionTo(row.Device.ID)
+		if device.Online {
+			device.InUseSince = s.uses.since(row.Device.ID, s.dependencies.Now())
+		}
 		help.LastBeside = s.lastBeside(asleep, help.Chance, seen)
 	} else {
 		help.Helpers = []string{}

@@ -188,7 +188,7 @@
         "additionalProperties": false,
         "properties": {
           "inUse": {
-            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute",
+            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every two minutes",
             "type": "boolean"
           }
         },
@@ -5542,6 +5542,11 @@
           },
           "id": {
             "description": "Tailscale's stable node id",
+            "type": "string"
+          },
+          "inUseSince": {
+            "description": "Somebody uses it now, and began then. Missing while nobody does and while the hub does not know. Only for a caller of its owner, and while it is online",
+            "format": "date-time",
             "type": "string"
           },
           "joinedAt": {
@@ -18268,7 +18273,7 @@
         },
         "summary": "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows",
         "tags": [
-          "push"
+          "devices"
         ]
       }
     },

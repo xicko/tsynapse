@@ -298,6 +298,7 @@ type Devices struct {
 	mutex     sync.Mutex
 	machines  map[string]ReportedMachine
 	batteries []ReportedBattery
+	used      []string
 }
 
 type ReportedBattery struct {
@@ -321,6 +322,18 @@ func (d *Devices) Find(_ context.Context, deviceID string) (core.Device, error) 
 
 func (d *Devices) List(context.Context) ([]core.Device, error) {
 	return d.Items, nil
+}
+
+func (d *Devices) InUse() []string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return slices.Clone(d.used)
+}
+
+func (d *Devices) Use(deviceIDs ...string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.used = deviceIDs
 }
 
 func (d *Devices) ReportBattery(_ context.Context, deviceID string, report nodelink.BatteryReport) error {

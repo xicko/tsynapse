@@ -26,6 +26,7 @@ type Service struct {
 	places       places
 	internet     internet
 	signs        signs
+	uses         uses
 	connections  atomic.Pointer[map[string]Connection]
 
 	power         powerChanges

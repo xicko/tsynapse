@@ -50,7 +50,6 @@ type Service struct {
 	ledger       *ledger
 	outcomes     *outcomes
 	follow       follower
-	desks        desks
 	fcm          atomic.Pointer[fcmSender]
 	bark         atomic.Pointer[barkSender]
 	isRefused    func(netip.Addr) bool

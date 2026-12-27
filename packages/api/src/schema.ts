@@ -3754,7 +3754,7 @@ export interface components {
       readonly text?: string;
     };
     readonly ActivityInputBody: {
-      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
+      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every two minutes */
       readonly inUse: boolean;
     };
     readonly AgentAccount: {
@@ -6043,6 +6043,11 @@ export interface components {
       readonly hostsHub?: boolean;
       /** @description Tailscale's stable node id */
       readonly id: string;
+      /**
+       * Format: date-time
+       * @description Somebody uses it now, and began then. Missing while nobody does and while the hub does not know. Only for a caller of its owner, and while it is online
+       */
+      readonly inUseSince?: string;
       /**
        * Format: date-time
        * @description Since when it belongs to the tailnet

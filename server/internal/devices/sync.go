@@ -34,6 +34,7 @@ func (s *Service) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))
 		wasOutdated = s.announceAge(wasOutdated)
+		s.endSilentUses()
 		if problem == "" {
 			if err := s.locate(ctx); err != nil && ctx.Err() == nil {
 				s.dependencies.Logger.Warn("find out which devices are on the same network", "error", err)
