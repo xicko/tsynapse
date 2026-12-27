@@ -41,7 +41,7 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
     try {
       add(await chooseFiles({ multiple: true }));
     } catch {
-      setProblem(t`The files could not be opened.`);
+      setProblem(t`Could not open the files.`);
     } finally {
       setOpening(false);
     }
@@ -52,7 +52,7 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
         setOpening(tellsWhenClosed);
         pickFolder()
           .then(addFolder)
-          .catch(() => setProblem(t`The folder could not be opened.`))
+          .catch(() => setProblem(t`Could not open the folder.`))
           .finally(() => setOpening(false));
       }
     : undefined;

@@ -58,6 +58,6 @@ export async function chooseAgain(
     await (group ? chooseForGroup(engine, transfers, group) : chooseOne(engine, first));
   } catch {
     const message = group?.name ?? first.record.name;
-    showToast({ title: t`This could not be opened`, message, tone: 'error' });
+    showToast({ title: t`Could not open this`, message, tone: 'error' });
   }
 }

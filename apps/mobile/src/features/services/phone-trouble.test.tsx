@@ -98,7 +98,7 @@ test('says so when a settings screen is missing', async () => {
   phone.state = { ...phone.state, batteryUnrestricted: false };
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Allow it' }));
-  expect(await screen.findByText('This screen could not be opened')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not open this screen')).toBeOnTheScreen();
 });
 
 describe('on a phone that uses root', () => {

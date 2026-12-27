@@ -38,11 +38,6 @@ msgstr "“{name}” хабаас устана. Аль ч төхөөрөмжөө
 msgid "“{title}” pressed on {place}"
 msgstr "{place} дээр “{title}”-г дарсан"
 
-#: apps/mobile/src/features/files/on-device/shell-files.web.ts
-#, fuzzy
-msgid "\"{unread}\" could not be read."
-msgstr "“{unread}”-г уншиж чадсангүй."
-
 #: apps/mobile/src/features/agents/always/always-words.ts
 #, fuzzy
 msgid "“Always” is not possible: in Auto only what looks risky comes to you."
@@ -564,6 +559,11 @@ msgstr "{count, plural, =0 {} one {Энд # талбар байна.} other {Э�
 msgid "{count, plural, =0 {Nothing is chosen} one {Install # program} other {Install # programs}}"
 msgstr "{count, plural, =0 {Юу ч сонгоогүй} one {# програм суулгах} other {# програм суулгах}}"
 
+#: apps/mobile/src/features/files/send-files.ts
+#, fuzzy
+msgid "{count, plural, =1 {Could not open this file} one {Could not open # file} other {Could not open # files}}"
+msgstr "{count, plural, =1 {Энэ файлыг нээж чадсангүй} one {# файлыг нээж чадсангүй} other {# файлыг нээж чадсангүй}}"
+
 #: apps/mobile/src/features/notifications/notification-removal.ts
 #, fuzzy
 msgid "{count, plural, =1 {Notification deleted} one {# notification deleted} other {# notifications deleted}}"
@@ -583,11 +583,6 @@ msgstr "{count, plural, =1 {Энэ файлыг хасах уу?} one {# фай�
 #, fuzzy
 msgid "{count, plural, =1 {This deletes the copy of \"{name}\" that the app keeps on this device.} one {This deletes the copy of # file that the app keeps on this device.} other {This deletes the copies of # files that the app keeps on this device.}}"
 msgstr "{count, plural, =1 {Аппын энэ төхөөрөмж дээр хадгалдаг “{name}”-ийн хуулбарыг устгана.} one {Аппын энэ төхөөрөмж дээр хадгалдаг # файлын хуулбарыг устгана.} other {Аппын энэ төхөөрөмж дээр хадгалдаг # файлын хуулбарыг устгана.}}"
-
-#: apps/mobile/src/features/files/send-files.ts
-#, fuzzy
-msgid "{count, plural, =1 {This file could not be opened} one {# file could not be opened} other {# files could not be opened}}"
-msgstr "{count, plural, =1 {Энэ файлыг нээж чадсангүй} one {# файлыг нээж чадсангүй} other {# файлыг нээж чадсангүй}}"
 
 #: apps/mobile/src/features/files/send-files.ts
 #, fuzzy
@@ -6754,6 +6749,11 @@ msgstr "{writer}-ийн бичсэнийг хуулах"
 msgid "Corgi"
 msgstr "Корги"
 
+#: apps/mobile/src/features/services/widgets-section.tsx
+#, fuzzy
+msgid "Could not add the widget from here"
+msgstr "Виджетийг эндээс нэмж чадсангүй"
+
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 #, fuzzy
 msgid "Could not ask {name}"
@@ -6789,15 +6789,26 @@ msgstr "Мессежийг өөрчилж чадсангүй"
 msgid "Could not change the session"
 msgstr "Session-ийг өөрчилж чадсангүй"
 
+#: apps/mobile/src/desktop/size.ts
 #: apps/mobile/src/features/terminals/tmux/size-bar.tsx
 #, fuzzy
 msgid "Could not change the size"
 msgstr "Хэмжээг өөрчилж чадсангүй"
 
+#: apps/mobile/src/features/devices/power/what-ends.ts
+#, fuzzy
+msgid "Could not check what runs there."
+msgstr "Тэнд юу ажиллаж байгааг шалгаж чадсангүй."
+
 #: apps/mobile/src/features/agents/sites/site-queries.ts
 #, fuzzy
 msgid "Could not close the page"
 msgstr "Хуудсыг хааж чадсангүй"
+
+#: apps/mobile/src/features/services/wireless-adb/root-results.ts
+#, fuzzy
+msgid "Could not close the port. Try again, or restart the phone."
+msgstr "Портыг хааж чадсангүй. Дахин оролдох эсвэл утсыг дахин асаана уу."
 
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #: apps/mobile/src/features/terminals/terminal-row.tsx
@@ -6953,6 +6964,11 @@ msgstr "Нөөцлөлтүүдийг ачаалж чадсангүй"
 msgid "Could not load the changes"
 msgstr "Өөрчлөлтүүдийг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/agents/suggestions/use-found.ts
+#, fuzzy
+msgid "Could not load the commands."
+msgstr "Command-уудыг ачаалж чадсангүй."
+
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 #, fuzzy
 msgid "Could not load the computer"
@@ -6972,6 +6988,11 @@ msgstr "Файлыг ачаалж чадсангүй"
 #, fuzzy
 msgid "Could not load the files in it"
 msgstr "Доторх файлуудыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/agents/suggestions/use-found.ts
+#, fuzzy
+msgid "Could not load the files."
+msgstr "Файлуудыг ачаалж чадсангүй."
 
 #: apps/mobile/src/features/folders/folders-tab.tsx
 #, fuzzy
@@ -7003,6 +7024,11 @@ msgstr "Лицензүүдийг ачаалж чадсангүй"
 #, fuzzy
 msgid "Could not load the list"
 msgstr "Жагсаалтыг ачаалж чадсангүй"
+
+#: packages/ui/src/fields/parts/choose-from-list.tsx
+#, fuzzy
+msgid "Could not load the list."
+msgstr "Жагсаалтыг ачаалж чадсангүй."
 
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 #, fuzzy
@@ -7096,6 +7122,11 @@ msgstr "Энэ файлыг ачаалж чадсангүй"
 msgid "Could not load this notification"
 msgstr "Энэ мэдэгдлийг ачаалж чадсангүй"
 
+#: apps/mobile/src/page/missing-script.tsx
+#, fuzzy
+msgid "Could not load this screen"
+msgstr "Энэ дэлгэцийг ачаалж чадсангүй"
+
 #: apps/mobile/src/features/panel/now-part.tsx
 #, fuzzy
 msgid "Could not load what goes on"
@@ -7182,6 +7213,11 @@ msgstr "Тагуудыг ачаалж чадсангүй"
 msgid "Could not load your terminals"
 msgstr "Терминалуудыг тань ачаалж чадсангүй"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Could not look at the places. The hub tries again before anything begins."
+msgstr "Байрлалуудыг шалгаж чадсангүй. Ямар нэг зүйл эхлэхээс өмнө хаб дахин оролдоно."
+
 #: apps/mobile/src/features/agents/start/start-screen.tsx
 #, fuzzy
 msgid "Could not look for its branch"
@@ -7191,6 +7227,11 @@ msgstr "Branch-ийг нь хайж чадсангүй"
 #, fuzzy
 msgid "Could not look for worktrees"
 msgstr "Worktree-үүдийг хайж чадсангүй"
+
+#: apps/mobile/src/features/agents/attachments/prepare.ts
+#, fuzzy
+msgid "Could not make this picture smaller."
+msgstr "Энэ зургийг багасгаж чадсангүй."
 
 #: apps/mobile/src/features/agents/load/load-screen.tsx
 #, fuzzy
@@ -7223,6 +7264,31 @@ msgstr "{computer} дээр терминал нээж чадсангүй"
 msgid "Could not open a terminal on {displayName}"
 msgstr "{displayName} дээр терминал нээж чадсангүй"
 
+#: apps/mobile/src/features/agents/bubbles/open-bubble.ts
+#, fuzzy
+msgid "Could not open the bubble"
+msgstr "Бөмбөлгийг нээж чадсангүй"
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "Could not open the file."
+msgstr "Файлыг нээж чадсангүй."
+
+#: apps/mobile/src/features/files/offer-files-to-send.web.ts
+#, fuzzy
+msgid "Could not open the files"
+msgstr "Файлуудыг нээж чадсангүй"
+
+#: apps/mobile/src/features/files/use-chosen-files.ts
+#, fuzzy
+msgid "Could not open the files."
+msgstr "Файлуудыг нээж чадсангүй."
+
+#: apps/mobile/src/features/files/use-chosen-files.ts
+#, fuzzy
+msgid "Could not open the folder."
+msgstr "Фолдерыг нээж чадсангүй."
+
 #: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
 #: apps/mobile/src/features/notes/open-address.ts
 #: apps/mobile/src/features/terminals/pane/open-link.ts
@@ -7240,15 +7306,46 @@ msgstr "Хуудсыг нээж чадсангүй"
 msgid "Could not open the screen"
 msgstr "Дэлгэцийг нээж чадсангүй"
 
+#: apps/mobile/src/features/agents/bubbles/open-bubble.ts
+#: apps/mobile/src/features/services/wireless-adb/pairing-section.tsx
+#, fuzzy
+msgid "Could not open the settings"
+msgstr "Тохиргоог нээж чадсангүй"
+
 #: apps/mobile/src/features/terminals/terminal-folder-sheet.tsx
 #, fuzzy
 msgid "Could not open the terminal"
 msgstr "Терминалыг нээж чадсангүй"
 
+#: apps/mobile/src/features/agents/window/window-items.web.ts
+#, fuzzy
+msgid "Could not open the window"
+msgstr "Цонхыг нээж чадсангүй"
+
+#: apps/mobile/src/features/files/transfers/choose-again.ts
+#, fuzzy
+msgid "Could not open this"
+msgstr "Үүнийг нээж чадсангүй"
+
+#: apps/mobile/src/features/services/open-screen.ts
+#, fuzzy
+msgid "Could not open this screen"
+msgstr "Энэ дэлгэцийг нээж чадсангүй"
+
+#: apps/mobile/src/features/share/share-receiver.tsx
+#, fuzzy
+msgid "Could not open what was shared"
+msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
+
 #: apps/mobile/src/features/terminals/pane/clipboard.ts
 #, fuzzy
 msgid "Could not paste"
 msgstr "Буулгаж чадсангүй"
+
+#: apps/mobile/src/features/files/on-device/shell-files.web.ts
+#, fuzzy
+msgid "Could not read \"{unread}\"."
+msgstr "“{unread}”-г уншиж чадсангүй."
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 #, fuzzy
@@ -7264,6 +7361,21 @@ msgstr "Хабын байдлыг уншиж чадсангүй"
 #, fuzzy
 msgid "Could not read the conversation"
 msgstr "Яриаг уншиж чадсангүй"
+
+#: apps/mobile/src/features/files/on-device/dropped-files.ts
+#, fuzzy
+msgid "Could not read the folder."
+msgstr "Фолдерыг уншиж чадсангүй."
+
+#: apps/mobile/src/features/agents/accounts/limit-words.ts
+#, fuzzy
+msgid "Could not read the limits: {reason}."
+msgstr "Хязгаарыг уншиж чадсангүй: {reason}."
+
+#: apps/mobile/src/features/agents/accounts/limit-words.ts
+#, fuzzy
+msgid "Could not read the limits: it did not say why."
+msgstr "Хязгаарыг уншиж чадсангүй: шалтгааныг хэлээгүй."
 
 #: apps/mobile/src/features/devices/programs/programs-queries.ts
 #, fuzzy
@@ -7295,6 +7407,11 @@ msgstr "Хадгалж чадсангүй"
 msgid "Could not search"
 msgstr "Хайж чадсангүй"
 
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "Could not share the file."
+msgstr "Файлыг хуваалцаж чадсангүй."
+
 #: apps/mobile/src/features/page-view/page-file.ts
 #, fuzzy
 msgid "Could not share the page"
@@ -7309,6 +7426,11 @@ msgstr "Хуудсыг харуулж чадсангүй"
 #, fuzzy
 msgid "Could not show the PDF"
 msgstr "PDF-г харуулж чадсангүй"
+
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "Could not show this here. A download still works."
+msgstr "Үүнийг энд харуулж чадсангүй. Татаж авч болно."
 
 #: apps/mobile/src/features/devices/not-back/not-back-queries.ts
 #, fuzzy
@@ -19911,11 +20033,6 @@ msgstr "Хөтөч зургийг хадгалж чадахгүй байна."
 
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 #, fuzzy
-msgid "The bubble did not open"
-msgstr "Бөмбөлөг нээгдсэнгүй"
-
-#: apps/mobile/src/features/agents/bubbles/open-bubble.ts
-#, fuzzy
 msgid "The bubble was not removed"
 msgstr "Бөмбөлгийг хасаж чадсангүй"
 
@@ -19953,11 +20070,6 @@ msgstr "Clipboard хоосон байна."
 #, fuzzy
 msgid "The command ends with a backslash."
 msgstr "Command урвуу налуу зураасаар төгссөн байна."
-
-#: apps/mobile/src/features/agents/suggestions/use-found.ts
-#, fuzzy
-msgid "The commands could not be loaded."
-msgstr "Command-уудыг ачаалж чадсангүй."
 
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 #, fuzzy
@@ -20056,16 +20168,6 @@ msgstr "Ярианы төгсгөл"
 
 #: apps/mobile/src/features/files/transfers/download-deeds.ts
 #, fuzzy
-msgid "The file could not be opened."
-msgstr "Файлыг нээж чадсангүй."
-
-#: apps/mobile/src/features/files/transfers/download-deeds.ts
-#, fuzzy
-msgid "The file could not be shared."
-msgstr "Файлыг хуваалцаж чадсангүй."
-
-#: apps/mobile/src/features/files/transfers/download-deeds.ts
-#, fuzzy
 msgid "The file is no longer on this phone."
 msgstr "Файл энэ утсанд байхгүй болсон."
 
@@ -20073,21 +20175,6 @@ msgstr "Файл энэ утсанд байхгүй болсон."
 #, fuzzy
 msgid "The files are as they were before this turn, apart from those that stay."
 msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн өмнөх шигээ байна."
-
-#: apps/mobile/src/features/agents/suggestions/use-found.ts
-#, fuzzy
-msgid "The files could not be loaded."
-msgstr "Файлуудыг ачаалж чадсангүй."
-
-#: apps/mobile/src/features/files/offer-files-to-send.web.ts
-#, fuzzy
-msgid "The files could not be opened"
-msgstr "Файлуудыг нээж чадсангүй"
-
-#: apps/mobile/src/features/files/use-chosen-files.ts
-#, fuzzy
-msgid "The files could not be opened."
-msgstr "Файлуудыг нээж чадсангүй."
 
 #: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
 #, fuzzy
@@ -20128,16 +20215,6 @@ msgstr "Эхнийх нь {soon} хийгдэнэ"
 #, fuzzy
 msgid "The folder and its branch stay as they are."
 msgstr "Фолдер болон branch нь хэвээрээ үлдэнэ."
-
-#: apps/mobile/src/features/files/use-chosen-files.ts
-#, fuzzy
-msgid "The folder could not be opened."
-msgstr "Фолдерыг нээж чадсангүй."
-
-#: apps/mobile/src/features/files/on-device/dropped-files.ts
-#, fuzzy
-msgid "The folder could not be read."
-msgstr "Фолдерыг уншиж чадсангүй."
 
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 #, fuzzy
@@ -20471,7 +20548,7 @@ msgstr "Хаб шинэчлэгдлээ. Энд ажлаа дуусгаад ху
 #: apps/mobile/src/features/settings/connected-elsewhere.tsx
 #, fuzzy
 msgid "The install command set up tsynapse here. Run it again with --capabilities to change what it does."
-msgstr "Энд tsynapse-г суулгах command-аар тохируулсан. Юу хийхийг нь өөрчлөхийн тулд --capabilities-тэй дахин ажиллуулна уу."
+msgstr "Энд tsynapse-г суулгах command-аар тохируулсан. Юу хийхийг нь өөрчлөхийн тулд --capabilities ашиглан дахин ажиллуулна уу."
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
@@ -20534,25 +20611,10 @@ msgstr "Доторх сангууд"
 msgid "The limit is 0%. Raise it, and this one goes on."
 msgstr "Хязгаар нь 0%. Хязгаарыг нэмбэл энэ агент ажлаа үргэлжлүүлнэ."
 
-#: apps/mobile/src/features/agents/accounts/limit-words.ts
-#, fuzzy
-msgid "The limits could not be read: {reason}."
-msgstr "Хязгаарыг уншиж чадсангүй: {reason}."
-
-#: apps/mobile/src/features/agents/accounts/limit-words.ts
-#, fuzzy
-msgid "The limits could not be read: it did not say why."
-msgstr "Хязгаарыг уншиж чадсангүй: шалтгааныг хэлээгүй."
-
 #: apps/mobile/src/app/+not-found.tsx
 #, fuzzy
 msgid "The link may be old or mistyped."
 msgstr "Холбоос хуучирсан эсвэл буруу бичигдсэн байж магадгүй."
-
-#: packages/ui/src/fields/parts/choose-from-list.tsx
-#, fuzzy
-msgid "The list could not be loaded."
-msgstr "Жагсаалтыг ачаалж чадсангүй."
 
 #: apps/mobile/src/features/agents/approvals/asker-notices.tsx
 #, fuzzy
@@ -20818,16 +20880,6 @@ msgstr "Зураг хэт том байна"
 msgid "The place was not saved"
 msgstr "Байршлыг хадгалж чадсангүй"
 
-#: apps/mobile/src/features/folders/folder-sheet.tsx
-#, fuzzy
-msgid "The places could not be looked at. The hub tries again before anything begins."
-msgstr "Байрлалуудыг шалгаж чадсангүй. Ямар нэг зүйл эхлэхээс өмнө хаб дахин оролдоно."
-
-#: apps/mobile/src/features/services/wireless-adb/root-results.ts
-#, fuzzy
-msgid "The port could not be closed. Try again, or restart the phone."
-msgstr "Портыг хааж чадсангүй. Дахин оролдох эсвэл утсыг дахин асаана уу."
-
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "The port opens only for the address of this phone on your tailnet."
@@ -20920,16 +20972,6 @@ msgstr "{phone}-ийн дэлгэц"
 msgid "The session was not deleted"
 msgstr "Session-ийг устгаж чадсангүй"
 
-#: apps/mobile/src/features/services/wireless-adb/pairing-section.tsx
-#, fuzzy
-msgid "The settings could not be opened"
-msgstr "Тохиргоог нээж чадсангүй"
-
-#: apps/mobile/src/features/agents/bubbles/open-bubble.ts
-#, fuzzy
-msgid "The settings did not open"
-msgstr "Тохиргоо нээгдсэнгүй"
-
 #: apps/mobile/src/features/terminals/watch/agent-watch-switch.tsx
 #, fuzzy
 msgid "The settings of an agent there hold a mistake"
@@ -20944,11 +20986,6 @@ msgstr "Shell дууслаа"
 #, fuzzy
 msgid "The shell ended with code {code}"
 msgstr "Shell {code} кодтой дууслаа"
-
-#: apps/mobile/src/desktop/size.ts
-#, fuzzy
-msgid "The size could not be changed"
-msgstr "Хэмжээг өөрчилж чадсангүй"
 
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 #, fuzzy
@@ -21109,16 +21146,6 @@ msgstr "Хүсэлт бүхэлдээ, {size}"
 #, fuzzy
 msgid "The Wi-Fi can see that ADB runs, with the model and serial number of the phone."
 msgstr "ADB ажиллаж байгааг утасны загвар, серийн дугаартай нь Wi-Fi сүлжээнээс харж болно."
-
-#: apps/mobile/src/features/services/widgets-section.tsx
-#, fuzzy
-msgid "The widget could not be added from here"
-msgstr "Виджетийг эндээс нэмж чадсангүй"
-
-#: apps/mobile/src/features/agents/window/window-items.web.ts
-#, fuzzy
-msgid "The window did not open"
-msgstr "Цонх нээгдсэнгүй"
 
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 #, fuzzy
@@ -21503,16 +21530,6 @@ msgstr "Энэ компьютер дээр хабын ашиглах зүйл а
 msgid "This copy cannot update itself. Install the app of the hub once."
 msgstr "Энэ хуулбар өөрийгөө шинэчилж чадахгүй. Хабын аппыг нэг удаа суулгана уу."
 
-#: apps/mobile/src/features/files/transfers/choose-again.ts
-#, fuzzy
-msgid "This could not be opened"
-msgstr "Үүнийг нээж чадсангүй"
-
-#: apps/mobile/src/features/files/view/not-shown.tsx
-#, fuzzy
-msgid "This could not be shown here. A download still works."
-msgstr "Үүнийг энд харуулж чадсангүй. Татаж авч болно."
-
 #: apps/mobile/src/features/later/later-draft.ts
 #, fuzzy
 msgid "This day is over."
@@ -21846,11 +21863,6 @@ msgstr "Энэ утас холболтгүй байна."
 msgid "This picture cannot be read here. Save it as JPEG or PNG and add that."
 msgstr "Энэ зургийг энд уншиж чадахгүй. JPEG эсвэл PNG болгон хадгалаад нэмнэ үү."
 
-#: apps/mobile/src/features/agents/attachments/prepare.ts
-#, fuzzy
-msgid "This picture could not be made smaller."
-msgstr "Энэ зургийг багасгаж чадсангүй."
-
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
 msgid "This project has no Git repository"
@@ -21885,16 +21897,6 @@ msgstr "Энэ repository-д дараалалд оруулж байж merge хи
 #, fuzzy
 msgid "This rule is gone"
 msgstr "Энэ дүрэм алга болсон"
-
-#: apps/mobile/src/page/missing-script.tsx
-#, fuzzy
-msgid "This screen could not be loaded"
-msgstr "Энэ дэлгэцийг ачаалж чадсангүй"
-
-#: apps/mobile/src/features/services/open-screen.ts
-#, fuzzy
-msgid "This screen could not be opened"
-msgstr "Энэ дэлгэцийг нээж чадсангүй"
 
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 #, fuzzy
@@ -22611,8 +22613,8 @@ msgstr "tsynapse асуулт бүрт дахин шалгана."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy
-msgid "tsynapse may not look there. Run the install command again with wake."
-msgstr "tsynapse тэнд шалгах эрхгүй. Суулгах command-ыг wake-тэй дахин ажиллуулна уу."
+msgid "tsynapse may not look there. Install again with wake in --capabilities."
+msgstr "tsynapse тэнд шалгах эрхгүй. --capabilities дотор wake нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/agents/attachments/on-device/camera-refused-error.ts
 #, fuzzy
@@ -22756,23 +22758,23 @@ msgstr "Асаах"
 
 #: apps/mobile/src/features/agents/start/start-options.ts
 #, fuzzy
-msgid "Turn on \"Agents\" in the app there. Without the app, run the install command again with agent and the folders."
-msgstr "Тэндхийн апп дотор “Агент”-ыг асаана уу. Аппгүй бол суулгах command-ыг agent болон фолдеруудтай нь дахин ажиллуулна уу."
+msgid "Turn on \"Agents\" in the app there, or install again with agent in --capabilities and folders after --agent-roots."
+msgstr "Тэндхийн апп дотор “Агент”-ыг асаана уу. Аппгүй бол --capabilities дотор agent, --agent-roots дотор фолдеруудаа нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
 msgid "Turn on \"Open to your tailnet\" for port {port}."
 msgstr "{port} портод “Таны tailnet-д нээлттэй”-г асаана уу."
 
+#: apps/mobile/src/features/terminals/hosts.ts
+#, fuzzy
+msgid "Turn on \"Shell\" in the app there, or install again with terminal in --capabilities."
+msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу. Аппгүй бол --capabilities дотор terminal нэмээд дахин суулгана уу."
+
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 #, fuzzy
 msgid "Turn on \"Shell\" in the app there."
-msgstr "Тэндхийн аппаас “Shell”-ийг асаана уу."
-
-#: apps/mobile/src/features/terminals/hosts.ts
-#, fuzzy
-msgid "Turn on \"Shell\" in the app there. Without the app, run the install command again with terminal."
-msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу. Аппгүй бол суулгах command-ыг terminal-тай дахин ажиллуулна уу."
+msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу."
 
 #: apps/mobile/src/features/devices/power/turn-on.ts
 #, fuzzy
@@ -22786,8 +22788,8 @@ msgstr "{displayName} дээрх аппаас “Унтуулах ба унтр�
 
 #: apps/mobile/src/features/folders/folder-text.ts
 #, fuzzy
-msgid "Turn on \"Sync folders\" in the app there. Without the app, run the install command again with the folders."
-msgstr "Тэндхийн апп дотор “Фолдер синк хийх”-г асаана уу. Аппгүй бол суулгах command-ыг фолдеруудтай нь дахин ажиллуулна уу."
+msgid "Turn on \"Sync folders\" in the app there, or install again with folders in --capabilities."
+msgstr "Тэндхийн апп дотор “Фолдер синк хийх”-г асаана уу. Аппгүй бол --capabilities дотор folders нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 #, fuzzy
@@ -24451,11 +24453,6 @@ msgstr "Шинэ session юу хийж болох вэ"
 msgid "What other devices may do here"
 msgstr "Бусад төхөөрөмж энд юу хийж болох вэ"
 
-#: apps/mobile/src/features/devices/power/what-ends.ts
-#, fuzzy
-msgid "What runs there could not be checked."
-msgstr "Тэнд юу ажиллаж байгааг шалгаж чадсангүй."
-
 #: apps/mobile/src/features/problems/problem-messages.tsx
 #, fuzzy
 msgid "what sends a message"
@@ -24507,11 +24504,6 @@ msgstr "Юуг блоклох вэ"
 #, fuzzy
 msgid "What to show"
 msgstr "Юуг харуулах"
-
-#: apps/mobile/src/features/share/share-receiver.tsx
-#, fuzzy
-msgid "What was shared could not be opened"
-msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 #, fuzzy

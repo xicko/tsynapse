@@ -93,7 +93,7 @@ test('what is missing is said', async () => {
   expect(said()).toBe('There is no file in this folder.');
   expect(mockOpen).not.toHaveBeenCalled();
   await offer({ files: [notes], unread: 'locked.txt' });
-  expect(said()).toBe('"locked.txt" could not be read.');
+  expect(said()).toBe('Could not read "locked.txt".');
   expect(opened()).toHaveLength(1);
 });
 

@@ -23,6 +23,7 @@ const refused = {
   'a setting of the hub': '<Text>Add it to TSYN_TRUSTED_NODES</Text>;',
   'what an older hub cannot do':
     "const text = 'It runs an older version of tsynapse, which has none.';",
+  'a failure that begins with the thing': "const title = 'The file could not be opened';",
   'news of an old hub in its own words': '<EmptyState title="The hub needs an update" />;',
   'a text of three lines':
     "const text = 'The hub finds this out from the network of the phone, without its location. It keeps only what is true now, and it has no history.';",
@@ -46,6 +47,9 @@ const allowed = {
     '<SwitchRow label="Sum up" hint="The texts go to Anthropic or OpenAI" />;',
   'the names of other programs': "const label = 'Approvals during Do Not Disturb';",
   'a name in letters of its own': "const label = 'Open on GitHub over Wi-Fi with ADB';",
+  'a failure that begins with "Could not"': "const title = 'Could not open the file';",
+  'a failure in the middle of a sentence':
+    'const text = `On the hub, because ${name} could not be reached directly.`;',
   'the name of a page in a sentence': "const text = 'Add one with the plus under Devices.';",
   'the name that people know': "const text = 'tsynapse does not answer there.';",
 };

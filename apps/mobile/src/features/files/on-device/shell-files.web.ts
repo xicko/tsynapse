@@ -70,7 +70,7 @@ function chosenIn(shell: DesktopShell, file: FileToSend): ChosenFile {
 
 function problemWith({ files, count, unread }: FilesToSend, most: number): string | undefined {
   if (count > most) return tooMany(count);
-  if (unread !== null) return t`"${unread}" could not be read.`;
+  if (unread !== null) return t`Could not read "${unread}".`;
   return files.length === 0 ? emptyFolder : undefined;
 }
 

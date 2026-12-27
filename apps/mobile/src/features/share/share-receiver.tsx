@@ -38,7 +38,7 @@ const tellCut = () =>
   });
 
 const tellFailure = () => {
-  showToast({ title: t`What was shared could not be opened`, tone: 'error' });
+  showToast({ title: t`Could not open what was shared`, tone: 'error' });
 };
 
 async function takeAll(share: ShareTarget): Promise<readonly SharedContent[]> {

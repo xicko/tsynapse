@@ -32,7 +32,7 @@ export function WidgetsSection({ widgets }: { readonly widgets: HomeWidgets }) {
   const add = (kind: WidgetKind) => {
     if (widgets.add(kind)) return;
     showToast({
-      title: t`The widget could not be added from here`,
+      title: t`Could not add the widget from here`,
       message: byHand,
       tone: 'error',
     });

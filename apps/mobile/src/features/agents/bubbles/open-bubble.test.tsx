@@ -90,7 +90,7 @@ test('says where the settings are when Android does not open them', async () => 
   agrees.mockResolvedValueOnce(true);
   await chooseInMenu('bubble');
   await waitFor(() =>
-    expect(toast.mock.calls[0]?.[0]).toMatchObject({ title: 'The settings did not open' }),
+    expect(toast.mock.calls[0]?.[0]).toMatchObject({ title: 'Could not open the settings' }),
   );
 });
 

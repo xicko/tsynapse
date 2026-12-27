@@ -182,7 +182,7 @@ test('says so when the phone has no such settings screen', async () => {
   phone.hasSettingsScreens = false;
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Battery use: Not restricted' }));
-  expect(await screen.findByText('This screen could not be opened')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not open this screen')).toBeOnTheScreen();
 });
 
 test('a failure can be tried again', async () => {

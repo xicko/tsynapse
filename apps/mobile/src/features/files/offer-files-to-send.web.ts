@@ -12,6 +12,6 @@ export async function offerFilesToSend(shell: DesktopShell): Promise<void> {
     if (found) offerFiles(found.files, found.problem);
   } catch {
     const message = t`Drop them into this window instead.`;
-    showToast({ title: t`The files could not be opened`, message, tone: 'error' });
+    showToast({ title: t`Could not open the files`, message, tone: 'error' });
   }
 }

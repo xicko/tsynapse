@@ -109,9 +109,7 @@ test('what cannot be read says why', async () => {
   await open();
   expect(await screen.findByText('Codex on desk')).toBeOnTheScreen();
   expect(screen.getByText(/^Nobody is logged in to Codex there/)).toBeOnTheScreen();
-  expect(
-    screen.getByText('desk: The limits could not be read: it did not answer.'),
-  ).toBeOnTheScreen();
+  expect(screen.getByText('desk: Could not read the limits: it did not answer.')).toBeOnTheScreen();
   expect(
     await screen.findByText('Update tsynapse on this computer to see this.'),
   ).toBeOnTheScreen();

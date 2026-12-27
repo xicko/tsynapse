@@ -58,7 +58,7 @@ test('unfinished work keeps the page', async () => {
 test('a script that is missing because the hub is away does not lose the page', async () => {
   hub.reachable = false;
   fail('AsyncRequireError');
-  expect(await screen.findByText('This screen could not be loaded')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not load this screen')).toBeOnTheScreen();
   expect(once).not.toHaveBeenCalled();
   hub.reachable = true;
   fireEvent.press(screen.getByText('Retry'));

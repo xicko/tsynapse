@@ -29,9 +29,9 @@ function tellNotSent(notSent: readonly NotSent[]) {
       : plural(
           { count: notSent.length },
           {
-            1: 'This file could not be opened',
-            one: '# file could not be opened',
-            other: '# files could not be opened',
+            1: 'Could not open this file',
+            one: 'Could not open # file',
+            other: 'Could not open # files',
           },
         );
   const names = notSent.map(({ file }) => file.name);

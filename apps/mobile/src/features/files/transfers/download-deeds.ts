@@ -24,7 +24,7 @@ export const openDownload: Action = async (download) => {
     await downloadStore?.open(download);
     return undefined;
   } catch (error) {
-    return failure(reasonOf(error) ?? t`The file could not be opened.`);
+    return failure(reasonOf(error) ?? t`Could not open the file.`);
   }
 };
 
@@ -41,7 +41,7 @@ export async function openOnHub(
     return failure(
       codeOf(error) === 'ERR_NO_APP'
         ? t`No app on this phone opens this file from the hub. Download it first.`
-        : t`The file could not be opened.`,
+        : t`Could not open the file.`,
     );
   }
 }
@@ -62,6 +62,6 @@ export const shareDownload: Action = async (download) => {
     await downloadStore?.share(download);
     return undefined;
   } catch (error) {
-    return failure(reasonOf(error) ?? t`The file could not be shared.`);
+    return failure(reasonOf(error) ?? t`Could not share the file.`);
   }
 };

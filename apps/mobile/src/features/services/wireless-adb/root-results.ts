@@ -9,7 +9,7 @@ const changedNothing: Readonly<Record<Exclude<RootResult, 'done'>, string>> = {
   'debugging-off': t`Turn on USB debugging in the developer options first.`,
   'not-limited': t`This phone could not limit the port to your tailnet, so the port was closed.`,
   'not-listening': t`ADB does not answer on this port.`,
-  'still-open': t`The port could not be closed. Try again, or restart the phone.`,
+  'still-open': t`Could not close the port. Try again, or restart the phone.`,
   'other-port': t`ADB already uses another port on this phone, so nothing changed. The right one is shown now.`,
   'port-taken': t`Another app on this phone uses this port, not ADB.`,
   'no-magisk': t`This needs Magisk, which was not found on this phone.`,

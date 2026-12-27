@@ -91,7 +91,7 @@ test('says where to go when Android opens no settings', async () => {
   phone.pairingStarts = 'no-settings';
   await openScreen();
   fireEvent.press(screen.getByRole('button', theButton));
-  expect(await screen.findByText('The settings could not be opened')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not open the settings')).toBeOnTheScreen();
 });
 
 test.each<[string, Partial<WirelessAdbState> | null, boolean, boolean]>([

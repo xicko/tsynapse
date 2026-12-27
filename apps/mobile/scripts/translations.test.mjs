@@ -102,6 +102,14 @@ for (const name of catalogs) {
     );
     assert.deepEqual(wrong, []);
   });
+  test(`an option of a command stays as it is typed in ${name}`, () => {
+    const changed = textsOf(name).flatMap(({ message, translation }) =>
+      (message.match(/(?<!\S)(?:--[a-z][a-z-]*|[a-z]+(?= in --))/g) ?? [])
+        .filter((option) => !translation.split(/[\s,.]+/).includes(option))
+        .map((option) => ({ option, message, translation })),
+    );
+    assert.deepEqual(changed, []);
+  });
   test(`each translation in ${name} has the values of its English text`, () => {
     const translated = textsOf(name).filter(({ translation }) => translation);
     assert.ok(translated.length > 0);

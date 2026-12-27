@@ -175,7 +175,7 @@ test.each([
   expect(screen.getByText(hint)).toBeOnTheScreen();
   await choose('Shut down');
   expect(await screen.findByText(warning)).toBeOnTheScreen();
-  expect(screen.getByText(/^What runs there could not be checked\./)).toBeOnTheScreen();
+  expect(screen.getByText(/^Could not check what runs there\./)).toBeOnTheScreen();
 });
 
 test('a program that stops the shutdown is named, and only then may it be forced', async () => {

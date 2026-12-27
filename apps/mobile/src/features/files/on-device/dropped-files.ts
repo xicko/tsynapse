@@ -98,6 +98,6 @@ export async function readDrop({ items }: Dropped): Promise<ReadFiles> {
       ? { files: kept, problem: tooMany(all) }
       : readable([...single, ...found]);
   } catch {
-    return { files: kept, problem: t`The folder could not be read.` };
+    return { files: kept, problem: t`Could not read the folder.` };
   }
 }

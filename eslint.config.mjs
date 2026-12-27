@@ -38,6 +38,10 @@ const words = [
     'older version of tsynapse|older than this app|^The hub needs an update$',
     'Use NeedsUpdate or the words of @/hub/needs-update. Nobody has to read what the older version cannot do.',
   ),
+  ...textsWith(
+    '^(The|These|This|What|Its|Your) [^.:]*(could not be [a-z]+|did not open)\\b',
+    'What failed begins with "Could not", as in "Could not open the file".',
+  ),
   {
     selector:
       'JSXOpeningElement[name.name=/^(Row|SwitchRow|DesktopSwitch)$/] > JSXAttribute[name.name=/^(hint|detail|note)$/] :matches(Literal[value=/^.{41}/], TemplateElement[value.raw=/^.{41}/])',

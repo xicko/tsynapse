@@ -23,6 +23,6 @@ export function changeSize(step: SizeStep): void {
     ?.setSize(wanted)
     .catch(() => {
       const message = t`Try it again, or open the app again.`;
-      showToast({ title: t`The size could not be changed`, message, tone: 'error' });
+      showToast({ title: t`Could not change the size`, message, tone: 'error' });
     });
 }

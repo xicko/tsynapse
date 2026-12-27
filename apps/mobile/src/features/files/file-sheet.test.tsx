@@ -73,7 +73,7 @@ test('downloads a file, then offers to open or share it from this device', async
   );
   jest.mocked(shareAsync).mockRejectedValueOnce(new Error('no app'));
   fireEvent.press(screen.getByRole('button', { name: /^film\.mp4, / }));
-  expect(await screen.findByText('The file could not be shared.')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not share the file.')).toBeOnTheScreen();
 });
 
 test('asks before it deletes, and removes the file from the list', async () => {

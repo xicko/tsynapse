@@ -19,7 +19,7 @@ export type Ends = {
 };
 
 export function sentenceAbout(action: PowerAction, ends: Ends | undefined): string {
-  if (!ends) return t`What runs there could not be checked.`;
+  if (!ends) return t`Could not check what runs there.`;
   const { agents, terminals, transfers } = ends;
   const parts = [
     plural(agents, { 0: '', one: '# running agent', other: '# running agents' }),

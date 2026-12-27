@@ -26,7 +26,7 @@ function openWindow(sessionId: string): void {
   else {
     shell
       .openSession(sessionId)
-      .catch((failure: unknown) => showFailure(t`The window did not open`, failure));
+      .catch((failure: unknown) => showFailure(t`Could not open the window`, failure));
   }
 }
 

@@ -192,7 +192,7 @@ test.each<[RootResult, RegExp]>([
   ['unprotected', /lets every computer in without asking/],
   ['not-limited', /could not limit the port/],
   ['not-listening', /does not answer on this port/],
-  ['still-open', /could not be closed/],
+  ['still-open', /^Could not close the port/],
   ['other-port', /already uses another port/],
   ['port-taken', /Another app on this phone uses this port/],
   ['wrong-module', /build of the app is damaged/],

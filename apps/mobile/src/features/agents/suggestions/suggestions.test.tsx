@@ -106,7 +106,7 @@ test('a computer that does not answer says so', async () => {
   hub.fail('get', filesPath, 422);
   await openSession();
   type('@a');
-  expect(await screen.findByText('The files could not be loaded.')).toBeOnTheScreen();
+  expect(await screen.findByText('Could not load the files.')).toBeOnTheScreen();
 });
 
 test('an older computer is never asked', async () => {

@@ -102,7 +102,7 @@ export function ChooseFromList({
   const nothing =
     loaded === 'failed' ? (
       <YStack gap="$3" items="center">
-        <Problem text="center">{t`The list could not be loaded.`}</Problem>
+        <Problem text="center">{t`Could not load the list.`}</Problem>
         <Button onPress={retry}>{t`Try again`}</Button>
       </YStack>
     ) : loaded === undefined ? (

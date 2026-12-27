@@ -146,8 +146,8 @@ export function whyWithout(place: Pick<AgentAccountPlace, 'provider' | 'state' |
     case 'unreadable': {
       const reason = revealHidden(place.problem ?? '');
       return reason
-        ? t`The limits could not be read: ${reason}.`
-        : t`The limits could not be read: it did not say why.`;
+        ? t`Could not read the limits: ${reason}.`
+        : t`Could not read the limits: it did not say why.`;
     }
   }
 }

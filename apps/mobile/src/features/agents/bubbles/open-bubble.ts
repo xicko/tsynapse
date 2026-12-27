@@ -27,7 +27,7 @@ async function askForBubbles(bubbles: SessionBubbles): Promise<void> {
   });
   if (!agrees || bubbles.openSettings()) return;
   showToast({
-    title: t`The settings did not open`,
+    title: t`Could not open the settings`,
     message: t`Look for Bubbles in the notification settings of Android.`,
     tone: 'error',
   });
@@ -52,7 +52,7 @@ export function bubbleItems(session: AgentSession): readonly MenuItem[] {
   if (session.archived || !bubbles?.isSupported()) return [];
   const run = () =>
     void openBubble(bubbles, session).catch((failure: unknown) =>
-      showFailure(t`The bubble did not open`, failure),
+      showFailure(t`Could not open the bubble`, failure),
     );
   return [{ name: 'bubble', label: t`Open as bubble`, icon: MessageCircle, run }];
 }

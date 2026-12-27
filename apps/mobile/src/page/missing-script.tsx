@@ -50,7 +50,7 @@ export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
   }
   return (
     <ErrorState
-      title={t`This screen could not be loaded`}
+      title={t`Could not load this screen`}
       message={finding.problem}
       onRetry={() => {
         setFinding('looking');

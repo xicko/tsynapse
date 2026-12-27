@@ -20,7 +20,7 @@ const problems: Readonly<Partial<Record<PairingStart, { title: string; message: 
     message: t`You type the code into one. Allow them, then press again.`,
   },
   'no-settings': {
-    title: t`The settings could not be opened`,
+    title: t`Could not open the settings`,
     message: t`Open Developer options, then Wireless debugging. The notification waits.`,
   },
 };

@@ -59,7 +59,7 @@ export async function prepare(picked: Picked): Promise<Picked> {
     content.discard();
     return { name: renamed(name, made), content: made };
   } catch (cause) {
-    throw new NotAttachedError(t`This picture could not be made smaller.`, cause);
+    throw new NotAttachedError(t`Could not make this picture smaller.`, cause);
   } finally {
     drawn.release();
   }

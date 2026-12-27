@@ -1,7 +1,7 @@
 import { sentenceAbout } from './what-ends';
 
 test.each([
-  ['restart', undefined, 'What runs there could not be checked.'],
+  ['restart', undefined, 'Could not check what runs there.'],
   [
     'shut-down',
     { agents: 0, terminals: 0, transfers: 0 },

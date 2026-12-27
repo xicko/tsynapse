@@ -38,7 +38,7 @@ test('nothing is chosen when the dialog is closed', async () => {
 
 test('a file that cannot be read is not left out without a word', async () => {
   pick({ files: [notes], unread: 'locked.txt' });
-  await expect(chooseFiles({ multiple: true })).rejects.toThrow('"locked.txt" could not be read.');
+  await expect(chooseFiles({ multiple: true })).rejects.toThrow('Could not read "locked.txt".');
   expect(shell.calls.forgetFilesToSend.mock.calls).toEqual([[[7]]]);
 });
 

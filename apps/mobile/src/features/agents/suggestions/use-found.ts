@@ -27,13 +27,13 @@ const notes = {
   command: {
     looking: t`Looking for commands…`,
     older: t`Update the hub to see the commands before the start.`,
-    failed: t`The commands could not be loaded.`,
+    failed: t`Could not load the commands.`,
     noFolder: t`Pick a folder below to see its commands.`,
   },
   file: {
     looking: t`Looking for files…`,
     older: t`Update the hub to see the files before the start.`,
-    failed: t`The files could not be loaded.`,
+    failed: t`Could not load the files.`,
     noFolder: t`Pick a folder below to see its files.`,
   },
 } as const;
