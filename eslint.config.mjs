@@ -5,6 +5,7 @@ import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
+import { markedTexts } from './scripts/lint/marked-texts.mjs';
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
 import { sentencesInParts } from './scripts/lint/sentences-in-parts.mjs';
@@ -387,6 +388,7 @@ export default defineConfig([
     plugins: { design: { rules: designRules } },
     rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
   },
+  { files: partsOfTheApps, ignores: [...tests, '**/gallery/**'], extends: [markedTexts] },
   {
     files: ['**/scripts/**', 'deploy/**'],
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
