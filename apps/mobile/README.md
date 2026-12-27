@@ -114,7 +114,7 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 ## File transfers
 
-`src/features/files/transfers` sends and fetches files in pieces. Every transfer is saved, so it goes on after a restart, and the app asks the hub how far it came. `on-device/` is all that touches files, with a `.web.ts` file beside each native one. A browser cannot reopen a file after a reload, so the owner chooses it again, and the hash decides whether it is the same one.
+`src/features/files/transfers` sends and fetches files in pieces. Every transfer is saved, so it continues after a restart, and the app asks the hub how far it came. `on-device/` is all that touches files, with a `.web.ts` file beside each native one. A browser cannot reopen a file after a reload, so the owner chooses it again, and the hash decides whether it is the same one.
 
 In tests, `testing/fake-files.ts` is a hub that stores files and can be interrupted, and `testing/fake-computer.ts` is a computer that receives them.
 
@@ -123,7 +123,7 @@ In tests, `testing/fake-files.ts` is a hub that stores files and can be interrup
 The desktop app shows the export in the WebKit of the system, on macOS 12 as old as Safari 15.6. `scripts/check-webkit.mjs` runs at the end of `build` and names every line of the bundle and of the styles that uses something newer without looking for it first.
 
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
-- When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
+- When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing automatically. Each has its reason.
 
 ## Checks that open every page
 
@@ -139,9 +139,9 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 ## Long lists and scrollbars
 
 - **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
-- **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
-- **`pnpm --filter @tsynapse/mobile check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. It also presses a menu that a sheet opened, and one of a sheet above a sheet. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
-- **`pnpm --filter @tsynapse/mobile measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It fails above 0.1, which [web.dev](https://web.dev/articles/cls) calls good for the largest burst of moves. Only the requests of agents answer at once, because their line above every page is meant to push the page down. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
+- **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls automatically. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
+- **`pnpm --filter @tsynapse/mobile check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes up space, and when a row moves by anything else than the wheel. It also presses a menu that a sheet opened, and one of a sheet above a sheet. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
+- **`pnpm --filter @tsynapse/mobile measure:jumps`** opens the export with slow answers and tells which parts of a page move automatically. It fails above 0.1, which [web.dev](https://web.dev/articles/cls) calls good for the largest burst of moves. Only the requests of agents answer at once, because their line above every page is meant to push the page down. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
 - **`pnpm --filter @tsynapse/mobile measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
 
 ## Android background services

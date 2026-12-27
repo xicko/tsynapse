@@ -10,9 +10,9 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 | `packages/ui/src/<family>/<component>.tsx` | a component of a family: `choices`, `fields`, `dates`, `popover`, `show`, `content` | `@tsynapse/ui/choices/switch` |
 | `apps/mobile/src/components` | what needs the app, such as the hub or an address, and nothing of a feature | `@/components/…` |
 
-`@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
+`@tsynapse/ui` is one file that every start loads. A component of a family has a separate address, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
 
-**What two pages use is loaded at the start,** because the bundler puts shared code there, and each category of the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
+**What two pages use is loaded at the start,** because the bundler puts shared code there, and each category of the gallery counts as a page. A small component may do that. One with a separate library goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 
@@ -22,13 +22,13 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 
 - **It builds on a library** or on a part of Tamagui. Only the look is ours.
 - **It has every state:** disabled, busy, error, focus, pressed, and empty where that can happen. A state that cannot happen has its reason in the gallery.
-- **It keeps the focus.** A button that goes off because of its own press, such as the arrow at the last page, takes `keepsFocus`. A busy button does it by itself. Otherwise a browser starts again at the top of the page.
-- **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser. What appears by itself stands in `Spoken`, otherwise a phone does not say it.
+- **It keeps the focus.** A button that goes off because of its own press, such as the arrow at the last page, takes `keepsFocus`. A busy button does it automatically. Otherwise a browser starts again at the top of the page.
+- **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser. What appears automatically stands in `Spoken`, otherwise a phone does not say it.
 - **It says what is wrong in `FieldNote`,** also when a sentence stands in place of the field because there is nothing to choose. The button of a form in a sheet, `FormButtons`, leads to the topmost one.
 - **It can be hit:** the target is 48 dp, also when the drawing is smaller.
 - **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use the names with `Inline`, such as `marginInlineStart` and `insetInlineEnd`, instead of left and right. The short forms `marginStart` and `start` do nothing in a browser, and a line with such a name needs `borderStyle: 'solid'` beside it. The linter finds both.
 - **Letters that are typed have 16 px at least** (`typedLook`). Safari on an iPhone zooms into a field with smaller ones. How high a field may grow is said in lines (`mostLines`), so as many fit with large letters.
-- **It takes its values from the tokens,** and works in the light and the dark theme. The ring of the focus, what is faded and the curve have names beside them: `focusRing`, `faded` and `settleCurve`. Code and paths take `codeStyle`. The linter also finds a number in a sum and one that another file hands over. A page that runs in a web view, such as the terminal, takes them from `@tsynapse/ui/plain`, which brings no component along.
+- **It takes its values from the tokens,** and works in the light and the dark theme. The ring of the focus, what is faded and the curve have names beside them: `focusRing`, `faded` and `settleCurve`. Code and paths take `codeStyle`. The linter also finds a number in a sum and one that another file passes. A page that runs in a web view, such as the terminal, takes them from `@tsynapse/ui/plain`, which brings no component along.
 
 ## Looks
 

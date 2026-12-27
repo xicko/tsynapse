@@ -43,7 +43,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 - **A node that the install command set up** works instead of the one of the app, and the app hides the switches that are set there.
 - **What reaches further is off at first:** the shell, agents, received files and notifications. Another hub switches them off again.
 - **A hub that moved** under the same address is refused while one of them is on: "another computer answers at the address of the hub". Switch them off, wait for the connection, and switch them on again.
-- **The page on Linux** runs in a process of its own, which the app ends itself. WebKit would end a busy one as a crash and write all of its memory to the disk.
+- **The page on Linux** runs in a separate process, which the app ends itself. WebKit would end a busy one as a crash and write all of its memory to the disk.
 - **Settings** are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
 
 ## Taking messages away
@@ -54,7 +54,7 @@ A message that was read, answered or deleted on another device leaves this compu
 |---|---|---|
 | macOS | found by its text, because the library passes no name on. One from before a restart of the app stays | gone from the notification center, and only after a message once stayed for 10 seconds. Otherwise the list may be switched off for the app, and every message would look closed |
 | Windows | by a tag, also after a restart | the cross, while the message is on the screen |
-| Linux | by its number. One from before a restart stays, and some desktops keep a list of their own | only a click |
+| Linux | by its number. One from before a restart stays, and some desktops keep a separate list | only a click |
 
 ## Notifications on Windows
 
@@ -70,7 +70,7 @@ macOS lets no app read the notifications of others. Linux does over D-Bus, but n
 
 The app follows its hub when it was built with `pnpm release --desktop`, or with `--only-macos` on a Mac, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm --filter @tsynapse/desktop app` has no key and offers no update.
 
-- **On macOS it installs by itself** while nothing is unfinished, if it can replace itself without a password. **On Linux and Windows it only offers the press,** because a new version that does not start could not be taken back there.
+- **On macOS it installs automatically** while nothing is unfinished, if it can replace itself without a password. **On Linux and Windows it only offers the press,** because a new version that does not start could not be taken back there.
 - **The way back on macOS:** the old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds, it is ended, and the old one is put back and says so. When that is not possible, the old one opens where it is kept.
 - **The app has no certificate, for macOS or for Windows.** macOS refuses a copy from another computer until you allow it under Privacy & Security, or until the app is [signed and notarised](https://v2.tauri.app/distribute/sign/macos/). Notarising needs the hardened runtime, so take `hardenedRuntime` out of `src-tauri/tauri.conf.json` then.
 

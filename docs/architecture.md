@@ -29,7 +29,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [places.md](architecture/places.md) | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
 | [devices.md](architecture/devices.md) | devices, places, waking and turning off |
-| [rules.md](architecture/rules.md) | what the hub does by itself when something happens |
+| [rules.md](architecture/rules.md) | actions that the hub runs when something happens |
 | [saved-commands.md](architecture/saved-commands.md) | what a saved command does while its computer is away |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
@@ -44,7 +44,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
 | [left-for-the-owner.md](architecture/left-for-the-owner.md) | what agents leave to the owner |
-| [operation.md](architecture/operation.md) | installation, backups and what the hub notices by itself |
+| [operation.md](architecture/operation.md) | installation, backups and how the hub monitors itself |
 
 ## How a request travels
 
@@ -67,7 +67,7 @@ Names that do not say what is inside:
 
 | Package | Job |
 | --- | --- |
-| `care`, `security`, `audit` | problems that the hub finds by itself, what happened to a device that matters for its security, and who did what |
+| `care`, `security`, `audit` | problems that the hub detects, what happened to a device that matters for its security, and who did what |
 | `lookout`, `node/lookout` | which computer watches over the hub, and how that one tells the phones when the hub is away |
 | `apptrials` | which phone tries a new Android app before the others |
 | `devicetools`, `testphones` | what an agent may do with devices, and which phones it may use for tests |
@@ -87,16 +87,16 @@ Folders that end in `test` and `apart` are only for tests. Folders named `store`
 
 - **The desktop app** holds the hub address, the switches for this computer and the programs in Rust. The page finds the commands for them only inside the desktop app. Elsewhere everything built on them is absent, so no control is left that does nothing. The programs end when their standard input closes, so nothing is left behind when the app is killed.
 - **On Android** `apps/mobile/modules/tsynapse-native` works while the app is closed: battery, notifications, files, updates. It uses the same REST API and has no socket.
-- **On a rooted phone** the same module takes the way with root after one yes. Every such feature also has a way without, and the rest of the app does not know which one was taken.
+- **On a rooted phone** the same module uses root after one confirmation. Every such feature also works without root, and the rest of the app does not know which one was taken.
 - **A terminal** is drawn by xterm.js in an Expo DOM component. The socket stays on the React Native side, and the page of the terminal loads nothing from the network.
 
 What every screen can rely on:
 
-- **The address in the settings names the hub.** Saved lists, drafts and transfers belong to it, and it never changes by itself. Beside it the app keeps the address that is used now, and changes to another one that the hub named when the present one is silent.
+- **The address in the settings names the hub.** Saved lists, drafts and transfers belong to it, and it never changes automatically. Beside it the app keeps the address that is used now, and changes to another one that the hub named when the present one is silent.
 - **A change that can be repeated without harm waits for the hub** (`waitForHub` in `src/changes`), also after a restart of the app. A message to an agent waits for at most 24 hours. Whatever else acts on a device at once is never kept.
 - **"Tailscale is off" and "the hub does not answer" are two messages.** `src/hub/tailnet.ts` has the one answer for the whole app. A web page and the desktop app cannot know it.
 - **A button shows its shape:** a fill, or the look `outline`. The look `ghost` is only for rows that open or fold something, titles in a header, and buttons that are only an icon.
-- **A button with only a picture is `IconButton`,** with a name for screen readers. On a computer the name shows as a hint by itself.
+- **A button with only a picture is `IconButton`,** with a name for screen readers. On a computer the name shows as a hint automatically.
 
 ## Settings
 

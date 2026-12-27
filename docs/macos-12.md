@@ -6,7 +6,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 
 - **Its own `tsyn`.** The hub gives a Mac the newest program that its system can run, so a Mac on macOS 12 gets the one below. See [setup.md](setup.md).
 - **An older Go.** Programs made with Go 1.27 need macOS 13. `tsyn` for a Mac is therefore built with Go 1.26 and the last Tailscale library that Go 1.26 can build. The code is the same. Only `server/monterey/go.mod` and the `MONTEREY_` lines at the top of `server/Makefile` differ.
-- **A page that stops.** macOS 12 stops a page some minutes after its window is hidden, and an app cannot switch that off before macOS 14. Nothing that must go on may live in the page. Messages come from `tsyn news` instead.
+- **A page that stops.** macOS 12 stops a page some minutes after its window is hidden, and an app cannot switch that off before macOS 14. Nothing that must continue may live in the page. Messages come from `tsyn news` instead.
 - **An old WebKit.** The page runs in the WebKit of the system: Safari 15.6 on a Mac without later updates, up to 17.6 with them.
 
 ## What fails when something gets too new
@@ -21,7 +21,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 | `pnpm --filter @tsynapse/desktop app` | the finished app or its `tsyn` names a newer system than `minimumSystemVersion` in `tauri.conf.json` |
 | `pnpm --filter @tsynapse/mobile build` | the web export uses syntax, an API or a style that Safari 15.6 lacks, and does not look for it first |
 
-`make -C server tidy` includes the first check, `make -C server lint` the second, and `make -C server monterey` is the next three. So `pnpm verify --quick` already finds code that does not compile, in the packages that changed. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version by itself and installs nothing system wide.
+`make -C server tidy` includes the first check, `make -C server lint` the second, and `make -C server monterey` is the next three. So `pnpm verify --quick` already finds code that does not compile, in the packages that changed. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version automatically and installs nothing system wide.
 
 The system that a program names is only what its tools promise. It does not prove that every call exists there.
 
