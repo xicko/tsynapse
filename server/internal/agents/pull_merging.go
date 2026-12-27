@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -38,7 +39,7 @@ type mergeLook struct {
 }
 
 func (s *Service) expectMerges() {
-	nudge(s.mergesMoved)
+	poke.Send(s.mergesMoved)
 }
 
 func (s *Service) mergeWhatIsReady(ctx context.Context) (next time.Duration, isAny bool, err error) {
@@ -186,7 +187,7 @@ func (s *Service) readFirst(ctx context.Context, row store.AgentPullMerge, isAtG
 	if err := s.queries.LookAtAgentPullRepair(ctx, store.LookAtAgentPullRepairParams{Now: s.now(), ProjectID: row.ProjectID, Number: row.Number}); err != nil {
 		s.logger.Warn("look at a pull request before it is merged", "pullRequest", row.Number, "error", err)
 	}
-	nudge(s.repairsMoved)
+	poke.Send(s.repairsMoved)
 	return mergeLook{again: looksSoon, atGitHub: isAtGitHub}
 }
 

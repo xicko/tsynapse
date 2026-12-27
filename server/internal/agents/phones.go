@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -26,7 +27,7 @@ func (s *Service) UsePhones(phones core.TestPhones) {
 }
 
 func (s *Service) PhonesChanged() {
-	ring(s.deliveries)
+	poke.Send(s.deliveries)
 }
 
 func (s *Service) arePhones(ctx context.Context) (bool, error) {

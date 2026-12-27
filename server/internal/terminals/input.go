@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -34,7 +35,7 @@ func (s *session) queue(author *viewer, message []byte) (settled bool) {
 	}
 	if s.line == nil {
 		author.promised = max(0, author.promised-len(message))
-		notify(author.news)
+		poke.Send(author.news)
 		return true
 	}
 	if len(s.typed) >= waitingInput {
@@ -43,7 +44,7 @@ func (s *session) queue(author *viewer, message []byte) (settled bool) {
 	s.typed = append(s.typed, message...)
 	s.wasTypedInto = s.wasTypedInto || message[0] != escape
 	author.promised = max(0, author.promised-len(message))
-	notify(s.input)
+	poke.Send(s.input)
 	return true
 }
 
@@ -71,7 +72,7 @@ func (s *session) resize(author *viewer, size windowSize) {
 	defer s.mutex.Unlock()
 	if s.viewer == author {
 		s.resized = &size
-		notify(s.input)
+		poke.Send(s.input)
 	}
 }
 
@@ -117,17 +118,10 @@ func (s *session) takeInput() nodelink.TerminalInput {
 		s.typed = nil
 	}
 	if s.viewer != nil {
-		notify(s.viewer.room)
+		poke.Send(s.viewer.room)
 		if s.roomFor(s.viewer) > 0 {
-			notify(s.viewer.news)
+			poke.Send(s.viewer.news)
 		}
 	}
 	return nodelink.TerminalInput{Data: part}
-}
-
-func notify(signal chan struct{}) {
-	select {
-	case signal <- struct{}{}:
-	default:
-	}
 }

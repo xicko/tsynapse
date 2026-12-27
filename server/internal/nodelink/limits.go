@@ -3,6 +3,8 @@ package nodelink
 import (
 	"encoding/json"
 	"sync"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -108,10 +110,7 @@ func (r *refusals) add(refused refusal) bool {
 		return false
 	}
 	r.waiting = append(r.waiting, refused)
-	select {
-	case r.news <- struct{}{}:
-	default:
-	}
+	poke.Send(r.news)
 	return true
 }
 

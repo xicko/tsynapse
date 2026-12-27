@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 var errUnknownSession = errors.New("the agent session does not exist")
@@ -249,13 +250,13 @@ func (s *Service) announce(ctx context.Context, made *change) {
 		s.expectDeliveries()
 	}
 	if made.touched && isTurnOver(made.session) {
-		ring(s.promptsMoved)
+		poke.Send(s.promptsMoved)
 	}
 	if made.touched && made.session.ChainID != nil {
-		ring(s.projectsMoved)
+		poke.Send(s.projectsMoved)
 	}
 	if made.touched || made.asked != nil || len(made.approvals) > 0 {
-		ring(s.workMoved)
+		poke.Send(s.workMoved)
 	}
 	s.announceCrew(made)
 	if made.touched || made.arrived || made.left {

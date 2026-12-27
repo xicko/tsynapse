@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backups/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -99,10 +100,7 @@ func (s *Service) pause(ctx context.Context, delay time.Duration) {
 }
 
 func (s *Service) wake() {
-	select {
-	case s.news <- struct{}{}:
-	default:
-	}
+	poke.Send(s.news)
 }
 
 func (s *Service) ask() {

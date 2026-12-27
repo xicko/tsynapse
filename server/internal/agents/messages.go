@@ -17,7 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -357,15 +357,8 @@ func (s *Service) findWaiting(ctx context.Context, sessionID, messageID uuid.UUI
 }
 
 func (s *Service) expectDeliveries() {
-	ring(s.deliveries)
-	ring(s.promptsMoved)
-}
-
-func ring(bell chan struct{}) {
-	select {
-	case bell <- struct{}{}:
-	default:
-	}
+	poke.Send(s.deliveries)
+	poke.Send(s.promptsMoved)
 }
 
 func (s *Service) deliver(ctx context.Context) {

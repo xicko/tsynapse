@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
 	"github.com/xicko/tsynapse/server/internal/wording"
@@ -137,7 +138,7 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	if !accepted {
 		return errQueueFull
 	}
-	signal(s.arrived)
+	poke.Send(s.arrived)
 	return nil
 }
 

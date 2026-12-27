@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -122,7 +123,7 @@ func (k *Keeper) Linked() {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
 	k.isLinked, k.stopped, k.backAt = true, false, k.wall()
-	signal(k.changed)
+	poke.Send(k.changed)
 }
 
 func (k *Keeper) Unlinked() {
@@ -132,14 +133,7 @@ func (k *Keeper) Unlinked() {
 	if len(k.told) == 0 {
 		k.lostAt = k.wall()
 	}
-	signal(k.changed)
-}
-
-func signal(channel chan struct{}) {
-	select {
-	case channel <- struct{}{}:
-	default:
-	}
+	poke.Send(k.changed)
 }
 
 func (k *Keeper) Forget() {

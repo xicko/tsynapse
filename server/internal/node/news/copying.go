@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -122,10 +123,7 @@ func (c *copying) receive(event events.Type) {
 }
 
 func (c *copying) ring() {
-	select {
-	case c.wake <- struct{}{}:
-	default:
-	}
+	poke.Send(c.wake)
 }
 
 func (c *copying) hear(line said) {

@@ -15,7 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -164,7 +164,7 @@ func (s *Service) repairByItself(ctx context.Context, input *RepairPullRequestIn
 		return nil, fmt.Errorf("note that a pull request is repaired by itself: %w", err)
 	}
 	s.record(ctx, repairByItselfAction, pullTarget(asked.NodeID, projectID, input.Number), core.Succeeded)
-	nudge(s.repairsMoved)
+	poke.Send(s.repairsMoved)
 	return &core.Empty{}, nil
 }
 

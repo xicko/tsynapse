@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const acknowledgeAfter = nodelink.TerminalWindow / 4
@@ -151,7 +152,7 @@ func (l *line) forwardData() {
 	if s.watched {
 		s.output.MarkSeen()
 	}
-	notify(s.room)
+	poke.Send(s.room)
 	s.mutex.Unlock()
 	if len(data) == 0 {
 		l.window.Release(1)

@@ -14,7 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -339,7 +339,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	n.service.queues.Store(n.nodeID, report.KnowsQueue)
 	n.service.compared.Store(n.nodeID, true)
 	n.service.expectDeliveries()
-	ring(n.service.projectsMoved)
+	poke.Send(n.service.projectsMoved)
 	n.service.live.wake(n.nodeID)
 	return result, nil
 }

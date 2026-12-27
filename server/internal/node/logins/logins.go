@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -139,10 +140,7 @@ func (k *Keeper) announceFailures() {
 }
 
 func (k *Keeper) announce() {
-	select {
-	case k.news <- struct{}{}:
-	default:
-	}
+	poke.Send(k.news)
 }
 
 func (k *Keeper) News() <-chan struct{} {

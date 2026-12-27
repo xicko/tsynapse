@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/livetext"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -114,10 +115,7 @@ func (l *liveViews) wake(nodeID string) {
 		if view.nodeID != nodeID {
 			continue
 		}
-		select {
-		case view.linked <- struct{}{}:
-		default:
-		}
+		poke.Send(view.linked)
 	}
 }
 

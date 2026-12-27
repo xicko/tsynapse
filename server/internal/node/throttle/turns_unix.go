@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -144,10 +145,7 @@ func (t *turns) begin() {
 		go t.run()
 		return
 	}
-	select {
-	case t.wake <- struct{}{}:
-	default:
-	}
+	poke.Send(t.wake)
 }
 
 func (t *turns) pace() time.Duration {

@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/bell"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -123,10 +124,7 @@ func (c *computer) adapt(live config.Live) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.settings = c.settings.With(live)
-	select {
-	case c.changed <- struct{}{}:
-	default:
-	}
+	poke.Send(c.changed)
 	if c.running != nil {
 		c.running.Adapt(c.settings, executors(c.settings, c.output, c.logger))
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -42,10 +43,7 @@ func (t *telling[Item]) add(items ...Item) {
 }
 
 func (t *telling[Item]) ring() {
-	select {
-	case t.wake <- struct{}{}:
-	default:
-	}
+	poke.Send(t.wake)
 }
 
 func (t *telling[Item]) run(ctx context.Context) error {

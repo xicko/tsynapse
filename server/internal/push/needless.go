@@ -1,6 +1,10 @@
 package push
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
+)
 
 type needlessCopy struct {
 	deviceID string
@@ -17,7 +21,7 @@ func (s *Service) WithdrawFrom(deviceID, key string) {
 		return
 	}
 	s.needless = append(s.needless, needlessCopy{deviceID: deviceID, key: key})
-	signal(s.arrived)
+	poke.Send(s.arrived)
 }
 
 func (s *Service) takeNeedless() []needlessCopy {

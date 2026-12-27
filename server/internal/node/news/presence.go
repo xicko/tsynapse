@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -108,10 +109,7 @@ func (p *presence) run(ctx context.Context) error {
 
 func (p *presence) followLock(ctx context.Context, changed chan<- struct{}) {
 	err := p.follow(ctx, func() {
-		select {
-		case changed <- struct{}{}:
-		default:
-		}
+		poke.Send(changed)
 	})
 	if err != nil && ctx.Err() == nil {
 		p.logger.Info("a lock of the screen is noticed later", "reason", err)

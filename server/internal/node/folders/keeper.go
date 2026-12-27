@@ -18,7 +18,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -53,20 +53,13 @@ type keeper struct {
 	engine *engine
 }
 
-func ring(bell chan struct{}) {
-	select {
-	case bell <- struct{}{}:
-	default:
-	}
-}
-
 func (k *keeper) want(folders []nodelink.WantedFolder) error {
-	defer ring(k.news)
+	defer poke.Send(k.news)
 	return k.change(func(state *state) { state.Wanted, state.Rests = usable(folders), false })
 }
 
 func (k *keeper) rest() error {
-	defer ring(k.news)
+	defer poke.Send(k.news)
 	return k.change(func(state *state) { state.Rests = true })
 }
 
@@ -107,7 +100,7 @@ func (k *keeper) tell(report nodelink.FoldersReport) {
 	}
 	if k.report == nil || !reflect.DeepEqual(*k.report, report) {
 		k.report = &report
-		ring(k.told)
+		poke.Send(k.told)
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -44,10 +45,7 @@ const (
 var errSentAlready = errors.New("this prompt went out already, write a new one")
 
 func (s *Service) expectPrompts() {
-	select {
-	case s.prompted <- struct{}{}:
-	default:
-	}
+	poke.Send(s.prompted)
 }
 
 func (s *Service) runPrompts(ctx context.Context) {

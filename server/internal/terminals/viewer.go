@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -167,7 +168,7 @@ func (v *viewer) obey(message []byte) bool {
 	}
 	if notice.Acknowledged != nil {
 		restored := v.allowance.restore(*notice.Acknowledged)
-		notify(v.news)
+		poke.Send(v.news)
 		return restored
 	}
 	if !notice.valid() {

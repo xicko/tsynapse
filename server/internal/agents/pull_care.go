@@ -35,13 +35,6 @@ type pullKept struct {
 	movedAt   time.Time
 }
 
-func nudge(moved chan struct{}) {
-	select {
-	case moved <- struct{}{}:
-	default:
-	}
-}
-
 func (s *Service) keepCaring(ctx context.Context, what string, moved <-chan struct{}, look func(ctx context.Context) (next time.Duration, isAny bool, err error)) {
 	for {
 		next, isAny, err := look(ctx)

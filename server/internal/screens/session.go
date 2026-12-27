@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -113,7 +114,7 @@ func (s *session) attach(arriving *viewer) {
 	defer s.mutex.Unlock()
 	if s.farewell != nil {
 		arriving.dismiss(*s.farewell)
-		notify(s.told)
+		poke.Send(s.told)
 		return
 	}
 	s.alone.Stop()
@@ -203,11 +204,4 @@ func textOf(notice any) message {
 		return message{kind: websocket.MessageText, data: []byte("{}")}
 	}
 	return message{kind: websocket.MessageText, data: encoded}
-}
-
-func notify(channel chan struct{}) {
-	select {
-	case channel <- struct{}{}:
-	default:
-	}
 }

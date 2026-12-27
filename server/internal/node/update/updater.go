@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/release"
 )
 
@@ -98,7 +99,7 @@ func (u *Updater) Told(told nodelink.HubRelease) {
 	u.wanted, u.isLinked = told, true
 	u.forgives = u.forgives || told.Retry
 	u.mutex.Unlock()
-	ring(u.news)
+	poke.Send(u.news)
 }
 
 func (u *Updater) Unlinked() {

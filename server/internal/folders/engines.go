@@ -17,7 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/folders/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -53,10 +53,7 @@ func (s *Service) askToLook(nodeIDs ...string) {
 }
 
 func (s *Service) ring() {
-	select {
-	case s.news <- struct{}{}:
-	default:
-	}
+	poke.Send(s.news)
 }
 
 func (s *Service) follow(ctx context.Context) {

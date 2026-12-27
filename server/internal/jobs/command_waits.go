@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -43,10 +44,7 @@ func (s *Service) NodeChanged(_ context.Context, _ string, used []nodelink.Capab
 }
 
 func (s *Service) lookAtWaits() {
-	select {
-	case s.returned <- struct{}{}:
-	default:
-	}
+	poke.Send(s.returned)
 }
 
 func (s *Service) runWaits(ctx context.Context) {

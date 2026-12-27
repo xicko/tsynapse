@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/gathering"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
@@ -105,7 +106,7 @@ func (s *Service) takeBack(keys, items []string) {
 	s.ledger.withdraw(keys)
 	s.waiting.remove(keys)
 	s.withdrawn = append(s.withdrawn, keys...)
-	signal(s.arrived)
+	poke.Send(s.arrived)
 }
 
 func usable(keys []string) []string {

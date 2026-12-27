@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 func (s *Service) ShowWork(data map[string]string, until time.Time) {
@@ -30,5 +31,5 @@ func (s *Service) ShowWork(data map[string]string, until time.Time) {
 	for _, left := range pushedOut {
 		logDropped(s.dependencies.Logger, target{}, left, errPushedOut)
 	}
-	signal(s.arrived)
+	poke.Send(s.arrived)
 }

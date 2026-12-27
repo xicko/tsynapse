@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
@@ -186,7 +187,7 @@ func (s *session) isFull() bool {
 
 func (s *session) tell() {
 	if s.line != nil {
-		notify(s.line.news)
+		poke.Send(s.line.news)
 	}
 }
 
@@ -228,7 +229,7 @@ func (s *session) take(from *line, data []byte) bool {
 	}
 	s.active = clock.Now()
 	s.typed = append(s.typed, typed{from: from, data: data})
-	notify(s.input)
+	poke.Send(s.input)
 	return true
 }
 
@@ -275,7 +276,7 @@ func (s *session) setWatched(watched bool) {
 	}
 	s.watched = watched
 	s.skipUnwatched()
-	notify(s.room)
+	poke.Send(s.room)
 }
 
 func (s *session) watch(by *line, watched bool) {
@@ -286,12 +287,5 @@ func (s *session) watch(by *line, watched bool) {
 	}
 	s.setWatched(watched)
 	by.isAsked = by.isAsked || watched
-	notify(by.news)
-}
-
-func notify(signal chan struct{}) {
-	select {
-	case signal <- struct{}{}:
-	default:
-	}
+	poke.Send(by.news)
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/lookout/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -84,10 +85,7 @@ func (s *Service) NodeChanged(_ context.Context, nodeID string, _ []nodelink.Cap
 }
 
 func (s *Service) lookSoon() {
-	select {
-	case s.changed <- struct{}{}:
-	default:
-	}
+	poke.Send(s.changed)
 }
 
 func (s *Service) Run(ctx context.Context) error {

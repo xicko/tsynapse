@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
@@ -158,7 +159,7 @@ func (s *session) letInputGo() {
 	s.line = nil
 	s.typed = nil
 	if s.viewer != nil {
-		notify(s.viewer.room)
+		poke.Send(s.viewer.room)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
@@ -101,7 +102,7 @@ func (s *session) conclude(exit nodelink.TerminalExit, err error) (hasViewer boo
 
 func (s *session) tell() {
 	if s.viewer != nil {
-		notify(s.viewer.news)
+		poke.Send(s.viewer.news)
 	}
 }
 

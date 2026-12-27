@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -210,10 +212,7 @@ func (k *Keeper) change(how func(now *state)) error {
 	before := k.state
 	how(&k.state)
 	if !maps.Equal(idsOf(before.missing()), idsOf(k.state.missing())) {
-		select {
-		case k.changes <- struct{}{}:
-		default:
-		}
+		poke.Send(k.changes)
 	}
 	if reflect.DeepEqual(before, k.state) {
 		return nil

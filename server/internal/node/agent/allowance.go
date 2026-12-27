@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -51,10 +51,7 @@ func (b *limitBoard) tell(provider string, told []nodelink.AgentLimit) {
 	}
 	b.told[provider] = known
 	if !slices.EqualFunc(earlier, known, isSameLimit) {
-		select {
-		case b.news <- struct{}{}:
-		default:
-		}
+		poke.Send(b.news)
 	}
 }
 

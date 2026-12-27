@@ -1,6 +1,10 @@
 package terminals
 
-import "time"
+import (
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
+)
 
 const (
 	quietPrompt   = 300 * time.Millisecond
@@ -37,5 +41,5 @@ func (s *session) typeFirst(text string) {
 		return
 	}
 	s.typed = append(s.typed, text...)
-	notify(s.input)
+	poke.Send(s.input)
 }

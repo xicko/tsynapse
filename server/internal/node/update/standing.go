@@ -7,7 +7,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const longestReason = 300
@@ -39,16 +39,9 @@ func (s *standing) say(state nodelink.UpdateState, reason string) (isNew bool) {
 	s.now = next
 	s.mutex.Unlock()
 	if isNew {
-		ring(s.changes)
+		poke.Send(s.changes)
 	}
 	return isNew
-}
-
-func ring(bell chan struct{}) {
-	select {
-	case bell <- struct{}{}:
-	default:
-	}
 }
 
 func short(text string) string {

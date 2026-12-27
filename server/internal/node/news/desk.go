@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -62,10 +63,7 @@ func (d *desk) receive(event events.Type) {
 }
 
 func (d *desk) ring() {
-	select {
-	case d.wake <- struct{}{}:
-	default:
-	}
+	poke.Send(d.wake)
 }
 
 func (d *desk) take() []topic {

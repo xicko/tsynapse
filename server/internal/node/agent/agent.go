@@ -30,6 +30,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/node/unfinished"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -321,10 +322,7 @@ func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
 }
 
 func (e *Executor) tell() {
-	select {
-	case e.news <- struct{}{}:
-	default:
-	}
+	poke.Send(e.news)
 }
 
 func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/straight"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -269,8 +270,5 @@ func (f *readyFile) handed(reached int64) {
 }
 
 func (f *readyFile) ring() {
-	select {
-	case f.news <- struct{}{}:
-	default:
-	}
+	poke.Send(f.news)
 }

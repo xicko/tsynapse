@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -92,10 +93,7 @@ func (s *Service) changePower(ctx context.Context, deviceID string, request node
 		return core.Failed, err
 	}
 	s.publishUpdate(deviceID)
-	select {
-	case s.powerStarted <- struct{}{}:
-	default:
-	}
+	poke.Send(s.powerStarted)
 	return core.Succeeded, nil
 }
 

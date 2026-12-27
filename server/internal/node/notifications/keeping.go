@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -46,7 +47,7 @@ func (o *outbox) keepIn(folder string) {
 		o.hold(entry)
 	}
 	o.makeRoom()
-	signal(o.added)
+	poke.Send(o.added)
 }
 
 func (o *outbox) keepSaving(ctx context.Context) {
@@ -66,7 +67,7 @@ func (o *outbox) saveOld() {
 	o.save(saveAfter)
 	for _, entry := range o.entries {
 		if !entry.saved && o.now().Sub(entry.storedAt) < saveAfter {
-			signal(o.disk.unsaved)
+			poke.Send(o.disk.unsaved)
 			return
 		}
 	}
@@ -77,7 +78,7 @@ func (o *outbox) saveSoon() {
 		o.save(0)
 		return
 	}
-	signal(o.disk.unsaved)
+	poke.Send(o.disk.unsaved)
 }
 
 func (o *outbox) saveNow() {

@@ -11,7 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -122,10 +122,7 @@ func (o *offer) do(work func()) bool {
 }
 
 func (o *offer) checkSoon() {
-	select {
-	case o.hurry <- struct{}{}:
-	default:
-	}
+	poke.Send(o.hurry)
 }
 
 func (o *offer) begin() {

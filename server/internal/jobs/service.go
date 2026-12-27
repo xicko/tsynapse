@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
@@ -161,10 +162,7 @@ func (s *Service) reload(ctx context.Context, previous timetable) (current timet
 }
 
 func (s *Service) announceChange(jobID uuid.UUID) {
-	select {
-	case s.changed <- struct{}{}:
-	default:
-	}
+	poke.Send(s.changed)
 	s.expectPrompts()
 	s.publish(jobID)
 }

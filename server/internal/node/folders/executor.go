@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/release"
 )
 
@@ -155,7 +156,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			return states, nil
 		},
 		nodelink.MethodFoldersLook: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
-			ring(e.look)
+			poke.Send(e.look)
 			return struct{}{}, nil
 		},
 	}

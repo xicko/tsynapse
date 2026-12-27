@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -35,7 +36,7 @@ func (h *health) works() {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	h.hasWorked, h.failedSince = true, time.Time{}
-	signal(h.changed)
+	poke.Send(h.changed)
 }
 
 func (h *health) failed() {

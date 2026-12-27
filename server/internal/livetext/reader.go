@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 type Reader struct {
@@ -36,10 +37,7 @@ func (r *Reader) Close() {
 }
 
 func (r *Reader) tell() {
-	select {
-	case r.news <- struct{}{}:
-	default:
-	}
+	poke.Send(r.news)
 }
 
 func (r *Reader) News() <-chan struct{} {

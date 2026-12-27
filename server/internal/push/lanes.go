@@ -3,6 +3,8 @@ package push
 import (
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 type target struct {
@@ -41,7 +43,7 @@ func (l *lanes) add(key target, added message) (pushedOut, replaced []message, a
 	replaced = waiting.with(added.Key)
 	pushedOut, accepted = waiting.add(added)
 	if !added.GivesWay {
-		signal(waiting.alarm)
+		poke.Send(waiting.alarm)
 	}
 	if !running {
 		l.group.Go(func() { l.serve(key, waiting.alarm) })
@@ -72,11 +74,4 @@ func (l *lanes) putBack(key target, tried message, behind bool) (isNewest bool) 
 
 func (l *lanes) wait() {
 	l.group.Wait()
-}
-
-func signal(waiting chan<- struct{}) {
-	select {
-	case waiting <- struct{}{}:
-	default:
-	}
 }

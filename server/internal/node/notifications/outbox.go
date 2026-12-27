@@ -13,6 +13,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -85,7 +86,7 @@ func (o *outbox) add(content nodelink.MirroredNotification) {
 	o.append(entry)
 	o.makeRoom()
 	o.saveSoon()
-	signal(o.added)
+	poke.Send(o.added)
 }
 
 func (o *outbox) batch(most int) nodelink.MirrorBatch {
@@ -257,11 +258,4 @@ func (o *outbox) leftOutSoFar() int64 {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	return o.leftOut
-}
-
-func signal(news chan struct{}) {
-	select {
-	case news <- struct{}{}:
-	default:
-	}
 }

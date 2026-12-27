@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -215,10 +216,7 @@ func (r *Requests) deliver(life context.Context, hub string, started *taken) {
 		RecipientID: started.parcel.Recipient.ID,
 		Reason:      reason,
 	}})
-	select {
-	case r.news <- struct{}{}:
-	default:
-	}
+	poke.Send(r.news)
 }
 
 func (r *Requests) sendInTurn(ctx context.Context, parcel send.Parcel) error {

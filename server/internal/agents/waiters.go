@@ -4,6 +4,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const waitingLimit = 200
@@ -70,9 +72,6 @@ func (w *waiters) wake(request waiting) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 	if current := w.current[request]; current != nil {
-		select {
-		case current.woken <- struct{}{}:
-		default:
-		}
+		poke.Send(current.woken)
 	}
 }

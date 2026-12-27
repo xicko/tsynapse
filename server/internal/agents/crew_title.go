@@ -8,7 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/shorten"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -83,7 +83,7 @@ func (s *Service) retitle(ctx context.Context, worker *store.AgentSession, title
 	*worker = current
 	if changed > 0 {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: worker.ID.String()})
-		ring(s.workMoved)
+		poke.Send(s.workMoved)
 	}
 	return nil
 }

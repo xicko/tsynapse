@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/gathering"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -92,7 +93,7 @@ func (s *Service) Nudge(deviceID string, about core.NudgeAbout) {
 		return
 	}
 	s.nudged = append(s.nudged, nudge{deviceID: deviceID, about: about})
-	signal(s.arrived)
+	poke.Send(s.arrived)
 }
 
 func (s *Service) takeNudged() []nudge {

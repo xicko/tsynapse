@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
@@ -56,7 +57,7 @@ func (s *Service) compare(nodeID string, by way, report nodelink.TerminalSync) (
 	}
 	for _, known := range s.sessions {
 		if known.isAt(nodeID, by) {
-			notify(known.woken)
+			poke.Send(known.woken)
 		}
 	}
 	return result, nil

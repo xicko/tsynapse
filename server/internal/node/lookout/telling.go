@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -87,7 +88,7 @@ func (k *Keeper) wasTold(held *lease, phone nodelink.LookoutPhone) {
 	if !slices.Contains(k.told, phone.DeviceID) {
 		k.told = append(k.told, phone.DeviceID)
 	}
-	signal(k.newly)
+	poke.Send(k.newly)
 	k.without(held, phone)
 }
 

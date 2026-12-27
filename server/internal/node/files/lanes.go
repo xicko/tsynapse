@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const smallFile = 64 << 20
@@ -19,10 +20,7 @@ func newBell() bell {
 }
 
 func (b bell) ring() {
-	select {
-	case b <- struct{}{}:
-	default:
-	}
+	poke.Send(b)
 }
 
 type lane struct {
