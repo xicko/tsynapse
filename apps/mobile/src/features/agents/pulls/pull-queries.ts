@@ -1,4 +1,4 @@
-import type { AgentPullRequestList } from '@tsynapse/api';
+import type { AgentPullRequestAnswer, AgentPullRequestList } from '@tsynapse/api';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -11,13 +11,16 @@ import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from '../keys';
 
+import { keepKnown, notAnswered } from './keep-known';
+
 const pageSize = 30;
 const knownFor = 30_000;
 const whileChecksRun = 30_000;
 
 type Cursor = string | undefined;
+type Pages = InfiniteData<AgentPullRequestList, Cursor>;
 
-function joined({ pages }: InfiniteData<AgentPullRequestList, Cursor>): AgentPullRequestList {
+function joined({ pages }: Pages): AgentPullRequestList {
   const [first, ...others] = pages;
   if (!first) return { items: [], total: 0 };
   return { ...first, items: [first, ...others].flatMap(({ items }) => items) };
@@ -32,15 +35,15 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
   const { api } = useHub();
   return useInfiniteQuery({
     queryKey: agentKeys.pulls(projectId),
-    queryFn: async ({ pageParam: cursor, signal }) => {
+    queryFn: async ({ client, queryKey, pageParam: cursor, signal }) => {
       const page = await unwrap(
         api.GET('/agent-projects/{projectId}/pull-requests', {
           params: { path: { projectId }, query: { limit: pageSize, cursor } },
           signal,
         }),
       );
-      if (cursor && page.obstacle) throw new Error('GitHub did not send the next page.');
-      return page;
+      if (cursor && page.obstacle) throw notAnswered('GitHub did not send the next page.');
+      return keepKnown(page, client.getQueryData<Pages>(queryKey)?.pages[0]);
     },
     initialPageParam: undefined as Cursor,
     getNextPageParam: ({ nextCursor }) => nextCursor,
@@ -59,13 +62,15 @@ export function usePull({ projectId, number }: OnePull, { follows = false }: Wis
   const { api } = useHub();
   return useQuery({
     queryKey: agentKeys.pull(projectId, number),
-    queryFn: ({ signal }) =>
-      unwrap(
+    queryFn: async ({ client, queryKey, signal }) => {
+      const answer = await unwrap(
         api.GET('/agent-projects/{projectId}/pull-requests/{number}', {
           params: { path: { projectId, number } },
           signal,
         }),
-      ),
+      );
+      return keepKnown(answer, client.getQueryData<AgentPullRequestAnswer>(queryKey));
+    },
     staleTime: knownFor,
     refetchInterval: ({ state: { data } }) =>
       follows && (data?.pullRequest?.checks.running ?? 0) > 0 ? whileChecksRun : false,
@@ -84,7 +89,7 @@ export function usePullFiles({ projectId, number }: OnePull, head: string | unde
           signal,
         }),
       );
-      if (files.obstacle) throw new Error('GitHub did not send the files.');
+      if (files.obstacle) throw notAnswered('GitHub did not send the files.');
       return files.items;
     },
     placeholderData: keepPreviousData,

@@ -188,8 +188,41 @@ test('files that do not come leave the page, and are asked for again by a press'
   await agents.open(`/agents/pulls/${shop().id}/12`);
   expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
   hub.answer('get', filesPath, oneFile);
-  fireEvent.press(await button('Load more'));
+  expect(await screen.findByText('GitHub did not send the files.')).toBeOnTheScreen();
+  fireEvent.press(await button('Retry'));
   expect(await button(/^src\/cart.ts/)).toBeOnTheScreen();
+});
+
+test('a look that fails leaves the pull request that is read', async () => {
+  const running = { checks: { passed: 0, failed: 0, running: 1 } };
+  hub.answer('get', onePath, answered(whole(running)));
+  hub.answer('get', filesPath, oneFile);
+  await agents.open(`/agents/pulls/${shop().id}/12`);
+  expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
+  hub.answer('get', onePath, { nodeId: 'desk', obstacle: 'unreachable', mayChange: false });
+  await agents.wait(30_000);
+  const notice = 'GitHub did not answer. Showing saved data.';
+  expect(await screen.findByText(notice)).toBeOnTheScreen();
+  expect(screen.getByText('Keep the cart')).toBeOnTheScreen();
+  hub.answer('get', onePath, answered(whole({ title: 'Keep it longer' })));
+  fireEvent.press(await button('Retry'));
+  expect(await screen.findByText('Keep it longer')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText(notice)).not.toBeOnTheScreen());
+});
+
+test('a look that fails leaves the list, and a login that is gone replaces it', async () => {
+  const running = pull(12, { checks: { passed: 1, failed: 0, running: 2 } });
+  hub.answer('get', listPath, listOf([running]));
+  await agents.open(`/agents/pulls/${shop().id}`);
+  expect(await button(/^#12 Change 12/)).toBeOnTheScreen();
+  hub.answer('get', listPath, { obstacle: 'no_computer', total: 0, items: [] });
+  await agents.wait(30_000);
+  const notice = 'No computer of this project is connected. Showing saved data.';
+  expect(await screen.findByText(notice)).toBeOnTheScreen();
+  expect(await button(/^#12 Change 12/)).toBeOnTheScreen();
+  hub.answer('get', listPath, { obstacle: 'signed_out', nodeId: 'desk', total: 0, items: [] });
+  fireEvent.press(await button('Retry'));
+  expect(await screen.findByText('Sign in to GitHub on desk once')).toBeOnTheScreen();
 });
 
 test('a number that belongs to no pull request says so', async () => {

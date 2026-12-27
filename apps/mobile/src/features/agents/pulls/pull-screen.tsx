@@ -1,6 +1,7 @@
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Problem } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
@@ -9,8 +10,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
-import { ListFooter } from '@/queries/query-list';
-import { QueryView } from '@/queries/query-view';
+import { QueryView, SavedDataNotes } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -110,6 +110,15 @@ function Head({ pull, place }: SummaryProps) {
   );
 }
 
+function FilesNote({ files }: { readonly files: ReturnType<typeof usePullFiles> }) {
+  if (!files.isLoading) return <SavedDataNotes query={files} />;
+  return (
+    <View items="center" p="$4">
+      <Waiting wordless label="Loading the files" />
+    </View>
+  );
+}
+
 type LoadedPullProps = SummaryProps & {
   readonly look: () => Promise<unknown>;
 };
@@ -154,11 +163,7 @@ function LoadedPull({ place, pull, look }: LoadedPullProps) {
             {`${filesText(unlisted)} more changed, which are only on GitHub.`}
           </Text>
         ) : (
-          <ListFooter
-            loading={files.isLoading}
-            failed={files.isError}
-            onRetry={() => void files.refetch()}
-          />
+          <FilesNote files={files} />
         )
       }
     />
