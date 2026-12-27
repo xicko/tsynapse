@@ -209,9 +209,15 @@ mod tests {
             (SEAT, format!("\"{HERE}\"")),
             (COMPUTER, format!("messageRests = \"{RESTS}\"")),
             (COMPUTER, format!("messageHolds = \"{CANNOT_REST}\"")),
-            (COMPUTER, "messageHolds, \"reason\", obstacle".into()),
+            (
+                COMPUTER,
+                "messageHolds, \"reason\", wording.Known(obstacle)".into(),
+            ),
             (COMPUTER, format!("messageCould = \"{COULD_REST}\"")),
-            (COMPUTER, "messageCould, \"reason\", c.obstacle()".into()),
+            (
+                COMPUTER,
+                "messageCould, \"reason\", wording.Known(c.obstacle())".into(),
+            ),
             (COMPUTER, format!("\"{WOULD_END}\"")),
             (COMPUTER, "messageEnds, \"work\", ".into()),
             (
