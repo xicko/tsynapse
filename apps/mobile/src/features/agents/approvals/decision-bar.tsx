@@ -85,6 +85,7 @@ export function DecisionBar({
         first={
           <Button
             key={ready ? 'deny' : 'deny later'}
+            px="$2"
             icon={X}
             disabled={isPending || !ready}
             busy={sending === 'deny'}
@@ -97,6 +98,7 @@ export function DecisionBar({
           <Button
             key={blocked === undefined ? 'allow' : 'allow later'}
             look="primary"
+            px="$2"
             icon={Check}
             disabled={isPending || blocked !== undefined}
             busy={sending === 'allow'}
