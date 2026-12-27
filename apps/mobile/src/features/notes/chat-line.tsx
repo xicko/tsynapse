@@ -92,7 +92,7 @@ export function ChatLine({ places, ownId, shownId, onChoose }: ChatLineProps) {
       scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      style={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ paddingHorizontal: beside }}
     >
       <XStack role="tablist" aria-label="Chats" {...arrowKeys}>

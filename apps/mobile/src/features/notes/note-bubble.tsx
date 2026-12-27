@@ -15,7 +15,6 @@ import { SenderFace, SenderName } from './sender-parts';
 
 const corner = '$5';
 const tight = 6;
-const givesWayFirst = 1_000;
 const onWeb = Platform.OS === 'web';
 
 type NoteBubbleProps = {
@@ -74,7 +73,7 @@ export function NoteBubble({
       <XStack width="100%" items="center" flexDirection={own ? 'row-reverse' : 'row'} minH="$true">
         {own ? null : <SenderFace device={device} size={room.face} shown={endsRun} />}
         <YStack
-          shrink={1}
+          shrink={0}
           maxW={own ? room.widestOwn : room.widest}
           minH="$true"
           justify="center"
@@ -96,7 +95,7 @@ export function NoteBubble({
         </YStack>
         {onWeb && tools ? (
           <XStack
-            shrink={givesWayFirst}
+            shrink={1}
             self="flex-end"
             justify={own ? 'flex-start' : 'flex-end'}
             opacity={shown ? 1 : 0}
