@@ -99,6 +99,32 @@ test('shows a notification as soon as the hub has stored it', async () => {
   expect(await screen.findByText('Title 3')).toBeOnTheScreen();
 });
 
+test('asks only for what is new or changed, and shows the rest as it was', async () => {
+  hub.answer('get', '/notifications', { items: stored, known: 'both' });
+  await open();
+  await hub.connect();
+  hub.answer('get', '/notifications', { items: [mirrored('3')], order: ['3', '2'], known: 'new' });
+  hub.publish({ type: 'notification.created', data: { notificationId: '3', deviceId: 'phone' } });
+  expect(await screen.findByText('Title 3')).toBeOnTheScreen();
+  expect(lastQuery()).toMatchObject({ known: 'both', limit: '50' });
+  expect(screen.getByText('Title 2')).toBeOnTheScreen();
+  expect(screen.queryByText('Title 1')).toBeNull();
+});
+
+test('asks for the whole page when the answer names something that is not there', async () => {
+  hub.answer('get', '/notifications', { items: stored, known: 'both' });
+  await open();
+  await hub.connect();
+  hub.answer('get', '/notifications', ({ query }) =>
+    query['known'] === undefined
+      ? { items: [mirrored('5'), mirrored('4')], known: 'whole' }
+      : { items: [mirrored('5')], order: ['5', '4'], known: 'whole' },
+  );
+  hub.publish({ type: 'notification.created', data: { notificationId: '5', deviceId: 'phone' } });
+  expect(await screen.findByText('Title 4')).toBeOnTheScreen();
+  expect(screen.getByText('Title 5')).toBeOnTheScreen();
+});
+
 describe('a device that stopped sending', () => {
   const quiet: NotificationSender = {
     deviceId: 'tablet',

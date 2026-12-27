@@ -47,9 +47,9 @@ Agents at work make dozens of events a minute, and every open window gets all of
 | `devices.synced`         | none                         | the tailnet sync adds or removes a device, several devices change their place, a place gets a name or becomes home, a node reports other networks, or the list becomes older than 2 minutes or is new again | refetches the list and open devices                                 |
 | `node.updated`           | `nodeId`                     | a node connects, disconnects or offers something else than before                                     | refetches nodes, devices, ADB connections and the agents that nodes offer |
 | `presence.updated`       | none                         | the owner came home or left, nothing is known any more, or another phone is the one that the owner carries | refetches whether the owner is at home |
-| `notification.created`   | `notificationId`, `deviceId` | mirrored notifications are stored; one message stands for a whole batch and names the last shown      | refetches the first page                                            |
+| `notification.created`   | `notificationId`, `deviceId` | mirrored notifications are stored; one message stands for a whole batch and names the last shown      | asks again for the first page, and gets only what is new or changed |
 | `notification.deleted` | `notificationId` | a mirrored notification is deleted from the list | removes it from the cache |
-| `notification.dismissed` | `deviceId` | notifications were opened or removed on that device | refetches the lists and the open notification |
+| `notification.dismissed` | `deviceId` | notifications were opened or removed on that device | asks again for the lists in the same way, and refetches the open notification |
 | `note.created`           | `noteId`, `deviceId`, `recipientId` | a message is stored. `recipientId` only when it is for one device | refetches the first page of the room, or of that chat |
 | `note.deleted`           | `noteId`, for a chat also `deviceId`, `recipientId` | a message is deleted | removes it from the cache |
 | `note.delivered`         | `noteId`, `deviceId`, `recipientId` | messages for one device arrived there. `noteId` is the newest of them | refetches the first page of that chat |

@@ -19,6 +19,7 @@ const pages = {
   agents: () => '/agents',
   project: () => `/agents/projects/${project.id}`,
   session: () => `/agents/${worker.id}`,
+  notifications: () => '/notifications',
 } satisfies Record<string, () => string>;
 type PageName = keyof typeof pages;
 
@@ -103,4 +104,19 @@ describe.each([
     for (let count = 0; count < 20; count += 1) hub.publish(news);
     expect(await askedBeyond(2 * most)).toEqual([]);
   });
+});
+
+test.each<News>([
+  { type: 'notification.created', data: { notificationId: 'one', deviceId: 'phone' } },
+  { type: 'notification.dismissed', data: { deviceId: 'phone' } },
+  { type: 'notification.deleted', data: { notificationId: 'one' } },
+])('a crowd of $type asks for the list twice', async (news) => {
+  hub.answer('get', '/notification-senders', { items: [] });
+  await openPage('notifications');
+  for (let count = 0; count < 20; count += 1) {
+    hub.publish(news);
+    await agents.wait(50);
+  }
+  await agents.wait(betweenEvents);
+  expect(hub.requests.filter(({ path }) => path === '/notifications')).toHaveLength(2);
 });
