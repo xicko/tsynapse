@@ -30,11 +30,9 @@ function HubButton({ name, transfers }: ButtonsProps) {
     <Reveal open={waiting.length > 0 && !moves} inGap="$3">
       <Button
         icon={Server}
-        aria-label={`Send ${name} through the hub`}
+        aria-label={t`Send ${name} through the hub`}
         onPress={() => engine.takeTheHub(...idsOf(waiting))}
-      >
-        Send through the hub instead
-      </Button>
+      >{t`Send through the hub instead`}</Button>
     </Reveal>
   );
 }
@@ -47,11 +45,9 @@ function MobileDataButton({ name, transfers }: ButtonsProps) {
     <Reveal open={waiting.length > 0} inGap="$3">
       <Button
         icon={Signal}
-        aria-label={`Use mobile data for ${name}`}
+        aria-label={t`Use mobile data for ${name}`}
         onPress={() => allowMobileData(...idsOf(waiting))}
-      >
-        Use mobile data
-      </Button>
+      >{t`Use mobile data`}</Button>
     </Reveal>
   );
 }
@@ -59,15 +55,15 @@ function MobileDataButton({ name, transfers }: ButtonsProps) {
 function ChooseButton({ name, group, transfers }: ButtonsProps) {
   const engine = useTransferEngine();
   const missing = inNeedOf(transfers, 'choose');
-  const what = !group ? 'file' : comesFromFolder(group, missing) ? 'folder' : 'files';
+  const files = group && comesFromFolder(group, missing) ? t`Choose folder` : t`Choose files`;
   return (
     <Reveal open={missing.length > 0} inGap="$3">
       <Button
         icon={FolderOpen}
-        aria-label={`Choose ${name} again`}
+        aria-label={t`Choose ${name} again`}
         onPress={() => void chooseAgain(engine, missing, group)}
       >
-        {`Choose ${what}`}
+        {group ? files : t`Choose file`}
       </Button>
     </Reveal>
   );
@@ -100,14 +96,14 @@ export function RemedyButtons(props: ButtonsProps) {
       <ChooseButton {...props} />
       <AgainButton
         icon={RotateCcw}
-        label={`Start ${name} again`}
-        text="Start again"
+        label={t`Start ${name} again`}
+        text={t`Start again`}
         transfers={inNeedOf(transfers, 'restart')}
       />
       <AgainButton
         icon={Play}
-        label={`Continue ${name}`}
-        text="Continue"
+        label={t`Continue ${name}`}
+        text={t`Continue`}
         transfers={inNeedOf(transfers, 'continue')}
       />
     </>
@@ -121,7 +117,7 @@ export function PauseButton({ name, transfers }: ButtonsProps) {
     return (
       <IconButton
         icon={Pause}
-        label={`Pause ${name}`}
+        label={t`Pause ${name}`}
         onPress={() => engine.pause(...idsOf(running))}
       />
     );
@@ -131,7 +127,7 @@ export function PauseButton({ name, transfers }: ButtonsProps) {
   return (
     <IconButton
       icon={Play}
-      label={`Continue ${name}`}
+      label={t`Continue ${name}`}
       onPress={() => engine.resume(...idsOf(paused))}
     />
   );

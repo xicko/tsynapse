@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMutation } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
@@ -21,14 +22,14 @@ export function usePageOffer() {
     },
     onSuccess: (_, { computer: { name, online } }) =>
       online
-        ? showToast({ title: `Sent to ${name}`, message: 'Press the message there to open it.' })
+        ? showToast({ title: t`Sent to ${name}`, message: t`Press the message there to open it.` })
         : showToast({
-            title: `${name} is off now`,
-            message: 'It gets the message when it is on again within a day.',
+            title: t`${name} is off now`,
+            message: t`It gets the message when it is on again within a day.`,
           }),
     onError: (failure, { computer }) =>
       showToast({
-        title: `Not sent to ${computer.name}`,
+        title: t`Not sent to ${{ name: computer.name }}`,
         message: failureMessage(failure),
         tone: 'error',
       }),

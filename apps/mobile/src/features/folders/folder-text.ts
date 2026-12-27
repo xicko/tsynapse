@@ -9,8 +9,8 @@ const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;
 
 export const notOffered: Obstacle = {
-  title: 'Not turned on there',
-  help: 'Turn on "Sync folders" in the app there. Without the app, run the install command again with the folders.',
+  title: t`Not turned on there`,
+  help: t`Turn on "Sync folders" in the app there. Without the app, run the install command again with the folders.`,
 };
 
 export type Helper = { readonly node: Node; readonly obstacle?: Obstacle };

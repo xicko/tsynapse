@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
 import { chooseFiles, chooseFolder } from '../on-device/sources';
@@ -35,8 +36,8 @@ async function chooseForGroup(
   });
   for (const file of left) file.discard();
   if (chosen.length > 0 && found.length === 0) {
-    const message = `None of them belongs to "${group.name}".`;
-    showToast({ title: 'Those are other files', message, tone: 'error' });
+    const message = t`None of them belongs to "${{ name: group.name }}".`;
+    showToast({ title: t`Those are other files`, message, tone: 'error' });
   }
   await Promise.all(found.map(({ transferId, file }) => engine.choose(transferId, file)));
 }
@@ -57,6 +58,6 @@ export async function chooseAgain(
     await (group ? chooseForGroup(engine, transfers, group) : chooseOne(engine, first));
   } catch {
     const message = group?.name ?? first.record.name;
-    showToast({ title: 'This could not be opened', message, tone: 'error' });
+    showToast({ title: t`This could not be opened`, message, tone: 'error' });
   }
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Job } from '@tsynapse/api';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
 import { Button, confirm, FadeIn, IconButton, Reveal, Text } from '@tsynapse/ui';
@@ -20,9 +21,9 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
   const name = revealHidden(text.slice(0, 80));
   const askToRemove = async () => {
     const agreed = await confirm({
-      title: 'Remove this planned prompt?',
-      message: `Its text is deleted: ${name}`,
-      confirmLabel: 'Remove',
+      title: t`Remove this planned prompt?`,
+      message: t`Its text is deleted: ${name}`,
+      confirmLabel: t`Remove`,
       icon: 'delete',
       destroys: true,
     });
@@ -32,7 +33,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
     <XStack items="center" gap="$1">
       <Button
         look="ghost"
-        aria-label={`Edit: ${name}, ${whenWords(job, now)}`}
+        aria-label={t`Edit: ${name}, ${{ when: whenWords(job, now) }}`}
         flex={1}
         minW={0}
         height="auto"
@@ -56,7 +57,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
         </XStack>
       </Button>
       <IconButton
-        label={`Remove: ${name}`}
+        label={t`Remove: ${name}`}
         icon={X}
         iconSize="$icon.standard"
         busy={isPending}
@@ -69,7 +70,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
 
 export function PlannedPrompts({ session }: { readonly session: AgentSession }) {
   const query = useJobs();
-  useTellMissing(query, 'planned messages');
+  useTellMissing(query, t`planned messages`);
   const now = useNow();
   const planned = (query.data ?? [])
     .filter(
@@ -80,7 +81,7 @@ export function PlannedPrompts({ session }: { readonly session: AgentSession }) 
   const [next] = planned;
   const title =
     next?.nextRunAt && planned.length > 1
-      ? `${planned.length} planned, next: ${momentWords(next.nextRunAt, now)}`
+      ? t`${{ count: planned.length }} planned, next: ${{ moment: momentWords(next.nextRunAt, now) }}`
       : undefined;
   return (
     <Reveal open={planned.length > 0} appears follows inGap="$2">

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -25,21 +25,20 @@ import { hasAgents, hasPageComputers, hasSharedClipboard } from './what-can-take
 function tellLeftOut(count: number) {
   showToast({
     title: plural(count, { one: '# file was left out', other: '# files were left out' }),
-    message: 'tsynapse takes up to 100 files at a time that it can read.',
+    message: t`tsynapse takes up to 100 files at a time that it can read.`,
     tone: 'error',
   });
 }
 
 const tellCut = () =>
   showToast({
-    title: 'Only the beginning arrived',
-    message:
-      'Android passes on at most 100,000 characters of a text. Share a longer one as a file.',
+    title: t`Only the beginning arrived`,
+    message: t`Android passes on at most 100,000 characters of a text. Share a longer one as a file.`,
     tone: 'error',
   });
 
 const tellFailure = () => {
-  showToast({ title: 'What was shared could not be opened', tone: 'error' });
+  showToast({ title: t`What was shared could not be opened`, tone: 'error' });
 };
 
 async function takeAll(share: ShareTarget): Promise<readonly SharedContent[]> {

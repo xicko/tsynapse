@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { BookOpen, ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
 import { Button, faded, focusRingOutside, reachable } from '@tsynapse/ui';
@@ -48,7 +49,7 @@ function PictureView({ file, address, height, onFailed }: ShownProps) {
       <View
         role="button"
         {...reachable}
-        aria-label={`Show ${file.name} large`}
+        aria-label={t`Show ${{ name: file.name }} large`}
         height={height}
         bg="$field"
         rounded="$5"
@@ -78,9 +79,12 @@ function PlayedView({ file, address, height, kind, side, onFailed }: PlayedProps
   const [pictured, setPictured] = useState(file.hasThumbnail ?? false);
   if (kind === 'sound' && !playing) {
     return (
-      <Button self={side} justify="flex-start" icon={Play} onPress={() => setPlaying(true)}>
-        Play
-      </Button>
+      <Button
+        self={side}
+        justify="flex-start"
+        icon={Play}
+        onPress={() => setPlaying(true)}
+      >{t`Play`}</Button>
     );
   }
   return (
@@ -104,9 +108,7 @@ function PlayedView({ file, address, height, kind, side, onFailed }: PlayedProps
               onFailed={() => setPictured(false)}
             />
           ) : null}
-          <Button look="primary" icon={Play} onPress={() => setPlaying(true)}>
-            Play
-          </Button>
+          <Button look="primary" icon={Play} onPress={() => setPlaying(true)}>{t`Play`}</Button>
         </>
       )}
     </View>
@@ -130,9 +132,7 @@ export function FileView({ file, inRow }: FileViewProps) {
         look="primary"
         icon={PanelsTopLeft}
         onPress={() => void openFilePage(file.id)}
-      >
-        Open the page
-      </Button>
+      >{t`Open the page`}</Button>
     );
   }
   if (!kind) return null;
@@ -156,9 +156,7 @@ export function FileView({ file, inRow }: FileViewProps) {
           justify="flex-start"
           icon={isInBrowser ? ExternalLink : BookOpen}
           onPress={() => void (isInBrowser ? openAddress(address) : openFilePage(file.id))}
-        >
-          Open
-        </Button>
+        >{t`Open`}</Button>
       );
   }
 }

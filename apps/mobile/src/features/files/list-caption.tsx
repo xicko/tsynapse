@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
@@ -14,9 +15,12 @@ export function ListCaption({ text, clearLabel, busy = false, onClear }: ListCap
       <Text flex={1} px="$1" fontSize="$2" color="$textMuted">
         {text}
       </Text>
-      <Button look="outline" aria-label={clearLabel} busy={busy} onPress={onClear}>
-        Clear all
-      </Button>
+      <Button
+        look="outline"
+        aria-label={clearLabel}
+        busy={busy}
+        onPress={onClear}
+      >{t`Clear all`}</Button>
     </XStack>
   );
 }

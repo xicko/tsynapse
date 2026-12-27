@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Section } from '@tsynapse/ui';
 
 import { ChatRow } from '@/features/notes/chat-list';
@@ -13,7 +14,7 @@ export function MessagesPart({ chats, now }: MessagesPartProps) {
   const news = chats.places.filter(({ isNew }) => isNew);
   if (news.length === 0) return null;
   return (
-    <Section label="New messages">
+    <Section label={t`New messages`}>
       <Group>
         {news.map((place) => (
           <ChatRow

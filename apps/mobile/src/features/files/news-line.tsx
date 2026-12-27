@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { focusRingOutside, reachable, scale, Text } from '@tsynapse/ui';
 import { ArrowUpDown, ChevronRight, Inbox, Pause, TriangleAlert } from '@tamagui/lucide-icons';
 import { XStack } from 'tamagui';
@@ -20,7 +21,7 @@ export function NewsLine({ news: { kind, text }, onPress }: NewsLineProps) {
     <XStack
       {...reachable}
       role="button"
-      aria-label={`${text}. Show them`}
+      aria-label={t`${text}. Show them`}
       items="center"
       gap="$2.5"
       height="$8"

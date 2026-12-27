@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Card, confirm, ProgressBar, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -14,11 +15,11 @@ type TransferRowProps = {
 };
 
 function removalQuestion({ record }: Transfer) {
-  const what = record.kind === 'upload' ? 'upload' : 'download';
+  const isUpload = record.kind === 'upload';
   return {
-    title: `Stop this ${what}?`,
-    message: `What arrived of "${record.name}" is thrown away.`,
-    confirmLabel: `Stop ${what}`,
+    title: isUpload ? t`Stop this upload?` : t`Stop this download?`,
+    message: t`What arrived of "${{ name: record.name }}" is thrown away.`,
+    confirmLabel: isUpload ? t`Stop upload` : t`Stop download`,
     icon: 'stop',
     destroys: true,
   } as const;
@@ -42,7 +43,7 @@ export function Progress({ name, percent, moving, pace }: ProgressProps) {
   return (
     <YStack gap="$2">
       <ProgressBar
-        label={`Progress of ${name}`}
+        label={t`Progress of ${name}`}
         percent={percent}
         tone={moving ? 'accent' : 'quiet'}
       />

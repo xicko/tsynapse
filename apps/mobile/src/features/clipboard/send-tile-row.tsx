@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Reveal, Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -5,12 +6,12 @@ import { tsynapseNative, type PhoneClipboard, type TileOutcome } from 'tsynapse-
 
 const nextSteps: Readonly<Partial<Record<TileOutcome, { title: string; message: string }>>> = {
   there: {
-    title: 'The tile is in the quick settings',
-    message: 'Copy something, pull them down and press “Send what I copied”.',
+    title: t`The tile is in the quick settings`,
+    message: t`Copy something, pull them down and press “Send what I copied”.`,
   },
   'by-hand': {
-    title: 'Android lets you add it yourself',
-    message: 'Open the quick settings, press the pencil and add the tile “Send what I copied”.',
+    title: t`Android lets you add it yourself`,
+    message: t`Open the quick settings, press the pencil and add the tile “Send what I copied”.`,
   },
 };
 
@@ -30,7 +31,7 @@ function OfferRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
       <YStack pt="$3" gap="$2">
         <Group>
           <Row
-            title="Tile to send copied texts"
+            title={t`Tile to send copied texts`}
             icon="systemBar"
             busy={asking}
             trailing={null}

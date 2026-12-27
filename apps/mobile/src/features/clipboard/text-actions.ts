@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { Platform, Share } from 'react-native';
@@ -12,7 +13,7 @@ export function actionsForText(text: string): readonly MenuItem[] {
     ? [
         {
           name: 'open',
-          label: 'Open the link',
+          label: t`Open the link`,
           icon: ExternalLink,
           run: () => void openAddress(link),
         },
@@ -23,13 +24,13 @@ export function actionsForText(text: string): readonly MenuItem[] {
     ...open,
     {
       name: 'select',
-      label: 'Select a part',
+      label: t`Select a part`,
       icon: TextSelect,
       run: () => void openSheet('note-text-sheet', { body: text }),
     },
     {
       name: 'share',
-      label: 'Share',
+      label: t`Share`,
       icon: Share2,
       run: () => void Share.share({ message: text }),
     },

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { FileGroup, File as HubFile } from '@tsynapse/api';
 import { Download } from '@tamagui/lucide-icons';
 import { Button, Problem, Row, Text } from '@tsynapse/ui';
@@ -58,7 +58,7 @@ function PhoneDownload({ entry, onStarted }: PhoneDownloadProps) {
         disabled={running}
         onPress={() => mutate([entry], { onSuccess: onStarted })}
       >
-        {running ? 'Downloading…' : 'Download'}
+        {running ? t`Downloading…` : t`Download`}
       </Button>
       <Problem>{problemOf(error)}</Problem>
     </>
@@ -101,7 +101,7 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         )}
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
-      <Fact label="Missing" icon="missing">
+      <Fact label={t`Missing`} icon="missing">
         {missing > 0
           ? plural(missing, {
               one: '# file did not arrive yet',
@@ -109,24 +109,24 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
             })
           : undefined}
       </Fact>
-      <Fact label="From" icon="devices">
+      <Fact label={t`From`} icon="devices">
         {from}
       </Fact>
-      <Fact label="Delivery" icon="delivery">
+      <Fact label={t`Delivery`} icon="delivery">
         {delivery}
       </Fact>
       <Fact
-        label="Added"
+        label={t`Added`}
         icon="added"
       >{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
-      <Fact label="Expires" icon="expires">
+      <Fact label={t`Expires`} icon="expires">
         {expires}
       </Fact>
       {contents.data ? null : (
         <QueryView
           query={contents}
-          loading="Loading the files…"
-          failed="Could not load the files in it"
+          loading={t`Loading the files…`}
+          failed={t`Could not load the files in it`}
           fits="content"
         >
           {() => null}
@@ -154,9 +154,9 @@ export function GroupDetails({ groupId, inRow = false, draw, ...actions }: Group
   return (
     <QueryView
       query={useFileGroup(groupId)}
-      loading="Loading the files…"
-      failed="Could not load these files"
-      gone={{ title: 'These files are gone', message: 'They were deleted or they expired.' }}
+      loading={t`Loading the files…`}
+      failed={t`Could not load these files`}
+      gone={{ title: t`These files are gone`, message: t`They were deleted or they expired.` }}
       fits={inRow ? 'page' : 'content'}
     >
       {(group) =>

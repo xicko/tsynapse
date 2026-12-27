@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Group, PlatformIcon, Section, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -26,7 +27,7 @@ function Computer({ node, obstacle }: ComputerProps) {
           {node.displayName}
         </Text>
         <PlainText fontSize="$2" color="$textMuted">
-          {mayAllow ? 'It is ready and waits for your yes.' : reasonOf(obstacle)}
+          {mayAllow ? t`It is ready and waits for your yes.` : reasonOf(obstacle)}
         </PlainText>
       </YStack>
       {mayAllow ? <AllowButton node={node} capability="folders" /> : null}
@@ -38,7 +39,7 @@ export function NotReady({ helpers }: { readonly helpers: readonly Helper[] }) {
   const waiting = helpers.flatMap(({ node, obstacle }) => (obstacle ? [{ node, obstacle }] : []));
   if (waiting.length === 0) return null;
   return (
-    <Section label="Computers that cannot hold one yet">
+    <Section label={t`Computers that cannot hold one yet`}>
       <Group>
         {waiting.map(({ node, obstacle }) => (
           <Computer key={node.id} node={node} obstacle={obstacle} />

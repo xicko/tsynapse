@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Download } from '@tamagui/lucide-icons';
 
 import type { PageFile } from './locked-file';
@@ -5,8 +6,8 @@ import type { PageFile } from './locked-file';
 const untilItIsRead = 60_000;
 
 export const givingPage = {
-  label: 'Download the page',
-  failed: 'Could not download the page',
+  label: t`Download the page`,
+  failed: t`Could not download the page`,
   icon: Download,
 };
 

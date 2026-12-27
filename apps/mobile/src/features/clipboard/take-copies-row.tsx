@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, SwitchRow } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View } from 'tamagui';
@@ -12,7 +13,7 @@ function TakingSwitch({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   return (
     <View pt="$3">
       <Group>
-        <SwitchRow label="Copy to this phone" icon="phone" value={takes} onChange={change} />
+        <SwitchRow label={t`Copy to this phone`} icon="phone" value={takes} onChange={change} />
       </Group>
     </View>
   );

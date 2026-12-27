@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
@@ -10,7 +11,7 @@ export async function offerFilesToSend(shell: DesktopShell): Promise<void> {
     const found = await takeFromShell(shell);
     if (found) offerFiles(found.files, found.problem);
   } catch {
-    const message = 'Drop them into this window instead.';
-    showToast({ title: 'The files could not be opened', message, tone: 'error' });
+    const message = t`Drop them into this window instead.`;
+    showToast({ title: t`The files could not be opened`, message, tone: 'error' });
   }
 }

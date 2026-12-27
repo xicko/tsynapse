@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Clip, PinnedClip } from '@tsynapse/api';
 
 import type { ItemGroup } from '@/queries/grouped-list';
@@ -30,7 +31,7 @@ export function entriesOf(
 export function groupsOf(entries: readonly CopiedEntry[], now: number): ItemGroup<CopiedEntry>[] {
   const groups = new Map<string, CopiedEntry[]>();
   for (const entry of entries) {
-    const label = entry.clip ? dayName(entry.clip.copiedAt, now) : 'Pinned';
+    const label = entry.clip ? dayName(entry.clip.copiedAt, now) : t`Pinned`;
     groups.set(label, [...(groups.get(label) ?? []), entry]);
   }
   return [...groups].map(([label, items]) => ({ label, items }));

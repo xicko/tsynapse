@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
 import { Problem } from '@tsynapse/ui';
 
@@ -24,7 +25,7 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
         busy={isPending}
         onPress={() => void download({ onSuccess: onStarted, saysProblem: true })}
       >
-        {'group' in entry ? 'Download as a zip' : 'Download'}
+        {'group' in entry ? t`Download as a zip` : t`Download`}
       </WideButton>
       <Problem>{problemOf(error)}</Problem>
     </>
@@ -42,7 +43,7 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete(), saysProblem: true })}
       >
-        Delete
+        {t`Delete`}
       </WideButton>
       <Problem>{problemOf(error)}</Problem>
     </>

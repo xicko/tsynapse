@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { ExternalLink } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -39,9 +40,11 @@ export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
   };
   return (
     <YStack {...places[place]}>
-      <WideButton icon={ExternalLink} disabled={busy} onPress={() => void open()}>
-        Open in another app
-      </WideButton>
+      <WideButton
+        icon={ExternalLink}
+        disabled={busy}
+        onPress={() => void open()}
+      >{t`Open in another app`}</WideButton>
       <OutcomeLine outcome={outcome} centered={place === 'middle'} />
     </YStack>
   );

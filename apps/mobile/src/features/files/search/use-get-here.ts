@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { FoundFile, Node } from '@tsynapse/api';
 import { confirm, showToast } from '@tsynapse/ui';
 
@@ -29,23 +30,23 @@ export function useGetHere({ id, displayName }: Pick<Node, 'id' | 'displayName'>
       const { sent, sizeBytes, recipientId } = await ask(file.path, key, asksAbove);
       if (!sent) {
         const agrees = await confirm({
-          title: `Get ${name}?`,
-          message: `It has ${formatBytes(sizeBytes)}.`,
-          confirmLabel: 'Get it here',
+          title: t`Get ${name}?`,
+          message: t`It has ${{ bytes: formatBytes(sizeBytes) }}.`,
+          confirmLabel: t`Get it here`,
           icon: 'download',
         });
         if (!agrees) return;
         await ask(file.path, key);
       }
       showToast({
-        title: `${displayName} sends ${name}`,
+        title: t`${displayName} sends ${name}`,
         message: recipientId
-          ? 'It arrives here by itself.'
-          : 'This device does not receive files by itself. It comes to Files and stays there for a week.',
+          ? t`It arrives here by itself.`
+          : t`This device does not receive files by itself. It comes to Files and stays there for a week.`,
         tone: 'info',
       });
     } catch (error) {
-      showFailure(`Could not get ${name}`, error);
+      showFailure(t`Could not get ${name}`, error);
     }
   };
 }

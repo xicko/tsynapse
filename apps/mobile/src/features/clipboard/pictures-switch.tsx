@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { Reveal, SwitchRow } from '@tsynapse/ui';
 
@@ -13,9 +14,9 @@ export function PicturesSwitch({ settings }: { readonly settings: Settings }) {
     <>
       <Reveal open={isOffered}>
         <SwitchRow
-          label="Pictures, too"
+          label={t`Pictures, too`}
           icon="screenshots"
-          hint={shared ? 'The last 5, each for an hour' : 'Nothing looks for a password in them'}
+          hint={shared ? t`The last 5, each for an hour` : t`Nothing looks for a password in them`}
           value={shared}
           {...switchState(unsaved.clipboardPictures !== undefined, waits)}
           onChange={(clipboardPictures) => save({ clipboardPictures })}
@@ -23,9 +24,9 @@ export function PicturesSwitch({ settings }: { readonly settings: Settings }) {
       </Reveal>
       <Reveal open={isOffered && shared && clipboardPicturesByThemselves !== undefined}>
         <SwitchRow
-          label="New pictures, too"
+          label={t`New pictures, too`}
           icon="picturesByThemselves"
-          hint="Computers send them by themselves"
+          hint={t`Computers send them by themselves`}
           value={clipboardPicturesByThemselves}
           {...switchState(unsaved.clipboardPicturesByThemselves !== undefined, waits)}
           onChange={(byThemselves) => save({ clipboardPicturesByThemselves: byThemselves })}

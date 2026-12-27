@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -38,9 +39,7 @@ export function ReplyStrip({ words, offered, onTake, onLeave }: ReplyStripProps)
             <Button look="primary" grow={1} onPress={onTake}>
               {words.take}
             </Button>
-            <Button look="outline" onPress={onLeave}>
-              Leave it
-            </Button>
+            <Button look="outline" onPress={onLeave}>{t`Leave it`}</Button>
           </XStack>
         </PageColumn>
       </YStack>

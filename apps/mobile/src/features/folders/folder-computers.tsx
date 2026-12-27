@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Folder, FolderCheck } from '@tsynapse/api';
 import { PlatformIcon, Reveal, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
@@ -26,10 +27,10 @@ type ComputerProps = {
 
 function noteOf({ heldAt, chosen, check }: Omit<ComputerProps, 'helper' | 'onPress'>) {
   if (heldAt !== undefined) {
-    return chosen ? heldAt : 'It keeps its files and gets no more changes.';
+    return chosen ? heldAt : t`It keeps its files and gets no more changes.`;
   }
   if (!chosen) return undefined;
-  if (!check) return 'Looking at the place…';
+  if (!check) return t`Looking at the place…`;
   return check.refusal ? check.path : `${check.path}\n${contentsOf(check)}`;
 }
 
@@ -63,10 +64,8 @@ export function FolderComputers({ helpers, folder, draft, checks, onChange }: Co
         : [...chosen, nodeId],
     });
   return (
-    <YStack role="group" aria-label="Computers" gap="$1">
-      <Text fontSize="$3" color="$textMuted">
-        Computers
-      </Text>
+    <YStack role="group" aria-label={t`Computers`} gap="$1">
+      <Text fontSize="$3" color="$textMuted">{t`Computers`}</Text>
       {shown.map((helper) => (
         <Computer
           key={helper.node.id}
@@ -90,7 +89,7 @@ export function FolderPlaces({ helpers, joining, draft, checks, onChange }: Plac
       {helpers.map(({ node: { id, displayName } }) => (
         <Reveal key={id} open={joining.includes(id)} inGap="$3">
           <TextField
-            label={`Place on ${displayName}`}
+            label={t`Place on ${displayName}`}
             placeholder={checks.find(({ nodeId }) => nodeId === id)?.path ?? '~/Synced'}
             value={places[id] ?? ''}
             maxLength={longestPath}
@@ -101,9 +100,10 @@ export function FolderPlaces({ helpers, joining, draft, checks, onChange }: Plac
           />
         </Reveal>
       ))}
-      <Text fontSize="$2" color="$textMuted">
-        ~ is the home folder. A place that you leave empty stays as it is shown.
-      </Text>
+      <Text
+        fontSize="$2"
+        color="$textMuted"
+      >{t`~ is the home folder. A place that you leave empty stays as it is shown.`}</Text>
     </YStack>
   );
 }

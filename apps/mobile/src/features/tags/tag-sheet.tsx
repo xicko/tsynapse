@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { NewTag, Tag } from '@tsynapse/api';
 
 import { BottomSheet, ChoiceGroup, Text, TextField } from '@tsynapse/ui';
@@ -24,19 +25,19 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const kinds = [
-  { value: 'wake', label: 'Wake a computer' },
-  { value: 'run-job', label: 'Run a job' },
-  { value: 'start-rules', label: 'Only start rules' },
+  { value: 'wake', label: t`Wake a computer` },
+  { value: 'run-job', label: t`Run a job` },
+  { value: 'start-rules', label: t`Only start rules` },
 ] as const;
 
 const nothing: Readonly<Record<TargetKind, string>> = {
-  wake: 'No computer here can be woken. The computer of the hub always stays on.',
-  'run-job': 'There is no job yet. Make one under Schedules first.',
+  wake: t`No computer here can be woken. The computer of the hub always stays on.`,
+  'run-job': t`There is no job yet. Make one under Schedules first.`,
 };
 
 const hints: Readonly<Partial<Record<ActionKind, string>>> = {
-  'run-job': 'With the app lock on, a job for an agent asks for the lock first.',
-  'start-rules': 'Choose this tag in a rule, under Schedules, Rules.',
+  'run-job': t`With the app lock on, a job for an agent asks for the lock first.`,
+  'start-rules': t`Choose this tag in a rule, under Schedules, Rules.`,
 };
 
 const usualKind = (tag: Tag | undefined): ActionKind =>
@@ -76,7 +77,7 @@ function TagFields({ draft, problem }: TagFieldsProps) {
   return (
     <>
       <ChoiceGroup
-        label="What it does"
+        label={t`What it does`}
         choices={kinds}
         selected={kind}
         onSelect={draft.setKind}
@@ -85,7 +86,7 @@ function TagFields({ draft, problem }: TagFieldsProps) {
       {list?.choices?.length === 0 ? <Text color="$textMuted">{nothing[list.kind]}</Text> : null}
       {list?.choices?.length ? (
         <ChoiceList
-          label={list.kind === 'wake' ? 'Computer' : 'Job'}
+          label={list.kind === 'wake' ? t`Computer` : t`Job`}
           choices={list.choices.map(({ id, name, detail }) => ({
             value: id,
             label: name,
@@ -96,7 +97,7 @@ function TagFields({ draft, problem }: TagFieldsProps) {
         />
       ) : null}
       <TextField
-        label="Name"
+        label={t`Name`}
         placeholder={draft.placeholder}
         value={draft.name}
         error={problem}
@@ -112,20 +113,24 @@ function TagFields({ draft, problem }: TagFieldsProps) {
 function EditTag({ tag }: { readonly tag: Tag }) {
   const draft = useTagDraft(tag);
   const { mutateAsync } = useChangeTag(tag.id);
-  const form = useSheetForm({ sheetId, fields: ['name'], failed: `${tag.name} was not changed` });
+  const form = useSheetForm({
+    sheetId,
+    fields: ['name'],
+    failed: t`${{ name: tag.name }} was not changed`,
+  });
   const save = () => {
     const { body } = draft;
     if (!body) return;
     void form.save(async () => {
       const saved = await mutateAsync(body);
-      return { title: `${saved.name} saved`, message: 'The sticker stays as it is.' };
+      return { title: t`${{ name: saved.name }} saved`, message: t`The sticker stays as it is.` };
     });
   };
   return (
-    <BottomSheet id={sheetId} title="Edit tag">
+    <BottomSheet id={sheetId} title={t`Edit tag`}>
       <TagFields draft={draft} problem={form.problems.name} />
       <FormButtons
-        submitLabel="Save"
+        submitLabel={t`Save`}
         icon="agree"
         busy={form.busy}
         problem={form.formProblem}
@@ -161,14 +166,14 @@ function CreateTag() {
   const { begin, written } = useUnfinishedTag();
   const nfc = tsynapseNative.tags;
   return (
-    <BottomSheet id={sheetId} title={made ? made.tag.name : 'New tag'}>
+    <BottomSheet id={sheetId} title={made ? made.tag.name : t`New tag`}>
       {made && nfc ? (
         <WriteSticker nfc={nfc} code={made.code} onWritten={written} onClose={close} />
       ) : (
         <>
           <TagFields draft={draft} />
           <FormButtons
-            submitLabel="Go on"
+            submitLabel={t`Go on`}
             icon="next"
             busy={isPending}
             problem={error ? failureMessage(error) : undefined}

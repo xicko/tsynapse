@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FolderPlus } from '@tamagui/lucide-icons';
 import { Card, FloatingButton, FloatingButtons, Text } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
@@ -24,7 +25,7 @@ import { NotReady } from './not-ready';
 const fewest = 2;
 
 const newFolder = {
-  label: 'New folder',
+  label: t`New folder`,
   icon: FolderPlus,
   onPress: () => void openSheet('folder-sheet', {}),
 };
@@ -32,16 +33,20 @@ const newFolder = {
 function Nothing({ canBegin }: { readonly canBegin: boolean }) {
   return (
     <Card>
-      <Text role="heading" fontSize="$5" fontWeight="600">
-        The same files on several computers
-      </Text>
-      <Text fontSize="$3" color="$textMuted">
-        Choose a small folder and the computers that hold it.
-      </Text>
+      <Text
+        role="heading"
+        fontSize="$5"
+        fontWeight="600"
+      >{t`The same files on several computers`}</Text>
+      <Text
+        fontSize="$3"
+        color="$textMuted"
+      >{t`Choose a small folder and the computers that hold it.`}</Text>
       {canBegin ? null : (
-        <Text fontSize="$3" color="$textMuted">
-          It needs two computers that you allow to do this. They are below.
-        </Text>
+        <Text
+          fontSize="$3"
+          color="$textMuted"
+        >{t`It needs two computers that you allow to do this. They are below.`}</Text>
       )}
     </Card>
   );
@@ -60,9 +65,9 @@ export function FoldersTab() {
     <View flex={1} bg="$background">
       <QueryView
         query={query}
-        loading="Loading the folders…"
+        loading={t`Loading the folders…`}
         shape={<FoldersShape />}
-        failed="Could not load the folders"
+        failed={t`Could not load the folders`}
       >
         {({ folders, nodes }) => {
           const helpers = helpersOf(nodes);

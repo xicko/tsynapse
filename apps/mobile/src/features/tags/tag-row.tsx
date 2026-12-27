@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Tag } from '@tsynapse/api';
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Row, type MenuItem } from '@tsynapse/ui';
@@ -11,9 +12,9 @@ import { useDeleteTag } from './tags-queries';
 function useTagMenu(tag: Tag): readonly MenuItem[] {
   const remove = useDeleteTag(tag);
   return [
-    { name: 'edit', label: 'Edit', icon: Pencil, run: () => editTag(tag) },
+    { name: 'edit', label: t`Edit`, icon: Pencil, run: () => editTag(tag) },
     ruleItem({ trigger: 'tag', tag: tag.id }),
-    { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: remove },
+    { name: 'delete', label: t`Delete`, icon: Trash2, danger: true, run: remove },
   ];
 }
 

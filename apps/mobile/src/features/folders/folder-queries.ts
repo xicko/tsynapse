@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   CreateFolderInputBody,
   Folder,
@@ -47,7 +48,7 @@ export function useFolderStates(isWanted: boolean): readonly FolderState[] {
     staleTime: 0,
     gcTime: 0,
   });
-  useTellMissing({ data, error, refetch, isLoading }, 'what is in sync');
+  useTellMissing({ data, error, refetch, isLoading }, t`what is in sync`);
   const isOld = now - dataUpdatedAt > believedFor;
   return isError || isOld ? nothingKnown : (data ?? nothingKnown);
 }
@@ -93,7 +94,7 @@ export function useRemoveFolder(folderId: string) {
     mutationKey: folderKeys.remove(folderId),
     mutationFn: () =>
       ignoreMissing(api.DELETE('/folders/{folderId}', { params: { path: { folderId } } })),
-    onError: (error) => showFailure('The folder is still synced', error),
+    onError: (error) => showFailure(t`The folder is still synced`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: folderKeys.list }),
   });
 }
@@ -113,7 +114,7 @@ export function useAddAgain({ id, computers }: Folder, { nodeId }: FolderCompute
         params: { path: { folderId: id } },
         body: { computers: places, join: true },
       }),
-    onError: (error) => showFailure('Nothing was changed', error),
+    onError: (error) => showFailure(t`Nothing was changed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: folderKeys.list }),
   });
 }

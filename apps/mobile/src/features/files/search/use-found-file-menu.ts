@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Bot, Copy, Download, SquareTerminal } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -26,7 +27,7 @@ export function useFoundFileMenu(node: Pick<Node, 'id' | 'displayName'>) {
     const isElsewhere = device !== undefined && device.deviceId !== node.id;
     const get: MenuItem = {
       name: 'get',
-      label: 'Get it here',
+      label: t`Get it here`,
       icon: Download,
       run: () => void getHere(file),
     };
@@ -34,19 +35,19 @@ export function useFoundFileMenu(node: Pick<Node, 'id' | 'displayName'>) {
       ...(isElsewhere && !file.isFolder ? [get] : []),
       {
         name: 'copy-path',
-        label: 'Copy the path',
+        label: t`Copy the path`,
         icon: Copy,
-        run: () => void copyText(file.path, 'Path'),
+        run: () => void copyText(file.path, t`Path`),
       },
       {
         name: 'terminal',
-        label: 'Open a terminal here',
+        label: t`Open a terminal here`,
         icon: SquareTerminal,
         run: () => void openOn(node, { directory: folder }),
       },
       {
         name: 'agent',
-        label: 'Start an agent here',
+        label: t`Start an agent here`,
         icon: Bot,
         blocked: agentObstacle(agents, folder),
         run: () => router.push(startInHref(node.id, folder)),

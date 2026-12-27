@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import type { DesktopShell, FilesToSend, FileToSend, KindOfChoice } from '@/desktop/desktop-shell';
 
 import { throwIfAborted } from './aborted';
@@ -68,7 +70,7 @@ function chosenIn(shell: DesktopShell, file: FileToSend): ChosenFile {
 
 function problemWith({ files, count, unread }: FilesToSend, most: number): string | undefined {
   if (count > most) return tooMany(count);
-  if (unread !== null) return `"${unread}" could not be read.`;
+  if (unread !== null) return t`"${unread}" could not be read.`;
   return files.length === 0 ? emptyFolder : undefined;
 }
 

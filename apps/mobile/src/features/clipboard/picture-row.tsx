@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Clip, ClipPicture } from '@tsynapse/api';
 import { Copy, Eye, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -13,7 +14,7 @@ import { factsOf, pictureLine } from './clip-text';
 import { TextRow } from './text-row';
 import { useCopyPicture } from './use-copy-picture';
 
-const name = 'Copied picture';
+const name = t`Copied picture`;
 
 type PictureRowProps = {
   readonly clip: Clip;
@@ -31,11 +32,11 @@ export const PictureRow = memo(function PictureRow(props: PictureRowProps) {
   const [open, setOpen] = useState(false);
   const shown = pictureLine(picture);
   const actions: readonly MenuItem[] = [
-    { name: 'copy', label: 'Copy', icon: Copy, run: () => copy() },
-    { name: 'show', label: 'Show', icon: Eye, run: () => setOpen(true) },
+    { name: 'copy', label: t`Copy`, icon: Copy, run: () => copy() },
+    { name: 'show', label: t`Show`, icon: Eye, run: () => setOpen(true) },
     {
       name: 'delete',
-      label: 'Delete',
+      label: t`Delete`,
       icon: Trash2,
       danger: true,
       run: () => remove(id, name),

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Share2 } from '@tamagui/lucide-icons';
 import { Directory, File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
@@ -5,8 +6,8 @@ import { shareAsync } from 'expo-sharing';
 import type { PageFile } from './locked-file';
 
 export const givingPage = {
-  label: 'Share the page',
-  failed: 'Could not share the page',
+  label: t`Share the page`,
+  failed: t`Could not share the page`,
   icon: Share2,
 };
 

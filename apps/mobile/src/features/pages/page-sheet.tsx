@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Section } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useRef } from 'react';
@@ -41,13 +42,13 @@ function PageChoices({ links }: Links) {
   const [first = ''] = links;
   if (links.length < 2) {
     return (
-      <BottomSheet id={sheetId} title="Open on a computer" subtitle={first}>
+      <BottomSheet id={sheetId} title={t`Open on a computer`} subtitle={first}>
         {rowsFor(first)}
       </BottomSheet>
     );
   }
   return (
-    <BottomSheet id={sheetId} title="Open on a computer">
+    <BottomSheet id={sheetId} title={t`Open on a computer`}>
       <YStack gap="$4">
         {links.map((link) => (
           <Section key={link} label={new URL(link).host}>

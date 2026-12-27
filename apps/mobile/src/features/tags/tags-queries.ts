@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { CreateTagInputBody, Tag, UpdateTagInputBody } from '@tsynapse/api';
 import {
   useInfiniteQuery,
@@ -64,10 +65,10 @@ export function useDeleteTag({ id: tagId, name }: Pick<Tag, 'id' | 'name'>) {
       await queryClient.cancelQueries({ queryKey: tagKeys.list });
       queryClient.setQueriesData({ queryKey: tagKeys.list }, withoutItem(tagId));
     },
-    onError: (error) => showFailure(`${name} was not deleted`, error),
+    onError: (error) => showFailure(t`${name} was not deleted`, error),
     onSettled: () => refreshTags(queryClient),
   });
-  return () => remove(tagId, `${name} deleted`);
+  return () => remove(tagId, t`${name} deleted`);
 }
 
 export function useForgetTag(): (tagId: string) => void {
@@ -75,7 +76,7 @@ export function useForgetTag(): (tagId: string) => void {
   const queryClient = useQueryClient();
   return (tagId) => {
     ignoreMissing(api.DELETE('/tags/{tagId}', { params: { path: { tagId } } }))
-      .catch((error: unknown) => showFailure('The unfinished tag is still in the list', error))
+      .catch((error: unknown) => showFailure(t`The unfinished tag is still in the list`, error))
       .finally(() => refreshTags(queryClient));
   };
 }

@@ -73,17 +73,17 @@ export function quickTimes(now: number, reset: Date | undefined): readonly Quick
   const morning = atClock(now, isEarly ? 0 : 1, 7, 0);
   const times: QuickTime[] = [];
   if (tonight.getTime() > now) {
-    times.push({ value: 'tonight', label: `Tonight ${clockOf(tonight)}`, at: tonight });
+    times.push({ value: 'tonight', label: t`Tonight ${{ clock: clockOf(tonight) }}`, at: tonight });
   }
   times.push({ value: 'morning', label: momentWords(morning, now), at: morning });
   if (reset) {
     const words = momentWords(reset, now);
-    times.push({ value: 'reset', label: `When the limit resets, ${words}`, at: reset });
+    times.push({ value: 'reset', label: t`When the limit resets, ${words}`, at: reset });
   }
   return times;
 }
 
 export function whenWords({ runAt, schedule }: Pick<Job, 'runAt' | 'schedule'>, now: number) {
   if (runAt) return momentWords(runAt, now);
-  return schedule ? describeSchedule(schedule) : 'When you press it';
+  return schedule ? describeSchedule(schedule) : t`When you press it`;
 }

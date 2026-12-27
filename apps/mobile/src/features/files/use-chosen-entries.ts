@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 
@@ -40,7 +40,7 @@ export function useChosenEntries(
       try {
         await browser.mutateAsync(entry.id);
       } catch (error) {
-        showFailure(`${nameOf(entry)} was not downloaded`, error);
+        showFailure(t`${{ name: nameOf(entry) }} was not downloaded`, error);
       }
       await pause();
     }
@@ -53,12 +53,12 @@ export function useChosenEntries(
     }
     void phone
       .mutateAsync(chosen)
-      .catch((error: unknown) => showFailure('Not all files are downloaded', error));
+      .catch((error: unknown) => showFailure(t`Not all files are downloaded`, error));
   };
   const remove = async () => {
     const sure = await confirm({
       ...deletionQuestion(chosen),
-      confirmLabel: 'Delete',
+      confirmLabel: t`Delete`,
       icon: 'delete',
       destroys: true,
     });
@@ -81,8 +81,8 @@ export function useChosenEntries(
   return {
     selection,
     actions: [
-      { name: 'download', label: 'Download', icon: Download, run: download },
-      { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: () => void remove() },
+      { name: 'download', label: t`Download`, icon: Download, run: download },
+      { name: 'delete', label: t`Delete`, icon: Trash2, danger: true, run: () => void remove() },
     ],
   };
 }

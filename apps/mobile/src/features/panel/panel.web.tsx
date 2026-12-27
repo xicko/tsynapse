@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ArrowLeft, Bot, ClipboardCopy } from '@tamagui/lucide-icons';
 import { Button, PageTabs } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
@@ -28,8 +29,12 @@ type PartsProps = { readonly shell: DesktopShell; readonly state: DesktopState }
 
 const tabsWith = (requests: number) =>
   [
-    { name: 'now', label: 'Now', icon: Bot, count: requests },
-    { name: 'copied', label: 'Copied', icon: ClipboardCopy },
+    { name: 'now', label: t`Now`, icon: Bot, count: requests },
+    {
+      name: 'copied',
+      label: t({ message: 'Copied', context: 'the page with what was copied' }),
+      icon: ClipboardCopy,
+    },
   ] as const;
 
 function usePart({ part, times }: PanelOpening) {
@@ -66,7 +71,7 @@ function Parts({ shell, state }: PartsProps) {
       <HearsPage parts={parts}>
         {isAtRequest ? null : (
           <PageTabs
-            label="Parts of the panel"
+            label={t`Parts of the panel`}
             tabs={tabsWith(requestsWaiting)}
             selected={part}
             onSelect={choose}
@@ -81,9 +86,12 @@ function Parts({ shell, state }: PartsProps) {
         )}
         {shown ? (
           <View flex={1} minH={0} display={isAtRequest ? 'flex' : 'none'}>
-            <Button look="ghost" self="flex-start" icon={ArrowLeft} onPress={leave}>
-              Back
-            </Button>
+            <Button
+              look="ghost"
+              self="flex-start"
+              icon={ArrowLeft}
+              onPress={leave}
+            >{t`Back`}</Button>
             {notes}
             <PaneWidth value={width}>
               <ApprovalPage key={shown} approvalId={shown} />

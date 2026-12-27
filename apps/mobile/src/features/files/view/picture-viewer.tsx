@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import { IconButton, Name, ToastHost } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -39,7 +40,7 @@ export function PictureViewer(props: PictureViewerProps) {
             onLeave={onClose}
           />
           <XStack position="absolute" t={top} l={0} r={0} p="$2" gap="$2" items="center">
-            <IconButton look="secondary" label="Close" icon={X} onPress={onClose} />
+            <IconButton look="secondary" label={t`Close`} icon={X} onPress={onClose} />
             <View shrink={1} minW={0} bg="$surface" rounded="$4" px="$3" py="$2">
               <Name color="$color" lines={1}>
                 {name}

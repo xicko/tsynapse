@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { faded, focusRingOutside, ProgressBar, reachable, scale, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -26,26 +27,29 @@ export function FileSpace({ onPress }: FileSpaceProps) {
         <XStack minH={textHeight} items="center">
           <Text fontSize="$2" color="$textMuted">
             {problem
-              ? 'The free space on the hub is unknown.'
-              : 'Reading the free space on the hub…'}
+              ? t`The free space on the hub is unknown.`
+              : t`Reading the free space on the hub…`}
           </Text>
         </XStack>
-        <ProgressBar label="Used space on the hub" percent={0} tone="quiet" thin />
+        <ProgressBar label={t`Used space on the hub`} percent={0} tone="quiet" thin />
       </YStack>
     );
   }
   const { usedBytes, availableBytes, totalBytes, unfinishedBytes } = data;
-  const unfinished = unfinishedBytes ? ` · Unfinished: ${formatBytes(unfinishedBytes)}` : '';
   const percent = percentOf(totalBytes - availableBytes, totalBytes);
-  const used = `Files: ${formatBytes(usedBytes)}${unfinished}`;
-  const free = `${formatBytes(availableBytes)} free of ${formatBytes(totalBytes)}`;
+  const files = formatBytes(usedBytes);
+  const used = unfinishedBytes
+    ? t`Files: ${files} · Unfinished: ${{ unfinished: formatBytes(unfinishedBytes) }}`
+    : t`Files: ${files}`;
+  const [available, total] = [formatBytes(availableBytes), formatBytes(totalBytes)];
+  const free = t`${available} free of ${total}`;
   return (
     <YStack>
       <XStack
         {...reachable}
         {...pressed}
         role="button"
-        aria-label={`${free}. ${used}. Show the largest first`}
+        aria-label={t`${free}. ${used}. Show the largest first`}
         flexWrap="wrap"
         items="center"
         justify="space-between"
@@ -62,7 +66,7 @@ export function FileSpace({ onPress }: FileSpaceProps) {
           {used}
         </Text>
       </XStack>
-      <ProgressBar label="Used space on the hub" percent={percent} tone="used" thin />
+      <ProgressBar label={t`Used space on the hub`} percent={percent} tone="used" thin />
     </YStack>
   );
 }

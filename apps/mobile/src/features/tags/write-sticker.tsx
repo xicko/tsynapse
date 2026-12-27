@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Check, Nfc } from '@tamagui/lucide-icons';
 import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -45,24 +46,27 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
 function Step({ step }: { readonly step: StickerStep }) {
   if (step.name === 'done') {
     return (
-      <Saying icon={Check} title="The tag is ready">
-        Hold the unlocked phone on it to try it. The app can stay closed.
-      </Saying>
+      <Saying
+        icon={Check}
+        title={t`The tag is ready`}
+      >{t`Hold the unlocked phone on it to try it. The app can stay closed.`}</Saying>
     );
   }
   if (step.name === 'asks') {
     return (
-      <Saying icon={Nfc} title="This sticker is in use">
+      <Saying icon={Nfc} title={t`This sticker is in use`}>
         {step.holdsTag
-          ? 'It belongs to another tag of tsynapse. That tag does nothing any more when you write over it.'
-          : 'Something else is stored on it, and it is gone when you write over it.'}
+          ? t`It belongs to another tag of tsynapse. That tag does nothing any more when you write over it.`
+          : t`Something else is stored on it, and it is gone when you write over it.`}
       </Saying>
     );
   }
   return (
-    <Saying icon={Nfc} title="Hold the phone on the sticker" trouble={step.trouble}>
-      Keep it still until the phone says that the tag is ready. Usual stickers do not work on metal.
-    </Saying>
+    <Saying
+      icon={Nfc}
+      title={t`Hold the phone on the sticker`}
+      trouble={step.trouble}
+    >{t`Keep it still until the phone says that the tag is ready. Usual stickers do not work on metal.`}</Saying>
   );
 }
 
@@ -86,12 +90,12 @@ export function WriteSticker({ nfc, code, onWritten, onClose }: WriteStickerProp
       <SheetButtons>
         {step.name === 'asks' ? (
           <>
-            <SheetButton icon="another" onPress={() => go(false)}>
-              Take another
-            </SheetButton>
-            <SheetButton look="danger" icon="write" onPress={() => go(true)}>
-              Write over it
-            </SheetButton>
+            <SheetButton icon="another" onPress={() => go(false)}>{t`Take another`}</SheetButton>
+            <SheetButton
+              look="danger"
+              icon="write"
+              onPress={() => go(true)}
+            >{t`Write over it`}</SheetButton>
           </>
         ) : (
           <SheetButton
@@ -99,7 +103,7 @@ export function WriteSticker({ nfc, code, onWritten, onClose }: WriteStickerProp
             icon={step.name === 'done' ? 'agree' : 'dismiss'}
             onPress={onClose}
           >
-            {step.name === 'done' ? 'Done' : 'Cancel'}
+            {step.name === 'done' ? t`Done` : t`Cancel`}
           </SheetButton>
         )}
       </SheetButtons>

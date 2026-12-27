@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, Clip } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 
@@ -43,7 +44,7 @@ export function usePin() {
     gcTime: 0,
     mutationFn: ({ id }: Clip) =>
       unwrap(api.POST('/clips/{clipId}/pin', { params: { path: { clipId: id } } })),
-    onError: (error) => showFailure('Not pinned', error),
+    onError: (error) => showFailure(t`Not pinned`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: clipKeys.pins }),
   });
 }
@@ -59,8 +60,8 @@ export function useUnpin() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, withoutItem(pinId));
     },
-    onError: (error) => showFailure('Not removed', error),
+    onError: (error) => showFailure(t`Not removed`, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.pins }),
   });
-  return (pinId: string) => remove(pinId, 'Pin removed');
+  return (pinId: string) => remove(pinId, t`Pin removed`);
 }

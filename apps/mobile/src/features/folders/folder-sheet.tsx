@@ -85,7 +85,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
   const form = useSheetForm({
     sheetId,
     fields: ['name'],
-    failed: folder ? `${folder.name} was not changed` : 'The folder is not synced',
+    failed: folder ? t`${{ name: folder.name }} was not changed` : t`The folder is not synced`,
   });
 
   const name = draft.name.trim();
@@ -110,17 +110,17 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
         void refetch();
         throw problem;
       }
-      if (folder) return { title: `${name} was changed` };
+      if (folder) return { title: t`${name} was changed` };
       return {
-        title: `${name} is turned on`,
-        message: 'It takes a moment until the computers found each other.',
+        title: t`${name} is turned on`,
+        message: t`It takes a moment until the computers found each other.`,
       };
     });
 
   return (
     <>
       <TextField
-        label="Name"
+        label={t`Name`}
         value={draft.name}
         error={form.problems.name}
         maxLength={longestName}
@@ -140,24 +140,24 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       />
       <Reveal open={isShort} inGap="$4">
         <Text fontSize="$2" color="$textMuted">
-          {folder ? 'Choose at least one computer.' : 'Choose at least two computers.'}
+          {folder ? t`Choose at least one computer.` : t`Choose at least two computers.`}
         </Text>
       </Reveal>
       <Reveal open={error !== null && joining.length > 0} inGap="$4">
-        <Problem lasts>
-          The places could not be looked at. The hub tries again before anything begins.
-        </Problem>
+        <Problem
+          lasts
+        >{t`The places could not be looked at. The hub tries again before anything begins.`}</Problem>
       </Reveal>
       <Reveal open={large.length > 0} inGap="$4">
         <Notice
-          title="That is a lot of files"
+          title={t`That is a lot of files`}
           message={howLarge(large.map(({ nodeId }) => nameOf(nodeId)))}
         />
       </Reveal>
       <Reveal open={together.length > 0} inGap="$4">
         <Group>
           <SwitchRow
-            label="Join the files"
+            label={t`Join the files`}
             icon="join"
             hint={whatHappens(
               together.map(({ nodeId }) => nameOf(nodeId)),
@@ -178,14 +178,16 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
             onChange={change}
           />
         ) : (
-          <Button look="outline" self="flex-start" onPress={() => setChoosesPlaces(true)}>
-            Choose other places
-          </Button>
+          <Button
+            look="outline"
+            self="flex-start"
+            onPress={() => setChoosesPlaces(true)}
+          >{t`Choose other places`}</Button>
         )}
       </Reveal>
-      <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
+      <Text fontSize="$2">{t`A deletion on one computer deletes the file on all.`}</Text>
       <FormButtons
-        submitLabel={folder ? 'Save' : 'Sync folder'}
+        submitLabel={folder ? t`Save` : t`Sync folder`}
         icon={folder ? 'agree' : 'addFolder'}
         busy={form.busy}
         disabled={name === '' || isShort || isRefused || (together.length > 0 && !joins)}
@@ -206,9 +208,9 @@ export function FolderSheet({ payload }: SheetProps<'folder-sheet'>) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
-      title={folder ? `Change ${folder.name}` : 'Sync a folder'}
+      title={folder ? t`Change ${{ name: folder.name }}` : t`Sync a folder`}
     >
-      {isGone ? <Text>This folder is not synced any more.</Text> : null}
+      {isGone ? <Text>{t`This folder is not synced any more.`}</Text> : null}
       {folders && nodes && !isGone ? (
         <FolderForm folder={folder} folders={folders} nodes={nodes} />
       ) : null}

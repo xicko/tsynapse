@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import type { useKnownAccounts } from '@/features/agents/accounts/account-queries';
 import type { useDevices } from '@/features/devices/devices-queries';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -20,7 +22,8 @@ export function LimitsAndDevices({ limits, devices, now, showDevices }: LimitsAn
   const devicesError = useLastingError(devices);
   useTellMissing(accounts, 'limits');
   useTellMissing(devices, 'devices');
-  if (!accounts.data && !limitsError) return <QuietLine>Loading limits and devices…</QuietLine>;
+  if (!accounts.data && !limitsError)
+    return <QuietLine>{t`Loading limits and devices…`}</QuietLine>;
   return (
     <>
       {accounts.data ? (
@@ -29,7 +32,7 @@ export function LimitsAndDevices({ limits, devices, now, showDevices }: LimitsAn
       {devices.data ? (
         <DevicesPart devices={devices.data} now={now} showAll={showDevices} />
       ) : devicesError ? null : (
-        <QuietLine>Loading devices…</QuietLine>
+        <QuietLine>{t`Loading devices…`}</QuietLine>
       )}
     </>
   );

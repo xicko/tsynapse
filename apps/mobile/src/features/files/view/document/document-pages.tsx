@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { ErrorState, LoadingState, motion } from '@tsynapse/ui';
 import { useState, type ComponentType } from 'react';
@@ -17,10 +18,10 @@ import { useParts } from './use-parts';
 import { usePatience } from './use-patience';
 
 const reasons: Readonly<Record<ReaderProblem, string>> = {
-  locked: 'It asks for a password. Another app may be able to show it.',
-  broken: 'It is damaged, or it needs more memory than this phone gives it.',
-  unreachable: 'The hub did not answer.',
-  silent: 'It did not open in time. Another app may be able to show it.',
+  locked: t`It asks for a password. Another app may be able to show it.`,
+  broken: t`It is damaged, or it needs more memory than this phone gives it.`,
+  unreachable: t`The hub did not answer.`,
+  silent: t`It did not open in time. Another app may be able to show it.`,
 };
 
 type ProblemProps = {
@@ -32,7 +33,7 @@ type ProblemProps = {
 function Problem({ file, problem, onRetry }: ProblemProps) {
   return (
     <ErrorState
-      title="Could not show the PDF"
+      title={t`Could not show the PDF`}
       message={reasons[problem]}
       onRetry={problem === 'locked' ? undefined : onRetry}
     >
@@ -79,7 +80,7 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
         onPage={(page, pages) => {
           if (!isShown) onState('shown');
           setShown(true);
-          onPage(`${page} of ${pages}`);
+          onPage(t`${page} of ${pages}`);
         }}
         onProblem={fail}
         onLink={(address) => void askToOpen(address)}
@@ -95,7 +96,7 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
           },
         ]}
       >
-        {isShown ? null : <LoadingState message="Opening the PDF…" />}
+        {isShown ? null : <LoadingState message={t`Opening the PDF…`} />}
       </Animated.View>
     </View>
   );

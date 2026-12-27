@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useEffect } from 'react';
 import { FlatList } from 'react-native';
 import { View } from 'tamagui';
@@ -61,7 +62,7 @@ export function ArrivedTab() {
   return (
     <View flex={1} minH={0}>
       <FlatList
-        aria-label="Files that arrived"
+        aria-label={t`Files that arrived`}
         data={rows}
         keyExtractor={({ key }) => key}
         contentContainerStyle={{
@@ -73,16 +74,16 @@ export function ArrivedTab() {
         ListHeaderComponent={
           arrived.length > 0 ? (
             <ListCaption
-              text="On this device"
-              clearLabel="Clear all files that arrived"
+              text={t`On this device`}
+              clearLabel={t`Clear all files that arrived`}
               onClear={() => void clear(arrived)}
             />
           ) : undefined
         }
         ListEmptyComponent={
           <EmptyPage
-            title="Nothing arrived"
-            message="Files that were sent to this device, or that you download here, are listed here."
+            title={t`Nothing arrived`}
+            message={t`Files that were sent to this device, or that you download here, are listed here.`}
           />
         }
         renderItem={({ item: { key, row, moves } }) => (

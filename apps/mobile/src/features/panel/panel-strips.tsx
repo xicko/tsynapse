@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CirclePause, EyeOff, Lock, type X } from '@tamagui/lucide-icons';
 import { Button, Reveal, scale, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -43,14 +44,19 @@ function Line({ icon: Icon, text, children }: LineProps) {
 }
 
 function Kept({ shell, kept }: { readonly shell: DesktopShell; readonly kept: KeptText | null }) {
-  const { busy, run } = useDesktopAction('Not shared');
+  const { busy, run } = useDesktopAction(t`Not shared`);
   return (
     <Reveal open={kept !== null}>
       {kept ? (
-        <Line icon={Lock} text={`Not sent, because it looks like ${nameOfSecret(kept.kind)}`}>
-          <Button look="outline" busy={busy} onPress={() => run(() => shell.sendKept(kept.id))}>
-            Send this one
-          </Button>
+        <Line
+          icon={Lock}
+          text={t`Not sent, because it looks like ${{ secret: nameOfSecret(kept.kind) }}`}
+        >
+          <Button
+            look="outline"
+            busy={busy}
+            onPress={() => run(() => shell.sendKept(kept.id))}
+          >{t`Send this one`}</Button>
         </Line>
       ) : null}
     </Reveal>
@@ -59,29 +65,25 @@ function Kept({ shell, kept }: { readonly shell: DesktopShell; readonly kept: Ke
 
 export function PanelStrips({ shell, state }: PanelStripsProps) {
   const { ignoresNextCopy, clipboard, kept } = state;
-  const pause = useDesktopAction('Not changed');
+  const pause = useDesktopAction(t`Not changed`);
   return (
     <YStack shrink={0}>
       <Reveal open={!clipboard}>
-        <Line icon={CirclePause} text="Paused on this computer">
+        <Line icon={CirclePause} text={t`Paused on this computer`}>
           <Button
             look="outline"
             busy={pause.busy}
             onPress={() => pause.run(() => shell.setClipboard(true))}
-          >
-            Go on
-          </Button>
+          >{t`Go on`}</Button>
         </Line>
       </Reveal>
       <Reveal open={clipboard && ignoresNextCopy}>
-        <Line icon={EyeOff} text="The next copy is ignored">
+        <Line icon={EyeOff} text={t`The next copy is ignored`}>
           <Button
             look="outline"
             busy={pause.busy}
             onPress={() => pause.run(() => shell.ignoreNextCopy(false))}
-          >
-            Undo
-          </Button>
+          >{t`Undo`}</Button>
         </Line>
       </Reveal>
       <Kept shell={shell} kept={kept} />

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, scale, StatusDot, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -30,7 +30,7 @@ function Computer({ computer, node, state, children }: ComputerProps) {
       <PlatformIcon platform={node?.os} />
       <YStack flex={1} minW={0} gap="$0.5">
         <Text fontSize="$3" fontWeight="500">
-          {node?.displayName ?? 'Another computer'}
+          {node?.displayName ?? t`Another computer`}
         </Text>
         <PlainText fontSize="$2" color="$textMuted">
           {computer.path}
@@ -66,10 +66,9 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
   const { mutate, isPending } = useRemoveFolder(id);
   const stop = async () => {
     const agreed = await confirm({
-      title: `Stop syncing ${name}?`,
-      message:
-        'The files stay on every computer. From then on a change stays on the computer where it is made.',
-      confirmLabel: 'Stop',
+      title: t`Stop syncing ${name}?`,
+      message: t`The files stay on every computer. From then on a change stays on the computer where it is made.`,
+      confirmLabel: t`Stop`,
       icon: 'stop',
       destroys: true,
     });
@@ -104,20 +103,16 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
         <Button
           look="outline"
           px="$3"
-          aria-label={`Stop syncing ${name}`}
+          aria-label={t`Stop syncing ${name}`}
           busy={isPending}
           onPress={() => void stop()}
-        >
-          Stop
-        </Button>
+        >{t`Stop`}</Button>
         <Button
           look="outline"
           px="$3"
-          aria-label={`Change ${name}`}
+          aria-label={t`Change ${name}`}
           onPress={() => void openSheet('folder-sheet', { folderId: id })}
-        >
-          Change
-        </Button>
+        >{t`Change`}</Button>
       </LinedRow>
     </Card>
   );

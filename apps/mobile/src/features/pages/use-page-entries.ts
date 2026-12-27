@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Monitor } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -15,7 +16,7 @@ export function usePageEntries(links: readonly string[]): readonly MenuItem[] {
   return [
     {
       name: 'open elsewhere',
-      label: isClear ? `Open on ${computer.name}` : 'Open on a computer',
+      label: isClear ? t`Open on ${{ name: computer.name }}` : t`Open on a computer`,
       icon: Monitor,
       run: () => (isClear ? offer(link, computer) : openPageSheet(links)),
     },

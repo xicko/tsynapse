@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FolderDown } from '@tamagui/lucide-icons';
 import { oneOff, scale, Text } from '@tsynapse/ui';
 import { useState, type DragEvent } from 'react';
@@ -30,7 +31,7 @@ function DropHint() {
       opacity={cover}
     >
       <FolderDown size={scale.size[9]} strokeWidth="$line.hairline" />
-      <Text>Drop to upload</Text>
+      <Text>{t`Drop to upload`}</Text>
     </View>
   );
 }

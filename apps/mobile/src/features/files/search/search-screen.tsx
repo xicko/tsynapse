@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { EmptyState, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -38,21 +39,24 @@ function Computers({ words }: { readonly words: string }) {
   return (
     <QueryView
       query={useNodes()}
-      loading="Loading your computers…"
-      failed="Could not load your computers"
+      loading={t`Loading your computers…`}
+      failed={t`Could not load your computers`}
     >
       {(nodes) => {
         const hosts = hostsOf(nodes, mayWake);
         if (hosts.length === 0) {
           return (
-            <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
+            <EmptyState
+              title={t`No computers yet`}
+              message={t`Add one with the plus under Devices.`}
+            />
           );
         }
         if (words.length < shortestSearch) {
           return (
             <EmptyState
-              title="Type a part of the name"
-              message="Each computer that is on searches its own files."
+              title={t`Type a part of the name`}
+              message={t`Each computer that is on searches its own files.`}
             />
           );
         }
@@ -72,7 +76,7 @@ export function SearchScreen() {
       <PageColumn kind="list" pt="$3" pb="$2">
         <XStack>
           <SearchField
-            label="Search files on all computers"
+            label={t`Search files on all computers`}
             value={typed}
             autoFocus={typed === ''}
             onChange={setTyped}

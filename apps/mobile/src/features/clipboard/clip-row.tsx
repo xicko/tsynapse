@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Clip } from '@tsynapse/api';
 import { Copy, Eye, EyeOff, Pin, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -26,20 +27,20 @@ export const ClipRow = memo(function ClipRow({ clip, device, now, canPin }: Clip
   const shown = hidden ? hiddenText : previewOf(text);
   const reveal: MenuItem = {
     name: 'reveal',
-    label: open ? 'Hide' : 'Show',
+    label: open ? t`Hide` : t`Show`,
     icon: open ? EyeOff : Eye,
     run: () => setOpen(!open),
   };
-  const pin: MenuItem = { name: 'pin', label: 'Pin', icon: Pin, run: () => void askToPin(clip) };
+  const pin: MenuItem = { name: 'pin', label: t`Pin`, icon: Pin, run: () => void askToPin(clip) };
   const actions: readonly MenuItem[] = [
-    { name: 'copy', label: 'Copy', icon: Copy, run: () => void copyClip(clip) },
+    { name: 'copy', label: t`Copy`, icon: Copy, run: () => void copyClip(clip) },
     ...(sensitive ? [reveal] : [...(canPin ? [pin] : []), ...actionsForText(text)]),
-    { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: () => remove(id) },
+    { name: 'delete', label: t`Delete`, icon: Trash2, danger: true, run: () => remove(id) },
   ];
   return (
     <TextRow
-      title={hidden ? 'Hidden text' : 'Copied text'}
-      label={hidden ? 'Hidden text' : shown}
+      title={hidden ? t`Hidden text` : t`Copied text`}
+      label={hidden ? t`Hidden text` : shown}
       shown={shown}
       facts={factsOf(clip, device, now)}
       actions={actions}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useState } from 'react';
 
 import type { ZoomPictureProps } from './zoom-picture-props';
@@ -13,7 +14,7 @@ export function ZoomPicture({ address, label, onFailed, onShown }: ZoomPicturePr
     <div style={scrolling}>
       <button
         type="button"
-        aria-label={large ? 'Fit into the window' : 'Show in its own size'}
+        aria-label={large ? t`Fit into the window` : t`Show in its own size`}
         style={{ ...plain, cursor: large ? 'zoom-out' : 'zoom-in' }}
         onClick={() => setLarge(!large)}
       >

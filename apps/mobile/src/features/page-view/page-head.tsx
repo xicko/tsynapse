@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -16,7 +17,7 @@ export function PageHead({ title, back, onClose, children }: PageHeadProps) {
     return <Stack.Screen options={{ title, headerRight: () => children }} />;
   }
   return (
-    <PanelHead title={title} what="the page" back={back} onClose={onClose}>
+    <PanelHead title={title} what={t`the page`} back={back} onClose={onClose}>
       {children}
     </PanelHead>
   );

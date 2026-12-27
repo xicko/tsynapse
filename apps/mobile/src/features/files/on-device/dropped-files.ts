@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 type Dragged = Pick<DataTransfer, 'types'>;
 type DroppedItem = Pick<DataTransferItem, 'kind' | 'getAsFile' | 'webkitGetAsEntry'>;
 type Dropped = { readonly items: ArrayLike<DroppedItem> };
@@ -14,14 +16,13 @@ export const mostCounted = 10_000;
 const madeBySystem = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
 export function tooMany(count: number): string {
-  const files =
-    count > mostCounted
-      ? `more than ${mostCounted.toLocaleString('en')}`
-      : count.toLocaleString('en');
-  return `Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of them and send that.`;
+  const files = Math.min(count, mostCounted).toLocaleString('en');
+  return count > mostCounted
+    ? t`Up to ${mostFiles} files go at once, and these are more than ${files}. Make an archive of them and send that.`
+    : t`Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of them and send that.`;
 }
 
-export const emptyFolder = 'There is no file in this folder.';
+export const emptyFolder = t`There is no file in this folder.`;
 
 export function carriesFiles(dragged: Dragged | null): boolean {
   return dragged?.types.includes('Files') ?? false;
@@ -97,6 +98,6 @@ export async function readDrop({ items }: Dropped): Promise<ReadFiles> {
       ? { files: kept, problem: tooMany(all) }
       : readable([...single, ...found]);
   } catch {
-    return { files: kept, problem: 'The folder could not be read.' };
+    return { files: kept, problem: t`The folder could not be read.` };
   }
 }

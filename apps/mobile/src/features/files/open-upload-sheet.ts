@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -30,7 +31,7 @@ export function offerFiles(
   problem?: string,
   targetId?: string,
 ): void {
-  if (problem) showToast({ title: 'Not everything can be sent', message: problem, tone: 'error' });
+  if (problem) showToast({ title: t`Not everything can be sent`, message: problem, tone: 'error' });
   if (files.length === 0) return;
   if (addToOpenSheet) addToOpenSheet(files);
   else openUploadSheet(files, targetId);

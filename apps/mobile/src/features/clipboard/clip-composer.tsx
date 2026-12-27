@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ClipboardPaste } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
@@ -48,9 +49,12 @@ function SendCopied({ busy, withPictures, onText, onPicture }: SendCopiedProps) 
     else if (found.text) onText(found.text);
   };
   return (
-    <Button look="outline" icon={ClipboardPaste} busy={busy} onPress={() => void read()}>
-      Send what I copied here
-    </Button>
+    <Button
+      look="outline"
+      icon={ClipboardPaste}
+      busy={busy}
+      onPress={() => void read()}
+    >{t`Send what I copied here`}</Button>
   );
 }
 
@@ -67,18 +71,20 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
   return (
     <YStack gap="$2">
       <FieldWithEnd
-        label="Text for your devices"
+        label={t`Text for your devices`}
         labelShown={false}
-        placeholder="Type or paste a text for your devices"
+        placeholder={t`Type or paste a text for your devices`}
         autoComplete="off"
         value={text}
         onChangeText={setText}
         tallest={tallest}
         onSubmit={() => void send()}
         end={
-          <Button busy={isPending} disabled={!text.trim()} onPress={() => void send()}>
-            Send
-          </Button>
+          <Button
+            busy={isPending}
+            disabled={!text.trim()}
+            onPress={() => void send()}
+          >{t`Send`}</Button>
         }
       />
       <XStack>

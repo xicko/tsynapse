@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { BottomSheet, Text } from '@tsynapse/ui';
@@ -44,7 +45,7 @@ function FoundFileDetails({ file, node }: Found) {
       <FileRow
         name={nameOf(file)}
         icon={isFolder ? Folder : undefined}
-        detail={isFolder ? 'Folder' : sizeBytes === undefined ? '' : formatBytes(sizeBytes)}
+        detail={isFolder ? t`Folder` : sizeBytes === undefined ? '' : formatBytes(sizeBytes)}
         whole
       />
       <YStack gap="$3">
@@ -65,13 +66,13 @@ function FoundFileDetails({ file, node }: Found) {
           </YStack>
         ))}
       </YStack>
-      <Fact label="On" icon="computer">
+      <Fact label={t`On`} icon="computer">
         {node.displayName}
       </Fact>
-      <Fact label="Path" icon="folder" code>
+      <Fact label={t`Path`} icon="folder" code>
         {path}
       </Fact>
-      <Fact label="Changed" icon="changed">
+      <Fact label={t`Changed`} icon="changed">
         {changedAt && `${fullTime(changedAt, now)} (${timeAgo(changedAt, now)})`}
       </Fact>
     </YStack>
@@ -80,7 +81,7 @@ function FoundFileDetails({ file, node }: Found) {
 
 export function FoundFileSheet({ payload }: SheetProps<'found-file-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title={payload?.file.isFolder ? 'Folder' : 'File'}>
+    <BottomSheet id={sheetId} title={payload?.file.isFolder ? t`Folder` : t`File`}>
       {payload ? <FoundFileDetails {...payload} /> : null}
     </BottomSheet>
   );

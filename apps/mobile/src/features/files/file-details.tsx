@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Folder } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
@@ -51,7 +52,7 @@ function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
         disabled={running}
         onPress={download}
       >
-        {running ? 'Downloading…' : 'Download'}
+        {running ? t`Downloading…` : t`Download`}
       </Button>
       <OpenElsewhere file={file} place={inRow ? 'row' : 'column'} />
     </>
@@ -72,7 +73,7 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
   const place = [data.name, folder].filter(Boolean).join('/');
   if (!inRow)
     return (
-      <Fact label="Sent in" icon="folder">
+      <Fact label={t`Sent in`} icon="folder">
         {place}
       </Fact>
     );
@@ -80,7 +81,7 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
     <Button
       self="flex-start"
       icon={Folder}
-      aria-label={`Open ${data.name}, ${groupCount(data)}`}
+      aria-label={t`Open ${{ name: data.name }}, ${{ count: groupCount(data) }}`}
       onPress={() => openEntry(groupEntryId(groupId))}
     >
       {place}
@@ -112,20 +113,20 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
       {groupId ? <SentIn groupId={groupId} folder={folder} inRow={inRow} /> : null}
-      <Fact label="Type" icon="fileKind">
+      <Fact label={t`Type`} icon="fileKind">
         {mediaType}
       </Fact>
-      <Fact label="From" icon="devices">
+      <Fact label={t`From`} icon="devices">
         {madeBy(file, deviceName)}
       </Fact>
-      <Fact label="Delivery" icon="delivery">
+      <Fact label={t`Delivery`} icon="delivery">
         {delivery}
       </Fact>
       <Fact
-        label="Added"
+        label={t`Added`}
         icon="added"
       >{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
-      <Fact label="Expires" icon="expires">
+      <Fact label={t`Expires`} icon="expires">
         {expires}
       </Fact>
       <Fact label="SHA-256" icon="hash" code>
@@ -141,9 +142,9 @@ export function FileDetails({ fileId, ...details }: FileProps) {
   return (
     <QueryView
       query={useFile(fileId)}
-      loading="Loading the file…"
-      failed="Could not load this file"
-      gone={{ title: 'This file is gone', message: 'It was deleted or it expired.' }}
+      loading={t`Loading the file…`}
+      failed={t`Could not load this file`}
+      gone={{ title: t`This file is gone`, message: t`It was deleted or it expired.` }}
       fits="content"
     >
       {(file) => <Details file={file} {...details} />}

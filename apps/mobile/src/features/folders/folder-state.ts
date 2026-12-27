@@ -17,14 +17,14 @@ type Seen = {
 };
 
 const obstacles: Readonly<Record<NonNullable<FolderState['reason']>, string>> = {
-  silent: 'Nothing answers there. Often a firewall blocks Syncthing.',
-  refused: 'The computer answers, but Syncthing does not listen there.',
-  no_way: 'No network leads there now.',
-  no_address: 'None of the two can be called. One of them needs macOS 13 or newer.',
-  breaks_off: 'The connection begins and breaks off.',
+  silent: t`Nothing answers there. Often a firewall blocks Syncthing.`,
+  refused: t`The computer answers, but Syncthing does not listen there.`,
+  no_way: t`No network leads there now.`,
+  no_address: t`None of the two can be called. One of them needs macOS 13 or newer.`,
+  breaks_off: t`The connection begins and breaks off.`,
 };
 
-const turnedOn: ComputerState = { tone: 'neutral', words: 'Turned on' };
+const turnedOn: ComputerState = { tone: 'neutral', words: t`Turned on` };
 
 function namesIn(nodes: readonly Node[], ids: readonly string[] = []): string {
   return inAList(
@@ -35,20 +35,23 @@ function namesIn(nodes: readonly Node[], ids: readonly string[] = []): string {
 function apart(state: FolderState, { nodes, states, now }: Seen): ComputerState {
   const { folderId, others, reason, since } = state;
   const names = namesIn(nodes, others);
-  if (!reason) return { tone: 'info', words: `Looking for ${names}…` };
+  if (!reason) return { tone: 'info', words: t`Looking for ${names}…` };
+  const unreached = t`Cannot reach ${names}.`;
   const first = states.find(
     (one) => one.folderId === folderId && one.reason === reason && one.since === since,
   );
-  if (first !== state) return { tone: 'danger', words: `Cannot reach ${names}.` };
-  const reached = since ? `Not reached since ${sinceTime(since, now)}.` : 'It was never reached.';
-  return { tone: 'danger', words: `Cannot reach ${names}. ${obstacles[reason]} ${reached}` };
+  if (first !== state) return { tone: 'danger', words: unreached };
+  const reached = since
+    ? t`Not reached since ${{ time: sinceTime(since, now) }}.`
+    : t`It was never reached.`;
+  return { tone: 'danger', words: [unreached, obstacles[reason], reached].join(' ') };
 }
 
 function inSync({ others = [] }: FolderState, { folder, nodes }: Seen): ComputerState {
   const isEverywhere = others.length === folder.computers.length - 1;
   return {
     tone: 'success',
-    words: isEverywhere ? 'In sync' : `In sync with ${namesIn(nodes, others)}`,
+    words: isEverywhere ? t`In sync` : t`In sync with ${{ names: namesIn(nodes, others) }}`,
   };
 }
 
@@ -82,7 +85,7 @@ function known(state: FolderState, seen: Seen): ComputerState {
     case 'in_sync':
       return inSync(state, seen);
     case 'ahead':
-      return { tone: 'neutral', words: 'Everything is here. Another computer is not done yet.' };
+      return { tone: 'neutral', words: t`Everything is here. Another computer is not done yet.` };
     case 'behind': {
       const size = formatBytes(bytes);
       const words =
@@ -92,20 +95,20 @@ function known(state: FolderState, seen: Seen): ComputerState {
       return { tone: 'info', words };
     }
     case 'working':
-      return { tone: 'info', words: 'Comparing the files…' };
+      return { tone: 'info', words: t`Comparing the files…` };
     case 'stuck':
       return { tone: 'danger', words: stuck(state) };
     case 'unwatched':
       return {
         tone: 'danger',
-        words: 'Changes are noticed here only once a day. This computer cannot watch more files.',
+        words: t`Changes are noticed here only once a day. This computer cannot watch more files.`,
       };
     case 'apart':
       return apart(state, seen);
     case 'alone':
-      return { tone: 'neutral', words: 'No other computer of this folder is on.' };
+      return { tone: 'neutral', words: t`No other computer of this folder is on.` };
     case 'paused':
-      return { tone: 'neutral', words: 'Paused' };
+      return { tone: 'neutral', words: t`Paused` };
     case 'untold':
     default:
       return turnedOn;
@@ -116,17 +119,17 @@ export function stateOf(computer: FolderComputer, seen: Seen): ComputerState {
   const { folder, nodes, states } = seen;
   const { nodeId, problem, kept } = computer;
   const node = nodes.find(({ id }) => id === nodeId);
-  if (!node) return { tone: 'neutral', words: 'This computer is not known any more.' };
+  if (!node) return { tone: 'neutral', words: t`This computer is not known any more.` };
   if (problem) return { tone: 'danger', words: sentence(problem) };
   if (!node.connected) {
     return {
       tone: 'neutral',
       words: kept
-        ? 'Off now. It gets the changes when it is on again.'
-        : 'Off now. It begins when it is on again.',
+        ? t`Off now. It gets the changes when it is on again.`
+        : t`Off now. It begins when it is on again.`,
     };
   }
-  if (!kept) return { tone: 'info', words: 'Getting ready…' };
+  if (!kept) return { tone: 'info', words: t`Getting ready…` };
   const state = states.find((one) => one.folderId === folder.id && one.nodeId === nodeId);
   return state ? known(state, seen) : turnedOn;
 }

@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { useRemoveOnLeaving } from '@/changes/removals';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useSettings } from '@/features/settings/settings-queries';
@@ -14,8 +16,8 @@ const unready = {
     errand: 'page settings',
   },
   off: {
-    title: 'One clipboard for your devices',
-    message: 'What you copy on one device is here on all of them.',
+    title: t`One clipboard for your devices`,
+    message: t`What you copy on one device is here on all of them.`,
     errand: 'page copied',
   },
 } as const;
@@ -28,8 +30,8 @@ export function CopiedPart({ shell, state }: CopiedPartProps) {
   return (
     <QueryView
       query={withData(query, settings)}
-      loading="Looking at your clipboard…"
-      failed="Could not load your clipboard"
+      loading={t`Looking at your clipboard…`}
+      failed={t`Could not load your clipboard`}
     >
       {({ clipboardShared, clipboardPictures }) => {
         if (clipboardShared) {
@@ -40,7 +42,7 @@ export function CopiedPart({ shell, state }: CopiedPartProps) {
         return (
           <PanelNotice
             {...notice}
-            action={{ label: 'Open tsynapse', run: () => void shell.openFromPanel(errand) }}
+            action={{ label: t`Open tsynapse`, run: () => void shell.openFromPanel(errand) }}
           />
         );
       }}

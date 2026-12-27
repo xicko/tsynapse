@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { Copy, Download, Info, ListChecks, PanelsTopLeft, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
@@ -39,7 +40,7 @@ export function useEntryRemoval(entry: StoredEntry) {
   const askAndRemove = async ({ onSuccess, saysProblem = false }: After) => {
     const sure = await confirm({
       ...deletionQuestion([entry]),
-      confirmLabel: 'Delete',
+      confirmLabel: t`Delete`,
       icon: 'delete',
       destroys: true,
     });
@@ -47,12 +48,12 @@ export function useEntryRemoval(entry: StoredEntry) {
     await mutateAsync([entry]).then(
       () => {
         if (shown.current) onSuccess?.();
-        const title = 'group' in entry ? 'Files deleted' : 'File deleted';
+        const title = 'group' in entry ? t`Files deleted` : t`File deleted`;
         showToast({ title, message: nameOf(entry) });
       },
       (problem: unknown) => {
         if (saysProblem && shown.current) return;
-        showFailure(`${nameOf(entry)} was not deleted`, problem);
+        showFailure(t`${{ name: nameOf(entry) }} was not deleted`, problem);
       },
     );
   };
@@ -66,16 +67,18 @@ export function useDownloadWithBrowser(entry: StoredEntry) {
     mutateAsync(entry.id).then(
       () => {
         if (shown.current) onSuccess?.();
-        const what = 'group' in entry ? 'the files as a zip' : 'the file';
         showToast({
-          title: `Your browser downloads ${what}`,
+          title:
+            'group' in entry
+              ? t`Your browser downloads the files as a zip`
+              : t`Your browser downloads the file`,
           message: nameOf(entry),
           tone: 'info',
         });
       },
       (problem: unknown) => {
         if (saysProblem && shown.current) return;
-        showFailure(`${nameOf(entry)} was not downloaded`, problem);
+        showFailure(t`${{ name: nameOf(entry) }} was not downloaded`, problem);
       },
     );
   return { download, isPending, error };
@@ -94,14 +97,14 @@ export function useEntryMenu(
     if (!downloadStore) return download({});
     await phone
       .mutateAsync([entry])
-      .catch((error: unknown) => showFailure(`${name} was not downloaded`, error));
+      .catch((error: unknown) => showFailure(t`${name} was not downloaded`, error));
   };
   const page: readonly MenuItem[] =
     'file' in entry && entry.file.isPage
       ? [
           {
             name: 'page',
-            label: 'Open the page',
+            label: t`Open the page`,
             icon: PanelsTopLeft,
             run: () => void openFilePage(entry.id),
           },
@@ -109,18 +112,18 @@ export function useEntryMenu(
       : [];
   return [
     ...page,
-    { name: 'open', label: 'Details', icon: Info, run: () => openEntry(entry.id) },
-    { name: 'download', label: 'Download', icon: Download, run: () => void fetchFiles() },
+    { name: 'open', label: t`Details`, icon: Info, run: () => openEntry(entry.id) },
+    { name: 'download', label: t`Download`, icon: Download, run: () => void fetchFiles() },
     {
       name: 'copy-name',
-      label: 'Copy name',
+      label: t`Copy name`,
       icon: Copy,
-      run: () => void copyText(name, 'Name'),
+      run: () => void copyText(name, t`Name`),
     },
-    { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
+    { name: 'choose', label: t`Select`, icon: ListChecks, run: onChoose },
     {
       name: 'delete',
-      label: 'Delete',
+      label: t`Delete`,
       icon: Trash2,
       danger: true,
       run: () => void askAndRemove(shown ? { onSuccess: leaveShown() } : {}),

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { FileArrival } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { confirm } from '@tsynapse/ui';
@@ -33,7 +34,7 @@ type SentListRow = TransferListRow | GroupedRow<Sent> | typeof caption;
 
 const caption = { key: 'caption', isCaption: true } as const;
 
-const ways = { direct: 'directly', hub: 'through the hub' } as const;
+const ways = { direct: t`directly`, hub: t`through the hub` } as const;
 
 function SentFrame({ children }: { readonly children: ReactNode }) {
   return (
@@ -46,8 +47,8 @@ function SentFrame({ children }: { readonly children: ReactNode }) {
 const clocksDiffer = 10 * 60_000;
 
 const nothingSent = {
-  title: 'Nothing was sent',
-  message: 'Files that arrived elsewhere are listed here.',
+  title: t`Nothing was sent`,
+  message: t`Files that arrived elsewhere are listed here.`,
 };
 
 const keyOf = (sent: Sent) => ('key' in sent ? `here ${sent.key}` : sent.id);
@@ -92,8 +93,8 @@ function SentFromHere({ sent, now }: { readonly sent: TransferEntry; readonly no
 
 function SentRow({ arrival }: { readonly arrival: FileArrival }) {
   const { name, senderId, recipientId, sizeBytes, way, arrivedAt, group } = arrival;
-  const from = useDeviceName(senderId) ?? 'another device';
-  const to = useDeviceName(recipientId) ?? 'another device';
+  const from = useDeviceName(senderId) ?? t`another device`;
+  const to = useDeviceName(recipientId) ?? t`another device`;
   const time = clockOf(new Date(arrivedAt));
   const amount = group ? groupCount(group) : formatBytes(sizeBytes);
   const detail = `${time} · ${amount} · ${from} → ${to}, ${ways[way]}`;
@@ -108,19 +109,19 @@ function SentCaption() {
   const { mutateAsync, isPending } = useClearArrivals();
   const clear = async () => {
     const sure = await confirm({
-      title: 'Clear this list?',
-      message: 'The files stay where they are. The list is cleared for every device.',
-      confirmLabel: 'Clear',
+      title: t`Clear this list?`,
+      message: t`The files stay where they are. The list is cleared for every device.`,
+      confirmLabel: t`Clear`,
       icon: 'clear',
       destroys: true,
     });
     if (!sure) return;
-    await mutateAsync().catch((error: unknown) => showFailure('Not cleared', error));
+    await mutateAsync().catch((error: unknown) => showFailure(t`Not cleared`, error));
   };
   return (
     <ListCaption
-      text="To all devices, in the last 30 days"
-      clearLabel="Clear the list of what was sent"
+      text={t`To all devices, in the last 30 days`}
+      clearLabel={t`Clear the list of what was sent`}
       busy={isPending}
       onClear={() => void clear()}
     />
@@ -138,7 +139,7 @@ export function SentTab() {
   const hasHistory = arrivals.data !== undefined && arrivals.data.length > 0;
   const first: readonly SentListRow[] = [
     ...active.rows,
-    ...groupedRows<Sent>([{ label: 'From here', items: fromHere }], keyOf),
+    ...groupedRows<Sent>([{ label: t`From here`, items: fromHere }], keyOf),
     ...(hasHistory ? [caption] : []),
   ];
 
@@ -161,10 +162,10 @@ export function SentTab() {
         query={withRows(arrivals, groups && groupedRows<Sent>(groups, keyOf))}
         first={first}
         headerStays
-        header={<OpenReceiveFolder words="Open the folder for files" />}
-        loading="Loading what was sent…"
+        header={<OpenReceiveFolder words={t`Open the folder for files`} />}
+        loading={t`Loading what was sent…`}
         shape={<SentShape />}
-        failed="Could not load what was sent"
+        failed={t`Could not load what was sent`}
         empty={nothingSent}
         keyOf={({ key }) => key}
         renderItem={draw}

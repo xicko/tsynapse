@@ -1,3 +1,5 @@
+import type * as Speak from '@/language/speak';
+
 import type { ChooseFolder } from './types';
 
 const path = 'webkitRelativePath';
@@ -5,6 +7,7 @@ const path = 'webkitRelativePath';
 function loadChooser(): ChooseFolder | undefined {
   let chooser: ChooseFolder | undefined;
   jest.isolateModules(() => {
+    jest.requireActual<typeof Speak>('@/language/speak').speak('en');
     chooser = jest.requireActual<{ readonly chooseFolder?: ChooseFolder }>(
       './sources.web.ts',
     ).chooseFolder;

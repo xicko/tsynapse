@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Row } from '@tsynapse/ui';
 
 import { inUseNow } from '@/features/devices/device-facts';
@@ -13,8 +14,8 @@ type PageComputerRowsProps = {
 export function PageComputerRows({ computers, onChoose }: PageComputerRowsProps) {
   const { inUse, inOrder } = useInUseFirst(computers);
   const detailOf = ({ id, online }: PageComputer) => {
-    if (!online) return 'Off now, the message waits a day';
-    return inUse.includes(id) ? `${inUseNow}, a message opens it` : 'A message there opens it';
+    if (!online) return t`Off now, the message waits a day`;
+    return inUse.includes(id) ? t`${inUseNow}, a message opens it` : t`A message there opens it`;
   };
   return (
     <Group>

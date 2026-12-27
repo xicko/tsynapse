@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup } from '@tsynapse/ui';
 
 import type { WhenOff } from './later-draft';
@@ -14,13 +15,13 @@ export function WhenOffChoice({ whenOff, onChange }: WhenOffChoiceProps) {
   const hours = [...new Set([...waits, ...own])].sort((a, b) => a - b);
   return (
     <ChoiceGroup<WhenOff>
-      label="When the computer is off, or another agent works in the folder"
+      label={t`When the computer is off, or another agent works in the folder`}
       choices={[
         ...hours.map((count) => ({
           value: `${count}` as const,
-          label: `Wait up to ${count} h`,
+          label: t`Wait up to ${count} h`,
         })),
-        { value: 'skip', label: 'Skip it when the computer is off' },
+        { value: 'skip', label: t`Skip it when the computer is off` },
       ]}
       selected={whenOff}
       onSelect={onChange}

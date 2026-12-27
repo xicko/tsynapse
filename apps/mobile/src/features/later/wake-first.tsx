@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 type WakeFirstProps = {
@@ -7,14 +8,14 @@ type WakeFirstProps = {
   readonly onChange: (wakes: boolean) => void;
 };
 
-const atItsTime = 'When it is off at that time';
+const atItsTime = t`When it is off at that time`;
 
 export function WakeFirst({ shown, hint = atItsTime, wakes, onChange }: WakeFirstProps) {
   return (
     <Reveal open={shown} follows inGap="$4">
       <Group>
         <SwitchRow
-          label="Wake it first"
+          label={t`Wake it first`}
           icon="power"
           hint={hint}
           value={wakes}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPrompt, Job, JobLimits, UpdateJobInputBody } from '@tsynapse/api';
 
 import { deviceTimeZone } from '@/time/format-time';
@@ -116,12 +117,12 @@ export function laterOf(job: Job, now: number): LaterDraft {
 
 function pickedTime({ day, clock }: LaterDraft, now: number, problems: LaterProblems) {
   if (!day || !clock) {
-    problems.clock = 'Choose a day and a time.';
+    problems.clock = t`Choose a day and a time.`;
     return undefined;
   }
   const at = new Date(`${day}T${clock}:00`);
   if (at.getTime() <= now) {
-    problems.clock = 'This time is over. Pick a later one.';
+    problems.clock = t`This time is over. Pick a later one.`;
     return undefined;
   }
   return { runAt: at.toISOString() };
@@ -131,12 +132,12 @@ function limitsIn({ ending, endsOn, runs }: LaterDraft, now: number, problems: L
   if (ending === 'date') {
     const endsAt = endsOn ? new Date(`${endsOn}T23:59:59`) : undefined;
     if (endsAt && endsAt.getTime() > now) return { endsAt: endsAt.toISOString() };
-    problems.endsOn = endsOn ? 'This day is over.' : 'Choose a day.';
+    problems.endsOn = endsOn ? t`This day is over.` : t`Choose a day.`;
   }
   if (ending === 'runs') {
     const count = /^\d+$/.test(runs.trim()) ? Number(runs) : 0;
     if (count >= 1 && count <= mostRuns) return { mostRuns: count };
-    problems.runs = `Enter a number from 1 to ${mostRuns}.`;
+    problems.runs = t`Enter a number from 1 to ${mostRuns}.`;
   }
   return {};
 }
@@ -144,7 +145,7 @@ function limitsIn({ ending, endsOn, runs }: LaterDraft, now: number, problems: L
 function repeated(draft: LaterDraft, now: number, problems: LaterProblems) {
   const schedule = toExpression(draft.schedule);
   const limits = limitsIn(draft, now, problems);
-  if (!draft.timeZone.trim()) problems.timeZone = 'Enter a time zone, such as Europe/London.';
+  if (!draft.timeZone.trim()) problems.timeZone = t`Enter a time zone, such as Europe/London.`;
   if ('expression' in schedule) return { schedule: schedule.expression, limits };
   problems[schedule.problem.field] = schedule.problem.message;
   return undefined;
@@ -160,13 +161,13 @@ function timesOf(
   if (draft.moment === 'pick') return pickedTime(draft, now, problems);
   const quick = quickTimes(now, reset).find(({ value }) => value === draft.moment);
   if (quick) return { runAt: quick.at.toISOString() };
-  problems.clock = 'This time is over. Pick a later one.';
+  problems.clock = t`This time is over. Pick a later one.`;
   return undefined;
 }
 
 export function checkLater(draft: LaterDraft, now: number, reset: Date | undefined): Checked {
   const problems: LaterProblems = {};
-  if (!draft.text.trim()) problems.text = 'Write what the agent should do.';
+  if (!draft.text.trim()) problems.text = t`Write what the agent should do.`;
   const times = timesOf(draft, now, reset, problems);
   if (!times || Object.keys(problems).length > 0) return { problems };
   const isSkipped = draft.whenOff === 'skip';

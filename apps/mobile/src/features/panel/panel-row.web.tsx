@@ -63,7 +63,7 @@ export const optionIdOf = (place: number) => `panel-entry-${place}`;
 type ToolsProps = Pick<PanelRowProps, 'entry' | 'canPin' | 'onPin' | 'onDelete'>;
 
 function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
-  const pinLabel = entry.pin ? 'Remove the pin' : 'Pin';
+  const pinLabel = entry.pin ? t`Remove the pin` : t`Pin`;
   const Icon = entry.pin ? PinOff : Pin;
   const tool = (label: string, run: () => void) =>
     ({
@@ -82,7 +82,7 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
         </Tool>
       ) : null}
       {entry.pin ? null : (
-        <Tool {...tool('Delete', () => onDelete(entry))}>
+        <Tool {...tool(t`Delete`, () => onDelete(entry))}>
           <Trash2 size="$icon.standard" color="$textMuted" />
         </Tool>
       )}

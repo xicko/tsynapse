@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Clip } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -9,9 +10,9 @@ export function useAskToPin() {
   return async (clip: Clip) => {
     if (!isPinExplained()) {
       const agreed = await confirm({
-        title: 'Pin this text?',
+        title: t`Pin this text?`,
         message: pinNote,
-        confirmLabel: 'Pin it',
+        confirmLabel: t`Pin it`,
         icon: 'pin',
       });
       if (!agreed) return;

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Clip, ClipPicture } from '@tsynapse/api';
 
 import { formatBytes } from '@/features/files/file-facts';
@@ -11,11 +12,12 @@ export function previewOf(text: string): string {
   return shown.replace(/\n\s*\n/g, '\n');
 }
 
-export const pictureLine = ({ sizeBytes }: ClipPicture) => `Picture, ${formatBytes(sizeBytes)}`;
+export const pictureLine = ({ sizeBytes }: ClipPicture) =>
+  t`Picture, ${{ bytes: formatBytes(sizeBytes) }}`;
 
 export function factsOf(clip: Clip, device: string, now: number): string {
   const { copiedAt, expiresAt, sensitive, picture } = clip;
-  const end = sensitive || picture ? `gone in ${spanUntil(expiresAt, now)}` : undefined;
+  const end = sensitive || picture ? t`gone in ${{ span: spanUntil(expiresAt, now) }}` : undefined;
   return [device, timeInDay(copiedAt, now), end].filter(Boolean).join(' · ');
 }
 

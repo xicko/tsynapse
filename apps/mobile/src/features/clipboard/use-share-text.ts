@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { confirm, showToast } from '@tsynapse/ui';
 
 import { showFailure } from '@/hub/show-failure';
@@ -9,10 +10,9 @@ const mostBytes = 100 * 1024;
 
 const askAbout = (kind: SecretKind) =>
   confirm({
-    title: `This looks like ${nameOfSecret(kind)}`,
-    message:
-      'It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes.',
-    confirmLabel: 'Send this one',
+    title: t`This looks like ${{ secret: nameOfSecret(kind) }}`,
+    message: t`It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes.`,
+    confirmLabel: t`Send this one`,
     icon: 'send',
   });
 
@@ -26,7 +26,7 @@ export function useShareText() {
     } catch (error) {
       const kind = secretKindOf(error);
       if (!kind) {
-        showFailure('Not shared', error);
+        showFailure(t`Not shared`, error);
         return false;
       }
       return (await askAbout(kind)) && send(text, true);
@@ -37,8 +37,8 @@ export function useShareText() {
     if (!text.trim()) return false;
     if (new TextEncoder().encode(text).length > mostBytes) {
       showToast({
-        title: 'Too long to share',
-        message: 'A text has at most 100 KB. Send it as a file.',
+        title: t`Too long to share`,
+        message: t`A text has at most 100 KB. Send it as a file.`,
         tone: 'error',
       });
       return false;

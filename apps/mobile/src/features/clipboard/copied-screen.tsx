@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { Reveal, Swap, Text } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -33,11 +34,11 @@ import { useDeviceName } from './use-device-name';
 const wholePage = { flex: 1 };
 
 const nothingYet = {
-  title: 'Nothing here yet',
-  message: 'What you copy is here for a day.',
+  title: t`Nothing here yet`,
+  message: t`What you copy is here for a day.`,
 };
 
-const nothingElse = { ...nothingYet, title: 'No other texts', isPlain: true };
+const nothingElse = { ...nothingYet, title: t`No other texts`, isPlain: true };
 
 type PartProps = { readonly settings: Settings };
 
@@ -46,12 +47,15 @@ function NotShared({ settings }: PartProps) {
     <ScrollView>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <YStack gap="$3" px="$1">
-          <Text role="heading" fontSize="$6" fontWeight="600">
-            One clipboard for all your devices
-          </Text>
-          <Text fontSize="$3" color="$textMuted">
-            What you copy on a computer goes to all your devices.
-          </Text>
+          <Text
+            role="heading"
+            fontSize="$6"
+            fontWeight="600"
+          >{t`One clipboard for all your devices`}</Text>
+          <Text
+            fontSize="$3"
+            color="$textMuted"
+          >{t`What you copy on a computer goes to all your devices.`}</Text>
         </YStack>
         <ShareSwitch settings={settings} />
         <PinnedGroup />
@@ -67,12 +71,12 @@ function Shared({ settings }: PartProps) {
   const clips = useClips(search, settings.clipboardPictures !== undefined);
   const pinned = usePins();
   const { data: pins = [], isOffered: canPin, isFetched: knowsPins } = pinned;
-  const missesPins = useTellMissing(pinned, 'pinned texts');
+  const missesPins = useTellMissing(pinned, t`pinned texts`);
   const nameOf = useDeviceName();
   const entries = knowsPins && clips.data ? entriesOf(pins, clips.data, search, now) : undefined;
   const nothingFound = {
-    title: 'Nothing found',
-    message: `No text here has "${search}" in it.`,
+    title: t`Nothing found`,
+    message: t`No text here has "${search}" in it.`,
     isPlain: true,
   };
 
@@ -98,9 +102,9 @@ function Shared({ settings }: PartProps) {
       query={withRows(clips, entries)}
       header={header}
       headerStays
-      loading="Loading what you copied…"
+      loading={t`Loading what you copied…`}
       shape={<SkeletonGroup heading end={18} />}
-      failed="Could not load what you copied"
+      failed={t`Could not load what you copied`}
       empty={search ? nothingFound : missesPins ? nothingElse : nothingYet}
       keyOf={({ id }) => id}
       groupsOf={(items) => groupsOf(items, now)}
@@ -123,8 +127,8 @@ export function CopiedScreen() {
     <View flex={1} bg="$background">
       <QueryView
         query={withData(query, settings)}
-        loading="Looking at your clipboard…"
-        failed="Could not load your clipboard"
+        loading={t`Looking at your clipboard…`}
+        failed={t`Could not load your clipboard`}
       >
         {(current) => {
           if (current.clipboardShared === undefined) {

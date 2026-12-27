@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Folder, X } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -14,7 +15,7 @@ const mostRows = 8;
 type LeaveOutProps = { readonly name: string; readonly onPress: () => void };
 
 function LeaveOut({ name, onPress }: LeaveOutProps) {
-  return <IconButton label={`Leave out ${name}`} icon={X} onPress={onPress} />;
+  return <IconButton label={t`Leave out ${name}`} icon={X} onPress={onPress} />;
 }
 
 type ChosenListProps = {

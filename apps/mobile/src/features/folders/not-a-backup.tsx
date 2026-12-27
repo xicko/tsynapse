@@ -1,10 +1,11 @@
+import { t } from '@lingui/core/macro';
 import { TriangleAlert } from '@tamagui/lucide-icons';
 import { Text, WithInfo } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';
 
-const title = 'This is not a backup';
+const title = t`This is not a backup`;
 
 export function NotABackup() {
   return (
@@ -25,7 +26,7 @@ export function NotABackup() {
             {title}
           </Text>
         </WithInfo>
-        <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
+        <Text fontSize="$2">{t`A deletion on one computer deletes the file on all.`}</Text>
       </YStack>
     </XStack>
   );

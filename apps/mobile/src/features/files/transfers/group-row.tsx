@@ -103,7 +103,7 @@ export function GroupRow({
       <Reveal open={foldable} inGap="$3">
         <FoldHead dense open={open} onToggle={onToggle}>
           <Text fontSize="$3" color={problems ? '$dangerText' : '$color'}>
-            {problems ?? `The ${transfers.length} files`}
+            {problems ?? t`The ${{ count: transfers.length }} files`}
           </Text>
         </FoldHead>
       </Reveal>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ErrorState, LoadingState, motion } from '@tsynapse/ui';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -59,8 +60,8 @@ export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) 
   if (state === 'failed') {
     return (
       <ErrorState
-        title="Could not show the page"
-        message="The hub did not answer, or the page needs more memory than this phone gives it."
+        title={t`Could not show the page`}
+        message={t`The hub did not answer, or the page needs more memory than this phone gives it.`}
         onRetry={openAgain}
       />
     );
@@ -69,7 +70,7 @@ export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) 
     <View flex={1}>
       {state === 'loading' ? (
         <View position="absolute" inset={0}>
-          <LoadingState message="Opening the page…" />
+          <LoadingState message={t`Opening the page…`} />
         </View>
       ) : null}
       <Animated.View

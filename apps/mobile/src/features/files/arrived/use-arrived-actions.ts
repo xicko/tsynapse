@@ -46,17 +46,17 @@ export function useArrivedActions() {
   const menuOf = (arrived: Arrived): readonly MenuItem[] => {
     const saved = isSaved(arrived);
     const isPage = mayBePage(arrived.record);
-    const openLabel = isPage ? 'Open in another app' : 'Open';
+    const openLabel = isPage ? t`Open in another app` : t`Open`;
     const openItem = { name: 'open', label: openLabel, icon: ExternalLink };
-    const pageItem = { name: 'page', label: 'Open the page', icon: PanelsTopLeft };
-    const saveLabel = saved ? 'Save somewhere else' : 'Save to a folder';
+    const pageItem = { name: 'page', label: t`Open the page`, icon: PanelsTopLeft };
+    const saveLabel = saved ? t`Save somewhere else` : t`Save to a folder`;
     const saveItem = { name: 'save', label: saveLabel, icon: FolderDown };
     return [
       ...(isPage ? [{ ...pageItem, run: () => void openReceivedPage(arrived.record.fileId) }] : []),
       ...(saved ? [{ ...openItem, run: () => void run(openDownload, arrived) }] : []),
       {
         name: 'share',
-        label: saved ? 'Share' : 'Open or share',
+        label: saved ? t`Share` : t`Open or share`,
         icon: Share2,
         run: () => void run(shareDownload, arrived),
       },
@@ -65,7 +65,7 @@ export function useArrivedActions() {
         : []),
       {
         name: 'remove',
-        label: 'Remove from this list',
+        label: t`Remove from this list`,
         icon: X,
         run: () => void clear([arrived]),
       },

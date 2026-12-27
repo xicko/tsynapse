@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FolderDown, Send } from '@tamagui/lucide-icons';
 import { scale, Spoken, Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
@@ -27,11 +28,15 @@ function useTargetOf(targetId: string | undefined) {
   const target = useRecipients().find(({ id }) => id === targetId);
   const device = useDevices().data?.find(({ id }) => id === targetId);
   if (target) {
-    const later = target.connected ? '' : ', as soon as it is back';
-    return { takes: true, label: `Send to ${target.name}${later}` };
+    const { name, connected } = target;
+    const label = connected ? t`Send to ${name}` : t`Send to ${name}, as soon as it is back`;
+    return { takes: true, label };
   }
-  if (!device || device.current) return { takes: false, label: 'Drop to upload' };
-  return { takes: false, label: `Drop to upload. ${device.displayName} takes no files itself` };
+  if (!device || device.current) return { takes: false, label: t`Drop to upload` };
+  return {
+    takes: false,
+    label: t`Drop to upload. ${{ name: device.displayName }} takes no files itself`,
+  };
 }
 
 export function DropFrame({ targetId, box }: Hovered) {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FileSearch } from '@tamagui/lucide-icons';
 import { Button, Reveal, SearchField } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -24,13 +25,13 @@ import type { ChosenEntries } from './use-chosen-entries';
 import type { useFiles } from './files-queries';
 
 const nothingYet = {
-  title: 'No files yet',
-  message: 'Upload a file, and every device on your tailnet can download it here.',
+  title: t`No files yet`,
+  message: t`Upload a file, and every device on your tailnet can download it here.`,
 };
 
 const noFile = {
-  title: 'Choose a file',
-  message: 'Where it comes from and what you can do with it appear here.',
+  title: t`Choose a file`,
+  message: t`Where it comes from and what you can do with it appear here.`,
 };
 
 type FilesTabProps = {
@@ -59,14 +60,14 @@ export function FilesTab({
   const now = useNow();
   const { shown, isShown } = useShownItem();
   const nothingFound = {
-    title: 'No file found',
-    message: `Nothing here has "${search}" in its name.`,
+    title: t`No file found`,
+    message: t`Nothing here has "${search}" in its name.`,
     isPlain: true,
   };
   const header = (
     <YStack gap="$2" mt="$-1" pb="$2.5">
       <XStack>
-        <SearchField label="Search files" value={typed} onChange={onType} />
+        <SearchField label={t`Search files`} value={typed} onChange={onType} />
       </XStack>
       <Reveal open={search.length >= shortestSearch} inGap="$2">
         <Button
@@ -74,9 +75,7 @@ export function FilesTab({
           self="flex-start"
           icon={FileSearch}
           onPress={() => openFileSearch(search)}
-        >
-          Search on all computers
-        </Button>
+        >{t`Search on all computers`}</Button>
       </Reveal>
       <FileSpace onPress={() => onOrder('size')} />
       <Reveal open={order !== 'newest'} inGap="$2">
@@ -101,9 +100,9 @@ export function FilesTab({
         query={files}
         header={header}
         headerStays
-        loading="Loading files…"
+        loading={t`Loading files…`}
         shape={<SkeletonGroup icon={40} />}
-        failed="Could not load files"
+        failed={t`Could not load files`}
         empty={search ? nothingFound : nothingYet}
         keyOf={({ id }) => id}
         renderItem={(entry) => (

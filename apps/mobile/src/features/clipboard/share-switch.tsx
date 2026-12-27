@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
@@ -14,9 +15,9 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
   return (
     <Group>
       <SwitchRow
-        label="Share clipboard"
+        label={t`Share clipboard`}
         icon="clipboard"
-        hint={shared ? 'Off deletes what is not pinned' : 'A password of plain words goes along'}
+        hint={shared ? t`Off deletes what is not pinned` : t`A password of plain words goes along`}
         onInfo={explains('copied')}
         value={shared}
         {...switchState(unsaved.clipboardShared !== undefined, waits)}

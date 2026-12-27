@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Folder, FolderSync, Inbox, Send } from '@tamagui/lucide-icons';
 import { PageTabs, type PageTab } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -29,12 +30,12 @@ import { openEntry } from './use-entry-menu';
 function useFilesTabs(newArrivals: number): readonly PageTab<FilesTabName>[] {
   const sending = underWay(useTransfers()).filter(({ record }) => record.kind === 'upload').length;
   const syncsFolders = !isMissing(useFolders().error);
-  const arrived = { name: 'arrived', label: 'Arrived', icon: Inbox, count: newArrivals } as const;
-  const folders = { name: 'folders', label: 'Synced folders', icon: FolderSync } as const;
+  const arrived = { name: 'arrived', label: t`Arrived`, icon: Inbox, count: newArrivals } as const;
+  const folders = { name: 'folders', label: t`Synced folders`, icon: FolderSync } as const;
   return [
-    { name: 'files', label: 'Files', icon: Folder },
+    { name: 'files', label: t`Files`, icon: Folder },
     ...(downloadStore ? [arrived] : []),
-    { name: 'sent', label: 'Sent', icon: Send, count: sending },
+    { name: 'sent', label: t`Sent`, icon: Send, count: sending },
     ...(syncsFolders ? [folders] : []),
   ];
 }
@@ -64,7 +65,7 @@ export function FilesScreen() {
   return (
     <View flex={1} bg="$background">
       <PageTabs
-        label="Kinds of files"
+        label={t`Kinds of files`}
         tabs={tabs}
         selected={tab}
         onSelect={setTab}

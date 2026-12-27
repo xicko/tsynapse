@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
 import { DateField } from '@tsynapse/ui/dates/date-field';
 
@@ -5,9 +6,9 @@ import type { Ending, LaterDraft, LaterField, LaterProblems } from './later-draf
 import { dateText } from './moments';
 
 const endings = [
-  { value: 'never', label: 'Until I stop it' },
-  { value: 'date', label: 'Until a day' },
-  { value: 'runs', label: 'A number of times' },
+  { value: 'never', label: t`Until I stop it` },
+  { value: 'date', label: t`Until a day` },
+  { value: 'runs', label: t`A number of times` },
 ] as const satisfies readonly { readonly value: Ending; readonly label: string }[];
 
 type EndFieldsProps = {
@@ -22,7 +23,7 @@ export function EndFields({ now, draft, problems, onChange }: EndFieldsProps) {
   return (
     <>
       <ChoiceGroup<Ending>
-        label="How long"
+        label={t`How long`}
         choices={endings}
         selected={ending}
         onSelect={(value) => onChange({ ending: value }, 'endsOn', 'runs')}
@@ -31,8 +32,8 @@ export function EndFields({ now, draft, problems, onChange }: EndFieldsProps) {
         <Swap at={ending}>
           {ending === 'date' ? (
             <DateField
-              label="Last day"
-              hint="Nothing goes out after this day."
+              label={t`Last day`}
+              hint={t`Nothing goes out after this day.`}
               error={problems.endsOn}
               earliest={dateText(new Date(now))}
               value={endsOn || undefined}
@@ -41,7 +42,7 @@ export function EndFields({ now, draft, problems, onChange }: EndFieldsProps) {
           ) : null}
           {ending === 'runs' ? (
             <TextField
-              label="How many times"
+              label={t`How many times`}
               error={problems.runs}
               value={runs}
               onChangeText={(text) => onChange({ runs: text }, 'runs')}

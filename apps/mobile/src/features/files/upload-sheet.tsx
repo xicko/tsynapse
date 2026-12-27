@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FileUp, FolderUp } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
@@ -48,14 +49,14 @@ function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string
   const { data: space } = useFileSpace();
   const tooLarge = files.find(({ sizeBytes }) => sizeBytes > largestFile);
   if (tooLarge) {
-    return `A file can have up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
+    return t`A file can have up to ${{ bytes: formatBytes(largestFile) }}. "${{ name: tooLarge.name }}" is larger.`;
   }
   const tooFull = bundlesOf(files).find((bundle) => bundle.files.length > mostFiles);
   if (tooFull) return tooMany(tooFull.files.length);
   if (straight) return undefined;
   const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
   if (!space || needed <= space.availableBytes) return undefined;
-  return `This needs ${formatBytes(needed)}, and the hub has ${formatBytes(space.availableBytes)} free.`;
+  return t`This needs ${{ needed: formatBytes(needed) }}, and the hub has ${{ free: formatBytes(space.availableBytes) }} free.`;
 }
 
 type ChooseButtonsProps = {
@@ -66,7 +67,7 @@ type ChooseButtonsProps = {
 };
 
 function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps) {
-  const hint = Platform.OS === 'web' ? 'Choose files or drop them here' : 'Choose files';
+  const hint = Platform.OS === 'web' ? t`Choose files or drop them here` : t`Choose files`;
   return (
     <SmoothHeight>
       <YStack gap="$2">
@@ -81,12 +82,14 @@ function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps
           busy={opening}
           onPress={onPress}
         >
-          {opening ? 'Opening…' : small ? 'Choose more files' : hint}
+          {opening ? t`Opening…` : small ? t`Choose more files` : hint}
         </Button>
         {onFolder ? (
-          <Button look="outline" icon={<FolderUp color="$textMuted" />} onPress={onFolder}>
-            Choose a folder
-          </Button>
+          <Button
+            look="outline"
+            icon={<FolderUp color="$textMuted" />}
+            onPress={onFolder}
+          >{t`Choose a folder`}</Button>
         ) : null}
       </YStack>
     </SmoothHeight>
@@ -118,7 +121,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   };
 
   return (
-    <BottomSheet id={sheetId} title="Upload files" inWideWindow="wide">
+    <BottomSheet id={sheetId} title={t`Upload files`} inWideWindow="wide">
       <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
         <YStack gap="$4">
           <Reveal open={files.length > 0} follows inGap="$4">
@@ -148,8 +151,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 inGap="$4"
                 then={
                   files.length > 1
-                    ? 'Then the files go there by themselves.'
-                    : 'Then the file goes there by itself.'
+                    ? t`Then the files go there by themselves.`
+                    : t`Then the file goes there by itself.`
                 }
                 send={{ about: JSON.stringify([keepSeconds, files]), sent, ready, go: upload }}
               />
@@ -164,11 +167,12 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
             <Problem>{problem}</Problem>
           </Reveal>
           <SheetButtons>
-            <SheetButton icon="dismiss" onPress={() => void SheetManager.hide(sheetId)}>
-              Cancel
-            </SheetButton>
+            <SheetButton
+              icon="dismiss"
+              onPress={() => void SheetManager.hide(sheetId)}
+            >{t`Cancel`}</SheetButton>
             <SheetButton look="primary" icon="push" disabled={!ready} onPress={upload}>
-              <SteadyCaption shown={target ? 'Send' : 'Upload'} others={['Send', 'Upload']} />
+              <SteadyCaption shown={target ? t`Send` : t`Upload`} others={[t`Send`, t`Upload`]} />
             </SheetButton>
           </SheetButtons>
         </YStack>

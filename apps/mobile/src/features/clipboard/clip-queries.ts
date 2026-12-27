@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type Clip } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 
@@ -67,10 +68,10 @@ export function useDeleteClip() {
       await queryClient.cancelQueries({ queryKey: clipKeys.lists });
       queryClient.setQueriesData<Pages<Clip>>({ queryKey: clipKeys.lists }, withoutItem(clipId));
     },
-    onError: (error) => showFailure('Not deleted', error),
+    onError: (error) => showFailure(t`Not deleted`, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
   });
-  return (clipId: string, what = 'Copied text') => remove(clipId, `${what} deleted`);
+  return (clipId: string, what = t`Copied text`) => remove(clipId, t`${what} deleted`);
 }
 
 export function useDeleteClips() {
@@ -78,6 +79,6 @@ export function useDeleteClips() {
   return useMutation({
     mutationFn: () => api.DELETE('/clips'),
     onSuccess: () => queryClient.resetQueries({ queryKey: clipKeys.lists }),
-    onError: (error) => showFailure('Not deleted', error),
+    onError: (error) => showFailure(t`Not deleted`, error),
   });
 }

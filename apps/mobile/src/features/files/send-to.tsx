@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup } from '@tsynapse/ui';
 
 import { inUseNow } from '@/features/devices/device-facts';
@@ -25,33 +26,35 @@ type Waiting = {
   readonly undeliveredSeconds: number | undefined;
 };
 
-function limitOf({ keepSeconds, undeliveredSeconds }: Waiting): string {
-  if (keepSeconds === undefined) return '';
+function awayHint(name: string, { keepSeconds, undeliveredSeconds }: Waiting): string {
+  if (keepSeconds === undefined) {
+    return t`${name} is not connected. The hub keeps the file for it until it is back.`;
+  }
   const kept = spanOf(keepSeconds);
-  if (undeliveredSeconds === undefined) return `, for at most ${kept}`;
+  if (undeliveredSeconds === undefined) {
+    return t`${name} is not connected. The hub keeps the file for it until it is back, for at most ${kept}.`;
+  }
   const longest = spanOf(Math.max(keepSeconds, undeliveredSeconds));
-  return `, for at most ${longest}, and then for ${kept} more`;
+  return t`${name} is not connected. The hub keeps the file for it until it is back, for at most ${longest}, and then for ${kept} more.`;
 }
 
 function hintFor(target: FileTarget | undefined, waiting: Waiting): string {
-  if (!target) return 'The hub keeps it, and every device can download it.';
+  if (!target) return t`The hub keeps it, and every device can download it.`;
   const { name, connected, way } = target;
-  if (!connected) {
-    return `${name} is not connected. The hub keeps the file for it until it is back${limitOf(waiting)}.`;
-  }
-  if (waiting.straight) return `It goes straight to ${name}, or through the hub if that fails.`;
+  if (!connected) return awayHint(name, waiting);
+  if (waiting.straight) return t`It goes straight to ${name}, or through the hub if that fails.`;
   return way === 'hub'
-    ? `${name} fetches it from the hub by itself.`
-    : `It goes to ${name} through the hub.`;
+    ? t`${name} fetches it from the hub by itself.`
+    : t`It goes to ${name} through the hub.`;
 }
 
 export function keepQuestion(
   target: FileTarget | undefined,
   { straight, undeliveredSeconds }: Waiting,
 ) {
-  if (straight) return 'If it goes through the hub, delete it there after';
-  if (!target || undeliveredSeconds === undefined) return 'Delete from the hub after';
-  return `When ${target.name} has it, delete it from the hub after`;
+  if (straight) return t`If it goes through the hub, delete it there after`;
+  if (!target || undeliveredSeconds === undefined) return t`Delete from the hub after`;
+  return t`When ${{ name: target.name }} has it, delete it from the hub after`;
 }
 
 type SendToProps = {
@@ -76,7 +79,7 @@ export function SendTo({
   const { data: devices } = useDevices();
   if (targets.length === 0 && choice !== undefined) return null;
   const choices = [
-    { value: everyDevice, label: 'Every device' },
+    { value: everyDevice, label: t`Every device` },
     ...targets.map(({ id, name }) => ({
       value: id,
       label: inUse.includes(id) ? `${name} · ${inUseNow}` : name,
@@ -86,11 +89,11 @@ export function SendTo({
   const isFirst = ({ value }: { readonly value: string }) => firstIds.includes(value);
   return (
     <ChoiceGroup
-      label="Send to"
+      label={t`Send to`}
       choices={[...choices.filter(isFirst), ...choices.filter((choice) => !isFirst(choice))]}
       selected={choice}
       onSelect={onSelect}
-      hint={choice === undefined ? 'Looking for your other devices…' : hintFor(selected, waiting)}
+      hint={choice === undefined ? t`Looking for your other devices…` : hintFor(selected, waiting)}
     />
   );
 }

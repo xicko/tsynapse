@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   CirclePause,
   CirclePlay,
@@ -36,40 +37,40 @@ function Hint({ keys, does }: { readonly keys: string; readonly does: string }) 
 }
 
 export function PanelFooter({ shell, state, pastes, pins, canClear, onClear }: PanelFooterProps) {
-  const { run } = useDesktopAction('Not changed');
+  const { run } = useDesktopAction(t`Not changed`);
   const { clipboard, ignoresNextCopy } = state;
   const menu: readonly MenuItem[] = [
     {
       name: 'ignore',
-      label: ignoresNextCopy ? 'Do not ignore the next copy' : 'Ignore the next copy',
+      label: ignoresNextCopy ? t`Do not ignore the next copy` : t`Ignore the next copy`,
       icon: EyeOff,
-      blocked: clipboard ? undefined : 'Paused on this computer',
+      blocked: clipboard ? undefined : t`Paused on this computer`,
       run: () => run(() => shell.ignoreNextCopy(!ignoresNextCopy)),
     },
     {
       name: 'pause',
-      label: clipboard ? 'Pause on this computer' : 'Go on sharing',
+      label: clipboard ? t`Pause on this computer` : t`Go on sharing`,
       icon: clipboard ? CirclePause : CirclePlay,
       run: () => run(() => shell.setClipboard(!clipboard)),
     },
     {
       name: 'open',
-      label: 'Open tsynapse',
+      label: t`Open tsynapse`,
       icon: PanelTop,
       run: () => run(() => shell.openFromPanel('page copied')),
     },
     {
       name: 'settings',
-      label: 'Settings',
+      label: t`Settings`,
       icon: Settings,
       run: () => run(() => shell.openFromPanel('page settings')),
     },
     {
       name: 'clear',
-      label: 'Clear…',
+      label: t`Clear…`,
       icon: Trash2,
       danger: true,
-      blocked: canClear ? undefined : 'Nothing to clear',
+      blocked: canClear ? undefined : t`Nothing to clear`,
       run: onClear,
     },
   ];
@@ -84,18 +85,18 @@ export function PanelFooter({ shell, state, pastes, pins, canClear, onClear }: P
       borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
-      <Hint keys="↵" does={pastes ? 'Paste' : 'Copy'} />
-      {pins ? <Hint keys={otherLabel('P')} does="Pin" /> : null}
+      <Hint keys="↵" does={pastes ? t`Paste` : t`Copy`} />
+      {pins ? <Hint keys={otherLabel('P')} does={t`Pin`} /> : null}
       <XStack flex={1} />
       <Button
         look="ghost"
         width="$7"
         height="$7"
         p={0}
-        aria-label="More"
+        aria-label={t`More`}
         aria-haspopup="menu"
         icon={Ellipsis}
-        onPress={(event) => showMenu('Clipboard', menu, event)}
+        onPress={(event) => showMenu(t`Clipboard`, menu, event)}
       />
     </XStack>
   );

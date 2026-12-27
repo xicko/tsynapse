@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPrompt, Job } from '@tsynapse/api';
 
 import { BottomSheet, Problem, Reveal, scale, Text, useTypedText } from '@tsynapse/ui';
@@ -68,7 +69,7 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
   const computers = useComputers();
   const withoutAuto = useNoAutoAtNight(agent, session);
   const words = sessionId
-    ? revealHidden(session?.title ?? 'A session that is there already')
+    ? revealHidden(session?.title ?? t`A session that is there already`)
     : newSessionText(agent, computers.nameOf);
   return (
     <YStack>
@@ -84,16 +85,17 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
   );
 }
 
-const olderHub = 'The hub needs an update to wake the computer.';
+const olderHub = t`The hub needs an update to wake the computer.`;
 
 function wakeMissing(job: Job, { wake }: LaterPlan): string | undefined {
   return wake && !job.parameters.agent?.wake ? olderHub : undefined;
 }
 
 function planned(job: Job, now: number): string {
-  if (job.runAt) return `Goes out ${momentWords(job.runAt, now).toLowerCase()}`;
-  const next = job.nextRunAt ? `, first ${momentWords(job.nextRunAt, now).toLowerCase()}` : '';
-  return `${whenWords(job, now)}${next}`;
+  if (job.runAt) return t`Goes out ${{ moment: momentWords(job.runAt, now).toLowerCase() }}`;
+  const when = whenWords(job, now);
+  if (!job.nextRunAt) return when;
+  return t`${when}, first ${{ moment: momentWords(job.nextRunAt, now).toLowerCase() }}`;
 }
 
 function LaterForm({ request }: { readonly request: LaterRequest }) {
@@ -111,7 +113,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
   const form = useSheetForm({
     sheetId: laterSheetId,
     fields: laterFields,
-    failed: job ? 'The prompt was not changed' : 'Nothing is planned',
+    failed: job ? t`The prompt was not changed` : t`Nothing is planned`,
   });
 
   const update = (part: Partial<LaterDraft>, ...fields: readonly LaterField[]) => {
@@ -132,9 +134,9 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
     await form.save(async () => {
       if (job) {
         const changes = changesIn(job, plan);
-        if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
+        if (Object.keys(changes).length === 0) return { title: t`Nothing changed` };
         const changed = await change(changes);
-        return { title: 'Saved', message: outcome(changed) };
+        return { title: t`Saved`, message: outcome(changed) };
       }
       const { timeZone, times } = plan;
       const parameters = { agent: promptWith(agent, plan) };
@@ -146,7 +148,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
         ...times,
       });
       if (request.kind !== 'job') request.onPlanned?.(agent.text);
-      return { title: 'Planned', message: outcome(made) };
+      return { title: t`Planned`, message: outcome(made) };
     });
   };
 
@@ -154,7 +156,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
     <>
       <Target agent={agent} />
       <MultilineField
-        label="What should it do?"
+        label={t`What should it do?`}
         value={draft.text}
         onChangeText={(text) => update({ text }, 'text')}
         onSubmit={() => void save()}
@@ -173,12 +175,13 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
       <WhenOffChoice whenOff={draft.whenOff} onChange={(whenOff) => update({ whenOff })} />
       <WakeFirst shown={mayWake} wakes={draft.wakes} onChange={(wakes) => update({ wakes })} />
       <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
-        <Text fontSize="$2" color="$textMuted">
-          After 3 failed runs in a row it stops and tells you.
-        </Text>
+        <Text
+          fontSize="$2"
+          color="$textMuted"
+        >{t`After 3 failed runs in a row it stops and tells you.`}</Text>
       </Reveal>
       <FormButtons
-        submitLabel={job ? 'Save' : 'Plan it'}
+        submitLabel={job ? t`Save` : t`Plan it`}
         icon={job ? 'agree' : 'schedule'}
         busy={form.busy}
         problem={form.formProblem}
@@ -190,9 +193,9 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
 }
 
 const titles = {
-  session: 'Send later',
-  start: 'Start later',
-  job: 'Change a planned prompt',
+  session: t`Send later`,
+  start: t`Start later`,
+  job: t`Change a planned prompt`,
 } as const;
 
 export function LaterSheet({ payload }: SheetProps<'later-sheet'>) {

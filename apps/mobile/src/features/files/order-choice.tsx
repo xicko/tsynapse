@@ -1,11 +1,12 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup } from '@tsynapse/ui';
 
 import type { FileOrder } from './keys';
 
 const orders = [
-  { value: 'size', label: 'Largest' },
-  { value: 'oldest', label: 'Oldest' },
-  { value: 'newest', label: 'Newest' },
+  { value: 'size', label: t`Largest` },
+  { value: 'oldest', label: t`Oldest` },
+  { value: 'newest', label: t`Newest` },
 ] as const;
 
 type OrderChoiceProps = {
@@ -14,5 +15,5 @@ type OrderChoiceProps = {
 };
 
 export function OrderChoice({ order, onOrder }: OrderChoiceProps) {
-  return <ChoiceGroup label="Show first" choices={orders} selected={order} onSelect={onOrder} />;
+  return <ChoiceGroup label={t`Show first`} choices={orders} selected={order} onSelect={onOrder} />;
 }

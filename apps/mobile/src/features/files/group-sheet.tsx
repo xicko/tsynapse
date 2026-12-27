@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet } from '@tsynapse/ui';
 import {
   SheetList,
@@ -21,7 +22,7 @@ const closeAfterwards = () => close;
 
 export function GroupSheet({ payload }: SheetProps<'group-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Files sent together" scrolls={false}>
+    <BottomSheet id={sheetId} title={t`Files sent together`} scrolls={false}>
       {payload ? (
         <GroupDetails
           groupId={payload.groupId}

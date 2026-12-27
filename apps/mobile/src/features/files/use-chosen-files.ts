@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -40,7 +41,7 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
     try {
       add(await chooseFiles({ multiple: true }));
     } catch {
-      setProblem('The files could not be opened.');
+      setProblem(t`The files could not be opened.`);
     } finally {
       setOpening(false);
     }
@@ -51,7 +52,7 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
         setOpening(tellsWhenClosed);
         pickFolder()
           .then(addFolder)
-          .catch(() => setProblem('The folder could not be opened.'))
+          .catch(() => setProblem(t`The folder could not be opened.`))
           .finally(() => setOpening(false));
       }
     : undefined;

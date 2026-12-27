@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 
 import { failureMessage, isWorthRetrying } from '@/hub/failure';
@@ -65,46 +66,45 @@ export function canContinueLater(error: unknown): boolean {
   return reportedOffset(error) !== undefined && statusOf(error) !== 507;
 }
 
-export const anotherFile = 'That is a different file.';
+export const anotherFile = t`That is a different file.`;
 
-export const appStopped = 'because you stopped the app';
+export const appStopped = t`because you stopped the app`;
 
-export const unknownAnswer = 'The hub sent an answer this app does not understand.';
+export const unknownAnswer = t`The hub sent an answer this app does not understand.`;
 
 export const stops = {
   fileChanged: {
-    problem: 'This file changed or is gone since you chose it.',
+    problem: t`This file changed or is gone since you chose it.`,
     remedy: 'choose',
   },
   unreadable: {
-    problem: 'This file cannot be read right now. Is the place where it lies connected?',
+    problem: t`This file cannot be read right now. Is the place where it lies connected?`,
     remedy: 'continue',
   },
   uploadGone: {
-    problem:
-      'The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.',
+    problem: t`The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.`,
     remedy: 'restart',
   },
   groupGone: {
-    problem: 'What it was sent with was deleted on the hub, so this file is not sent either.',
+    problem: t`What it was sent with was deleted on the hub, so this file is not sent either.`,
     remedy: 'none',
   },
   mismatch: {
-    problem: 'What arrived is not the same as the file, so the hub threw it away.',
+    problem: t`What arrived is not the same as the file, so the hub threw it away.`,
     remedy: 'restart',
   },
   hubFull: {
-    problem: 'The hub has no room for this file. Delete something there, then continue.',
+    problem: t`The hub has no room for this file. Delete something there, then continue.`,
     remedy: 'continue',
   },
   senderGone: {
-    problem: 'The device that sends it is away. It goes on by itself when that one is back.',
+    problem: t`The device that sends it is away. It goes on by itself when that one is back.`,
     remedy: 'continue',
   },
-  fileGone: { problem: 'This file is no longer on the hub.', remedy: 'none' },
-  damaged: { problem: 'What arrived is damaged, so it was thrown away.', remedy: 'restart' },
+  fileGone: { problem: t`This file is no longer on the hub.`, remedy: 'none' },
+  damaged: { problem: t`What arrived is damaged, so it was thrown away.`, remedy: 'restart' },
   phoneFull: {
-    problem: 'This phone has no room for the file. Free some space, then continue.',
+    problem: t`This phone has no room for the file. Free some space, then continue.`,
     remedy: 'continue',
   },
 } as const satisfies Record<string, Stop>;

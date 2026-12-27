@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ExternalLink } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
 
@@ -10,7 +11,7 @@ export function OpenInBrowser({ place }: { readonly place: PagePlace }) {
   const hubAddress = useHubAddress();
   return (
     <IconButton
-      label="Open in the browser"
+      label={t`Open in the browser`}
       icon={ExternalLink}
       onPress={() => void openAddress(viewAddress(hubAddress, place))}
     />

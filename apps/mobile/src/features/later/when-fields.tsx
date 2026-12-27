@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, SmoothHeight, Swap } from '@tsynapse/ui';
 import { MomentField } from '@tsynapse/ui/dates/moment-field';
 import { YStack } from 'tamagui';
@@ -21,7 +22,7 @@ function PickedTime({ draft, now, problems, onChange }: Omit<WhenFieldsProps, 'r
   const { day, clock } = draft;
   return (
     <MomentField
-      label="Day and time"
+      label={t`Day and time`}
       earliest={momentText(now)}
       error={problems.clock}
       value={day && clock ? `${day}T${clock}` : undefined}
@@ -57,11 +58,11 @@ export function WhenFields({ draft, now, reset, problems, onChange }: WhenFields
   return (
     <>
       <ChoiceGroup<Moment>
-        label="When"
+        label={t`When`}
         choices={[
           ...quickTimes(now, reset),
-          { value: 'pick', label: 'Pick a time' },
-          { value: 'repeat', label: 'Repeat' },
+          { value: 'pick', label: t`Pick a time` },
+          { value: 'repeat', label: t`Repeat` },
         ]}
         selected={moment}
         error={isOwn ? undefined : problems.clock}

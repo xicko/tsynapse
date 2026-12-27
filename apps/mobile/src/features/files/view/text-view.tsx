@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { FadeIn, SmoothHeight, Text } from '@tsynapse/ui';
@@ -41,7 +42,7 @@ function Beginning({ file }: { readonly file: HubFile }) {
     },
   });
   if (error) return <NotShown what="text" onRetry={() => void refetch()} />;
-  if (data === undefined) return <WaitingState message="Loading the text…" />;
+  if (data === undefined) return <WaitingState message={t`Loading the text…`} />;
   const beginning = beginningOf(data);
   const cut = file.sizeBytes > mostRead;
   return (
@@ -55,7 +56,7 @@ function Beginning({ file }: { readonly file: HubFile }) {
         {whole || beginning === data ? null : <ShowMore onPress={() => setWhole(true)} />}
         {whole && cut ? (
           <Text fontSize="$2" color="$textMuted">
-            {`These are the first ${formatBytes(mostRead)}. Download the file to see the rest.`}
+            {t`These are the first ${{ bytes: formatBytes(mostRead) }}. Download the file to see the rest.`}
           </Text>
         ) : null}
       </YStack>

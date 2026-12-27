@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Plus } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -26,19 +27,21 @@ export function TagsScreen() {
       <PageColumn kind="text" pt={pageEdge} gap="$4">
         <NfcOff />
         {canUseTags() ? (
-          <Button look="primary" icon={Plus} onPress={() => void openSheet('tag-sheet')}>
-            New tag
-          </Button>
+          <Button
+            look="primary"
+            icon={Plus}
+            onPress={() => void openSheet('tag-sheet')}
+          >{t`New tag`}</Button>
         ) : null}
       </PageColumn>
       <GroupedList
         query={query}
-        loading="Loading tags…"
+        loading={t`Loading tags…`}
         shape={<SkeletonGroup icon rows={3} />}
-        failed="Could not load your tags"
+        failed={t`Could not load your tags`}
         empty={{
-          title: 'No tags yet',
-          message: 'Hold the phone on a sticker to wake a computer or run a job.',
+          title: t`No tags yet`,
+          message: t`Hold the phone on a sticker to wake a computer or run a job.`,
         }}
         keyOf={(tag) => tag.id}
         renderItem={(tag) => <TagRow tag={tag} now={now} />}

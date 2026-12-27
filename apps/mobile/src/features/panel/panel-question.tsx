@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -30,9 +31,7 @@ export function PanelQuestion({ question, onAnswer }: PanelQuestionProps) {
             <Button look="outline" onPress={() => onAnswer(true)}>
               {question.yes}
             </Button>
-            <Button look="outline" onPress={() => onAnswer(false)}>
-              Cancel
-            </Button>
+            <Button look="outline" onPress={() => onAnswer(false)}>{t`Cancel`}</Button>
           </XStack>
         </YStack>
       ) : null}

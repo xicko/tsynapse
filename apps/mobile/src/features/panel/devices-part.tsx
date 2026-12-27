@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, Row, Section } from '@tsynapse/ui';
 
@@ -29,7 +29,7 @@ export function DevicesPart({ devices, now, showAll }: DevicesPartProps) {
   const shown = others.filter((device) => isWorthALine(device, now));
   const left = others.length - shown.length;
   return (
-    <Section label="Devices">
+    <Section label={t`Devices`}>
       {others.length > 0 ? (
         <Group>
           {shown.map((device) => (
@@ -51,7 +51,7 @@ export function DevicesPart({ devices, now, showAll }: DevicesPartProps) {
           ) : null}
         </Group>
       ) : (
-        <QuietLine>No other device is in your tailnet.</QuietLine>
+        <QuietLine>{t`No other device is in your tailnet.`}</QuietLine>
       )}
     </Section>
   );

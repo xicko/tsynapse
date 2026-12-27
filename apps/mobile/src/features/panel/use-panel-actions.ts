@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useRef, useState } from 'react';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
@@ -19,7 +20,7 @@ export function usePanelActions(shell: DesktopShell) {
   const { api } = useHub();
   const [loadingId, setLoadingId] = useState<string>();
   const loading = useRef<AbortController>(undefined);
-  const { run } = useDesktopAction('That did not work');
+  const { run } = useDesktopAction(t`That did not work`);
   const { mutate: pinClip } = usePin();
   const unpin = useUnpin();
   const deleteClip = useDeleteClip();
@@ -57,7 +58,7 @@ export function usePanelActions(shell: DesktopShell) {
       else {
         setQuestion({
           text: pinNote,
-          yes: 'Pin it',
+          yes: t`Pin it`,
           run: () => {
             notePinExplained();
             pinClip(clip);
@@ -74,8 +75,8 @@ export function usePanelActions(shell: DesktopShell) {
 
   const clear = () =>
     setQuestion({
-      text: 'Delete everything that is not pinned, on all your devices?',
-      yes: 'Delete',
+      text: t`Delete everything that is not pinned, on all your devices?`,
+      yes: t`Delete`,
       run: () => deleteAll(),
     });
 

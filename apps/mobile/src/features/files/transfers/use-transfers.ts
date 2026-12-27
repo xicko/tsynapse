@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 import type { QueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -20,8 +21,8 @@ type HubAccess = {
 const engines = new WeakMap<Api, TransferEngine>();
 
 function arrivalTitle({ recipientName, way, count }: Uploaded): string {
-  if (!recipientName) return count === undefined ? 'File uploaded' : 'Files uploaded';
-  return way === 'direct' ? `Sent straight to ${recipientName}` : `Uploaded for ${recipientName}`;
+  if (!recipientName) return count === undefined ? t`File uploaded` : t`Files uploaded`;
+  return way === 'direct' ? t`Sent straight to ${recipientName}` : t`Uploaded for ${recipientName}`;
 }
 
 function openEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
@@ -36,10 +37,10 @@ function openEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
       refreshFiles();
       showToast({ title: arrivalTitle(upload), message: upload.name });
     },
-    onDownloaded: (name) => showToast({ title: 'Download finished', message: name }),
+    onDownloaded: (name) => showToast({ title: t`Download finished`, message: name }),
     onTooLateToCancel: (name) => {
       refreshFiles();
-      showToast({ title: 'The upload had already finished', message: name });
+      showToast({ title: t`The upload had already finished`, message: name });
     },
   });
 }

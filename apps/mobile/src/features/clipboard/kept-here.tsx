@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Group, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -16,20 +17,22 @@ type KeptRowProps = {
 };
 
 function KeptRow({ shell, kept, now }: KeptRowProps) {
-  const { busy, run } = useDesktopAction('Not shared');
+  const { busy, run } = useDesktopAction(t`Not shared`);
   const since = timeAgo(new Date(kept.since * 1000).toISOString(), now);
   return (
     <Group>
       <XStack items="center" gap="$3" px="$4" py="$2.5">
         <YStack flex={1} minW={0} gap="$1">
-          <Text fontSize="$3">{`Not sent, because it looks like ${nameOfSecret(kept.kind)}`}</Text>
+          <Text fontSize="$3">{t`Not sent, because it looks like ${{ secret: nameOfSecret(kept.kind) }}`}</Text>
           <Text fontSize="$2" color="$textMuted">
-            {`This computer · ${since}`}
+            {t`This computer · ${since}`}
           </Text>
         </YStack>
-        <Button look="outline" busy={busy} onPress={() => run(() => shell.sendKept(kept.id))}>
-          Send this one
-        </Button>
+        <Button
+          look="outline"
+          busy={busy}
+          onPress={() => run(() => shell.sendKept(kept.id))}
+        >{t`Send this one`}</Button>
       </XStack>
     </Group>
   );

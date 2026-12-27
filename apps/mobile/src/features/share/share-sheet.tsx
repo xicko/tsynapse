@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -62,7 +62,7 @@ function ComputerChoices({ given, onChoose }: ChoicesProps) {
   const offer = usePageOffer();
   if (page === undefined || computers.length === 0) return null;
   return (
-    <Section label="Open it on">
+    <Section label={t`Open it on`}>
       <PageComputerRows
         computers={computers}
         onChoose={(computer) => onChoose(() => offer(page, computer))}
@@ -77,20 +77,20 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
   const computers = useComputers();
   const { standstillOf } = useStandstill();
   const recent = useRecentSessions();
-  useTellMissing(recent, 'recent agents');
+  useTellMissing(recent, t`recent agents`);
   const sessions = (recent.data ?? []).filter(takesMessages).slice(0, mostSessions);
   return (
-    <Section label="Agents">
+    <Section label={t`Agents`}>
       <Group>
         <Row
-          title="Ask"
-          detail="Whoever has room answers"
+          title={t`Ask`}
+          detail={t`Whoever has room answers`}
           icon="question"
           onPress={() => onChoose(() => askAbout(hub, given))}
         />
         <Row
-          title="New agent"
-          detail="In its first prompt"
+          title={t`New agent`}
+          detail={t`In its first prompt`}
           icon="add"
           onPress={() => onChoose(() => giveToAgent(hub, given))}
         />
@@ -119,13 +119,13 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
 function ClipboardChoice({ given, onChoose }: ChoicesProps) {
   const { share } = useShareText();
   const copy = async () => {
-    if (await share(given.words)) showToast({ title: 'Copied for your other devices' });
+    if (await share(given.words)) showToast({ title: t`Copied for your other devices` });
   };
   return (
     <Row
-      title="Clipboard"
+      title={t`Clipboard`}
       detail={
-        given.words === given.text ? 'For your other devices' : 'For your other devices, no title'
+        given.words === given.text ? t`For your other devices` : t`For your other devices, no title`
       }
       icon="clipboard"
       onPress={() => onChoose(() => void copy())}
@@ -141,9 +141,9 @@ function DeviceChoices({ given, withClipboard, onChoose }: DeviceChoicesProps) {
   return (
     <Group>
       {given.files.length > 0 ? (
-        <Row title="Files" detail="For your devices" icon="folder" onPress={toDevices} />
+        <Row title={t`Files`} detail={t`For your devices`} icon="folder" onPress={toDevices} />
       ) : (
-        <Row title="Chat" detail="In your next message" icon="messages" onPress={toDevices} />
+        <Row title={t`Chat`} detail={t`In your next message`} icon="messages" onPress={toDevices} />
       )}
       {withClipboard ? <ClipboardChoice given={given} onChoose={onChoose} /> : null}
     </Group>
@@ -167,7 +167,7 @@ function ShareChoices({ given, withAgents, withClipboard }: Question) {
   };
 
   return (
-    <BottomSheet id={sheetId} title="Where should it go?" subtitle={describe(given)}>
+    <BottomSheet id={sheetId} title={t`Where should it go?`} subtitle={describe(given)}>
       <DeviceChoices given={given} withClipboard={withClipboard} onChoose={choose} />
       <ComputerChoices given={given} onChoose={choose} />
       {withAgents ? <AgentChoices given={given} onChoose={choose} /> : null}

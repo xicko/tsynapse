@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -17,8 +18,8 @@ import { usePanelLists } from './use-panel-lists';
 import { useWindowTurns } from './use-window-turns.web';
 
 const listId = 'panel-entries';
-const notLoaded = 'Could not load what you copied.';
-const nothingYet = 'What you copy on any of your devices is here for a day.';
+const notLoaded = t`Could not load what you copied.`;
+const nothingYet = t`What you copy on any of your devices is here for a day.`;
 
 type PanelListProps = {
   readonly shell: DesktopShell;
@@ -164,15 +165,15 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
   const nothing = misses
     ? notLoaded
     : isPending
-      ? 'Looking…'
+      ? t`Looking…`
       : typed
-        ? 'Nothing found'
+        ? t`Nothing found`
         : nothingYet;
 
   return (
     <>
       <SearchLine
-        label="Search what you copied"
+        label={t`Search what you copied`}
         maxLength={100}
         value={typed}
         listId={listId}
@@ -185,13 +186,19 @@ export function PanelList({ shell, state, withPictures }: PanelListProps) {
         <YStack
           id={listId}
           role={'listbox' as never}
-          aria-label="What you copied"
+          aria-label={t`What you copied`}
           px="$1.5"
           pb={spaceBelow}
         >
-          {pinned.length > 0 ? <Heading>Pinned</Heading> : null}
+          {pinned.length > 0 ? <Heading>{t`Pinned`}</Heading> : null}
           {pinned.map(row)}
-          {copied.length > 0 ? <Heading>{typed ? 'Found' : 'Copied'}</Heading> : null}
+          {copied.length > 0 ? (
+            <Heading>
+              {typed
+                ? t`Found`
+                : t({ message: 'Copied', context: 'the page with what was copied' })}
+            </Heading>
+          ) : null}
           {copied.map((entry, own) => row(entry, pinned.length + own))}
         </YStack>
         {entries.length === 0 ? (

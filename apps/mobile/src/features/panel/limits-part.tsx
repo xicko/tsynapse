@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAccount } from '@tsynapse/api';
 import { Card, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -17,7 +18,7 @@ export function LimitsPart({ accounts, isAsking, now }: LimitsPartProps) {
   const hasTwin = (account: AgentAccount) =>
     accounts.some((other) => other !== account && titleOf(other) === titleOf(account));
   return (
-    <Section label="Limits">
+    <Section label={t`Limits`}>
       {accounts.length > 0 ? (
         <YStack gap="$2">
           {accounts.map((account) => (
@@ -32,7 +33,7 @@ export function LimitsPart({ accounts, isAsking, now }: LimitsPartProps) {
         </YStack>
       ) : (
         <QuietLine>
-          {isAsking ? 'Asking your computers…' : 'No account with limits is known.'}
+          {isAsking ? t`Asking your computers…` : t`No account with limits is known.`}
         </QuietLine>
       )}
     </Section>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Row } from '@tsynapse/ui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
@@ -9,7 +10,7 @@ function AppsRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   if (apps.length === 0) return null;
   return (
     <Row
-      title="Send without asking"
+      title={t`Send without asking`}
       detail={apps.map(({ name }) => name).join(', ')}
       icon="clipboard"
       onPress={openTrustedApps}
