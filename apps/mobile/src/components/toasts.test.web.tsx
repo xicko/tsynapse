@@ -13,7 +13,7 @@ const pass = (duration: number) =>
     jest.advanceTimersByTime(duration);
   });
 
-function point(type: 'pointerover' | 'pointerout') {
+function point(type: 'pointerover' | 'pointermove' | 'pointerout') {
   const event = new MouseEvent(type, { bubbles: true, relatedTarget: document.body });
   act(() => void message()?.dispatchEvent(event));
 }
@@ -34,8 +34,9 @@ afterEach(async () => {
 });
 
 test('the time to undo stands still while the pointer is on the message', () => {
-  pass(timeToAct - 1);
   point('pointerover');
+  pass(timeToAct - 1);
+  point('pointermove');
   pass(10 * timeToAct);
   expect(message()).not.toBeNull();
   expect(missed).not.toHaveBeenCalled();
@@ -47,9 +48,16 @@ test('the time to undo stands still while the pointer is on the message', () => 
   expect(missed).toHaveBeenCalledTimes(1);
 });
 
+test('a pointer that rests where the message appears does not hold it', () => {
+  point('pointerover');
+  pass(timeToAct);
+  expect(message()).toBeNull();
+  expect(missed).toHaveBeenCalledTimes(1);
+});
+
 test('the time to undo stands still while the button has the focus', () => {
   act(() => undo()?.focus());
-  point('pointerover');
+  point('pointermove');
   point('pointerout');
   pass(10 * timeToAct);
   expect(message()).not.toBeNull();
