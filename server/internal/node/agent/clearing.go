@@ -6,7 +6,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/conversations"
@@ -23,9 +26,40 @@ const (
 )
 
 var (
+	ownName = regexp.MustCompile(`^([a-z0-9-]+-)?[0-9a-f]{8}$`)
+
 	errStays      = errors.New("the folder of the worktree is still there")
 	errNotRemoved = nodelink.Errorf(nodelink.CodeNotFound, "tsynapse did not remove a worktree there in the last 30 days")
 )
+
+type workedInBoard struct {
+	mutex   sync.Mutex
+	folders map[string]bool
+}
+
+func (b *workedInBoard) note(worked map[string][]string) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	b.folders = make(map[string]bool, len(worked))
+	for folder, conversations := range worked {
+		b.folders[folder] = len(conversations) > 0
+	}
+}
+
+func (b *workedInBoard) knows(folder string) bool {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.folders[folder]
+}
+
+func isOfTsynapse(folder, branch string) bool {
+	name := filepath.Base(folder)
+	return ownName.MatchString(name) && branch == branchStart+name && filepath.Base(filepath.Dir(folder)) == worktreeHome
+}
+
+func (e *Executor) isOfAnAgent(worktree leftovers.Worktree) bool {
+	return isOfTsynapse(worktree.Path, worktree.Branch) || e.leftBehind.workedIn.knows(worktree.Path)
+}
 
 func (e *Executor) doneLeftovers(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 	answer := nodelink.AgentDoneLeftovers{Worktrees: []nodelink.AgentDoneLeftover{}}
@@ -41,22 +75,27 @@ func (e *Executor) doneLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 	if err != nil {
 		return nil, e.cannotClear(err)
 	}
-	var places []conversations.Place
-	for _, worktree := range e.findDone(ctx, program, found) {
-		if conversations.IsSearchable(worktree.Path) {
-			places = append(places, conversations.Place{Folder: worktree.Path, Since: repositories.MadeAt(worktree.Path)})
-			answer.Worktrees = append(answer.Worktrees, nodelink.AgentDoneLeftover{Folder: worktree.Path, Commit: worktree.Commit})
-		}
-	}
-	if len(places) == 0 {
+	done := slices.DeleteFunc(e.findDone(ctx, program, found), func(worktree leftovers.Worktree) bool {
+		return !workplaces.IsSearchable(worktree.Path)
+	})
+	if len(done) == 0 {
 		return answer, nil
+	}
+	places := make([]workplaces.Place, 0, len(done))
+	for _, worktree := range done {
+		places = append(places, workplaces.Place{Folder: worktree.Path, Since: repositories.MadeAt(worktree.Path)})
 	}
 	worked, err := e.workedIn(ctx, places)
 	if err != nil {
 		return nil, e.cannotClear(err)
 	}
-	for index := range answer.Worktrees {
-		answer.Worktrees[index].Conversations = worked[answer.Worktrees[index].Folder]
+	e.leftBehind.workedIn.note(worked)
+	for _, worktree := range done {
+		if e.isOfAnAgent(worktree) {
+			answer.Worktrees = append(answer.Worktrees, nodelink.AgentDoneLeftover{
+				Folder: worktree.Path, Commit: worktree.Commit, Conversations: worked[worktree.Path],
+			})
+		}
 	}
 	return answer, nil
 }
@@ -124,7 +163,7 @@ func (e *Executor) clearLeftover(ctx context.Context, body json.RawMessage, _ *n
 		})
 	}
 	done := e.whatIsDone(ctx, program, found)
-	if len(done) != 1 {
+	if len(done) != 1 || !e.isOfAnAgent(done[0]) {
 		return nodelink.AgentLeftoverCleared{}, nil
 	}
 	if err := e.remove(context.WithoutCancel(ctx), program, done[0]); err != nil {

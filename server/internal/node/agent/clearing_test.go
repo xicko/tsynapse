@@ -134,6 +134,30 @@ func TestTheConversationsThatWorkedInAWorktreeAreTold(t *testing.T) {
 	}
 }
 
+func TestAWorktreeThatAPersonMadeStaysUntilAnAgentWorksInIt(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.published()
+	byHand := filepath.Join(filepath.Dir(folder), worktreeHome, "by-hand")
+	b.computer.Git(folder, "worktree", "add", "-q", "-b", "agent-by-hand", byHand)
+	b.letRest(byHand)
+	itself := nodelink.AgentDoneLeftover{Folder: byHand, Commit: strings.TrimSpace(b.computer.Git(byHand, "rev-parse", "HEAD"))}
+	if found := b.done().Worktrees; len(found) != 0 {
+		t.Fatalf("a worktree of a person is finished: %+v", found)
+	}
+	if cleared := b.clear(itself); len(cleared) != 0 || !isThere(byHand) {
+		t.Fatalf("a worktree of a person was removed: %q", cleared)
+	}
+	if list := b.leftovers(); len(list.Worktrees) != 1 || list.Worktrees[0].Folder != byHand {
+		t.Fatalf("the list for a removal by hand is %+v", list)
+	}
+
+	agenttest.Write(t, filepath.Join(b.computer.Home, "claude", "projects", "app", pastConversation+".jsonl"), `{"type":"user","cwd":"`+byHand+`"}`+"\n")
+	if cleared := b.clear(b.done().Worktrees...); !slices.Equal(cleared, []string{byHand}) || isThere(byHand) {
+		t.Fatalf("an agent worked there, and removed are %q", cleared)
+	}
+}
+
 func TestNothingIsRemovedThatChangedAfterTheQuestion(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

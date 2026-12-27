@@ -23,9 +23,10 @@ type leftBehind struct {
 }
 
 type leftoverBoard struct {
-	looks   *answers[leftBehind]
-	scales  leftovers.Scales
-	records *leftovers.Records
+	looks    *answers[leftBehind]
+	scales   leftovers.Scales
+	records  *leftovers.Records
+	workedIn workedInBoard
 }
 
 func newLeftoverBoard() *leftoverBoard {

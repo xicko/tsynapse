@@ -56,6 +56,7 @@ A session can have a Git worktree of its own in `.worktrees` of the folder for a
 - Git is not in the middle of something there, such as a rebase, and hides no changed file.
 - It is not locked, and not the main branch.
 - Nothing in it changed for 24 hours, no program runs in it, and no agent works in it.
+- An agent worked in it, or tsynapse made it. One that a person made stays in the list, for a removal by hand.
 
 What cannot be read counts as not done. The answer also names the conversations of Claude Code and Codex that worked in the folder, because an agent that rests for a week goes on in the same place. The node looks for the path in their files and tells only their ids.
 
