@@ -166,13 +166,15 @@ func TestAnAgentThatPushedNothingIsNotAskedAgain(t *testing.T) {
 	}
 }
 
-func TestAfterThreeRepairsItStops(t *testing.T) {
+func TestAfterThreeRepairsItStopsAlsoWhenTheHubRestarts(t *testing.T) {
 	t.Parallel()
 	r := newRepairing(t)
 	r.fail("head 1")
 	r.repairByItself()
 	for index, head := range []string{"head 2", "head 3", "head 4"} {
 		r.looks(looksLater)
+		r.serve()
+		r.compared(r.made)
 		if len(r.node.sent) != index+1 {
 			t.Fatalf("before %s the agent was asked %d times", head, len(r.node.sent))
 		}
