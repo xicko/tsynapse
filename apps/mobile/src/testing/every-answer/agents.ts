@@ -362,6 +362,18 @@ export const agentAnswers = {
         changedAt: at(-40_000),
       },
       {
+        repository: '/projects/shop',
+        folder: '/projects/.worktrees/stock',
+        branch: 'agent-stock-05f6a7b8',
+        hasRemote: true,
+        wasPushed: false,
+        files: 2,
+        commits: 0,
+        changedAt: at(-50_000),
+        pushedAs: 'unfinished/agent-stock-05f6a7b8-9c0d1e2f',
+        leftOut: 1,
+      },
+      {
         repository: '/projects/notes',
         folder: '/projects/notes',
         branch: 'main',

@@ -57,7 +57,7 @@ func TestPushedWorkIsKnownUntilItChanges(t *testing.T) {
 	if err := executabletest.WriteFile(standIn, []byte("#!/bin/sh\nfor last; do :; done\nexec sh -c \"$last\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	agenttest.Write(t, filepath.Join(b.computer.Home, ".gitconfig"), "[core]\n\tsshCommand = "+standIn+"\n[ssh]\n\tvariant = ssh\n")
+	agenttest.Write(t, filepath.Join(b.computer.Home, ".gitconfig"), "[credential]\n\thelper =\n[core]\n\tsshCommand = "+standIn+"\n[ssh]\n\tvariant = ssh\n")
 	there := filepath.Join(b.computer.Home, "shop.git")
 	b.computer.Git(b.computer.Home, "init", "-q", "--bare", there)
 	folder := b.computer.Repository("shop", map[string]string{"a.txt": "one\n"})
