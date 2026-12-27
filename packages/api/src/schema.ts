@@ -7789,6 +7789,13 @@ export interface components {
        */
       readonly sizeBytes: number;
     };
+    readonly InterruptBody: {
+      /**
+       * Format: int64
+       * @description The newest event that the owner saw. When that turn is over and the agent works on another one, nothing is stopped
+       */
+      readonly seenThrough?: number;
+    };
     readonly IntroduceInputBody: {
       /** @description The files that are sent together with this one. The computer puts them into one folder */
       readonly group?: components['schemas']['GroupMembership'];
@@ -10469,6 +10476,7 @@ export type HubDevice = components['schemas']['HubDevice'];
 export type HubDisk = components['schemas']['HubDisk'];
 export type HubStatus = components['schemas']['HubStatus'];
 export type HubStorage = components['schemas']['HubStorage'];
+export type InterruptBody = components['schemas']['InterruptBody'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
@@ -13180,7 +13188,11 @@ export interface operations {
       };
       readonly cookie?: never;
     };
-    readonly requestBody?: never;
+    readonly requestBody?: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['InterruptBody'];
+      };
+    };
     readonly responses: {
       /** @description Accepted */
       readonly 202: {

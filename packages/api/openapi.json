@@ -8251,6 +8251,18 @@
         ],
         "type": "object"
       },
+      "InterruptBody": {
+        "additionalProperties": false,
+        "properties": {
+          "seenThrough": {
+            "description": "The newest event that the owner saw. When that turn is over and the agent works on another one, nothing is stopped",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "IntroduceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -18592,6 +18604,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterruptBody"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Accepted"

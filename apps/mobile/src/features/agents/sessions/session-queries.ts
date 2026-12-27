@@ -119,7 +119,10 @@ export function useInterruptTurn(sessionId: string) {
   return useSessionChange<number>({
     sessionId,
     mutationKey: agentKeys.interrupt(sessionId),
-    mutationFn: () =>
-      api.POST('/agent-sessions/{sessionId}/interrupt', { params: { path: { sessionId } } }),
+    mutationFn: (seenThrough) =>
+      api.POST('/agent-sessions/{sessionId}/interrupt', {
+        params: { path: { sessionId } },
+        body: { seenThrough },
+      }),
   });
 }

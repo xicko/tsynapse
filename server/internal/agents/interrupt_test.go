@@ -12,9 +12,9 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (b *bench) interrupt(id string) (int, huma.ErrorModel) {
+func (b *bench) interrupt(id string, seen ...any) (int, huma.ErrorModel) {
 	b.t.Helper()
-	response := b.phone.Post("/agent-sessions/" + id + "/interrupt")
+	response := b.phone.Post("/agent-sessions/"+id+"/interrupt", seen...)
 	if response.Code < http.StatusBadRequest {
 		return response.Code, huma.ErrorModel{}
 	}
@@ -67,6 +67,26 @@ func TestAStoppedTurnIsNotTheEndOfTheSession(t *testing.T) {
 	}) {
 		t.Fatalf("the audit log has %+v", entries)
 	}
+}
+
+func TestAStopThatComesLateLeavesTheNextTurnAlone(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	asked := b.answerInterrupts(nil)
+	id := b.startOne().ID
+	b.deliver(id, state(1, 1, "working"))
+	seen := map[string]any{"seenThrough": len(b.events(id))}
+	b.deliver(id, said(2, "Still at it"))
+	status, _ := b.interrupt(id, seen)
+	coretest.WantStatus(t, status, http.StatusAccepted)
+	b.deliver(id, state(3, 1, "idle"), state(4, 1, "working"))
+	status, problem := b.interrupt(id, seen)
+	coretest.WantStatus(t, status, http.StatusConflict)
+	if problem.Detail != errOtherTurn.Error() || len(*asked) != 1 {
+		t.Fatalf("the hub says %q and asked the node %d times", problem.Detail, len(*asked))
+	}
+	status, _ = b.interrupt(id, map[string]any{"seenThrough": len(b.events(id))})
+	coretest.WantStatus(t, status, http.StatusAccepted)
 }
 
 func TestATurnThatCannotBeStoppedSaysWhy(t *testing.T) {

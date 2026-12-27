@@ -360,6 +360,12 @@ WHERE session_id = $1 AND sequence > sqlc.arg('after')
 ORDER BY sequence
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: RestedAgentSince :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_events
+    WHERE session_id = $1 AND sequence > sqlc.arg('after') AND kind = 'state' AND body = 'idle'
+);
+
 -- name: ListAgentApprovals :many
 SELECT * FROM agent_approvals
 WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (

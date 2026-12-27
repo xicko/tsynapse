@@ -8021,6 +8021,25 @@ func (q *Queries) RepairAgentPullByItself(ctx context.Context, arg RepairAgentPu
 	return err
 }
 
+const restedAgentSince = `-- name: RestedAgentSince :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_events
+    WHERE session_id = $1 AND sequence > $2 AND kind = 'state' AND body = 'idle'
+)
+`
+
+type RestedAgentSinceParams struct {
+	SessionID uuid.UUID
+	After     int64
+}
+
+func (q *Queries) RestedAgentSince(ctx context.Context, arg RestedAgentSinceParams) (bool, error) {
+	row := q.db.QueryRow(ctx, restedAgentSince, arg.SessionID, arg.After)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const retitleAgentWorker = `-- name: RetitleAgentWorker :execrows
 UPDATE agent_sessions SET title = $2, title_by = $3
 WHERE id = $1 AND is_worker AND title_by <> 'person' AND (title, title_by) <> ($2, $3)

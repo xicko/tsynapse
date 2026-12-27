@@ -38,12 +38,15 @@ beforeEach(() => sure.mockReset());
 
 test('one press stops the turn and keeps the agent', async () => {
   const session = await openSession();
-  hub.answer('post', interruptPath, () => {
+  let seen: unknown;
+  hub.answer('post', interruptPath, ({ body }) => {
+    seen = body;
     agents.change(session, { state: 'idle' });
     return undefined;
   });
   fireEvent.press(await stopButton());
   await waitFor(() => expect(hub.countOf('post', interruptPath)).toBe(1));
+  expect(seen).toEqual({ seenThrough: session.lastSequence });
   expect(await screen.findByText('Your turn')).toBeOnTheScreen();
   expect(await stopButton()).toBeDisabled();
   expect(screen.getByLabelText('Message to the agent')).toBeEnabled();
@@ -68,6 +71,16 @@ test('the button waits until the agent has stopped, and works again for the next
   agents.write(session, { kind: 'state', text: 'idle' }, { kind: 'prompt', text: 'Go on' });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   await waitFor(async () => expect(await stopButton()).toBeEnabled());
+});
+
+test('a press that comes after the turn says so, and stops the next one when pressed again', async () => {
+  await openSession();
+  const detail = 'the turn that you saw is over, and the agent works on the next one';
+  hub.fail('post', interruptPath, 409, { detail });
+  fireEvent.press(await stopButton());
+  expect(await screen.findByText(new RegExp(detail.slice(1)))).toBeOnTheScreen();
+  expect(await stopButton()).toBeEnabled();
+  expect(sure).not.toHaveBeenCalled();
 });
 
 test('an agent that rests has no turn to stop', async () => {

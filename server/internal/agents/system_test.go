@@ -196,9 +196,12 @@ func (s *system) waitForAgents(nodeID string) {
 
 func (s *system) request(method, path string, body, result any) int {
 	s.t.Helper()
-	encoded, err := json.Marshal(body)
-	if err != nil {
-		s.t.Fatal(err)
+	var encoded []byte
+	if body != nil {
+		var err error
+		if encoded, err = json.Marshal(body); err != nil {
+			s.t.Fatal(err)
+		}
 	}
 	request, err := http.NewRequestWithContext(s.t.Context(), method, s.phone.URL+httpx.BasePath+path, bytes.NewReader(encoded))
 	if err != nil {
