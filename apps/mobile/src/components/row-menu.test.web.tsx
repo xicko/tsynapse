@@ -55,6 +55,14 @@ beforeEach(async () => {
 
 afterEach(() => remove());
 
+test('a screen reader hears whose menu it is', async () => {
+  await rightClick();
+  expect(menu()?.getAttribute('aria-label')).toBe('laptop');
+  await press('Escape');
+  await doing(() => document.querySelector<HTMLElement>('button[aria-label^="picks"]')?.click());
+  expect(menu()?.getAttribute('aria-label')).toBe('picks');
+});
+
 test('a click presses the row, and a right click opens its menu', async () => {
   await doing(() => row()?.click());
   expect(calls).toEqual(['press']);

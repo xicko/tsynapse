@@ -13,6 +13,7 @@ export type MenuItem = {
 };
 
 export type OpenedMenu = {
+  readonly title: string;
   readonly items: readonly MenuItem[];
   readonly x: number;
   readonly y: number;

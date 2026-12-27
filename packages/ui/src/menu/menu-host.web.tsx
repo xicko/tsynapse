@@ -120,7 +120,7 @@ function useClosesWithTheWindow(): void {
   }, []);
 }
 
-function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
+function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
   const box = useRef<HTMLElement>(null);
   const [place, setPlace] = useState({ left: edge, top: y });
   useClosesWithTheWindow();
@@ -157,6 +157,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
         enterStyle={{ opacity: 0 }}
         opacity={1}
         role="menu"
+        aria-label={title}
         position="absolute"
         {...place}
         width={'max-content' as never}

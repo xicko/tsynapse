@@ -21,7 +21,7 @@ function isRemovalKey(event: KeyboardEvent): boolean {
   return key === 'Delete' || key === 'Backspace';
 }
 
-export function menuTrigger(_title: string, items: readonly MenuItem[]): object {
+export function menuTrigger(title: string, items: readonly MenuItem[]): object {
   if (items.length === 0) return {};
   const removal = items.find(({ danger, blocked }) => danger && blocked === undefined);
   return {
@@ -34,7 +34,8 @@ export function menuTrigger(_title: string, items: readonly MenuItem[]): object 
       const row = event.currentTarget as HTMLElement;
       if (keepsItsOwnMenu(event.target as Element)) return;
       event.preventDefault();
-      openMenu({ items, ...placeOf(event, row), leave: () => row.focus({ preventScroll: true }) });
+      const leave = () => row.focus({ preventScroll: true });
+      openMenu({ title, items, ...placeOf(event, row), leave });
     },
   };
 }
