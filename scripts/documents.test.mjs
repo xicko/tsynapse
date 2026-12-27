@@ -63,3 +63,11 @@ test('what is not ours is still named', () => {
     [],
   );
 });
+
+test('every event of the hub is in the catalogue', () => {
+  const inCode = read('server/internal/events/types.go').matchAll(/ Type = "([^"]+)"$/gm);
+  const inCatalogue = read('docs/realtime.md').matchAll(/^\| `([^`]+)`/gm);
+  const events = Array.from(inCode, ([, event]) => event).toSorted();
+  assert.ok(events.length > 30);
+  assert.deepEqual(Array.from(inCatalogue, ([, event]) => event).toSorted(), events);
+});
