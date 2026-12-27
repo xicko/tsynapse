@@ -16,7 +16,7 @@ export function plan({ base, platform }) {
         name: 'server-test',
         commands: ['make -C server test'],
         needs: ['make', 'go', 'postgres'],
-        chance: 'server/bin/failed-by-chance.txt',
+        chance: ['server/bin/failed-by-chance.txt'],
         cost: 5,
       },
       {
@@ -69,7 +69,10 @@ export function plan({ base, platform }) {
         name: 'server-monterey',
         commands: ['make -C server monterey'],
         needs: ['make', 'go', 'postgres'],
-        chance: 'server/bin/monterey/failed-by-chance.txt',
+        chance: [
+          'server/bin/monterey/failed-by-chance.txt',
+          'server/bin/monterey/failed-by-chance-intel.txt',
+        ],
       },
       { name: 'scrolling', commands: ['pnpm --filter @tsynapse/mobile check:scrolling'] },
     ],

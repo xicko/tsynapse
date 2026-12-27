@@ -151,9 +151,11 @@ test('a test that failed by chance is named', async (t) => {
     'example.com/hub/server/internal/push.TestOnce: 2 runs, 1 failures',
     'example.com/hub/server/cmd/hub.TestTwice/a: b: 2 runs, 1 failures',
   ];
-  project.write('server/bin/chance.txt', `${lines.join('\n')}\n`);
-  const lucky = { ...good, name: 'lucky', chance: 'server/bin/chance.txt' };
-  const calm = { ...good, name: 'calm', chance: 'server/bin/none.txt' };
+  const chance = ['server/bin/first.txt', 'server/bin/none.txt', 'server/bin/second.txt'];
+  project.write('server/bin/first.txt', `${lines[0]}\n`);
+  project.write('server/bin/second.txt', `${lines[1]}\n`);
+  const lucky = { ...good, name: 'lucky', chance };
+  const calm = { ...good, name: 'calm', chance: ['server/bin/none.txt'] };
   const { passes, output, last } = await project.verify([install, [lucky, calm]]);
   assert.equal(passes, true, output);
   assert.match(output, /failed by chance and passed alone: internal\/push\.TestOnce$/m);

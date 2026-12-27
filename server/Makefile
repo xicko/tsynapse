@@ -116,5 +116,5 @@ monterey-vuln: monterey-build
 monterey-test:
 	$(call test-and-repeat,GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance.txt,./...,-modfile=monterey/go.mod)
 ifeq ($(shell uname -sm),Darwin arm64)
-	GOARCH=amd64 CGO_ENABLED=1 $(MONTEREY) test -modfile=monterey/go.mod -race -timeout 600s $(NODE_PACKAGES)
+	$(call test-and-repeat,GOARCH=amd64 CGO_ENABLED=1 GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance-intel.txt,$(NODE_PACKAGES),-modfile=monterey/go.mod)
 endif
