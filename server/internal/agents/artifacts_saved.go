@@ -162,10 +162,8 @@ func (s *Service) saveSent(ctx context.Context, session store.AgentSession, left
 		}
 		wanted.KnownBytes = left.SizeBytes
 	}
-	for _, file := range found {
-		if file.IsGroup {
-			return notCompared(file), nil
-		}
+	files := slices.DeleteFunc(slices.Clone(found), isFolder)
+	for _, file := range files {
 		wanted.KnownSha256 = append(wanted.KnownSha256, file.SHA256)
 	}
 	var given nodelink.AgentFileGiven
@@ -173,16 +171,25 @@ func (s *Service) saveSent(ctx context.Context, session store.AgentSession, left
 	switch {
 	case err != nil && len(found) > 0:
 		s.logger.Info("a file that an agent sent was not compared with the one in Files", "session", session.ID, "error", err)
-		return notCompared(found[0]), nil
+		return notCompared(likeliest(found, nodelink.HasCode(err, nodelink.CodeInvalid))), nil
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return SavedArtifact{}, errCannotGiveFiles
 	case err != nil:
 		return SavedArtifact{}, core.NodeError(err)
 	}
 	if index := slices.Index(wanted.KnownSha256, given.KnownSha256); index >= 0 {
-		return savedAs(found[index]), nil
+		return savedAs(files[index]), nil
 	}
 	return SavedArtifact{State: comingState, Name: given.Name, Changed: left.SizeBytes > 0 && given.SizeBytes != left.SizeBytes}, nil
+}
+
+func isFolder(file core.StoredFile) bool {
+	return file.IsGroup
+}
+
+func likeliest(found []core.StoredFile, wasFolder bool) core.StoredFile {
+	index := slices.IndexFunc(found, func(file core.StoredFile) bool { return isFolder(file) == wasFolder })
+	return found[max(index, 0)]
 }
 
 func notCompared(file core.StoredFile) SavedArtifact {

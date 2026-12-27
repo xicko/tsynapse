@@ -162,10 +162,39 @@ func TestAFileInFilesCountsOnlyWithTheSameContent(t *testing.T) {
 			t.Fatalf("after %v the file was saved as %+v", failure, saved)
 		}
 	}
-	folder := uuid.New()
-	b.fixture.Files.Sent[sent] = []core.StoredFile{{ID: folder, Name: "status.txt", WasThere: true, IsGroup: true}}
-	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: existingState, Name: "status.txt", GroupID: folder.String(), Kept: true}) {
-		t.Fatalf("a folder that Files has was saved as %+v", saved)
+}
+
+func TestAFolderInFilesDoesNotPassForAFile(t *testing.T) {
+	t.Parallel()
+	b, _ := newDeviceBench(t)
+	b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: "status", SizeBytes: 10})
+	left := map[string]any{"id": b.wantLeft(b.manager.ID, "file status new")[0].ID}
+	folder, file := core.StoredFile{ID: uuid.New(), Name: "status", WasThere: true, IsGroup: true}, core.StoredFile{ID: uuid.New(), Name: "status", SHA256: "aa", WasThere: true}
+	coming := SavedArtifact{State: comingState, Name: "status"}
+	theFile := SavedArtifact{State: existingState, Name: "status", FileID: file.ID.String()}
+	fileUnseen, folderUnseen := theFile, SavedArtifact{State: existingState, Name: "status", GroupID: folder.ID.String(), Kept: true}
+	fileUnseen.Kept = true
+	other, same := nodelink.AgentFileGiven{Name: "status", SizeBytes: 10}, nodelink.AgentFileGiven{Name: "status", SizeBytes: 10, KnownSha256: "aa"}
+	noFile := nodelink.Errorf(nodelink.CodeInvalid, "status was not sent, because it is a folder")
+
+	for name, one := range map[string]struct {
+		inFiles []core.StoredFile
+		given   any
+		failure error
+		want    SavedArtifact
+	}{
+		"a file beside a folder that Files has":     {[]core.StoredFile{folder}, other, nil, coming},
+		"a file that Files has behind the folder":   {[]core.StoredFile{folder, file}, same, nil, theFile},
+		"a folder that Files has":                   {[]core.StoredFile{folder}, nil, noFile, folderUnseen},
+		"a folder that Files has behind a file":     {[]core.StoredFile{file, folder}, nil, noFile, folderUnseen},
+		"a folder of a computer that is away":       {[]core.StoredFile{folder}, nil, nodelink.ErrDisconnected, folderUnseen},
+		"a file or a folder of a computer far away": {[]core.StoredFile{folder, file}, nil, nodelink.ErrDisconnected, fileUnseen},
+	} {
+		b.fixture.Files.Sent = map[core.SentFile][]core.StoredFile{{DeviceID: workshop, Name: "status", SizeBytes: 10}: one.inFiles}
+		b.answerWith(nodelink.MethodAgentFile, one.given, one.failure)
+		if saved := b.saves(left, http.StatusOK); saved != one.want {
+			t.Errorf("%s was saved as %+v, want %+v", name, saved, one.want)
+		}
 	}
 }
 
