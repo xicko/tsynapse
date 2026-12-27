@@ -123,6 +123,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
         agentKeys.session(event.data.sessionId),
         agentKeys.tokenUses,
         agentKeys.todos,
+        agentKeys.allArtifacts,
       ];
     case 'agent.event.created':
       return [agentKeys.events(event.data.sessionId)];
@@ -134,6 +135,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.sessions, agentKeys.openSessions, agentKeys.tokenUses];
     case 'agent.todos.updated':
       return [agentKeys.todos, ...projects];
+    case 'agent.artifacts.updated':
+      return [agentKeys.allArtifacts];
     case 'agent.accounts.updated':
       return [agentKeys.accounts, agentKeys.questionChoices];
     case 'agent.limits.updated':

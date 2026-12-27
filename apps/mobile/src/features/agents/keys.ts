@@ -57,8 +57,9 @@ export const agentKeys = {
     at ?? 'end',
   ],
   goOnWith: (nodeId: string, id: string) => ['agents', 'go-on-with', nodeId, id],
-  artifacts: (sessionId: string) => ['agents', 'session', sessionId, 'artifacts'],
-  toReview: ['agents', 'sessions', 'to-review'],
+  allArtifacts: ['agents', 'artifacts'],
+  artifacts: (sessionId: string) => ['agents', 'artifacts', 'of', sessionId],
+  toReview: ['agents', 'artifacts', 'to-review'],
   reviewArtifacts: ['agents', 'review-artifacts'],
   opinions: (sessionId: string) => ['agents', 'session', sessionId, 'opinions'],
   opinionChoices: (sessionId: string, about: object) => [

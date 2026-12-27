@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -87,6 +88,37 @@ func TestEverythingThatAnAgentLeavesIsInOneList(t *testing.T) {
 	b.reviews(map[string]any{"sessionId": session.ID, "through": left[0].ID})
 	b.wantLeft(session.ID, "page Later new", "document My notes", "picture The page now", "page The plan")
 	coretest.WantStatus(t, b.phone.Put("/agent-artifacts/reviewed", map[string]any{"sessionId": session.ID}).Code, http.StatusUnprocessableEntity)
+}
+
+func TestTheListsHearOfWhatChangesInThem(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	session := b.startOne()
+	b.deliver(session.ID, state(1, 1, stateWorking))
+	told := 0
+	hears := func(step string, want bool, act func()) {
+		t.Helper()
+		act()
+		now := 0
+		for _, published := range b.fixture.Events.Published() {
+			if published == events.AgentArtifactsUpdated {
+				now++
+			}
+		}
+		if (now > told) != want {
+			t.Fatalf("%s: the lists heard of it %d times", step, now-told)
+		}
+		told = now
+	}
+	hears("an answer", false, func() { b.deliver(session.ID, said(2, "I begin")) })
+	hears("a document", true, func() { b.deliver(session.ID, naming(3, named(notesPath, "The plan", "first"))) })
+	hears("the same again", false, func() { b.deliver(session.ID, naming(4, named(notesPath, "The plan", "first"))) })
+	hears("a look at it", true, func() { b.reviews(map[string]any{"ids": []string{b.left(session.ID)[0].ID}}) })
+	hears("another look", false, func() { b.reviews(map[string]any{"ids": []string{b.left(session.ID)[0].ID}}) })
+	b.ends(session.ID)
+	hears("the archive", true, func() {
+		coretest.WantStatus(t, b.phone.Patch("/agent-sessions/"+session.ID, map[string]any{"archived": true}).Code, http.StatusOK)
+	})
 }
 
 func TestANewVersionIsToReviewAgain(t *testing.T) {

@@ -37,8 +37,9 @@ export function useOrganizeSession({ id: sessionId }: Pick<AgentSession, 'id'>) 
       queryClient.setQueryData(sessionOptions(api, sessionId).queryKey, session);
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
-      void queryClient.invalidateQueries({ queryKey: agentKeys.searches });
+      for (const queryKey of [agentKeys.sessions, agentKeys.searches, agentKeys.allArtifacts]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
   });
 }

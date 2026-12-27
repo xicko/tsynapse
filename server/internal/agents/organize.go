@@ -92,6 +92,9 @@ func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted wish
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
 		s.expectDeliveries()
 	}
+	if after.Title != before.Title || after.Archived != before.Archived {
+		s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID.String()})
+	}
 	return after, nil
 }
 

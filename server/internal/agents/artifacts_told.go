@@ -98,6 +98,7 @@ func (s *Service) wereReviewed(ctx context.Context, sessionIDs []uuid.UUID) erro
 	slices.SortFunc(sessionIDs, func(one, other uuid.UUID) int { return strings.Compare(one.String(), other.String()) })
 	for _, sessionID := range slices.Compact(sessionIDs) {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+		s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID.String()})
 	}
 	isAny, err := s.queries.IsAnyAgentArtifactToReview(ctx)
 	if err != nil {

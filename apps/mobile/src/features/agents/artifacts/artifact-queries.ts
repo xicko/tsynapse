@@ -57,7 +57,7 @@ export function useReview() {
     mutationFn: (body: ReviewArtifactsInputBody) =>
       unwrap(api.PUT('/agent-artifacts/reviewed', { body })),
     onSettled: () => {
-      for (const queryKey of [agentKeys.openSessions, agentKeys.sessions]) {
+      for (const queryKey of [agentKeys.openSessions, agentKeys.allArtifacts]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },

@@ -178,6 +178,27 @@ test('what nobody opened stands in one list over all sessions, and a page leaves
   await waitFor(() => expect(screen.queryByText('The plan')).not.toBeOnTheScreen());
 });
 
+test('both lists show what comes while they are open', async () => {
+  const more = artifact(818, { title: 'The shelves' });
+  const comes = () => {
+    left = [more, ...left];
+    act(() => {
+      hub.publish({ type: 'agent.artifacts.updated', data: { sessionId: session.id } });
+    });
+  };
+  await openWith(artifact(817, {}));
+  fireEvent.press(await tab('Artifacts, 1'));
+  expect(await button(/^The plan, Page/)).toBeOnTheScreen();
+  comes();
+  expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
+  left = [artifact(817, {})];
+  act(() => router.replace('/agents?tab=review'));
+  expect(await tab('To review, 1')).toBeSelected();
+  comes();
+  expect(await tab('To review, 2')).toBeSelected();
+  expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
+});
+
 test('in a wide window the page opens beside the list', async () => {
   resizeWindow(1440);
   const pageId = idOf(904);
