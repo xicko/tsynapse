@@ -3,12 +3,11 @@ import { requireNativeView } from 'expo';
 import { useEffect, useState } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
 
-import { beat, columns, rows, type SpriteProps } from './sprite-sheet';
+import { beat, columns, type SpriteProps } from './sprite-sheet';
 
 type OwnProps = Omit<SpriteProps, 'source' | 'size'> & {
   readonly uri: string | undefined;
   readonly columns: number;
-  readonly rows: number;
   readonly beat: number;
 };
 type WithoutStyles<Props> = keyof Props & keyof ViewStyle extends never ? Props : never;
@@ -41,7 +40,6 @@ export function Sprite({ source, size, ...rest }: SpriteProps) {
       {...rest}
       uri={useFile(source)}
       columns={columns}
-      rows={rows}
       beat={beat}
       style={{ width: size, height: size }}
     />

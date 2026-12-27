@@ -41,7 +41,13 @@ export function ComputerMark({ id, os, place = 'row', isAtWork = false, moves = 
   const isStanding = state === 'online' || state === 'inUse';
   return (
     <Room place={place}>
-      <Character character={character} state={state} small={place} moves={moves || !isStanding} />
+      <Character
+        character={character}
+        state={state}
+        small={place}
+        moves={moves || state !== 'online'}
+        asleepSince={look.asleepSince}
+      />
       {os ? (
         <View position="absolute" r="$-1.5" b={0}>
           <PlatformIcon platform={os} size={systemSizes[place]} />

@@ -39,11 +39,12 @@ export function useLookOf(deviceId: string) {
     select: ({ items }) => {
       const device = items.find(({ id }) => id === deviceId);
       if (!device) return undefined;
+      const { config, online } = device;
       return {
-        character: device.config.character,
-        online: device.online,
+        character: config.character,
+        online,
         isWaking: wakeResultOf(device)?.open === true,
-        isInUse: device.inUseSince !== undefined,
+        asleepSince: online ? undefined : device.lastSeenAt,
       };
     },
   });

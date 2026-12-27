@@ -1,10 +1,12 @@
 export const columns = 4;
 export const rows = 4;
+export const goofyRows = 9;
 export const cellPixels = 64;
 export const beat = 160;
 
 export type SpriteProps = {
   readonly source: number;
+  readonly rows: number;
   readonly cells: readonly number[];
   readonly size: number;
   readonly phase: number;

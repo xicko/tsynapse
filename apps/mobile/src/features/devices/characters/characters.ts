@@ -24,16 +24,20 @@ import tRex from '../../../../assets/characters/t-rex.png';
 import tiger from '../../../../assets/characters/tiger.png';
 import triceratops from '../../../../assets/characters/triceratops.png';
 
+import { chinchilla, type Goofy } from './goofy';
+import { goofyRows, rows } from './sprite-sheet';
+
 export type CharacterOption = {
   readonly name: string;
   readonly label: string;
   readonly source: number;
+  readonly goofy?: Goofy;
 };
 
 export const noCharacter = 'none';
 
 export const characters: readonly CharacterOption[] = [
-  { name: 'chinchilla-cat', label: 'Chinchilla', source: chinchillaCat },
+  { name: 'chinchilla-cat', label: 'Chinchilla', source: chinchillaCat, goofy: chinchilla },
   { name: 'orange-tabby', label: 'Tabby', source: orangeTabby },
   { name: 'black-cat', label: 'Black cat', source: blackCat },
   { name: 'russian-blue', label: 'Russian blue', source: russianBlue },
@@ -59,6 +63,10 @@ export const characters: readonly CharacterOption[] = [
   { name: 'brachiosaurus', label: 'Brachiosaur', source: brachiosaurus },
   { name: 'dragon', label: 'Dragon', source: dragon },
 ];
+
+export function rowsOf({ goofy }: CharacterOption): number {
+  return goofy ? goofyRows : rows;
+}
 
 export function characterOf(name: string | undefined): CharacterOption | undefined {
   return characters.find((character) => character.name === name);

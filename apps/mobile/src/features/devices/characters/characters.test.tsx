@@ -6,8 +6,8 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
-import { characters } from './characters';
-import { cellPixels, columns, rows } from './sprite-sheet';
+import { characters, rowsOf } from './characters';
+import { cellPixels, columns } from './sprite-sheet';
 
 type Bytes = { readonly readUInt32BE: (from: number) => number };
 type Files = {
@@ -46,11 +46,11 @@ test('the app has a picture for each character that the hub gives, and no other'
   expect(characters.map(({ name }) => name).sort()).toEqual(given.sort());
 });
 
-test.each(characters.map(({ name }) => name))('the picture of %s has all cells', (name) => {
+test.each(characters)('the picture of $name has all cells', (character) => {
   const folder = (expect.getState().testPath ?? '').replace(/src.features.+$/, '');
-  const picture = readFileSync(`${folder}assets/characters/${name}.png`);
+  const picture = readFileSync(`${folder}assets/characters/${character.name}.png`);
   const size = [picture.readUInt32BE(16), picture.readUInt32BE(20)];
-  expect(size).toEqual([columns * cellPixels, rows * cellPixels]);
+  expect(size).toEqual([columns * cellPixels, rowsOf(character) * cellPixels]);
 });
 
 test('the owner gives a device another character, or none', async () => {

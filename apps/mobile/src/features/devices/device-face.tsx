@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { View } from 'tamagui';
 
-import { characterOf } from './characters/characters';
+import { characterOf, rowsOf } from './characters/characters';
 import { poses } from './characters/poses';
 import { Sprite } from './characters/sprite';
 import { kindOf } from './device-facts';
@@ -32,6 +32,7 @@ export function DeviceFace({ device, size }: DeviceFaceProps) {
       {character ? (
         <Sprite
           source={character.source}
+          rows={rowsOf(character)}
           cells={poses.online.cells}
           size={size}
           phase={0}

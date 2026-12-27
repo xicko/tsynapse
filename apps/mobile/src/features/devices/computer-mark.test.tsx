@@ -5,6 +5,7 @@ import { installFakeHub, problem } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ComputerMark } from './computer-mark';
+import { DeviceMark } from './device-mark';
 
 const hub = installFakeHub();
 const hidden = { includeHiddenElements: true } as const;
@@ -34,6 +35,28 @@ test.each([
   await waitFor(() => expect(hub.requests.some(({ path }) => path === '/devices')).toBe(true));
   expect(await screen.findByLabelText('linux', hidden)).toBeOnTheScreen();
   expect(screen.queryByTestId(/online|offline|working/, hidden)).toBeNull();
+});
+
+test('it sleeps in the same pose beside a name and in the list of devices', async () => {
+  const cat = {
+    online: false,
+    lastSeenAt: '2026-12-27T10:00:03Z',
+    config: { character: 'chinchilla-cat' },
+  };
+  answerWith(cat);
+  renderWithHub(
+    hub,
+    <>
+      <ComputerMark id="attic" />
+      <DeviceMark device={createDevice({ id: 'attic', ...cat })} />
+    </>,
+  );
+  const animals = () => screen.getAllByTestId('chinchilla-cat offline', hidden);
+  await waitFor(() => expect(animals()).toHaveLength(2));
+  const withItsToy = [18];
+  for (const { children } of animals()) {
+    expect(children).toMatchObject([{ props: { cells: withItsToy } }]);
+  }
 });
 
 test('a list still works when the devices could not be loaded', async () => {

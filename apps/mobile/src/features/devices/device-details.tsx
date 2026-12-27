@@ -28,7 +28,7 @@ const parts = { now: DeviceNow, facts: DeviceFactsTab, settings: DeviceSettings 
 function Head({ device }: DeviceProps) {
   return (
     <XStack items="center" gap="$3">
-      <DeviceMark device={device} />
+      <DeviceMark device={device} comesClose />
       <YStack flex={1} minW={0}>
         <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
           {device.displayName}

@@ -105,7 +105,7 @@ internal class WidgetPainter(
     val name = if (device.online) R.id.tsynapse_widget_name_online else R.id.tsynapse_widget_name_offline
     show(name, device.name)
     show(if (device.online) R.id.tsynapse_widget_dot_online else R.id.tsynapse_widget_dot_offline)
-    animals.of(device.character, isAwake = device.online)?.let {
+    animals.of(device.character, isAwake = device.online, device.lastSeenAt)?.let {
       setImageViewBitmap(R.id.tsynapse_widget_animal, it)
       show(R.id.tsynapse_widget_animal)
     }

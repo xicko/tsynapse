@@ -85,9 +85,10 @@ export function KindPicture({ device }: DeviceProps) {
   );
 }
 
-type CharacterMarkProps = DeviceProps & { readonly character: CharacterOption };
+type DeviceMarkProps = DeviceProps & { readonly comesClose?: boolean };
+type CharacterMarkProps = DeviceMarkProps & { readonly character: CharacterOption };
 
-function CharacterMark({ device, character }: CharacterMarkProps) {
+function CharacterMark({ device, character, comesClose = false }: CharacterMarkProps) {
   const state = stateWhile({
     online: device.online,
     isWaking: wakeResultOf(device)?.open === true,
@@ -97,7 +98,12 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
   });
   return (
     <View mr="$1">
-      <Character character={character} state={state} />
+      <Character
+        character={character}
+        state={state}
+        asleepSince={device.lastSeenAt}
+        comesClose={comesClose}
+      />
       <View position="absolute" r="$-2" b={0}>
         <PlatformIcon platform={device.os} size={systemSize} />
       </View>
@@ -105,12 +111,12 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
   );
 }
 
-export function DeviceMark({ device }: DeviceProps) {
+export function DeviceMark({ device, comesClose = false }: DeviceMarkProps) {
   const character = characterOf(device.config.character);
   return (
     <View>
       {character ? (
-        <CharacterMark device={device} character={character} />
+        <CharacterMark device={device} character={character} comesClose={comesClose} />
       ) : (
         <>
           <KindPicture device={device} />

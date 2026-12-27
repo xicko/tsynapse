@@ -1,6 +1,6 @@
 export type CharacterState = 'online' | 'inUse' | 'working' | 'glad' | 'waking' | 'offline';
 
-type Pose = {
+export type Pose = {
   readonly cells: readonly number[];
   readonly phaseOf: (place: number) => number;
 };
@@ -12,7 +12,7 @@ const [still, blink, tailLeft, tailRight] = [0, 1, 2, 3];
 const [asleep, stirs, turns, settles] = [8, 9, 10, 11];
 const [crouch, leap, stretch, yawn] = [12, 13, 14, 15];
 
-const round = (rest: number, ...moves: readonly number[]): readonly number[] => [
+export const round = (rest: number, ...moves: readonly number[]): readonly number[] => [
   rest,
   ...moves,
   ...Array.from({ length: beatsOfARound - moves.length - 1 }, () => rest),
