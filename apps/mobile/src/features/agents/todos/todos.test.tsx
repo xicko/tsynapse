@@ -149,8 +149,9 @@ test('an entry is put away until a day and a time of ones own', async () => {
   await agents.open('/agents/left');
   await press(/^Ask me later: /);
   await press('Another day and time…');
-  fireEvent.changeText(await screen.findByLabelText('Write put away until'), '5 Jan 2044, 7:45');
-  await press('Done');
+  const field = await screen.findByLabelText('Write put away until');
+  fireEvent.changeText(field, '5 Jan 2044, 7:45');
+  fireEvent(field, 'submitEditing');
   const laterUntil = new Date(2044, 0, 5, 7, 45).toISOString();
   await waitFor(() => expect(sent()[0]?.[2]).toEqual({ laterUntil, revision: 3 }));
 });
