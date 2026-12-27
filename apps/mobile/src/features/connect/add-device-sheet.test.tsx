@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { SheetManager, SheetProvider } from '@tsynapse/ui/sheets';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { setStringAsync } from 'expo-clipboard';
 
 import { HubSessionProvider } from '@/hub/hub-session';
@@ -27,9 +27,7 @@ test('shows a code and the address to copy', async () => {
 test('an address that only works here gets no code', async () => {
   renderInApp(
     <HubSessionProvider hubUrl="http://localhost:7420">
-      <SheetProvider>
-        <AppSheets />
-      </SheetProvider>
+      <AppSheets />
     </HubSessionProvider>,
   );
   open();

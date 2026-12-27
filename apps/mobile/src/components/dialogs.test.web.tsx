@@ -1,9 +1,9 @@
 import { BottomSheet, confirm, TextField } from '@tsynapse/ui';
-import { SheetManager, SheetProvider, SheetRegister } from '@tsynapse/ui/sheets';
+import { getSheetStack, SheetHost, SheetManager } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { sheets } from '@/sheets/app-sheets';
-import { openSheet } from '@/sheets/open-sheet';
+import { layOutAt } from '@/testing/browser-layout';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 function NameSheet() {
@@ -28,21 +28,17 @@ const type = (text: string) =>
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-let remove: () => Promise<void>;
-
-beforeEach(async () => {
-  remove = await drawInBrowser(
-    <>
-      <button id="opener">Open</button>
-      <SheetProvider>
-        <SheetRegister sheets={{ ...sheets, 'device-name-sheet': NameSheet }} />
-      </SheetProvider>
-    </>,
-  );
-  document.getElementById('opener')?.focus();
-});
-
-afterEach(() => remove());
+const untilClosed = 300;
+const closing = (work: () => void) => doing(work, untilClosed);
+const openSheets = () => getSheetStack().map(({ id }) => id);
+const openNameSheet = () => void SheetManager.show('device-name-sheet');
+const pressOutside = (id: string) => closing(() => byId(`${id}-backdrop`)?.click());
+const pressEscape = () =>
+  closing(() => {
+    for (const kind of ['keydown', 'keyup']) {
+      document.dispatchEvent(new KeyboardEvent(kind, { key: 'Escape', bubbles: true }));
+    }
+  });
 
 async function ask() {
   const answers: boolean[] = [];
@@ -51,44 +47,85 @@ async function ask() {
   return answers;
 }
 
-test('a question has the focus on Cancel and gives it back after the answer', async () => {
-  const answers = await ask();
-  expect(document.activeElement).toBe(button('Cancel'));
-  await doing(() => button('Delete')?.click());
-  expect(answers).toEqual([true]);
-  expect(document.activeElement?.id).toBe('opener');
-});
+describe.each([
+  ['wide', 1280],
+  ['narrow', 390],
+])('in a %s window', (_, width) => {
+  let remove: () => Promise<void>;
 
-test('a press outside answers no', async () => {
-  const answers = await ask();
-  await doing(() => byId('confirm-sheet-backdrop')?.click());
-  expect(answers).toEqual([false]);
-});
-
-test('Escape answers no', async () => {
-  const answers = await ask();
-  await doing(() => {
-    for (const type of ['keydown', 'keyup']) {
-      document.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', bubbles: true }));
-    }
+  beforeEach(async () => {
+    remove = await drawInBrowser(
+      <>
+        <button id="opener">Open</button>
+        <SheetHost sheets={{ ...sheets, 'device-name-sheet': NameSheet }} />
+      </>,
+      width,
+    );
+    document.getElementById('opener')?.focus();
   });
-  expect(answers).toEqual([false]);
+
+  afterEach(() => remove());
+
+  test('a question has the focus on Cancel and gives it back after the answer', async () => {
+    const answers = await ask();
+    expect(document.activeElement).toBe(button('Cancel'));
+    await closing(() => button('Delete')?.click());
+    expect(answers).toEqual([true]);
+    expect(document.activeElement?.id).toBe('opener');
+  });
+
+  test('a press outside answers no', async () => {
+    const answers = await ask();
+    await pressOutside('confirm-sheet');
+    expect(answers).toEqual([false]);
+  });
+
+  test('a screen reader hears the title and nothing of the page behind', async () => {
+    await ask();
+    const dialog = document.querySelector('[role=dialog]');
+    expect(dialog?.getAttribute('aria-label')).toBe('Delete it?');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+  });
+
+  test('Escape closes only the sheet on top', async () => {
+    await doing(openNameSheet);
+    const answers = await ask();
+    expect(document.activeElement).toBe(button('Cancel'));
+    await pressEscape();
+    expect(answers).toEqual([false]);
+    expect(openSheets()).toEqual(['device-name-sheet']);
+    expect(document.activeElement).toBe(nameField());
+    await pressEscape();
+    expect(openSheets()).toEqual([]);
+  });
+
+  test('a press outside closes a form only while nothing was typed', async () => {
+    await doing(openNameSheet);
+    expect(document.activeElement).toBe(nameField());
+    await type('desktop');
+    await pressOutside('device-name-sheet');
+    expect(nameField()?.value).toBe('desktop');
+    expect(document.activeElement).toBe(nameField());
+    await type('desk');
+    await pressOutside('device-name-sheet');
+    expect(nameField()).toBeNull();
+  });
+
+  test('a sheet goes together with the page that could show it', async () => {
+    const answers = await ask();
+    await remove();
+    expect(answers).toEqual([false]);
+    expect(openSheets()).toEqual([]);
+  });
 });
 
-test('the first field has the focus', async () => {
-  await doing(() => void SheetManager.show('device-name-sheet'));
-  expect(document.activeElement?.tagName).toBe('INPUT');
-});
-
-test('a press outside closes a form only while nothing was typed', async () => {
-  await doing(() => void SheetManager.show('device-name-sheet'));
+test('a window that gets narrow keeps what was typed', async () => {
+  const remove = await drawInBrowser(<SheetHost sheets={{ 'device-name-sheet': NameSheet }} />);
+  await doing(openNameSheet);
   await type('desktop');
-  await doing(() => byId('device-name-sheet-backdrop')?.click());
+  await doing(() => layOutAt(390, 800));
   expect(nameField()?.value).toBe('desktop');
-  expect(document.activeElement).toBe(nameField());
-  await type('desk');
-  await doing(() => byId('device-name-sheet-backdrop')?.click());
-  expect(nameField()).toBeNull();
+  await remove();
 });
 
 test('a sheet closes the one that is open, and its caller hears that', async () => {

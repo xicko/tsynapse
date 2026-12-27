@@ -9,5 +9,5 @@ export function useShowsDialogs(): boolean {
 
 export function useSheetScrollLimit(shareOfWindow = 0.6): number | undefined {
   const { height } = useWindowDimensions();
-  return useShowsDialogs() ? undefined : height * shareOfWindow;
+  return Platform.OS === 'web' ? undefined : height * shareOfWindow;
 }

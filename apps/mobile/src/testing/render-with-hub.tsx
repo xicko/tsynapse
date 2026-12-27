@@ -1,4 +1,3 @@
-import { SheetProvider } from '@tsynapse/ui/sheets';
 import type { ReactElement } from 'react';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
@@ -16,10 +15,8 @@ export function renderWithHub(hub: FakeHub, screen: ReactElement) {
       <WaitingChanges>
         <TransferRunner />
         <NoteRunner />
-        <SheetProvider>
-          {screen}
-          <AppSheets />
-        </SheetProvider>
+        {screen}
+        <AppSheets />
       </WaitingChanges>
     </HubSessionProvider>,
   );

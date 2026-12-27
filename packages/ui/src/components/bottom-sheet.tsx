@@ -4,7 +4,7 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetManager } from '../sheets';
 import { SheetFrame } from '../sheets/sheet-frame';
-import type { DialogForm } from './dialog-frame';
+import type { SheetForm } from '../sheets/sheet-frame-props';
 import { IconButton } from './icon-button';
 import { Reveal } from './reveal';
 
@@ -13,7 +13,7 @@ type BottomSheetProps = {
   readonly title: string;
   readonly titleLines?: number;
   readonly subtitle?: string | undefined;
-  readonly inWideWindow?: DialogForm;
+  readonly inWideWindow?: SheetForm;
   readonly children: ReactNode;
 };
 
@@ -51,6 +51,7 @@ export function BottomSheet({
   return (
     <SheetFrame
       id={id}
+      title={title}
       inWideWindow={inWideWindow}
       header={<SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />}
       onClose={close}

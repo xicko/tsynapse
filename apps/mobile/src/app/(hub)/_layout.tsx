@@ -162,30 +162,28 @@ export default function HubLayout() {
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <WaitingChanges>
-          <SheetsHost>
-            <TransferRunner />
-            <NoteRunner />
-            <LeftRecordings />
-            <ConnectionWatch>
-              <WithSidebar>
-                <HubPages />
-              </WithSidebar>
-            </ConnectionWatch>
-            <AppSheets />
-            <PaletteHost />
-            <AppShortcuts />
-            <Errands />
-            <PhoneServices />
-            <ShareReceiver />
-            <WaysToSend />
-            <DropAnywhere />
-            <NewRequestWatch />
-            <NewPageWatch />
-            <AppUpdateWatch />
-            <UpdateQuestion />
-            <OwnBattery />
-            <TellTimeZone />
-          </SheetsHost>
+          <TransferRunner />
+          <NoteRunner />
+          <LeftRecordings />
+          <ConnectionWatch>
+            <WithSidebar>
+              <HubPages />
+            </WithSidebar>
+          </ConnectionWatch>
+          <AppSheets />
+          <PaletteHost />
+          <AppShortcuts />
+          <Errands />
+          <PhoneServices />
+          <ShareReceiver />
+          <WaysToSend />
+          <DropAnywhere />
+          <NewRequestWatch />
+          <NewPageWatch />
+          <AppUpdateWatch />
+          <UpdateQuestion />
+          <OwnBattery />
+          <TellTimeZone />
         </WaitingChanges>
       </HubSessionProvider>
     </LockGate>

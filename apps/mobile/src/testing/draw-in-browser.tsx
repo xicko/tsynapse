@@ -8,9 +8,9 @@ import { layOutAt } from './browser-layout';
 
 const insets = { top: 0, left: 0, right: 0, bottom: 0 };
 
-export async function doing(work: () => void) {
+export async function doing(work: () => void, takes = 100) {
   act(work);
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, takes)));
 }
 
 const turns = 100;

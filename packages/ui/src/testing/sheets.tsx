@@ -4,7 +4,7 @@ import { ConfirmSheet } from '../components/confirm-sheet';
 import { PickerSheet } from '../dates/picker-sheet';
 import { ComboboxSheet } from '../fields/combobox-sheet';
 import { MenuSheet } from '../menu/menu-sheet';
-import { SheetProvider, SheetRegister } from '../sheets';
+import { SheetHost } from '../sheets';
 
 const sheets = {
   'combobox-sheet': ComboboxSheet,
@@ -15,9 +15,9 @@ const sheets = {
 
 export function WithSheets({ children }: { readonly children?: ReactNode }) {
   return (
-    <SheetProvider>
-      <SheetRegister sheets={sheets} />
+    <>
       {children}
-    </SheetProvider>
+      <SheetHost sheets={sheets} />
+    </>
   );
 }
