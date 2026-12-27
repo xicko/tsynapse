@@ -23,7 +23,8 @@ test('the mark comes and goes while the list is open', async () => {
   answerWith(createDevice({ id: 'desk', os: 'macOS', inUseSince: new Date().toISOString() }));
   hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
   await screen.findByRole('button', { name: /^desk, online, in use now\./ });
-  expect(screen.getByText(/^In use now · macOS/)).toBeOnTheScreen();
+  expect(screen.getByText('In use now')).toBeOnTheScreen();
+  expect(screen.queryByText('Online')).toBeNull();
 
   answerWith(createDevice({ id: 'desk', os: 'macOS' }));
   hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });

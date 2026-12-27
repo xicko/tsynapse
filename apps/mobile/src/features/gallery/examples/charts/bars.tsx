@@ -8,7 +8,7 @@ import { LimitBars } from '@/features/agents/accounts/limit-bars';
 import { DivisionBar } from '@/features/agents/load/division-bar';
 import { RoomRing } from '@/features/agents/steering/room-ring';
 import { BatteryBar } from '@/features/devices/battery-bar';
-import { BatteryMark } from '@/features/devices/battery-mark';
+import { LevelMark } from '@/features/devices/battery-mark';
 import { VitalWords } from '@/features/devices/vitals/vital-row';
 
 import type { SomeExamples } from '../../catalog';
@@ -110,14 +110,14 @@ function BatteryBars() {
   );
 }
 
-function BatteryMarks() {
+function LevelMarks() {
   return (
     <InLine>
       {levels.map((level) => (
-        <BatteryMark key={level} battery={batteryWith(level)} now={mockNow} />
+        <LevelMark key={level} battery={batteryWith(level)} now={mockNow} />
       ))}
-      <BatteryMark battery={batteryWith(60, { charging: true })} now={mockNow} />
-      <BatteryMark battery={batteryWith(60, { measuredAt: ago(9_000) })} now={mockNow} />
+      <LevelMark battery={batteryWith(60, { charging: true })} now={mockNow} />
+      <LevelMark battery={batteryWith(60, { measuredAt: ago(9_000) })} now={mockNow} />
     </InLine>
   );
 }
@@ -147,39 +147,16 @@ function VitalRows({ data }: ShownProps) {
   );
 }
 
-const whole = 100;
-
-function Rings({ data }: ShownProps) {
-  const percent = data.share * whole;
-  return (
-    <InLine>
-      <ProgressRing size={scale.icon.large} percent={percent} label="Small" />
-      <ProgressRing percent={percent} label="Usual" tone="success" />
-      <ProgressRing size={scale.size[9]} percent={percent} label="With a number">
-        <Text fontSize="$2" fontWeight="600">
-          {`${Math.min(whole, Math.round(percent))} %`}
-        </Text>
-      </ProgressRing>
-    </InLine>
-  );
-}
-
-export const bars = {
-  ProgressBar: { Shown: Progress },
-  Meter: { Shown: Meters },
-  ProgressRing: {
-    Shown: Rings,
-    states: {
-      disabled: 'it only shows',
-      busy: () => <ProgressRing percent={undefined} label="Without a known end" />,
-      error: () => <ProgressRing percent={whole} tone="danger" label="Stopped" />,
-      empty: () => <ProgressRing percent={0} label="Not begun" />,
-    },
-  },
-  DivisionBar: { Shown: Division },
-  LimitBars: { Shown: Limits },
-  RoomRing: { Shown: RoomRings },
-  BatteryBar: { Shown: BatteryBars },
-  BatteryMark: { Shown: BatteryMarks },
-  VitalRow: { Shown: VitalRows },
-} satisfies SomeExamples<'charts'>;
+export const charts: SpecimenGroup = {
+  title: 'Bars and charts',
+  specimens: [
+    { name: 'ProgressBar', Shown: Progress },
+    { name: 'Meter', Shown: Meters },
+    { name: 'LimitBars', of: 'agents', Shown: Limits },
+    { name: 'DivisionBar', of: 'agents', Shown: Division },
+    { name: 'RoomRing', of: 'agents', Shown: RoomRings },
+    { name: 'BatteryBar', of: 'devices', Shown: BatteryBars },
+    { name: 'LevelMark', of: 'devices', Shown: LevelMarks },
+    { name: 'VitalRow', of: 'devices', Shown: VitalRows },
+  ],
+};

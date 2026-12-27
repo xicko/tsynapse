@@ -132,7 +132,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'children' | 'detailId'> &
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'detailId'> &
   PictureOrLeading & {
     readonly label?: string | undefined;
     readonly trailing?: ReactNode;
@@ -165,6 +165,7 @@ export function Row({
   actions = [],
   onPress,
   onLongPress,
+  children,
 }: RowProps) {
   const off = busy || disabled;
   const holds = onLongPress && !off && Platform.OS !== 'web';
@@ -194,7 +195,9 @@ export function Row({
         danger={danger}
         icon={icon}
         beforeAnEnd
-      />
+      >
+        {children}
+      </RowText>
       <RowEnd busy={busy}>{trailing}</RowEnd>
     </RowFrame>
   );

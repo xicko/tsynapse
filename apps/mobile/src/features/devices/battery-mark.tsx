@@ -7,9 +7,7 @@ import {
   BatteryMedium,
   Plug,
 } from '@tamagui/lucide-icons';
-import { XStack, YStack } from 'tamagui';
-
-import { shortTime } from '@/time/format-time';
+import { XStack } from 'tamagui';
 
 import { batteryState } from './battery-facts';
 
@@ -31,12 +29,12 @@ function fillOf({ level, charging, holding }: Battery, isLow: boolean): keyof ty
   return level > halfLevel ? 'full' : 'medium';
 }
 
-type BatteryMarkProps = {
+type LevelMarkProps = {
   readonly battery: Battery;
   readonly now: number;
 };
 
-export function LevelMark({ battery, now }: BatteryMarkProps) {
+export function LevelMark({ battery, now }: LevelMarkProps) {
   const state = batteryState(battery, now);
   const color = colors[state];
   const Icon = icons[fillOf(battery, state === 'low')];
@@ -47,18 +45,5 @@ export function LevelMark({ battery, now }: BatteryMarkProps) {
         {`${battery.level}%`}
       </Text>
     </XStack>
-  );
-}
-
-export function BatteryMark({ battery, now }: BatteryMarkProps) {
-  return (
-    <YStack items="flex-end">
-      <LevelMark battery={battery} now={now} />
-      {batteryState(battery, now) === 'old' ? (
-        <Text fontSize="$1" color="$textMuted">
-          {shortTime(battery.measuredAt, now)}
-        </Text>
-      ) : null}
-    </YStack>
   );
 }

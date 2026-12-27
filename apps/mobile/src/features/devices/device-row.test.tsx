@@ -64,9 +64,26 @@ test('a computer that is being woken says so, and its animal stirs', () => {
   expect(screen.getByTestId('penguin waking', { includeHiddenElements: true })).toBeOnTheScreen();
 });
 
-test('a device that is in use says so before what it is', () => {
-  const facts = { kind: 'laptop', model: 'Example Book' } as const;
-  const device = createDevice({ os: 'macOS', facts, inUseSince: measuredAt });
+const facts = { kind: 'laptop', model: 'Example Book', system: 'macOS 15.8' } as const;
+const battery = { level: 82, charging: false, measuredAt };
+
+test.each([
+  ['is on', {}, ['Online', '82%', 'Example Book', '· macOS 15.8']],
+  ['is in use', { inUseSince: measuredAt }, ['In use now', '82%', 'Example Book', '· macOS 15.8']],
+  ['has no model', { facts: undefined }, ['Online', '82%', 'macOS', '· 192.0.2.10']],
+  [
+    'was seen before',
+    { online: false, lastSeenAt: '2025-12-31T03:04:05Z' },
+    ['Seen 2 days ago', '82%', 'Example Book', '· macOS 15.8'],
+  ],
+  [
+    'told of its battery long ago',
+    { battery: { ...battery, measuredAt: '2025-12-02T03:04:05Z' } },
+    ['Online', '82%', '2 Dec 2025', '· Example Book', '· macOS 15.8'],
+  ],
+])('a device that %s says how it stands before what it is', (_, more, lines) => {
+  const device = createDevice({ os: 'macOS', facts, battery, ...more });
   renderWithHub(hub, <DeviceRow device={device} usualOwner={undefined} now={now} />);
-  expect(screen.getByText(/^In use now · Example Book/)).toBeOnTheScreen();
+  const said = paintedText(tamaguiConfig.themes.light.background.val).map(({ text }) => text);
+  expect(said).toEqual(['phone', ...lines]);
 });

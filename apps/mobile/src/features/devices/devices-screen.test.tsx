@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
@@ -24,6 +24,7 @@ const desk = createDevice({
 });
 
 const rows = () => screen.getAllByRole('button', { name: /Show details$/ });
+const row = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}, `) });
 const names = () => rows().map(({ props }) => String(props['aria-label']));
 
 async function openDevices() {
@@ -54,9 +55,12 @@ test('this device leads, then what is on, then what is off', async () => {
   for (const heading of ['This device', 'Online', 'Offline']) {
     expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
   }
-  expect(screen.getByText('Android · 192.0.2.10')).toBeOnTheScreen();
-  expect(screen.getByText('Android · 192.0.2.10 · Battery sync off')).toBeOnTheScreen();
-  expect(screen.getByText('Never seen')).toBeOnTheScreen();
+  const { getByText } = within(row('mine'));
+  for (const said of ['Online', 'Android', '· 192.0.2.10']) {
+    expect(getByText(said)).toBeOnTheScreen();
+  }
+  expect(screen.getAllByText('· Battery sync off')).toHaveLength(1);
+  expect(within(row('desk')).getByText('Never seen')).toBeOnTheScreen();
 });
 
 test.each([
@@ -97,7 +101,7 @@ test('devices of other people have a group of their own and are not counted', as
   ]);
   expect(screen.getByRole('heading', { name: 'Other people' })).toBeOnTheScreen();
   expect(screen.getByText('1 of 1 online')).toBeOnTheScreen();
-  expect(screen.getAllByText(/friend@example\.com$/)).toHaveLength(2);
+  expect(screen.getAllByText('friend@example.com')).toHaveLength(2);
   expect(screen.getByRole('button', { name: 'More for their-desk' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Open the screen of their-desk' })).toBeNull();
 });
@@ -111,9 +115,10 @@ test('a computer without a battery does not say that its battery is left out', a
     createDevice({ id: 'book', config, facts: { ...facts, kind: 'laptop', model: 'MacBook' } }),
   ];
   await openDevices();
-  expect(screen.getByText('Mac mini · macOS 15.8')).toBeOnTheScreen();
-  expect(screen.getByText('Linux · 192.0.2.10')).toBeOnTheScreen();
-  expect(screen.getByText('MacBook · macOS 15.8 · Battery sync off')).toBeOnTheScreen();
+  for (const name of ['mini', 'box']) {
+    expect(within(row(name)).queryByText(/Battery sync off/)).toBeNull();
+  }
+  expect(within(row('book')).getByText('· Battery sync off')).toBeOnTheScreen();
 });
 
 test('a device says what it is in the list and on its page', async () => {
@@ -129,8 +134,11 @@ test('a device says what it is in the list and on its page', async () => {
   devices = [book, away];
   hub.answer('get', '/devices/{deviceId}', book);
   await openDevices();
-  expect(screen.getByText('Test Book 14 · macOS 12.7.6')).toBeOnTheScreen();
-  expect(screen.getByText(/^Seen [^·]*$/)).toBeOnTheScreen();
+  for (const name of ['book', 'away']) {
+    expect(within(row(name)).getByText('Test Book 14')).toBeOnTheScreen();
+    expect(within(row(name)).getByText('· macOS 12.7.6')).toBeOnTheScreen();
+  }
+  expect(within(row('away')).getByText(/^Seen /)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^book, / }));
   fireEvent.press(await screen.findByRole('tab', { name: 'Facts' }));
   expect(await screen.findByText('Reading corner')).toBeOnTheScreen();

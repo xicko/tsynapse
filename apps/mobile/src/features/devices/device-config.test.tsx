@@ -15,7 +15,7 @@ let phone: Device;
 
 const batterySync = () => screen.getByRole('switch', { name: 'Battery sync' });
 const alerts = () => screen.getByRole('switch', { name: 'Alerts' });
-const syncIsOff = () => screen.queryByText(/ · Battery sync off$/) !== null;
+const syncIsOff = () => screen.queryByText('· Battery sync off') !== null;
 
 const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
