@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Square, SquareCheck } from '@tamagui/lucide-icons';
 import { scale, Text } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -27,7 +28,7 @@ function HeadingText({ heading: { level, text }, growing }: HeadingProps) {
 function TaskBox({ done }: { readonly done: boolean }) {
   const Icon = done ? SquareCheck : Square;
   return (
-    <View role="img" aria-label={done ? 'Done' : 'Not done'} height="$5" justify="center">
+    <View role="img" aria-label={done ? t`Done` : t`Not done`} height="$5" justify="center">
       <Icon size={scale.icon.standard} color="$textMuted" />
     </View>
   );

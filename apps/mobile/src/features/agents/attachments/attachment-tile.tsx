@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { File, FileImage } from '@tamagui/lucide-icons';
 import { reachable, readAsOne, Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
@@ -56,7 +57,7 @@ export function AttachmentTile({
     ? {
         ...reachable,
         role: 'button' as const,
-        'aria-label': shown ? `Look at ${name}` : `Open the page ${name}`,
+        'aria-label': shown ? t`Look at ${name}` : t`Open the page ${name}`,
         cursor: 'pointer' as const,
         onPress: look,
       }

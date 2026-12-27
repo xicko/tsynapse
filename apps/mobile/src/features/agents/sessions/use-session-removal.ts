@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -6,27 +7,34 @@ import { revealHidden } from '../text/plain-text';
 
 import { useDeleteSession } from './removal-queries';
 
-export const stopFirst = 'Stop the agent first';
+export const stopFirst = t`Stop the agent first`;
 
 function filesText({ question, worktree }: AgentSession): string {
   if (question) {
-    return 'The folder that was made for this question goes too, with every file in it. Files in other places stay as they are.';
+    return t`The folder that was made for this question goes too, with every file in it. Files in other places stay as they are.`;
   }
   return worktree?.directory && !worktree.removed
-    ? `Its worktree goes too, unless something in it would be lost. Then it stays in ${revealHidden(worktree.directory)}.`
-    : 'The files it changed stay as they are.';
+    ? t`Its worktree goes too, unless something in it would be lost. Then it stays in ${{ folder: revealHidden(worktree.directory) }}.`
+    : t`The files it changed stay as they are.`;
 }
 
 const starsText = ({ artifacts }: AgentSession): string =>
-  artifacts?.starred ? ' What has a star in it goes too.' : '';
+  artifacts?.starred ? t`What has a star in it goes too.` : '';
 
 export function useSessionRemoval(session: AgentSession) {
   const removal = useDeleteSession(session);
   const askAndRemove = async (goOn?: () => void) => {
+    const title = revealHidden(session.title);
     const sure = await confirm({
-      title: 'Delete this session?',
-      message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub.${starsText(session)} ${filesText(session)}`,
-      confirmLabel: 'Delete',
+      title: t`Delete this session?`,
+      message: [
+        t`What the agent said and did in "${title}" is deleted from the hub.`,
+        starsText(session),
+        filesText(session),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      confirmLabel: t`Delete`,
       icon: 'delete',
       destroys: true,
     });

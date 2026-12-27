@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -25,7 +26,7 @@ function Request({ summary }: { readonly summary: string }) {
   return (
     <YStack gap="$2">
       <Text role="heading" fontSize="$3" color="$textMuted">
-        {size ? `The whole request, ${size}` : 'The whole request'}
+        {size ? t`The whole request, ${size}` : t`The whole request`}
       </Text>
       <YStack
         p="$3"
@@ -35,7 +36,7 @@ function Request({ summary }: { readonly summary: string }) {
         borderColor="$borderColor"
       >
         {summary === '' ? (
-          <Text color="$textMuted">The request has no arguments.</Text>
+          <Text color="$textMuted">{t`The request has no arguments.`}</Text>
         ) : (
           inParts(summary).map((part, index) => (
             <PlainText key={index} code fontSize="$2">
@@ -56,10 +57,10 @@ export function PermissionRequest({ approval, session }: RequestProps) {
   const cut = isCut(approval.summary);
 
   const blocked = () => {
-    if (cut) return 'It is too long to show here in full, so it can only be denied.';
-    if (asker.isLoading) return 'Looking up which computer asks…';
-    if (asker.isUnknown) return 'Without the computer it can only be denied.';
-    if (!reachedEnd || !ready) return 'Read the request to its end to allow it.';
+    if (cut) return t`It is too long to show here in full, so it can only be denied.`;
+    if (asker.isLoading) return t`Looking up which computer asks…`;
+    if (asker.isUnknown) return t`Without the computer it can only be denied.`;
+    if (!reachedEnd || !ready) return t`Read the request to its end to allow it.`;
     return undefined;
   };
 
@@ -67,7 +68,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
     <RequestPage
       approval={approval}
       session={session}
-      title="Request"
+      title={t`Request`}
       computer={asker.name}
       decide={decide}
       scroller={scroller}
@@ -85,23 +86,23 @@ export function PermissionRequest({ approval, session }: RequestProps) {
       }
     >
       <Facts>
-        <Fact label="Computer" icon="computer">
+        <Fact label={t`Computer`} icon="computer">
           {asker.name}
         </Fact>
         <FolderFact session={session} />
         <WorktreeFacts session={session} />
-        <Fact label="Agent" icon="agents">
+        <Fact label={t`Agent`} icon="agents">
           {providerName(session.provider)}
         </Fact>
         {approval.helper ? (
-          <Fact label="Helper" icon="helper">
+          <Fact label={t`Helper`} icon="helper">
             {nameOfAsker(approval.helper)}
           </Fact>
         ) : null}
-        <Fact label="Session" icon="session">
+        <Fact label={t`Session`} icon="session">
           {session.title}
         </Fact>
-        <Fact label="Tool" icon="tool">
+        <Fact label={t`Tool`} icon="tool">
           {approval.tool}
         </Fact>
       </Facts>

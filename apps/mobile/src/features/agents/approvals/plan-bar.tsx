@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp, Check } from '@tamagui/lucide-icons';
 import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
@@ -50,8 +51,8 @@ export function PlanBar({
       <FailedAnswer error={error} />
       {changing ? (
         <MultilineField
-          label="What should change?"
-          hint="The agent reads it and plans again."
+          label={t`What should change?`}
+          hint={t`The agent reads it and plans again.`}
           value={change}
           onChangeText={setChange}
           onSubmit={sendChange}
@@ -68,7 +69,7 @@ export function PlanBar({
         until={approval.expiresAt}
         first={
           <Button px="$2" disabled={isPending} onPress={() => setChanging(!changing)}>
-            {changing ? 'Back' : 'Change it…'}
+            {changing ? t`Back` : t`Change it…`}
           </Button>
         }
         second={
@@ -81,7 +82,7 @@ export function PlanBar({
               busy={sending?.reason !== undefined}
               onPress={sendChange}
             >
-              Send
+              {t`Send`}
             </Button>
           ) : (
             <Button
@@ -93,7 +94,7 @@ export function PlanBar({
               busy={sending?.decision === 'allow'}
               onPress={approve}
             >
-              Approve
+              {t`Approve`}
             </Button>
           )
         }
@@ -105,7 +106,7 @@ export function PlanBar({
           busy={sending?.decision === 'deny' && sending.reason === undefined}
           onPress={reject}
         >
-          Reject it and stop
+          {t`Reject it and stop`}
         </Button>
       </XStack>
     </YStack>

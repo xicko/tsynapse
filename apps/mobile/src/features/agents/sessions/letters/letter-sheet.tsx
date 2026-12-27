@@ -49,7 +49,7 @@ function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
           {name}
         </Text>
         <Text fontSize="$2" color="$textMuted">
-          {`On ${revealHidden(worker.computer)}`}
+          {t`On ${{ computer: revealHidden(worker.computer) }}`}
         </Text>
       </YStack>
       {worker.news.map(({ state, failed, note, said }, index) => (
@@ -74,7 +74,7 @@ function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
 function LetterBody({ id, letter: { workers, said, text } }: Omit<LetterRequest, 'at'>) {
   if (said) {
     return (
-      <LetterText id={id} writer="the manager" isOnlyOne>
+      <LetterText id={id} writer={t`the manager`} isOnlyOne>
         {said}
       </LetterText>
     );

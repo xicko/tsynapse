@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 import { Button, Problem, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -75,7 +76,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       {step.notes.map((note) => (
         <NoteLine key={note.sequence} note={note} now={now} />
       ))}
-      <Part id={`${id}:in`} title="Asked for">
+      <Part id={`${id}:in`} title={t`Asked for`}>
         {inputOf(step)}
       </Part>
       {changes.map((change, index) => (
@@ -86,14 +87,19 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
           isOnlyOne={changes.length === 1}
         />
       ))}
-      <Part id={`${id}:out`} title={failed ? 'Failed with' : 'Answer'}>
+      <Part
+        id={`${id}:out`}
+        title={
+          failed ? t`Failed with` : t({ message: 'Answer', context: 'what an agent answered' })
+        }
+      >
         {outputOf(step)}
       </Part>
       {isCut ? (
         <XStack items="center" gap="$2">
-          <Problem flex={1}>Could not load the rest.</Problem>
+          <Problem flex={1}>{t`Could not load the rest.`}</Problem>
           <Button look="outline" onPress={retry}>
-            Try again
+            {t`Try again`}
           </Button>
         </XStack>
       ) : null}

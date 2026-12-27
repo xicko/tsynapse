@@ -25,14 +25,14 @@ function whereItLeads(target: string): string {
 
 export function agreesToOpen(target: string): Promise<boolean> {
   return confirm({
-    title: 'Open this link?',
+    title: t`Open this link?`,
     message: `${whereItLeads(target)}\n\n${revealHidden(target)}`,
-    confirmLabel: 'Open',
+    confirmLabel: t`Open`,
     icon: 'open',
     instead: {
-      label: 'Copy the link',
+      label: t`Copy the link`,
       icon: Copy,
-      onPress: () => void copyText(target, 'Link'),
+      onPress: () => void copyText(target, t`Link`),
     },
   });
 }
@@ -43,8 +43,8 @@ export async function askToOpen(target: string): Promise<void> {
     await Linking.openURL(target);
   } catch {
     showToast({
-      title: 'Could not open the link',
-      message: 'This device has no app for it.',
+      title: t`Could not open the link`,
+      message: t`This device has no app for it.`,
       tone: 'error',
     });
   }

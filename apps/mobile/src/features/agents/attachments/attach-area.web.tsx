@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Paperclip } from '@tamagui/lucide-icons';
 import { showToast } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
@@ -30,7 +31,7 @@ const areaOf = (target: EventTarget | null) =>
 export function AttachArea({
   draftName,
   initial,
-  to = 'your message',
+  to = t`your message`,
   closed = false,
   onlyInside = false,
   children,
@@ -70,7 +71,7 @@ export function AttachArea({
     const { files, problem } = await readDrop(dropped);
     if (files.length > 0) attach(place, files.map(pickedFrom));
     if (problem)
-      showToast({ title: 'Not everything was added', message: problem, tone: 'warning' });
+      showToast({ title: t`Not everything was added`, message: problem, tone: 'warning' });
   };
   const onDrop = (event: DragEvent) => {
     setOver(false);
@@ -89,7 +90,7 @@ export function AttachArea({
       onDrop={onDrop}
     >
       {children}
-      {over ? <DropHint icon={Paperclip}>{`Drop to add it to ${to}`}</DropHint> : null}
+      {over ? <DropHint icon={Paperclip}>{t`Drop to add it to ${to}`}</DropHint> : null}
     </div>
   );
 }

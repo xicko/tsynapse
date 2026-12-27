@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentConversationHit } from '@tsynapse/api';
 import { Name, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
@@ -24,7 +25,7 @@ export function ConversationCard({ nodeId, hit, now, shown }: ConversationCardPr
   const when = shortTime(changedAt, now);
   return (
     <CardButton
-      label={['Read', title, place, when].join(', ')}
+      label={[t`Read`, title, place, when].join(', ')}
       shown={shown}
       onPress={() => openConversation(nodeId, id, excerpt?.position)}
     >

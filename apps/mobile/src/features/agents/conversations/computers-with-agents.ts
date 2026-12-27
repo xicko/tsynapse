@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
@@ -5,7 +6,7 @@ import { obstacleTo, offersOnceOn, type Obstacle } from '@/features/nodes/capabi
 import { useNodes } from '@/features/nodes/nodes-queries';
 import type { Host } from '@/features/terminals/hosts';
 
-const notOffered: Obstacle = { title: 'Does not offer agents', help: '' };
+const notOffered: Obstacle = { title: t`Does not offer agents`, help: '' };
 
 function computersWithAgents(
   nodes: readonly Node[],

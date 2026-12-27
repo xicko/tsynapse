@@ -19,22 +19,22 @@ import { LetterRow } from './letters/letter-row';
 type EventProps = { readonly id: string; readonly event: AgentEvent; readonly now: number };
 
 const stateTexts: Readonly<Record<string, string>> = {
-  starting: 'Starting',
-  working: 'Working',
-  waiting: 'Waits for your answer',
-  idle: 'Finished, your turn',
-  stopped: 'Stopped',
-  failed: 'Failed',
+  starting: t`Starting`,
+  working: t`Working`,
+  waiting: t`Waits for your answer`,
+  idle: t`Finished, your turn`,
+  stopped: t`Stopped`,
+  failed: t`Failed`,
 };
 
 const senders: Readonly<Record<string, string>> = {
-  automatic: 'Sent by the hub',
-  scheduled: 'Sent at its time, as you planned',
-  rule: 'Sent by a rule',
-  repair: 'Sent by itself, for a pull request',
-  hand_over: 'Sent by the hub at the usage limit',
-  manager: 'From the manager, another agent',
-  opinion: 'Sent by the hub, as you asked',
+  automatic: t`Sent by the hub`,
+  scheduled: t`Sent at its time, as you planned`,
+  rule: t`Sent by a rule`,
+  repair: t`Sent by itself, for a pull request`,
+  hand_over: t`Sent by the hub at the usage limit`,
+  manager: t`From the manager, another agent`,
+  opinion: t`Sent by the hub, as you asked`,
 };
 
 function Prompt({ id, event, now }: EventProps) {

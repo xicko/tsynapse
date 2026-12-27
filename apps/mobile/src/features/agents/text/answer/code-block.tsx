@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { IconButton, scale, Text } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -49,9 +50,13 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
     >
       <XStack height="$true" shrink={0} items="center" justify="space-between" pl="$3">
         <Text fontSize="$1" color="$textMuted" select="none">
-          {languageName(language) ?? 'Code'}
+          {languageName(language) ?? t`Code`}
         </Text>
-        <IconButton label="Copy code" icon={Copy} onPress={() => void copyText(children, 'Code')} />
+        <IconButton
+          label={t`Copy code`}
+          icon={Copy}
+          onPress={() => void copyText(children, t`Code`)}
+        />
       </XStack>
       {isWrapped ? (
         <YStack px="$3" pb="$3">

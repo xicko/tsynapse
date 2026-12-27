@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { Button, SmoothHeight } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -40,10 +41,10 @@ export function LetterText({ id, writer, isOnlyOne, children }: LetterTextProps)
           look="outline"
           icon={Copy}
           color="$textMuted"
-          aria-label={`Copy what ${writer} wrote`}
-          onPress={() => void copyText(children, 'Text')}
+          aria-label={t`Copy what ${writer} wrote`}
+          onPress={() => void copyText(children, t`Text`)}
         >
-          Copy
+          {t`Copy`}
         </Button>
       </XStack>
     </YStack>

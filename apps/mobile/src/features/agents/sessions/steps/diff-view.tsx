@@ -115,10 +115,10 @@ export function LineCounts({ added, removed }: LineCountsProps) {
 }
 
 const kinds: Readonly<Record<AgentChange['kind'], string>> = {
-  create: 'New file',
-  change: 'Changed',
-  delete: 'Deleted',
-  move: 'Moved',
+  create: t`New file`,
+  change: t`Changed`,
+  delete: t`Deleted`,
+  move: t`Moved`,
 };
 
 const notSent = (lines: number) =>

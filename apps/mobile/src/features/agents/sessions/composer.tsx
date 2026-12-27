@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { IconButton, scale } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
@@ -95,7 +96,7 @@ export function Composer({ session, computer }: ComposerProps) {
       if (isAttachmentGone(error)) attachments.uploadAll();
       if (wasRefused(error)) renewKey();
       if (isHubAway(error)) keepForLater(outgoing);
-      else if (!shown.current) showFailure('Message not sent', error);
+      else if (!shown.current) showFailure(t`Message not sent`, error);
     });
   };
 
@@ -103,9 +104,9 @@ export function Composer({ session, computer }: ComposerProps) {
     <FieldBelow
       rows={
         <>
-          <Failure what="Message" error={message.error} />
-          <Failure what="Stop" error={turn.error} />
-          <Failure what="End the agent" error={ending.error} />
+          <Failure what={t`Message`} error={message.error} />
+          <Failure what={t`Stop`} error={turn.error} />
+          <Failure what={t`End the agent`} error={ending.error} />
           <AttachedStrip
             shown={attachments.shown}
             onRemove={attachments.remove}
@@ -125,9 +126,9 @@ export function Composer({ session, computer }: ComposerProps) {
             justify="flex-end"
           >
             <MultilineField
-              label="Message to the agent"
+              label={t`Message to the agent`}
               labelShown={false}
-              placeholder={ended ? 'Message to go on' : 'Message'}
+              placeholder={ended ? t`Message to go on` : t`Message`}
               value={text}
               onChangeText={setText}
               onSubmit={send}
@@ -155,7 +156,7 @@ export function Composer({ session, computer }: ComposerProps) {
           </View>
           <StopButton session={session} turn={turn} ending={ending} />
           <IconButton
-            label="Send the message"
+            label={t`Send the message`}
             icon={ArrowUp}
             look="primary"
             busy={message.isPending}

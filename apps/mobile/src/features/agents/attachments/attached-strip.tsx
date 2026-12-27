@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import {
   Button,
@@ -35,7 +36,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       role="button"
       {...reachable}
       {...fullTarget}
-      aria-label={`Remove ${name}`}
+      aria-label={t`Remove ${name}`}
       position="absolute"
       t={0}
       r={0}
@@ -70,7 +71,7 @@ function AttachedTile({ item, onRemove }: TileProps) {
       {progress && progress.name !== 'failed' ? (
         <View position="absolute" l="$1.5" r="$1.5" b="$1.5" pointerEvents="none">
           <FadeIn>
-            <ProgressBar label={`Upload of ${name}`} percent={Math.round(share * 100)} />
+            <ProgressBar label={t`Upload of ${name}`} percent={Math.round(share * 100)} />
           </FadeIn>
         </View>
       ) : null}
@@ -85,10 +86,10 @@ function FailureLine({ item: { name, progress }, onTryAgain }: FailureLineProps)
   if (progress?.name !== 'failed') return null;
   return (
     <XStack items="center" gap="$2" minH="$true">
-      <Problem flex={1}>{`${name} was not uploaded. ${progress.problem}`}</Problem>
+      <Problem flex={1}>{t`${name} was not uploaded. ${{ reason: progress.problem }}`}</Problem>
       {progress.again ? (
-        <Button aria-label={`Upload ${name} again`} onPress={onTryAgain}>
-          Try again
+        <Button aria-label={t`Upload ${name} again`} onPress={onTryAgain}>
+          {t`Try again`}
         </Button>
       ) : null}
     </XStack>

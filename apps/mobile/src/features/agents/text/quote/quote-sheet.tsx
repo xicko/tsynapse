@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useMemo } from 'react';
@@ -32,7 +33,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
   return (
     <>
       <Text px="$1" fontSize="$2" color="$textMuted">
-        One press puts a part into the message field.
+        {t`One press puts a part into the message field.`}
       </Text>
       <Group>
         {parts.slice(0, mostParts).map(({ key, source, shown }) => (
@@ -50,7 +51,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
       </Group>
       {parts.length > mostParts ? (
         <Text px="$1" fontSize="$2" color="$textMuted">
-          {`Only the first ${mostParts} parts are listed. Copy the answer to take a later one.`}
+          {t`Only the first ${mostParts} parts are listed. Copy the answer to take a later one.`}
         </Text>
       ) : null}
     </>
@@ -59,7 +60,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
 
 export function QuoteSheet({ payload }: SheetProps<'quote-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Quote a part">
+    <BottomSheet id={sheetId} title={t`Quote a part`}>
       {payload ? <QuoteParts {...payload} /> : null}
     </BottomSheet>
   );

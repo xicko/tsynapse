@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { IconButton, Reveal, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -40,10 +41,10 @@ type SessionSummaryProps = {
 };
 
 function beginningOf({ begunBy }: AgentSession, device: string): string {
-  if (begunBy === 'manager') return 'by the manager of its project';
-  if (begunBy === 'rule') return 'by a rule';
-  if (begunBy === 'repair') return 'by itself, to repair a pull request';
-  return begunBy === 'schedule' ? `at its time, planned from ${device}` : `from ${device}`;
+  if (begunBy === 'manager') return t`by the manager of its project`;
+  if (begunBy === 'rule') return t`by a rule`;
+  if (begunBy === 'repair') return t`by itself, to repair a pull request`;
+  return begunBy === 'schedule' ? t`at its time, planned from ${device}` : t`from ${device}`;
 }
 
 function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
@@ -55,25 +56,25 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
   return (
     <YStack px="$4" pb="$3">
       <Facts>
-        <Fact label="Computer" icon="computer">
+        <Fact label={t`Computer`} icon="computer">
           {computer}
         </Fact>
         <FolderFact session={session} />
         <WorktreeFacts session={session} />
-        <Fact label="Agent" icon="agents">
+        <Fact label={t`Agent`} icon="agents">
           {agent}
         </Fact>
         {instead ? (
-          <Fact label="Now" icon="rights">
+          <Fact label={t`Now`} icon="rights">
             {instead}
           </Fact>
         ) : null}
         {session.planning ? (
-          <Fact label="Plan" icon="plan">
-            Changes nothing before you approve its plan
+          <Fact label={t`Plan`} icon="plan">
+            {t`Changes nothing before you approve its plan`}
           </Fact>
         ) : null}
-        <Fact label="Started" icon="since">
+        <Fact label={t`Started`} icon="since">
           {`${fullTime(session.createdAt, now)} ${beginningOf(session, device)}`}
         </Fact>
         <LoadFact session={session} />
@@ -105,8 +106,8 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
     <IconButton
       label={
         screen.wakes
-          ? `Wake ${device.displayName} and open its screen`
-          : `Open the screen of ${device.displayName}`
+          ? t`Wake ${{ computer: device.displayName }} and open its screen`
+          : t`Open the screen of ${{ computer: device.displayName }}`
       }
       icon={ScreenShare}
       iconSize="$icon.standard"
@@ -119,7 +120,7 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
   const place = `${computer} · ${workplaceName(session)}`;
-  const action = open ? 'Hide the details' : 'Show the details';
+  const action = open ? t`Hide the details` : t`Show the details`;
   return (
     <>
       <PageColumn kind="text" px={0}>

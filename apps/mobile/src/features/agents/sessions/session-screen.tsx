@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { scale } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -65,7 +66,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const { standstillOf, isPaused } = useStandstill();
   const standstill = standstillOf(session, now);
   const waiting = useWaitingApprovals();
-  useTellMissing(waiting, 'requests of agents');
+  useTellMissing(waiting, t`requests of agents`);
   const approvals = waiting.data ?? [];
   const { data: kept = [] } = useKeptAnswers();
   const approval =
@@ -108,8 +109,8 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         <RunningSites session={session} computer={name} />
                         {away ? (
                           <Notice
-                            title={`${name} is not connected`}
-                            message="The agent may still work there. What it does shows up when the computer is back."
+                            title={t`${name} is not connected`}
+                            message={t`The agent may still work there. What it does shows up when the computer is back.`}
                           />
                         ) : null}
                         {!isOff && isPaused(session.nodeId) ? <PausedHere computer={name} /> : null}
@@ -117,7 +118,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                           <WakeOffer
                             computer={computer}
                             inGap="$2"
-                            then="What you send meanwhile waits for it."
+                            then={t`What you send meanwhile waits for it.`}
                           />
                         ) : null}
                         <SharedTask session={session} />
@@ -152,8 +153,8 @@ export function SessionPage({ sessionId }: { readonly sessionId: string }) {
     <View key={sessionId} flex={1} bg="$background">
       <QueryView
         query={useSession(sessionId)}
-        loading="Loading the session…"
-        failed="Could not load the session"
+        loading={t`Loading the session…`}
+        failed={t`Could not load the session`}
       >
         {(session) => (
           <NextMessageArea>

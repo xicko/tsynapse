@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentConversationHit, Node } from '@tsynapse/api';
 import { Button, Text } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -54,10 +55,10 @@ function Found({ node, hits, columns, now, conversations }: FoundProps) {
         <Button
           look="outline"
           self="flex-start"
-          aria-label={`Show all ${hits.length} on ${node.displayName}`}
+          aria-label={t`Show all ${{ count: hits.length }} on ${{ computer: node.displayName }}`}
           onPress={() => setAll(true)}
         >
-          {`Show all ${hits.length}`}
+          {t`Show all ${{ count: hits.length }}`}
         </Button>
       ) : null}
     </YStack>
@@ -86,10 +87,10 @@ export function OnComputers({ hosts, ...props }: OnComputersProps) {
     <YStack gap="$5" mt="$2">
       <YStack px="$1" gap="$1">
         <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
-          On your computers
+          {t`On your computers`}
         </Text>
         <Text fontSize="$2" color="$textMuted">
-          Conversations that were not started in tsynapse, for example in a terminal.
+          {t`Conversations that were not started in tsynapse, for example in a terminal.`}
         </Text>
       </YStack>
       <SearchedComputers

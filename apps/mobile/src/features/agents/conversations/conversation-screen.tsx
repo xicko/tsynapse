@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentConversation } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
@@ -32,7 +33,7 @@ function About({ nodeId, conversation }: AboutProps) {
     <>
       <PageColumn kind="text" py="$2">
         <Text fontSize="$2" color="$textMuted">
-          {`${providerName(provider)} on ${computer}, ${began}`}
+          {t`${{ agent: providerName(provider) }} on ${computer}, ${began}`}
         </Text>
         <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
           {revealHidden(directory)}
@@ -51,8 +52,8 @@ export function ConversationPage(place: ConversationPlace) {
     <View flex={1} bg="$background">
       <QueryView
         query={{ data: query.data?.pages, error, dataUpdatedAt, refetch }}
-        loading="Asking the computer…"
-        failed="Could not read the conversation"
+        loading={t`Asking the computer…`}
+        failed={t`Could not read the conversation`}
       >
         {(parts) => {
           const [first] = parts;

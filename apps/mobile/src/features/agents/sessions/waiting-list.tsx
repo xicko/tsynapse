@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAttachment } from '@tsynapse/api';
 import { Button, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -26,17 +27,17 @@ export function WaitingRow({ text, attachments, busy = false, onTakeBack }: Wait
         ) : null}
         {attached ? (
           <Text fontSize="$2" color="$textMuted">
-            {text ? `With ${attached}` : attached}
+            {text ? t`With ${attached}` : attached}
           </Text>
         ) : null}
       </YStack>
       <Button
-        aria-label={`Take back: ${revealHidden(text.slice(0, 80)) || attached}`}
+        aria-label={t`Take back: ${{ message: revealHidden(text.slice(0, 80)) || attached }}`}
         busy={busy}
         disabled={busy}
         onPress={onTakeBack}
       >
-        Take back
+        {t`Take back`}
       </Button>
     </XStack>
   );

@@ -18,8 +18,8 @@ import { archiveWords, pinWords, projectItems } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
 
 const placeTexts = {
-  pinned: 'Pinned: on top of the list, and never removed because of its age.',
-  archived: 'Archived: not in the list. It comes back with the next message.',
+  pinned: t`Pinned: on top of the list, and never removed because of its age.`,
+  archived: t`Archived: not in the list. It comes back with the next message.`,
 } as const;
 
 function leavePage(sessionId: string): () => void {
@@ -49,7 +49,7 @@ function OrganizeButtons({ session, organizing }: OrganizeButtonsProps) {
   return (
     <>
       <Button icon={CalendarClock} aria-haspopup="dialog" onPress={sendLater}>
-        Send later
+        {t`Send later`}
       </Button>
       <Button icon={pin.icon} disabled={changing} onPress={organizing.togglePinned}>
         {pin.label}
@@ -57,7 +57,7 @@ function OrganizeButtons({ session, organizing }: OrganizeButtonsProps) {
       {knowsArchive ? (
         <>
           <Button icon={PenLine} onPress={organizing.rename}>
-            Rename
+            {t`Rename`}
           </Button>
           <Button
             icon={archive.icon}
@@ -96,7 +96,7 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
           disabled={blocked !== undefined}
           onPress={() => void askAndRemove(leavePage(session.id))}
         >
-          Delete
+          {t`Delete`}
         </Button>
       </XStack>
       <Place>{pinned ? placeTexts.pinned : archived ? placeTexts.archived : undefined}</Place>

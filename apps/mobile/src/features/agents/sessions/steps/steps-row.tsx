@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 import { FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -98,7 +99,7 @@ function FailedCount({ steps }: { readonly steps: readonly Step[] }) {
   if (failed === 0) return null;
   return (
     <FadeIn quick>
-      <FailedMark>{`${failed.toLocaleString('en')} failed`}</FailedMark>
+      <FailedMark>{plural(failed, { one: '# failed', other: '# failed' })}</FailedMark>
     </FadeIn>
   );
 }

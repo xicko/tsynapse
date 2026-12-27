@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { barePageAt, isPathOfAPage, namesAPage, startsAPath } from '../../pages/page-address';
 import { siteAt } from '../../sites/site-address';
 
@@ -226,7 +228,7 @@ class InlineReader {
   private pushLink(label: string, target: string, isPicture: boolean) {
     const spans = new InlineReader(label, false, true).read();
     const named: readonly Span[] = isPicture
-      ? merged([{ kind: 'text', text: label === '' ? 'Picture' : 'Picture: ' }, ...spans])
+      ? merged([{ kind: 'text', text: label === '' ? t`Picture` : `${t`Picture:`} ` }, ...spans])
       : spans;
     const device = isPicture ? undefined : deviceIn(target);
     const isPage = !isPicture && namesAPage(target);

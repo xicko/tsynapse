@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { isShown, largestFile, largestPicture, longestSide } from './attachment';
 import type { Content, Drawn, Picked } from './on-device/types';
 
@@ -38,7 +39,8 @@ async function smaller({ mediaType }: Content, drawn: Drawn): Promise<Content> {
 export async function prepare(picked: Picked): Promise<Picked> {
   const { name, content } = picked;
   if (!isPicture(picked)) {
-    if (content.sizeBytes > largestFile) throw new NotAttachedError('A file can have up to 50 MB.');
+    if (content.sizeBytes > largestFile)
+      throw new NotAttachedError(t`A file can have up to 50 MB.`);
     return picked;
   }
   let drawn: Drawn;
@@ -47,7 +49,7 @@ export async function prepare(picked: Picked): Promise<Picked> {
   } catch (cause) {
     if (isShown(content.mediaType) && content.sizeBytes <= largestFile) return picked;
     throw new NotAttachedError(
-      'This picture cannot be read here. Save it as JPEG or PNG and add that.',
+      t`This picture cannot be read here. Save it as JPEG or PNG and add that.`,
       cause,
     );
   }
@@ -57,7 +59,7 @@ export async function prepare(picked: Picked): Promise<Picked> {
     content.discard();
     return { name: renamed(name, made), content: made };
   } catch (cause) {
-    throw new NotAttachedError('This picture could not be made smaller.', cause);
+    throw new NotAttachedError(t`This picture could not be made smaller.`, cause);
   } finally {
     drawn.release();
   }

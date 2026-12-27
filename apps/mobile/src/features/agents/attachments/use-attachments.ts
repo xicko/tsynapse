@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useEffect } from 'react';
 
 import { useHub } from '@/hub/hub-session';
@@ -24,12 +25,12 @@ export type Shown = Attached & { readonly progress: Progress | undefined };
 const none: readonly Attached[] = [];
 const interrupted = {
   name: 'failed',
-  problem: 'The upload was interrupted.',
+  problem: t`The upload was interrupted.`,
   again: true,
 } as const;
 const lost = {
   name: 'failed',
-  problem: 'It is no longer here. Add it again.',
+  problem: t`It is no longer here. Add it again.`,
   again: false,
 } as const;
 

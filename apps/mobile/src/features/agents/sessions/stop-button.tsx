@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { IconButton } from '@tsynapse/ui';
 import { ApiError, type AgentSession } from '@tsynapse/api';
 import { RotateCcw, Square } from '@tamagui/lucide-icons';
@@ -46,7 +47,7 @@ export function StopButton({ session, turn, ending }: StopButtonProps) {
     if (session.question) return null;
     return (
       <IconButton
-        label="Start again with the same settings"
+        label={t`Start again with the same settings`}
         icon={RotateCcw}
 
         onPress={() => router.push(startHref(session.id))}
@@ -57,7 +58,7 @@ export function StopButton({ session, turn, ending }: StopButtonProps) {
   if (session.continues !== undefined) {
     return (
       <IconButton
-        label="Do not wait"
+        label={t`Do not wait`}
         icon={Square}
         busy={ending.isPending}
         onPress={() => void ending.askAndEnd('waits')}
@@ -67,7 +68,7 @@ export function StopButton({ session, turn, ending }: StopButtonProps) {
   }
   return (
     <IconButton
-      label="Stop this turn"
+      label={t`Stop this turn`}
       icon={Square}
       busy={turn.isStopping || ending.isPending}
       disabled={!turn.isInside}

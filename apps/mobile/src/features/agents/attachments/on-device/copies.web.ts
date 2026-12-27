@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { unknownType } from '../attachment';
 
 import type { Sending } from './types';
@@ -30,7 +31,7 @@ export function sendCopy(key: string, { signal, onProgress }: Sending) {
     new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       const cancel = () => request.abort();
-      const lost = () => reject(new TypeError('The upload did not reach the hub.'));
+      const lost = () => reject(new TypeError(t`The upload did not reach the hub.`));
       request.open('POST', url);
       request.setRequestHeader('Content-Type', unknownType);
       request.upload.onprogress = ({ loaded, total }) => onProgress(loaded / Math.max(total, 1));

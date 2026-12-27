@@ -48,7 +48,7 @@ function AskFailure({ error }: { readonly error: unknown }) {
   return (
     <Notice
       tone="error"
-      title={isSure ? 'Nobody was asked' : 'Not confirmed'}
+      title={isSure ? t`Nobody was asked` : t`Not confirmed`}
       message={[failureMessage(error), !isSure && t`Press it again, it is asked only once.`]
         .filter(Boolean)
         .join(' ')}
@@ -68,11 +68,11 @@ function WhyNot({ choices: { data, error, refetch } }: ChoicesProps) {
     <YStack gap="$2" items="flex-start">
       <Notice
         tone="error"
-        title="Could not find out who can answer"
+        title={t`Could not find out who can answer`}
         message={failureMessage(error)}
       />
       <Button look="outline" onPress={() => void refetch()}>
-        Try again
+        {t`Try again`}
       </Button>
     </YStack>
   );
@@ -89,7 +89,7 @@ function WhoLine({ words, canChange }: { readonly words: string; readonly canCha
       justify="flex-start"
       disabled={!canChange}
       opacity={1}
-      aria-label={canChange ? `Change who answers. ${words}` : words}
+      aria-label={canChange ? t`Change who answers. ${words}` : words}
       onPress={openWhoAnswers}
     >
       <XStack flex={1} minW={0} items="center" gap="$1">
@@ -146,15 +146,15 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
       (error: unknown) => {
         if (isAttachmentGone(error)) attachments.uploadAll();
         if (shown.current) void choices.refetch();
-        else showFailure('Your question was not asked', error);
+        else showFailure(t`Your question was not asked`, error);
       },
     );
   };
 
   const words = () => {
-    if (offline) return 'No connection to the hub';
+    if (offline) return t`No connection to the hub`;
     if (first) return whoAnswers(first, nameOf);
-    return known || choices.error ? '' : 'Looking for who can answer…';
+    return known || choices.error ? '' : t`Looking for who can answer…`;
   };
 
   return (
@@ -167,9 +167,9 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
       <WithVoice voice={voice} tallest={tallestField} below>
         <View shrink={givesWay.early} minH="$true">
           <MultilineField
-            label="Your question"
+            label={t`Your question`}
             labelShown={false}
-            placeholder="Ask anything, or give a small job"
+            placeholder={t`Ask anything, or give a small job`}
             autoFocus
             value={text}
             onChangeText={setText}
@@ -192,7 +192,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
               onPicked={attachments.add}
             />
           </View>
-          {offersVoice ? <MicrophoneButton voice={voice} label="Speak a question" /> : null}
+          {offersVoice ? <MicrophoneButton voice={voice} label={t`Speak a question`} /> : null}
         </View>
       </WithVoice>
       <Reveal open={toKnow !== undefined} inGap="$2">
@@ -208,9 +208,9 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
             {words() ? <WhoLine words={words()} canChange={first !== undefined} /> : null}
           </Swap>
         </View>
-        <IconButton label="Close the question" icon={X} onPress={onClose} look="secondary" />
+        <IconButton label={t`Close the question`} icon={X} onPress={onClose} look="secondary" />
         <IconButton
-          label="Ask"
+          label={t`Ask`}
           icon={ArrowUp}
           look="primary"
           busy={start.isPending}
@@ -237,10 +237,10 @@ export function AskButton() {
       px="$3"
       icon={MessageCircleQuestion}
       aria-expanded={open}
-      aria-label={hasBegun ? 'Go on with your question' : 'Ask anything'}
+      aria-label={hasBegun ? t`Go on with your question` : t`Ask anything`}
       onPress={open ? hide : show}
     >
-      Ask
+      {t`Ask`}
     </Button>
   );
 }
@@ -251,7 +251,7 @@ export function AskPart() {
   const hide = useAskBoxStore((state) => state.hide);
   return (
     <Reveal open={open} inGap="$2">
-      <AttachArea draftName={questionDraft} to="your question" onlyInside>
+      <AttachArea draftName={questionDraft} to={t`your question`} onlyInside>
         <AskField key={times} onClose={hide} />
       </AttachArea>
     </Reveal>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentQuestionChoiceList } from '@tsynapse/api';
 import { BottomSheet, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
@@ -70,7 +71,7 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
       why: whyThisPlace(item),
     })),
     ...(isGone
-      ? [{ ...chosen, why: 'Cannot answer now. Until it can, the best other one does.' }]
+      ? [{ ...chosen, why: t`Cannot answer now. Until it can, the best other one does.` }]
       : []),
   ]
     .map((place) => ({ ...place, name: placeName(place, nameOf) }))
@@ -79,12 +80,12 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
   return (
     <>
       <ChoiceList
-        label="Who answers"
+        label={t`Who answers`}
         choices={[
           {
             value: undefined,
-            label: 'Whoever has the most room',
-            explanation: 'tsynapse looks again for each question.',
+            label: t`Whoever has the most room`,
+            explanation: t`tsynapse looks again for each question.`,
           },
           ...places.map((place) => ({
             value: keyOf(place),
@@ -111,7 +112,7 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
         ) : null}
       </Reveal>
       {obstacles.length > 0 ? (
-        <Section label="Cannot answer now">
+        <Section label={t`Cannot answer now`}>
           <YStack gap="$2">
             {obstacles.map((obstacle) => (
               <PlainText key={keyOf(obstacle)} fontSize="$2" color="$textMuted">
@@ -122,7 +123,7 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
         </Section>
       ) : null}
       <Text fontSize="$2" color="$textMuted">
-        Your question goes to Anthropic (Claude Code) or OpenAI (Codex).
+        {t`Your question goes to Anthropic (Claude Code) or OpenAI (Codex).`}
       </Text>
     </>
   );
@@ -130,12 +131,12 @@ function WhoForm({ items, obstacles }: AgentQuestionChoiceList) {
 
 export function WhoAnswersSheet() {
   return (
-    <BottomSheet id={sheetId} title="Who answers">
+    <BottomSheet id={sheetId} title={t`Who answers`}>
       <QueryView
         query={useQuestionChoices()}
         fits="content"
-        loading="Looking for who can answer…"
-        failed="Could not find out who can answer"
+        loading={t`Looking for who can answer…`}
+        failed={t`Could not find out who can answer`}
       >
         {(choices) => <WhoForm {...choices} />}
       </QueryView>

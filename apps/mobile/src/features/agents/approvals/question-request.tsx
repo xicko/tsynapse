@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAnswer } from '@tsynapse/api';
 import { Swap, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -20,7 +21,7 @@ import { RequestPlace } from './request-place';
 import { answerDraft, useAnswerAttachments } from './use-answer-attachments';
 import { goesOutLater, useAsker, whyItCannotHear } from './use-asker';
 
-const notUploaded = 'Not every picture or file is uploaded yet.';
+const notUploaded = t`Not every picture or file is uploaded yet.`;
 
 export function QuestionRequest({ approval, session }: RequestProps) {
   const { questions = [], answers } = approval;
@@ -40,7 +41,8 @@ export function QuestionRequest({ approval, session }: RequestProps) {
   const answered = questions.filter((question, index) =>
     answerTo(question, given[index] ?? nothingGiven, attachments.ids[index]),
   ).length;
-  const progress = questions.length > 1 ? `${answered} of ${questions.length} answered` : undefined;
+  const progress =
+    questions.length > 1 ? t`${answered} of ${{ all: questions.length }} answered` : undefined;
   const taking = decide.isPending ? decide.variables?.answers?.[0]?.choices?.[0] : undefined;
 
   const change = (index: number, changed: Given) =>
@@ -66,7 +68,7 @@ export function QuestionRequest({ approval, session }: RequestProps) {
     <RequestPage
       approval={approval}
       session={session}
-      title={questions.length > 1 ? 'Questions' : 'Question'}
+      title={questions.length > 1 ? t`Questions` : t`Question`}
       computer={asker.name}
       decide={decide}
       bar={
@@ -123,7 +125,7 @@ export function QuestionRequest({ approval, session }: RequestProps) {
   );
   if (questions.length > 1 || !questions[0]?.takesAttachments) return page;
   return (
-    <AttachArea draftName={answerDraft(approval.id, 0)} to="your answer" closed={!isOpen}>
+    <AttachArea draftName={answerDraft(approval.id, 0)} to={t`your answer`} closed={!isOpen}>
       {page}
     </AttachArea>
   );

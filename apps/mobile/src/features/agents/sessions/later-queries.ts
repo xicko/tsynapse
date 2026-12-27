@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 import { useMutation } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -37,7 +38,7 @@ export const isHubAway = (error: unknown) =>
 function send({ api }: HubSession, later: LaterMessage) {
   const { attached, writtenAt, ...message } = later;
   if (Date.now() - writtenAt > keptFor) {
-    const detail = 'The hub did not answer for 24 hours.';
+    const detail = t`The hub did not answer for 24 hours.`;
     throw new ApiError(410, { type: 'about:blank', detail });
   }
   const attachments = attached.flatMap(({ id }) => id ?? []);
@@ -56,8 +57,8 @@ export function laterMessage(session: HubSession) {
       const { sessionId, text, attached } = message;
       returnToComposer(session, sessionId, { text, attached });
       showToast({
-        title: 'Message not sent',
-        message: `${failureMessage(error)} It is back in the message field.`,
+        title: t`Message not sent`,
+        message: t`${{ reason: failureMessage(error) }} It is back in the message field.`,
         tone: 'error',
       });
     },
@@ -95,8 +96,8 @@ export function useLaterMessages(sessionId: string) {
       returnToComposer(session, sessionId, { text, attached, sentAs: key });
       if (mayHaveArrived) {
         showToast({
-          title: 'The agent may have it already',
-          message: 'Sent again without a change, it arrives only once.',
+          title: t`The agent may have it already`,
+          message: t`Sent again without a change, it arrives only once.`,
           tone: 'warning',
         });
       }

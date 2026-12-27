@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Spoken, StateRing, Text } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { XStack, YStack } from 'tamagui';
@@ -29,7 +30,7 @@ export function OutcomeBar({ approval, session, tooLate, isNew }: OutcomeBarProp
   const showReason = approval.reason && approval.status !== 'expired';
   return (
     <YStack gap="$2">
-      {tooLate ? <Notice title="Your answer did not count" message={tooLate} /> : null}
+      {tooLate ? <Notice title={t`Your answer did not count`} message={tooLate} /> : null}
       <Spoken role="status" gap="$1">
         <XStack items="center" gap="$2">
           <StateRing {...signOfOutcome(approval)} draws={isNew} />
@@ -44,7 +45,7 @@ export function OutcomeBar({ approval, session, tooLate, isNew }: OutcomeBarProp
         ) : null}
         {approval.decidedAt ? (
           <Text fontSize="$2" color="$textMuted">
-            {`At ${clockTime(approval.decidedAt, now)}`}
+            {t`At ${{ time: clockTime(approval.decidedAt, now) }}`}
           </Text>
         ) : null}
       </Spoken>
@@ -54,7 +55,9 @@ export function OutcomeBar({ approval, session, tooLate, isNew }: OutcomeBarProp
       {next ? (
         <XStack>
           <Button onPress={() => goOnToApproval(next.id)}>
-            {waiting.length > 1 ? `Next request (${waiting.length} wait)` : 'Next request'}
+            {waiting.length > 1
+              ? t`Next request (${{ count: waiting.length }} wait)`
+              : t`Next request`}
           </Button>
         </XStack>
       ) : null}

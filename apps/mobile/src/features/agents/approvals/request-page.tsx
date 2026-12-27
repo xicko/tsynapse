@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Swap } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useState, type ComponentProps, type ReactNode } from 'react';
@@ -62,7 +63,7 @@ export function RequestPage({
         </YStack>
         <View {...endMarker} />
         <Button self="flex-start" onPress={() => returnToSession(session.id)}>
-          Open the session
+          {t`Open the session`}
         </Button>
       </ScrollView>
       <BottomBar leavesRoom>

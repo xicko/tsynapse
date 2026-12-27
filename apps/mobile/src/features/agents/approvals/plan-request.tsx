@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { PlanOpinions } from '../opinions/plan-opinions';
 import { AnswerText } from '../text/answer-text';
 import { useOpenFor } from '../use-open-for';
@@ -14,10 +15,10 @@ import { useReadToEnd } from './use-read-to-end';
 const shorterPlan = 'This plan is too long for me to read. Make it shorter.';
 
 const afterwards = {
-  ask: 'After that it works on, and asks before it changes anything.',
-  edit: 'After that it changes files in its folder on its own.',
-  auto: 'After that it works on without asking you, with a safety check.',
-  read_only: 'After that it works on.',
+  ask: t`After that it works on, and asks before it changes anything.`,
+  edit: t`After that it changes files in its folder on its own.`,
+  auto: t`After that it works on without asking you, with a safety check.`,
+  read_only: t`After that it works on.`,
 } as const;
 
 export function PlanRequest({ approval, session }: RequestProps) {
@@ -28,17 +29,17 @@ export function PlanRequest({ approval, session }: RequestProps) {
   const cut = isCut(approval.summary);
 
   const blocked = () => {
-    if (cut) return 'It is too long to show here in full, so it cannot be approved.';
+    if (cut) return t`It is too long to show here in full, so it cannot be approved.`;
     const deaf = whyItCannotHear(asker);
     if (deaf) return deaf;
-    return reachedEnd && ready ? undefined : 'Read the plan to its end to approve it.';
+    return reachedEnd && ready ? undefined : t`Read the plan to its end to approve it.`;
   };
 
   return (
     <RequestPage
       approval={approval}
       session={session}
-      title="Plan"
+      title={t`Plan`}
       computer={asker.name}
       decide={decide}
       scroller={scroller}

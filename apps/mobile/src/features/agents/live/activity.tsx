@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   Button,
   FadeIn,
@@ -37,7 +38,7 @@ function ThoughtsButton({ isOpen, onPress }: ThoughtsProps) {
       inset={0}
       height={lineHeight}
       aria-expanded={isOpen}
-      aria-label={isOpen ? 'Hide what the agent thinks' : 'Show what the agent thinks'}
+      aria-label={isOpen ? t`Hide what the agent thinks` : t`Show what the agent thinks`}
       onPress={onPress}
     />
   );

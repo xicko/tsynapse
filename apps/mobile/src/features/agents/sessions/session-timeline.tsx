@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
@@ -57,8 +58,8 @@ function newestRunning(rows: readonly TimelineRow[]): Step | undefined {
 const keyOf = ({ key }: TimelineRow) => key;
 
 function latestLabel(unseen: number, full: boolean): string {
-  if (unseen === 0) return 'Latest';
-  return full ? `${unseen}+ new` : `${unseen} new`;
+  if (unseen === 0) return t`Latest`;
+  return full ? t`${unseen}+ new` : t`${unseen} new`;
 }
 
 function Output({ session, standsStill, from, isShown = true, timeline, end }: OutputProps) {
@@ -122,8 +123,8 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
         header={
           <EarlierHeader
             earlier={earlier}
-            start="The start of the session"
-            removed="What happened before was removed because of its age"
+            start={t`The start of the session`}
+            removed={t`What happened before was removed because of its age`}
             origin={<ForkOrigin session={session} />}
           />
         }
@@ -161,7 +162,7 @@ export function SessionTimeline({ session, standsStill, from, isShown }: Session
   }, [mayGoOn, refetch]);
 
   return (
-    <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
+    <QueryView query={newest} loading={t`Loading output…`} failed={t`Could not load the output`}>
       {() => (
         <StepsFrom value={source}>
           <AnswerForksOf session={session} events={timeline.events}>

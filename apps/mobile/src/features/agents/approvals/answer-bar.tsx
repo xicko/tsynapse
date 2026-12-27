@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Text } from '@tsynapse/ui';
@@ -40,7 +41,7 @@ export function AnswerBar({
         until={approval.expiresAt}
         first={
           <Button px="$2" disabled={isPending} busy={sending === 'deny'} onPress={onLeave}>
-            Let it decide
+            {t`Let it decide`}
           </Button>
         }
         second={
@@ -53,7 +54,7 @@ export function AnswerBar({
                 busy={sending === 'allow'}
                 onPress={onSend}
               >
-                Send
+                {t`Send`}
               </Button>
             </FadeIn>
           ) : null

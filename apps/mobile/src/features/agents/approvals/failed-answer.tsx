@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Notice } from '@/components/notice';
 import { failureMessage } from '@/hub/failure';
 
@@ -9,7 +10,7 @@ export function FailedAnswer({ error }: { readonly error: unknown }) {
     <Notice
       tone="error"
       title={
-        wasAnsweredBefore(error) ? 'Your answer did not count' : 'Your answer was not confirmed'
+        wasAnsweredBefore(error) ? t`Your answer did not count` : t`Your answer was not confirmed`
       }
       message={failureMessage(error)}
     />

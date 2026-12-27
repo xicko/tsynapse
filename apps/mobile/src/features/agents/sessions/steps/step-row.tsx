@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, FadeIn, Reveal, StateRing, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
@@ -27,15 +28,15 @@ function Mark({ step }: { readonly step: Step }) {
     case 'waiting':
       return (
         <Text fontSize="$1" fontWeight="600" color="$warningText">
-          Waits for you
+          {t`Waits for you`}
         </Text>
       );
     case 'failed':
-      return <FailedMark>Failed</FailedMark>;
+      return <FailedMark>{t`Failed`}</FailedMark>;
     case 'unknown':
       return (
         <Text fontSize="$1" color="$textMuted">
-          No result
+          {t`No result`}
         </Text>
       );
     case 'done': {

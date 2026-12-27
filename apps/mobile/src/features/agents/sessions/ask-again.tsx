@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { RotateCcw } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
@@ -19,9 +20,9 @@ export function stoppedUnanswered({ state, unanswered }: AgentSession): string |
 }
 
 function whatHappened(tool: string): string {
-  if (tool === 'question') return 'It asked you a question and did nothing else after that.';
-  if (tool === 'plan') return 'It showed you a plan and changed nothing.';
-  return `It asked to use ${revealHidden(tool)} and did nothing else after that.`;
+  if (tool === 'question') return t`It asked you a question and did nothing else after that.`;
+  if (tool === 'plan') return t`It showed you a plan and changed nothing.`;
+  return t`It asked to use ${{ tool: revealHidden(tool) }} and did nothing else after that.`;
 }
 
 export function AskAgain({ session, onAsked }: AskAgainProps) {
@@ -30,8 +31,8 @@ export function AskAgain({ session, onAsked }: AskAgainProps) {
   if (!tool) return null;
   return (
     <>
-      <Notice title="Stopped, because nobody answered" message={whatHappened(tool)} />
-      <Failure what="Asking again" error={error} />
+      <Notice title={t`Stopped, because nobody answered`} message={whatHappened(tool)} />
+      <Failure what={t`Asking again`} error={error} />
       <Button
         self="flex-start"
         icon={RotateCcw}
@@ -39,7 +40,7 @@ export function AskAgain({ session, onAsked }: AskAgainProps) {
         disabled={isPending}
         onPress={() => mutate(tool)}
       >
-        Let it ask again
+        {t`Let it ask again`}
       </Button>
     </>
   );

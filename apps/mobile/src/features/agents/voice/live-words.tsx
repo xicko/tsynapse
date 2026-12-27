@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { motion, settleCurve, Swap, Text, TextPart } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
@@ -79,7 +80,7 @@ export function LiveWords({ draft, isRecording, trouble }: LiveWordsProps) {
   const [room, setRoom] = useState(0);
   if (!words) return null;
   const { settled, open, comesLater } = words;
-  const hint = comesLater ? 'Your words appear after Stop' : 'Your words appear here';
+  const hint = comesLater ? t`Your words appear after Stop` : t`Your words appear here`;
   const note = trouble ?? (hasWords(words) ? undefined : isRecording ? hint : '');
   return (
     <View overflow="hidden" onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.height)}>

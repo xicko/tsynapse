@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Quote } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
@@ -19,7 +20,7 @@ export function QuoteButton({ answer, draftName }: QuoteButtonProps) {
   };
   return (
     <Button look="outline" icon={Quote} color="$textMuted" onPress={quote}>
-      Quote
+      {t`Quote`}
     </Button>
   );
 }

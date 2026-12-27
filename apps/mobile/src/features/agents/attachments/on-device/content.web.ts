@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { keepBlob } from './copies.web';
 import type { Content, Drawn, PictureFormat } from './types';
 
@@ -20,7 +21,7 @@ function encoded(canvas: HTMLCanvasElement, format: PictureFormat): Promise<Cont
     canvas.toBlob(
       (made) => {
         if (made) resolve(contentOf(made));
-        else reject(new Error('The browser cannot save the picture.'));
+        else reject(new Error(t`The browser cannot save the picture.`));
       },
       `image/${format}`,
       quality,
@@ -42,7 +43,7 @@ async function draw(content: Blob, longestSide: number): Promise<Drawn> {
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext('2d');
-      if (!context) return Promise.reject(new Error('The browser cannot draw the picture.'));
+      if (!context) return Promise.reject(new Error(t`The browser cannot draw the picture.`));
       context.imageSmoothingQuality = 'high';
       if (format === 'jpeg') {
         context.fillStyle = 'white';

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
@@ -64,8 +65,8 @@ export function DecisionBar({
       <FailedAnswer error={error} />
       {explaining ? (
         <MultilineField
-          label="Reason for a no"
-          hint="The agent reads it and can try something else."
+          label={t`Reason for a no`}
+          hint={t`The agent reads it and can try something else.`}
           value={reason}
           onChangeText={setReason}
           onSubmit={deny}
@@ -89,7 +90,7 @@ export function DecisionBar({
             busy={sending === 'deny'}
             onPress={deny}
           >
-            Deny
+            {t`Deny`}
           </Button>
         }
         second={
@@ -101,14 +102,14 @@ export function DecisionBar({
             busy={sending === 'allow'}
             onPress={allow}
           >
-            Allow
+            {t`Allow`}
           </Button>
         }
       />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (
           <Button look="outline" onPress={() => setExplaining(true)}>
-            Deny with a reason…
+            {t`Deny with a reason…`}
           </Button>
         )}
         <XStack flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
@@ -119,7 +120,7 @@ export function DecisionBar({
               disabled={isPending || !mayAllow}
               onPress={allowForSession}
             >
-              Allow for this session
+              {t`Allow for this session`}
             </Button>
           ) : null}
           {always ? (
@@ -129,14 +130,14 @@ export function DecisionBar({
               disabled={isPending || !mayAllow}
               onPress={always}
             >
-              Always…
+              {t`Always…`}
             </Button>
           ) : null}
         </XStack>
       </XStack>
       {approval.repeatable ? (
         <Text fontSize="$2" color="$textMuted">
-          Exactly this command, in this folder and session, runs again without a question.
+          {t`Exactly this command, in this folder and session, runs again without a question.`}
         </Text>
       ) : null}
       {asks ? (

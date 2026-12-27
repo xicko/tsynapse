@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -20,7 +21,7 @@ export function useWaitingMessages(sessionId: string) {
     },
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
-  useTellMissing(query, 'waiting messages');
+  useTellMissing(query, t`waiting messages`);
   return query;
 }
 

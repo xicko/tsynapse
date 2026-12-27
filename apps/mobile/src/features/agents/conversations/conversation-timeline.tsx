@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentConversationPart } from '@tsynapse/api';
 import { Button, Problem, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
@@ -27,16 +28,16 @@ function Later({ query }: LaterProps) {
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   return (
     <YStack items="center" gap="$2" pt="$4" pb={spaceBelow}>
-      {isFetchingNextPage ? <Waiting wordless label="Loading what was said next" /> : null}
+      {isFetchingNextPage ? <Waiting wordless label={t`Loading what was said next`} /> : null}
       {isFetchNextPageError && !isFetchingNextPage ? (
-        <Problem>Could not load what was said next.</Problem>
+        <Problem>{t`Could not load what was said next.`}</Problem>
       ) : null}
       {hasNextPage && !isFetchingNextPage ? (
-        <Button onPress={() => void fetchNextPage()}>Show later</Button>
+        <Button onPress={() => void fetchNextPage()}>{t`Show later`}</Button>
       ) : null}
       {hasNextPage || isFetchingNextPage ? null : (
         <Text fontSize="$1" color="$textMuted">
-          The end of the conversation
+          {t`The end of the conversation`}
         </Text>
       )}
     </YStack>
@@ -104,7 +105,7 @@ export function ConversationTimeline({ id, query, parts, opensAtEnd }: Conversat
               removed: false,
               load: loadEarlier,
             }}
-            start="The start of the conversation"
+            start={t`The start of the conversation`}
             removed=""
           />
         }
@@ -113,7 +114,9 @@ export function ConversationTimeline({ id, query, parts, opensAtEnd }: Conversat
         onHeld={held}
         onResized={resized}
       />
-      {following || hasNextPage ? null : <LatestButton onPress={jumpToEnd}>Latest</LatestButton>}
+      {following || hasNextPage ? null : (
+        <LatestButton onPress={jumpToEnd}>{t`Latest`}</LatestButton>
+      )}
     </View>
   );
 }

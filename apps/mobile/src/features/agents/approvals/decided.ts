@@ -6,9 +6,9 @@ import { kindOf } from './asked-kind';
 import { keptAnswerOf } from './kept-answer';
 
 const expiredTexts = {
-  permission: 'Nobody answered in time, which is a no',
-  question: 'Nobody answered in time',
-  plan: 'Nobody answered in time, so nothing was changed',
+  permission: t`Nobody answered in time, which is a no`,
+  question: t`Nobody answered in time`,
+  plan: t`Nobody answered in time, so nothing was changed`,
 } as const;
 
 function decisionOf(approval: AgentApproval): string {
@@ -16,18 +16,18 @@ function decisionOf(approval: AgentApproval): string {
   const isYes = status === 'allowed';
   switch (kindOf(approval)) {
     case 'question':
-      return isYes ? 'Answered' : 'Left to the agent';
+      return isYes ? t`Answered` : t`Left to the agent`;
     case 'plan':
-      if (isYes) return 'Approved';
-      return reason ? 'A change was asked for' : 'Rejected';
+      if (isYes) return t`Approved`;
+      return reason ? t`A change was asked for` : t`Rejected`;
     case 'permission':
-      if (!isYes) return 'Denied';
-      if (ruleId) return 'Always allowed';
-      return forSession ? 'Allowed for this session' : 'Allowed';
+      if (!isYes) return t`Denied`;
+      if (ruleId) return t`Always allowed`;
+      return forSession ? t`Allowed for this session` : t`Allowed`;
   }
 }
 
-const withoutAsking = 'Allowed without asking you';
+const withoutAsking = t`Allowed without asking you`;
 
 const isByRule = ({ status, decidedBy, ruleId }: AgentApproval) =>
   status === 'allowed' && !decidedBy && ruleId !== undefined;
@@ -39,7 +39,7 @@ export function outcomeOf(approval: AgentApproval, device: string): string {
   }
   if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
   if (isByRule(approval)) return withoutAsking;
-  if (!approval.decidedBy) return 'Closed without an answer';
+  if (!approval.decidedBy) return t`Closed without an answer`;
   const decision = decisionOf(approval);
   return t`${decision} from ${device}`;
 }
@@ -47,9 +47,9 @@ export function outcomeOf(approval: AgentApproval, device: string): string {
 export function outcomeInShort(approval: AgentApproval): string | undefined {
   if (approval.status === 'pending') return undefined;
   if (approval.status === 'expired')
-    return approval.keptAnswer ? 'Too late' : 'Not answered in time';
+    return approval.keptAnswer ? t`Too late` : t`Not answered in time`;
   if (isByRule(approval)) return withoutAsking;
-  return approval.decidedBy ? decisionOf(approval) : 'Closed';
+  return approval.decidedBy ? decisionOf(approval) : t`Closed`;
 }
 
 type OutcomeSign = { readonly state: RingState; readonly tone?: 'textMuted' };

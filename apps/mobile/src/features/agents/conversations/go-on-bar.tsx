@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import type { AgentConversation } from '@tsynapse/api';
 import { IconButton, Problem, scale, Text } from '@tsynapse/ui';
@@ -35,7 +36,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
       },
       (error: unknown) => {
         if (wasRefused(error)) renewKey();
-        if (!shown.current) showFailure('The new session did not start', error);
+        if (!shown.current) showFailure(t`The new session did not start`, error);
       },
     );
   };
@@ -46,9 +47,9 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
       <XStack items="flex-end" gap="$2">
         <View flex={1} minW={0}>
           <MultilineField
-            label={`Go on with ${providerName(provider)}`}
+            label={t`Go on with ${{ agent: providerName(provider) }}`}
             labelShown={false}
-            placeholder="Message to go on"
+            placeholder={t`Message to go on`}
             value={text}
             onChangeText={setText}
             onSubmit={send}
@@ -58,7 +59,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
           />
         </View>
         <IconButton
-          label="Go on in a new session"
+          label={t`Go on in a new session`}
           icon={ArrowUp}
           look="primary"
           busy={goOn.isPending}
@@ -67,7 +68,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
         />
       </XStack>
       <Text fontSize="$1" color="$textMuted">
-        Goes on in a new session with a copy. This conversation stays as it is.
+        {t`Goes on in a new session with a copy. This conversation stays as it is.`}
       </Text>
     </BottomBar>
   );

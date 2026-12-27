@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentQuestion } from '@tsynapse/api';
 import { Group, Reveal, Row, scale, Text, withoutPicture } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
@@ -11,7 +12,7 @@ import { PlainText } from '../text/plain-text-view';
 
 import { withChoice, withWords, wordsLimit, type Given } from './answers';
 
-const ownWords = 'In your own words';
+const ownWords = t`In your own words`;
 const inWords = -1;
 
 export function QuestionText({ question }: { readonly question: AgentQuestion }) {
@@ -41,9 +42,9 @@ function WordsField({ question, given, onChange, onSubmit }: FieldsProps) {
   const isOnly = question.choices.length === 0;
   return (
     <MultilineField
-      label={`Your answer to: ${revealHidden(question.text)}`}
+      label={t`Your answer to: ${{ question: revealHidden(question.text) }}`}
       labelShown={false}
-      placeholder={isOnly ? 'Your answer' : ownWords}
+      placeholder={isOnly ? t`Your answer` : ownWords}
       value={given.words}
       onChangeText={(words) => onChange({ ...given, words })}
       onSubmit={onSubmit}
@@ -112,7 +113,7 @@ export function QuestionFields(fields: FieldsProps) {
     <YStack gap="$1">
       {multiple ? (
         <Text fontSize="$2" color="$textMuted">
-          You can take several.
+          {t`You can take several.`}
         </Text>
       ) : null}
       <View mx="$-2">

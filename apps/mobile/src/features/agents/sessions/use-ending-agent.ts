@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -9,24 +10,24 @@ function questionFor(reason: Reason, computer: string) {
   switch (reason) {
     case 'waits':
       return {
-        title: 'Do not wait?',
-        message: 'The agent does not go on by itself. A message can start it again later.',
-        confirmLabel: 'Do not wait',
+        title: t`Do not wait?`,
+        message: t`The agent does not go on by itself. A message can start it again later.`,
+        confirmLabel: t`Do not wait`,
         icon: 'stop',
       } as const;
     case 'older':
       return {
-        title: 'End the whole agent?',
-        message: 'This ends the agent, not only its turn. A message can start it again later.',
-        confirmLabel: 'End',
+        title: t`End the whole agent?`,
+        message: t`This ends the agent, not only its turn. A message can start it again later.`,
+        confirmLabel: t`End`,
         icon: 'power',
         destroys: true,
       } as const;
     case 'asked':
       return {
-        title: 'End this agent?',
-        message: `What it does on ${computer} ends at once. A message can start it again later.`,
-        confirmLabel: 'End',
+        title: t`End this agent?`,
+        message: t`What it does on ${computer} ends at once. A message can start it again later.`,
+        confirmLabel: t`End`,
         icon: 'power',
         destroys: true,
       } as const;

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentAsked, AgentAttachment } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -12,16 +13,16 @@ type Outcomes = Readonly<Record<AgentAsked['outcome'], string>>;
 
 const outcomes: Readonly<Record<AgentAsked['kind'], Outcomes>> = {
   question: {
-    allowed: 'You answered',
-    denied: 'Left to the agent',
-    expired: 'Nobody answered in time',
-    withdrawn: 'Closed without an answer',
+    allowed: t`You answered`,
+    denied: t`Left to the agent`,
+    expired: t`Nobody answered in time`,
+    withdrawn: t`Closed without an answer`,
   },
   plan: {
-    allowed: 'Plan approved',
-    denied: 'Plan rejected',
-    expired: 'Nobody answered the plan in time',
-    withdrawn: 'Plan closed without an answer',
+    allowed: t`Plan approved`,
+    denied: t`Plan rejected`,
+    expired: t`Nobody answered the plan in time`,
+    withdrawn: t`Plan closed without an answer`,
   },
 };
 
@@ -35,7 +36,7 @@ type AskedRowProps = {
 export function AskedRow({ asked, attachments, at, now }: AskedRowProps) {
   const { kind, outcome, reason, questions = [], answers } = asked;
   const isChange = kind === 'plan' && outcome === 'denied' && Boolean(reason);
-  const label = isChange ? 'You asked for a change of the plan' : outcomes[kind][outcome];
+  const label = isChange ? t`You asked for a change of the plan` : outcomes[kind][outcome];
   return (
     <YStack pl="$3" gap="$2" borderLeftWidth="$line.strong" borderColor="$borderStrong">
       {questions.length > 0 ? (

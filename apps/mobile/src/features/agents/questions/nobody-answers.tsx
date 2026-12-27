@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentQuestionObstacle } from '@tsynapse/api';
 import { YStack } from 'tamagui';
 
@@ -19,11 +20,11 @@ export function NobodyAnswers({ obstacles }: NobodyAnswersProps) {
   return (
     <YStack gap="$2">
       <Notice
-        title="Nobody can answer now"
-        message={reasons.join('\n') || 'No computer with an agent is connected.'}
+        title={t`Nobody can answer now`}
+        message={reasons.join('\n') || t`No computer with an agent is connected.`}
       />
       {asleep.map(({ node }) => (
-        <WakeOffer key={node.id} computer={node} inGap="$2" then="Then you can ask." />
+        <WakeOffer key={node.id} computer={node} inGap="$2" then={t`Then you can ask.`} />
       ))}
     </YStack>
   );

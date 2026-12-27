@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Badge, Group, Reveal, Row, RowButton, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
@@ -27,7 +27,7 @@ function stateOf(questions: readonly AgentSession[]) {
     } as const;
   }
   const atWork = questions.filter(isRunning).length;
-  return atWork > 0 ? ({ label: `${atWork} at work`, color: '$infoText' } as const) : undefined;
+  return atWork > 0 ? ({ label: t`${atWork} at work`, color: '$infoText' } as const) : undefined;
 }
 
 const newAmong = (questions: readonly AgentSession[], seen: Seen | undefined) =>
@@ -47,18 +47,18 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
   const count = `${questions.length}${hasNextPage ? '+' : ''}`;
   const [newest] = questions;
   const when = newest && shortTime(newest.updatedAt, now);
-  const label = [`Questions, ${count}`, state?.label, news > 0 && `${news} new`, when];
+  const label = [t`Questions, ${count}`, state?.label, news > 0 && t`${news} new`, when];
   return (
     <Group>
       <RowButton
-        title="Questions"
+        title={t`Questions`}
         label={label.filter(Boolean).join(', ')}
         expanded={open}
         onPress={() => toggle(unfoldedName)}
       >
         <XStack flex={1} minW={0} minH="$6" items="center" gap="$2">
           <Text fontSize="$4" fontWeight="600">
-            Questions
+            {t`Questions`}
           </Text>
           <Text
             grow={1}
@@ -72,7 +72,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
           {state ? <StateLine {...state} /> : null}
           {news > 0 ? (
             <View>
-              <Badge tone="accent">{`${news} new`}</Badge>
+              <Badge tone="accent">{t`${news} new`}</Badge>
             </View>
           ) : null}
           {state ? null : (
@@ -94,7 +94,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
         ))}
         {hasNextPage ? (
           <Row
-            title="Show earlier questions"
+            title={t`Show earlier questions`}
             icon="earlier"
             trailing={null}
             busy={isFetchingNextPage}

@@ -1,3 +1,5 @@
+import { plural } from '@lingui/core/macro';
+
 const cutNotice = /^\d+ characters at the end of this request are not shown\.(?:\n|$)/;
 const linesPerPart = 40;
 
@@ -11,8 +13,12 @@ export function isCut(summary: string): boolean {
 export function requestSize(summary: string): string | undefined {
   const lines = summary.split('\n').length;
   if (lines < 10 && summary.length < 800) return undefined;
-  const characters = `${summary.length.toLocaleString('en')} characters`;
-  return lines > 1 ? `${lines.toLocaleString('en')} lines, ${characters}` : characters;
+  const characters = plural(
+    { count: summary.length },
+    { one: '# character', other: '# characters' },
+  );
+  if (lines === 1) return characters;
+  return [plural(lines, { one: '# line', other: '# lines' }), characters].join(', ');
 }
 
 export function inParts(summary: string): readonly string[] {

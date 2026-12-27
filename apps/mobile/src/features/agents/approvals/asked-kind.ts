@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 
 type Kind = NonNullable<AgentApproval['kind']>;
@@ -23,7 +23,7 @@ export function whatWaits(approval: AgentApproval): string {
         other: '# questions',
       });
     case 'plan':
-      return 'A plan';
+      return t`A plan`;
     case 'permission':
       return tool;
   }

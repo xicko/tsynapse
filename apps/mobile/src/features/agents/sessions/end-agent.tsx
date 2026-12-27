@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Power } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
@@ -17,9 +18,9 @@ export function EndAgent({ session, computer }: EndAgentProps) {
   return (
     <YStack items="flex-start" gap="$2" pt="$2">
       <Button icon={Power} busy={isPending} onPress={() => void askAndEnd('asked')}>
-        End the agent
+        {t`End the agent`}
       </Button>
-      <Failure what="End the agent" error={error} />
+      <Failure what={t`End the agent`} error={error} />
     </YStack>
   );
 }

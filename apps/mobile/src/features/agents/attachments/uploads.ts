@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { ApiError, type Api } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -52,7 +52,7 @@ function problemOf(error: unknown): string {
     return hubTooOld;
   }
   if (error instanceof ApiError || error instanceof NotAttachedError) return error.message;
-  return 'The hub did not get it.';
+  return t`The hub did not get it.`;
 }
 
 const mayWorkLater = (error: unknown) =>
@@ -62,7 +62,7 @@ async function keepCopy(content: Content, key: string): Promise<void> {
   try {
     await content.keep(key);
   } catch (cause) {
-    throw new NotAttachedError('This device could not keep a copy of it.', cause);
+    throw new NotAttachedError(t`This device could not keep a copy of it.`, cause);
   }
 }
 
@@ -139,7 +139,7 @@ export function attach(place: Place, picked: readonly Picked[]): void {
   for (const { content } of tooMany) content.discard();
   if (tooMany.length > 0) {
     showToast({
-      title: `Up to ${mostAttachments} pictures and files go at once`,
+      title: t`Up to ${mostAttachments} pictures and files go at once`,
       message: plural(tooMany.length, {
         one: '# of them was not added.',
         other: '# of them were not added.',

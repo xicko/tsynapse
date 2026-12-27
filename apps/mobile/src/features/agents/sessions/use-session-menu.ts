@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import {
   Archive,
@@ -25,25 +26,25 @@ import { useSessionRemoval } from './use-session-removal';
 type Words = { readonly label: string; readonly icon: typeof X };
 
 export function pinWords(pinned: boolean): Words {
-  return pinned ? { label: 'Unpin', icon: PinOff } : { label: 'Pin', icon: Pin };
+  return pinned ? { label: t`Unpin`, icon: PinOff } : { label: t`Pin`, icon: Pin };
 }
 
 export function archiveWords(archived: boolean): Words {
   return archived
-    ? { label: 'Back to the list', icon: ArchiveRestore }
-    : { label: 'Archive', icon: Archive };
+    ? { label: t`Back to the list`, icon: ArchiveRestore }
+    : { label: t`Archive`, icon: Archive };
 }
 
 type Placing = Pick<ReturnType<typeof useOrganizing>, 'move' | 'lead'>;
 
 export function projectItems(session: AgentSession, { move, lead }: Placing): readonly MenuItem[] {
   if (session.projectId === undefined) return [];
-  const part = 'Project';
+  const part = t`Project`;
   return [
     ...(session.role === 'manager'
       ? []
-      : [{ name: 'lead', label: 'Make it the manager', icon: UserCheck, part, run: lead }]),
-    { name: 'move', label: 'Move to a project', icon: FolderInput, part, run: move },
+      : [{ name: 'lead', label: t`Make it the manager`, icon: UserCheck, part, run: lead }]),
+    { name: 'move', label: t`Move to a project`, icon: FolderInput, part, run: move },
   ];
 }
 
@@ -56,12 +57,12 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   if (!possible) return beside;
   return [
     ...beside,
-    { name: 'later', label: 'Send later', icon: CalendarClock, run: sendLater },
+    { name: 'later', label: t`Send later`, icon: CalendarClock, run: sendLater },
     ...bubbleItems(session),
     { name: 'pin', ...pinWords(pinned), run: organizing.togglePinned },
     ...(knowsArchive
       ? [
-          { name: 'rename', label: 'Rename', icon: PenLine, run: organizing.rename },
+          { name: 'rename', label: t`Rename`, icon: PenLine, run: organizing.rename },
           {
             name: 'archive',
             ...archiveWords(archived),
@@ -73,7 +74,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
     ...projectItems(session, organizing),
     {
       name: 'delete',
-      label: 'Delete',
+      label: t`Delete`,
       icon: Trash2,
       danger: true,
       blocked,

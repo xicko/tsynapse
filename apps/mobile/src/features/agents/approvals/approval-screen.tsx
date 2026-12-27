@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
@@ -24,8 +25,8 @@ function LoadedApproval({ approval }: { readonly approval: AgentApproval }) {
   return (
     <QueryView
       query={useSession(approval.sessionId)}
-      loading="Loading where it asks…"
-      failed="Could not load the session"
+      loading={t`Loading where it asks…`}
+      failed={t`Could not load the session`}
     >
       {(session) => <Page approval={approval} session={session} />}
     </QueryView>
@@ -38,8 +39,8 @@ export function ApprovalPage({ approvalId }: { readonly approvalId: string }) {
       <QueryView
         key={approvalId}
         query={useApproval(approvalId)}
-        loading="Loading the request…"
-        failed="Could not load the request"
+        loading={t`Loading the request…`}
+        failed={t`Could not load the request`}
       >
         {(approval) => <LoadedApproval approval={approval} />}
       </QueryView>

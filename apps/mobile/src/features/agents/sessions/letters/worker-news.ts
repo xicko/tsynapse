@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { withoutMarks } from '../../text/marked-text';
 
 type News = {
@@ -17,13 +19,12 @@ export type Worker = {
 type OpenWorker = Omit<Worker, 'news'> & { readonly news: News[] };
 
 const states: Readonly<Record<string, string>> = {
-  'writes to you:': 'Wrote',
-  'failed:': 'Failed',
-  'was stopped by the owner.': 'You stopped it',
-  'reached its usage limit and': 'Reached its usage limit',
-  'stopped its turn, because the owner did not answer its request.':
-    'Stopped its turn, because you did not answer',
-  'ended its turn.': 'Ended its turn',
+  'writes to you:': t`Wrote`,
+  'failed:': t`Failed`,
+  'was stopped by the owner.': t`You stopped it`,
+  'reached its usage limit and': t`Reached its usage limit`,
+  'stopped its turn, because the owner did not answer its request.': t`Stopped its turn, because you did not answer`,
+  'ended its turn.': t`Ended its turn`,
 };
 const who = String.raw`(?<name>.+?) \((?<handle>[0-9a-f]{6})\) on (?<computer>.+?)`;
 const what = Object.keys(states)
@@ -44,7 +45,7 @@ function readLine(line: string) {
   return {
     worker: { name, handle, computer },
     news: {
-      state: states[state] ?? 'You stopped its turn',
+      state: states[state] ?? t`You stopped its turn`,
       failed: state === 'failed:',
       note: asSentence(note.replace(beforeText, '')),
     },

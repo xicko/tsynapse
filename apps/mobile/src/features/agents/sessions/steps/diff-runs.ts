@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 export type DiffRunKind = 'added' | 'removed' | 'same' | 'note' | 'place';
 
 export type DiffRun = {
@@ -20,7 +21,9 @@ export function shownLine(kind: DiffRunKind, line: string): string {
   switch (kind) {
     case 'place': {
       const from = place.exec(line)?.[1];
-      return from === undefined ? 'Somewhere in the file' : `Line ${Number(from).toString()}`;
+      return from === undefined
+        ? t`Somewhere in the file`
+        : t`Line ${{ line: Number(from).toString() }}`;
     }
     case 'added':
       return `+ ${line.slice(1)}`;

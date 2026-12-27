@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { useComputers } from '../use-computers';
@@ -18,9 +19,9 @@ export function useAsker({ nodeId }: AgentSession) {
 export type Asker = ReturnType<typeof useAsker>;
 
 export function whyItCannotHear({ isLoading, isUnknown }: Asker): string | undefined {
-  if (isLoading) return 'Looking up which computer asks…';
-  return isUnknown ? 'Without the computer it cannot be answered.' : undefined;
+  if (isLoading) return t`Looking up which computer asks…`;
+  return isUnknown ? t`Without the computer it cannot be answered.` : undefined;
 }
 
 export const goesOutLater = ({ name, isAway }: Asker): string | undefined =>
-  isAway ? `Goes out when ${name} is back.` : undefined;
+  isAway ? t`Goes out when ${name} is back.` : undefined;

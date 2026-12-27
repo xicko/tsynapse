@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { AppState } from 'react-native';
 
@@ -205,8 +206,8 @@ export async function speak(draft: string): Promise<void> {
     if (isWanted() && !isLate) await recordPart(engine, draft, isWanted);
   } catch {
     showToast({
-      title: 'The microphone did not start',
-      message: 'Another app may be using it. Try again.',
+      title: t`The microphone did not start`,
+      message: t`Another app may be using it. Try again.`,
       tone: 'error',
     });
   } finally {
@@ -284,7 +285,7 @@ export async function finish(draft: string): Promise<void> {
   if (!partsOf(recording).some((name) => engine?.holdsSound(name))) {
     drop(draft);
     stateOf().settle(draft);
-    showToast({ title: 'Nothing was recorded', message: 'Try again.', tone: 'error' });
+    showToast({ title: t`Nothing was recorded`, message: t`Try again.`, tone: 'error' });
     return;
   }
   await turnIntoText(draft);
@@ -299,9 +300,9 @@ export async function cancel(draft: string): Promise<void> {
   change(draft, { cancelled: true });
   recognitions.get(draft)?.abort();
   showToast({
-    title: 'The recording is deleted',
+    title: t`The recording is deleted`,
     action: {
-      label: 'Take back',
+      label: t`Take back`,
       onPress: ifStillThere(() => change(draft, { cancelled: false, reason: 'taken_back' })),
       onMissed: ifStillThere(() => drop(draft)),
     },
@@ -315,18 +316,18 @@ export async function getEnglish(draft: string): Promise<void> {
   try {
     const result = await engine.getEnglish();
     note(draft, undefined);
-    if (result === 'ready') showToast({ title: 'English is on this phone now' });
+    if (result === 'ready') showToast({ title: t`English is on this phone now` });
     else {
       showToast({
-        title: 'Android gets English now',
-        message: 'Try again in a few minutes.',
+        title: t`Android gets English now`,
+        message: t`Try again in a few minutes.`,
         tone: 'info',
       });
     }
   } catch {
     showToast({
-      title: 'English did not arrive',
-      message: 'The microphone of your keyboard works until then.',
+      title: t`English did not arrive`,
+      message: t`The microphone of your keyboard works until then.`,
       tone: 'error',
     });
   }

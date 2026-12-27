@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { useState } from 'react';
 
@@ -11,14 +12,18 @@ import type { LiveKind } from './live-frames';
 import { currentTurn, lastTurnTook } from './turn-time';
 import { useLate } from './use-late';
 
-const usual = 'Working';
+const usual = t`Working`;
 const calmBeforeUsual = 400;
 const waitsForLastEvents = 3_000;
 
 const endings = {
-  idle: { sign: 'done', word: 'Done', before: 'in' },
-  failed: { sign: 'failed', word: 'Failed', before: 'after' },
-  stopped: { sign: 'stopped', word: 'Stopped', before: 'after' },
+  idle: { sign: 'done', word: t`Done`, wordAfter: (time: string) => t`Done in ${time}` },
+  failed: { sign: 'failed', word: t`Failed`, wordAfter: (time: string) => t`Failed after ${time}` },
+  stopped: {
+    sign: 'stopped',
+    word: t`Stopped`,
+    wordAfter: (time: string) => t`Stopped after ${time}`,
+  },
 } as const;
 
 type Ending = (typeof endings)[keyof typeof endings];
@@ -43,11 +48,11 @@ export function openBlock({ blocks }: LiveState, kind: LiveKind): string | undef
 }
 
 function nowDoing({ session, step, live }: WorkOptions): string | undefined {
-  if (session.state === 'starting') return 'Starting';
+  if (session.state === 'starting') return t`Starting`;
   if (session.state !== 'working') return undefined;
-  if (openBlock(live, 'thinking') !== undefined) return 'Thinking';
-  if (openBlock(live, 'message') !== undefined) return 'Writing';
-  if (openBlock(live, 'checking') !== undefined) return 'Checking if this step is safe';
+  if (openBlock(live, 'thinking') !== undefined) return t`Thinking`;
+  if (openBlock(live, 'message') !== undefined) return t`Writing`;
+  if (openBlock(live, 'checking') !== undefined) return t`Checking if this step is safe`;
   return (step && doingOf(step)) ?? usual;
 }
 
@@ -90,8 +95,8 @@ export function useWork(options: WorkOptions): Work {
     show({ sign: 'working', caption: [doing, helpers].filter(Boolean).join(' · ') });
   } else if (isOver) {
     const took = lastTurnTook(events, beganAt);
-    const { sign, word, before } = ending;
-    show({ sign, caption: took === undefined ? word : `${word} ${before} ${took}` });
+    const { sign, word, wordAfter } = ending;
+    show({ sign, caption: took === undefined ? word : wordAfter(took) });
   }
   return { sign: shown.sign, caption: shown.caption, isShown: (hasWork || isOver) && !standsStill };
 }

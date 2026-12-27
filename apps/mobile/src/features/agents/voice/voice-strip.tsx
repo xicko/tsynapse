@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, FieldNote, Reveal, Swap, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState, type ReactNode } from 'react';
@@ -16,29 +17,27 @@ import { offersVoice, type Voice } from './use-voice';
 
 const stripWithField = 96;
 
-const deaf =
-  'Nothing is heard. A call or another app may have the microphone, or it is switched off.';
+const deaf = t`Nothing is heard. A call or another app may have the microphone, or it is switched off.`;
 
 const reasons: Record<Reason, string> = {
-  away: 'Paused, because this page was not in front. What you said is still here.',
-  closed: 'The app was closed. What you said is still here.',
-  broken: 'The phone ended the recording. What you said until then is still here.',
-  taken_back: 'What you said is still here.',
-  wordless: 'No words were found. The recording is still here.',
-  cut: 'The phone stopped listening too early. The recording is still here.',
-  busy: 'The speech recognition of the phone is busy. The recording is still here.',
-  no_english:
-    'The speech recognition of the phone has no English yet. The recording is still here.',
-  failed: 'The phone could not turn it into text. The recording is still here.',
+  away: t`Paused, because this page was not in front. What you said is still here.`,
+  closed: t`The app was closed. What you said is still here.`,
+  broken: t`The phone ended the recording. What you said until then is still here.`,
+  taken_back: t`What you said is still here.`,
+  wordless: t`No words were found. The recording is still here.`,
+  cut: t`The phone stopped listening too early. The recording is still here.`,
+  busy: t`The speech recognition of the phone is busy. The recording is still here.`,
+  no_english: t`The speech recognition of the phone has no English yet. The recording is still here.`,
+  failed: t`The phone could not turn it into text. The recording is still here.`,
 };
 
 const triesFirst = new Set<Reason>(['away', 'closed', 'broken', 'taken_back']);
 
 const notes: Record<Note, string> = {
-  impossible: 'The microphone of your keyboard works here.',
-  needs_english: 'Your voice stays on this phone. English is downloaded once.',
-  refused: 'tsynapse may not use the microphone. Press the microphone to be asked again.',
-  blocked: 'tsynapse may not use the microphone. You can allow it in the settings of this phone.',
+  impossible: t`The microphone of your keyboard works here.`,
+  needs_english: t`Your voice stays on this phone. English is downloaded once.`,
+  refused: t`tsynapse may not use the microphone. Press the microphone to be asked again.`,
+  blocked: t`tsynapse may not use the microphone. You can allow it in the settings of this phone.`,
 };
 
 function clock(seconds: number): string {
@@ -66,16 +65,16 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
   const { doing, draft, recording, finish, cancel } = voice;
   const isOff = doing?.name !== 'recording';
   return (
-    <XStack items="center" gap="$2" minH="$true" role="group" aria-label="Recording">
+    <XStack items="center" gap="$2" minH="$true" role="group" aria-label={t`Recording`}>
       <Clock draft={draft} millis={recording?.millis ?? 0} />
       <View flex={1}>
         <LevelMeter />
       </View>
-      <Button aria-label="Cancel the recording" disabled={isOff} onPress={cancel}>
-        Cancel
+      <Button aria-label={t`Cancel the recording`} disabled={isOff} onPress={cancel}>
+        {t`Cancel`}
       </Button>
-      <Button aria-label="Stop the recording" disabled={isOff} onPress={finish}>
-        Stop
+      <Button aria-label={t`Stop the recording`} disabled={isOff} onPress={finish}>
+        {t`Stop`}
       </Button>
     </XStack>
   );
@@ -85,10 +84,10 @@ function RecognizingPart({ voice }: { readonly voice: Voice }) {
   return (
     <XStack items="center" gap="$2" minH="$true">
       <View flex={1}>
-        <Waiting atOnce label="Turning it into text…" />
+        <Waiting atOnce label={t`Turning it into text…`} />
       </View>
-      <Button aria-label="Cancel the recording" onPress={voice.cancel}>
-        Cancel
+      <Button aria-label={t`Cancel the recording`} onPress={voice.cancel}>
+        {t`Cancel`}
       </Button>
     </XStack>
   );
@@ -119,17 +118,17 @@ type KeptPartProps = { readonly voice: Voice; readonly recording: Recording };
 function KeptPart({ voice, recording: { reason, millis } }: KeptPartProps) {
   const length = millis > 0 ? ` ${clock(Math.floor(millis / 1_000))}` : '';
   return (
-    <YStack gap="$2" role="group" aria-label={`Kept recording${length}`}>
+    <YStack gap="$2" role="group" aria-label={t`Kept recording${length}`}>
       <Words>{reasons[reason]}</Words>
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
-        <Button aria-label="Delete the recording" onPress={voice.cancel}>
-          Delete
+        <Button aria-label={t`Delete the recording`} onPress={voice.cancel}>
+          {t`Delete`}
         </Button>
-        <Button aria-label="Go on recording" onPress={voice.speak}>
-          Go on
+        <Button aria-label={t`Go on recording`} onPress={voice.speak}>
+          {t`Go on`}
         </Button>
         <Button onPress={voice.turnIntoText}>
-          {triesFirst.has(reason) ? 'Turn into text' : 'Try again'}
+          {triesFirst.has(reason) ? t`Turn into text` : t`Try again`}
         </Button>
       </XStack>
     </YStack>
@@ -148,15 +147,15 @@ function NotePart({ voice, note }: { readonly voice: Voice; readonly note: Note 
       <Words>{notes[note]}</Words>
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
         <Button onPress={voice.closeNote}>
-          {note === 'needs_english' || note === 'blocked' ? 'Not now' : 'OK'}
+          {note === 'needs_english' || note === 'blocked' ? t`Not now` : 'OK'}
         </Button>
         {note === 'needs_english' ? (
           <Button busy={isLoading} onPress={() => void load()}>
-            Get English
+            {t`Get English`}
           </Button>
         ) : null}
         {note === 'blocked' ? (
-          <Button onPress={() => void Linking.openSettings()}>Open settings</Button>
+          <Button onPress={() => void Linking.openSettings()}>{t`Open settings`}</Button>
         ) : null}
       </XStack>
     </YStack>

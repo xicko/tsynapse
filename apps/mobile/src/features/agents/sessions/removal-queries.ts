@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type AgentSession } from '@tsynapse/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -35,7 +36,7 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
       queryClient.removeQueries({ queryKey: agentKeys.helpers(sessionId) });
       queryClient.removeQueries({ queryKey: agentKeys.changes(sessionId) });
     },
-    onError: (error) => showFailure('The session was not deleted', error),
+    onError: (error) => showFailure(t`The session was not deleted`, error),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
       void queryClient.invalidateQueries({ queryKey: agentKeys.searches });

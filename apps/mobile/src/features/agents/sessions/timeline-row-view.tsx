@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Line } from '@tsynapse/ui/show/line';
 
 import type { Helpers } from '../helpers/helper-queries';
@@ -21,7 +22,7 @@ export function TimelineRowView(props: TimelineRowViewProps) {
   const { id, sessionId, row, helpers, isGoingOn, now } = props;
   switch (row.kind) {
     case 'news':
-      return <Line tone="info" label="Since you looked" />;
+      return <Line tone="info" label={t`Since you looked`} />;
     case 'answer':
       return <AnswerPartText part={row.part} />;
     case 'helper': {
