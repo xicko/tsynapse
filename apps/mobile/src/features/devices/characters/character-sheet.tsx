@@ -4,7 +4,7 @@ import { RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
