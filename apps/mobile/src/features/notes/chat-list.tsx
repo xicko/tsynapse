@@ -22,7 +22,7 @@ export function ChatRow({ place, ownId, now, shown = false, onPress }: ChatRowPr
   const { name, latest } = place;
   const isNew = place.isNew && !shown;
   const body = latest?.body.slice(0, enoughForALine).replaceAll(/\s+/g, ' ');
-  const said = latest?.deviceId === ownId ? `You: ${body}` : body;
+  const said = body !== undefined && latest?.deviceId === ownId ? t`You: ${body}` : body;
   return (
     <Row
       title={name}

@@ -421,6 +421,11 @@ msgstr "10-р сар"
 msgid "October"
 msgstr "10-р сар"
 
+#: apps/mobile/src/features/notes/chat-view.tsx
+#, fuzzy
+msgid "Only {name} gets what you write here. The hub and its backups keep the text readable."
+msgstr "Энд бичсэнийг тань зөвхөн {name} авна. Хаб болон түүний нөөцлөлтөд текст нь уншигдах хэвээр хадгалагдана."
+
 #: apps/mobile/src/features/settings/language-setting.tsx
 #, fuzzy
 msgid "Only a part of the app is translated so far"
