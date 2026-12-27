@@ -1,4 +1,4 @@
-import { Text } from 'tamagui';
+import { Text } from '@tsynapse/ui';
 
 type ConnectedElsewhereProps = { readonly appReadsNotifications: boolean };
 

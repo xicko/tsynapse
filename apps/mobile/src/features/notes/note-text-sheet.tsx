@@ -1,6 +1,5 @@
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
-import { Text } from 'tamagui';
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {

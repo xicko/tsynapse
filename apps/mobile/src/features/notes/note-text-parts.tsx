@@ -1,4 +1,4 @@
-import { Link } from '@tsynapse/ui/show/link';
+import { TextPart } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 
 import { notePartsOf } from './note-parts';
@@ -11,7 +11,7 @@ export function NoteTextParts({ body }: { readonly body: string }) {
     link === undefined ? (
       text
     ) : (
-      <Link
+      <TextPart
         key={`${index} ${link}`}
         inText
         external
@@ -20,7 +20,7 @@ export function NoteTextParts({ body }: { readonly body: string }) {
         {...(opensByItself ? {} : { onPress: () => void openAddress(link) })}
       >
         {text}
-      </Link>
+      </TextPart>
     ),
   );
 }

@@ -1,8 +1,8 @@
 import type { AgentTakeBack } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
-import { BottomSheet, EmptyState, showToast } from '@tsynapse/ui';
+import { BottomSheet, EmptyState, showToast, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';

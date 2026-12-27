@@ -1,6 +1,6 @@
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Text, TextPart } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
@@ -54,9 +54,9 @@ function WorkerPart({ id, worker, isFirst, isOnlyOne }: WorkerPartProps) {
       {worker.news.map(({ state, failed, note, said }, index) => (
         <YStack key={index} gap="$3" minW={0}>
           <Text select="text" fontSize="$2" color={failed ? '$dangerText' : '$textMuted'}>
-            <Text fontSize="$2" fontWeight="600" color={failed ? '$dangerText' : '$color'}>
+            <TextPart fontSize="$2" fontWeight="600" color={failed ? '$dangerText' : '$color'}>
               {state}
-            </Text>
+            </TextPart>
             {note ? `. ${revealHidden(note)}` : ''}
           </Text>
           {said ? (

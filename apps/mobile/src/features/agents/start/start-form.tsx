@@ -1,10 +1,10 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
-import { Button, FieldNote, IconButton, Problem, Reveal, scale, Section } from '@tsynapse/ui';
+import { Button, FieldNote, IconButton, Problem, Reveal, scale, Section, Text } from '@tsynapse/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';

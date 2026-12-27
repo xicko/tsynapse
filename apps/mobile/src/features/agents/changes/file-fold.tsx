@@ -1,8 +1,8 @@
 import type { AgentChange } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { LineCounts } from '../sessions/steps/diff-view';
 import { revealHidden } from '../text/plain-text';

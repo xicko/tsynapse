@@ -1,9 +1,9 @@
-import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, IconButton, Problem, SmoothHeight, Swap, Text } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
 import { CopyButton } from '@/features/devices/copy-button';

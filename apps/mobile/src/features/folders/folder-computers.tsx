@@ -1,7 +1,7 @@
 import type { Folder, FolderCheck } from '@tsynapse/api';
-import { PlatformIcon, Reveal, TextField } from '@tsynapse/ui';
+import { PlatformIcon, Reveal, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 

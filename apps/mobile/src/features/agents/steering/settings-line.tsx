@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, FadeIn } from '@tsynapse/ui';
+import { Button, FadeIn, Text } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { isOffered, useSessionProvider } from '../use-providers';
 

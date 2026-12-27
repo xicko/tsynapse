@@ -1,7 +1,7 @@
 import { FolderPlus } from '@tamagui/lucide-icons';
-import { Card, FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { Card, FloatingButton, FloatingButtons, Text } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text, View } from 'tamagui';
+import { ScrollView, View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';

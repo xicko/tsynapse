@@ -2,12 +2,12 @@ import { useDirection } from '@tamagui/use-direction';
 import { useState, type ReactNode, type RefCallback } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { boxOf } from '../components/measured';
 import { placeBeside, type Box } from '../components/place-beside';
 import { reachable } from '../components/pressable';
-import { HintHostInside } from '../hint/hint-host';
+import { Text } from '../components/text';
 import { scale } from '../theme/scale';
 import { shadow } from '../theme/shadows';
 

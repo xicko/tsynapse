@@ -1,7 +1,6 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
-import { Group, Problem, Row, Section } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
-import { Text } from 'tamagui';
+import { Group, Problem, Row, Section, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';
 import { SavedDataNotes } from '@/queries/query-view';

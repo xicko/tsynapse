@@ -11,9 +11,10 @@ import {
   RowButton,
   Section,
   SwipeAway,
+  Text,
 } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 import { Fact, Facts } from '@/components/facts';

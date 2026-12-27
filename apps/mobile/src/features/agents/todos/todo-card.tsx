@@ -18,10 +18,11 @@ import {
   RowButton,
   scale,
   showMenu,
+  Text,
 } from '@tsynapse/ui';
 import { pickMoment } from '@tsynapse/ui/dates/moment-field';
 import { useState } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 

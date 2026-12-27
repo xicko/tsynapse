@@ -1,6 +1,7 @@
 import type { AgentChangedFile } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
 

@@ -1,5 +1,5 @@
 import { ArrowUp, Send } from '@tamagui/lucide-icons';
-import { Button, IconButton, scale } from '@tsynapse/ui';
+import { Button, IconButton, scale, Text } from '@tsynapse/ui';
 import { CodeField } from '@tsynapse/ui/fields/code-field';
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { ComboboxOfSeveral } from '@tsynapse/ui/fields/combobox-of-several';
@@ -11,7 +11,7 @@ import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { SelectField } from '@tsynapse/ui/fields/select-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import type { MockData } from '../mock-data';
 import { nothingHappens, type Family, type ShownProps } from '../specimen';

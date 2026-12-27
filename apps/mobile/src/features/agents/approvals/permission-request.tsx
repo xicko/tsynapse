@@ -1,4 +1,5 @@
-import { Text, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
 

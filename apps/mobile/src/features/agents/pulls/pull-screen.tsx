@@ -1,11 +1,10 @@
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
-import { Button, EmptyState, Problem } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, EmptyState, Problem, Text } from '@tsynapse/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';

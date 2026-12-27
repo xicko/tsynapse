@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Split } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Reveal, scale } from '@tsynapse/ui';
+import { BottomSheet, Button, Reveal, scale, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
 import { Notice } from '@/components/notice';

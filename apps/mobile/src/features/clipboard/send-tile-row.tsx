@@ -1,5 +1,5 @@
 import { PanelTop } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row, showToast } from '@tsynapse/ui';
+import { Group, Reveal, Row, showToast, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard, type TileOutcome } from 'tsynapse-native';

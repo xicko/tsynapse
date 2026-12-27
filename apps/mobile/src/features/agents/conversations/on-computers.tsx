@@ -1,7 +1,7 @@
 import type { AgentConversationHit, Node } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { ComputerAnswer } from '@/features/nodes/computer-answer';
 import { SearchedComputers } from '@/features/nodes/searched-computers';

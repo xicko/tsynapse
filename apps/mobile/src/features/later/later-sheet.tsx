@@ -1,9 +1,9 @@
 import type { AgentPrompt, Job } from '@tsynapse/api';
 import { CalendarClock, Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Problem, Reveal, scale, useTypedText } from '@tsynapse/ui';
+import { BottomSheet, Problem, Reveal, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';

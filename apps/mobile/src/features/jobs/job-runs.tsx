@@ -1,9 +1,7 @@
-import type { Job, JobRun } from '@tsynapse/api';
-import { GroupPart } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
-import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
+import type { JobRun } from '@tsynapse/api';
+import { GroupPart, Text } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { QueryList } from '@/queries/query-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';

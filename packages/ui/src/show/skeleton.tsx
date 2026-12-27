@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { View as Frame } from 'react-native';
-import { styled, Text, View, YStack, type FontSizeTokens } from 'tamagui';
+import { styled, View, YStack, type FontSizeTokens } from 'tamagui';
 
 import { FadeIn } from '../components/fade-in';
 import { shortWait } from '../components/pressable';
+import { Text } from '../components/text';
 
 export const Skeleton = styled(View, {
   shrink: 0,

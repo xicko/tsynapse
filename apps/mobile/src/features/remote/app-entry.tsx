@@ -1,7 +1,7 @@
 import type { DeviceApp } from '@tsynapse/api';
-import { Button, Reveal, Row } from '@tsynapse/ui';
+import { Button, Reveal, Row, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { nameOf, type AppAction } from './apps';
 

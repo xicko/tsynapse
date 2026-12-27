@@ -1,8 +1,7 @@
-import { Button, FieldNote, Reveal, Swap } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, FieldNote, Reveal, Swap, Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Linking, useWindowDimensions } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, View, XStack, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 

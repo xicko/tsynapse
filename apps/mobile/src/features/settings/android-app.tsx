@@ -1,8 +1,7 @@
 import { apiUrl } from '@tsynapse/api';
 import { Smartphone } from '@tamagui/lucide-icons';
-import { Group, Row, Section } from '@tsynapse/ui';
+import { Group, Row, Section, Text } from '@tsynapse/ui';
 import { Linking } from 'react-native';
-import { Text } from 'tamagui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { useHubAddress } from '@/hub/use-hub-address';

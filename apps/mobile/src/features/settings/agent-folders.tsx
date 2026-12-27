@@ -1,6 +1,6 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 

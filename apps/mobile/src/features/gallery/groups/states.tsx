@@ -14,9 +14,10 @@ import {
   StaleNotice,
   StateRing,
   StatusDot,
+  Text,
 } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
 import { NeedsUpdate } from '@/components/needs-update';

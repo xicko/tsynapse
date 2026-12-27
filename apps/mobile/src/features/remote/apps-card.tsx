@@ -1,9 +1,9 @@
 import type { Device, DeviceApp } from '@tsynapse/api';
 import { LayoutGrid } from '@tamagui/lucide-icons';
-import { confirm, Group, SearchField } from '@tsynapse/ui';
+import { confirm, Group, SearchField, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';

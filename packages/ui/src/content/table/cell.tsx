@@ -1,9 +1,10 @@
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { isBlank } from '../../components/name-parts';
 import { Name } from '../../components/name';
 
 import { textOf, type Column } from './columns';
+import { Text } from '../../components/text';
 
 type CellProps<Row> = { readonly column: Column<Row>; readonly row: Row; readonly first: boolean };
 

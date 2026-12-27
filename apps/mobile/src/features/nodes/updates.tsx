@@ -1,7 +1,7 @@
 import type { Node } from '@tsynapse/api';
-import { Group, SwitchRow } from '@tsynapse/ui';
+import { Group, SwitchRow, Text } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';

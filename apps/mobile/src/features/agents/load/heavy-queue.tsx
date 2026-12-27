@@ -1,7 +1,6 @@
 import type { HeavyWork } from '@tsynapse/api';
-import { Group, Row } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
-import { Text, YStack } from 'tamagui';
+import { Group, Row, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';

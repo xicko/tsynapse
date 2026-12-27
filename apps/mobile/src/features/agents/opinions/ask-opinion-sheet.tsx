@@ -1,10 +1,10 @@
 import type { AgentOpinionChoices, AgentSession } from '@tsynapse/api';
 import { Scale } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';

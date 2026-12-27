@@ -1,9 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { Activity } from '@tamagui/lucide-icons';
-import { useState } from 'react';
-import { Text } from 'tamagui';
 
-import { useNode, useNodes } from '@/features/nodes/nodes-queries';
+import { Text } from '@tsynapse/ui';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 import { computerTooOld } from '@/hub/needs-update';
 import { LatePart } from '@/queries/late-part';

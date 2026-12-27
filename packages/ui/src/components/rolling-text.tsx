@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { useAwake } from '../motion/awake';
 import {
@@ -12,6 +12,7 @@ import {
   type RollingPart,
 } from '../motion/rolling-parts';
 import { RollingRows, rollTakes, tabular, type RollingLook } from '../motion/rolling-rows';
+import { Text, TextPart } from './text';
 
 type RollingTextProps = RollingLook['text'] & {
   readonly parts: string | readonly RollingPart[];
@@ -60,7 +61,7 @@ export function RollingText({
     <View shrink={1} minW={0}>
       <Text {...text} {...tabular} {...hidden} numberOfLines={lines}>
         {all.map((part, index) => (
-          <Text
+          <TextPart
             key={index}
             {...text}
             {...tabular}
@@ -69,7 +70,7 @@ export function RollingText({
             {...hidden}
           >
             {part.text}
-          </Text>
+          </TextPart>
         ))}
       </Text>
       {widest === undefined ? null : (

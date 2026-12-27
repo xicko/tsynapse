@@ -3,8 +3,9 @@ import { useLayoutEffect, type ComponentProps } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
+import { Text } from '../components/text';
 import { scale } from '../theme/scale';
 import { Button } from '../components/button';
 import { motion } from '../theme/motion';

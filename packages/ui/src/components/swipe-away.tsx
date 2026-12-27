@@ -4,10 +4,11 @@ import { Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { settleEasing } from '../theme/curves';
 import { motion } from '../theme/motion';
+import { Text } from './text';
 
 const farEnough = 96;
 const fastEnough = 900;

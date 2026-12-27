@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { FolderX } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 import { Notice } from '@/components/notice';

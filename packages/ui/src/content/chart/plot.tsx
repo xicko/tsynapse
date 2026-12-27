@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Text, useTheme, View } from 'tamagui';
+import { useTheme, View } from 'tamagui';
 
+import { Text } from '../../components/text';
 import { scale } from '../../theme/scale';
 
 import type { Plan } from './plan';

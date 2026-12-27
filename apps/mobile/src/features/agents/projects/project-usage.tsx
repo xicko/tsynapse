@@ -1,6 +1,6 @@
 import type { AgentProject } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';

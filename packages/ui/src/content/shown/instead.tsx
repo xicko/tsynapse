@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Spinner, Text, View, YStack } from 'tamagui';
+import { Spinner, View, YStack } from 'tamagui';
 
 import { Button } from '../../components/button';
 import { FadeIn } from '../../components/fade-in';
 import { reachable } from '../../components/pressable';
 import { Problem } from '../../components/problem';
+import { Text } from '../../components/text';
 
 const shortWait = 200;
 

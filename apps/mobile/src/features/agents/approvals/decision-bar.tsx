@@ -1,8 +1,8 @@
-import { Button, oneOff, scale, useTypedText } from '@tsynapse/ui';
+import { Button, oneOff, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 

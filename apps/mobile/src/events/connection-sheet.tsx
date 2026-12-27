@@ -1,7 +1,6 @@
 import { Globe, Link2, RefreshCw, SquareArrowOutUpRight } from '@tamagui/lucide-icons';
-import { BottomSheet, Group, Row } from '@tsynapse/ui';
+import { BottomSheet, Group, Row, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { useWaitingChanges } from '@/changes/use-pending-changes';

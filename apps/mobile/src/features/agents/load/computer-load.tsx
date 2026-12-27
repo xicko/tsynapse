@@ -1,6 +1,6 @@
 import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
-import { Card, Group, Row, Section } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Card, Group, Row, Section, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';

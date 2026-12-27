@@ -1,6 +1,6 @@
-import { EmptyState, Reveal } from '@tsynapse/ui';
+import { EmptyState, Reveal, Text } from '@tsynapse/ui';
 import { useCallback, useRef } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FeedRows } from '@/queries/feed-rows';
 import type { FeedScroller } from '@/queries/feed-rows-props';

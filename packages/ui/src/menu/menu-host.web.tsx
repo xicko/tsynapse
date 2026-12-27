@@ -1,8 +1,9 @@
 import { Check } from '@tamagui/lucide-icons';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { StyleSheet } from 'react-native';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack } from 'tamagui';
 
+import { Text } from '../components/text';
 import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
 import { focusRing } from '../theme/focus-ring';

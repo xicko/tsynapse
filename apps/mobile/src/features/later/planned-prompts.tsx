@@ -1,7 +1,7 @@
 import type { AgentSession, Job } from '@tsynapse/api';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
-import { Button, confirm, FadeIn, IconButton, Reveal } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, confirm, FadeIn, IconButton, Reveal, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { useNow } from '@/time/use-now';
 

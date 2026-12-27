@@ -1,8 +1,7 @@
-import { Button, EmptyState, Problem } from '@tsynapse/ui';
+import { Button, EmptyState, Problem, Text } from '@tsynapse/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text } from 'tamagui';
 
 import { parseHubAddress } from '@/hub/address';
 import { useHubStore } from '@/hub/hub-store';

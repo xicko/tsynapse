@@ -1,5 +1,5 @@
-import { Button, Reveal } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { loadPage } from './load-page';
 import { useNewPageStore } from './new-page-store';

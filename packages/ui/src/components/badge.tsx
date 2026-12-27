@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import type { Tone } from '../theme/palette';
+import { Text } from './text';
 
 export type BadgeTone = Tone | 'neutral';
 

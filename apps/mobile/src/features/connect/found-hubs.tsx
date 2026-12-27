@@ -1,7 +1,7 @@
 import { Server } from '@tamagui/lucide-icons';
-import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Group, Problem, Reveal, Row, Section, Text } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
+import { Spinner, XStack } from 'tamagui';
 
 import type { FoundHub } from '@/desktop/desktop-shell';
 

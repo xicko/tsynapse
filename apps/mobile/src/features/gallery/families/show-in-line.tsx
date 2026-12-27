@@ -1,12 +1,12 @@
 import { Bell, Laptop } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { Avatar } from '@tsynapse/ui/show/avatar';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { Line, LinedRow } from '@tsynapse/ui/show/line';
 import { Link } from '@tsynapse/ui/show/link';
 import { ProgressRing } from '@tsynapse/ui/show/progress-ring';
 import { Waiting } from '@tsynapse/ui/show/waiting';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { InLine, nothingHappens, type ShownProps, type SpecimenOfFamily } from '../specimen';
 

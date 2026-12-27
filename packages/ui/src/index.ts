@@ -41,6 +41,7 @@ export { SteadyCaption } from './components/steady-caption';
 export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { Slider } from './components/slider';
 export { RowClosed, SwipeAway } from './components/swipe-away';
+export { Text, TextPart, type TextProps } from './components/text';
 export { TextField } from './components/text-field';
 export { holdsTypedText, useTypedText } from './components/typed-texts';
 export { ToggleTrack } from './components/toggle';

@@ -1,4 +1,5 @@
-import { Text, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { FoldableText } from '../text/foldable-text';
 

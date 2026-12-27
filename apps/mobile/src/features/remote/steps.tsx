@@ -1,5 +1,5 @@
-import { Section } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Section, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 

@@ -1,6 +1,6 @@
 import type { AgentConversationHit } from '@tsynapse/api';
-import { Name } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Name, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 

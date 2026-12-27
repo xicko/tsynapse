@@ -1,5 +1,6 @@
 import type { Notification } from '@tsynapse/api';
-import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { H4, ScrollView, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 

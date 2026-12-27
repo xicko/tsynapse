@@ -1,15 +1,16 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import {
   Button,
+  type ButtonProps,
   ChosenMark,
   GroupPart,
+  type MenuItem,
   RowButton,
   SwipeAway,
-  type ButtonProps,
-  type MenuItem,
+  Text,
 } from '@tsynapse/ui';
 import { memo } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useCopy } from '@/features/devices/copy-button';
 import { timeInDay } from '@/time/format-time';
@@ -104,7 +105,7 @@ export const NotificationRow = memo(function NotificationRow({
             }}
           >
             {chosen ? <ChosenMark size={appIconSize} /> : <AppIcon name={appName} url={iconUrl} />}
-            <YStack flex={1} minW={0} gap="$0.5">
+            <YStack flex={1} minW={0}>
               <XStack gap="$2" items="center">
                 <Text
                   flex={1}

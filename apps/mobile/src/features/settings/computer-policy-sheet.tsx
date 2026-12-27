@@ -1,9 +1,9 @@
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Section } from '@tsynapse/ui';
+import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { policies, policyAsChoice, type ApprovalPolicy } from '@/features/agents/names';

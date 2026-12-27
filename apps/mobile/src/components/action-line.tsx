@@ -1,6 +1,6 @@
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 const roomForText = scale.size[12];
 

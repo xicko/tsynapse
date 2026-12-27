@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Text } from 'tamagui';
+
+import { Text } from './text';
 
 type Layout = Pick<
   ComponentProps<typeof Text>,

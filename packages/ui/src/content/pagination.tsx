@@ -2,13 +2,14 @@ import { ChevronLeft, ChevronRight } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { getTokenValue, Text, XStack } from 'tamagui';
+import { getTokenValue, XStack } from 'tamagui';
 
 import { Button } from '../components/button';
 import { IconButton } from '../components/icon-button';
 
 import { isCurrentPage } from './shown/current-page';
 import { inside, shownPages } from './shown-pages';
+import { Text } from '../components/text';
 
 type PaginationProps = {
   readonly page: number;

@@ -1,9 +1,9 @@
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, SearchField } from '@tsynapse/ui';
+import { Button, EmptyState, PlatformIcon, SearchField, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
+import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import type { Obstacle } from '@/features/nodes/capabilities';

@@ -1,7 +1,7 @@
 import { Pin, PinOff, Trash2 } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { memo, useEffect } from 'react';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack } from 'tamagui';
 
 import type { PanelEntry } from './panel-entries';
 import { numberLabel, otherLabel } from './panel-keys';

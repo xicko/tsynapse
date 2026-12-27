@@ -1,7 +1,7 @@
 import type { RuleTrial } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
-import { Problem, scale } from '@tsynapse/ui';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Problem, scale, Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 type StepProps = { readonly step: RuleTrial['steps'][number] };
 

@@ -1,10 +1,9 @@
 import type { Rule } from '@tsynapse/api';
 import { Check, Zap } from '@tamagui/lucide-icons';
-import { BottomSheet, Reveal, TextField } from '@tsynapse/ui';
+import { BottomSheet, Reveal, Text, TextField } from '@tsynapse/ui';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';

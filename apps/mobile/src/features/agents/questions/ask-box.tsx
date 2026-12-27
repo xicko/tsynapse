@@ -1,8 +1,8 @@
 import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, scale, Swap } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, scale, Swap, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';

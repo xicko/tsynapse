@@ -1,7 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Card, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Card, Reveal, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';

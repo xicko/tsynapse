@@ -1,7 +1,7 @@
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { pageEdge } from '@/components/page-column';

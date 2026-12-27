@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { Button } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
+import { Text } from '../../components/text';
 
 type MonthHeadProps = {
   readonly title: string;

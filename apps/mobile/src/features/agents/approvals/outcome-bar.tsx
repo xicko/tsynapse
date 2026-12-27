@@ -1,6 +1,6 @@
-import { Button, StateRing } from '@tsynapse/ui';
+import { Button, StateRing, Text } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { clockTime } from '@/time/format-time';

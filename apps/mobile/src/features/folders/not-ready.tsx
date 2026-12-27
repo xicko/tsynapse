@@ -1,7 +1,6 @@
 import type { Node } from '@tsynapse/api';
-import { Group, PlatformIcon, Section } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
-import { Text, YStack } from 'tamagui';
+import { Group, PlatformIcon, Section, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import type { Obstacle } from '@/features/nodes/capabilities';

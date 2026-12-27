@@ -1,7 +1,7 @@
 import { ArrowUp } from '@tamagui/lucide-icons';
 import type { AgentConversation } from '@tsynapse/api';
-import { IconButton, Problem, scale } from '@tsynapse/ui';
-import { Text, View, XStack } from 'tamagui';
+import { IconButton, Problem, scale, Text } from '@tsynapse/ui';
+import { View, XStack } from 'tamagui';
 
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';

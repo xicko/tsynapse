@@ -1,8 +1,8 @@
 import type { AgentOpinion } from '@tsynapse/api';
 import { ArrowUpRight, ChevronDown, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale, StateRing } from '@tsynapse/ui';
+import { Button, Reveal, scale, StateRing, Text } from '@tsynapse/ui';
 import { useMemo } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { openSession } from '../open-agent';
 import { Blocks } from '../text/answer/answer-blocks';

@@ -1,7 +1,7 @@
 import type { AgentAttachment } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { describeAttachments } from '../attachments/attachment';
 import { revealHidden } from '../text/plain-text';

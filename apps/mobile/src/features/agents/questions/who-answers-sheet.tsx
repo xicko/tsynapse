@@ -1,7 +1,7 @@
-import { BottomSheet, Reveal, Section } from '@tsynapse/ui';
+import { BottomSheet, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { openSheet } from '@/sheets/open-sheet';

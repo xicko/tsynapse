@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, Problem, scale, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, Problem, scale, Text, useShowsDialogs } from '@tsynapse/ui';
 import { RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';

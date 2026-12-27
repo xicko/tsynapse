@@ -1,10 +1,10 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
+import { Button, Card, FadeIn, Reveal, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { ComputerMark } from '@/features/devices/computer-mark';

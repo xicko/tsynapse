@@ -1,6 +1,6 @@
 import { Copy } from '@tamagui/lucide-icons';
-import { RowButton, type MenuItem } from '@tsynapse/ui';
-import { Text, View, YStack } from 'tamagui';
+import { type MenuItem, RowButton, Text } from '@tsynapse/ui';
+import { View, YStack } from 'tamagui';
 
 type TextRowProps = {
   readonly title: string;

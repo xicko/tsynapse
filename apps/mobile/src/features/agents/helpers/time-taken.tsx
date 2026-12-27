@@ -1,6 +1,6 @@
 import type { AgentHelper } from '@tsynapse/api';
-import { Text } from 'tamagui';
 
+import { Text } from '@tsynapse/ui';
 import { timeTaken } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

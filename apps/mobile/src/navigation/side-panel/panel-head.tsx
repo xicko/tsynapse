@@ -1,7 +1,7 @@
 import { ArrowLeft, X } from '@tamagui/lucide-icons';
-import { IconButton } from '@tsynapse/ui';
+import { IconButton, Text } from '@tsynapse/ui';
 import type { ReactNode, Ref } from 'react';
-import { Text, XStack, type TamaguiElement } from 'tamagui';
+import { XStack, type TamaguiElement } from 'tamagui';
 
 import { usePanelPlace } from './side-panel';
 

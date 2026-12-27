@@ -1,6 +1,5 @@
-import { TextField } from '@tsynapse/ui';
+import { Text, TextField } from '@tsynapse/ui';
 import { DateField } from '@tsynapse/ui/dates/date-field';
-import { Text } from 'tamagui';
 
 import { CommandFields } from './command-fields';
 import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';

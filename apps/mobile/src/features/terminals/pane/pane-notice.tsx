@@ -1,6 +1,6 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import type { Node } from '@tsynapse/api';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { WakeOffer } from '@/features/files/wake-offer';
 import { useOffline } from '@/hub/use-offline';

@@ -1,10 +1,10 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { FadeIn, LoadingState, SmoothHeight } from '@tsynapse/ui';
+import { FadeIn, LoadingState, SmoothHeight, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 

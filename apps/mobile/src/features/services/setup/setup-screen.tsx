@@ -1,7 +1,7 @@
-import { Button, LoadingState } from '@tsynapse/ui';
+import { Button, LoadingState, Text } from '@tsynapse/ui';
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'tamagui';
+import { ScrollView } from 'tamagui';
 import { tsynapseNative, type BackgroundServices, type ServiceState } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';

@@ -1,9 +1,8 @@
 import { Info, SlidersHorizontal } from '@tamagui/lucide-icons';
-import { Button, IconButton } from '@tsynapse/ui';
+import { Button, IconButton, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { Popover } from '@tsynapse/ui/popover/popover';
 import { useState } from 'react';
-import { Text } from 'tamagui';
 
 import { InLine, type Family, type ShownProps } from '../specimen';
 

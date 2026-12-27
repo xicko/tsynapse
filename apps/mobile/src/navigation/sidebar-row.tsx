@@ -1,9 +1,9 @@
 import type { X } from '@tamagui/lucide-icons';
-import { focusRing, motion, scale } from '@tsynapse/ui';
+import { focusRing, motion, scale, Text } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { styled, Text, View, XStack } from 'tamagui';
+import { styled, View, XStack } from 'tamagui';
 
 import { LiveMark, type Live } from './live-mark';
 import { NoticeMark, type Notice } from './notice-mark';

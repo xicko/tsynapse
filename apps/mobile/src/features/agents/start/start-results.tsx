@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
-import { Button, Card } from '@tsynapse/ui';
+import { Button, Card, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
+import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 

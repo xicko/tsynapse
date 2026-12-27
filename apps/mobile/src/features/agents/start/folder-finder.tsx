@@ -1,8 +1,8 @@
 import type { Node } from '@tsynapse/api';
-import { Button, TextField } from '@tsynapse/ui';
+import { Button, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '../text/plain-text';
 

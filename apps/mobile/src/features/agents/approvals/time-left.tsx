@@ -1,5 +1,4 @@
-import { Text, type TextProps } from 'tamagui';
-
+import { Text, type TextProps } from '@tsynapse/ui';
 import { timeLeft } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

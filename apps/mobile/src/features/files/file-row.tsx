@@ -1,7 +1,7 @@
-import { Name } from '@tsynapse/ui';
+import { Name, Text } from '@tsynapse/ui';
 import type { File } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { FileBadge, IconBadge } from './file-badge';
 

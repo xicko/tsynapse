@@ -1,7 +1,7 @@
 import { Folder } from '@tamagui/lucide-icons';
-import { Card, confirm, Reveal } from '@tsynapse/ui';
+import { Card, confirm, Reveal, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { percentOf } from '../file-facts';
 import { FileRow } from '../file-row';

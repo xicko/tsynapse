@@ -1,8 +1,8 @@
 import { ExternalLink } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { memo } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { openAddress } from '@/features/notes/open-address';

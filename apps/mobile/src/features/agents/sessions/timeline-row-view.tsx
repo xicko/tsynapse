@@ -1,4 +1,5 @@
-import { Line } from '@tsynapse/ui/show/line';
+import { scale, Text } from '@tsynapse/ui';
+import { View, XStack } from 'tamagui';
 
 import type { Helpers } from '../helpers/helper-queries';
 import { HelperRow } from '../helpers/helper-row';

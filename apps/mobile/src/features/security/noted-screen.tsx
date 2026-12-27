@@ -1,6 +1,6 @@
 import type { SecurityWatcher } from '@tsynapse/api';
-import { ChoiceGroup } from '@tsynapse/ui';
-import { ScrollView, Text } from 'tamagui';
+import { ChoiceGroup, Text } from '@tsynapse/ui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { explains } from '@/explained/explained-sheet';

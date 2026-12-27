@@ -1,6 +1,5 @@
-import { Row } from '@tsynapse/ui';
+import { Group, Row, Text } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Text } from 'tamagui';
 
 import type { PanelChoices, PanelPart } from '@/desktop/desktop-shell';
 import { globalKeysLabel, globalKeysOf } from '@/keyboard/global-keys';

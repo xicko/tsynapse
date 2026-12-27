@@ -1,8 +1,7 @@
 import type { Settings } from '@tsynapse/api';
-import { Reveal, Swap } from '@tsynapse/ui';
-import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
+import { Reveal, Swap, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { ScrollView, Text, View, YStack } from 'tamagui';
+import { ScrollView, View, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';

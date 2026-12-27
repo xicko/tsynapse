@@ -1,9 +1,10 @@
 import { Check } from '@tamagui/lucide-icons';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '../../components/pressable';
+import { Text } from '../../components/text';
 import { scale } from '../../theme/scale';
 
 import type { Listed } from './listed';

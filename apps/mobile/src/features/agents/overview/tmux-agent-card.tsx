@@ -1,5 +1,5 @@
-import { Badge } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Badge, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';

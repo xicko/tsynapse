@@ -1,7 +1,7 @@
-import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { Button, FadeIn, Reveal, StateRing, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useUnfoldedStore } from '../../text/unfolded-store';
 

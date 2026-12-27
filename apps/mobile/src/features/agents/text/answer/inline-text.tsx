@@ -1,6 +1,6 @@
-import { memo, useMemo, useState } from 'react';
-import { Link } from '@tsynapse/ui/show/link';
-import { Text } from 'tamagui';
+import { focusRingOutside, Text, TextPart } from '@tsynapse/ui';
+import { memo, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { openDevice } from '@/features/devices/open-device';
 
@@ -44,7 +44,7 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
   const shown = revealHidden(text);
   if (!isCode && !isStrong && !isEmphasis && !isDeleted && !isLink) return shown;
   return (
-    <Text
+    <TextPart
       color={isLink ? '$infoText' : '$color'}
       fontWeight={isStrong ? '700' : weight}
       fontStyle={isEmphasis ? 'italic' : 'normal'}
@@ -52,7 +52,30 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
       {...(isCode ? { style: codeStyle, fontSize: sizes[size].code, bg: '$field' } : {})}
     >
       {shown}
-    </Text>
+    </TextPart>
+  );
+}
+
+type LinkProps = { readonly open: () => void; readonly children: ReactNode };
+
+function LinkText({ open, children }: LinkProps) {
+  const keys = {
+    tabIndex: 0,
+    onKeyDown: ({ key }: { readonly key: string }) => {
+      if (key === 'Enter') open();
+    },
+  } as const;
+  return (
+    <TextPart
+      role="link"
+      color="$infoText"
+      cursor="pointer"
+      focusVisibleStyle={focusRingOutside}
+      onPress={open}
+      {...(Platform.OS === 'web' ? keys : {})}
+    >
+      {children}
+    </TextPart>
   );
 }
 

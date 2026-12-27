@@ -1,8 +1,8 @@
 import type { HeldLimit } from '@tsynapse/api';
 import { Minus, Plus } from '@tamagui/lucide-icons';
-import { Button, FieldNote, IconButton, Reveal, Slider } from '@tsynapse/ui';
+import { Button, FieldNote, IconButton, Reveal, Slider, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useProblem } from '@/queries/use-problem';
 

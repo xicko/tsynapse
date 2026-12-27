@@ -1,5 +1,6 @@
+import { Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 

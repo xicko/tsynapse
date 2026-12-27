@@ -1,7 +1,7 @@
 import { File } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { CardButton } from '@/features/agents/card-button';
 import { MultilineField } from '@/features/agents/multiline-field';

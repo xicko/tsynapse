@@ -1,7 +1,7 @@
 import { CirclePause, EyeOff, Lock, type X } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale } from '@tsynapse/ui';
+import { Button, Reveal, scale, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack } from 'tamagui';
 
 import type { DesktopShell, DesktopState, KeptText } from '@/desktop/desktop-shell';
 import { nameOfSecret } from '@/features/clipboard/secret-names';

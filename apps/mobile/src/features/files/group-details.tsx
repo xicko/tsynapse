@@ -1,9 +1,9 @@
 import type { FileGroup, File as HubFile } from '@tsynapse/api';
 import { Download } from '@tamagui/lucide-icons';
-import { Button, Problem, Row } from '@tsynapse/ui';
+import { Button, Problem, Row, Text } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import type { FlatListProps } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 import { problemOf } from '@/hub/failure';

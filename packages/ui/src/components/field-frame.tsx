@@ -1,9 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { faded } from '../theme/faded';
 import { FieldNote } from './field-note';
+import { Text } from './text';
 
 export type FieldWords = {
   readonly label: string;

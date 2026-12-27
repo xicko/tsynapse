@@ -1,6 +1,6 @@
 import type { Terminal } from '@tsynapse/api';
-import { Button, Reveal } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { showFailure } from '@/hub/show-failure';
 

@@ -1,6 +1,7 @@
 import type { AgentPullRequestFile } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FileFold } from '../changes/file-fold';
 import { DiffView } from '../sessions/steps/diff-view';

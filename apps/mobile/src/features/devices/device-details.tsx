@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
-import { Activity, Info, SlidersHorizontal } from '@tamagui/lucide-icons';
-import { Name, PageTabs } from '@tsynapse/ui';
-import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
+import { Button, Problem, Text } from '@tsynapse/ui';
+import { Fold } from '@tsynapse/ui/show/fold';
+import { H4, ScrollView, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';

@@ -1,8 +1,8 @@
 import type { AgentPage } from '@tsynapse/api';
-import { EmptyState, LoadingState } from '@tsynapse/ui';
+import { EmptyState, LoadingState, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { addToDraft } from '@/drafts/use-draft';
 import { OpenInBrowser } from '@/features/page-view/open-in-browser';

@@ -1,7 +1,7 @@
-import { Button, ErrorState, Reveal } from '@tsynapse/ui';
+import { Button, ErrorState, Reveal, Text } from '@tsynapse/ui';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { useHubStore } from '@/hub/hub-store';

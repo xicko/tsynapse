@@ -1,5 +1,6 @@
 import type { AgentAsked, AgentAttachment } from '@tsynapse/api';
-import { Text, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 

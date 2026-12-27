@@ -1,8 +1,8 @@
 import { Copy } from '@tamagui/lucide-icons';
-import { IconButton, scale } from '@tsynapse/ui';
+import { IconButton, scale, Text } from '@tsynapse/ui';
 import { memo } from 'react';
 import { ScrollView } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 

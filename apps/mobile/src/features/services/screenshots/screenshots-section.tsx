@@ -1,6 +1,6 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { ChoiceGroup, Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { ChoiceGroup, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 import type { Screenshots, ScreenshotState } from 'tsynapse-native';
 
 import { Hint } from '../service-rows';

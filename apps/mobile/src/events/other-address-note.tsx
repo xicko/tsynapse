@@ -1,6 +1,5 @@
-import { Reveal } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
-import { Text } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { useHubAddress } from '@/hub/use-hub-address';

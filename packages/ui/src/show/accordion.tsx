@@ -1,12 +1,13 @@
 import { useId, useState, type ReactElement } from 'react';
 import { Platform } from 'react-native';
-import { Accordion as Parts, Text, View, YStack } from 'tamagui';
+import { Accordion as Parts, View, YStack } from 'tamagui';
 
 import { Group } from '../components/list';
 import { orNoName } from '../components/name-parts';
 import { fromTheStart, offLook, reachable } from '../components/pressable';
 import { Reveal } from '../components/reveal';
 import { rowDetail, rowGap, rowShape, rowTitle } from '../components/row-shape';
+import { Text } from '../components/text';
 import { focusRing } from '../theme/focus-ring';
 
 import { FoldArrow } from './fold';

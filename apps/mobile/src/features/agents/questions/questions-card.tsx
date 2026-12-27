@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Badge, Group, Reveal, Row, RowButton } from '@tsynapse/ui';
+import { Badge, Group, Reveal, Row, RowButton, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import type { ShownItem } from '@/navigation/details/shown-item';

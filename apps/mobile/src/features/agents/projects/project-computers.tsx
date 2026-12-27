@@ -1,5 +1,6 @@
 import type { AgentProject } from '@tsynapse/api';
-import { Text, View, XStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { View, XStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
 

@@ -1,5 +1,5 @@
+import { Text } from '@tsynapse/ui';
 import type { MenuItem } from '@tsynapse/ui';
-import { Text } from 'tamagui';
 
 import { FeedList } from '@/queries/feed-list';
 import type { Selection } from '@/selection/use-selection';

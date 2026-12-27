@@ -8,7 +8,7 @@ export const insideRow = {
   gap: '$3',
   minH: '$row',
   px: '$4',
-  py: '$2.5',
+  py: '$2',
 } as const;
 
 export const rowShape = {
@@ -20,7 +20,7 @@ export const rowShape = {
   bg: '$surface',
 } as const;
 
-export const rowGap = '$0.5';
+export const rowGap = '$0';
 export const rowTitle = { fontSize: '$3', fontWeight: '500' } as const;
 export const rowDetail = { fontSize: '$2' } as const;
 export const rowIcon = scale.icon.large;

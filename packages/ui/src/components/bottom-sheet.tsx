@@ -1,12 +1,13 @@
 import { X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { SheetManager } from '../sheets';
 import { SheetFrame } from '../sheets/sheet-frame';
 import type { SheetForm } from '../sheets/sheet-frame-props';
 import { IconButton } from './icon-button';
 import { Reveal } from './reveal';
+import { Text } from './text';
 
 type BottomSheetProps = {
   readonly id: string;

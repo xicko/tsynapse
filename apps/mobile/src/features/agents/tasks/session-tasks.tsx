@@ -6,12 +6,13 @@ import {
   RollingText,
   settleCurve,
   StateRing,
+  Text,
 } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
 import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';

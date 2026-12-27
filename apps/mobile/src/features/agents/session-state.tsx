@@ -1,5 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Text, View, XStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { View, XStack } from 'tamagui';
 
 import { comingTime } from '@/time/format-time';
 

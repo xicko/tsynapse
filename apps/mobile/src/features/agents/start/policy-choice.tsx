@@ -1,8 +1,8 @@
-import { FieldNote, Reveal, Section, type OnInfo } from '@tsynapse/ui';
+import { FieldNote, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { policies, policyAsChoice, warningOf, type ApprovalPolicy } from '../names';
 

@@ -1,5 +1,5 @@
-import { Button } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 type ListCaptionProps = {
   readonly text: string;

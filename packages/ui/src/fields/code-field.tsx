@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Input, styled, Text, View, XStack } from 'tamagui';
+import { Input, styled, View, XStack } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
+import { Text } from '../components/text';
 import { useTypedText } from '../components/typed-texts';
 import { focusRing } from '../theme/focus-ring';
 import { oneOff } from '../theme/one-off';

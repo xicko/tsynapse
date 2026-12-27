@@ -7,8 +7,8 @@ import {
   Settings,
   Trash2,
 } from '@tamagui/lucide-icons';
-import { Button, showMenu, type MenuItem } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, type MenuItem, showMenu, Text, TextPart } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopAction } from '@/features/settings/use-desktop-action';
@@ -25,9 +25,9 @@ type PanelFooterProps = {
 function Hint({ keys, does }: { readonly keys: string; readonly does: string }) {
   return (
     <Text fontSize="$2" color="$textMuted">
-      <Text fontSize="$2" color="$color">
+      <TextPart fontSize="$2" color="$color">
         {keys}
-      </Text>
+      </TextPart>
       {` ${does}`}
     </Text>
   );

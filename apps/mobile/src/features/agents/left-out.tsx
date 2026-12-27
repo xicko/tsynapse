@@ -1,5 +1,5 @@
-import { Card, Section } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Card, Section, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { PlainText } from './text/plain-text-view';
 

@@ -1,5 +1,6 @@
+import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
-import { H4, Text, YStack } from 'tamagui';
+import { H4, YStack } from 'tamagui';
 
 import { dataFor, type Amount } from './mock-data';
 import { State, stateNames, type ShownProps, type Specimen, type SpecimenGroup } from './specimen';

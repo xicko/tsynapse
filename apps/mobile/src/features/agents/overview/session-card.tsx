@@ -1,7 +1,7 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Pin } from '@tamagui/lucide-icons';
-import { Badge, Name, Problem } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Badge, Name, Problem, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { shortTime } from '@/time/format-time';

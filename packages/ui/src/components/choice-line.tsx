@@ -1,11 +1,12 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { styled, View, XStack, YStack } from 'tamagui';
 
 import { focusRing } from '../theme/focus-ring';
 
 import { isBlank, orNoName } from './name-parts';
 import { fromTheStart, offLook } from './pressable';
+import { Text } from './text';
 
 const LineFrame = styled(XStack, {
   tag: 'button',

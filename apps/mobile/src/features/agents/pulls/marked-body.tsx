@@ -1,5 +1,6 @@
+import { Text } from '@tsynapse/ui';
 import { useMemo } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Blocks } from '../text/answer/answer-blocks';
 import { useShownPart } from '../text/answer/shown-part';

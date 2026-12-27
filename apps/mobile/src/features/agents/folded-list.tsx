@@ -1,7 +1,7 @@
-import { Reveal, Swap } from '@tsynapse/ui';
+import { Reveal, Swap, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 type FoldedListProps = {
   readonly title: string | undefined;

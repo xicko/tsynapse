@@ -1,8 +1,7 @@
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
-import { Group, Problem } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
+import { Group, Problem, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { AllowButton, TakeBackButton } from '@/features/nodes/trust';

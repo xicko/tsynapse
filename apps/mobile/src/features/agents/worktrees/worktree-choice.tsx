@@ -1,9 +1,9 @@
 import type { AgentBranch, Node } from '@tsynapse/api';
-import { Problem, Reveal, TextField } from '@tsynapse/ui';
+import { Problem, Reveal, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { revealHidden } from '../text/plain-text';
 

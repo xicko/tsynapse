@@ -1,7 +1,7 @@
 import type { TmuxSession } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { showFailure } from '@/hub/show-failure';
 import { useNow } from '@/time/use-now';

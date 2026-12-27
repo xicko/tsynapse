@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { styled, Text, View, YStack } from 'tamagui';
+import { styled, View, YStack } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
 import { offLook } from '../components/pressable';
 import { RadioItem, type ChoiceValue } from '../components/radio-group';
 import { RingOver } from '../components/ring-over';
+import { Text } from '../components/text';
 import { focusRing } from '../theme/focus-ring';
 
 const TileFrame = styled(YStack, {

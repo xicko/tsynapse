@@ -1,6 +1,6 @@
-import { Button, Section } from '@tsynapse/ui';
+import { Button, Section, Text } from '@tsynapse/ui';
 import { Radio } from '@tamagui/lucide-icons';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { liveCommands, starterCommands, type StarterCommand } from './command-kinds';
 

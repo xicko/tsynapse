@@ -1,6 +1,6 @@
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
-import { styled, Text, XStack, YStack } from 'tamagui';
+import { styled, XStack, YStack } from 'tamagui';
 
 import type { Entry } from './entry';
 

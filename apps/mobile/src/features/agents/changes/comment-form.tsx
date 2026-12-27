@@ -1,9 +1,9 @@
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, IconButton, scale, useTypedText } from '@tsynapse/ui';
+import { Button, IconButton, scale, Text, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 import { isSamePlace, numberedLines } from '../sessions/steps/numbered-lines';

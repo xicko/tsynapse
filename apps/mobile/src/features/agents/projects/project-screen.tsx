@@ -1,11 +1,11 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn, Group, Section } from '@tsynapse/ui';
+import { Button, EmptyState, FadeIn, Group, Section, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';

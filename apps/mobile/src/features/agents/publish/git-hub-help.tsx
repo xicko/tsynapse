@@ -1,5 +1,5 @@
-import { Button } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 import { useNodes } from '@/features/nodes/nodes-queries';

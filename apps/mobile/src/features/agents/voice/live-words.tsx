@@ -1,8 +1,8 @@
-import { motion, settleCurve, Swap } from '@tsynapse/ui';
+import { motion, settleCurve, Swap, Text, TextPart } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { hasWords, paragraphsWith, useLiveStore, type LiveWords as Words } from './live-store';
 
@@ -47,9 +47,9 @@ function Paragraph({ settled, open = '' }: ParagraphProps) {
     <Text {...look} color="$color" textBreakStrategy="simple">
       {settled}
       {open ? (
-        <Text {...look} color="$textMuted">
+        <TextPart {...look} color="$textMuted">
           {settled ? ` ${open}` : open}
-        </Text>
+        </TextPart>
       ) : null}
     </Text>
   );

@@ -1,8 +1,8 @@
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { BottomSheet, Button } from '@tsynapse/ui';
+import { BottomSheet, Button, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 import { openSheet } from '@/sheets/open-sheet';

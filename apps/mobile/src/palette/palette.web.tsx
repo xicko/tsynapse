@@ -1,8 +1,8 @@
-import { ScrollingBody, shadow } from '@tsynapse/ui';
+import { ScrollingBody, shadow, Text } from '@tsynapse/ui';
 import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { closeSheets } from '@/navigation/close-sheets';
 

@@ -7,10 +7,11 @@ import {
   SmoothHeight,
   SteadyCaption,
   Swap,
+  Text,
 } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import type { ShownProps, SpecimenGroup } from '../specimen';
 

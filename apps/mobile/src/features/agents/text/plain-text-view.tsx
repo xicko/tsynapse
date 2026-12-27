@@ -1,5 +1,5 @@
+import { Text } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
-import { Text } from 'tamagui';
 
 import { codeStyle } from './monospace';
 import { revealHidden } from './plain-text';

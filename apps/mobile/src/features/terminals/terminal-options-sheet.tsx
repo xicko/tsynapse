@@ -1,8 +1,8 @@
 import type { Terminal } from '@tsynapse/api';
 import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, IconButton, Section, SwitchRow } from '@tsynapse/ui';
+import { BottomSheet, Button, IconButton, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';

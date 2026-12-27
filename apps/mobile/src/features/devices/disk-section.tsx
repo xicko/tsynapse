@@ -1,9 +1,6 @@
-import { FolderGit2 } from '@tamagui/lucide-icons';
-import type { Device, NodeDisk } from '@tsynapse/api';
-import { Group, Row } from '@tsynapse/ui';
-import { router } from 'expo-router';
+import type { Device } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { Fragment } from 'react';
-import { Text, YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';

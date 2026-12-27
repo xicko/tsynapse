@@ -1,5 +1,7 @@
-import { scale } from '@tsynapse/ui';
-import { Avatar } from '@tsynapse/ui/show/avatar';
+import { scale, Text } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Image } from 'react-native';
+import { View } from 'tamagui';
 
 export const appIconSize = scale.size[7];
 

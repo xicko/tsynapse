@@ -1,6 +1,6 @@
 import type { AgentApproval } from '@tsynapse/api';
-import { StateRing, Swap } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { StateRing, Swap, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';

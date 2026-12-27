@@ -1,6 +1,5 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { Lock, Unplug, X } from '@tamagui/lucide-icons';
-import { Text } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 

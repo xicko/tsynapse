@@ -1,6 +1,6 @@
 import { WifiOff } from '@tamagui/lucide-icons';
-import { Reveal } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { useWaitingChanges } from '@/changes/use-pending-changes';
 import { clockTime } from '@/time/format-time';

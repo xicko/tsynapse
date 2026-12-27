@@ -5,11 +5,11 @@ import type {
   AgentSessionBranch,
   AgentTurn,
 } from '@tsynapse/api';
-import { Button, EmptyState, Reveal, Swap } from '@tsynapse/ui';
+import { Button, EmptyState, Reveal, Swap, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { WakeOffer } from '@/features/files/wake-offer';

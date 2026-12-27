@@ -1,7 +1,7 @@
 import type { Device, WakeCheck, WakeReadiness } from '@tsynapse/api';
 import { CircleAlert, CircleCheck, CircleHelp } from '@tamagui/lucide-icons';
-import { Card, scale, Section } from '@tsynapse/ui';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Card, scale, Section, Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { useNode } from '@/features/nodes/nodes-queries';

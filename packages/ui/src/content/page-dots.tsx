@@ -1,8 +1,9 @@
 import { useDirection } from '@tamagui/use-direction';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { Dots } from './dots/dots';
 import { inside } from './shown-pages';
+import { Text } from '../components/text';
 
 type PageDotsProps = {
   readonly label: string;

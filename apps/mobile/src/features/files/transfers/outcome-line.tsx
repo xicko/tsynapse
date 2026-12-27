@@ -1,5 +1,4 @@
-import { Reveal } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
 
 import type { Outcome } from './download-deeds';
 

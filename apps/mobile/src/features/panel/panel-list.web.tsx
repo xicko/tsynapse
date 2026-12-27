@@ -1,6 +1,7 @@
+import { Text } from '@tsynapse/ui';
 import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ScrollView, Text, YStack } from 'tamagui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';

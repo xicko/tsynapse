@@ -1,6 +1,5 @@
-import { BottomSheet, Card } from '@tsynapse/ui';
+import { BottomSheet, Card, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
-import { Text } from 'tamagui';
 
 import { openSheet } from '@/sheets/open-sheet';
 

@@ -1,8 +1,8 @@
 import type { Node } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, Text } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text } from 'tamagui';
+import { ScrollView } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { obstacleTo } from '@/features/nodes/capabilities';

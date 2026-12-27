@@ -1,9 +1,9 @@
 import type { Node, RememberedComputer } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
-import { Button, Card, EmptyState, Reveal } from '@tsynapse/ui';
+import { Button, Card, EmptyState, Reveal, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
+import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { BottomBar, PageWithBar } from '@/features/agents/bottom-bar';

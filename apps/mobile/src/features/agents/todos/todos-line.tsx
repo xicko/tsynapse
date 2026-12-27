@@ -1,7 +1,7 @@
 import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { todosHref } from '../agent-routes';
 

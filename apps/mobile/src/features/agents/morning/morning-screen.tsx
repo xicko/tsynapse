@@ -1,6 +1,6 @@
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, Text } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text, YStack } from 'tamagui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';

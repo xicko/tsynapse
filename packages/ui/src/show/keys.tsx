@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
+
+import { Text } from '../components/text';
 
 const spoken: Readonly<Record<string, string>> = {
   '⌘': 'Command',

@@ -1,8 +1,7 @@
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
-import { Button, Card, confirm, PlatformIcon, scale, StatusDot } from '@tsynapse/ui';
-import { LinedRow } from '@tsynapse/ui/show/line';
+import { Button, Card, confirm, PlatformIcon, scale, StatusDot, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { openSheet } from '@/sheets/open-sheet';

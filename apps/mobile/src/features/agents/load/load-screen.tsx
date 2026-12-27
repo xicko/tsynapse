@@ -1,6 +1,6 @@
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
-import { EmptyState, WithInfo } from '@tsynapse/ui';
-import { ScrollView, Text } from 'tamagui';
+import { EmptyState, Text } from '@tsynapse/ui';
+import { ScrollView } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';

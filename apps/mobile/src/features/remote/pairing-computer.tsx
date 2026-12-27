@@ -1,8 +1,8 @@
 import type { AdbPairingComputer } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { ChoiceGroup } from '@tsynapse/ui';
+import { ChoiceGroup, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';

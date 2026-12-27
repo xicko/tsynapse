@@ -1,8 +1,8 @@
-import { LoadingState } from '@tsynapse/ui';
+import { LoadingState, Text } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { H4, Text, View, YStack } from 'tamagui';
+import { H4, View, YStack } from 'tamagui';
 
 import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';

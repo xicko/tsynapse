@@ -1,6 +1,6 @@
-import { ChoiceGroup, MultiChoiceGroup, Reveal, TextField, scale } from '@tsynapse/ui';
-import { Combobox } from '@tsynapse/ui/fields/combobox';
-import { Text, YStack } from 'tamagui';
+import { ChoiceGroup, MultiChoiceGroup, Reveal, Section, Text, TextField } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { YStack } from 'tamagui';
 
 import { MultilineField } from '@/features/agents/multiline-field';
 

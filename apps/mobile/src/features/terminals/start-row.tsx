@@ -1,6 +1,6 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { Button, Card, SmoothHeight, Swap } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Card, SmoothHeight, Swap, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { ComputerMark } from '@/features/devices/computer-mark';

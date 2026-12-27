@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { Reveal, Row } from '@tsynapse/ui';
-import { Text, View } from 'tamagui';
+import { Reveal, Row, Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';

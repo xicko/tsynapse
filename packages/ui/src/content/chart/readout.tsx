@@ -1,8 +1,9 @@
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Name } from '../../components/name';
 
 import { colorOf, type Line, type Moment } from './points';
+import { Text } from '../../components/text';
 
 type ReadoutProps = {
   readonly when: string;

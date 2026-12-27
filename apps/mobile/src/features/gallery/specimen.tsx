@@ -1,5 +1,6 @@
+import { Text } from '@tsynapse/ui';
 import type { ComponentType, ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import type { MockData } from './mock-data';
 

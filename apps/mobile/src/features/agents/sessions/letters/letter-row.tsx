@@ -1,7 +1,7 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { ChevronRight, UserRound, UsersRound } from '@tamagui/lucide-icons';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 

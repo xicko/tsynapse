@@ -1,9 +1,9 @@
 import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
-import { focusRing, Reveal, scale } from '@tsynapse/ui';
+import { focusRing, Reveal, scale, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
 

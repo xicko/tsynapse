@@ -1,7 +1,7 @@
 import { History, RotateCcw } from '@tamagui/lucide-icons';
-import { confirm, Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
+import { confirm, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 import type { PhoneRoot, RootState } from 'tsynapse-native';
 
 import { explains } from '@/explained/explained-sheet';

@@ -1,5 +1,5 @@
-import { Button, Reveal } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 export type Question = {
   readonly text: string;

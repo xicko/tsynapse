@@ -1,7 +1,6 @@
 import type { Device, Presence } from '@tsynapse/api';
-import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { Text } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { QueryView } from '@/queries/query-view';

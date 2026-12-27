@@ -1,6 +1,6 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 import type { BackgroundServices, RootState } from 'tsynapse-native';
 
 import { openScreen } from '../open-screen';

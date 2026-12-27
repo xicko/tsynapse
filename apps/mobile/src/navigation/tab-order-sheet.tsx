@@ -7,10 +7,11 @@ import {
   motion,
   scale,
   settleEasing,
+  Text,
 } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { useTabOrderStore } from './tab-order-store';
 import { tabNamed, type Tab } from './tabs';

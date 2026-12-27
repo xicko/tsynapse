@@ -1,5 +1,5 @@
-import { Group, Reveal } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Group, Reveal, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
 

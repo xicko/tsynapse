@@ -1,7 +1,6 @@
-import { BottomSheet, Section } from '@tsynapse/ui';
+import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { Keys } from '@tsynapse/ui/show/keys';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { hasPageKeys } from './page-keys';
 import { shortcutLabel } from './use-shortcut';

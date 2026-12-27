@@ -1,5 +1,5 @@
-import { Reveal } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import type { SeenTmuxSession } from './tmux-queries';
 import { TmuxRow } from './tmux-row';

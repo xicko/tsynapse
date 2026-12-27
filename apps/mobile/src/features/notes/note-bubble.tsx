@@ -1,8 +1,8 @@
-import { faded, menuTrigger, Reveal, type MenuItem } from '@tsynapse/ui';
+import { faded, type MenuItem, menuTrigger, Reveal, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { usePointedAt } from '@/components/use-pointed-at';
 

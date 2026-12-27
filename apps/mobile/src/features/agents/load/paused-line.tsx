@@ -1,6 +1,6 @@
 import { Pause } from '@tamagui/lucide-icons';
-import { Reveal } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { pausedWords } from './limit-words';
 import { PauseAllButton } from './pause-all';

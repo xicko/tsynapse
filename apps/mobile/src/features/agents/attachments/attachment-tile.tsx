@@ -1,6 +1,7 @@
 import { File, FileImage } from '@tamagui/lucide-icons';
+import { Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 import { formatBytes } from '@/features/files/file-facts';

@@ -1,8 +1,8 @@
 import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
-import { Row } from '@tsynapse/ui';
+import { Row, Text } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { BesideList } from '@/navigation/details/beside-list';
 import { GroupedList } from '@/queries/grouped-list';

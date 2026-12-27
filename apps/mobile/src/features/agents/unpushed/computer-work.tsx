@@ -4,16 +4,17 @@ import {
   Button,
   FadeIn,
   Group,
+  type MenuItem,
   PlatformIcon,
   Row,
   showMenu,
   SmoothHeight,
-  type MenuItem,
+  Text,
 } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { useTellAnswer } from '@/features/nodes/in-order-of-answers';

@@ -1,6 +1,6 @@
 import type { AgentExcerpt } from '@tsynapse/api';
-import { Text } from 'tamagui';
 
+import { Text, TextPart } from '@tsynapse/ui';
 import { revealHidden } from '../text/plain-text';
 
 type ExcerptTextProps = {
@@ -12,9 +12,9 @@ export function ExcerptText({ excerpt: { kind, before, match, after } }: Excerpt
     <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
       {kind === 'prompt' ? 'You: ' : ''}
       {revealHidden(before)}
-      <Text fontSize="$2" fontWeight="600" color="$color" bg="$infoSurface">
+      <TextPart fontSize="$2" fontWeight="600" color="$color" bg="$infoSurface">
         {revealHidden(match)}
-      </Text>
+      </TextPart>
       {revealHidden(after)}
     </Text>
   );

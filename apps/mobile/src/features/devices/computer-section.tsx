@@ -1,6 +1,6 @@
 import type { Device, Node } from '@tsynapse/api';
-import { Card, Problem, Reveal, Section, SmoothHeight } from '@tsynapse/ui';
-import { Text, View, YStack } from 'tamagui';
+import { Card, Problem, Reveal, Section, SmoothHeight, Text } from '@tsynapse/ui';
+import { View, YStack } from 'tamagui';
 
 import { capabilityName, sentence, type Lack } from '@/features/nodes/capabilities';
 import { useNode } from '@/features/nodes/nodes-queries';

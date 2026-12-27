@@ -1,7 +1,6 @@
-import { Text } from 'tamagui';
-
 import { Problem } from './problem';
 import { Reveal } from './reveal';
+import { Text } from './text';
 
 type FieldNoteProps = {
   readonly id?: string;

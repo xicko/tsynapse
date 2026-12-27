@@ -1,8 +1,8 @@
 import type { Notification, NotificationButton } from '@tsynapse/api';
 import { Send } from '@tamagui/lucide-icons';
-import { Button, confirm, IconButton, Reveal, showToast } from '@tsynapse/ui';
+import { Button, confirm, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { useStillShown } from '@/components/use-still-shown';

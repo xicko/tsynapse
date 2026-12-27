@@ -1,7 +1,7 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
-import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 
 import { oneOff } from '../theme/one-off';
 import { menuTrigger } from '../menu/menu-trigger';
@@ -12,16 +12,8 @@ import { Name } from './name';
 import { fromTheStart, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import {
-  endGoesBelow,
-  insideRow,
-  rowDetail,
-  rowGap,
-  rowIcon,
-  rowShape,
-  rowTitle,
-  textBeforeAnEnd,
-} from './row-shape';
+import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
+import { Text } from './text';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
@@ -190,12 +182,12 @@ function RowText({
       >
         {title}
       </Name>
-      <Reveal open={Boolean(problem)} inGap="$0.5">
+      <Reveal open={Boolean(problem)} inGap={rowGap}>
         <Problem lasts {...fromTheStart} numberOfLines={2}>
           {problem}
         </Problem>
       </Reveal>
-      <Reveal open={Boolean(detail)} inGap="$0.5">
+      <Reveal open={Boolean(detail)} inGap={rowGap}>
         <Text
           {...fromTheStart}
           {...rowDetail}
@@ -341,12 +333,12 @@ function OverSwitch({
         </WithInfo>
         <View pointerEvents="none">
           <Reveal open={Boolean(problem)}>
-            <Problem lasts pt="$0.5" numberOfLines={2}>
+            <Problem lasts numberOfLines={2}>
               {problem}
             </Problem>
           </Reveal>
           <Reveal open={Boolean(detail)}>
-            <Text pt="$0.5" fontSize="$2" color="$textMuted" numberOfLines={detailLines}>
+            <Text fontSize="$2" color="$textMuted" numberOfLines={detailLines}>
               {detail}
             </Text>
           </Reveal>

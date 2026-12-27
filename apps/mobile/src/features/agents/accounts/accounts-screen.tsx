@@ -1,9 +1,9 @@
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text, XStack } from 'tamagui';
+import { ScrollView, XStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';

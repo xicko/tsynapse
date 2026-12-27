@@ -1,5 +1,5 @@
-import { fullnessOf, Problem, ProgressBar } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { fullnessOf, Problem, ProgressBar, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 const colors = { calm: '$color', close: '$warningText', full: '$dangerText' } as const;
 

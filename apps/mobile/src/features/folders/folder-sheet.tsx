@@ -1,9 +1,17 @@
 import type { Folder, FolderCheck, Node } from '@tsynapse/api';
 import { Check, FolderPlus } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Group, Problem, Reveal, SwitchRow, TextField } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  Group,
+  Problem,
+  Reveal,
+  SwitchRow,
+  Text,
+  TextField,
+} from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';

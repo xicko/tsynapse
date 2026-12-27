@@ -1,6 +1,6 @@
-import { Reveal } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useNow } from '@/time/use-now';
 

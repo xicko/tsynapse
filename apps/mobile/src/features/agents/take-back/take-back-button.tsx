@@ -1,6 +1,5 @@
 import type { AgentSession, AgentTurn } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
 
 import type { Range } from '../changes/ranges';
 

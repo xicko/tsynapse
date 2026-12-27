@@ -1,10 +1,10 @@
 import { ExternalLink, Info } from '@tamagui/lucide-icons';
 import type { File as HubFile } from '@tsynapse/api';
-import { Button, EmptyState, IconButton, Reveal } from '@tsynapse/ui';
+import { Button, EmptyState, IconButton, Reveal, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 import { useReach } from '@/events/use-reach';

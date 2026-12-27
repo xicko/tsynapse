@@ -1,5 +1,5 @@
-import { oneOff } from '@tsynapse/ui';
-import { Text, View } from 'tamagui';
+import { oneOff, Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 export type Notice = { readonly text: string; readonly count?: number };
 

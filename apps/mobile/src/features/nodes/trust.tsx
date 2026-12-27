@@ -1,6 +1,6 @@
 import type { Node, WithheldCapability } from '@tsynapse/api';
-import { Button, confirm } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, confirm, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { ownerAgrees } from '@/lock/authenticate';
 import { timeAgo } from '@/time/format-time';

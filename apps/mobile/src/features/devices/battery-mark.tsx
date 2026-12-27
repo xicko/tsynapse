@@ -1,5 +1,5 @@
 import type { Battery } from '@tsynapse/api';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import {
   BatteryCharging,
   BatteryFull,
@@ -7,7 +7,7 @@ import {
   BatteryMedium,
   Plug,
 } from '@tamagui/lucide-icons';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 

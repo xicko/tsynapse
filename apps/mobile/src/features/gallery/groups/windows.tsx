@@ -1,6 +1,14 @@
 import { Copy, EllipsisVertical, Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { Button, confirm, menuTrigger, showMenu, showToast, type MenuItem } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import {
+  Button,
+  confirm,
+  type MenuItem,
+  menuTrigger,
+  showMenu,
+  showToast,
+  Text,
+} from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 

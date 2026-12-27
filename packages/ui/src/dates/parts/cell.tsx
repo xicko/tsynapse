@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
-import { styled, Text, View } from 'tamagui';
+import { styled, View } from 'tamagui';
 
 import { reachable } from '../../components/pressable';
+import { Text } from '../../components/text';
 import { faded } from '../../theme/faded';
 import { focusRing } from '../../theme/focus-ring';
 

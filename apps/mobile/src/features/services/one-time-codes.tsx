@@ -1,6 +1,6 @@
-import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
+import { Group, Reveal, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneRoot, type ServiceState } from 'tsynapse-native';
 
 import { CopyRow } from '@/features/devices/copy-button';

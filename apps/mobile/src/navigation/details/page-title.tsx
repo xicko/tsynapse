@@ -1,4 +1,4 @@
-import { Name } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { Stack } from 'expo-router';
 import { use } from 'react';
 

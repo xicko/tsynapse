@@ -1,6 +1,5 @@
-import { Badge, Row } from '@tsynapse/ui';
+import { Badge, Row, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text } from 'tamagui';
 
 type StatusRowProps = {
   readonly label: string;

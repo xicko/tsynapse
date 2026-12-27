@@ -1,6 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Reveal, Text } from '@tsynapse/ui';
 
 export function LostLineNote({ device }: { readonly device: Device }) {
   return (

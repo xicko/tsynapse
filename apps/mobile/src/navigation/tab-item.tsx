@@ -1,7 +1,7 @@
 import type { X } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { Platform, StyleSheet } from 'react-native';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { BarButton } from './bar-button';
 import { Fading } from './fading';

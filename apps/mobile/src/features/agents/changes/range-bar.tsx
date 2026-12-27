@@ -1,8 +1,8 @@
 import type { AgentTurn } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, Reveal, showMenu } from '@tsynapse/ui';
+import { Button, Reveal, showMenu, Text } from '@tsynapse/ui';
 import { ToggleButton } from '@tsynapse/ui/choices/toggle-button';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { hubTooOld } from '@/hub/needs-update';

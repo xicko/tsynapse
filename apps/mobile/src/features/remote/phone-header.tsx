@@ -1,9 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, Reveal, showMenu, StatusDot, type BadgeTone } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { type BadgeTone, Button, Reveal, showMenu, StatusDot, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, View, XStack, YStack } from 'tamagui';
 
 import { columnWidths } from '@/components/page-column';
 import { useHasSidebar } from '@/navigation/layout-store';

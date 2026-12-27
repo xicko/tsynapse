@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Spinner, Text, View, XStack } from 'tamagui';
+import { Spinner, View, XStack } from 'tamagui';
 import { Button } from './button';
 import { FadeIn } from './fade-in';
 import { Reveal } from './reveal';
 import { useSaidFailure } from './said-failures';
+import { Text } from './text';
 
 const shortWait = 200;
 

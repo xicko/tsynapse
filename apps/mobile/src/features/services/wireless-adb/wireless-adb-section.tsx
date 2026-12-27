@@ -1,6 +1,5 @@
 import { CodeXml, Search } from '@tamagui/lucide-icons';
-import { Button, Group, Section, showToast, SwitchRow } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Button, Group, Section, showToast, SwitchRow, Text } from '@tsynapse/ui';
 import type { RootState, WirelessAdb, WirelessAdbState } from 'tsynapse-native';
 
 import { explains } from '@/explained/explained-sheet';

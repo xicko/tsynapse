@@ -1,11 +1,12 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, View, XStack, YStack } from 'tamagui';
 import { Button, upToTwoLines, type ButtonProps } from './button';
 import { FadeIn } from './fade-in';
 import { FieldNote } from './field-note';
 import { orNoName } from './name-parts';
 import { shortWait } from './pressable';
 import { RadioGroup, RadioItem, type ChoiceValue, type RadioGroupProps } from './radio-group';
+import { Text } from './text';
 
 export type Choice<Value> = {
   readonly value: Value;

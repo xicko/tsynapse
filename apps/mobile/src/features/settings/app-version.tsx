@@ -1,8 +1,8 @@
 import { Download, ShieldCheck } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 import { tsynapseNative, type AppUpdates, type AppUpdateState } from 'tsynapse-native';
 
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';

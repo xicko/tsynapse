@@ -1,8 +1,9 @@
 import type { Device, Node } from '@tsynapse/api';
 import { useIsMutating } from '@tanstack/react-query';
-import { Moon, Power } from '@tamagui/lucide-icons';
-import { Button, Group, Reveal, Row, showMenu } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { CircleHelp, Moon, Power } from '@tamagui/lucide-icons';
+import { Button, Group, Reveal, Row, showMenu, Text } from '@tsynapse/ui';
+import { useState } from 'react';
+import { YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useNow } from '@/time/use-now';

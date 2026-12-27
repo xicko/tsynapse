@@ -1,7 +1,7 @@
 import type { AgentConversation } from '@tsynapse/api';
-import { Line } from '@tsynapse/ui/show/line';
+import { Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'tamagui';
+import { Separator, View } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { BesideList } from '@/navigation/details/beside-list';

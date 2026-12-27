@@ -1,7 +1,6 @@
-import { Button, Problem, scale } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, Problem, scale, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, YStack } from 'tamagui';
+import { Spinner, YStack } from 'tamagui';
 
 import type { EarlierEvents } from './timeline';
 

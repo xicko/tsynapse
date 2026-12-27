@@ -1,6 +1,6 @@
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { openSheet } from '@/sheets/open-sheet';
 

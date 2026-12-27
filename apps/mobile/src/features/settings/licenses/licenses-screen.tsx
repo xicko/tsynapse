@@ -1,7 +1,7 @@
-import { ChoiceGroup, EmptyState, SearchField } from '@tsynapse/ui';
+import { ChoiceGroup, EmptyState, SearchField, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { FlatList } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';

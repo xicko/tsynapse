@@ -1,13 +1,14 @@
 import { useId, useMemo, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
-import { Spinner, Text, View, YStack } from 'tamagui';
+import { Spinner, View, YStack } from 'tamagui';
 
 import { Button } from '../../components/button';
 import { closestFirst } from '../../components/closest-first';
 import { FadeIn } from '../../components/fade-in';
 import { Problem } from '../../components/problem';
 import { SearchField } from '../../components/search-field';
-import { SheetList } from '../../sheets';
+import { Text } from '../../components/text';
+import { FlatList } from '../../sheets';
 import { scale } from '../../theme/scale';
 
 import { keysOfList } from './keys-of-list';

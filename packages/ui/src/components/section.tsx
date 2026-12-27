@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
+import { Text } from './text';
 import { WithInfo, type OnInfo } from './with-info';
 
 type SectionProps = {

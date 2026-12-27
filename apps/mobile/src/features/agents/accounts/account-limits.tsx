@@ -1,6 +1,6 @@
 import type { AgentAccount } from '@tsynapse/api';
-import { Text } from 'tamagui';
 
+import { Text } from '@tsynapse/ui';
 import { revealHidden } from '../text/plain-text';
 
 import { LimitBars } from './limit-bars';

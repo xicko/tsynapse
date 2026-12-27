@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { styled, Text, View, XStack } from 'tamagui';
+import { styled, View, XStack } from 'tamagui';
 
 import { reachable } from '../../components/pressable';
+import { Text } from '../../components/text';
 import { focusRing } from '../../theme/focus-ring';
 
 import { usePlaceOf, type Column, type Columns } from './columns';

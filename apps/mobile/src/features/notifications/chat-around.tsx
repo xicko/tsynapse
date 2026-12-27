@@ -1,6 +1,6 @@
 import type { ChatLine } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Reveal, Text, TextPart } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { timeInDay } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -31,9 +31,9 @@ export function ChatAround({ notificationId }: { readonly notificationId: string
         </Text>
         {lines.map(({ id, sender, body, postedAt }) => (
           <Text key={id} fontSize="$2" numberOfLines={3} select="text">
-            <Text fontSize="$2" color="$textMuted">
+            <TextPart fontSize="$2" color="$textMuted">
               {[timeInDay(postedAt, now), sender].filter(Boolean).join(' ')}
-            </Text>
+            </TextPart>
             {`  ${body}`}
           </Text>
         ))}

@@ -1,4 +1,6 @@
-import { Separator, styled, Text, XStack } from 'tamagui';
+import { Separator, styled, XStack } from 'tamagui';
+
+import { Text } from '../components/text';
 
 const colors = {
   quiet: { line: '$borderColor', text: '$textMuted' },

@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
-import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 import type { NfcTags } from 'tsynapse-native';
 
 import { NfcOff } from './nfc-off';

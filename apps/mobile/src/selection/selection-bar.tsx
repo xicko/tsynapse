@@ -1,7 +1,6 @@
 import { Ellipsis, ListChecks, X } from '@tamagui/lucide-icons';
-import { IconButton, type MenuItem } from '@tsynapse/ui';
+import { IconButton, type MenuItem, Text } from '@tsynapse/ui';
 import { Toolbar } from '@tsynapse/ui/content/toolbar';
-import { Text } from 'tamagui';
 
 import { useSelectionKeys } from './selection-keys';
 import type { Selection } from './use-selection';

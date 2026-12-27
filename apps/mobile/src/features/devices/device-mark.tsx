@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-icons';
-import { faded, PlatformIcon, scale } from '@tsynapse/ui';
-import { Text, View } from 'tamagui';
+import { faded, PlatformIcon, scale, Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 import { Character } from './characters/character';
 import { characterOf, type CharacterOption } from './characters/characters';

@@ -1,8 +1,8 @@
 import type { PackageList } from '@tsynapse/api';
-import { Card, Section } from '@tsynapse/ui';
+import { Card, Section, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 

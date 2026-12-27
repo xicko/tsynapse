@@ -1,4 +1,5 @@
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 import type { Division } from './load-words';
 

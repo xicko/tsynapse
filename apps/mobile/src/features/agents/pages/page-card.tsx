@@ -1,6 +1,7 @@
 import { ChevronRight, PanelsTopLeft } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { clockTime } from '@/time/format-time';

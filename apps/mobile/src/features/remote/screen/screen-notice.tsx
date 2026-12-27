@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Card, FadeIn, scale } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Button, Card, FadeIn, scale, Text } from '@tsynapse/ui';
+import { Spinner, View, XStack, YStack } from 'tamagui';
 
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';

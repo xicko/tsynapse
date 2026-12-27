@@ -1,7 +1,7 @@
 import { CheckCircle2, Circle } from '@tamagui/lucide-icons';
-import { Card, Reveal, WithInfo, type OnInfo } from '@tsynapse/ui';
+import { Card, type OnInfo, Reveal, Text, WithInfo } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 type StepFrameProps = {
   readonly title: string;

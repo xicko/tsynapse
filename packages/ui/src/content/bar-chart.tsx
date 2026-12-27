@@ -1,8 +1,9 @@
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Name } from '../components/name';
 import { reachable } from '../components/pressable';
 import { Reveal, SmoothHeight } from '../components/reveal';
+import { Text } from '../components/text';
 import { faded } from '../theme/faded';
 
 import { InsteadOfRows, ProblemWithRetry } from './shown/instead';

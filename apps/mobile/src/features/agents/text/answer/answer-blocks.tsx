@@ -1,8 +1,7 @@
 import { Square, SquareCheck } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { memo } from 'react';
-import { Line } from '@tsynapse/ui/show/line';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import type { Block, Heading, List, ListItem } from '../markdown/blocks';
 import { mayNameADevice } from '../markdown/link-targets';

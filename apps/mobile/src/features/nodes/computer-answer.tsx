@@ -1,8 +1,7 @@
 import type { Node } from '@tsynapse/api';
-import { Button, FadeIn, PlatformIcon, scale, SmoothHeight } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, FadeIn, PlatformIcon, scale, SmoothHeight, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { hubTooOld } from '@/hub/needs-update';

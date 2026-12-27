@@ -1,7 +1,7 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2 } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';

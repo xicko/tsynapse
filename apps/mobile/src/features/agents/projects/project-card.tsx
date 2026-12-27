@@ -1,7 +1,7 @@
 import type { AgentProject } from '@tsynapse/api';
 import { ChevronRight, ListTodo, Pin } from '@tamagui/lucide-icons';
-import { Badge, Group, RowButton } from '@tsynapse/ui';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Badge, Group, RowButton, Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 

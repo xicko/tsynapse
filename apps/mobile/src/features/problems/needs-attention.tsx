@@ -1,8 +1,8 @@
 import type { Problem } from '@tsynapse/api';
 import { TriangleAlert } from '@tamagui/lucide-icons';
-import { Button, Card, Section } from '@tsynapse/ui';
+import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';

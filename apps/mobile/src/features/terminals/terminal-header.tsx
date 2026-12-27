@@ -8,9 +8,9 @@ import {
   Settings2,
   SquareTerminal,
 } from '@tamagui/lucide-icons';
-import { Button, HeaderButton, showMenu, type MenuItem } from '@tsynapse/ui';
+import { Button, HeaderButton, type MenuItem, showMenu, Text } from '@tsynapse/ui';
 import type { Ref } from 'react';
-import { Text, View, XStack, YStack, type TamaguiElement } from 'tamagui';
+import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 
 import { ConnectionLine } from '@/events/connection-line';
 import { useArrowShortcut, useShortcut } from '@/keyboard/use-shortcut';

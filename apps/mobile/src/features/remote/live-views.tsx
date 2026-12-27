@@ -1,6 +1,6 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { Radio } from '@tamagui/lucide-icons';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { clockTime } from '@/time/format-time';

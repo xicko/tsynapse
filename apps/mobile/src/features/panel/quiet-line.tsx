@@ -1,4 +1,4 @@
-import { Text } from 'tamagui';
+import { Text } from '@tsynapse/ui';
 
 export function QuietLine({ children }: { readonly children: string }) {
   return (

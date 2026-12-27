@@ -1,7 +1,8 @@
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { ChoiceGrid } from './choice-grid';
 import { clockText, partsOfClock, twoDigits } from './clock-text';
+import { Text } from '../../components/text';
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 const minutes = Array.from({ length: 12 }, (_, step) => step * 5);

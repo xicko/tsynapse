@@ -1,10 +1,11 @@
 import { X } from '@tamagui/lucide-icons';
 import type { ReactElement } from 'react';
-import { styled, Text, View } from 'tamagui';
+import { styled, View } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
 import { offLook, reachable } from '../components/pressable';
 import { RingOver } from '../components/ring-over';
+import { Text } from '../components/text';
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 

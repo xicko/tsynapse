@@ -1,8 +1,6 @@
-import { Platform } from 'react-native';
-import { Text } from 'tamagui';
-
-import { breakingAtHyphens, isBlank, noName } from './name-parts';
+import { isBlank, noName } from './name-parts';
 import type { NameProps } from './name-props';
+import { Text } from './text';
 
 function cutAfter(lines: number | undefined) {
   if (!lines) return {};

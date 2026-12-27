@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Badge, Name, RowButton, type MenuItem } from '@tsynapse/ui';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Badge, type MenuItem, Name, RowButton, Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';

@@ -1,6 +1,6 @@
 import type { HubStatus } from '@tsynapse/api';
-import { Card, EmptyState, Section } from '@tsynapse/ui';
-import { ScrollView, Text, YStack } from 'tamagui';
+import { Card, EmptyState, Section, Text } from '@tsynapse/ui';
+import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { ExitNodeNote } from '@/events/exit-node-note';

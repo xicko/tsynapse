@@ -1,8 +1,8 @@
-import { Button, Card, Section } from '@tsynapse/ui';
+import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
 

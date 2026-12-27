@@ -1,6 +1,5 @@
 import type { AgentPrompt } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
 
 import { openSession } from '../agents/open-agent';
 import { useComputers } from '../agents/use-computers';

@@ -1,10 +1,18 @@
 import type { Job } from '@tsynapse/api';
 import { ArrowRight, Check, Plus } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, Reveal, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  ChoiceGroup,
+  Reveal,
+  SmoothHeight,
+  Swap,
+  Text,
+  TextField,
+} from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';

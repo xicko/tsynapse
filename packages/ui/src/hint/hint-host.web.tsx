@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { View } from 'tamagui';
 
 import { placeBeside } from '../components/place-beside';
-import { edgeOfHints as edge, gapOfHints as gap, HintFrame, HintText } from './hint-look';
+import { Text } from '../components/text';
+import { scale } from '../theme/scale';
+import { shadow } from '../theme/shadows';
+
 import { watchHints, type Hint } from './watch-hints';
 
 function HintBox({ text, beside }: Hint) {

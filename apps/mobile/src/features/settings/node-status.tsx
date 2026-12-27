@@ -1,4 +1,5 @@
-import { Text, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import type { NodeReport, ProgramStatus } from '@/desktop/desktop-shell';
 import { capabilityName, type Lack } from '@/features/nodes/capabilities';

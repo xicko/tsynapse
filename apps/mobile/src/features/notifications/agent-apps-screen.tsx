@@ -1,5 +1,5 @@
-import { Group, Section, SwitchRow } from '@tsynapse/ui';
-import { ScrollView, Text } from 'tamagui';
+import { Group, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';

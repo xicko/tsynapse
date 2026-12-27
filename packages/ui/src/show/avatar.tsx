@@ -1,8 +1,9 @@
 import { UserRound } from '@tamagui/lucide-icons';
 import { useState, type ReactElement } from 'react';
-import { Avatar as Picture, Text } from 'tamagui';
+import { Avatar as Picture } from 'tamagui';
 
 import { shortWait } from '../components/pressable';
+import { Text } from '../components/text';
 
 const sizes = { small: 24, usual: 40, large: 64 } as const;
 const letterShare = 0.4;

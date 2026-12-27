@@ -1,5 +1,5 @@
 import { Folder } from '@tamagui/lucide-icons';
-import { Card, Row } from '@tsynapse/ui';
+import { Card, Text } from '@tsynapse/ui';
 import { Accordion } from '@tsynapse/ui/show/accordion';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { Fold, FoldArrow, FoldHead } from '@tsynapse/ui/show/fold';
@@ -8,7 +8,7 @@ import { LoadingShape, Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton
 import { SkeletonCard } from '@tsynapse/ui/show/skeleton-card';
 import { SkeletonGroup, SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import type { MockData } from '../mock-data';
 import { InLine, nothingHappens, type ShownProps, type SpecimenOfFamily } from '../specimen';

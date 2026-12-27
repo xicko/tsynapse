@@ -1,6 +1,6 @@
 import type { Rule } from '@tsynapse/api';
-import { Button, Card, Problem, Reveal } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 

@@ -1,10 +1,11 @@
 import { ExternalLink } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
-import { styled, Text, View, XStack } from 'tamagui';
+import { styled, View, XStack } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
 import { offLook } from '../components/pressable';
+import { TextPart } from '../components/text';
 import { faded } from '../theme/faded';
 import { focusRingOutside } from '../theme/focus-ring';
 
@@ -17,7 +18,7 @@ const ofTheApp = /^\/(?!\/)/u;
 export const isSafeAddress = (address: string): boolean =>
   opened.test(address) || ofTheApp.test(address);
 
-const LinkText = styled(Text, {
+const LinkText = styled(TextPart, {
   role: 'link',
   cursor: 'pointer',
   textDecorationLine: 'underline',
@@ -88,7 +89,7 @@ export function Link({
       color={tone === 'info' ? '$infoText' : '$accentText'}
       aria-disabled={off}
       aria-busy={busy}
-      {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', py: '$4' })}
+      {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', lineHeight: '$3', py: '$4' })}
       {...offLook(off && !busy)}
       {...(off ? {} : opens)}
     >

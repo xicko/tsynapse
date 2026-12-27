@@ -1,5 +1,5 @@
-import { Button } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import type { ShownItem } from '@/navigation/details/shown-item';
 

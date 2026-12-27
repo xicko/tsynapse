@@ -1,6 +1,5 @@
-import { GroupPart } from '@tsynapse/ui';
+import { GroupPart, Text } from '@tsynapse/ui';
 import type { ComponentProps, ReactElement } from 'react';
-import { Text } from 'tamagui';
 
 import { QueryList } from './query-list';
 import { withRows } from './with-data';

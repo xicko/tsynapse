@@ -1,9 +1,9 @@
-import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow } from '@tsynapse/ui';
+import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow, Text } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 import { useHub } from '@/hub/hub-session';

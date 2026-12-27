@@ -1,9 +1,8 @@
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { IconButton, StateRing } from '@tsynapse/ui';
-import { Line } from '@tsynapse/ui/show/line';
+import { IconButton, scale, StateRing, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { BesideList } from '@/navigation/details/beside-list';

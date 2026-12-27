@@ -1,7 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
-import { Button, confirm } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, confirm, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';

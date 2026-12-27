@@ -1,9 +1,9 @@
 import { Paperclip } from '@tamagui/lucide-icons';
-import { FadeIn, scale, showToast } from '@tsynapse/ui';
+import { FadeIn, scale, showToast, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
 import { StyleSheet } from 'react-native';
-import { Text, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { carriesFiles, readDrop } from '@/features/files/on-device/dropped-files';
 import { readPaste } from '@/features/files/on-device/pasted-files';

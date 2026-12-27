@@ -1,6 +1,6 @@
 import type { AgentAccount, Node } from '@tsynapse/api';
-import { Card } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Card, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { lastsForDays } from '../days/day-lines';
 import { DaysFold } from '../days/days-fold';

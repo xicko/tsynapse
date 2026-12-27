@@ -1,7 +1,15 @@
-import { BottomSheet, ProgressBar, Reveal, SheetButton, SheetButtons, Swap } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  ProgressBar,
+  Reveal,
+  SheetButton,
+  SheetButtons,
+  Swap,
+  Text,
+} from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useUpdateOfferStore, type OfferPhase, type UpdateOffer } from './update-offer';
 

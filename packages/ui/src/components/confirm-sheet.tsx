@@ -1,10 +1,10 @@
 import type { X } from '@tamagui/lucide-icons';
-import { Text } from 'tamagui';
 
 import { SheetManager, type SheetProps } from '../sheets';
 import { BottomSheet } from './bottom-sheet';
 import { IconButton } from './icon-button';
 import { SheetButton, SheetButtons } from './sheet-buttons';
+import { Text } from './text';
 
 const sheetId = 'confirm-sheet';
 const titleLines = 3;

@@ -1,7 +1,7 @@
-import { BottomSheet, Button, IconButton, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { BottomSheet, Button, IconButton, SheetButton, SheetButtons, Text } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { openSheet } from '@/sheets/open-sheet';
 

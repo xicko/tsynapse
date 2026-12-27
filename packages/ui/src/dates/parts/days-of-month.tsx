@@ -2,11 +2,12 @@ import { isSameDay, type CalendarDate } from '@internationalized/date';
 import { useDirection } from '@tamagui/use-direction';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Cell } from './cell';
 import { dayInWords, weekdays } from './day-text';
 import { dayName, type AnyCalendarState } from './keys-in-calendar';
+import { Text } from '../../components/text';
 
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0, minW: 0, py: '$0.5' } as const;
 

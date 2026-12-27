@@ -1,7 +1,7 @@
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, IconButton, Reveal, showToast } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, FadeIn, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
 import { showFailure } from '@/hub/show-failure';

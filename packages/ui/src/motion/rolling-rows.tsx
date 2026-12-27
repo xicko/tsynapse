@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
-import { getFontSize, Text, type GetProps } from 'tamagui';
+import { getFontSize, type GetProps } from 'tamagui';
 
+import { Text } from '../components/text';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 

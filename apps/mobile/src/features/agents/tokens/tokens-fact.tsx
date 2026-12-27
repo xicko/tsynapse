@@ -1,5 +1,6 @@
 import type { AgentTokens } from '@tsynapse/api';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 

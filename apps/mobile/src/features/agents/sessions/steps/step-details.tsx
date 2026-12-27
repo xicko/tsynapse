@@ -1,6 +1,6 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { Button, Problem } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Problem, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 

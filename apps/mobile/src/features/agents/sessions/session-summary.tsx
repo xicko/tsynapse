@@ -1,10 +1,9 @@
-import { IconButton, Reveal } from '@tsynapse/ui';
-import { Line } from '@tsynapse/ui/show/line';
+import { IconButton, Reveal, scale, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';

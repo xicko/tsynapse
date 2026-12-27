@@ -1,6 +1,6 @@
 import { Bookmark } from '@tamagui/lucide-icons';
-import { Button, Swap } from '@tsynapse/ui';
-import { Text, View } from 'tamagui';
+import { Button, Swap, Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 import { useChangeSettings } from '@/features/settings/settings-queries';
 

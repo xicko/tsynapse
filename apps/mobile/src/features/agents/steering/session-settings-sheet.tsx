@@ -1,9 +1,9 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet, confirm, Reveal } from '@tsynapse/ui';
+import { BottomSheet, confirm, Reveal, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';

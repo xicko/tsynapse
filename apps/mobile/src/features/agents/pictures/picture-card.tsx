@@ -1,8 +1,8 @@
 import { FileImage } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
-import { scale } from '@tsynapse/ui';
+import { scale, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 import { Picture } from '@/features/files/view/picture';

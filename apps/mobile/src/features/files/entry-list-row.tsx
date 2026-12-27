@@ -1,5 +1,4 @@
-import { ChosenMark, Row, type MenuItem } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { ChosenMark, type MenuItem, Row, Text } from '@tsynapse/ui';
 
 import type { Selection } from '@/selection/use-selection';
 import { shortTime, timeAgo } from '@/time/format-time';

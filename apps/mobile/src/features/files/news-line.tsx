@@ -1,6 +1,6 @@
-import { focusRingOutside, scale } from '@tsynapse/ui';
+import { focusRingOutside, scale, Text } from '@tsynapse/ui';
 import { ArrowUpDown, ChevronRight, Inbox, Pause, TriangleAlert } from '@tamagui/lucide-icons';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 

@@ -1,7 +1,6 @@
-import { BottomSheet, Group, Row } from '@tsynapse/ui';
+import { BottomSheet, Group, Row, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useMemo } from 'react';
-import { Text } from 'tamagui';
 
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';

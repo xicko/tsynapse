@@ -1,6 +1,6 @@
 import { ArrowRight } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Button, Text } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { openSession } from './open-agent';
 

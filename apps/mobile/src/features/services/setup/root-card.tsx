@@ -1,5 +1,4 @@
-import { Button, Reveal } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import type { PhoneRoot, RootState } from 'tsynapse-native';
 
 import { explains } from '@/explained/explained-sheet';

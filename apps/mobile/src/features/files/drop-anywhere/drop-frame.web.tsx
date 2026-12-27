@@ -1,6 +1,6 @@
 import { FolderDown, Send } from '@tamagui/lucide-icons';
-import { scale } from '@tsynapse/ui';
-import { Text, View, XStack } from 'tamagui';
+import { scale, Text } from '@tsynapse/ui';
+import { View, XStack } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
 

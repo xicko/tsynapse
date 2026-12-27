@@ -1,7 +1,7 @@
 import { FolderDown } from '@tamagui/lucide-icons';
-import { oneOff, scale } from '@tsynapse/ui';
+import { oneOff, scale, Text } from '@tsynapse/ui';
 import { useState, type DragEvent } from 'react';
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import type { DropZoneProps } from './drop-zone';
 import { carriesFiles, readDrop } from './on-device/dropped-files';

@@ -1,6 +1,6 @@
 import type { AgentSession, AgentSite } from '@tsynapse/api';
-import { Button, Reveal } from '@tsynapse/ui';
-import { Text, View } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 

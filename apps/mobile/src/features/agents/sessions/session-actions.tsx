@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock, PenLine, Trash2 } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';

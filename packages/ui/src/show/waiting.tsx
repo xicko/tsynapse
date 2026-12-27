@@ -1,7 +1,8 @@
-import { Spinner, Text, View, XStack } from 'tamagui';
+import { Spinner, View, XStack } from 'tamagui';
 
 import { FadeIn } from '../components/fade-in';
 import { shortWait } from '../components/pressable';
+import { Text } from '../components/text';
 
 type WaitingProps = {
   readonly label?: string;

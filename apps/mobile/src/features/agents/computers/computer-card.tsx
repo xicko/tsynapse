@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Card, Name } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, Card, Name, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { systemOf } from '@/features/devices/device-facts';
 import { DeviceMark } from '@/features/devices/device-mark';

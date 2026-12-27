@@ -1,9 +1,9 @@
 import type { AgentQuestion } from '@tsynapse/api';
-import { Group, Reveal, Row, scale } from '@tsynapse/ui';
+import { Group, Reveal, Row, scale, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 import { revealHidden } from '../text/plain-text';

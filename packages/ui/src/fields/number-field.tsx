@@ -1,7 +1,7 @@
 import { Minus, Plus } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Spinner, Text, View } from 'tamagui';
+import { Spinner, View } from 'tamagui';
 
 import { BoxedInput } from '../components/boxed-input';
 import { FadeIn } from '../components/fade-in';
@@ -11,6 +11,7 @@ import { IconButton } from '../components/icon-button';
 import { keysOfNumber } from './parts/keys-of-number';
 import { movedBy, problemOfNumber, rangeInWords } from './parts/number-limits';
 import { readNumber, writeNumber } from './parts/number-text';
+import { Text } from '../components/text';
 
 type NumberFieldProps = FieldWords & {
   readonly value: number | undefined;

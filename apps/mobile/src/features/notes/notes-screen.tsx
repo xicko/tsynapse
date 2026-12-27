@@ -1,4 +1,5 @@
-import { Text, View } from 'tamagui';
+import { Text } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';

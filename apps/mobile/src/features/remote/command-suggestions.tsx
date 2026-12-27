@@ -1,7 +1,7 @@
-import { Button, IconButton, scale } from '@tsynapse/ui';
+import { Button, IconButton, scale, Text } from '@tsynapse/ui';
 import { History } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
-import { Text, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { pickRecentCommand } from './command-history-sheet';
 import { suggestionsFor } from './recent-commands';

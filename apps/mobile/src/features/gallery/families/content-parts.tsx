@@ -1,5 +1,5 @@
 import { Copy, Pencil, Save, Trash2 } from '@tamagui/lucide-icons';
-import { Button, IconButton, showToast } from '@tsynapse/ui';
+import { Button, IconButton, showToast, Text } from '@tsynapse/ui';
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
 import { ButtonGroup } from '@tsynapse/ui/content/button-group';
 import { Carousel } from '@tsynapse/ui/content/carousel';
@@ -7,7 +7,7 @@ import { PageDots } from '@tsynapse/ui/content/page-dots';
 import { SplitButton } from '@tsynapse/ui/content/split-button';
 import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import type { MockItem } from '../mock-data';
 import { nothingHappens, type Family, type ShownProps } from '../specimen';
