@@ -13,6 +13,7 @@ type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
 const detents: ['auto'] = ['auto'];
 const shareOfScreen = 0.85;
+const wholeField = { keyboardScrollOffset: 24 };
 
 export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameProps) {
   const theme = useTheme();
@@ -41,6 +42,7 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
         grabberOptions={{ width: 40, height: 4, topMargin: 5, color: theme.borderStrong.val }}
         accessibilityOptions={{ paneTitle: title }}
         scrollableRef={scrollableRef}
+        scrollableOptions={wholeField}
         style={styles.content}
         header={
           <View px="$4" pt="$3">
