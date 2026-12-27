@@ -70,7 +70,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
   const { does, computers, jobs, text } = draft;
   const isKnown = targets.areKnown;
   return (
-    <YStack>
+    <YStack gap="$4">
       <MultiChoiceGroup
         label="Do this"
         choices={deeds}

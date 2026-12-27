@@ -82,7 +82,7 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 	case core.ActionRunJob:
 		return "Runs " + target.Name, nil
 	default:
-		return "Sends " + target.Name, nil
+		return "Sends “" + target.Name + "”", nil
 	}
 }
 

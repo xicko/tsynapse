@@ -1,7 +1,7 @@
 import type { RuleTrial } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { Problem, scale } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 type StepProps = { readonly step: RuleTrial['steps'][number] };
 
@@ -9,7 +9,9 @@ function Step({ step: { text, problem } }: StepProps) {
   const Icon = problem ? X : Check;
   return (
     <XStack gap="$2" items="flex-start">
-      <Icon size={scale.icon.standard} color={problem ? '$danger' : '$successText'} />
+      <View shrink={0}>
+        <Icon size={scale.icon.standard} color={problem ? '$danger' : '$successText'} />
+      </View>
       <YStack flex={1} minW={0}>
         <Text fontSize="$3">{text}</Text>
         {problem ? <Problem>{problem}</Problem> : null}

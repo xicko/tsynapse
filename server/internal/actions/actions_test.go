@@ -120,7 +120,7 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 	t.Parallel()
 	service, _, fixture := newService()
 	action := core.Action{Kind: core.ActionMessage, Text: "The door is open"}
-	if would, err := service.Preview(t.Context(), action); err != nil || would != "Sends The door is open" || len(fixture.Push.Sent()) != 0 {
+	if would, err := service.Preview(t.Context(), action); err != nil || would != "Sends “The door is open”" || len(fixture.Push.Sent()) != 0 {
 		t.Fatalf("Preview = %q, %v and sent %v", would, err, fixture.Push.Sent())
 	}
 	if done, err := service.Run(t.Context(), source, action); err != nil || done != "Sent a message" {

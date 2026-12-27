@@ -40,7 +40,7 @@ export function RuleRow({ rule, now, shown }: RuleRowProps) {
           detail={[isNamedAfterIt ? undefined : sentence, lastRunWords(rule, now)]
             .filter(Boolean)
             .join(' · ')}
-          detailLines={4}
+          detailLines={5}
           problem={whatIsGone(rule) ?? (isFailing(rule) ? rule.lastRun?.message : undefined)}
           trailing={null}
           shown={shown}

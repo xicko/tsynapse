@@ -79,7 +79,8 @@ export function runTime({ at, count }: RuleRun, now: number): string {
 }
 
 export function lastRunWords({ lastRun, lastRanAt }: Rule, now: number): string {
-  if (lastRun?.state === 'skipped') return `not run ${timeAgo(lastRun.at, now)}`;
+  if (lastRun?.state === 'skipped')
+    return `not run ${timeAgo(lastRun.at, now)}: ${lastRun.message}`;
   return lastRanAt ? `ran ${timeAgo(lastRanAt, now)}` : 'never ran';
 }
 

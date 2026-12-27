@@ -78,7 +78,9 @@ test('the list says what each rule does and when it last ran', async () => {
   expect(
     await screen.findByText('When phone comes home, wake desk · ran 1 h ago'),
   ).toBeOnTheScreen();
-  expect(screen.getByText('When phone comes home, wake desk · not run 1 h ago')).toBeOnTheScreen();
+  expect(
+    screen.getByText('When phone comes home, wake desk · not run 1 h ago: It ran too often'),
+  ).toBeOnTheScreen();
   expect(screen.getByText('No other node is connected')).toBeOnTheScreen();
   expect(screen.getByRole('heading', { name: 'Failing' })).toBeOnTheScreen();
 });
