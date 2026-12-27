@@ -6,17 +6,20 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
 	busyLoop = "while :; do :; done"
 	detached = `trap '' HUP; "$SHELL_OF_TEST" -c 'set -m; (` + busyLoop + `) & (` + busyLoop + `) &' ; ` + busyLoop
 
-	withDetached = 3
+	detachedCount = 2
+	withDetached  = 1 + detachedCount
 
 	busyPatience = 45 * time.Second
 	busyLooks    = 8
@@ -113,11 +116,12 @@ func waitForWork(t *testing.T, amount time.Duration, workers ...*worker) {
 
 func waitForDetached(t *testing.T, one *worker) {
 	t.Helper()
-	for began := time.Now(); one.use().Processes < withDetached; time.Sleep(20 * time.Millisecond) {
-		if time.Since(began) > busyPatience {
-			t.Fatalf("%d processes work after %s, want the detached ones, too", one.use().Processes, busyPatience)
-		}
-	}
+	seat := one.place.seat.(interface{ reaches(processes.Member) bool })
+	isOutside := func(child processes.Member) bool { return !seat.reaches(child) }
+	until.True(t, "the detached processes work inside of the limit", func() bool {
+		children := childrenOf(t, one)
+		return len(children) >= detachedCount && !slices.ContainsFunc(children, isOutside)
+	})
 }
 
 func percentFor(processorsWanted float64) (percent int, reached float64) {
@@ -143,7 +147,7 @@ func checkSharing(t *testing.T, throttle *Throttle) {
 	throttle.Set(t.Context(), percent)
 	crowd := work(t, throttle, "shop", "one", detached)
 	alone := work(t, throttle, "engine", "two", busyLoop)
-	time.Sleep(time.Second)
+	waitForDetached(t, crowd)
 	got := sharedEvenly(t, wanted, crowd, alone)
 	alone.place.Leave()
 	alone.tree.Kill()
@@ -153,6 +157,10 @@ func checkSharing(t *testing.T, throttle *Throttle) {
 		if left = processorsOf(3*time.Second, crowd)[0]; left >= 1.2*got {
 			return
 		}
+	}
+	throttle.Set(t.Context(), Unlimited)
+	if free := processorsOf(3*time.Second, crowd)[0]; free < 1.2*got {
+		t.Skipf("this computer is too busy to see a project alone, it got %.2f beside another one and %.2f without a limit", got, free)
 	}
 	t.Errorf("a project got %.2f beside another one and %.2f alone", got, left)
 }

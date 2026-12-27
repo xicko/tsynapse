@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/coreos/go-systemd/v22/dbus"
+
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
 func inSlices(t *testing.T) *Throttle {
@@ -32,6 +34,10 @@ func inSlicesOf(t *testing.T, part string) *Throttle {
 		})
 	})
 	return with(quiet(), func() (first, spare way) { return opened, nil })
+}
+
+func (s *sliceSeat) reaches(member processes.Member) bool {
+	return strings.Contains(groupOf(strconv.Itoa(member.ID)), filepath.Base(s.folder))
 }
 
 func TestSystemdKeepsALimit(t *testing.T) {

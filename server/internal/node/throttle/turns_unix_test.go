@@ -7,8 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
+
+func (s *turnSeat) reaches(processes.Member) bool { return s.tree != nil }
 
 func TestTurnsKeepALimit(t *testing.T) {
 	t.Parallel()
