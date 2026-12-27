@@ -75,6 +75,8 @@ A message about one item needs a function of its feature that turns the data int
 
 A read fails after 20 seconds and a change after 60. The app cannot know whether a change without an answer was made, so `failureMessage` says that. A call that needs another limit, such as a long command or an upload, passes `fetch: hubFetchWithin(milliseconds)`. The contents of a file are only limited until they start to arrive.
 
+A part that appears asks again for a read that failed before. A page that hides the part while that read runs has to wait only for the first answer (`isLoading && !isFetched`), or keep what it chose. Otherwise the part comes and goes without end, and each time the hub is asked again.
+
 ## Testing a screen
 
 ```tsx
