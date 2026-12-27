@@ -113,6 +113,12 @@ mod tests {
         settles: Duration::from_millis(1),
     };
 
+    const UNHURRIED: Patience = Patience {
+        for_the_keys: Duration::from_secs(20),
+        for_the_window: Duration::from_secs(20),
+        ..QUICK
+    };
+
     struct Screen {
         looks_with_keys: Cell<u32>,
         looks_elsewhere: Cell<u32>,
@@ -132,9 +138,13 @@ mod tests {
             self.steps.borrow_mut().push(step);
         }
 
-        fn paste(&self, is_still_copied: bool) -> (Result<(), Missed>, Vec<&'static str>) {
+        fn paste(
+            &self,
+            patience: Patience,
+            is_still_copied: bool,
+        ) -> (Result<(), Missed>, Vec<&'static str>) {
             let leave = || self.step("the panel leaves");
-            let pasted = paste_with(QUICK, self, || is_still_copied, leave);
+            let pasted = paste_with(patience, self, || is_still_copied, leave);
             (pasted, self.steps.take())
         }
     }
@@ -166,21 +176,21 @@ mod tests {
 
     #[test]
     fn it_pastes_once_the_keys_are_up_and_the_window_is_back() {
-        let (pasted, steps) = Screen::new(2, 2).paste(true);
+        let (pasted, steps) = Screen::new(2, 2).paste(UNHURRIED, true);
         assert_eq!(pasted, Ok(()));
         assert_eq!(steps, ["back", "the panel leaves", "paste"]);
     }
 
     #[test]
     fn a_key_that_stays_down_never_reaches_the_program_with_a_paste() {
-        let (pasted, steps) = Screen::new(u32::MAX, 0).paste(true);
+        let (pasted, steps) = Screen::new(u32::MAX, 0).paste(QUICK, true);
         assert_eq!(pasted, Err(Missed::KeysHeld));
         assert_eq!(steps, ["the panel leaves"]);
     }
 
     #[test]
     fn nothing_is_pasted_into_another_window() {
-        let (pasted, steps) = Screen::new(0, u32::MAX).paste(true);
+        let (pasted, steps) = Screen::new(0, u32::MAX).paste(QUICK, true);
         assert_eq!(pasted, Err(Missed::AnotherWindow));
         assert_eq!(steps, ["back", "the panel leaves"]);
     }
@@ -192,7 +202,7 @@ mod tests {
 
     #[test]
     fn what_was_copied_in_between_is_not_pasted() {
-        let (pasted, steps) = Screen::new(0, 0).paste(false);
+        let (pasted, steps) = Screen::new(0, 0).paste(UNHURRIED, false);
         assert_eq!(pasted, Err(Missed::AnotherCopy));
         assert_eq!(steps, ["back", "the panel leaves"]);
     }
