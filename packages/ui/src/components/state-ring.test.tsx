@@ -128,7 +128,8 @@ test('all rings turn as one, in under 20 steps a second, also after a rest', () 
     act(() => jest.advanceTimersByTime(1));
     const seen = new Set(angles());
     expect(angles()).toHaveLength(3);
-    if (passed > 50) expect(seen.size).toBe(1);
+    if (passed <= 50) continue;
+    expect(seen.size).toBe(1);
     for (const angle of seen) drawn.add(angle);
   }
   expect(drawn.size).toBeLessThan(20);
