@@ -5429,6 +5429,10 @@
           "sequence": {
             "format": "int64",
             "type": "integer"
+          },
+          "unread": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [

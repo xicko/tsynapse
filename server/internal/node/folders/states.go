@@ -19,6 +19,8 @@ const (
 	stillHoldsIgnored = "directory has been deleted on a remote device but contains ignored files"
 )
 
+var whileReading = []string{"scan: ", "hashing: "}
+
 type live struct {
 	client  client
 	devices []device
@@ -133,10 +135,11 @@ func (l *live) state(ctx context.Context, folder liveFolder, peers map[string]no
 		state.Missing, state.Bytes, state.Sequence = now.NeedTotalItems, now.NeedBytes, now.Sequence
 	}
 	if now.PullErrors > 0 {
-		var err error
-		if state.Failed, state.Leftovers, err = l.failures(ctx, folder.id); err != nil {
+		failed, err := l.failures(ctx, folder.id)
+		if err != nil {
 			return state, err
 		}
+		state.Failed, state.Leftovers, state.Unread = failed.all, failed.leftovers, failed.unread
 	}
 	for _, id := range folder.peers {
 		peer := peers[id]
@@ -146,23 +149,32 @@ func (l *live) state(ctx context.Context, folder liveFolder, peers map[string]no
 	return state, nil
 }
 
-func (l *live) failures(ctx context.Context, folderID string) (all, leftovers int64, err error) {
+type failures struct {
+	all, leftovers, unread int64
+}
+
+func (l *live) failures(ctx context.Context, folderID string) (found failures, err error) {
 	var failed folderErrors
 	if err := l.client.call(ctx, http.MethodGet, "folder/errors?folder="+url.QueryEscape(folderID), nil, &failed); err != nil {
-		return 0, 0, err
+		return found, err
 	}
 	isLeft := map[string]bool{}
 	for _, one := range failed.Errors {
-		if strings.Contains(one.Error, stillHoldsIgnored) {
+		began := func(words string) bool { return strings.HasPrefix(one.Error, words) }
+		switch {
+		case strings.Contains(one.Error, stillHoldsIgnored):
 			isLeft[one.Path] = true
+		case slices.ContainsFunc(whileReading, began):
+			found.unread++
 		}
 	}
 	for path := range isLeft {
 		if !isLeft[filepath.Dir(path)] {
-			leftovers++
+			found.leftovers++
 		}
 	}
-	return int64(len(failed.Errors)-len(isLeft)) + leftovers, leftovers, nil
+	found.all = int64(len(failed.Errors)-len(isLeft)) + found.leftovers
+	return found, nil
 }
 
 func phaseOf(now folderStatus) nodelink.FolderPhase {

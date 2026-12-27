@@ -145,6 +145,11 @@ test.each<[Partial<FolderState>, string | RegExp]>([
   [{ state: 'working' }, 'Comparing the files…'],
   [{ state: 'stuck', files: 2 }, /^2 files cannot be written here\./],
   [{ state: 'stuck' }, /^Syncthing stopped here\./],
+  [{ state: 'stuck', files: 1, unread: 1 }, /^1 file cannot be read here, so the others do not/],
+  [
+    { state: 'stuck', files: 4, unread: 2, leftovers: 1 },
+    /^1 file cannot be written here\. .* 2 files cannot be read here, .* 1 folder was deleted/,
+  ],
   [
     { state: 'stuck', files: 1, leftovers: 1 },
     /^1 folder was deleted elsewhere, but files that stay on this computer are still in it\./,

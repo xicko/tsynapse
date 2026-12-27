@@ -40,6 +40,9 @@ func written(state FolderState) string {
 	if state.Leftovers > 0 {
 		text += fmt.Sprintf(" with %d left over", state.Leftovers)
 	}
+	if state.Unread > 0 {
+		text += fmt.Sprintf(" with %d unread", state.Unread)
+	}
 	if state.Reason != "" {
 		text += " " + state.Reason
 	}
@@ -86,6 +89,10 @@ func TestInSyncNeedsAProofFromEverySide(t *testing.T) {
 		"some files cannot be written": {
 			[]holder{holds("a", 9, reaches("b", 2)), holds("b", 2, reaches("a", 9)).with(func(told *nodelink.FolderState) { told.Missing, told.Failed, told.Leftovers = 2, 2, 1 })},
 			[]string{"a ahead", "b stuck 2/0 with 1 left over"},
+		},
+		"some files cannot be read": {
+			[]holder{holds("a", 9, reaches("b", 9)), holds("b", 9, reaches("a", 9)).with(func(told *nodelink.FolderState) { told.Failed, told.Unread = 3, 2 })},
+			[]string{"a ahead", "b stuck 3/0 with 2 unread"},
 		},
 		"the folder is stopped or paused on one": {
 			[]holder{

@@ -60,7 +60,11 @@ func TestTheStateIsWhatTheEngineSaysAndNamesNoFile(t *testing.T) {
 	}
 
 	seen := time.Date(2026, 12, 26, 9, 0, 0, 0, time.UTC)
-	failed := []string{`{"path":"project/note.txt","error":"syncing: no space left"}`}
+	failed := []string{
+		`{"path":"project/note.txt","error":"syncing: no space left"}`,
+		`{"path":"locked","error":"scan: open /home/me/Personal/locked: permission denied"}`,
+		`{"path":"locked.txt","error":"hashing: open /home/me/Personal/locked.txt: permission denied"}`,
+	}
 	for _, path := range []string{"project", "project/a", "project/a/b", "project-two", "kept/old"} {
 		failed = append(failed, fmt.Sprintf(`{"path":%q,"error":"syncing: delete dir: %s (see ignore documentation for (?d) prefix)"}`, path, stillHoldsIgnored))
 	}
@@ -71,7 +75,7 @@ func TestTheStateIsWhatTheEngineSaysAndNamesNoFile(t *testing.T) {
 		personal.ID:          `{"state":"syncing","needTotalItems":7,"needBytes":4096,"pullErrors":6,"watchError":"failed to set up inotify handler","sequence":9,"remoteSequence":{"` + otherID + `":4}}`,
 		"folder/errors":      "{\"errors\":[" + strings.Join(failed, ",") + "]}",
 	})
-	want.Phase, want.Missing, want.Bytes, want.Failed, want.Leftovers, want.Sequence, want.IsUnwatched = nodelink.FolderWorks, 7, 4096, 4, 3, 9, true
+	want.Phase, want.Missing, want.Bytes, want.Failed, want.Leftovers, want.Unread, want.Sequence, want.IsUnwatched = nodelink.FolderWorks, 7, 4096, 6, 3, 2, 9, true
 	want.Peers = []nodelink.FolderPeerState{{EngineID: otherID, IsLinked: true, LastSeen: &seen, Seen: 4}}
 	if got := b.onlyState(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("a computer that is reached: %+v, want %+v", got, want)

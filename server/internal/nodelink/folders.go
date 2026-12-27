@@ -96,6 +96,7 @@ type FolderState struct {
 	Bytes       int64             `json:"bytes,omitempty"`
 	Failed      int64             `json:"failed,omitempty"`
 	Leftovers   int64             `json:"leftovers,omitempty"`
+	Unread      int64             `json:"unread,omitempty"`
 	IsUnwatched bool              `json:"isUnwatched,omitempty"`
 	Sequence    int64             `json:"sequence,omitempty"`
 	Peers       []FolderPeerState `json:"peers"`

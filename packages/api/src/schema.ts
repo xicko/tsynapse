@@ -7702,7 +7702,7 @@ export interface components {
       readonly bytes?: number;
       /**
        * Format: int64
-       * @description behind: how many files are missing. stuck: how many could not be written
+       * @description behind: how many files are missing. stuck: how many could not be written or read
        */
       readonly files?: number;
       /** Format: uuid */
@@ -7726,7 +7726,7 @@ export interface components {
        */
       readonly since?: string;
       /**
-       * @description in_sync: Syncthing says there and on every computer in others that nothing is missing, and each has seen the whole list of the other. ahead: nothing is missing there, but another computer is not done. behind: files are missing there. working: it compares or changes files. stuck: Syncthing cannot write files there, or stopped the folder. unwatched: Syncthing cannot watch the folder there, so it notices a change only once a day. apart: it does not reach the computers in others, which are on. alone: no other computer of the folder is on. paused: the folder rests there. untold: it or a computer beside it runs a version that does not tell
+       * @description in_sync: Syncthing says there and on every computer in others that nothing is missing, and each has seen the whole list of the other. ahead: nothing is missing there, but another computer is not done. behind: files are missing there. working: it compares or changes files. stuck: Syncthing cannot write or read files there, or stopped the folder. unwatched: Syncthing cannot watch the folder there, so it notices a change only once a day. apart: it does not reach the computers in others, which are on. alone: no other computer of the folder is on. paused: the folder rests there. untold: it or a computer beside it runs a version that does not tell
        * @enum {string}
        */
       readonly state:
@@ -7740,6 +7740,11 @@ export interface components {
         | 'alone'
         | 'paused'
         | 'untold';
+      /**
+       * Format: int64
+       * @description stuck: how many of files are there and cannot be read, so no other computer gets them
+       */
+      readonly unread?: number;
     };
     readonly FolderStateList: {
       /** @description One for each folder on each computer that is on and holds it without a problem */

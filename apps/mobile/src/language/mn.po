@@ -2046,6 +2046,11 @@ msgstr "{unlisted, plural, one {Дахиад # файл өөрчлөгдсөн, 
 msgid "{unlisted, plural, one {# file more changed, which is only on GitHub.} other {# files more changed, which are only on GitHub.}}"
 msgstr "{unlisted, plural, one {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.} other {Дахиад # файл өөрчлөгдсөн, зөвхөн GitHub дээр байгаа.}}"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "{unread, plural, one {# file cannot be read here, so the others do not get it. Look at its name and its rights.} other {# files cannot be read here, so the others do not get them. Look at their names and rights.}}"
+msgstr "{unread, plural, one {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.} other {Энд # файлыг уншиж чадахгүй байгаа тул бусад компьютерт очихгүй. Файлын нэр, эрхийг шалгана уу.}}"
+
 #: apps/mobile/src/features/agents/approvals/asked-answers.tsx
 msgid "{unseen, plural, one {With a picture or file} other {With # pictures or files}}"
 msgstr "{unseen, plural, one {Зураг эсвэл файлтай} other {# зураг, файлтай}}"

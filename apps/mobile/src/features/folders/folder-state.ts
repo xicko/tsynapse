@@ -55,8 +55,16 @@ function inSync({ others = [] }: FolderState, { folder, nodes }: Seen): Computer
   };
 }
 
-function stuck({ files = 0, leftovers = 0 }: FolderState): string {
-  const failed = files - leftovers;
+function stuck({ files = 0, leftovers = 0, unread = 0 }: FolderState): string {
+  const failed = files - leftovers - unread;
+  const unreadable =
+    unread > 0
+      ? plural(unread, {
+          one: '# file cannot be read here, so the others do not get it. Look at its name and its rights.',
+          other:
+            '# files cannot be read here, so the others do not get them. Look at their names and rights.',
+        })
+      : undefined;
   const deleted = plural(leftovers, {
     one: '# folder was deleted elsewhere, but files that stay on this computer are still in it.',
     other:
@@ -66,17 +74,19 @@ function stuck({ files = 0, leftovers = 0 }: FolderState): string {
     one: 'Take out what you need and delete it here, too.',
     other: 'Take out what you need and delete them here, too.',
   });
-  const left = `${deleted} ${advice}`;
-  if (leftovers > 0 && failed === 0) return left;
-  const words =
+  const left = leftovers > 0 ? `${deleted} ${advice}` : undefined;
+  const unwritten =
     failed > 0
       ? plural(failed, {
           one: '# file cannot be written here. Check the free space and the permissions of the folder.',
           other:
             '# files cannot be written here. Check the free space and the permissions of the folder.',
         })
-      : t`Syncthing stopped here. Check the free space and the permissions of the folder.`;
-  return leftovers > 0 ? `${words} ${left}` : words;
+      : undefined;
+  const words = [unwritten, unreadable, left].filter((one) => one !== undefined);
+  return words.length > 0
+    ? words.join(' ')
+    : t`Syncthing stopped here. Look at the free room and at the rights of the folder.`;
 }
 
 function known(state: FolderState, seen: Seen): ComputerState {
