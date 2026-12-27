@@ -4,7 +4,7 @@ import type { MenuItem } from '@tsynapse/ui';
 import { memo } from 'react';
 
 import { previewOf } from './clip-text';
-import { copyText } from './copy-clip';
+import { copyPin } from './copy-clip';
 import { useUnpin } from './pin-queries';
 import { actionsForText } from './text-actions';
 import { TextRow } from './text-row';
@@ -14,7 +14,7 @@ type PinRowProps = { readonly pin: PinnedClip; readonly device: string };
 export const PinRow = memo(function PinRow({ pin: { id, text }, device }: PinRowProps) {
   const unpin = useUnpin();
   const actions: readonly MenuItem[] = [
-    { name: 'copy', label: 'Copy', icon: Copy, run: () => void copyText(text) },
+    { name: 'copy', label: 'Copy', icon: Copy, run: () => void copyPin(text) },
     ...actionsForText(text),
     { name: 'unpin', label: 'Remove the pin', icon: PinOff, danger: true, run: () => unpin(id) },
   ];
@@ -26,7 +26,7 @@ export const PinRow = memo(function PinRow({ pin: { id, text }, device }: PinRow
       shown={shown}
       facts={device}
       actions={actions}
-      onPress={() => void copyText(text)}
+      onPress={() => void copyPin(text)}
     />
   );
 });

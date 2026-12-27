@@ -1,7 +1,8 @@
 import { showToast } from '@tsynapse/ui';
-import { getImageAsync, getStringAsync, hasImageAsync, setStringAsync } from 'expo-clipboard';
+import { getImageAsync, getStringAsync, hasImageAsync } from 'expo-clipboard';
 import { Platform } from 'react-native';
 
+import { putInClipboard } from '@/components/copy-text';
 import { largestPicture } from '@/hub/picture-request';
 
 type Found = { readonly text: string } | { readonly picture: string };
@@ -48,7 +49,6 @@ export const readTextOrPicture = (): Promise<Found | undefined> =>
   });
 
 export async function writeClipboard(text: string): Promise<void> {
-  const copied = await setStringAsync(text).catch(() => false);
-  if (copied) showToast({ title: 'Copied' });
+  if (await putInClipboard(text)) showToast({ title: 'Copied' });
   else showToast({ title: 'Could not copy', tone: 'error' });
 }

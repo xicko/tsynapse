@@ -116,7 +116,7 @@ test('pinned texts are copied and removed also while nothing is shared', async (
   pins = [pinned('a', 'Kept text')];
   renderWithHub(hub, <CopiedScreen />);
   fireEvent.press(await row(/^Kept text, Desk/));
-  await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith('Kept text', {}));
+  await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith('Kept text'));
   jest.useFakeTimers();
   await choose(/^Kept text/, 'Remove the pin');
   await undoRemoval();

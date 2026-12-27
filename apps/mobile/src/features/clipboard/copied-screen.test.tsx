@@ -92,7 +92,7 @@ test('shows what other devices copied, and a press takes it', async () => {
   clips = [copied('1')];
   renderWithHub(hub, <CopiedScreen />);
   fireEvent.press(await screen.findByRole('button', { name: /^Text 1, Desk by the window/ }));
-  await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith('Text 1', {}));
+  await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith('Text 1'));
   await hub.connect();
   clips = [copied('2'), ...clips];
   hub.publish({ type: 'clipboard.updated', data: undefined });

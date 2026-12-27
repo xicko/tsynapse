@@ -1,7 +1,8 @@
 import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, ClipboardCopy, X } from '@tamagui/lucide-icons';
-import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useState } from 'react';
+
+import { putInClipboard } from '@/components/copy-text';
 
 type Outcome = 'copied' | 'failed';
 
@@ -13,9 +14,10 @@ type CopyButtonProps = {
   readonly label: string;
   readonly text: string;
   readonly iconOnly?: boolean;
+  readonly isSecret?: boolean;
 };
 
-export function useCopy(label: string, text: string) {
+export function useCopy(label: string, text: string, isSecret = false) {
   const [outcome, setOutcome] = useState<Outcome>();
 
   useEffect(() => {
@@ -25,9 +27,8 @@ export function useCopy(label: string, text: string) {
   }, [outcome]);
 
   const copy = () =>
-    void setStringAsync(text).then(
-      (copied) => setOutcome(copied ? 'copied' : 'failed'),
-      () => setOutcome('failed'),
+    void putInClipboard(text, { isSecret }).then((copied) =>
+      setOutcome(copied ? 'copied' : 'failed'),
     );
 
   return {
@@ -42,8 +43,8 @@ export function CopyRow({ label, text }: Pick<CopyButtonProps, 'label' | 'text'>
   return <Row title={caption} icon={icon} trailing={null} onPress={copy} />;
 }
 
-export function CopyButton({ label, text, iconOnly = false }: CopyButtonProps) {
-  const { caption, icon, copy } = useCopy(label, text);
+export function CopyButton({ label, text, iconOnly = false, isSecret }: CopyButtonProps) {
+  const { caption, icon, copy } = useCopy(label, text, isSecret);
   if (iconOnly) return <IconButton label={caption} icon={icon} onPress={copy} />;
   return (
     <Button aria-label={caption} onPress={copy}>

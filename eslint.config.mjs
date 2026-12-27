@@ -301,12 +301,18 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx', 'apps/mobile/src/components/copy-text.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           paths: [
+            {
+              name: 'expo-clipboard',
+              importNames: ['setStringAsync'],
+              message:
+                'Use copyText or putInClipboard from @/components/copy-text. They hide a secret from the preview of Android and from the keyboard.',
+            },
             { name: 'tamagui', importNames: ['Input', 'TextArea'], ...bareFields },
             {
               name: 'react-native',

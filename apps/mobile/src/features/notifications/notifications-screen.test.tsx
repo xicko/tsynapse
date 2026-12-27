@@ -17,6 +17,7 @@ import { NotificationsScreen } from './notifications-screen';
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
 const copy = jest.mocked(setStringAsync);
+const asSecret = { android: { isSensitive: true }, ios: { localOnly: true } };
 const hub = installFakeHub();
 let stored: Notification[] = [];
 
@@ -186,8 +187,25 @@ test('copies a one-time code without opening the notification', async () => {
   renderWithHub(hub, <NotificationsScreen />);
   fireEvent.press(await screen.findByRole('button', { name: 'Copy 482 913' }));
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
-  expect(copy).toHaveBeenCalledWith('482913');
+  expect(copy).toHaveBeenCalledWith('482913', asSecret);
   expect(screen.queryByRole('button', { name: 'Copy text' })).toBeNull();
+});
+
+test('hides the copied text of a message only when it holds a one-time code', async () => {
+  stored = [
+    mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.' }),
+    mirrored('1', { appId: 'com.example.mail' }),
+  ];
+  renderWithHub(hub, <NotificationsScreen />);
+  await screen.findByText('Bank');
+  await openRow('Bank');
+  fireEvent.press(button('Copy text'));
+  await waitFor(() =>
+    expect(copy).toHaveBeenLastCalledWith('Bank\nYour code is 482913. Never share it.', asSecret),
+  );
+  await openRow('Title 1');
+  fireEvent.press(button('Copy text'));
+  await waitFor(() => expect(copy).toHaveBeenLastCalledWith('Title 1\nBody 1'));
 });
 
 test('unfolds a chat in place and folds it again', async () => {

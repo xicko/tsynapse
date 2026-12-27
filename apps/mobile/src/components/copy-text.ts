@@ -1,8 +1,25 @@
 import { showToast } from '@tsynapse/ui';
-import { setStringAsync } from 'expo-clipboard';
+import { setStringAsync, type SetStringOptions } from 'expo-clipboard';
 
-export async function copyText(text: string, what: string): Promise<void> {
-  const copied = await setStringAsync(text).catch(() => false);
-  if (copied) showToast({ title: `${what} copied` });
+type Secrecy = { readonly isSecret?: boolean | undefined; readonly until?: string };
+
+function hiddenOptions(until: string | undefined): SetStringOptions {
+  const ending = until === undefined ? {} : { expiresAt: new Date(until) };
+  return { android: { isSensitive: true }, ios: { localOnly: true, ...ending } };
+}
+
+export async function putInClipboard(
+  text: string,
+  { isSecret = false, until }: Secrecy = {},
+): Promise<boolean> {
+  try {
+    return await (isSecret ? setStringAsync(text, hiddenOptions(until)) : setStringAsync(text));
+  } catch {
+    return false;
+  }
+}
+
+export async function copyText(text: string, what: string, secrecy?: Secrecy): Promise<void> {
+  if (await putInClipboard(text, secrecy)) showToast({ title: `${what} copied` });
   else showToast({ title: 'Could not copy', tone: 'error' });
 }

@@ -31,7 +31,7 @@ function SmallButton(props: ButtonProps) {
 }
 
 function CopyCode({ code }: { readonly code: string }) {
-  const { caption, icon, copy } = useCopy(`Copy ${spacedCode(code)}`, code);
+  const { caption, icon, copy } = useCopy(`Copy ${spacedCode(code)}`, code, true);
   return (
     <SmallButton icon={icon} onPress={copy}>
       {caption}
