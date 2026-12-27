@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import { newId } from '@/features/files/transfers/transfer';
 import { storage } from '@/storage/storage';
 
-const prefix = 'waiting-note/';
+const toEveryone = 'waiting-note/';
+const toOne = 'waiting-message/';
 const keptFor = 30 * 24 * 60 * 60 * 1_000;
 
 export const mostWaiting = 100;
@@ -11,6 +12,7 @@ export const mostWaiting = 100;
 export type WaitingNote = {
   readonly id: string;
   readonly hubUrl: string;
+  readonly recipientId?: string;
   readonly body: string;
   readonly writtenAt: number;
   readonly problem?: string;
@@ -20,7 +22,7 @@ type WaitingState = {
   readonly notes: readonly WaitingNote[];
   readonly sentAs: ReadonlyMap<string, string>;
   readonly away: boolean;
-  readonly add: (hubUrl: string, body: string) => void;
+  readonly add: (hubUrl: string, body: string, recipientId?: string) => void;
   readonly refuse: (id: string, problem: string) => void;
   readonly tryAgain: (id: string) => void;
   readonly remove: (id: string) => void;
@@ -28,6 +30,9 @@ type WaitingState = {
   readonly settle: (id: string, noteId: string) => void;
   readonly setAway: (away: boolean) => void;
 };
+
+const placeOf = ({ id, recipientId }: Pick<WaitingNote, 'id' | 'recipientId'>) =>
+  (recipientId === undefined ? toEveryone : toOne) + id;
 
 function isWaiting(value: unknown): value is WaitingNote {
   if (typeof value !== 'object' || value === null) return false;
@@ -42,7 +47,7 @@ function isWaiting(value: unknown): value is WaitingNote {
 function read(key: string): readonly WaitingNote[] {
   try {
     const value: unknown = JSON.parse(storage.getString(key) ?? 'null');
-    if (isWaiting(value)) return [value];
+    if (isWaiting(value) && placeOf(value) === key) return [value];
   } catch {
     storage.delete(key);
     return [];
@@ -58,17 +63,17 @@ function inOrder(one: WaitingNote, other: WaitingNote): number {
 export function savedWaiting(): readonly WaitingNote[] {
   return storage
     .getAllKeys()
-    .filter((key) => key.startsWith(prefix))
+    .filter((key) => key.startsWith(toEveryone) || key.startsWith(toOne))
     .flatMap(read)
     .sort(inOrder);
 }
 
 function save(note: WaitingNote): void {
-  storage.set(prefix + note.id, JSON.stringify(note));
+  storage.set(placeOf(note), JSON.stringify(note));
 }
 
-export function isStillSaved(id: string): boolean {
-  return storage.contains(prefix + id);
+export function isStillSaved(note: WaitingNote): boolean {
+  return storage.contains(placeOf(note));
 }
 
 export const useWaitingStore = create<WaitingState>((set, get) => {
@@ -82,17 +87,23 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
     notes: savedWaiting(),
     sentAs: new Map(),
     away: false,
-    add: (hubUrl, body) => {
+    add: (hubUrl, body, recipientId) => {
       const last = get().notes.at(-1)?.writtenAt ?? 0;
       const writtenAt = Math.max(Date.now(), last + 1);
-      const note: WaitingNote = { id: newId('note'), hubUrl, body, writtenAt };
+      const note: WaitingNote = {
+        id: newId('note'),
+        hubUrl,
+        ...(recipientId === undefined ? {} : { recipientId }),
+        body,
+        writtenAt,
+      };
       save(note);
       set(({ notes }) => ({ notes: [...notes, note] }));
     },
     refuse: (id, problem) => replace(id, (note) => ({ ...note, problem })),
     tryAgain: (id) => replace(id, ({ problem: _, ...note }) => note),
     remove: (id) => {
-      storage.delete(prefix + id);
+      for (const place of [toEveryone, toOne]) storage.delete(place + id);
       set(({ notes }) => ({ notes: notes.filter((note) => note.id !== id) }));
     },
     bringBack: (note) => {

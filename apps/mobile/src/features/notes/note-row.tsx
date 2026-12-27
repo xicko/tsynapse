@@ -6,6 +6,7 @@ import { memo } from 'react';
 import { CopyButton } from '@/features/devices/copy-button';
 import { timeInDay } from '@/time/format-time';
 
+import { firstLabel } from './first-label';
 import { NoteBubble } from './note-bubble';
 import { useNoteMenu } from './note-menu';
 import { useDeleteNote } from './notes-queries';
@@ -16,34 +17,34 @@ type NoteRowProps = {
   readonly device: Device | undefined;
   readonly room: RoomBeside;
   readonly own: boolean;
+  readonly recipient: string | undefined;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
   readonly now: number;
 };
-
-function firstLabel(deviceName: string): string {
-  return deviceName.split('.')[0] || 'Unknown device';
-}
 
 export const NoteRow = memo(function NoteRow({
   note,
   device,
   room,
   own,
+  recipient,
   startsRun,
   endsRun,
   now,
 }: NoteRowProps) {
-  const { id, body, deviceName, createdAt } = note;
+  const { id, body, deviceName, createdAt, deliveredAt } = note;
   const deleteNote = useDeleteNote();
   const remove = () => deleteNote(id);
   const removal = {
     name: 'delete',
-    label: 'Delete',
+    label: recipient === undefined ? 'Delete' : 'Delete for both',
     icon: Trash2,
     danger: true,
     run: remove,
   };
+  const time = timeInDay(createdAt, now);
+  const waits = own && recipient !== undefined && !deliveredAt;
   const menu = useNoteMenu(body, [removal]);
 
   return (
@@ -55,12 +56,16 @@ export const NoteRow = memo(function NoteRow({
       room={room}
       startsRun={startsRun}
       endsRun={endsRun}
-      foot={endsRun ? timeInDay(createdAt, now) : undefined}
+      foot={endsRun ? (waits ? `Waiting for ${recipient} · ${time}` : time) : undefined}
       menu={menu}
       tools={
         <>
           <CopyButton iconOnly label="Copy message" text={body} />
-          <IconButton icon={Trash2} label="Delete message" onPress={remove} />
+          <IconButton
+            icon={Trash2}
+            label={recipient === undefined ? 'Delete message' : 'Delete message for both'}
+            onPress={remove}
+          />
         </>
       }
     />

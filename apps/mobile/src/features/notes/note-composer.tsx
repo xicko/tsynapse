@@ -14,6 +14,7 @@ import { mostWaiting } from './waiting/waiting-store';
 const tallest = 220;
 
 type NoteComposerProps = {
+  readonly draftName: string;
   readonly text: string;
   readonly full: boolean;
   readonly onChange: (text: string) => void;
@@ -27,9 +28,9 @@ function problemOf(length: number, full: boolean): string | undefined {
   return full ? `${mostWaiting} messages already wait for the hub.` : undefined;
 }
 
-export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps) {
-  const caret = useCaret('note');
-  const voice = useVoice('note');
+export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteComposerProps) {
+  const caret = useCaret(draftName);
+  const voice = useVoice(draftName);
   const problem = problemOf(lengthOf(text), full);
   const blocked = problem !== undefined || !text.trim();
 

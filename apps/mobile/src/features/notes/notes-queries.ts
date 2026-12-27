@@ -1,3 +1,4 @@
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { Api, Note } from '@tsynapse/api';
 
 import { useRemoval, useRemoved } from '@/changes/removals';
@@ -11,16 +12,42 @@ import { feedOptions, useFeed } from '@/queries/use-feed';
 
 import { noteKeys } from './keys';
 
-export const notesOptions = (api: Api) =>
+const feeds = [noteKeys.list, noteKeys.direct];
+
+export const notesOptions = (api: Api, withDevice?: string) =>
   feedOptions({
-    queryKey: noteKeys.list,
+    queryKey: withDevice === undefined ? noteKeys.list : noteKeys.with(withDevice),
     fetchPage: (cursor, signal): Promise<Page<Note>> =>
-      unwrap(api.GET('/notes', { params: { query: { cursor } }, signal })),
+      unwrap(api.GET('/notes', { params: { query: { cursor, with: withDevice } }, signal })),
   });
 
-export function useNotes() {
+export function useNotes(withDevice?: string) {
   const { api } = useHub();
-  return useFeed(notesOptions(api));
+  return useFeed(notesOptions(api, withDevice));
+}
+
+export function useNewestNote() {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: noteKeys.newest,
+    queryFn: ({ signal }) => unwrap(api.GET('/notes', { params: { query: { limit: 1 } }, signal })),
+    select: ({ items }) => items[0],
+  });
+}
+
+export function useChats() {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: noteKeys.chats,
+    queryFn: ({ signal }) => unwrap(api.GET('/chats', { signal })),
+    select: ({ items }) => items,
+  });
+}
+
+export function refreshNotes(queryClient: QueryClient): void {
+  for (const queryKey of [...feeds, noteKeys.newest, noteKeys.chats]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
 }
 
 export function noteRemoval(session: HubSession) {
@@ -30,11 +57,13 @@ export function noteRemoval(session: HubSession) {
     mutationFn: (noteId: string) =>
       ignoreMissing(api.DELETE('/notes/{noteId}', { params: { path: { noteId } } })),
     onSuccess: async (_, noteId) => {
-      await queryClient.cancelQueries({ queryKey: noteKeys.list });
-      queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(noteId));
+      for (const queryKey of feeds) {
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueriesData({ queryKey }, withoutItem(noteId));
+      }
     },
     onError: (error) => showFailure('Message not deleted', error),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: noteKeys.list }),
+    onSettled: () => refreshNotes(queryClient),
   });
 }
 

@@ -29,15 +29,17 @@ export function startNoteSender({ api, hubUrl, onStored }: SenderOptions): NoteS
       .notes.find(
         ({ id, hubUrl: other, problem }) => other === hubUrl && !problem && !stored.has(id),
       );
-    if (!note || isStillSaved(note.id)) return note;
+    if (!note || isStillSaved(note)) return note;
     remove(note.id);
     return next();
   };
 
-  const send = async ({ id, body }: WaitingNote) => {
+  const send = async ({ id, body, recipientId }: WaitingNote) => {
     try {
       const params = { header: { 'Idempotency-Key': id } };
-      const note = await unwrap(api.POST('/notes', { params, body: { body }, signal }));
+      const note = await unwrap(
+        api.POST('/notes', { params, body: { body, recipientId }, signal }),
+      );
       patience.progressed();
       setAway(false);
       stored.add(id);

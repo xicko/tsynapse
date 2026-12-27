@@ -5,7 +5,7 @@ import { onHubBack } from '@/events/on-hub-back';
 import { useHub } from '@/hub/hub-session';
 import { withNewest } from '@/queries/feed-pages';
 
-import { notesOptions } from '../notes-queries';
+import { notesOptions, refreshNotes } from '../notes-queries';
 
 import { startNoteSender } from './note-sender';
 import { useWaitingStore } from './waiting-store';
@@ -15,16 +15,16 @@ export function NoteRunner() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const { queryKey } = notesOptions(api);
     const sender = startNoteSender({
       api,
       hubUrl,
       onStored: (id, note) => {
+        const { queryKey } = notesOptions(api, note.recipientId);
         notifyManager.batch(() => {
           queryClient.setQueryData(queryKey, (feed) => feed && withNewest(feed, note));
           notifyManager.schedule(() => useWaitingStore.getState().settle(id, note.id));
         });
-        void queryClient.invalidateQueries({ queryKey });
+        refreshNotes(queryClient);
       },
     });
     const unfollow = onHubBack(events, sender.wake);

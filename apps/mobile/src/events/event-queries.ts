@@ -38,7 +38,19 @@ const projects = [agentKeys.projectList, agentKeys.hiddenProjects, agentKeys.ope
 
 const listsOfFiles = [fileKeys.lists, fileKeys.groups, fileKeys.contents];
 
-export function staleQueries(event: HubEvent): readonly QueryKey[] {
+type AboutANote = Extract<HubEvent, { readonly type: 'note.created' }>['data'];
+
+function notesAbout(
+  { deviceId, recipientId }: AboutANote,
+  ownId: string | undefined,
+): readonly QueryKey[] {
+  if (recipientId === undefined) return [noteKeys.list, noteKeys.newest];
+  const both = [deviceId, recipientId].flatMap((id) => (id === undefined ? [] : [id]));
+  if (ownId !== undefined && !both.includes(ownId)) return [];
+  return [noteKeys.chats, ...both.filter((id) => id !== ownId).map(noteKeys.with)];
+}
+
+export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey[] {
   switch (event.type) {
     case 'ready':
     case 'heartbeat':
@@ -81,7 +93,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'note.created':
     case 'note.deleted':
     case 'note.delivered':
-      return event.data.recipientId === undefined ? [noteKeys.list] : [];
+      return notesAbout(event.data, ownId);
     case 'job.updated':
       return [
         jobKeys.list,
@@ -166,7 +178,9 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
 
 export function forgetDeleted(queryClient: QueryClient, event: HubEvent): void {
   if (event.type === 'note.deleted') {
-    queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(event.data.noteId));
+    for (const queryKey of [noteKeys.list, noteKeys.direct]) {
+      queryClient.setQueriesData({ queryKey }, withoutItem(event.data.noteId));
+    }
   } else if (event.type === 'notification.deleted') {
     queryClient.setQueriesData(
       { queryKey: notificationKeys.lists },

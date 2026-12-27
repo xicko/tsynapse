@@ -21,6 +21,7 @@ import { rememberHeard } from './last-heard';
 import { followAppLifecycle } from './lifecycle';
 import { watchNetwork, type NetworkHandlers } from './network';
 import { createQueryClient } from './query-client';
+import { ownDeviceId } from '@/features/devices/device-options';
 import { unwrap } from './unwrap';
 
 type HubListener = {
@@ -73,7 +74,7 @@ function createSession(hubUrl: string): HubSession {
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
       if (event.type === 'agent.session.updated') readSessionNews(event.data, staleQueries(event));
-      else refresher.refresh(staleQueries(event), restAfter(event));
+      else refresher.refresh(staleQueries(event, ownDeviceId(api, queryClient)), restAfter(event));
       for (const { onEvent } of listeners) onEvent(event);
     },
   });

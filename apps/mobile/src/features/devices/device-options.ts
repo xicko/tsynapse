@@ -1,5 +1,5 @@
 import type { Api } from '@tsynapse/api';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { unwrap } from '@/hub/unwrap';
 
@@ -10,6 +10,11 @@ export const deviceListOptions = (api: Api) =>
     queryKey: deviceKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/devices', { signal })),
   });
+
+export function ownDeviceId(api: Api, queryClient: QueryClient): string | undefined {
+  const known = queryClient.getQueryData(deviceListOptions(api).queryKey);
+  return known?.items.find(({ current }) => current)?.id;
+}
 
 export const deviceOptions = (api: Api, deviceId: string) =>
   queryOptions({

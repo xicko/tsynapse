@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useHub } from '@/hub/hub-session';
 import { storage } from '@/storage/storage';
 
+import { readMarkOf } from './read-mark';
 import { useSomebodyHere } from './use-somebody-here';
 
 const usefulFor = 24 * 60 * 60 * 1_000;
@@ -15,6 +16,7 @@ export function useToldAsRead(
   kind: 'note',
   items: readonly Item[] | undefined,
   ownId: string | undefined,
+  within?: string,
 ) {
   const { api, hubUrl } = useHub();
   const isLooking = [useIsFocused(), useSomebodyHere()].every(Boolean);
@@ -22,7 +24,7 @@ export function useToldAsRead(
 
   useEffect(() => {
     if (!isLooking || !items || !newest || !ownId) return;
-    const place = `read-through/${hubUrl}/${kind}`;
+    const place = readMarkOf(hubUrl, kind, within);
     const through = storage.getString(place) ?? '';
     if (newest <= through) return;
     const fresh = items.filter(
@@ -38,5 +40,5 @@ export function useToldAsRead(
     api.POST('/devices/{deviceId}/read-messages', { params, body }).catch(() => {
       if (storage.getString(place) === newest) storage.set(place, through);
     });
-  }, [api, hubUrl, kind, isLooking, items, newest, ownId]);
+  }, [api, hubUrl, kind, within, isLooking, items, newest, ownId]);
 }

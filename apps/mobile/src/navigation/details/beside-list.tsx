@@ -5,7 +5,7 @@ import { useHasDetails } from '../layout-store';
 import type { ShownAs } from './shown-item';
 
 type BesideListProps = {
-  readonly list: '/devices' | '/crons' | '/agents' | '/storage' | '/settings/components';
+  readonly list: '/devices' | '/crons' | '/agents' | '/storage' | '/message';
   readonly itemId: string;
   readonly as?: ShownAs;
   readonly within?: string;
@@ -14,7 +14,7 @@ type BesideListProps = {
   readonly children: ReactElement;
 };
 
-function MoveBesideList({
+export function MoveBesideList({
   list,
   itemId,
   as = 'show',

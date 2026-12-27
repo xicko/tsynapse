@@ -1,11 +1,14 @@
 import type { Device } from '@tsynapse/api';
+import { MessageCircle, Package, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
 import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { useNode } from '@/features/nodes/nodes-queries';
+import { useChats } from '@/features/notes/notes-queries';
 import { openAddress } from '@/features/notes/open-address';
+import { openChat } from '@/features/notes/open-chat';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 
@@ -67,6 +70,12 @@ function PowerWithoutProgram({ device }: DeviceProps) {
   return macAddressOf(device) ? <WakeButton device={device} /> : null;
 }
 
+function ChatRow({ device }: DeviceProps) {
+  const canChat = useChats().data?.some(({ deviceId }) => deviceId === device.id) ?? false;
+  if (!canChat) return null;
+  return <Row title="Chat" icon={MessageCircle} onPress={() => openChat(device.id)} />;
+}
+
 type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
 
 function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
@@ -124,6 +133,7 @@ export function DeviceNow({ device, now }: NowProps) {
         <PowerSection device={device} node={node} />
       </Reveal>
       <Group>
+        <ChatRow device={device} />
         {isAndroid(device) ? <PhoneRows device={device} /> : null}
         {isComputer(device) ? (
           <ComputerRows device={device} hasPower={hasPower} hasTsyn={hasTsyn} />

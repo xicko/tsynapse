@@ -16,6 +16,7 @@ const keys: readonly QueryKey[] = [
   nodeKeys.list,
   notificationKeys.list({}),
   noteKeys.list,
+  noteKeys.chats,
   fileKeys.list(''),
   fileKeys.space,
   folderKeys.list,
