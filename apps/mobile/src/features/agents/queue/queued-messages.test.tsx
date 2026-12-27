@@ -90,7 +90,9 @@ async function write(text: string) {
 }
 
 async function unfold() {
-  fireEvent.press(await screen.findByRole('button', { name: /^Show them\./ }));
+  fireEvent.press(
+    await screen.findByRole('button', { name: /one after each turn/, expanded: false }),
+  );
 }
 
 beforeEach(() => {
@@ -223,8 +225,12 @@ test('a queue that is held shows its messages, and can be folded', async () => {
   list = { items: [queued(901, 'first'), queued(902, 'second')], held: 'stopped' };
   await openSession({ state: 'idle' });
   expect(await screen.findByRole('button', { name: 'Send now: first' })).toBeOnTheScreen();
-  fireEvent.press(button(/^Hide them\. Waits, because the turn was stopped/));
+  const head = button(/^Waits, because the turn was stopped/);
+  expect(head).toBeExpanded();
+  const name = String(head.props['aria-label']);
+  fireEvent.press(head);
   await waitFor(() => expect(screen.queryByText('second')).not.toBeOnTheScreen());
+  expect(button(name)).toBeCollapsed();
   expect(screen.getByText(/because the turn was stopped/)).toBeOnTheScreen();
 });
 

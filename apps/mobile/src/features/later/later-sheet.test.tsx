@@ -137,7 +137,7 @@ test('several planned prompts are one line that names the next one', async () =>
     { ...plan, id: 'plan-soon', nextRunAt: at(1) },
   ];
   await agents.open(`/agents/${session.id}`);
-  const line = await screen.findByRole('button', { name: /^Show them\. 2 planned, next: To/ });
+  const line = await screen.findByRole('button', { name: /^2 planned, next: To/ });
   expect(screen.queryByRole('button', { name: /^Edit: / })).toBeNull();
   fireEvent.press(line);
   expect(await screen.findAllByRole('button', { name: /^Edit: / })).toHaveLength(2);

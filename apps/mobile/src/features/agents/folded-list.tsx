@@ -27,11 +27,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
       {words ? (
         <Spoken role="status">
           {folds ? (
-            <FoldHead
-              open={open}
-              name={open ? t`Hide them. ${title}` : t`Show them. ${title}`}
-              onToggle={setWanted}
-            >
+            <FoldHead open={open} name={title} onToggle={setWanted}>
               {words}
             </FoldHead>
           ) : (
