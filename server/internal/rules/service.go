@@ -288,8 +288,7 @@ func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (wording.Text
 		}
 		return job.Name, nil
 	case core.MomentTag:
-		name, err := s.tags.NameOf(ctx, trigger.TagID)
-		return wording.AsIs(name), err
+		return s.tags.NameOf(ctx, trigger.TagID)
 	default:
 		if trigger.Kind == core.MomentAgentDone && trigger.DeviceID == "" {
 			return wording.Text{}, nil

@@ -12,7 +12,7 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { failureMessage } from '@/hub/failure';
 
 import { actionOf, targetIdOf, useTargets } from './tag-targets';
-import { usualName, type ActionKind, type TargetKind } from './tag-words';
+import { nameForRules, usualName, type ActionKind, type TargetKind } from './tag-words';
 import { useChangeTag, useCreateTag, useForgetTag } from './tags-queries';
 import { WriteSticker } from './write-sticker';
 
@@ -42,8 +42,6 @@ const hints: Readonly<Partial<Record<ActionKind, string>>> = {
 
 const usualKind = (tag: Tag | undefined): ActionKind =>
   kinds.find(({ value }) => value === tag?.action.kind)?.value ?? 'wake';
-
-const nameForRules = 'Sticker';
 
 const close = () => void SheetManager.hide(sheetId);
 

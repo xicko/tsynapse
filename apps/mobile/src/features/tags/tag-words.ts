@@ -29,8 +29,10 @@ export function lastTapOf({ lastTappedAt }: Pick<Tag, 'lastTappedAt'>, now: numb
   return lastTappedAt ? t`tapped ${{ ago: timeAgo(lastTappedAt, now) }}` : t`never tapped`;
 }
 
+export const nameForRules = t`Sticker`;
+
 export function usualName(kind: TargetKind, targetName: string): string {
-  return kind === 'wake' ? `Wake ${targetName}` : targetName;
+  return kind === 'wake' ? t`Wake ${{ device: targetName }}` : targetName;
 }
 
 type Trouble = Exclude<StickerResult, 'done' | 'holds-tag' | 'holds-other'>;

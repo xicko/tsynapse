@@ -1,6 +1,10 @@
 package core
 
-import "context"
+import (
+	"context"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
+)
 
 type MomentKind string
 
@@ -37,7 +41,7 @@ type Rules interface {
 }
 
 type Tags interface {
-	NameOf(ctx context.Context, tagID string) (string, error)
+	NameOf(ctx context.Context, tagID string) (wording.Text, error)
 	Names(ctx context.Context) ([]Named, error)
 }
 

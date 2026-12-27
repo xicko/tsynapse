@@ -127,7 +127,6 @@ const inOneFile = {
   [`${app}features/remote/command-field.tsx`]: { ignore: ['^adb shell '] },
   [`${app}features/remote/command-kinds.ts`]: { ignoreNames: ['text'] },
   [`${app}features/remote/screen/player/source-player.ts`]: { ignore: ['^video/mp4;'] },
-  [`${app}features/tags/{tag-sheet.tsx,tag-words.ts}`]: { ignore: ['^(Sticker|Wake)\\b'] },
   [`${app}features/terminals/key-bar/key-bar.tsx`]: {
     ignore: ['^(Home|End|Escape|Tab|Control|Alt|Shift Tab)$'],
   },

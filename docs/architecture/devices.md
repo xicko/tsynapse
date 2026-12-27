@@ -137,4 +137,4 @@ A session that may do more than read has tools to list devices, wake one, send a
 
 ## NFC tags
 
-A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker has only a code and the name of the app, so Android opens it without a question. What a tag does is one of the actions in `core.Actions`. A tag for a prompt asks for the lock of the app first. An iPhone and the web can neither write nor tap.
+A person holds the unlocked phone on a sticker, and the hub wakes a computer, runs a job or starts [rules](rules.md). The sticker has only a code and the name of the app, so Android opens it without a question. What a tag does is one of the actions in `core.Actions`. A tag for a prompt asks for the lock of the app first. A tag without a name of its own is called after what it does, in the language of who reads it, as a [rule](rules.md) is. An iPhone and the web can neither write nor tap.

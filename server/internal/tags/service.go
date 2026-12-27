@@ -169,13 +169,19 @@ func (s *Service) present(ctx context.Context, row store.Tag) (Tag, error) {
 	if err != nil {
 		return Tag{}, err
 	}
-	tag := Tag{ID: row.ID.String(), Name: row.Name, Action: action, LastTappedAt: row.LastTappedAt, CreatedAt: row.CreatedAt}
 	target, err := s.targetOf(ctx, action)
 	if err != nil && !errors.Is(err, core.ErrNotFound) {
 		return Tag{}, fmt.Errorf("read what a tag does: %w", err)
 	}
-	tag.TargetName = target.Name.In(wording.OfReader(ctx))
-	return tag, nil
+	reader := wording.OfReader(ctx)
+	return Tag{
+		ID:           row.ID.String(),
+		Name:         nameOf(row, action, target.Name).In(reader),
+		Action:       action,
+		TargetName:   target.Name.In(reader),
+		LastTappedAt: row.LastTappedAt,
+		CreatedAt:    row.CreatedAt,
+	}, nil
 }
 
 func (s *Service) targetOf(ctx context.Context, action core.Action) (core.ActionTarget, error) {
@@ -183,21 +189,6 @@ func (s *Service) targetOf(ctx context.Context, action core.Action) (core.Action
 		return core.ActionTarget{Name: wording.Say("its rules"), StartsAgent: true}, nil
 	}
 	return s.actions.Target(ctx, action)
-}
-
-func (s *Service) NameOf(ctx context.Context, tagID string) (string, error) {
-	id, err := uuid.Parse(tagID)
-	if err != nil {
-		return "", core.ErrNotFound
-	}
-	name, err := s.queries.FindTagName(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", core.ErrNotFound
-	}
-	if err != nil {
-		return "", fmt.Errorf("find the name of a tag: %w", err)
-	}
-	return name, nil
 }
 
 func actionOf(row store.Tag) (core.Action, error) {

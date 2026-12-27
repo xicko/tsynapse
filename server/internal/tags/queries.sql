@@ -7,8 +7,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 -- name: ListTagNames :many
 SELECT id, name FROM tags ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
 
--- name: FindTagName :one
-SELECT name FROM tags WHERE id = $1;
+-- name: FindTag :one
+SELECT * FROM tags WHERE id = $1;
 
 -- name: FindTagByCode :one
 SELECT * FROM tags WHERE code_hash = $1;

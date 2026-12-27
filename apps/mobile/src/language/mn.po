@@ -19111,6 +19111,11 @@ msgstr "Стегозавр"
 msgid "Steps"
 msgstr "Алхам"
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Sticker"
+msgstr "Наалт"
+
 #: apps/mobile/src/features/agents/always/always-queries.ts
 #, fuzzy
 msgid "Still allowed"
@@ -23857,6 +23862,7 @@ msgstr "{computer}-г асаах"
 msgid "Wake {computer} and open its screen"
 msgstr "{computer}-г асаагаад дэлгэцийг нь нээх"
 
+#: apps/mobile/src/features/tags/tag-words.ts
 #: apps/mobile/src/palette/device-entries.ts
 #, fuzzy
 msgid "Wake {device}"

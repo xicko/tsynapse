@@ -1,0 +1,5 @@
+[
+  { "kind": "wake", "targetName": "desk", "name": { "en": "Wake desk", "mn": "desk-г асаах" } },
+  { "kind": "run-job", "targetName": "Report", "name": { "en": "Report", "mn": "Report" } },
+  { "kind": "start-rules", "name": { "en": "Sticker", "mn": "Наалт" } }
+]

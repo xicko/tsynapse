@@ -104,6 +104,24 @@ func (q *Queries) DeleteTag(ctx context.Context, id uuid.UUID) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const findTag = `-- name: FindTag :one
+SELECT id, name, code_hash, action, last_tapped_at, created_at FROM tags WHERE id = $1
+`
+
+func (q *Queries) FindTag(ctx context.Context, id uuid.UUID) (Tag, error) {
+	row := q.db.QueryRow(ctx, findTag, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CodeHash,
+		&i.Action,
+		&i.LastTappedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const findTagByCode = `-- name: FindTagByCode :one
 SELECT id, name, code_hash, action, last_tapped_at, created_at FROM tags WHERE code_hash = $1
 `
@@ -120,17 +138,6 @@ func (q *Queries) FindTagByCode(ctx context.Context, codeHash []byte) (Tag, erro
 		&i.CreatedAt,
 	)
 	return i, err
-}
-
-const findTagName = `-- name: FindTagName :one
-SELECT name FROM tags WHERE id = $1
-`
-
-func (q *Queries) FindTagName(ctx context.Context, id uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, findTagName, id)
-	var name string
-	err := row.Scan(&name)
-	return name, err
 }
 
 const listTagNames = `-- name: ListTagNames :many

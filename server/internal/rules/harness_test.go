@@ -110,12 +110,12 @@ func (p *phonesStandIn) MayFollow(ctx context.Context, deviceID string) error {
 
 type tagNames map[string]string
 
-func (n tagNames) NameOf(_ context.Context, id string) (string, error) {
+func (n tagNames) NameOf(_ context.Context, id string) (wording.Text, error) {
 	name, found := n[id]
 	if !found {
-		return "", core.ErrNotFound
+		return wording.Text{}, core.ErrNotFound
 	}
-	return name, nil
+	return wording.AsIs(name), nil
 }
 
 func (n tagNames) Names(context.Context) ([]core.Named, error) {

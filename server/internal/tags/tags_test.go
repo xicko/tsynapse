@@ -34,6 +34,7 @@ type actionsStandIn struct {
 	mutex   sync.Mutex
 	targets map[core.Action]core.ActionTarget
 	ran     []core.Action
+	sources []core.ActionSource
 	failure error
 }
 
@@ -52,10 +53,11 @@ func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (wordi
 	return target.Name, err
 }
 
-func (a *actionsStandIn) Run(_ context.Context, _ core.ActionSource, action core.Action) (core.Deed, error) {
+func (a *actionsStandIn) Run(_ context.Context, source core.ActionSource, action core.Action) (core.Deed, error) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	a.ran = append(a.ran, action)
+	a.sources = append(a.sources, source)
 	return core.Deed{Said: wording.AsIs("Did " + a.targets[action].Name.String())}, a.failure
 }
 
