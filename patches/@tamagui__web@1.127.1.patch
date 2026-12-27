@@ -1,7 +1,16 @@
 diff --git a/dist/cjs/createComponent.cjs b/dist/cjs/createComponent.cjs
-index 3088e4cfbcb420aa316dda55dd0ac3f830ee3685..c1a39da492f92f41179b0ff3630781845c803d7d 100644
+index 3088e4cfbcb420aa316dda55dd0ac3f830ee3685..b3967b805a87e3c72abc4fd2ed3f35a9e46f17e3 100644
 --- a/dist/cjs/createComponent.cjs
 +++ b/dist/cjs/createComponent.cjs
+@@ -461,7 +461,7 @@ If you meant to do this, you can disable this warning - either change untilMeasu
+           componentContext.setParentFocusState && componentContext.setParentFocusState({
+             focusWithin: !0
+           }), pseudos?.focusVisibleStyle ? setTimeout(() => {
+-            setStateShallow({
++            e.target === document.activeElement && setStateShallow({
+               focus: !0,
+               focusVisible: !!lastInteractionWasKeyboard.value
+             });
 @@ -506,7 +506,9 @@ If you meant to do this, you can disable this warning - either change untilMeasu
            onMouseUp,
            onMouseDown,
@@ -14,9 +23,18 @@ index 3088e4cfbcb420aa316dda55dd0ac3f830ee3685..c1a39da492f92f41179b0ff363078184
          Object.assign(viewProps, passEvents);
        }
 diff --git a/dist/esm/createComponent.mjs b/dist/esm/createComponent.mjs
-index 0012246913a27bc4ebb093e8113d7cdbab89048d..204738cc47a970f9659f6ca424f3749a173dc994 100644
+index 0012246913a27bc4ebb093e8113d7cdbab89048d..1a075c049218b0f039c677b6b6970ebabfd1c239 100644
 --- a/dist/esm/createComponent.mjs
 +++ b/dist/esm/createComponent.mjs
+@@ -421,7 +421,7 @@ If you meant to do this, you can disable this warning - either change untilMeasu
+           componentContext.setParentFocusState && componentContext.setParentFocusState({
+             focusWithin: !0
+           }), pseudos?.focusVisibleStyle ? setTimeout(() => {
+-            setStateShallow({
++            e.target === document.activeElement && setStateShallow({
+               focus: !0,
+               focusVisible: !!lastInteractionWasKeyboard.value
+             });
 @@ -466,7 +466,9 @@ If you meant to do this, you can disable this warning - either change untilMeasu
            onMouseUp,
            onMouseDown,
