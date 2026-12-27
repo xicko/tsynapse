@@ -5,7 +5,7 @@ export const hubNeedsUpdate = {
 
 export const computerNeedsUpdate = (computer: string) => ({
   title: `${computer} needs an update`,
-  message: 'See Settings > Computers.',
+  message: 'See its page under Devices.',
 });
 
 export const hubTooOld = 'The hub needs an update for this.';
