@@ -30,7 +30,7 @@ const noButton = (name: string | RegExp) =>
 async function openControls(shown: Device) {
   device = shown;
   await openApp(hub, `/devices/${shown.id}`);
-  await screen.findByRole('switch', { name: 'Battery sync' });
+  await screen.findByRole('switch', { name: 'Online and offline alerts' });
 }
 
 beforeEach(() => {

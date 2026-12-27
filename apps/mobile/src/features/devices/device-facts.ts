@@ -33,6 +33,12 @@ export function isComputer({ os }: Pick<Device, 'os'>): boolean {
   return os !== '' && !phones.has(os.toLowerCase());
 }
 
+const carried: ReadonlySet<DeviceKind> = new Set(['phone', 'tablet', 'laptop']);
+
+export function hasBattery(device: Pick<Device, 'battery' | 'facts' | 'os'>): boolean {
+  return device.battery !== undefined || carried.has(kindOf(device));
+}
+
 export function tailnetNameOf({ name }: Pick<Device, 'name'>): string {
   return name.split('.')[0] || name;
 }

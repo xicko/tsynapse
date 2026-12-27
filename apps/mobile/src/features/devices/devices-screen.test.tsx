@@ -95,10 +95,12 @@ test('a computer without a battery does not say that its battery is left out', a
   const facts = { model: 'Mac mini', system: 'macOS 15.8', chosenName: 'mini', appVersion: '1' };
   devices = [
     createDevice({ id: 'mini', config, facts: { ...facts, kind: 'desktop' } }),
+    createDevice({ id: 'box', os: 'linux', config }),
     createDevice({ id: 'book', config, facts: { ...facts, kind: 'laptop', model: 'MacBook' } }),
   ];
   await openDevices();
   expect(screen.getByText('Mac mini · macOS 15.8')).toBeOnTheScreen();
+  expect(screen.getByText('Linux · 192.0.2.10')).toBeOnTheScreen();
   expect(screen.getByText('MacBook · macOS 15.8 · Battery sync off')).toBeOnTheScreen();
 });
 

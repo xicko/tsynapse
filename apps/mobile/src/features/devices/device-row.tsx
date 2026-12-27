@@ -8,7 +8,7 @@ import { timeAgo } from '@/time/format-time';
 import { BatteryMark } from './battery-mark';
 import { useWorkingAgents } from './characters/use-working-agents';
 import { UsualAction } from './device-actions';
-import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
+import { hasBattery, mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
 import { powerStateOf } from './power/power-view';
@@ -37,8 +37,7 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps, agents: number): s
   const facts = powerState ? [powerState] : online ? doing : [seen];
   const hasOtherOwner = usualOwner !== undefined && ownerOf(device) !== usualOwner;
   if (device.belongsToOther || hasOtherOwner) facts.push(ownerOf(device));
-  const hasNoBattery = said?.kind === 'desktop' || said?.kind === 'server';
-  if (!config.batterySyncEnabled && !hasNoBattery) facts.push('Battery sync off');
+  if (!config.batterySyncEnabled && hasBattery(device)) facts.push('Battery sync off');
   return facts.filter(Boolean).join(' · ');
 }
 

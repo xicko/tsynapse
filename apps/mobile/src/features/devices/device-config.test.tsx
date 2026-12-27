@@ -38,7 +38,7 @@ async function openControls() {
   resizeWindow(1280);
   await openApp(hub, '/devices');
   fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
-  await screen.findByRole('switch', { name: 'Battery sync' });
+  await screen.findByRole('switch', { name: 'Online and offline alerts' });
 }
 
 test('a change shows at once on the page and in the list, and sends only that field', async () => {

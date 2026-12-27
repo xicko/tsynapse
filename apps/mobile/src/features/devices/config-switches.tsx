@@ -6,6 +6,7 @@ import { switchState } from '@/changes/switch-state';
 import { failureMessage } from '@/hub/failure';
 
 import { useConfigSwitch, useUnsavedConfig } from './device-config';
+import { hasBattery } from './device-facts';
 
 type ConfigSwitchesProps = {
   readonly device: Device;
@@ -20,12 +21,14 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <SwitchRow
-          label="Battery sync"
-          value={batterySyncEnabled}
-          {...stateOf('batterySyncEnabled')}
-          onChange={(value) => change({ batterySyncEnabled: value })}
-        />
+        {hasBattery(device) ? (
+          <SwitchRow
+            label="Battery sync"
+            value={batterySyncEnabled}
+            {...stateOf('batterySyncEnabled')}
+            onChange={(value) => change({ batterySyncEnabled: value })}
+          />
+        ) : null}
         <SwitchRow
           label="Online and offline alerts"
           value={alertsEnabled}
