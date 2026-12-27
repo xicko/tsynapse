@@ -289,6 +289,10 @@ type Clipboard interface {
 	ForgetPictures()
 }
 
+type Suggestions interface {
+	SuggestionsTurned(ctx context.Context, on bool)
+}
+
 type Outcome string
 
 const (

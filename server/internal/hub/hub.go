@@ -163,6 +163,7 @@ func (h *Hub) buildModules() []core.Module {
 	lookoutService.UseGivers(nodesService)
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)
+	settingsService.UseSuggestions(agentsService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService, rulesService))
 	devicesService.UseHabits(vitalsService)
 	h.care = care.New(dependencies, slices.Concat(

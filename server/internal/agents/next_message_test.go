@@ -4,12 +4,14 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -82,11 +84,57 @@ func TestOnlyWhatTheOwnerReadsIsAskedToSuggest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.service.isSuggestedTo(t.Context(), row, nodelink.CrewWorker) || !b.service.isSuggestedTo(t.Context(), row, nodelink.CrewManager) {
+	if isReadByOwner(row, nodelink.CrewWorker) || !isReadByOwner(row, nodelink.CrewManager) {
 		t.Fatal("a worker suggests, or a manager does not")
 	}
 	row.OpinionOf = &row.ID
-	if b.service.isSuggestedTo(t.Context(), row, nodelink.CrewNone) {
+	if isReadByOwner(row, nodelink.CrewNone) {
 		t.Fatal("a second opinion suggests")
+	}
+}
+
+func TestTurningSuggestionsOffForgetsThemAndTellsRunningAgents(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	var mutex sync.Mutex
+	told := []bool{}
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentCrewRole] = func(_ string, parameters any) (any, error) {
+		role, _ := parameters.(nodelink.AgentCrewRole)
+		mutex.Lock()
+		defer mutex.Unlock()
+		told = append(told, role.Suggests)
+		return nil, nil
+	}
+	turn := func(on bool) {
+		t.Helper()
+		b.fixture.Settings.Values.AgentsSuggestMessages = on
+		b.service.SuggestionsTurned(t.Context(), on)
+		if err := b.service.tellRoles(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.fixture.Settings.Values.AgentsSuggestMessages = true
+	b.startAt(workshop, shopFolder)
+	b.rests()
+	id := b.manager.ID
+	b.deliver(id, suggests(3, 1, nextMessage))
+	b.wantSuggested(id, nextMessage)
+	before := len(b.fixture.Events.Data())
+	turn(false)
+	b.wantSuggested(id, "")
+	announced := []string{}
+	for _, data := range b.fixture.Events.Data()[before:] {
+		if session, isSession := data.(events.AgentSessionData); isSession {
+			announced = append(announced, session.SessionID)
+		}
+	}
+	if !slices.Equal(announced, []string{id}) {
+		t.Fatalf("announced %q, want only %s", announced, id)
+	}
+	turn(false)
+	turn(true)
+	b.wantSuggested(id, "")
+	if !slices.Equal(told, []bool{false, true, true}) {
+		t.Fatalf("an agent that suggests and one that began without were told %v", told)
 	}
 }

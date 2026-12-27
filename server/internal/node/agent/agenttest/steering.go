@@ -71,6 +71,7 @@ type claudeDials struct {
 	Model  string
 	Effort string
 	stiff  bool
+	quiet  bool
 	spent  int64
 }
 
@@ -78,6 +79,7 @@ type claudeOrder struct {
 	Subtype  string `json:"subtype"`
 	Mode     string `json:"mode"`
 	Model    string `json:"model"`
+	Paused   *bool  `json:"paused"`
 	Settings struct {
 		Effort string `json:"effortLevel"`
 	} `json:"settings"`
@@ -161,6 +163,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		answer = map[string]any{"mode": order.Mode}
 	case order.Subtype == "apply_flag_settings" && order.Settings.Effort != "":
 		c.dials.Effort = order.Settings.Effort
+	case order.Subtype == "set_prompt_suggestions_paused" && order.Paused != nil:
+		c.dials.quiet = *order.Paused
 	default:
 		must(fmt.Errorf("unexpected control request %q", order.Subtype))
 	}

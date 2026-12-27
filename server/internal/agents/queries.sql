@@ -183,6 +183,9 @@ UPDATE agent_sessions SET seen_through = LEAST(sqlc.arg('sequence')::bigint, las
 WHERE id = sqlc.arg('id') AND seen_through < LEAST(sqlc.arg('sequence')::bigint, last_sequence)
 RETURNING *;
 
+-- name: ForgetSuggestedAgentMessages :many
+UPDATE agent_sessions SET suggested_message = '' WHERE suggested_message <> '' RETURNING id;
+
 -- name: TakeAgentSessionFromArchive :exec
 UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived;
 

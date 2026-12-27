@@ -148,6 +148,7 @@ func (e *Executor) changeCrewRole(_ context.Context, body json.RawMessage, _ *no
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
+	running.letSuggest(request.Suggests)
 	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones, Devices: request.Devices, Notifications: request.Notifications})
 }
 

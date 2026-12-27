@@ -17,6 +17,7 @@ const openAtRestFor = 2 * time.Hour
 type openTools struct {
 	phones        bool
 	notifications bool
+	suggestions   bool
 }
 
 func (s *Service) openTools(ctx context.Context) (openTools, error) {
@@ -25,7 +26,7 @@ func (s *Service) openTools(ctx context.Context) (openTools, error) {
 		return openTools{}, err
 	}
 	areReadable, err := s.areNotificationsReadable(ctx)
-	return openTools{phones: arePhones, notifications: areReadable}, err
+	return openTools{phones: arePhones, notifications: areReadable, suggestions: s.agentsSuggest(ctx)}, err
 }
 
 func (s *Service) toldTo(session store.AgentSession, role string, open openTools) toldRole {
@@ -34,6 +35,7 @@ func (s *Service) toldTo(session store.AgentSession, role string, open openTools
 		phones:        (open.phones || s.simulatesOn(session.NodeID)) && mayUsePhones(session),
 		devices:       s.mayUseDevices(session),
 		notifications: open.notifications && mayReadNotifications(session),
+		suggests:      open.suggestions && isReadByOwner(session, role),
 	}
 }
 
@@ -75,6 +77,7 @@ func (s *Service) tellRoles(ctx context.Context) error {
 		}
 		told := nodelink.AgentCrewRole{
 			SessionID: session.ID.String(), Run: role.run, Role: role.role, Phones: role.phones, Devices: role.devices, Notifications: role.notifications,
+			Suggests: role.suggests,
 		}
 		group.Go(func() error {
 			err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentCrewRole, told, nil)

@@ -23,7 +23,7 @@ A session is one conversation with an agent in one folder of one computer. The h
 
 ### The suggested message
 
-Some seconds after an answer Claude Code can say in one line what the owner may want to write next. The node asks for it with `--prompt-suggestions`, only when the switch in Settings > Agents is on and `claude --help` names the option. A running agent takes the switch with its next start.
+Some seconds after an answer Claude Code can say in one line what the owner may want to write next. The node asks for it with `--prompt-suggestions`, only when the switch in Settings > Agents is on and `claude --help` names the option. Turned off, the hub forgets what was suggested and tells running agents, also one whose node comes back later. The node then sends `set_prompt_suggestions_paused`, which Claude Code calls internal. A program that refuses it or goes on suggesting ends when it rests, and the next message starts it again. Turned on, an agent that began without the option takes it with its next start.
 
 - **Often none comes:** [after an error, near a usage limit, in a plan or when the conversation is no longer in the cache](https://code.claude.com/docs/en/interactive-mode.md#prompt-suggestions). Codex has nothing like it.
 - **The hub keeps it on the session** until the next turn begins. It is no event of the timeline, rings nowhere and is missing in lists.

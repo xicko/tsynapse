@@ -272,7 +272,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 }
 
 func (c *fakeClaude) suggest() {
-	if c.suggests && c.suggested != "" {
+	if c.suggests && c.suggested != "" && !c.dial().quiet {
 		c.emit(map[string]any{"type": "prompt_suggestion", "suggestion": c.suggested, "uuid": uuid.NewString()})
 	}
 	c.suggested = ""

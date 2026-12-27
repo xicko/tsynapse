@@ -18,6 +18,7 @@ type Service struct {
 	audit     core.Audit
 	givers    core.Givers
 	clipboard core.Clipboard
+	suggested core.Suggestions
 	logger    *slog.Logger
 }
 
@@ -31,6 +32,10 @@ func (s *Service) UseGivers(givers core.Givers) {
 
 func (s *Service) UseClipboard(clipboard core.Clipboard) {
 	s.clipboard = clipboard
+}
+
+func (s *Service) UseSuggestions(suggested core.Suggestions) {
+	s.suggested = suggested
 }
 
 func (s *Service) Run(context.Context) error {
@@ -117,6 +122,9 @@ func (s *Service) change(ctx context.Context, wanted store.UpdateSettingsParams)
 	}
 	if pictures := wanted.ClipboardPictures; pictures != nil && !*pictures {
 		s.clipboard.ForgetPictures()
+	}
+	if suggests := wanted.AgentsSuggestMessages; suggests != nil {
+		s.suggested.SuggestionsTurned(ctx, *suggests)
 	}
 	s.events.Publish(events.SettingsUpdated, nil)
 	return toSettings(row)

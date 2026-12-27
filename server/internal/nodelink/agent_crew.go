@@ -67,6 +67,7 @@ type AgentCrewRole struct {
 	Phones        bool   `json:"phones,omitempty"`
 	Devices       bool   `json:"devices,omitempty"`
 	Notifications bool   `json:"notifications,omitempty"`
+	Suggests      bool   `json:"suggests,omitempty"`
 }
 
 type CrewStart struct {

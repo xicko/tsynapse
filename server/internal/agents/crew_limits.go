@@ -34,6 +34,7 @@ type toldRole struct {
 	devices bool
 
 	notifications bool
+	suggests      bool
 }
 
 func newCrewBoard() *crewBoard {

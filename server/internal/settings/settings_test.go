@@ -87,6 +87,14 @@ func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
 	wantMinutes(60)
 }
 
+type turns struct {
+	told []bool
+}
+
+func (t *turns) SuggestionsTurned(_ context.Context, on bool) {
+	t.told = append(t.told, on)
+}
+
 type forgetful struct {
 	times, pictures int
 }
@@ -298,9 +306,10 @@ func TestOnlyATrustedDeviceLetsAgentsReadNotifications(t *testing.T) {
 func TestAgentsSuggestNoMessageUntilTheOwnerTurnsItOn(t *testing.T) {
 	t.Parallel()
 	fixture := coretest.New(databasetest.New(t))
-	service := New(fixture.Dependencies)
+	service, turned := New(fixture.Dependencies), &turns{}
+	service.UseSuggestions(turned)
 	api := coretest.Serve(t, service, coretest.Caller)
-	for _, want := range []bool{false, true} {
+	for _, want := range []bool{false, true, false} {
 		current, err := service.Current(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -308,6 +317,10 @@ func TestAgentsSuggestNoMessageUntilTheOwnerTurnsItOn(t *testing.T) {
 		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).AgentsSuggestMessages; shown != want || current.AgentsSuggestMessages != want {
 			t.Fatalf("agents suggest messages: shown %v, used %t, want %t", shown, current.AgentsSuggestMessages, want)
 		}
-		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsSuggestMessages": true}).Code, http.StatusOK)
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"wakeEnabled": true}).Code, http.StatusOK)
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsSuggestMessages": !want}).Code, http.StatusOK)
+	}
+	if !slices.Equal(turned.told, []bool{true, false, true}) {
+		t.Fatalf("the agents were told %v", turned.told)
 	}
 }

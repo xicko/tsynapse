@@ -1849,6 +1849,30 @@ func (q *Queries) ForgetKnownAgentMessages(ctx context.Context, arg ForgetKnownA
 	return err
 }
 
+const forgetSuggestedAgentMessages = `-- name: ForgetSuggestedAgentMessages :many
+UPDATE agent_sessions SET suggested_message = '' WHERE suggested_message <> '' RETURNING id
+`
+
+func (q *Queries) ForgetSuggestedAgentMessages(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, forgetSuggestedAgentMessages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const forgetUnknownAgentMessages = `-- name: ForgetUnknownAgentMessages :exec
 DELETE FROM agent_unknown_messages WHERE last_at < $1
 `

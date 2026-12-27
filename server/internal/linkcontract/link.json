@@ -1157,6 +1157,9 @@
           },
           "sessionId": {
             "type": "string"
+          },
+          "suggests": {
+            "type": "boolean"
           }
         },
         "required": [

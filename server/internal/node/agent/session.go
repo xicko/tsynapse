@@ -56,6 +56,7 @@ type session struct {
 	tracker       *tracker
 	withoutAuto   string
 	suggests      bool
+	isQuiet       bool
 	skills        givenSkills
 	limit         *limitKeeper
 	queueProgram  string
