@@ -3,6 +3,8 @@
   "hubDevice": null,
   "theme": "system",
   "node": true,
+  "wake": true,
+  "adb": true,
   "power": true,
   "terminal": false,
   "agent": false,

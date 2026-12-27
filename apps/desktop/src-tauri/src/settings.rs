@@ -90,9 +90,17 @@ impl PanelChoices {
     }
 }
 
+fn as_in_every_version_before() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Allowed {
+    #[serde(default = "as_in_every_version_before")]
+    pub wake: bool,
+    #[serde(default = "as_in_every_version_before")]
+    pub adb: bool,
     pub power: bool,
     pub terminal: bool,
     pub agent: bool,
@@ -103,15 +111,19 @@ pub struct Allowed {
 
 impl Allowed {
     pub fn needs_a_known_hub(&self) -> bool {
-        let only_power = Self {
+        let of_a_first_hub = Self {
+            wake: self.wake,
+            adb: self.adb,
             power: self.power,
             ..Self::default()
         };
-        *self != only_power
+        *self != of_a_first_hub
     }
 
     pub fn names(&self) -> Vec<&'static str> {
         let Self {
+            wake,
+            adb,
             power,
             terminal,
             agent,
@@ -125,6 +137,8 @@ impl Allowed {
             (*agent, "agents"),
             (*folders, "synced folders"),
             (*mirror, "its notifications"),
+            (*wake, "waking other devices"),
+            (*adb, "control of phones"),
             (*power, "sleep"),
             (*power, "shutdown"),
         ]
@@ -183,6 +197,8 @@ impl Default for Settings {
 impl Settings {
     fn of_a_new_computer() -> Self {
         let allowed = Allowed {
+            wake: true,
+            adb: true,
             power: true,
             ..Allowed::default()
         };
@@ -198,7 +214,12 @@ impl Settings {
         }
         let mut taken = mem::take(&mut self.allowed);
         if self.hub.is_none() {
-            self.allowed.power = mem::take(&mut taken.power);
+            self.allowed = Allowed {
+                wake: mem::take(&mut taken.wake),
+                adb: mem::take(&mut taken.adb),
+                power: mem::take(&mut taken.power),
+                ..Allowed::default()
+            };
         }
         self.hub_device = None;
         self.other_addresses.clear();
@@ -292,6 +313,8 @@ mod tests {
             other_addresses: vec!["http://[fd7a:115c:a1e0::1]:7420".into()],
             hub_device: Some("nHUB1CNTRL".into()),
             allowed: Allowed {
+                wake: true,
+                adb: true,
                 power: true,
                 terminal: true,
                 agent: true,
@@ -355,6 +378,21 @@ mod tests {
     }
 
     #[test]
+    fn an_update_keeps_waking_and_phones_on_until_somebody_turns_them_off() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = SettingsFile::new(folder.path());
+        let before = r#"{"hub":"http://hub.test:7420","hubDevice":"nHUB1CNTRL","theme":"system","node":true,"power":false,"terminal":false,"agent":false,"folders":false,"receiveFolder":null,"mirror":false,"agentFolders":[],"stayAwake":true,"tray":true,"notifications":true,"clipboard":true,"panel":{"nowShortcut":null,"shortcut":null},"updateByItself":true}"#;
+        fs::write(folder.path().join("settings.json"), before).unwrap();
+        let mut settings = file.load();
+        assert!(settings.allowed.wake && settings.allowed.adb);
+        assert!(!settings.allowed.needs_a_known_hub());
+        settings.allowed.wake = false;
+        settings.allowed.adb = false;
+        file.save(&settings).unwrap();
+        assert_eq!(file.load(), settings, "a restart turned them on again");
+    }
+
+    #[test]
     fn a_page_of_an_agent_shows_at_each_address_of_the_hub() {
         let settings = chosen();
         for (hub, expected) in [
@@ -394,17 +432,26 @@ mod tests {
     }
 
     #[test]
-    fn a_new_computer_can_be_turned_off_by_its_first_hub_and_by_no_other() {
+    fn the_first_hub_may_wake_control_phones_and_turn_off_and_no_other() {
         let mut settings = Settings::of_a_new_computer();
         let taken = settings.use_hub(Some("http://hub.test:7420".into()));
-        assert!(taken.names().is_empty() && settings.allowed.power);
+        assert!(taken.names().is_empty());
+        assert_eq!(settings.allowed, Settings::of_a_new_computer().allowed);
         let taken = settings.use_hub(Some("http://other.test:7420".into()));
-        assert_eq!(taken.names(), ["sleep", "shutdown"]);
-        assert!(!settings.allowed.power);
+        assert_eq!(
+            taken.names(),
+            [
+                "waking other devices",
+                "control of phones",
+                "sleep",
+                "shutdown"
+            ]
+        );
+        assert_eq!(settings.allowed, Allowed::default());
     }
 
     #[test]
-    fn only_sleep_and_shutdown_work_before_the_hub_is_known() {
+    fn only_what_a_first_hub_may_do_works_before_the_hub_is_known() {
         let mut allowed = Settings::of_a_new_computer().allowed;
         assert!(!allowed.needs_a_known_hub());
         allowed.mirror = true;

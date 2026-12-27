@@ -51,6 +51,21 @@ function OfThisComputer({ shell, state }: DesktopProps) {
           <ReceiveFolder shell={shell} folder={state.receiveFolder} />
         </BelowSwitch>
       ) : null}
+      {state.wake === undefined ? null : (
+        <DesktopSwitch
+          label="Wake others through this computer"
+          value={state.wake}
+          change={shell.setWake}
+        />
+      )}
+      {state.adb === undefined ? null : (
+        <DesktopSwitch
+          label="Control phones through this computer"
+          hint="Anyone on this hub can use those phones"
+          value={state.adb}
+          change={shell.setAdb}
+        />
+      )}
       {state.power === undefined ? null : (
         <DesktopSwitch
           label="Sleep and shut down from other devices"

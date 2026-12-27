@@ -145,7 +145,7 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
     };
     assert_eq!(
         capabilities(settings()),
-        ("battery,wake,adb".into(), None),
+        ("battery".into(), None),
         "the defaults"
     );
     let folders = vec!["/work/one".to_owned(), "/work/two".to_owned()];
@@ -158,7 +158,7 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
             },
             ..settings()
         }),
-        ("battery,wake,adb,terminal".into(), None)
+        ("battery,terminal".into(), None)
     );
     assert_eq!(
         capabilities(Settings {
@@ -169,10 +169,7 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
             agent_folders: folders,
             ..settings()
         }),
-        (
-            "battery,wake,adb,agent".into(),
-            Some("/work/one,/work/two".into())
-        )
+        ("battery,agent".into(), Some("/work/one,/work/two".into()))
     );
     assert_eq!(
         capabilities(Settings {
@@ -182,7 +179,7 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
             },
             ..settings()
         }),
-        ("battery,wake,adb".into(), None),
+        ("battery".into(), None),
         "an agent without a folder"
     );
     assert_eq!(
@@ -196,7 +193,7 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
             hub_device: None,
             ..settings()
         }),
-        ("battery,wake,adb".into(), None),
+        ("battery".into(), None),
         "nobody knows which hub was agreed to"
     );
 }
@@ -216,10 +213,43 @@ fn a_computer_is_only_turned_off_from_elsewhere_when_that_is_on() {
             "TSYN_NODE_CAPABILITIES",
         )
     };
-    assert_eq!(capabilities(false).as_deref(), Some("battery,wake,adb"));
+    assert_eq!(capabilities(false).as_deref(), Some("battery"));
+    assert_eq!(capabilities(true).as_deref(), Some("battery,power"));
+}
+
+#[test]
+fn others_are_woken_and_phones_controlled_only_when_that_is_on() {
+    let capabilities = |wake, adb| {
+        let launch = Launch::node(&Settings {
+            hub_device: None,
+            allowed: Allowed {
+                wake,
+                adb,
+                power: true,
+                ..Allowed::default()
+            },
+            ..settings()
+        });
+        value(
+            &launch.unwrap().environment([], None),
+            "TSYN_NODE_CAPABILITIES",
+        )
+        .unwrap()
+    };
+    assert_eq!(capabilities(true, true), "battery,wake,adb,power");
+    assert_eq!(capabilities(true, false), "battery,wake,power");
+    assert_eq!(capabilities(false, true), "battery,adb,power");
+}
+
+#[test]
+fn the_hub_of_today_keeps_what_the_app_offered_before_the_update() {
+    let text = r#"{"hub":"http://hub.test:7420","hubDevice":"nHUB1CNTRL","terminal":true}"#;
+    let environment = Launch::node(&serde_json::from_str(text).unwrap())
+        .unwrap()
+        .environment([], None);
     assert_eq!(
-        capabilities(true).as_deref(),
-        Some("battery,wake,adb,power")
+        value(&environment, "TSYN_NODE_CAPABILITIES").as_deref(),
+        Some("battery,wake,adb,terminal")
     );
 }
 
@@ -236,14 +266,14 @@ fn folders_are_only_synced_when_that_is_on_and_agreed_to() {
         },
         ..settings()
     };
-    assert_eq!(capabilities(settings()), "battery,wake,adb");
-    assert_eq!(capabilities(on.clone()), "battery,wake,adb,folders");
+    assert_eq!(capabilities(settings()), "battery");
+    assert_eq!(capabilities(on.clone()), "battery,folders");
     assert_eq!(
         capabilities(Settings {
             hub_device: None,
             ..on
         }),
-        "battery,wake,adb",
+        "battery",
         "nobody knows which hub was agreed to"
     );
 }
@@ -280,20 +310,17 @@ fn files_are_only_received_into_a_chosen_folder() {
         },
         ..settings()
     };
-    assert_eq!(folder(settings()), ("battery,wake,adb".into(), None));
+    assert_eq!(folder(settings()), ("battery".into(), None));
     assert_eq!(
         folder(on.clone()),
-        (
-            "battery,wake,adb,files".into(),
-            Some("/work/in, out".into())
-        )
+        ("battery,files".into(), Some("/work/in, out".into()))
     );
     assert_eq!(
         folder(Settings {
             hub_device: None,
             ..on
         }),
-        ("battery,wake,adb".into(), None),
+        ("battery".into(), None),
         "nobody knows which hub was agreed to"
     );
 }
@@ -367,11 +394,11 @@ fn notifications_are_only_read_when_that_is_on() {
         },
         ..settings()
     };
-    assert_eq!(read(settings()), ("battery,wake,adb".into(), None));
+    assert_eq!(read(settings()), ("battery".into(), None));
     assert_eq!(
         read(on.clone()),
         (
-            "battery,wake,adb,notifications".into(),
+            "battery,notifications".into(),
             Some("/apps/tsynapse".into())
         )
     );
@@ -380,7 +407,7 @@ fn notifications_are_only_read_when_that_is_on() {
             hub_device: None,
             ..on
         }),
-        ("battery,wake,adb".into(), None),
+        ("battery".into(), None),
         "nobody knows which hub was agreed to"
     );
 }
@@ -390,6 +417,8 @@ fn a_running_node_hears_everything_that_can_change() {
     let running = Launch::node(&settings()).unwrap();
     let next = Launch::node(&Settings {
         allowed: Allowed {
+            wake: true,
+            adb: true,
             agent: true,
             folders: true,
             mirror: true,
@@ -464,7 +493,7 @@ fn the_environment_of_the_app_cannot_turn_a_shell_on() {
         .environment(inherited, None);
     assert_eq!(
         value(&environment, "TSYN_NODE_CAPABILITIES").as_deref(),
-        Some("battery,wake,adb")
+        Some("battery")
     );
     assert_eq!(value(&environment, "TSYN_AGENT_ROOTS"), None);
     assert_eq!(value(&environment, "TSYN_RECEIVE_DIR"), None);

@@ -71,6 +71,44 @@ pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
 }
 
 #[tauri::command]
+pub async fn set_wake(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.allowed.wake = on;
+        Ok(())
+    };
+    if on {
+        let question = permission::about_wake;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_adb(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.allowed.adb = on;
+        Ok(())
+    };
+    if on {
+        let question = permission::about_adb;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn set_power(
     desktop: App<'_>,
     questions: State<'_, Questions>,

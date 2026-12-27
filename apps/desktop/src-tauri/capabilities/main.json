@@ -11,6 +11,8 @@
     "allow-set-hub",
     "allow-set-theme",
     "allow-set-node",
+    "allow-set-wake",
+    "allow-set-adb",
     "allow-set-power",
     "allow-set-terminal",
     "allow-set-agent",

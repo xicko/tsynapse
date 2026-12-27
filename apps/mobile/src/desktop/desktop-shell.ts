@@ -53,6 +53,8 @@ export type DesktopState = {
   readonly hubDevice: string | null;
   readonly theme: ThemeChoice;
   readonly node: boolean;
+  readonly wake?: boolean;
+  readonly adb?: boolean;
   readonly power?: boolean;
   readonly terminal: boolean;
   readonly agent: boolean;
@@ -95,6 +97,8 @@ export type DesktopShell = {
   readonly setHub: (address: string | null, others: readonly string[]) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;
+  readonly setWake: (on: boolean) => Promise<void>;
+  readonly setAdb: (on: boolean) => Promise<void>;
   readonly setPower: (on: boolean) => Promise<void>;
   readonly setTerminal: (on: boolean) => Promise<void>;
   readonly setAgent: (on: boolean) => Promise<void>;

@@ -20,6 +20,27 @@ pub struct Question {
     text: String,
 }
 
+pub fn about_wake(hub: &str) -> Question {
+    Question {
+        title: "Wake other devices through this computer?",
+        text: format!(
+            "Everyone who can use the hub at {hub} will be able to wake the devices in the \
+             network of this computer, from any of their own."
+        ),
+    }
+}
+
+pub fn about_adb(hub: &str) -> Question {
+    Question {
+        title: "Control phones through this computer?",
+        text: format!(
+            "Everyone who can use the hub at {hub} will be able to control each phone that is \
+             paired with this computer: see its screen, press on it, run commands and install \
+             apps, once the hub trusts this computer with it."
+        ),
+    }
+}
+
 pub fn about_power(hub: &str) -> Question {
     Question {
         title: "Let your devices turn this computer off?",
@@ -312,6 +333,9 @@ mod tests {
     #[test]
     fn the_question_names_the_hub_and_what_it_allows() {
         for (question, power) in [
+            (about_wake("http://hub.test"), "wake"),
+            (about_adb("http://hub.test"), "install"),
+            (about_power("http://hub.test"), "shut it down"),
             (about_terminal("http://hub.test"), "command"),
             (about_agents("http://hub.test"), "command"),
             (about_folders("http://hub.test"), "deleted"),

@@ -28,6 +28,8 @@ struct Change<'a> {
 impl Rights {
     pub fn of(settings: &Settings, is_agreed: bool) -> Self {
         let Allowed {
+            wake,
+            adb,
             power,
             terminal,
             agent,
@@ -36,11 +38,17 @@ impl Rights {
             mirror,
         } = &settings.allowed;
         let mut rights = Self {
-            capabilities: vec!["battery", "wake", "adb"],
+            capabilities: vec!["battery"],
             agent_folders: Vec::new(),
             receive_folder: None,
             stay_awake: settings.stay_awake,
         };
+        if *wake {
+            rights.capabilities.push("wake");
+        }
+        if *adb {
+            rights.capabilities.push("adb");
+        }
         if *power {
             rights.capabilities.push("power");
         }

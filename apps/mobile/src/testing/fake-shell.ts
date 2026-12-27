@@ -40,6 +40,8 @@ function createShell(): jest.Mocked<DesktopShell> {
     setHub: jest.fn((hub: string | null, _others: readonly string[]) => show({ hub })),
     setTheme: jest.fn((theme: DesktopState['theme']) => show({ theme })),
     setNode: jest.fn((node: boolean) => show({ node })),
+    setWake: jest.fn((wake: boolean) => show({ wake })),
+    setAdb: jest.fn((adb: boolean) => show({ adb })),
     setPower: jest.fn((power: boolean) => show({ power })),
     setTerminal: jest.fn((terminal: boolean) => show({ terminal })),
     setAgent: jest.fn((agent: boolean) => show({ agent })),

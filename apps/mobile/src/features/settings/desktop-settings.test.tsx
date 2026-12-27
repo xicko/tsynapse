@@ -250,6 +250,21 @@ test('a desktop app that is older than the hub has no switch for turning it off'
   expect(button('Shell on this computer')).toBeOnTheScreen();
 });
 
+test.each([
+  ['Wake others through this computer', 'setWake', 'wake'],
+  ['Control phones through this computer', 'setAdb', 'adb'],
+] as const)('"%s" is on until the owner says no', async (name, call, right) => {
+  await open();
+  expect(button(name)).toBeChecked();
+  fireEvent.press(button(name));
+  await waitFor(() => expect(shell.calls[call]).toHaveBeenCalledWith(false));
+  await shell.show({ [right]: false });
+  expect(button(name)).not.toBeChecked();
+  await shell.show({ [right]: undefined });
+  expect(screen.queryByRole('switch', { name })).toBeNull();
+  expect(button('Shell on this computer')).toBeOnTheScreen();
+});
+
 test('a computer stays awake while it works, until its owner says no', async () => {
   await open();
   const stayAwake = button('Stay awake while working');

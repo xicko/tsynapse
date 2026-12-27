@@ -136,6 +136,8 @@ fn run() -> tauri::Result<()> {
             commands::set_hub,
             commands::set_theme,
             commands::set_node,
+            commands::set_wake,
+            commands::set_adb,
             commands::set_power,
             commands::set_terminal,
             commands::set_agent,

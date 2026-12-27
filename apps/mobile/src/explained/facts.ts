@@ -31,7 +31,7 @@ export const explained = {
     'A shell runs with your rights. An agent starts in the folders you choose, but its commands have your rights, too.',
     'A received file never replaces another one.',
     'On battery the computer stays awake only above 20%. With a closed lid it sleeps.',
-    'When you change the hub, files, the shell, agents, folders and notifications turn off here.',
+    'When you change the hub, everything that the old one could do here turns off.',
   ],
   folders: [
     'Your other devices choose the folders, and only inside of your home folder.',

@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "set_hub",
     "set_theme",
     "set_node",
+    "set_wake",
+    "set_adb",
     "set_power",
     "set_terminal",
     "set_agent",

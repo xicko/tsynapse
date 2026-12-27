@@ -309,7 +309,7 @@ fn the_app_says_once_what_another_hub_may_not_do() {
     use_hub("http://another.test");
     assert_eq!(
         shown.try_recv().unwrap(),
-        "It no longer offers a shell, sleep and shutdown, until you allow that again in the settings of this app."
+        "It no longer offers a shell, waking other devices, control of phones, sleep and shutdown, until you allow that again in the settings of this app."
     );
     allow(true);
     desktop.use_hub(None, Vec::new()).unwrap();
