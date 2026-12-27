@@ -1,0 +1,84 @@
+package leftovers
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
+)
+
+const weighAgainAfter = time.Hour
+
+type weighed struct {
+	Weight
+
+	at time.Time
+}
+
+type Scales struct {
+	mutex    sync.Mutex
+	known    map[string]weighed
+	isAtWork bool
+	stop     context.CancelFunc
+	isClosed bool
+}
+
+func (s *Scales) Of(folders []string) (weights map[string]Weight, isWeighing bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	maps.DeleteFunc(s.known, func(folder string, _ weighed) bool { return !slices.Contains(folders, folder) })
+	weights = map[string]Weight{}
+	var wanted []string
+	for _, folder := range folders {
+		known, isKnown := s.known[folder]
+		if isKnown {
+			weights[folder] = known.Weight
+		}
+		if !isKnown || clock.Since(known.at) > weighAgainAfter {
+			wanted = append(wanted, folder)
+		}
+	}
+	if len(wanted) > 0 && !s.isAtWork && !s.isClosed {
+		ctx, stop := context.WithCancel(context.Background())
+		s.isAtWork, s.stop = true, stop
+		go s.weigh(ctx, wanted)
+	}
+	return weights, s.isAtWork
+}
+
+func (s *Scales) weigh(ctx context.Context, folders []string) {
+	defer func() {
+		s.mutex.Lock()
+		defer s.mutex.Unlock()
+		s.stop()
+		s.isAtWork = false
+	}()
+	for _, folder := range folders {
+		weight, err := Weigh(ctx, folder)
+		if err != nil {
+			return
+		}
+		s.keep(folder, weight)
+	}
+}
+
+func (s *Scales) keep(folder string, weight Weight) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.known == nil {
+		s.known = map[string]weighed{}
+	}
+	s.known[folder] = weighed{Weight: weight, at: time.Now()}
+}
+
+func (s *Scales) Close() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.isClosed = true
+	if s.isAtWork {
+		s.stop()
+	}
+}

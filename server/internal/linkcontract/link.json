@@ -1677,6 +1677,86 @@
         ],
         "type": "object"
       },
+      "AgentLeftover": {
+        "additionalProperties": true,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commits": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "ignored": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ignoredCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unread": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder",
+          "repository",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentLeftovers": {
+        "additionalProperties": true,
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "weighing": {
+            "type": "boolean"
+          },
+          "worktrees": {
+            "items": {
+              "$ref": "#/components/schemas/AgentLeftover"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "complete",
+          "worktrees"
+        ],
+        "type": "object"
+      },
       "AgentLimit": {
         "additionalProperties": true,
         "properties": {
@@ -8531,6 +8611,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.leftovers": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLeftovers"
                 }
               }
             },

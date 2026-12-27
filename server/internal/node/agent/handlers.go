@@ -66,6 +66,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentPush:           e.push,
 		nodelink.MethodAgentStartWorktree:  e.start,
 		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
+		nodelink.MethodAgentLeftovers:      e.listLeftovers,
 
 		nodelink.MethodAgentCheckFork:   e.checkFork,
 		nodelink.MethodAgentStartForked: e.start,
