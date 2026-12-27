@@ -46,10 +46,15 @@ func TestOneYesCountsForEveryAgentOnTheChosenComputers(t *testing.T) {
 
 	var rules agents.AgentApprovalRuleList
 	coretest.WantStatus(t, s.get("/agent-approval-rules", &rules), http.StatusOK)
-	if len(rules.Items) != 1 || rules.Items[0].Uses != 1 {
+	if len(rules.Items) != 2 {
 		t.Fatalf("the rules are %+v", rules.Items)
 	}
-	coretest.WantStatus(t, s.request(http.MethodDelete, "/agent-approval-rules/"+rules.Items[0].ID, nil, nil), http.StatusNoContent)
+	for _, rule := range rules.Items {
+		if uses := map[string]int64{"workshop": 0, "attic": 1}; rule.Uses != uses[rule.NodeID] {
+			t.Errorf("a rule is %+v", rule)
+		}
+		coretest.WantStatus(t, s.request(http.MethodDelete, "/agent-approval-rules/"+rule.ID, nil, nil), http.StatusNoContent)
+	}
 	s.start(script, target("attic", "codex", folders["attic"]))
 	s.pending(1)
 }

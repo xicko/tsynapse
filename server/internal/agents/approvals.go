@@ -89,10 +89,6 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
-	command, encodedCommand, err := judged(asked.Command)
-	if err != nil {
-		return store.AgentApproval{}, err
-	}
 	window := s.answerWindow(ctx)
 	if asked.AnswerSeconds > 0 {
 		window = min(window, time.Duration(min(asked.AnswerSeconds, int64(nodelink.LongestAnswer/time.Second)))*time.Second)
@@ -119,9 +115,13 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		request := store.CreateAgentApprovalParams{
-			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper, Command: encodedCommand,
+			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper,
 		}
 		if kind == kindPermission {
+			command := commandAsked(made.session, asked.Command)
+			if request.Command, err = command.encoded(); err != nil {
+				return err
+			}
 			if rule, err = s.approvalRuleFor(ctx, made, command); err != nil {
 				return err
 			}
@@ -297,7 +297,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			return err
 		}
 		if len(given.always) > 0 {
-			if given.ruleID, err = made.keepRule(ctx, current, given); err != nil {
+			if given.ruleID, err = made.keepRules(ctx, current, given); err != nil {
 				return err
 			}
 		}

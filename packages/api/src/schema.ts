@@ -4279,13 +4279,21 @@ export interface components {
        * @description Why this command always asks. Missing when it can be allowed always
        * @enum {string}
        */
-      readonly never?: 'not_fixed' | 'runs_any' | 'may_delete' | 'sends_out';
+      readonly never?:
+        'not_fixed' | 'runs_any' | 'may_delete' | 'sends_out' | 'holds_secret' | 'auto';
+      /** @description True for a short list of commands that only read. The agent can change what any other one runs */
+      readonly onlyReads?: boolean;
       /** @description The name of the repository, or of the folder when it has no address */
       readonly place: string;
-      /** @description True when a rule can also name other computers, because the repository has an address */
+      /** @description True when other computers can be chosen, too, because the repository has an address */
       readonly shared?: boolean;
     };
     readonly AgentApprovalRule: {
+      /**
+       * Format: date-time
+       * @description When the command asks again, also when it is used until then
+       */
+      readonly endsAt: string;
       /** @description Where in it the command may run, with a dot for its top */
       readonly folder: string;
       /** Format: uuid */
@@ -4294,15 +4302,22 @@ export interface components {
       readonly line: string;
       /** Format: date-time */
       readonly madeAt: string;
+      /** @description The name of the device that allowed it */
       readonly madeBy: string;
-      readonly nodeIds: readonly string[];
+      /** @description The one computer where it is allowed */
+      readonly nodeId: string;
       /** @description The name of the repository, or of the folder when it has no address */
       readonly place: string;
+      /**
+       * @description The widest approval policy of a session that may use it
+       * @enum {string}
+       */
+      readonly policy: 'ask' | 'edit';
       /** @description The address of the repository */
       readonly repository?: string;
       /**
        * Format: date-time
-       * @description When it allowed a command last. Missing when it never did
+       * @description When it was used last. Missing when it never was
        */
       readonly usedAt?: string;
       /** Format: int64 */

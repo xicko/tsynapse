@@ -9,9 +9,11 @@ const tests: AgentApprovalRule = {
   place: 'shop',
   repository: 'example.com/me/shop',
   folder: '.',
-  nodeIds: ['desktop', 'laptop'],
+  nodeId: 'desktop',
+  policy: 'edit',
   madeBy: 'phone',
   madeAt: at(-9_000),
+  endsAt: at(120_600),
   usedAt: at(-25),
   uses: 48,
 };
@@ -21,9 +23,11 @@ const vet: AgentApprovalRule = {
   line: 'go vet ./... 2>&1 | tail -20',
   place: 'notes',
   folder: 'server',
-  nodeIds: ['desktop'],
+  nodeId: 'laptop',
+  policy: 'ask',
   madeBy: 'phone',
   madeAt: at(-60),
+  endsAt: at(129_540),
   uses: 0,
 };
 

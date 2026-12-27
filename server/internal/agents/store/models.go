@@ -33,17 +33,18 @@ type AgentApproval struct {
 }
 
 type AgentApprovalRule struct {
-	ID          uuid.UUID
-	Key         string
-	Line        string
-	Repository  string
-	Main        string
-	Folder      string
-	MadeBy      string
-	MadeByLogin string
-	MadeAt      time.Time
-	UsedAt      time.Time
-	Uses        int64
+	ID         uuid.UUID
+	Key        string
+	NodeID     string
+	Line       string
+	Repository string
+	Main       string
+	Folder     string
+	Policy     string
+	MadeBy     string
+	MadeAt     time.Time
+	UsedAt     *time.Time
+	Uses       int64
 }
 
 type AgentArtifact struct {

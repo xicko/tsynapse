@@ -19,8 +19,10 @@ type AgentApprovalCommand struct {
 	Line   string `json:"line" doc:"The command, character for character. Without the shell that an agent puts around it"`
 	Place  string `json:"place" doc:"The name of the repository, or of the folder when it has no address"`
 	Folder string `json:"folder" doc:"Where in it the command runs, with a dot for its top"`
-	Shared bool   `json:"shared,omitempty" doc:"True when a rule can also name other computers, because the repository has an address"`
-	Never  string `json:"never,omitempty" enum:"not_fixed,runs_any,may_delete,sends_out" doc:"Why this command always asks. Missing when it can be allowed always"`
+	Shared bool   `json:"shared,omitempty" doc:"True when other computers can be chosen, too, because the repository has an address"`
+	Never  string `json:"never,omitempty" enum:"not_fixed,runs_any,may_delete,sends_out,holds_secret,auto" doc:"Why this command always asks. Missing when it can be allowed always"`
+
+	OnlyReads bool `json:"onlyReads,omitempty" doc:"True for a short list of commands that only read. The agent can change what any other one runs"`
 }
 
 type AlwaysAllow struct {
@@ -33,10 +35,12 @@ type AgentApprovalRule struct {
 	Place      string     `json:"place" doc:"The name of the repository, or of the folder when it has no address"`
 	Repository string     `json:"repository,omitempty" doc:"The address of the repository"`
 	Folder     string     `json:"folder" doc:"Where in it the command may run, with a dot for its top"`
-	NodeIDs    []string   `json:"nodeIds" nullable:"false"`
-	MadeBy     string     `json:"madeBy"`
+	NodeID     string     `json:"nodeId" doc:"The one computer where it is allowed"`
+	Policy     string     `json:"policy" enum:"ask,edit" doc:"The widest approval policy of a session that may use it"`
+	MadeBy     string     `json:"madeBy" doc:"The name of the device that allowed it"`
 	MadeAt     time.Time  `json:"madeAt"`
-	UsedAt     *time.Time `json:"usedAt,omitempty" doc:"When it allowed a command last. Missing when it never did"`
+	EndsAt     time.Time  `json:"endsAt" doc:"When the command asks again, also when it is used until then"`
+	UsedAt     *time.Time `json:"usedAt,omitempty" doc:"When it was used last. Missing when it never was"`
 	Uses       int64      `json:"uses"`
 }
 
@@ -54,7 +58,7 @@ func (s *Service) registerApprovalRules(api huma.API) {
 }
 
 func (s *Service) listApprovalRules(ctx context.Context, _ *struct{}) (*core.Output[AgentApprovalRuleList], error) {
-	rows, err := s.queries.ListAgentApprovalRules(ctx, s.now().Add(-unusedRuleLifetime))
+	rows, err := s.queries.ListAgentApprovalRules(ctx, s.now().Add(-approvalRuleLasts))
 	if err != nil {
 		return nil, fmt.Errorf("list approval rules: %w", err)
 	}
@@ -84,30 +88,28 @@ func (s *Service) removeApprovalRule(ctx context.Context, input *ApprovalRulePat
 	return &core.Empty{}, nil
 }
 
-func toApprovalRule(row store.ListAgentApprovalRulesRow) AgentApprovalRule {
-	kept := row.AgentApprovalRule
-	rule := AgentApprovalRule{
+func toApprovalRule(kept store.AgentApprovalRule) AgentApprovalRule {
+	return AgentApprovalRule{
 		ID:         kept.ID.String(),
 		Line:       kept.Line,
-		Place:      askedCommand{Repository: kept.Repository, Main: kept.Main}.place(),
+		Place:      placeName(kept.Repository, kept.Main),
 		Repository: kept.Repository,
 		Folder:     kept.Folder,
-		NodeIDs:    row.NodeIds,
+		NodeID:     kept.NodeID,
+		Policy:     kept.Policy,
 		MadeBy:     kept.MadeBy,
 		MadeAt:     kept.MadeAt,
+		EndsAt:     kept.MadeAt.Add(approvalRuleLasts),
+		UsedAt:     kept.UsedAt,
 		Uses:       kept.Uses,
 	}
-	if kept.Uses > 0 {
-		rule.UsedAt = &kept.UsedAt
-	}
-	return rule
 }
 
-func (c askedCommand) place() string {
-	if c.Repository != "" {
-		return path.Base(c.Repository)
+func placeName(repository, main string) string {
+	if repository != "" {
+		return path.Base(repository)
 	}
-	return path.Base(strings.ReplaceAll(c.Main, `\`, "/"))
+	return path.Base(strings.ReplaceAll(main, `\`, "/"))
 }
 
 func toApprovalCommand(row store.AgentApproval) (*AgentApprovalCommand, error) {
@@ -116,6 +118,7 @@ func toApprovalCommand(row store.AgentApproval) (*AgentApprovalCommand, error) {
 		return nil, err
 	}
 	return &AgentApprovalCommand{
-		Line: command.Line, Place: command.place(), Folder: command.Folder, Shared: command.Repository != "", Never: string(command.Never),
+		Line: command.Line, Place: placeName(command.Repository, command.Main), Folder: command.Folder, Shared: command.Repository != "",
+		Never: string(command.Never), OnlyReads: command.OnlyReads,
 	}, nil
 }

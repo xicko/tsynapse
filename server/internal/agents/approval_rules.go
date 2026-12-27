@@ -26,38 +26,64 @@ const (
 	removeRuleAction  = "agent.approval_rule.remove"
 
 	approvalRulesAtMost = 200
-	unusedRuleLifetime  = 90 * 24 * time.Hour
+	approvalRuleLasts   = 90 * 24 * time.Hour
 	placeLimit          = 4 << 10
-	policyReadOnly      = "read_only"
+
+	policyAsk  = "ask"
+	policyEdit = "edit"
+	policyAuto = "auto"
+
+	neverInAuto commandline.Refusal = "auto"
 )
 
 var (
 	errNeverAlways = errors.New("this request cannot be allowed always")
-	errOtherPlaces = errors.New("a rule needs the computer that asked, and other computers only for a repository with an address")
-	errNotTrusted  = errors.New("a rule can only name computers that may run agents")
+	errOtherPlaces = errors.New("the computer that asked has to be among them, and other computers need a repository with an address")
+	errNotTrusted  = errors.New("a command can only be allowed always on computers that may run agents")
 	errManyRules   = fmt.Errorf("%d commands are always allowed already, take one off first", approvalRulesAtMost)
 	errUnknownRule = errors.New("the approval rule does not exist")
+
+	policiesThatCover = map[string][]string{policyAsk: {policyAsk, policyEdit}, policyEdit: {policyEdit}}
 )
 
 type askedCommand struct {
 	Line       string              `json:"line"`
 	Repository string              `json:"repository,omitempty"`
-	Main       string              `json:"main,omitempty"`
+	Main       string              `json:"main"`
 	Folder     string              `json:"folder"`
+	Login      string              `json:"login"`
+	Policy     string              `json:"policy"`
+	OnlyReads  bool                `json:"onlyReads,omitempty"`
 	Never      commandline.Refusal `json:"never,omitempty"`
 }
 
-func judged(asked *nodelink.AgentShellCommand) (*askedCommand, []byte, error) {
+func commandAsked(session store.AgentSession, asked *nodelink.AgentShellCommand) *askedCommand {
 	if asked == nil || asked.Main == "" || asked.Folder == "" || len(asked.Repository)+len(asked.Main)+len(asked.Folder) > placeLimit {
-		return nil, nil, nil
+		return nil
 	}
-	line, refusal := commandline.Judge(storable(asked.Line))
-	command := &askedCommand{Line: line, Repository: storable(asked.Repository), Main: storable(asked.Main), Folder: storable(asked.Folder), Never: refusal}
-	encoded, err := json.Marshal(command)
+	if session.AskedLogin == "" || len(session.AskedTags) > 0 {
+		return nil
+	}
+	judged := commandline.Judge(storable(asked.Line))
+	command := &askedCommand{
+		Line: judged.Line, Repository: storable(asked.Repository), Main: storable(asked.Main), Folder: storable(asked.Folder),
+		Login: session.AskedLogin, Policy: session.ApprovalPolicy, OnlyReads: judged.OnlyReads, Never: judged.Never,
+	}
+	if session.ApprovalPolicy == policyAuto {
+		command.Never = neverInAuto
+	}
+	return command
+}
+
+func (c *askedCommand) encoded() ([]byte, error) {
+	if c == nil {
+		return nil, nil
+	}
+	encoded, err := json.Marshal(c)
 	if err != nil {
-		return nil, nil, fmt.Errorf("encode the command of an agent: %w", err)
+		return nil, fmt.Errorf("encode the command of an agent: %w", err)
 	}
-	return command, encoded, nil
+	return encoded, nil
 }
 
 func commandOf(row store.AgentApproval) (*askedCommand, error) {
@@ -71,15 +97,19 @@ func commandOf(row store.AgentApproval) (*askedCommand, error) {
 	return &command, nil
 }
 
-func (c askedCommand) mainOfRule() string {
+func (c *askedCommand) mayBeAlways() bool {
+	return c != nil && c.Never == "" && policiesThatCover[c.Policy] != nil
+}
+
+func (c *askedCommand) mainOfRule() string {
 	if c.Repository != "" {
 		return ""
 	}
 	return c.Main
 }
 
-func (c askedCommand) key() (string, error) {
-	encoded, err := json.Marshal([]string{c.Repository, c.mainOfRule(), c.Folder, c.Line})
+func (c *askedCommand) keyOn(nodeID string) (string, error) {
+	encoded, err := json.Marshal([]string{c.Login, nodeID, c.Repository, c.mainOfRule(), c.Folder, c.Line})
 	if err != nil {
 		return "", fmt.Errorf("encode the place of a command: %w", err)
 	}
@@ -88,31 +118,21 @@ func (c askedCommand) key() (string, error) {
 }
 
 func (s *Service) approvalRuleFor(ctx context.Context, made *change, command *askedCommand) (*store.AgentApprovalRule, error) {
-	if command == nil || command.Never != "" || made.session.ApprovalPolicy == policyReadOnly || made.session.Plan == planWanted {
+	if !command.mayBeAlways() || made.session.Plan == planWanted || !s.mayUse(identity.Caller{Login: command.Login}) {
 		return nil, nil
 	}
-	key, err := command.key()
+	key, err := command.keyOn(made.session.NodeID)
 	if err != nil {
 		return nil, err
 	}
-	rule, err := made.queries.FindAgentApprovalRule(ctx, store.FindAgentApprovalRuleParams{
-		Key: key, NodeID: made.session.NodeID, UsedAfter: made.now.Add(-unusedRuleLifetime),
+	rule, err := made.queries.UseAgentApprovalRule(ctx, store.UseAgentApprovalRuleParams{
+		Key: key, Policies: policiesThatCover[command.Policy], Now: made.now, MadeAfter: made.now.Add(-approvalRuleLasts),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("look for an approval rule: %w", err)
-	}
-	if !s.mayUse(identity.Caller{Login: rule.MadeByLogin}) {
-		return nil, nil
-	}
-	used, err := made.queries.UseAgentApprovalRule(ctx, store.UseAgentApprovalRuleParams{ID: rule.ID, UsedAt: made.now})
-	if err != nil {
-		return nil, fmt.Errorf("note the use of an approval rule: %w", err)
-	}
-	if used == 0 {
-		return nil, nil
 	}
 	return &rule, nil
 }
@@ -126,7 +146,7 @@ func (c *change) allowBy(ctx context.Context, rule store.AgentApprovalRule, aske
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
-	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Tool: approval.Tool, Detail: "always allowed since " + rule.MadeBy + " said so", At: c.now})
+	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: c.session.State, Tool: approval.Tool, Detail: "always allowed from " + rule.MadeBy, At: c.now})
 	return approval, nil
 }
 
@@ -135,7 +155,7 @@ func (s *Service) checkAlways(ctx context.Context, caller identity.Caller, appro
 	if err != nil {
 		return err
 	}
-	if command == nil || command.Never != "" {
+	if !command.mayBeAlways() {
 		return errNeverAlways
 	}
 	session, err := s.queries.GetAgentSession(ctx, approval.SessionID)
@@ -145,22 +165,32 @@ func (s *Service) checkAlways(ctx context.Context, caller identity.Caller, appro
 	if !slices.Contains(nodeIDs, session.NodeID) || command.Repository == "" && len(nodeIDs) > 1 {
 		return errOtherPlaces
 	}
-	refusal, err := s.givers.WhyNotGiver(ctx, caller)
-	if err != nil {
-		return fmt.Errorf("find out who may allow a command always: %w", err)
-	}
-	if refusal != "" {
-		return notGiverError(refusal)
+	if err := s.checkGiver(ctx, caller, command, nodeIDs); err != nil {
+		return err
 	}
 	trusted, err := s.trust.TrustedWith(ctx, nodelink.CapabilityAgent)
 	if err != nil {
 		return fmt.Errorf("list the computers that may run agents: %w", err)
 	}
-	isUntrusted := func(nodeID string) bool {
-		return !slices.ContainsFunc(trusted, func(node core.TrustedNode) bool { return node.ID == nodeID })
+	for _, nodeID := range nodeIDs {
+		if !slices.ContainsFunc(trusted, func(node core.TrustedNode) bool { return node.ID == nodeID }) {
+			return errNotTrusted
+		}
 	}
-	if slices.ContainsFunc(nodeIDs, isUntrusted) {
-		return errNotTrusted
+	return nil
+}
+
+func (s *Service) checkGiver(ctx context.Context, caller identity.Caller, command *askedCommand, nodeIDs []string) error {
+	refusal, err := s.givers.WhyNotGiver(ctx, caller)
+	switch {
+	case err != nil:
+		return fmt.Errorf("find out who may allow a command always: %w", err)
+	case refusal != "":
+		return notGiverError(refusal)
+	case slices.Contains(nodeIDs, caller.DeviceID):
+		return notGiverError("a computer cannot allow this for itself, use another device")
+	case caller.Login != command.Login:
+		return notGiverError("only the person who gave the agent its task can allow this")
 	}
 	return nil
 }
@@ -171,54 +201,65 @@ func (e notGiverError) Error() string {
 	return string(e)
 }
 
-func (c *change) keepRule(ctx context.Context, asked store.AgentApproval, given answer) (*uuid.UUID, error) {
+func (c *change) keepRules(ctx context.Context, asked store.AgentApproval, given answer) (*uuid.UUID, error) {
 	command, err := commandOf(asked)
 	if err != nil {
 		return nil, err
 	}
-	if command == nil || command.Never != "" {
+	if !command.mayBeAlways() {
 		return nil, errNeverAlways
 	}
-	key, err := command.key()
-	if err != nil {
-		return nil, err
+	var ruleID *uuid.UUID
+	for _, nodeID := range given.always {
+		kept, err := c.keepRule(ctx, command, nodeID, given.by)
+		if err != nil {
+			return nil, err
+		}
+		if nodeID == c.session.NodeID {
+			ruleID = &kept
+		}
 	}
-	others, err := c.queries.CountAgentApprovalRules(ctx, key)
+	count, err := c.queries.CountAgentApprovalRules(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("count approval rules: %w", err)
 	}
-	if others >= approvalRulesAtMost {
+	if count > approvalRulesAtMost {
 		return nil, errManyRules
+	}
+	return ruleID, nil
+}
+
+func (c *change) keepRule(ctx context.Context, command *askedCommand, nodeID, madeBy string) (uuid.UUID, error) {
+	key, err := command.keyOn(nodeID)
+	if err != nil {
+		return uuid.UUID{}, err
 	}
 	id, err := uuid.NewV7()
 	if err != nil {
-		return nil, fmt.Errorf("create an id for an approval rule: %w", err)
+		return uuid.UUID{}, fmt.Errorf("create an id for an approval rule: %w", err)
 	}
-	rule, err := c.queries.KeepAgentApprovalRule(ctx, store.KeepAgentApprovalRuleParams{
-		ID: id, Key: key, Line: command.Line, Repository: command.Repository, Main: command.mainOfRule(), Folder: command.Folder,
-		MadeBy: given.by, MadeByLogin: given.login, MadeAt: c.now,
+	kept, err := c.queries.KeepAgentApprovalRule(ctx, store.KeepAgentApprovalRuleParams{
+		ID: id, Key: key, NodeID: nodeID, Line: command.Line, Repository: command.Repository, Main: command.mainOfRule(), Folder: command.Folder,
+		Policy: command.Policy, MadeBy: madeBy, MadeAt: c.now,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("store an approval rule: %w", err)
+		return uuid.UUID{}, fmt.Errorf("store an approval rule: %w", err)
 	}
-	if err := c.queries.ExtendAgentApprovalRule(ctx, store.ExtendAgentApprovalRuleParams{RuleID: rule.ID, NodeIds: given.always}); err != nil {
-		return nil, fmt.Errorf("store the computers of an approval rule: %w", err)
-	}
-	return &rule.ID, nil
+	return kept, nil
 }
 
 func (s *Service) TrustEnded(ctx context.Context, nodeID string, capability nodelink.Capability) {
 	if capability != nodelink.CapabilityAgent {
 		return
 	}
-	if err := errors.Join(s.queries.RemoveNodeFromAgentApprovalRules(ctx, nodeID), s.forgetApprovalRules(ctx)); err != nil {
-		s.logger.Error("take a computer out of the approval rules", "node", nodeID, "error", err)
+	if err := s.queries.RemoveAgentApprovalRulesOfNode(ctx, nodeID); err != nil {
+		s.logger.Error("remove the approval rules of a computer", "node", nodeID, "error", err)
 	}
 }
 
 func (s *Service) forgetApprovalRules(ctx context.Context) error {
-	if _, err := s.queries.ForgetAgentApprovalRules(ctx, s.now().Add(-unusedRuleLifetime)); err != nil {
-		return fmt.Errorf("remove unused approval rules: %w", err)
+	if err := s.queries.ForgetAgentApprovalRules(ctx, s.now().Add(-approvalRuleLasts)); err != nil {
+		return fmt.Errorf("remove old approval rules: %w", err)
 	}
 	return nil
 }

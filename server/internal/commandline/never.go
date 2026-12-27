@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
 type list []string
@@ -47,10 +49,18 @@ var (
 	runningWords  = names(`exec execdir ok okdir toolexec vettool eval dlx shell pager editor preprocessor`)
 	removingWords = names(`
 		delete deletes deleted del remove removes rm rmi rmdir clean cleans cleaned cleanup clear prune purge destroy drop wipe erase
-		reset restore uninstall unlink overwrite truncate force kill stop down shutdown terminate gc undeploy rollback nuke trash
+		reset restore uninstall unlink overwrite truncate force kill stop down shutdown terminate gc undeploy rollback nuke trash apply
 		evict revoke discard flush obliterate empty fprint fls fprintf`)
 	sendingWords = names(`push publish deploy upload send release submit login`)
 	plainFlags   = names(`--release --no-push`)
+
+	secretWords = names(`password passwd passphrase secret secrets token tokens apikey credential credentials bearer`)
+
+	readers         = names(`ls cat head tail wc grep rg cut tr nl stat du df pwd echo basename dirname realpath cmp diff cd`)
+	readersPlaces   = names(`/bin /usr/bin`)
+	runningReaders  = names(`--pre --hostname-bin`)
+	containerReads  = names(`ps images logs version info inspect config`)
+	containerScopes = names(`compose container image`)
 
 	containers = names(`docker podman nerdctl kubectl oc helm docker-compose`)
 	managers   = names(`npm pnpm yarn`)
@@ -79,16 +89,46 @@ func whyNever(command []string) Refusal {
 		return SendsOut
 	case program == "git":
 		return whyNeverGit(arguments)
-	case containers.has(program) && slices.ContainsFunc(arguments, list{"run", "debug", "attach"}.has):
-		return RunsAny
+	case containers.has(program):
+		return whyNeverContainers(arguments)
 	case managers.has(program) && slices.ContainsFunc(arguments, list{"x", "create", "init", "explore"}.has):
 		return RunsAny
 	case finders.has(program) && slices.ContainsFunc(arguments, list{"-x", "-X"}.has):
 		return RunsAny
+	case program == "rg" && slices.ContainsFunc(arguments, startsReader):
+		return RunsAny
+	case program == "sort" && slices.ContainsFunc(arguments, writesSorted):
+		return MayDelete
 	case program == "go" && slices.Contains(arguments, "run") && strings.Contains(strings.Join(arguments, " "), "@"):
 		return RunsAny
 	}
 	return whyNeverWords(arguments)
+}
+
+func startsReader(argument string) bool {
+	flag, _, _ := strings.Cut(argument, "=")
+	return runningReaders.has(flag)
+}
+
+func writesSorted(argument string) bool {
+	return strings.HasPrefix(argument, "-o") || strings.HasPrefix(argument, "--output") || strings.HasPrefix(argument, "--compress-program")
+}
+
+func mayChange(command []string) bool {
+	folder, name := path.Split(command[0])
+	return !readers.has(name) || folder != "" && !readersPlaces.has(path.Clean(folder))
+}
+
+func whyNeverContainers(arguments []string) Refusal {
+	if refusal := whyNeverWords(arguments); refusal != "" {
+		return refusal
+	}
+	isScope := func(argument string) bool { return containerScopes.has(argument) }
+	arguments = slices.DeleteFunc(slices.Clone(arguments), isScope)
+	if len(arguments) == 0 || !containerReads.has(arguments[0]) {
+		return RunsAny
+	}
+	return ""
 }
 
 func programOf(word string) string {
@@ -141,6 +181,8 @@ func whyNeverWords(arguments []string) Refusal {
 		}
 		words := wordsIn(argument)
 		switch {
+		case slices.ContainsFunc(words, secretWords.has), secrecy.Guess(argument) == secrecy.Key:
+			return HoldsSecret
 		case slices.ContainsFunc(words, runningWords.has):
 			return RunsAny
 		case slices.ContainsFunc(words, removingWords.has):

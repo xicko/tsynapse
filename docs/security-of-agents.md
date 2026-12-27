@@ -2,7 +2,7 @@
 
 What an agent may do, what it is shown, and what it can show. The rest is in [security.md](security.md), how sessions work in [agents.md](architecture/agents.md).
 
-**An agent runs with the rights of the user who runs the node.** What holds it back is the policy of its session. So allow commands with that in mind, and choose `ask` for an agent that reads what strangers wrote.
+**An agent runs with the rights of the user who runs the node.** What holds it back is the policy of its session, and commands that you allowed always run without a question. So allow commands with that in mind, and choose `ask` for an agent that reads what strangers wrote. "Always" counts there, too, when it was said in `ask` or `edit`.
 
 ## Where an agent may run
 
@@ -22,7 +22,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 | `read_only` | mode `plan`, only tools that read files and the web. What would ask is refused | read-only sandbox, never asks |
 
 - **Nothing turns the checks off.** An unknown policy is refused.
-- **`auto` is a check, not a promise.** A model of the agent's maker decides, it can be wrong, and nobody else sees the action first. Use it for folders whose content you can get back. The node gives no yes that the owner did not give, and no button lets a stopped action through.
+- **`auto` is a check, not a promise.** A model of the agent's maker decides, it can be wrong, and nobody else sees the action first. Use it for folders whose content you can get back. The node gives no yes that the owner did not give, and no button lets a stopped action through. "Always" does not count there.
 - **The session shows the policy that really holds,** also when the program has no `auto`. The other policies turn that mode off, so no setting of a project can turn it on.
 - **Every device that may call the hub can change a policy.** The app asks before one that allows more. A stricter one ends every "yes for the session". Each change is a line in the session and in the audit log.
 
@@ -33,12 +33,13 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 - **A yes is given only on the page of the request,** in the app or in the panel of the desktop app, behind the app lock, after its last line was on the screen, and not in the first second. A bubble offers only a no, a notification neither. With the app lock on, a bubble shows nothing until the owner is recognised.
 - **The request shows every argument,** with hidden characters written out. One that was cut says so and can only be refused. `node/agent/render.go` writes that first line and `features/agents/approvals/request.ts` reads it, so change both together.
 - **A yes for the session** covers one shell command, character for character, in the same folder. It ends with the program of the session. What the command does can still change, because the agent may edit the script that it runs.
-- **"Always" covers one shell command,** character for character, in one folder of one repository, on the computers that the owner chose.
-  - **Only a device that may [trust a computer](security.md#trust-from-the-app) can say it,** on the page of a request. It sends the id of the request, never a command. Every device can take a rule off, and the next command asks again.
-  - **The hub decides each time,** so a computer keeps no rule. It never answers in `read_only`, before a plan is approved, or after the login that made the rule lost its access. A computer whose trust ended leaves every rule. After 90 days without a use a rule is gone.
-  - **Never offered:** a shell, `sudo`, an interpreter, a package runner and whatever starts another program, what deletes or sends something out as far as the hub knows it, a line whose meaning can change, and everything that is no plain command in Bash. **No list of names is complete.** The wall is that the line stays the same, and that the owner read it.
-  - **What the command does can still change.** An agent with the policy `edit` can write into the script that `pnpm test` runs. So "Always" for such a command is close to a yes for whatever this agent writes there.
-  - **Each use** is a line in the session and in the audit log, with the id of the rule and without the command.
+- **"Always" covers one shell command,** character for character, in one folder of one repository, on the computers that the owner chose. So a yes can also count for later requests.
+  - **Only a device that may [trust a computer](security.md#trust-from-the-app) can say it,** on the page of a request, and never for itself. It sends the id of the request, never a command. Every device can take a rule off, and the next command asks again.
+  - **The hub decides each time,** so a computer keeps no rule. A rule counts for the login that made it, and for sessions that allow no more than the one where it was made. It never answers in `read_only` or `auto`, before a plan is approved, or after that login lost its access. It ends 90 days after the yes, and when the trust in its computer ends.
+  - **Never offered:** a shell, `sudo`, an interpreter, a package runner and whatever starts another program, what deletes or sends something out as far as the hub knows it, a line that holds a secret or whose meaning can change, and everything that is no plain command in Bash. **No list of names is complete.** The wall is that the line stays the same, and that the owner read it.
+  - **What the command does can still change.** The agent can write into the script that `pnpm test` runs, and a worktree can hold the code of a stranger. So "Always" for such a command allows whatever is written there, with the rights of the user. The app says so before the yes. **The repository is no protection:** the hub knows it by the address of its remote, and an agent can write that into another folder.
+  - **Codex runs such a command outside of its sandbox,** as after any other yes. For both agents a yes means the rights of the user.
+  - **The line stays on the hub** with its request and its rule, and in the backups. Each use is a line in the session and in the audit log, with the id of the rule and without the command.
 - **A question changes nothing,** and its answer is never a yes to a command. When Codex asks for a secret, the node answers that nobody gives it, because it would be stored.
 - **Before a plan is approved nothing is changed,** and an approved plan is no yes to the commands in it. One gap is left: a command that the owner's own settings of Claude Code allow runs also while it plans.
 - **A message that waits is checked again before it goes out:** its login must still be allowed and the computer still trusted. The same holds for a prompt for later. The login is also looked at again when a turn goes on after a limit or a restart, at a hand-over, and when a manager starts a worker or writes to one. It is the login of whoever asked the session last, and a worker or an heir takes it over.

@@ -17,6 +17,7 @@ const (
 	RunsAny     Refusal = "runs_any"
 	MayDelete   Refusal = "may_delete"
 	SendsOut    Refusal = "sends_out"
+	HoldsSecret Refusal = "holds_secret"
 	longestLine         = 500
 	nowhere             = "/dev/null"
 	bareMarks           = "-_@%+=:,./"
@@ -29,22 +30,28 @@ var (
 	outputs        = []syntax.RedirOperator{syntax.RdrOut, syntax.AppOut, syntax.RdrAll, syntax.AppAll}
 )
 
-func Judge(text string) (line string, refusal Refusal) {
-	line = strings.TrimSpace(text)
+type Verdict struct {
+	Line      string
+	Never     Refusal
+	OnlyReads bool
+}
+
+func Judge(text string) Verdict {
+	line := strings.TrimSpace(text)
 	commands, isFixed := read(line)
 	if inner, isWrapped := unwrap(commands); isFixed && isWrapped {
 		line = strings.TrimSpace(inner)
 		commands, isFixed = read(line)
 	}
 	if !isFixed {
-		return line, NotFixed
+		return Verdict{Line: line, Never: NotFixed}
 	}
 	for _, command := range commands {
 		if refusal := whyNever(command); refusal != "" {
-			return line, refusal
+			return Verdict{Line: line, Never: refusal}
 		}
 	}
-	return line, ""
+	return Verdict{Line: line, OnlyReads: !slices.ContainsFunc(commands, mayChange)}
 }
 
 func unwrap(commands [][]string) (inner string, isWrapped bool) {

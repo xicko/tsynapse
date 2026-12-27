@@ -36,7 +36,7 @@ type rulesBench struct {
 
 func newRulesBench(t *testing.T) *rulesBench {
 	t.Helper()
-	b := &rulesBench{bench: newBench(t), givers: new(giving), trusted: &trusting{workshop, attic}}
+	b := &rulesBench{bench: newBench(t), givers: new(giving), trusted: &trusting{workshop, attic, phone.DeviceID}}
 	b.service.UseGivers(b.givers)
 	b.service.UseTrust(b.trusted)
 	_, err := b.fixture.Dependencies.Database.Exec(t.Context(),
@@ -130,25 +130,32 @@ func TestACommandThatIsAlwaysAllowedAsksNoMore(t *testing.T) {
 		t.Error("a command that is always allowed was pushed")
 	}
 	rules := b.rules()
-	if len(rules) != 1 || rules[0].Uses != 1 || rules[0].UsedAt == nil || rules[0].Line != "pnpm test" || rules[0].Place != "shop" || !slices.Equal(rules[0].NodeIDs, []string{workshop, attic}) {
+	if len(rules) != 2 {
 		t.Fatalf("the rules are %+v", rules)
 	}
-	if approval := b.approval(approvalID); approval.Status != statusAllowed || approval.RuleID != rules[0].ID || approval.DecidedBy != "" {
+	rule := rules[slices.IndexFunc(rules, func(rule AgentApprovalRule) bool { return rule.NodeID == attic })]
+	if rule.Uses != 1 || rule.UsedAt == nil || rule.Line != "pnpm test" || rule.Place != "shop" || rule.Policy != policyAsk {
+		t.Fatalf("the rule is %+v", rule)
+	}
+	if approval := b.approval(approvalID); approval.Status != statusAllowed || approval.RuleID != rule.ID || approval.DecidedBy != "" {
 		t.Errorf("the request is kept as %+v", approval)
 	}
-	if last := b.events(other)[1]; last.Kind != kindState || last.Tool != "Bash" || !strings.HasPrefix(last.Detail, "always allowed since") {
+	if last := b.events(other)[1]; last.Kind != kindState || last.Tool != "Bash" || !strings.HasPrefix(last.Detail, "always allowed from") {
 		t.Errorf("the session tells %+v", last)
 	}
 	b.wantState(other, stateWorking)
 	entries := b.fixture.Audit.Entries()
-	if last := entries[len(entries)-1]; last != (coretest.AuditEntry{Action: allowByRuleAction, Target: rules[0].ID + " " + approvalID, Outcome: core.Succeeded}) {
+	if last := entries[len(entries)-1]; last != (coretest.AuditEntry{Action: allowByRuleAction, Target: rule.ID + " " + approvalID, Outcome: core.Succeeded}) {
 		t.Errorf("the last audit entry is %+v", last)
 	}
 
-	coretest.WantStatus(t, b.laptop.Delete("/agent-approval-rules/"+rules[0].ID).Code, http.StatusNoContent)
-	coretest.WantStatus(t, b.laptop.Delete("/agent-approval-rules/"+rules[0].ID).Code, http.StatusNotFound)
+	coretest.WantStatus(t, b.laptop.Delete("/agent-approval-rules/"+rule.ID).Code, http.StatusNoContent)
+	coretest.WantStatus(t, b.laptop.Delete("/agent-approval-rules/"+rule.ID).Code, http.StatusNotFound)
 	if _, isAllowed := b.runs(attic, other, commandIn(shop, "web", "pnpm test")); isAllowed {
 		t.Fatal("a rule that was taken off still allows")
+	}
+	if _, isAllowed := b.runs(workshop, b.session, commandIn(shop, "web", "pnpm test")); !isAllowed {
+		t.Fatal("the other computer lost its rule, too")
 	}
 }
 
@@ -184,15 +191,14 @@ func TestARuleEndsWithWhatItStoodOn(t *testing.T) {
 	t.Parallel()
 	command := commandIn(shop, ".", "pnpm test")
 	for name, end := range map[string]func(b *rulesBench){
-		"the trust in its computer": func(b *rulesBench) { b.service.TrustEnded(b.t.Context(), workshop, nodelink.CapabilityAgent) },
-		"the access of its maker": func(b *rulesBench) {
-			b.exec("UPDATE agent_approval_rules SET made_by_login = 'gone@example.com'")
-		},
-		"its use":  func(b *rulesBench) { b.clock.advance(unusedRuleLifetime) },
-		"the plan": func(b *rulesBench) { b.exec("UPDATE agent_sessions SET plan = 'wanted'") },
-		"the right to change": func(b *rulesBench) {
-			b.exec("UPDATE agent_sessions SET approval_policy = 'read_only'")
-		},
+		"the trust in its computer":     func(b *rulesBench) { b.service.TrustEnded(b.t.Context(), workshop, nodelink.CapabilityAgent) },
+		"90 days, also when it is used": func(b *rulesBench) { b.clock.advance(approvalRuleLasts) },
+		"the plan":                      func(b *rulesBench) { b.exec("UPDATE agent_sessions SET plan = 'wanted'") },
+		"the right to change":           func(b *rulesBench) { b.exec("UPDATE agent_sessions SET approval_policy = 'read_only'") },
+		"its narrow policy":             func(b *rulesBench) { b.exec("UPDATE agent_sessions SET approval_policy = 'edit'") },
+		"the check of its program":      func(b *rulesBench) { b.exec("UPDATE agent_sessions SET approval_policy = 'auto'") },
+		"its person":                    func(b *rulesBench) { b.exec("UPDATE agent_sessions SET asked_login = 'other@example.com'") },
+		"a person at all":               func(b *rulesBench) { b.exec("UPDATE agent_sessions SET asked_tags = '{tag:server}'") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -204,10 +210,35 @@ func TestARuleEndsWithWhatItStoodOn(t *testing.T) {
 			}
 			end(b)
 			if _, isAllowed := b.runs(workshop, b.session, command); isAllowed {
-				t.Errorf("the rule still allows without %s", name)
+				t.Errorf("the rule still allows after the end of %s", name)
 			}
 		})
 	}
+}
+
+func TestARuleOfAWiderSessionCountsInANarrowOne(t *testing.T) {
+	t.Parallel()
+	b := newRulesBench(t)
+	command := commandIn(shop, ".", "pnpm test")
+	b.exec("UPDATE agent_sessions SET approval_policy = 'edit'")
+	b.alwaysRuns(command, workshop)
+	for _, policy := range []string{policyEdit, policyAsk} {
+		b.exec("UPDATE agent_sessions SET approval_policy = '" + policy + "'")
+		if _, isAllowed := b.runs(workshop, b.session, command); !isAllowed {
+			t.Errorf("the rule allows nothing in %s", policy)
+		}
+	}
+}
+
+func TestInAutoNothingIsAllowedAlways(t *testing.T) {
+	t.Parallel()
+	b := newRulesBench(t)
+	b.exec("UPDATE agent_sessions SET approval_policy = 'auto'")
+	approvalID, _ := b.runs(workshop, b.session, commandIn(shop, ".", "pnpm test"))
+	if asked := b.approval(approvalID); asked.Command == nil || asked.Command.Never != string(neverInAuto) {
+		t.Fatalf("the request says %+v", asked.Command)
+	}
+	coretest.WantStatus(t, b.allowAlways(approvalID, workshop), http.StatusUnprocessableEntity)
 }
 
 func (b *rulesBench) exec(statement string) {
@@ -233,6 +264,7 @@ func TestWhatCannotBeAllowedAlways(t *testing.T) {
 		"on a computer without trust":     {plain, []string{workshop, "n9"}, "", http.StatusUnprocessableEntity},
 		"elsewhere without an address":    {commandIn("", ".", "pnpm test"), []string{workshop, attic}, "", http.StatusUnprocessableEntity},
 		"from a device that may not":      {plain, []string{workshop}, "only a phone or tablet can allow this", http.StatusForbidden},
+		"for the device that says so":     {plain, []string{workshop, phone.DeviceID}, "", http.StatusForbidden},
 		"from a device that may, at last": {plain, []string{workshop}, "", http.StatusOK},
 	} {
 		t.Run(name, func(t *testing.T) {

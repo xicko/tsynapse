@@ -16,16 +16,24 @@ func TestAPlainCommandMayBeAllowedForGood(t *testing.T) {
 		"cd server && go vet ./...",
 		"make build >/dev/null 2>&1; make check",
 		"cargo build --release",
-		"docker compose up -d",
-		"docker compose -f compose.dev.yaml logs --tail=50",
+		"docker compose logs --tail=50",
+		"./scripts/check.sh",
 		"git status --short && git diff --stat",
 		`git commit -m "chore: update the lock file"`,
-		`grep -rn "a\|b" src`,
-		"grep -rn 'total: $5' src",
 		"./gradlew assembleDebug",
 	} {
-		if judged, refusal := commandline.Judge(line); refusal != "" || judged != line {
-			t.Errorf("%q was judged as %q with the refusal %q", line, judged, refusal)
+		if judged := commandline.Judge(line); judged.Never != "" || judged.Line != line || judged.OnlyReads {
+			t.Errorf("%q was judged as %+v", line, judged)
+		}
+	}
+	for _, line := range []string{"ls -la", "cat a.txt | grep -n b | wc -l", "cd web && ls", "/usr/bin/head -3 a", `rg "a b" src`, `grep -rn "a\|b" src`, "grep -rn 'total: $5' src"} {
+		if judged := commandline.Judge(line); judged.Never != "" || !judged.OnlyReads {
+			t.Errorf("%q was judged as %+v", line, judged)
+		}
+	}
+	for _, line := range []string{"./ls", "bin/cat a", "ls && pnpm test", "/work/bin/ls", "git status", "eslint src"} {
+		if judged := commandline.Judge(line); judged.Never != "" || judged.OnlyReads {
+			t.Errorf("%q was judged as %+v", line, judged)
 		}
 	}
 }
@@ -33,15 +41,14 @@ func TestAPlainCommandMayBeAllowedForGood(t *testing.T) {
 func TestOneLineIsTheSameForEveryAgent(t *testing.T) {
 	t.Parallel()
 	for _, wrapped := range []string{`bash -lc 'pnpm test'`, `/bin/zsh -lc "pnpm test"`, " pnpm test\n"} {
-		if judged, refusal := commandline.Judge(wrapped); refusal != "" || judged != "pnpm test" {
-			t.Errorf("%q was judged as %q with the refusal %q", wrapped, judged, refusal)
+		if judged := commandline.Judge(wrapped); judged.Never != "" || judged.Line != "pnpm test" {
+			t.Errorf("%q was judged as %+v", wrapped, judged)
 		}
 	}
-	if _, refusal := commandline.Judge(`bash -lc "bash -lc 'pnpm test'"`); refusal != commandline.RunsAny {
-		t.Errorf("a shell in a shell got the refusal %q", refusal)
-	}
-	if _, refusal := commandline.Judge(`bash -lc 'pnpm test' && bash -lc 'pnpm lint'`); refusal != commandline.RunsAny {
-		t.Errorf("two shells got the refusal %q", refusal)
+	for _, line := range []string{`bash -lc "bash -lc 'pnpm test'"`, `bash -lc 'pnpm test' && bash -lc 'pnpm lint'`, `bash -lc 'pnpm test' x`, `bash -l -c 'pnpm test'`} {
+		if judged := commandline.Judge(line); judged.Never != commandline.RunsAny {
+			t.Errorf("%q was judged as %+v", line, judged)
+		}
 	}
 }
 
@@ -63,22 +70,26 @@ func TestNeverForGood(t *testing.T) {
 			"su'do' ls", "npx eslint", "pnpm dlx eslint", "pnpm exec eslint", "npm exec eslint", "npm x eslint", "yarn create app",
 			"go run example.com/x@latest", "go test -exec x ./...", "go build -toolexec=x", "env ls", "ls | xargs ls", "timeout 5 ls",
 			"find . -exec ls", "find . -execdir ls", "fd a -x ls", "eval ls", ". ./x", "source x", "command ls", "ssh a ls",
-			"docker run a", "docker compose exec a ls", "kubectl exec a", "awk 1", "sed -n 1p a", "git -c a.b=c status", "git -ca.b=c status",
+			"docker run a", "docker compose up -d", "docker build .", "docker", "docker -H tcp://a ps", "rg --pre x a", "rg --pre=x a", "helm install a", "docker compose exec a ls", "kubectl exec a", "awk 1", "sed -n 1p a", "git -c a.b=c status", "git -ca.b=c status",
 			"git grep -O a", "git grep -Oless a", "git fetch --upload-pack=x", "git log --ext-diff", "tsyn heavy", "vim -c a", "psql a",
 		},
 		commandline.MayDelete: {
 			"rm a", "/bin/rm a", "RM a", "pnpm test && rm a", "pnpm test | tee a", "mv a b", "cp a b", "kill 1", "find . -delete",
 			"find . -fprint a", "git clean", "git reset", "git branch", "git checkout a", "git stash", "git config a b", "git diff --output=a",
-			"git pull --force", "git fetch -f", "git", "docker system prune", "docker compose down", "kubectl delete a", "terraform destroy",
+			"git pull --force", "git fetch -f", "git", "docker system prune", "docker compose down", "kubectl delete a", "terraform destroy", "terraform apply", "sort -o a b", "sort -oa b", `'r'm a`, "git switch -f a", "git branch -D a", "git restore a",
 			"pnpm run clean", "./gradlew cleanBuild", "make clean-all", "npm uninstall a", "x --force", "x --force-with-lease",
+		},
+		commandline.HoldsSecret: {
+			"x --token abc", "x --password=abc", "x ghp_16C7e42F292c6912E7710c838347Ae178B4a", "x --api-token abc",
+			"x https://me:hunter2@example.com",
 		},
 		commandline.SendsOut: {
 			"git push", "gh pr view", "curl a", "scp a b", "npm publish", "pnpm run deploy", "docker push a", "docker login", "make deploy_all", "make release",
 		},
 	} {
 		for _, line := range lines {
-			if _, given := commandline.Judge(line); given != refusal {
-				t.Errorf("%q got the refusal %q instead of %q", line, given, refusal)
+			if judged := commandline.Judge(line); judged.Never != refusal {
+				t.Errorf("%q got the refusal %q instead of %q", line, judged.Never, refusal)
 			}
 		}
 	}
@@ -89,15 +100,15 @@ func FuzzJudge(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, text string) {
-		line, refusal := commandline.Judge(text)
-		if refusal != "" {
+		judged := commandline.Judge(text)
+		if judged.Never != "" {
 			return
 		}
-		if again, refusal := commandline.Judge(line); refusal != "" || again != line {
-			t.Errorf("%q was fine, but its own line %q is judged as %q with %q", text, line, again, refusal)
+		if again := commandline.Judge(judged.Line); again != judged {
+			t.Errorf("%q was judged as %+v, but its own line as %+v", text, judged, again)
 		}
-		if strings.ContainsAny(line, "\n\r\x00") {
-			t.Errorf("%q has several lines", line)
+		if strings.ContainsAny(judged.Line, "\n\r\x00") {
+			t.Errorf("%q has several lines", judged.Line)
 		}
 	})
 }
