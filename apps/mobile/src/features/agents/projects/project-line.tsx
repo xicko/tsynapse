@@ -51,7 +51,7 @@ function LineOfProject({ project, role }: LineProps) {
                 {place}
               </Text>
             )}
-            <ChevronRight size={16} color="$textFaint" />
+            <ChevronRight size="$icon.standard" color="$textFaint" />
           </XStack>
         </Button>
       </PageColumn>

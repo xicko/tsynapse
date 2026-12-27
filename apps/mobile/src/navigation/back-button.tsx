@@ -7,7 +7,7 @@ export function BackOrTo({ fallback }: { readonly fallback: Href }) {
     <IconButton
       label="Back"
       icon={ArrowLeft}
-      iconSize={22}
+      iconSize="$icon.large"
       onPress={() => {
         if (router.canGoBack()) router.back();
         else router.replace(fallback);

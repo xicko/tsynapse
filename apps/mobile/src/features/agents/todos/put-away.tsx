@@ -22,7 +22,7 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
       title={text}
       detail={until}
       label={`Bring back now: ${text} It comes back ${until}`}
-      trailing={<Undo2 size={18} color="$textFaint" />}
+      trailing={<Undo2 size="$icon.standard" color="$textFaint" />}
       busy={isPending}
       onPress={bringBack}
     />

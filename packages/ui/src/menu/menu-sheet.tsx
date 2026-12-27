@@ -23,24 +23,20 @@ export function MenuSheet({ payload }: SheetProps<'menu-sheet'>) {
   return (
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
       <ScrollView style={{ maxHeight }} keyboardShouldPersistTaps="handled">
-        <YStack gap="$3">
-          {partsOf(payload?.items ?? []).map(({ items }) => (
-            <Group key={items[0]?.name}>
-              {items.map((item) => (
-                <Row
-                  key={item.name}
-                  title={item.label}
-                  titleLines={2}
-                  detail={item.blocked ?? item.detail}
-                  icon={item.icon}
-                  danger={item.danger ?? false}
-                  disabled={item.blocked !== undefined}
-                  shown={item.chosen}
-                  trailing={item.chosen ? <Check size={18} color="$accentText" /> : null}
-                  onPress={() => void choose(item)}
-                />
-              ))}
-            </Group>
+        <Group>
+          {payload?.items.map((item) => (
+            <Row
+              key={item.name}
+              title={item.label}
+              titleLines={2}
+              detail={item.blocked ?? item.detail}
+              icon={item.icon}
+              danger={item.danger ?? false}
+              disabled={item.blocked !== undefined}
+              shown={item.chosen}
+              trailing={item.chosen ? <Check size="$icon.standard" color="$accentText" /> : null}
+              onPress={() => void choose(item)}
+            />
           ))}
         </YStack>
       </ScrollView>

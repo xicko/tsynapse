@@ -24,11 +24,11 @@ export function TodosLine() {
         onPress={() => router.push(todosHref)}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
-          <ListTodo size={16} color="$textMuted" />
+          <ListTodo size="$icon.standard" color="$textMuted" />
           <Text shrink={1} fontSize="$2" color="$color" numberOfLines={1}>
             {words}
           </Text>
-          <ChevronRight size={16} color="$textFaint" />
+          <ChevronRight size="$icon.standard" color="$textFaint" />
         </XStack>
       </Button>
     </Reveal>

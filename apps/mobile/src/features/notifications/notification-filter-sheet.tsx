@@ -8,6 +8,7 @@ import {
   MultiChoiceGroup,
   PlatformIcon,
   Row,
+  scale,
   SheetButton,
   SheetButtons,
   SwitchRow,
@@ -51,7 +52,7 @@ const platformChoices: readonly Choice<Platform | 'all'>[] = [
   ...platforms.map(({ value, label }) => ({
     value,
     label,
-    icon: <PlatformIcon platform={value} size={16} />,
+    icon: <PlatformIcon platform={value} size={scale.icon.standard} />,
   })),
 ];
 

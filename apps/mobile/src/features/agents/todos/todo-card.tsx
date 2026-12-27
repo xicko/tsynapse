@@ -9,8 +9,16 @@ import {
   PenLine,
   SendHorizontal,
 } from '@tamagui/lucide-icons';
-import { Button, Group, Reveal, Row, RowButton, showMenu, type MenuItem } from '@tsynapse/ui';
-import { pickMoment } from '@tsynapse/ui/dates/moment-field';
+import {
+  Button,
+  Group,
+  type MenuItem,
+  Reveal,
+  Row,
+  RowButton,
+  scale,
+  showMenu,
+} from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -47,7 +55,7 @@ function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: numbe
       onPress={() => openSession(sessionId, sequence)}
     >
       <View pt="$0.5" shrink={0}>
-        <Icon size={18} color="$textMuted" />
+        <Icon size={scale.icon.standard} color="$textMuted" />
       </View>
       <YStack flex={1} minW={0} gap="$1">
         <Text text="left" fontSize="$3" fontWeight="500">

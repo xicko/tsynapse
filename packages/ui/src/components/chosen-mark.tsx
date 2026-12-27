@@ -14,7 +14,7 @@ export function ChosenMark({ size }: { readonly size: number }) {
       items="center"
       justify="center"
     >
-      <Check size={20} color="$color" />
+      <Check size="$icon.large" color="$color" />
     </View>
   );
 }

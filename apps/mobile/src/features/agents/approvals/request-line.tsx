@@ -69,13 +69,13 @@ export function RequestLine() {
           pr="$2"
           onPress={review}
         >
-          <Bot size={16} color="$accentText" />
+          <Bot size="$icon.standard" color="$accentText" />
           <Text shrink={1} fontSize="$2" fontWeight="600" color="$accentText" numberOfLines={2}>
             {text}
           </Text>
         </XStack>
         <View {...pressable} aria-label="Hide" width={44} justify="center" onPress={hide}>
-          <X size={16} color="$accentText" />
+          <X size="$icon.standard" color="$accentText" />
         </View>
       </XStack>
     </Reveal>

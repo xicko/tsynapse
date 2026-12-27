@@ -1,4 +1,6 @@
 import type { AgentChangedFile } from '@tsynapse/api';
+import { ChevronDown, ChevronRight } from '@tamagui/lucide-icons';
+import { Button, Reveal, scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -110,7 +112,7 @@ export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {
         onPress={() => onToggle(path)}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
-          <Chevron size={18} color="$textMuted" />
+          <Chevron size={scale.icon.standard} color="$textMuted" />
           <YStack flex={1} minW={0} items="flex-start">
             <Text maxW="100%" fontSize="$3" color="$color" numberOfLines={1}>
               {revealHidden(name)}

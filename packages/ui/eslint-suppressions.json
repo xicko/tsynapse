@@ -4,11 +4,6 @@
       "count": 2
     }
   },
-  "src/components/chosen-mark.tsx": {
-    "design/icon": {
-      "count": 1
-    }
-  },
   "src/components/dialog-frame.tsx": {
     "no-restricted-syntax": {
       "count": 1
@@ -20,17 +15,11 @@
     }
   },
   "src/components/list.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }
   },
   "src/components/page-tabs.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 3
     }
@@ -65,11 +54,6 @@
       "count": 1
     }
   },
-  "src/components/swipe-away.tsx": {
-    "design/icon": {
-      "count": 1
-    }
-  },
   "src/components/tab-line.tsx": {
     "design/size": {
       "count": 2
@@ -89,9 +73,6 @@
     }
   },
   "src/menu/menu-host.web.tsx": {
-    "design/icon": {
-      "count": 2
-    },
     "design/size": {
       "count": 3
     },
@@ -99,15 +80,7 @@
       "count": 2
     }
   },
-  "src/menu/menu-sheet.tsx": {
-    "design/icon": {
-      "count": 1
-    }
-  },
   "src/toast/toast.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }

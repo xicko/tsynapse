@@ -1,6 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
-import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Button, scale } from '@tsynapse/ui';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { H4, Text, View, XStack, YStack } from 'tamagui';
 
@@ -35,7 +34,7 @@ function QuickActionButton({
       aria-label={name ?? label}
       onPress={onPress}
     >
-      <Icon size={20} />
+      <Icon size={scale.icon.large} />
       <Text fontSize="$1" text="center">
         {label}
       </Text>

@@ -1,18 +1,19 @@
 import {
   Badge,
+  type BadgeTone,
   Button,
   ChosenMark,
   EmptyState,
   ErrorState,
   LoadingState,
   OfflineState,
+  oneOff,
   PlatformIcon,
   Problem,
+  type RingState,
   StaleNotice,
   StateRing,
   StatusDot,
-  type BadgeTone,
-  type RingState,
 } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -35,6 +36,8 @@ const tones: readonly BadgeTone[] = [
 ];
 const rings: readonly RingState[] = ['waiting', 'working', 'done', 'failed', 'stopped'];
 const platforms = ['windows', 'macos', 'linux', 'android', 'unknown'];
+
+const large = oneOff(28, 'large enough to judge its lines');
 
 function Page({ children }: { readonly children: ReactNode }) {
   return (
@@ -151,7 +154,7 @@ function Rings() {
     <XStack gap="$4" flexWrap="wrap">
       {rings.map((state) => (
         <YStack key={state} items="center" gap="$1">
-          <StateRing state={state} size={28} />
+          <StateRing state={state} size={large} />
           <Text fontSize="$1" color="$textMuted">
             {state}
           </Text>
@@ -190,7 +193,7 @@ export const states: SpecimenGroup = {
     { name: 'Badge', Shown: Badges },
     { name: 'StatusDot', Shown: Dots },
     { name: 'StateRing', Shown: Rings },
-    { name: 'ChosenMark', Shown: () => <ChosenMark size={28} /> },
+    { name: 'ChosenMark', Shown: () => <ChosenMark size={large} /> },
     { name: 'PlatformIcon', Shown: Platforms },
   ],
 };

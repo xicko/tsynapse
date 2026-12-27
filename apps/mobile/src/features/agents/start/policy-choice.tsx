@@ -32,13 +32,20 @@ function Chosen({ policy, onPress }: ChosenProps) {
       name={`What it may do: ${title}. ${explanation} Choose another`}
       onToggle={onPress}
     >
-      <Text fontSize="$4" color="$color">
-        {title}
-      </Text>
-      <Text fontSize="$2" color="$textMuted">
-        {explanation}
-      </Text>
-    </FoldHead>
+      <XStack flex={1} minW={0} items="center" gap="$3">
+        <YStack flex={1} minW={0}>
+          <Text text="left" fontSize="$4" color="$color">
+            {title}
+          </Text>
+          <Text text="left" fontSize="$2" color="$textMuted">
+            {explanation}
+          </Text>
+        </YStack>
+        <View shrink={0}>
+          <ChevronDown size="$icon.standard" color="$textMuted" />
+        </View>
+      </XStack>
+    </Button>
   );
 }
 

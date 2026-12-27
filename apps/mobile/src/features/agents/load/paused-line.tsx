@@ -11,7 +11,7 @@ export function PausedLine() {
   return (
     <Reveal open={isPaused} inGap="$2">
       <XStack items="center" gap="$2" px="$1">
-        <Pause size={16} color="$textMuted" />
+        <Pause size="$icon.standard" color="$textMuted" />
         <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={2}>
           {pausedWords(goingOn)}
         </Text>

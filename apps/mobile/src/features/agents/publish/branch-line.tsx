@@ -25,7 +25,7 @@ function PullRequestRow({ pullRequest, branch }: PullRequestRowProps) {
       titleLines={2}
       problem={pullRequestProblem(pullRequest)}
       detail={pullRequestText(pullRequest, branch)}
-      trailing={<ExternalLink size={18} color="$textFaint" />}
+      trailing={<ExternalLink size="$icon.standard" color="$textFaint" />}
       onPress={() => void askToOpen(url)}
     />
   );
@@ -42,7 +42,7 @@ function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
   return (
     <XStack gap="$3" px="$4" py="$2.5" borderTopWidth="$line.hairline" borderColor="$borderColor">
       <View shrink={0}>
-        <GitBranch size={20} color="$textMuted" />
+        <GitBranch size="$icon.large" color="$textMuted" />
       </View>
       <YStack flex={1} minW={0} gap="$0.5">
         {branch.name ? (

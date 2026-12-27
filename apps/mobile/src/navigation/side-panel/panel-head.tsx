@@ -29,7 +29,7 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
         {...(closeRef ? { ref: closeRef } : {})}
         label={isBeside ? `Close ${what}` : back}
         icon={isBeside ? X : ArrowLeft}
-        iconSize={18}
+        iconSize="$icon.standard"
         onPress={onClose}
       />
       <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>

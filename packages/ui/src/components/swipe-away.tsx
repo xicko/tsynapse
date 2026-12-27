@@ -35,7 +35,7 @@ function Behind({ label }: { readonly label: string }) {
       px="$4"
       bg="$background"
     >
-      <Trash2 size={20} color="$color" />
+      <Trash2 size="$icon.large" color="$color" />
       <Text fontWeight="600" color="$color">
         {label}
       </Text>

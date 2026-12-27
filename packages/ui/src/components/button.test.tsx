@@ -82,7 +82,7 @@ const pictureWidth = () => {
 test('a busy button tells it, keeps its word and has a ring in the place of its picture', () => {
   const { rerender } = renderThemed(<Button icon={Picture}>Save</Button>);
   const width = pictureWidth();
-  expect(width).toBeCloseTo(16);
+  expect(width).toBeCloseTo(18);
   expect(width).toBeGreaterThan(0);
   rerender(
     inTheme(

@@ -26,7 +26,7 @@ export function PageCard({ event, now }: PageCardProps) {
     >
       <XStack items="center" gap="$3">
         <View shrink={0}>
-          <PanelsTopLeft size={20} color="$textMuted" />
+          <PanelsTopLeft size="$icon.large" color="$textMuted" />
         </View>
         <YStack flex={1} minW={0} gap="$1">
           <Text fontWeight="600" numberOfLines={2}>
@@ -36,7 +36,7 @@ export function PageCard({ event, now }: PageCardProps) {
             {facts.join(' · ')}
           </Text>
         </YStack>
-        {content ? <ChevronRight size={18} color="$textMuted" /> : null}
+        {content ? <ChevronRight size="$icon.standard" color="$textMuted" /> : null}
       </XStack>
     </CardButton>
   );

@@ -46,7 +46,7 @@ export function GroupBadge({ previews }: Pick<FileGroup, 'previews'>) {
       items="center"
       justify="center"
     >
-      {rows.length === 0 ? <Folder size={20} color="$infoText" /> : null}
+      {rows.length === 0 ? <Folder size="$icon.large" color="$infoText" /> : null}
       {rows.map((row) => (
         <View key={row[0]} flexDirection="row" width="100%" height={shares[shown.length]}>
           {row.map((address) => (

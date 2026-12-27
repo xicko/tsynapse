@@ -45,7 +45,7 @@ export function PictureCard({ event, now }: PictureCardProps) {
           cursor="pointer"
           onPress={() => (broken ? setBroken(false) : setOpen(true))}
         >
-          <FileImage size={24} color="$textMuted" />
+          <FileImage size="$icon.large" color="$textMuted" />
           {broken ? (
             <Text fontSize="$2" color="$textMuted">
               Could not get the picture. Press to try again.

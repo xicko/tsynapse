@@ -93,7 +93,7 @@ function WhoLine({ words, canChange }: { readonly words: string; readonly canCha
         </Text>
         {canChange ? (
           <View shrink={0}>
-            <ChevronDown size={14} color="$textMuted" />
+            <ChevronDown size="$icon.small" color="$textMuted" />
           </View>
         ) : null}
       </XStack>

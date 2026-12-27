@@ -1,4 +1,5 @@
 import { Pin, PinOff, Trash2 } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { memo, useEffect } from 'react';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
@@ -70,12 +71,12 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
     <XStack mr="$-1.5">
       {canPin && !entry.isSensitive ? (
         <Tool {...tool(`${pinLabel} (${otherLabel('P')})`, () => onPin(entry))}>
-          <Icon size={16} color="$textMuted" />
+          <Icon size={scale.icon.standard} color="$textMuted" />
         </Tool>
       ) : null}
       {entry.pin ? null : (
         <Tool {...tool('Delete', () => onDelete(entry))}>
-          <Trash2 size={16} color="$textMuted" />
+          <Trash2 size="$icon.standard" color="$textMuted" />
         </Tool>
       )}
     </XStack>

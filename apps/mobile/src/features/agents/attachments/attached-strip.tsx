@@ -47,7 +47,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       onPress={onPress}
     >
       <View width={24} height={24} rounded="$4" items="center" justify="center" bg="$raised">
-        <X size={14} color="$color" />
+        <X size="$icon.small" color="$color" />
       </View>
     </View>
   );

@@ -41,7 +41,7 @@ export function ConnectionLine() {
   return (
     <Reveal open={missing} appears>
       <XStack aria-hidden items="center" justify="center" gap="$1" maxW="100%">
-        <WifiOff size={12} color="$warningText" />
+        <WifiOff size="$icon.small" color="$warningText" />
         <Text shrink={1} fontSize="$1" color="$warningText" numberOfLines={1}>
           {text}
         </Text>

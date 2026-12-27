@@ -71,7 +71,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
             <ProjectState project={project} standstill={standstill} now={now} />
             <XStack items="center" gap="$2" shrink={1}>
               {news ? <Badge tone="accent">New</Badge> : null}
-              {pinned ? <Pin size={14} color="$textMuted" /> : null}
+              {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
               {progress ? (
                 <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
                   {progress}
@@ -112,7 +112,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
           {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
           {todos > 0 ? (
             <XStack shrink={0} items="center" gap="$1">
-              <ListTodo size={14} color="$textMuted" />
+              <ListTodo size="$icon.small" color="$textMuted" />
               <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
                 {todos}
               </Text>
@@ -124,7 +124,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
             </Text>
           ) : null}
           <View shrink={0}>
-            <ChevronRight size={16} color="$textFaint" />
+            <ChevronRight size="$icon.standard" color="$textFaint" />
           </View>
         </XStack>
       </RowButton>

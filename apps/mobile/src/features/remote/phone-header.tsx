@@ -84,7 +84,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
             </Text>
           </YStack>
           <View shrink={0}>
-            <ChevronDown size={16} />
+            <ChevronDown size="$icon.standard" />
           </View>
         </XStack>
       </Button>

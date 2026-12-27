@@ -1,6 +1,6 @@
 import type { Device, WakeCheck, WakeReadiness } from '@tsynapse/api';
 import { CircleAlert, CircleCheck, CircleHelp } from '@tamagui/lucide-icons';
-import { Card, Section } from '@tsynapse/ui';
+import { Card, scale, Section } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
@@ -94,7 +94,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
       <Card gap="$3">
         <XStack gap="$3" items="center">
           <View shrink={0}>
-            <Icon size={22} color={color} />
+            <Icon size={scale.icon.large} color={color} />
           </View>
           <YStack flex={1} minW={0}>
             <Text fontSize="$3" fontWeight="600">

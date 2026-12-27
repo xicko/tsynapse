@@ -17,7 +17,7 @@ export function NotABackup() {
       bg="$warningSurface"
     >
       <View shrink={0}>
-        <TriangleAlert size={20} color="$warningText" />
+        <TriangleAlert size="$icon.standard" color="$warningText" />
       </View>
       <YStack flex={1} minW={0} gap="$1">
         <WithInfo label={title} onInfo={explains('folders')}>

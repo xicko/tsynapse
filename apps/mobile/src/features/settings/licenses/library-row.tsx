@@ -1,6 +1,5 @@
-import { ExternalLink } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
-import { FoldHead } from '@tsynapse/ui/show/fold';
+import { ChevronDown, ChevronRight, ExternalLink } from '@tamagui/lucide-icons';
+import { Button, scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -55,15 +54,20 @@ export const LibraryRow = memo(function LibraryRow({ library, open, onToggle }: 
         aria-expanded={open}
         onPress={() => onToggle(library)}
       >
-        <Text fontSize="$3" color="$color">
-          {name}
-        </Text>
-        {terms ? (
-          <Text fontSize="$2" color="$textMuted">
-            {terms}
-          </Text>
-        ) : null}
-      </FoldHead>
+        <XStack flex={1} minW={0} items="center" gap="$2">
+          <Chevron size={scale.icon.standard} color="$textMuted" />
+          <YStack flex={1} minW={0} items="flex-start">
+            <Text maxW="100%" fontSize="$3" color="$color" text="left">
+              {name}
+            </Text>
+            {terms ? (
+              <Text maxW="100%" fontSize="$2" color="$textMuted" text="left">
+                {terms}
+              </Text>
+            ) : null}
+          </YStack>
+        </XStack>
+      </Button>
       {open ? <Terms {...library} /> : null}
     </YStack>
   );

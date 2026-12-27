@@ -1,4 +1,5 @@
 import type { AgentEvent } from '@tsynapse/api';
+import { scale } from '@tsynapse/ui';
 import { ChevronRight, UserRound, UsersRound } from '@tamagui/lucide-icons';
 import { Text, YStack } from 'tamagui';
 
@@ -26,8 +27,8 @@ export function LetterRow({ id, event, letter, now }: LetterRowProps) {
   return (
     <YStack mx="$-2">
       <FlatRow
-        sign={<Icon size={16} color="$textMuted" />}
-        end={<ChevronRight size={16} color="$textMuted" />}
+        sign={<Icon size={scale.icon.standard} color="$textMuted" />}
+        end={<ChevronRight size="$icon.standard" color="$textMuted" />}
         aria-label={label.filter(Boolean).join(', ')}
         onPress={() => openLetter({ id, at: event.at, letter })}
       >

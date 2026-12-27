@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import {
   File,
   FileArchive,
@@ -39,7 +40,7 @@ export function IconBadge({ icon: Icon }: { readonly icon: typeof File }) {
       items="center"
       justify="center"
     >
-      <Icon size={20} color="$infoText" />
+      <Icon size={scale.icon.large} color="$infoText" />
     </View>
   );
 }
@@ -64,7 +65,7 @@ export function FileBadge({ name, mediaType, picture }: FileBadgeProps) {
       items="center"
       justify="center"
     >
-      <Icon size={20} color={color} />
+      <Icon size={scale.icon.large} color={color} />
       {picture && picture !== failed ? (
         <Picture address={picture} label="" fit="cover" onFailed={() => setFailed(picture)} />
       ) : null}

@@ -68,7 +68,7 @@ export function SessionCard({
             <XStack items="center" gap="$2" shrink={1}>
               {session.archived ? <Badge>Archived</Badge> : null}
               {news ? <Badge tone="accent">New</Badge> : null}
-              {pinned ? <Pin size={14} color="$textMuted" /> : null}
+              {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
               {progress ? (
                 <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
                   {progress}

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { StyleSheet } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { scale } from '../theme/scale';
 import { focusRing } from '../theme/focus-ring';
 import { shadow } from '../theme/shadows';
 
@@ -57,7 +58,9 @@ function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen,
       aria-disabled={off}
       onPress={choose}
     >
-      {Icon ? <Icon size={18} color={danger ? '$dangerText' : '$textMuted'} /> : null}
+      {Icon ? (
+        <Icon size={scale.icon.standard} color={danger ? '$dangerText' : '$textMuted'} />
+      ) : null}
       <YStack flex={1}>
         <Text
           text="left"
@@ -73,7 +76,7 @@ function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen,
           </Text>
         ) : null}
       </YStack>
-      {chosen ? <Check size={18} color="$accentText" /> : null}
+      {chosen ? <Check size="$icon.standard" color="$accentText" /> : null}
     </Entry>
   );
 }

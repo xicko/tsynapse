@@ -23,7 +23,7 @@ export function TextRow({ title, label, shown, facts, actions, onPress }: TextRo
         </Text>
       </YStack>
       <View shrink={0} self="center">
-        <Copy size={18} color="$textFaint" />
+        <Copy size="$icon.standard" color="$textFaint" />
       </View>
     </RowButton>
   );

@@ -42,7 +42,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
         onPress={() => openLater({ kind: 'job', job })}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
-          <CalendarClock size={14} color="$textMuted" />
+          <CalendarClock size="$icon.small" color="$textMuted" />
           <YStack grow={1} shrink={1} flexBasis={0} minW={0}>
             <Text text="left" fontSize="$2" fontWeight="600" color="$textMuted">
               {whenWords(job, now)}
@@ -56,7 +56,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
       <IconButton
         label={`Remove: ${name}`}
         icon={X}
-        iconSize={18}
+        iconSize="$icon.standard"
         busy={isPending}
         disabled={isPending}
         onPress={() => void askToRemove()}

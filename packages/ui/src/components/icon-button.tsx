@@ -8,7 +8,7 @@ const largeSide = 48;
 type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'color' | 'icon' | 'size'> & {
   readonly label: string;
   readonly icon: typeof X;
-  readonly iconSize?: number;
+  readonly iconSize?: '$icon.small' | '$icon.standard' | '$icon.large';
   readonly iconColor?: '$textMuted' | '$dangerText';
   readonly large?: boolean;
 };
@@ -16,7 +16,7 @@ type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'color' | '
 export function IconButton({
   label,
   icon: Icon,
-  iconSize = 20,
+  iconSize = '$icon.large',
   iconColor,
   large = false,
   look = 'ghost',

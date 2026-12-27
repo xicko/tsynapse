@@ -36,7 +36,7 @@ function Summary({ sessionId, helper }: SummaryProps) {
             <IconButton
               label={parentId ? 'Back to the helper that started it' : 'Back to the agent'}
               icon={ArrowLeft}
-              iconSize={18}
+              iconSize="$icon.standard"
               ml="$-3"
               onPress={goBack}
             />

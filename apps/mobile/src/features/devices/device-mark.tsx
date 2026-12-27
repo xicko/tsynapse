@@ -21,8 +21,7 @@ export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
 };
 
 const size = 40;
-const systemSize = 14;
-const smallSystemSize = 12;
+const systemSize = scale.icon.small;
 
 type DeviceProps = { readonly device: Device };
 
@@ -81,7 +80,7 @@ export function KindPicture({ device }: DeviceProps) {
       bg="$control"
       opacity={device.online ? 1 : faded.past}
     >
-      <Picture size={22} strokeWidth={scale.line.fine} color="$color" />
+      <Picture size={scale.icon.large} strokeWidth={scale.line.fine} color="$color" />
     </View>
   );
 }
@@ -99,7 +98,7 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
     <View mr="$1">
       <Character character={character} state={stateOf(device, workingAgents)} />
       <View position="absolute" r="$-2" b={0}>
-        <PlatformIcon platform={device.os} size={smallSystemSize} />
+        <PlatformIcon platform={device.os} size={systemSize} />
       </View>
     </View>
   );

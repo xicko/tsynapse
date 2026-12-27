@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
-import { Problem, SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, YStack } from 'tamagui';
 import type { NfcTags } from 'tsynapse-native';
@@ -25,7 +25,7 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
         justify="center"
         bg="$accentSurface"
       >
-        <Icon size={34} color="$accentText" />
+        <Icon size={scale.size[6]} color="$accentText" />
       </View>
       <Text text="center" fontSize="$5" fontWeight="600">
         {title}

@@ -4,6 +4,7 @@ import {
   ProgressBar,
   Reveal,
   RollingText,
+  scale,
   settleCurve,
   StateRing,
 } from '@tsynapse/ui';
@@ -86,6 +87,7 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
           <View flex={1} minW={0}>
             <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={doing} />
           </View>
+          <Chevron size={scale.icon.standard} />
         </XStack>
       </FoldHead>
     </PageColumn>

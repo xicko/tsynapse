@@ -53,7 +53,7 @@ export function EntryRow({ entry, optionId, chosen, saysKind, onPoint, onChoose 
       {...keepsTheField}
       {...{ onMouseMove: onPoint }}
     >
-      <Icon size={20} strokeWidth={scale.line.fine} color="$textMuted" />
+      <Icon size={scale.icon.large} strokeWidth={scale.line.fine} color="$textMuted" />
       <YStack flex={1} minW={0}>
         <Text numberOfLines={1} fontSize="$3" color={off ? '$textMuted' : '$color'}>
           {label}

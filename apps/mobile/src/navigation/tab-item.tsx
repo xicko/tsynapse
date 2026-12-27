@@ -47,7 +47,7 @@ export function TabItem({
         </Fading>
         <View>
           <Icon
-            size={22}
+            size={scale.icon.large}
             strokeWidth={active ? scale.line.strong : scale.line.fine}
             color={color}
           />

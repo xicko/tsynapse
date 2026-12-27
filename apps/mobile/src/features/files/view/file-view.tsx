@@ -61,7 +61,7 @@ function PictureView({ file, address, height, onFailed }: ShownProps) {
       >
         <Picture address={address} label="" fit="contain" onFailed={onFailed} />
         <View {...corner}>
-          <Maximize2 size={16} color="$color" />
+          <Maximize2 size="$icon.standard" color="$color" />
         </View>
       </View>
       {open ? (

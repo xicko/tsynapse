@@ -1,4 +1,4 @@
-import { BottomSheet, Group, Row } from '@tsynapse/ui';
+import { BottomSheet, Group, oneOff, Row } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
@@ -16,7 +16,7 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-const codeSize = 232;
+const codeSize = oneOff(232, 'a camera reads it from an arm away');
 
 function Code({ hubUrl }: { readonly hubUrl: string }) {
   return (

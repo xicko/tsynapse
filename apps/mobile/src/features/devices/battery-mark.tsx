@@ -1,4 +1,5 @@
 import type { Battery } from '@tsynapse/api';
+import { scale } from '@tsynapse/ui';
 import {
   BatteryCharging,
   BatteryFull,
@@ -41,7 +42,7 @@ export function LevelMark({ battery, now }: BatteryMarkProps) {
   const Icon = icons[fillOf(battery, state === 'low')];
   return (
     <XStack items="center" gap="$1">
-      <Icon size={18} color={color} />
+      <Icon size={scale.icon.standard} color={color} />
       <Text fontSize="$2" fontWeight="500" fontVariant={['tabular-nums']} color={color}>
         {`${battery.level}%`}
       </Text>

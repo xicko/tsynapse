@@ -1,5 +1,5 @@
 import type { Unlock } from '@tamagui/lucide-icons';
-import { Card } from '@tsynapse/ui';
+import { Card, scale } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { H4, Paragraph, XStack, YStack } from 'tamagui';
 
@@ -15,7 +15,7 @@ export function ToolCard({ title, icon: Icon, description, children }: ToolCardP
     <Card>
       <YStack gap="$3">
         <XStack items="center" gap="$2">
-          <Icon size={20} />
+          <Icon size={scale.icon.large} />
           <H4 size="$5">{title}</H4>
         </XStack>
         {description ? (

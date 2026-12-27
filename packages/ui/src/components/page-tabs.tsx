@@ -72,7 +72,7 @@ function TabFace<Name extends string>({ tab, chosen, onWidth }: TabFaceProps<Nam
         pressStyle={{ opacity: faded.pressed }}
         focusVisibleStyle={{ ...focusRing, outlineOffset: aboveTheLine }}
       >
-        <Icon size={18} color={color} />
+        <Icon size={scale.icon.standard} color={color} />
         <Text maxW={widestLabel} fontSize="$3" fontWeight="500" color={color} numberOfLines={1}>
           {label}
         </Text>

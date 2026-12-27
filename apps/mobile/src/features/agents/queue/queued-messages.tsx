@@ -51,7 +51,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
         onPress={onEdit}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
-          <Pencil size={14} color="$textMuted" />
+          <Pencil size="$icon.small" color="$textMuted" />
           <YStack grow={1} shrink={1} flexBasis={0} minW={0}>
             {text ? (
               <PlainText text="left" fontSize="$2" color="$color" numberOfLines={2}>
@@ -69,7 +69,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
       <IconButton
         label={`Send now: ${name}`}
         icon={ArrowUp}
-        iconSize={18}
+        iconSize="$icon.standard"
         busy={isSending}
         disabled={isBusy}
         onPress={onSend}
@@ -77,7 +77,7 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
       <IconButton
         label={`Remove: ${name}`}
         icon={X}
-        iconSize={18}
+        iconSize="$icon.standard"
         busy={isRemoving}
         disabled={isBusy}
         onPress={onRemove}

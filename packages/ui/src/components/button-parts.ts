@@ -1,8 +1,8 @@
 import { Button, styled } from 'tamagui';
 
-import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 
-export const pictureSize = oneOff(16, 'the usual height of an icon beside words of 15');
+export const pictureSize = scale.icon.standard;
 export const wordWeight = '500';
 
 export const ButtonWords = styled(Button.Text, { fontWeight: wordWeight });

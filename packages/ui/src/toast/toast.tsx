@@ -44,7 +44,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}
       >
         <View shrink={0}>
-          <Icon size={20} color={color} />
+          <Icon size={scale.icon.large} color={color} />
         </View>
         <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" fontSize="$3">

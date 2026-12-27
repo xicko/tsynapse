@@ -1,5 +1,5 @@
 import { FolderDown } from '@tamagui/lucide-icons';
-import { oneOff } from '@tsynapse/ui';
+import { oneOff, scale } from '@tsynapse/ui';
 import { useState, type DragEvent } from 'react';
 import { Text, View } from 'tamagui';
 
@@ -29,7 +29,7 @@ function DropHint() {
       bg="$background"
       opacity={cover}
     >
-      <FolderDown size={64} strokeWidth="$line.hairline" />
+      <FolderDown size={scale.size[9]} strokeWidth="$line.hairline" />
       <Text>Drop to upload</Text>
     </View>
   );

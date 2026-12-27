@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { scale } from '../theme/scale';
 import { oneOff } from '../theme/one-off';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
@@ -249,7 +250,7 @@ export function Row({
   label,
   icon: Icon,
   leading,
-  trailing = <ChevronRight size={18} color="$textFaint" />,
+  trailing = <ChevronRight size="$icon.standard" color="$textFaint" />,
   busy = false,
   disabled = false,
   shown,
@@ -277,7 +278,7 @@ export function Row({
     >
       {Icon ? (
         <View shrink={0}>
-          <Icon size={rowIcon} color={danger || problem ? '$dangerText' : '$textMuted'} />
+          <Icon size={scale.icon.large} color={danger || problem ? '$dangerText' : '$textMuted'} />
         </View>
       ) : null}
       {leading}

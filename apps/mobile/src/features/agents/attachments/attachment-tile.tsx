@@ -26,7 +26,7 @@ type AttachmentTileProps = {
 function FileFace({ name, sizeBytes }: Pick<Attached, 'name' | 'sizeBytes'>) {
   return (
     <XStack flex={1} items="center" gap="$2" px="$3">
-      <File size={20} color="$textMuted" />
+      <File size="$icon.large" color="$textMuted" />
       <YStack flex={1} minW={0}>
         <PlainText fontSize="$2" numberOfLines={2}>
           {name}
@@ -73,7 +73,7 @@ export function AttachmentTile({
     >
       <View flex={1} items="center" justify="center" {...pressing}>
         {isPicture ? (
-          <FileImage size={24} color="$textMuted" />
+          <FileImage size="$icon.large" color="$textMuted" />
         ) : (
           <FileFace name={name} sizeBytes={sizeBytes} />
         )}

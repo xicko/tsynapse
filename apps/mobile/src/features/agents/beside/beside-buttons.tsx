@@ -20,7 +20,7 @@ function PanelButton({ isOpen, ...button }: PanelButtonProps) {
   return (
     <IconButton
       {...button}
-      iconSize={18}
+      iconSize="$icon.standard"
       look={isOpen ? 'selected' : 'ghost'}
       {...(opensBeside ? { 'aria-expanded': isOpen } : {})}
     />

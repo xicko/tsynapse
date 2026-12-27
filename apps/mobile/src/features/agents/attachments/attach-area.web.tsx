@@ -56,7 +56,7 @@ function DropHint({ to }: { readonly to: string }) {
           rounded="$7"
           bg="$background"
         >
-          <Paperclip size={18} color="$color" />
+          <Paperclip size="$icon.standard" color="$color" />
           <Text color="$color" fontWeight="600">
             {`Drop to add it to ${to}`}
           </Text>

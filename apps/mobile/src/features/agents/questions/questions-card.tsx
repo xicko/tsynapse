@@ -1,7 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown } from '@tamagui/lucide-icons';
-import { Badge, Group, Reveal, Row, RowButton } from '@tsynapse/ui';
-import { FoldArrow } from '@tsynapse/ui/show/fold';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { Badge, Group, Reveal, Row, RowButton, scale } from '@tsynapse/ui';
 import { Text, View, XStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
@@ -79,7 +78,9 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
               {when}
             </Text>
           )}
-          <FoldArrow open={open} />
+          <View shrink={0}>
+            <Chevron size={scale.icon.standard} color="$textMuted" />
+          </View>
         </XStack>
       </RowButton>
       <Reveal open={open} follows>

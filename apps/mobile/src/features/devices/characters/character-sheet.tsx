@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, Problem, scale, useShowsDialogs } from '@tsynapse/ui';
 import { RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -18,7 +18,7 @@ import { Character } from './character';
 import { characterOf, characters, noCharacter } from './characters';
 
 const sheetId = 'character-sheet';
-const previewSize = 96;
+const previewSize = scale.size[11];
 
 type CharacterRequest = { readonly deviceId: string };
 

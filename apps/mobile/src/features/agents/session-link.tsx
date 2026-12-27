@@ -25,7 +25,7 @@ export function SessionLink({ label, sessionId, sequence }: SessionLinkProps) {
         <Text grow={1} shrink={1} flexBasis={0} minW={0} text="left" fontSize="$2" color="$color">
           {label}
         </Text>
-        <ArrowRight size={16} color="$textMuted" />
+        <ArrowRight size="$icon.standard" color="$textMuted" />
       </XStack>
     </Button>
   );

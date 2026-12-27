@@ -1,4 +1,5 @@
 import { Square, SquareCheck } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { Line } from '@tsynapse/ui/show/line';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -27,7 +28,7 @@ function TaskBox({ done }: { readonly done: boolean }) {
   const Icon = done ? SquareCheck : Square;
   return (
     <View role="img" aria-label={done ? 'Done' : 'Not done'} height={24} justify="center">
-      <Icon size={18} color="$textMuted" />
+      <Icon size={scale.icon.standard} color="$textMuted" />
     </View>
   );
 }

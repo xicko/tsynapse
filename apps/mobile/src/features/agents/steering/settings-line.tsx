@@ -65,7 +65,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
           <XStack items="center" gap="$1" shrink={1} minW={0}>
             {text}
             <FadeIn>
-              <ChevronDown size={14} color="$textMuted" />
+              <ChevronDown size="$icon.small" color="$textMuted" />
             </FadeIn>
           </XStack>
         </Button>

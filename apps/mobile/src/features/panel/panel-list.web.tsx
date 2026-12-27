@@ -158,7 +158,7 @@ export function PanelList({ shell, state }: PanelListProps) {
         borderBottomWidth="$line.hairline"
         borderColor="$borderColor"
       >
-        <Search size={18} color="$textMuted" />
+        <Search size="$icon.standard" color="$textMuted" />
         <Input
           ref={field as never}
           unstyled

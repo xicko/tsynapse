@@ -1,5 +1,5 @@
 import { CirclePause, EyeOff, Lock, type X } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, Reveal, scale } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
@@ -32,7 +32,7 @@ function Line({ icon: Icon, text, children }: LineProps) {
   return (
     <Strip>
       <View shrink={0}>
-        <Icon size={18} color="$textMuted" />
+        <Icon size={scale.icon.standard} color="$textMuted" />
       </View>
       <Text flex={1} minW={0} fontSize="$3" numberOfLines={2}>
         {text}

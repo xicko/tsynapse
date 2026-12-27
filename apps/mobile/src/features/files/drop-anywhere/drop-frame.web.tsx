@@ -56,7 +56,7 @@ export function DropFrame({ targetId, box }: Hovered) {
           rounded="$7"
           bg="$background"
         >
-          <Icon size={18} color="$color" />
+          <Icon size={scale.icon.standard} color="$color" />
           <Text color="$color" fontWeight="600">
             {label}
           </Text>

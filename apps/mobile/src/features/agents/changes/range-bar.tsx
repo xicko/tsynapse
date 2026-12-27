@@ -54,7 +54,7 @@ export function RangeBar(props: RangeBarProps) {
                 px="$3"
                 justify="space-between"
                 aria-label={`Shown: ${name}. Choose other changes`}
-                iconAfter={<ChevronDown size={18} />}
+                iconAfter={<ChevronDown size="$icon.standard" />}
                 aria-haspopup="menu"
                 onPress={(event) =>
                   showMenu(

@@ -54,7 +54,7 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
           <IconButton
             label="Open the terminal on its own page"
             icon={Maximize2}
-            iconSize={18}
+            iconSize="$icon.standard"
             onPress={openAlone}
           />
         ) : null}

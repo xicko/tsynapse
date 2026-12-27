@@ -65,7 +65,7 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
         <View width={16}>{helper ? <StateRing state={signOf(helper)} cools /> : null}</View>
         <YStack flex={1} minW={0}>
           <XStack height={lineHeight} items="center" gap="$2">
-            <Bot size={16} color="$textMuted" />
+            <Bot size="$icon.standard" color="$textMuted" />
             <TitleLine key={helper ? 'known' : 'asked for'} parts={titleParts(title)} />
             {helper && !isOpen ? (
               <FadeIn still={!wasOpen}>
@@ -75,7 +75,7 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
           </XStack>
           <Reveal open={isOpen}>{isOpen ? <Doing helper={helper} /> : null}</Reveal>
         </YStack>
-        <ChevronRight size={16} color="$textMuted" />
+        <ChevronRight size="$icon.standard" color="$textMuted" />
       </XStack>
     </Button>
   );

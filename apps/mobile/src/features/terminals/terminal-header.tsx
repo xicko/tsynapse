@@ -48,7 +48,7 @@ export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
             {name}
           </Text>
           <View shrink={0}>
-            <ChevronDown size={16} />
+            <ChevronDown size="$icon.standard" />
           </View>
         </XStack>
         <ConnectionLine />

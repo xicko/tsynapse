@@ -77,7 +77,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
             </View>
             {thoughts ? (
               <FadeIn>
-                <FoldArrow open={thoughts.isOpen} size={16} />
+                <Chevron size={scale.icon.standard} color="$textMuted" />
               </FadeIn>
             ) : null}
           </XStack>

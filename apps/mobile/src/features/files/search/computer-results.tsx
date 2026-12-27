@@ -1,7 +1,15 @@
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { Group, Row, type MenuItem } from '@tsynapse/ui';
-import { ShowMore } from '@tsynapse/ui/show/show-more';
+import {
+  Button,
+  FadeIn,
+  Group,
+  type MenuItem,
+  PlatformIcon,
+  Row,
+  scale,
+  SmoothHeight,
+} from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -71,13 +79,39 @@ type ComputerResultsProps = { readonly node: Computer; readonly words: string };
 
 export function ComputerResults({ node, words }: ComputerResultsProps) {
   return (
-    <ComputerAnswer
-      node={node}
-      query={useFileSearch(node.id, words)}
-      countOf={countOf}
-      noteOf={howItWasSearched}
-    >
-      {({ items }) => <FoundFiles key={words} files={items} node={node} />}
-    </ComputerAnswer>
+    <YStack gap="$2" role="group" aria-label={node.displayName}>
+      <XStack items="center" gap="$2" px="$1" minH={28}>
+        <PlatformIcon platform={node.os} size={scale.icon.standard} />
+        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
+          {node.displayName}
+        </Text>
+        {isFetching ? <Spinner size="small" color="$textMuted" /> : null}
+        <Text role="status" fontSize="$2" color="$textMuted">
+          {isFetching ? 'Searching…' : problem ? 'No answer' : data && countOf(data)}
+        </Text>
+      </XStack>
+      <SmoothHeight>
+        <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
+          <YStack gap="$2">
+            {data ? <FoundFiles key={words} files={data.items} node={node} /> : null}
+            {said ? (
+              <Text px="$1" fontSize="$2" color="$textMuted">
+                {said}
+              </Text>
+            ) : null}
+            {problem && !isFetching ? (
+              <Button
+                look="outline"
+                self="flex-start"
+                aria-label={`Ask ${node.displayName} again`}
+                onPress={() => void refetch()}
+              >
+                Ask again
+              </Button>
+            ) : null}
+          </YStack>
+        </FadeIn>
+      </SmoothHeight>
+    </YStack>
   );
 }

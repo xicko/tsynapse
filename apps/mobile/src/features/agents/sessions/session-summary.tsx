@@ -1,6 +1,4 @@
-import { IconButton, Reveal } from '@tsynapse/ui';
-import { Line } from '@tsynapse/ui/show/line';
-import { FoldHead } from '@tsynapse/ui/show/fold';
+import { Button, IconButton, Reveal, scale } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -97,7 +95,7 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
           : `Open the screen of ${device.displayName}`
       }
       icon={ScreenShare}
-      iconSize={18}
+      iconSize="$icon.standard"
       disabled={screen.blocked !== undefined}
       onPress={screen.open}
     />
@@ -111,22 +109,36 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
   return (
     <>
       <PageColumn kind="text" px={0}>
-        <XStack items="center" px="$2">
-          <View flex={1} minW={0}>
-            <FoldHead
-              dense
-              open={open}
-              name={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
-              onToggle={setOpen}
-            >
-              <XStack items="center" gap="$3">
-                <SessionState session={session} standstill={standstill} now={now} />
-                <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
-                  {place}
-                </Text>
-              </XStack>
-            </FoldHead>
-          </View>
+        <XStack items="center" pr="$2">
+          <Button
+            look="ghost"
+            flex={1}
+            minW={0}
+            height="auto"
+            minH={44}
+            px="$4"
+            justify="flex-start"
+            aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+          >
+            <XStack flex={1} minW={0} items="center" gap="$3">
+              <SessionState session={session} standstill={standstill} now={now} />
+              <Text
+                grow={1}
+                shrink={1}
+                flexBasis={0}
+                minW={0}
+                text="left"
+                fontSize="$2"
+                color="$textMuted"
+                numberOfLines={1}
+              >
+                {place}
+              </Text>
+              <Chevron size={scale.icon.standard} />
+            </XStack>
+          </Button>
           <ScreenButton nodeId={session.nodeId} />
           {session.question ? null : <BesideButtons session={session} />}
         </XStack>

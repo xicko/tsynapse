@@ -70,7 +70,7 @@ export function SidebarRow({
       <View width={24} items="center" shrink={0}>
         {Icon ? (
           <Icon
-            size={22}
+            size={scale.icon.large}
             strokeWidth={current ? scale.line.strong : scale.line.fine}
             color={current ? '$accentText' : '$textMuted'}
           />

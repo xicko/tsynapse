@@ -1,5 +1,5 @@
-import { Reveal, Swap } from '@tsynapse/ui';
-import { FoldHead } from '@tsynapse/ui/show/fold';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { Button, Reveal, scale, Swap } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Text, View, YStack } from 'tamagui';
 
@@ -31,8 +31,13 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
               name={`${open ? 'Hide' : 'Show'} them. ${title}`}
               onToggle={setWanted}
             >
-              {words}
-            </FoldHead>
+              <XStack flex={1} minW={0} items="center" gap="$2">
+                <View grow={1} shrink={1} flexBasis={0} minW={0}>
+                  {words}
+                </View>
+                <Chevron size={scale.icon.standard} color="$textMuted" />
+              </XStack>
+            </Button>
           ) : (
             <View px="$2" pt="$1" pb="$1">
               {words}

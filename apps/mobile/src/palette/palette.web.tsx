@@ -110,7 +110,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         boxShadow={shadow.dialog}
       >
         <XStack items="center" shrink={0} px="$4" gap="$3">
-          <Search size={20} color="$textMuted" />
+          <Search size="$icon.standard" color="$textMuted" />
           <Input
             ref={field as never}
             unstyled

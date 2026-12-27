@@ -1,5 +1,13 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settleEasing } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  ChoiceGroup,
+  Group,
+  IconButton,
+  motion,
+  scale,
+  settleEasing,
+} from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
@@ -40,7 +48,7 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
       borderColor="$borderColor"
       bg="$surface"
     >
-      <Icon size={20} color="$textMuted" />
+      <Icon size={scale.icon.large} color="$textMuted" />
       <Text flex={1} fontSize="$3" fontWeight="500">
         {title}
       </Text>

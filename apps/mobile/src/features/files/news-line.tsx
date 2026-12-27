@@ -1,4 +1,4 @@
-import { focusRingOutside } from '@tsynapse/ui';
+import { focusRingOutside, scale } from '@tsynapse/ui';
 import { ArrowUpDown, ChevronRight, Inbox, Pause, TriangleAlert } from '@tamagui/lucide-icons';
 import { Text, XStack } from 'tamagui';
 
@@ -36,11 +36,11 @@ export function NewsLine({ news: { kind, text }, onPress }: NewsLineProps) {
       focusVisibleStyle={focusRingOutside}
       onPress={onPress}
     >
-      <Icon size={18} color={color} />
+      <Icon size={scale.icon.standard} color={color} />
       <Text flex={1} fontSize="$2" fontWeight="500" numberOfLines={1} ellipsizeMode="middle">
         {text}
       </Text>
-      <ChevronRight size={18} color="$textFaint" />
+      <ChevronRight size="$icon.standard" color="$textFaint" />
     </XStack>
   );
 }

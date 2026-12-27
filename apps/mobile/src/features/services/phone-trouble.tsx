@@ -33,7 +33,7 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
       bg="$warningSurface"
     >
       <XStack gap="$2" items="center">
-        <TriangleAlert size={20} color="$warningText" />
+        <TriangleAlert size="$icon.standard" color="$warningText" />
         <Text flex={1} fontSize="$3" fontWeight="600" color="$color">
           {trouble.title}
         </Text>
