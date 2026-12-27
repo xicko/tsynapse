@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { backOrder } from '@/navigation/back-order';
 import { BottomBar } from '@/navigation/bottom-bar';
 import { useConnectionTitle } from '@/navigation/connection-title';
 import { useHasSidebar } from '@/navigation/layout-store';
@@ -21,6 +22,7 @@ export default function TabsLayout() {
   const { hearTabs, sceneOf } = useTabScenes();
   return (
     <Tabs
+      backBehavior={backOrder}
       tabBar={(props) => <BottomBar {...props} />}
       screenListeners={hearTabs}
       screenOptions={(tab) => ({
