@@ -223,6 +223,7 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 	if attachments, err = c.attachedTo(ctx, event); err != nil {
 		return "", nil, err
 	}
+	c.prompted = c.prompted || current
 	messageID, isMessage := messageIDFrom(event)
 	if !isMessage || !current {
 		return sender, attachments, nil

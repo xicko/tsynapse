@@ -180,7 +180,15 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 		return
 	}
 	s.tellDone(ctx, session, ended)
-	data, left := map[string]string{"sessionId": session.ID.String()}, s.leftWords(ctx, session)
+	left := s.leftWords(ctx, session)
+	if ended == (outcome{text: finishedOutcome}) && left.IsEmpty() && s.finishes.waits(session.ID, s.now()) {
+		return
+	}
+	s.pushEnding(ctx, session, ended, left)
+}
+
+func (s *Service) pushEnding(ctx context.Context, session store.AgentSession, ended outcome, left wording.Text) {
+	data := map[string]string{"sessionId": session.ID.String()}
 	if !left.IsEmpty() {
 		data["shows"] = core.ShowsArtifacts
 	}

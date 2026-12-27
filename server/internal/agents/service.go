@@ -66,6 +66,7 @@ type Service struct {
 	longestAnswer time.Duration
 	presences     presences
 	limitPushes   limitPushes
+	finishes      *finishes
 	absences      *absences
 	deliveries    chan struct{}
 	promptsMoved  chan struct{}
@@ -113,6 +114,7 @@ func New(dependencies core.Dependencies) *Service {
 		locks:         newLocks(),
 		waiters:       newWaiters(),
 		pushes:        newAllowances(),
+		finishes:      newFinishes(),
 		longestAnswer: nodelink.LongestAnswer,
 		absences:      newAbsences(),
 		deliveries:    make(chan struct{}, 1),
@@ -160,6 +162,9 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-silences.C:
 			if err := s.tellOfSilence(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("tell of silent agents", "error", err)
+			}
+			if err := s.tellLaterFinishes(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error("tell of agents that finished again", "error", err)
 			}
 			if err := s.remindOfArtifacts(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("remind of what agents left", "error", err)

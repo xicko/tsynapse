@@ -106,9 +106,9 @@ func TestAComputerCannotFloodThePushQueue(t *testing.T) {
 	id := b.startOne().ID
 	number := int64(0)
 	turn := func() {
-		b.deliver(id, state(number+1, 1, stateWorking))
-		b.deliver(id, state(number+2, 1, stateIdle))
-		number += 2
+		b.deliver(id, nodelink.AgentEvent{Number: number + 1, Run: 1, Kind: kindPrompt, Text: "go on"}, state(number+2, 1, stateWorking))
+		b.deliver(id, state(number+3, 1, stateIdle))
+		number += 3
 	}
 	for range pushBurst + 20 {
 		turn()

@@ -36,6 +36,7 @@ type change struct {
 	scheduled bool
 	byManager bool
 	paused    bool
+	prompted  bool
 	noted     bool
 	left      bool
 	helpers   helperWork
@@ -295,6 +296,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 		if !s.mayHandOver(ctx, made.session) && s.limitPushes.isNews(made.session, *made.session.ContinueAt) {
 			made.outcome = limitOutcome(*made.session.ContinueAt, made.now)
 		}
+	}
+	if made.prompted {
+		s.finishes.forget(made.session.ID)
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)
