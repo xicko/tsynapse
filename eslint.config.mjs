@@ -26,7 +26,7 @@ const textsWith = (words, message, within = '') =>
 
 const names = [
   'Allow|Android|Anthropic|Bark|Claude|Code|Codex|December|Desktop|Disturb|Do|English|Enter|February|Files',
-  'Git|Google|Homebrew|Linux|Mac|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Wake|Wi',
+  'Git|Google|Homebrew|Linux|Mac|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Wake|Wi',
 ].join('|');
 
 const words = [
