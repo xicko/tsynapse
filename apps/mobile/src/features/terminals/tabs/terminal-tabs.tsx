@@ -1,5 +1,5 @@
 import { Plus, X } from '@tamagui/lucide-icons';
-import { Button, StatusDot, Text } from '@tsynapse/ui';
+import { Button, scale, StatusDot, Text } from '@tsynapse/ui';
 import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { useEffect } from 'react';
 import { ScrollView } from 'react-native';
@@ -9,6 +9,7 @@ import { titleHeight } from '../split/use-split';
 
 import { revealTab } from './reveal-tab';
 
+const widest = scale.width.short;
 const placeOf = (id: string) => `terminal-tab-${id}`;
 
 export type TerminalTab = {
@@ -36,7 +37,7 @@ function Tab({ tab, isActive, onShow, onClose }: TabProps) {
       id={placeOf(id)}
       flex={1}
       minW="$12"
-      maxW="$width.short"
+      maxW={widest}
       items="center"
       borderRightWidth="$line.hairline"
       borderColor="$borderColor"
@@ -47,6 +48,7 @@ function Tab({ tab, isActive, onShow, onClose }: TabProps) {
         flex={1}
         minW={0}
         height={titleHeight}
+        rounded={0}
         pl="$3"
         pr={0}
         gap="$2"
@@ -55,17 +57,20 @@ function Tab({ tab, isActive, onShow, onClose }: TabProps) {
         aria-current={isActive ? 'true' : undefined}
         onPress={onShow}
       >
-        {hasNews ? <StatusDot tone="accent" /> : null}
-        <Text
-          flex={1}
-          minW={0}
-          numberOfLines={1}
-          fontSize="$2"
-          fontWeight={isActive ? '600' : '400'}
-          color={isActive ? '$color' : '$textMuted'}
-        >
-          {written}
-        </Text>
+        <XStack flex={1} minW={0} items="center" gap="$2">
+          {hasNews ? <StatusDot tone="accent" /> : null}
+          <Text
+            flex={1}
+            minW={0}
+            numberOfLines={1}
+            text="left"
+            fontSize="$2"
+            fontWeight={isActive ? '600' : '400'}
+            color={isActive ? '$color' : '$textMuted'}
+          >
+            {written}
+          </Text>
+        </XStack>
       </Button>
       <Button
         look="ghost"
@@ -100,7 +105,7 @@ export function TerminalTabs({ tabs, activeId, onShow, onClose, onNew }: Termina
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0, flexShrink: 1 }}
+        style={{ flexGrow: 0, flexShrink: 1, flexBasis: tabs.length * widest }}
         contentContainerStyle={{ width: '100%' }}
       >
         {tabs.map((tab) => (

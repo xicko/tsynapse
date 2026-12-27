@@ -1,5 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 
+import { folderName } from '@/features/agents/names';
+
 import type { Pane } from '../panes';
 import { sessionTitle } from '../tmux/tmux-text';
 
@@ -24,7 +26,7 @@ export function shownTabs(ids: Tabs, { terminals, panes, nameOfPlace }: Known): 
     const words = [
       isOnePlace ? '' : place,
       tmux ? sessionTitle(tmux) : '',
-      pane?.title || running || (tmux ? '' : directory),
+      pane?.title || running || (tmux || !directory ? '' : folderName(directory)),
     ];
     return {
       id,

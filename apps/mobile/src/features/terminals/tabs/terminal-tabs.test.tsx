@@ -142,3 +142,10 @@ test('a new terminal from the tabs keeps what stands beside the chosen one', asy
   );
   await button('desk · vim');
 });
+
+test('a tab without a title has the name of its folder, not the whole path', async () => {
+  saveTabs(['one', 'five']);
+  answerTerminals(hub, [one, createTerminal('five', { directory: '/srv/shop' })]);
+  await openAt('/terminal?id=one', 'one');
+  await button('shop');
+});
