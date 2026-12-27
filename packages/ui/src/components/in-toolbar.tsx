@@ -9,9 +9,6 @@ type ToolbarStopProps = { readonly reachable: boolean; readonly children: ReactE
 export function ToolbarStop({ reachable, children }: ToolbarStopProps) {
   const isInToolbar = use(InToolbar);
   if (!isInToolbar || Platform.OS !== 'web') return children;
-  return (
-    <RovingFocusGroup.Item asChild="except-style" focusable={reachable}>
-      {children}
-    </RovingFocusGroup.Item>
-  );
+  const stop = { asChild: 'except-style', focusable: reachable } as const;
+  return <RovingFocusGroup.Item {...stop}>{children}</RovingFocusGroup.Item>;
 }
