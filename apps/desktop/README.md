@@ -1,6 +1,6 @@
 # Desktop app
 
-A Tauri window around the web export of `apps/mobile`, for macOS, Windows and Linux. It adds what a browser cannot do and runs `tsyn node` and `tsyn news` beside it. The screens themselves live in `apps/mobile`. What the app must never do is in [security.md](../../docs/security.md#the-desktop-app), and why it is built like this in [desktop.md](../../docs/decisions/desktop.md) of the decisions.
+A Tauri window around the web export of `apps/mobile`, for macOS, Windows and Linux. It adds what a browser cannot do and runs `tsyn node`, `tsyn news` and `tsyn deliver` beside it. The screens themselves live in `apps/mobile`. What the app must never do is in [security.md](../../docs/security.md#the-desktop-app), and why it is built like this in [desktop.md](../../docs/decisions/desktop.md) of the decisions.
 
 ```bash
 pnpm --filter @tsynapse/desktop dev          # the app on Metro, with reload
@@ -21,7 +21,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | Path | What |
 |---|---|
 | `scripts/` | builds `tsyn` for the target of the app, adds the licenses, checks the oldest macOS |
-| `src-tauri/src/node/` | starts, watches and ends `tsyn node` and `tsyn news` |
+| `src-tauri/src/node/` | starts, watches and ends `tsyn node`, `tsyn news` and `tsyn deliver` |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or notifications are allowed |
 | `src-tauri/src/notify.rs`, `click.rs`, `shown.rs`, `closing.rs`, `center.rs`, `toast.rs` | messages: showing them, taking them away, and hearing a click or a close |

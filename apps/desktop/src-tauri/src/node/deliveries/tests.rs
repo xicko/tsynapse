@@ -1,0 +1,235 @@
+use std::{
+    fs,
+    net::TcpListener,
+    sync::{Arc, mpsc::channel},
+    thread,
+};
+
+use tauri::async_runtime::block_on;
+
+use super::*;
+use crate::{node::sidecar, settings::Settings};
+
+fn launch(hub: &str) -> Launch {
+    Launch::deliveries(&Settings {
+        hub: Some(hub.into()),
+        ..Settings::default()
+    })
+    .unwrap()
+}
+
+fn wish(id: &str) -> Wish {
+    Wish {
+        id: id.into(),
+        request: "upload-1".into(),
+        name: "a \"b\"\n.jpg".into(),
+        recipient_id: "n4".into(),
+        keep_seconds: None,
+        folder: Some("day".into()),
+        group: Some(Group {
+            key: "k".into(),
+            name: "Trip".into(),
+            count: 2,
+        }),
+    }
+}
+
+fn problem(outcome: Outcome) -> String {
+    outcome.unwrap_err().to_string()
+}
+
+#[test]
+fn a_file_is_handed_over_in_one_line() {
+    let said = Said::Begin {
+        path: Path::new("/work/a.jpg"),
+        wish: &wish("one"),
+    };
+    let line = serde_json::to_string(&said).unwrap();
+    let told: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert!(!line.contains('\n'));
+    assert_eq!(
+        told,
+        serde_json::json!({"begin": {
+            "path": "/work/a.jpg", "id": "one", "request": "upload-1", "name": "a \"b\"\n.jpg", "recipientId": "n4",
+            "keepSeconds": null, "folder": "day", "group": {"key": "k", "name": "Trip", "count": 2},
+        }})
+    );
+    assert_eq!(
+        serde_json::to_string(&Said::Stop("one")).unwrap(),
+        r#"{"stop":"one"}"#
+    );
+}
+
+#[test]
+fn a_program_that_is_not_there_is_said_at_once() {
+    let folder = tempfile::tempdir().unwrap();
+    let deliveries = Deliveries::new(folder.path().join("tsyn"));
+    for _ in 0..2 {
+        let wish = wish("one");
+        let launch = launch("http://hub.test");
+        let outcome = deliveries.deliver(launch, &wish, folder.path(), |_| {});
+        assert!(!problem(block_on(outcome)).is_empty());
+    }
+}
+
+#[test]
+fn the_real_program_understands_the_app() {
+    let closed = TcpListener::bind("127.0.0.1:0").unwrap();
+    let hub = format!("http://{}", closed.local_addr().unwrap());
+    drop(closed);
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("a.jpg");
+    fs::write(&path, "picture").unwrap();
+    let deliveries = Arc::new(Deliveries::new(sidecar()));
+    let (read, reads) = channel();
+    let carrier = Arc::clone(&deliveries);
+    let launch = launch(&hub).at_home_in(folder.path());
+    let sending = thread::spawn(move || {
+        let tell = move |progress| drop(read.send(progress));
+        block_on(carrier.deliver(launch, &wish("one"), &path, tell))
+    });
+    let step = reads.recv_timeout(Duration::from_secs(20)).unwrap();
+    assert_eq!((step.step.as_str(), step.done_bytes), ("reading", 7));
+    deliveries.stop("one".into());
+    assert!(problem(sending.join().unwrap()).ends_with("it was stopped"));
+    block_on(deliveries.end());
+}
+
+#[cfg(unix)]
+mod scripts {
+    use std::time::Instant;
+
+    use tempfile::TempDir;
+
+    use super::*;
+    use crate::node::install_program;
+
+    const SOON: Duration = Duration::from_secs(20);
+    const ENDS_WITH_THE_INPUT: &str = "while read line; do :; done";
+
+    fn program(body: &str) -> (Arc<Deliveries>, TempDir) {
+        let folder = tempfile::tempdir().unwrap();
+        let binary = folder.path().join("tsyn");
+        let text =
+            format!("#!/bin/sh\necho start >> \"$0.starts\"\n{body}\necho end >> \"$0.ends\"\n");
+        install_program(&binary, &text);
+        (Arc::new(Deliveries::new(binary)), folder)
+    }
+
+    fn lines(folder: &TempDir, name: &str) -> usize {
+        fs::read_to_string(folder.path().join(name)).map_or(0, |text| text.lines().count())
+    }
+
+    fn until(what: &str, is_true: impl Fn() -> bool) {
+        let deadline = Instant::now() + SOON;
+        while !is_true() {
+            assert!(Instant::now() < deadline, "waited in vain: {what}");
+            thread::yield_now();
+        }
+    }
+
+    fn send(deliveries: &Arc<Deliveries>, id: &'static str) -> thread::JoinHandle<Outcome> {
+        let deliveries = Arc::clone(deliveries);
+        thread::spawn(move || {
+            let path = Path::new("/work/a.jpg");
+            block_on(deliveries.deliver(launch("http://hub.test"), &wish(id), path, |_| {}))
+        })
+    }
+
+    #[test]
+    fn the_page_hears_how_far_it_is_and_the_program_ends_after_the_last_file() {
+        let (deliveries, folder) = program(
+            r#"read line
+echo 'no line of the program'
+echo '{"id":"another","progress":{"step":"hub","doneBytes":1}}'
+echo '{"id":"one","progress":{"step":"direct","doneBytes":3}}'
+echo '{"id":"one","progress":{"step":"hub","doneBytes":4,"uploadId":"u1"}}'
+echo '{"id":"one","ended":{"way":"hub"}}'
+while read line; do :; done"#,
+        );
+        for round in 1..=2 {
+            let (sender, steps) = channel();
+            let tell = move |progress| sender.send(progress).unwrap();
+            let (wish, path) = (wish("one"), Path::new("/work/a.jpg"));
+            let sending = deliveries.deliver(launch("http://hub.test"), &wish, path, tell);
+            assert_eq!(block_on(sending).unwrap(), "hub");
+            let steps: Vec<_> = steps.iter().collect();
+            let step = |step: &str, done_bytes, upload_id: Option<&str>| Progress {
+                step: step.into(),
+                done_bytes,
+                upload_id: upload_id.map(Into::into),
+            };
+            assert_eq!(steps, [step("direct", 3, None), step("hub", 4, Some("u1"))]);
+            until("the program ends", || lines(&folder, "tsyn.ends") == round);
+        }
+    }
+
+    #[test]
+    fn one_program_carries_files_that_go_together_and_stops_only_the_named_one() {
+        let (deliveries, folder) = program(
+            r#"while read line; do
+case "$line" in
+*stop*one*) echo '{"id":"one","ended":{"problem":"it was stopped"}}'; echo '{"id":"two","ended":{"way":"direct"}}';;
+*begin*) echo x >> "$0.begun";;
+esac
+done"#,
+        );
+        let (one, two) = (send(&deliveries, "one"), send(&deliveries, "two"));
+        until("both begin", || lines(&folder, "tsyn.begun") == 2);
+        deliveries.stop("one".into());
+        assert!(problem(one.join().unwrap()).ends_with("it was stopped"));
+        assert_eq!(two.join().unwrap().unwrap(), "direct");
+        assert_eq!(lines(&folder, "tsyn.starts"), 1);
+    }
+
+    #[test]
+    fn a_stop_that_comes_before_its_file_is_not_lost() {
+        let (deliveries, folder) = program(ENDS_WITH_THE_INPUT);
+        deliveries.stop("one".into());
+        assert!(send(&deliveries, "one").join().unwrap().is_err());
+        assert_eq!(lines(&folder, "tsyn.starts"), 0);
+        let two = send(&deliveries, "two");
+        until("it starts", || lines(&folder, "tsyn.starts") == 1);
+        deliveries.stop("three".into());
+        assert!(send(&deliveries, "three").join().unwrap().is_err());
+        deliveries.stop_all();
+        assert!(two.join().unwrap().is_err());
+    }
+
+    #[test]
+    fn a_page_that_is_gone_ends_what_it_sent() {
+        let (deliveries, folder) = program(ENDS_WITH_THE_INPUT);
+        let sending = send(&deliveries, "one");
+        until("it starts", || lines(&folder, "tsyn.starts") == 1);
+        deliveries.stop_all();
+        assert!(problem(sending.join().unwrap()).ends_with("it was interrupted"));
+        until("the program ends", || lines(&folder, "tsyn.ends") == 1);
+    }
+
+    #[test]
+    fn a_program_that_breaks_leaves_the_file_to_the_page() {
+        let (deliveries, folder) = program("read line; echo 'tsyn: no luck' >&2; exit 1");
+        for starts in 1..=2 {
+            let outcome = send(&deliveries, "one").join().unwrap();
+            assert!(problem(outcome).ends_with("it was interrupted"));
+            assert_eq!(lines(&folder, "tsyn.starts"), starts);
+        }
+    }
+
+    #[test]
+    fn nothing_starts_between_the_end_and_a_new_beginning() {
+        let (deliveries, folder) = program(ENDS_WITH_THE_INPUT);
+        let sending = send(&deliveries, "one");
+        until("it starts", || lines(&folder, "tsyn.starts") == 1);
+        block_on(deliveries.end());
+        assert_eq!(lines(&folder, "tsyn.ends"), 1);
+        assert!(sending.join().unwrap().is_err());
+        assert!(send(&deliveries, "two").join().unwrap().is_err());
+        assert_eq!(lines(&folder, "tsyn.starts"), 1);
+        deliveries.begin_again();
+        let sending = send(&deliveries, "three");
+        until("it starts again", || lines(&folder, "tsyn.starts") == 2);
+        block_on(deliveries.end());
+        assert!(sending.join().unwrap().is_err());
+    }
+}

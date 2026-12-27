@@ -9,8 +9,9 @@ use std::{
     time::SystemTime,
 };
 
-use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager, WebviewWindow, async_runtime::channel};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::{
     errand::Errands,
@@ -38,6 +39,14 @@ pub struct Chosen {
     files: Vec<FileToSend>,
     count: usize,
     unread: Option<String>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    File,
+    Files,
+    Folder,
 }
 
 #[derive(Clone, Copy)]
@@ -98,6 +107,27 @@ pub fn offer(app: &AppHandle, paths: Vec<PathBuf>) {
     window::show(app);
 }
 
+pub async fn ask(window: &WebviewWindow, kind: Kind) -> Result<Vec<PathBuf>> {
+    let (sender, mut answers) = channel(1);
+    let dialog = window.dialog().file().set_parent(window);
+    match kind {
+        Kind::File => dialog.pick_file(move |file| {
+            let _ = sender.try_send(file.into_iter().collect());
+        }),
+        Kind::Files => dialog.pick_files(move |files| {
+            let _ = sender.try_send(files.unwrap_or_default());
+        }),
+        Kind::Folder => dialog.pick_folder(move |folder| {
+            let _ = sender.try_send(folder.into_iter().collect());
+        }),
+    }
+    let chosen: Vec<FilePath> = answers.recv().await.unwrap_or_default();
+    let paths = chosen.into_iter().map(FilePath::into_path);
+    paths
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|error| Error::FileToSend(io::Error::other(error)))
+}
+
 impl ToSend {
     fn add(&self, paths: Vec<PathBuf>) {
         self.state().waiting.extend(paths);
@@ -105,9 +135,10 @@ impl ToSend {
 
     pub fn take(&self, limits: Limits) -> Option<Chosen> {
         let paths = mem::take(&mut self.state().waiting);
-        if paths.is_empty() {
-            return None;
-        }
+        (!paths.is_empty()).then(|| self.show(paths, limits))
+    }
+
+    pub fn show(&self, paths: Vec<PathBuf>, limits: Limits) -> Chosen {
         let Sight {
             places,
             count,
@@ -115,20 +146,28 @@ impl ToSend {
         } = look_at(paths, limits);
         let mut state = self.state();
         let files = places.into_iter().map(|place| state.show(place)).collect();
-        Some(Chosen {
+        Chosen {
             files,
             count,
             unread,
-        })
+        }
+    }
+
+    pub fn place_of(&self, id: u32) -> Result<PathBuf> {
+        let place = self.place(id)?;
+        place.open()?;
+        Ok(place.path)
     }
 
     pub fn read(&self, id: u32, start: u64, end: u64) -> Result<Vec<u8>> {
+        let place = self.place(id)?;
+        let file = place.open()?;
+        place.read(file, start, end).map_err(Error::FileToSend)
+    }
+
+    fn place(&self, id: u32) -> Result<Place> {
         let place = self.state().shown.get(&id).cloned();
-        let place = place.ok_or(io::ErrorKind::NotFound.into());
-        place
-            .and_then(|place| place.read_unchanged(start, end))
-            .map_err(Error::FileToSend)?
-            .ok_or(Error::FileChanged)
+        place.ok_or_else(|| Error::FileToSend(io::ErrorKind::NotFound.into()))
     }
 
     pub fn forget(&self, ids: &[u32]) {
@@ -172,17 +211,21 @@ impl Place {
         }
     }
 
-    fn read_unchanged(&self, start: u64, end: u64) -> io::Result<Option<Vec<u8>>> {
-        let mut file = File::open(&self.path)?;
-        let about = file.metadata()?;
+    fn open(&self) -> Result<File> {
+        let file = File::open(&self.path).map_err(Error::FileToSend)?;
+        let about = file.metadata().map_err(Error::FileToSend)?;
         if about.len() != self.size || about.modified().ok() != self.changed {
-            return Ok(None);
+            return Err(Error::FileChanged);
         }
+        Ok(file)
+    }
+
+    fn read(&self, mut file: File, start: u64, end: u64) -> io::Result<Vec<u8>> {
         let length = end.min(self.size).saturating_sub(start);
         let mut piece = Vec::with_capacity(usize::try_from(length).unwrap_or_default());
         file.seek(SeekFrom::Start(start))?;
         file.take(length).read_to_end(&mut piece)?;
-        Ok(Some(piece))
+        Ok(piece)
     }
 }
 
@@ -403,6 +446,28 @@ mod tests {
         assert!(files.read(id + 1, 0, 7).is_err());
         files.forget(&[id]);
         assert!(files.read(id, 0, 7).is_err());
+    }
+
+    #[test]
+    fn a_file_is_handed_over_only_as_it_was_shown() {
+        let folder = folder_with(&["letters.txt"]);
+        let path = folder.path().join("letters.txt");
+        let (files, chosen) = choose(&folder, &["letters.txt"], ROOMY);
+        let id = chosen.files[0].id;
+        assert_eq!(files.place_of(id).unwrap(), path);
+        assert!(files.place_of(id + 1).is_err());
+        fs::write(&path, "other letters").unwrap();
+        assert!(matches!(files.place_of(id), Err(Error::FileChanged)));
+    }
+
+    #[test]
+    fn what_is_chosen_here_leaves_what_waits_from_the_file_manager() {
+        let folder = folder_with(&["a.txt", "b.txt"]);
+        let files = ToSend::default();
+        files.add(vec![folder.path().join("a.txt")]);
+        let chosen = files.show(vec![folder.path().join("b.txt")], ROOMY);
+        assert_eq!(places(&chosen), ["b.txt"]);
+        assert_eq!(places(&files.take(ROOMY).unwrap()), ["a.txt"]);
     }
 
     #[test]

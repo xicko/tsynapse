@@ -279,6 +279,8 @@ fn problem(error: &Error) -> String {
         Error::Open(cause) => format!("фолдерыг нээж чадсангүй: {cause}"),
         Error::FileToSend(cause) => format!("файлыг уншиж чадсангүй: {cause}"),
         Error::FileChanged => "файлыг уншиж чадсангүй: сонгосны дараа өөрчлөгдсөн байна".into(),
+        Error::NotDelivered(cause) => format!("файл энэ замаар хүрсэнгүй: {cause}"),
+        Error::DeliveryInterrupted => "файл хүрсэнгүй: илгээж байхад тасалдсан".into(),
         Error::Mirror(cause) => reason(*cause).into(),
         Error::Clipboard(cause) => format!("текстийг clipboard-д хуулж чадсангүй: {cause}"),
         Error::Keys(cause) => format!("эдгээр товчоор самбарыг нээх боломжгүй: {cause}"),

@@ -45,6 +45,11 @@ impl Launch {
         })
     }
 
+    pub fn deliveries(settings: &Settings) -> Option<Self> {
+        let hub = settings.hub.clone()?;
+        Some(Self::new("deliver", hub, agreed_device(settings), None))
+    }
+
     fn new(
         command: &'static str,
         hub: String,

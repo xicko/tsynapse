@@ -16,12 +16,12 @@ use crate::{
     error::{Error, Result},
     login::Choice,
     menu, mirror,
-    node::{Copying, FoundHub},
+    node::{Copying, FoundHub, Launch, Progress, Wish},
     panel::{self, Part},
     permission::{self, Questions},
     screen::{self, System},
     settings::{Color, Settings, Theme},
-    to_send::{Chosen, Limits, ToSend},
+    to_send::{self, Chosen, Kind, Limits, ToSend},
     tray,
     update::Updates,
     window,
@@ -409,6 +409,47 @@ pub async fn take_files_to_send(
     let limits = Limits { most, most_counted };
     let chosen = spawn_blocking(move || app.state::<ToSend>().take(limits)).await?;
     Ok(chosen)
+}
+
+#[tauri::command]
+pub async fn choose_files_to_send(
+    app: AppHandle,
+    window: WebviewWindow,
+    kind: Kind,
+    most: usize,
+    most_counted: usize,
+) -> Result<Option<Chosen>> {
+    let limits = Limits { most, most_counted };
+    let paths = to_send::ask(&window, kind).await?;
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    let chosen = spawn_blocking(move || app.state::<ToSend>().show(paths, limits)).await?;
+    Ok(Some(chosen))
+}
+
+#[tauri::command]
+pub async fn deliver_file(
+    app: AppHandle,
+    desktop: App<'_>,
+    file: u32,
+    wish: Wish,
+    told: Channel<Progress>,
+) -> Result<String> {
+    let path = spawn_blocking(move || app.state::<ToSend>().place_of(file)).await??;
+    let tell = move |progress| {
+        if let Err(error) = told.send(progress) {
+            log::warn!("the page did not hear how far a file is: {error}");
+        }
+    };
+    let launch = Launch::deliveries(&desktop.settings()).ok_or(Error::NotLinked)?;
+    let deliveries = &desktop.deliveries;
+    deliveries.deliver(launch, &wish, &path, tell).await
+}
+
+#[tauri::command]
+pub fn stop_delivery(desktop: App<'_>, id: String) {
+    desktop.deliveries.stop(id);
 }
 
 #[tauri::command]

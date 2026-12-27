@@ -1,4 +1,5 @@
 mod child;
+mod deliveries;
 mod launch;
 mod log;
 mod rights;
@@ -8,6 +9,7 @@ mod supervisor;
 #[cfg(unix)]
 #[cfg(test)]
 pub use child::install_program;
+pub use deliveries::{Deliveries, Progress, Wish};
 pub use launch::{Launch, inherited};
 pub use search::{FoundHub, find_hubs};
 pub use supervisor::Supervisor;
@@ -20,6 +22,15 @@ use url::Url;
 use crate::{address::web_page, clipboard::Clip};
 
 const PAGE: &str = "page";
+
+#[cfg(test)]
+pub fn sidecar() -> std::path::PathBuf {
+    let extension = std::env::consts::EXE_SUFFIX;
+    let name = format!("tsyn-{}{extension}", env!("TAURI_ENV_TARGET_TRIPLE"));
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("binaries")
+        .join(name)
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(

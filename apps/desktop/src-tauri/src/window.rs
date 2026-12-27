@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Manager, RunEvent, Theme as WindowTheme, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
     utils::config::WindowConfig,
-    webview::{Color, NewWindowResponse, PermissionKind, PermissionResponse},
+    webview::{Color, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse},
 };
 use tauri_plugin_opener::OpenerExt;
 
@@ -40,6 +40,11 @@ pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Res
         .on_new_window(move |url, _| {
             leave_to_the_browser(&opening.0, &url, &opening.1);
             NewWindowResponse::Deny
+        })
+        .on_page_load(|window, load| {
+            if load.event() == PageLoadEvent::Started {
+                window.state::<Arc<Desktop>>().deliveries.stop_all();
+            }
         })
         .on_download(|webview, event| {
             let app = webview.app_handle();

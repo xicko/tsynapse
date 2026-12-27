@@ -14,8 +14,8 @@ use crate::{
     clipboard::{Clipboard, Item, Open, Told},
     error::{Error, Result},
     node::{
-        Copying, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status,
-        Supervisor, find_hubs, inherited,
+        Copying, Deliveries, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report,
+        Status, Supervisor, find_hubs, inherited,
     },
     panel::{Opening, Part, shortcut::Problems},
     screen::System,
@@ -74,6 +74,7 @@ pub struct Desktop {
     clipboard: Arc<Clipboard>,
     node: Supervisor,
     news: Supervisor,
+    pub deliveries: Deliveries,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -149,6 +150,7 @@ impl Desktop {
                         desktop.follow(event, |view, report| view.node_report = report);
                     }
                 }),
+                deliveries: Deliveries::new(setup.tsyn.clone()),
                 news: Supervisor::new(setup.tsyn, move |event| {
                     if let Some(desktop) = news_owner.upgrade() {
                         if matches!(&event, Event::Report(report) if !matches!(report.status, Status::Linked { .. }))
@@ -423,13 +425,14 @@ impl Desktop {
 
     pub async fn end_programs(&self) {
         self.clipboard.leave_no_secret();
-        tokio::join!(self.node.end(), self.news.end());
+        tokio::join!(self.node.end(), self.news.end(), self.deliveries.end());
     }
 
     pub fn start_programs_again(&self) {
         let state = self.lock();
         self.node.begin_again();
         self.news.begin_again();
+        self.deliveries.begin_again();
         self.run_programs(&state.view.settings);
     }
 

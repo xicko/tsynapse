@@ -1,13 +1,10 @@
-use std::{
-    path::Path,
-    sync::mpsc::{Receiver, channel},
-};
+use std::sync::mpsc::{Receiver, channel};
 
 use tauri::async_runtime::block_on;
 
 use super::*;
 use crate::{
-    node::Message,
+    node::{Message, sidecar},
     settings::{Allowed, Settings},
 };
 
@@ -62,14 +59,6 @@ fn launch(hub: &str) -> Option<Launch> {
         hub: Some(hub.into()),
         ..Settings::default()
     })
-}
-
-fn sidecar() -> PathBuf {
-    let extension = env::consts::EXE_SUFFIX;
-    let name = format!("tsyn-{}{extension}", env!("TAURI_ENV_TARGET_TRIPLE"));
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("binaries")
-        .join(name)
 }
 
 fn stopped(status: &Status) -> bool {

@@ -99,6 +99,7 @@ impl Stage for MainWindow {
         };
         self.left_at(window.url().ok());
         self.desktop.forget_page(LABEL);
+        self.desktop.deliveries.stop_all();
         self.app.state::<Errands>().forget_page();
         self.app.state::<ToSend>().forget_shown();
         #[cfg(target_os = "linux")]
