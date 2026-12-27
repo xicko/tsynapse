@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job, JobCommand } from '@tsynapse/api';
 import {
   Archive,
@@ -21,22 +22,22 @@ import {
 export type IconName = NonNullable<JobCommand['icon']>;
 
 export const commandIcons = {
-  play: { icon: Play, label: 'Play' },
-  restart: { icon: RotateCw, label: 'Restart' },
-  stop: { icon: Square, label: 'Stop' },
-  power: { icon: Power, label: 'Power' },
-  server: { icon: Server, label: 'Server' },
-  database: { icon: Database, label: 'Database' },
-  globe: { icon: Globe, label: 'Website' },
-  backup: { icon: Archive, label: 'Backup' },
-  download: { icon: Download, label: 'Download' },
-  upload: { icon: Upload, label: 'Upload' },
-  update: { icon: CircleArrowUp, label: 'Update' },
-  clean: { icon: Brush, label: 'Clean up' },
-  build: { icon: Hammer, label: 'Build' },
-  light: { icon: Lightbulb, label: 'Light' },
-  music: { icon: Music, label: 'Music' },
-  lock: { icon: Lock, label: 'Lock' },
+  play: { icon: Play, label: t`Play` },
+  restart: { icon: RotateCw, label: t`Restart` },
+  stop: { icon: Square, label: t`Stop` },
+  power: { icon: Power, label: t`Power` },
+  server: { icon: Server, label: t`Server` },
+  database: { icon: Database, label: t`Database` },
+  globe: { icon: Globe, label: t`Website` },
+  backup: { icon: Archive, label: t`Backup` },
+  download: { icon: Download, label: t`Download` },
+  upload: { icon: Upload, label: t`Upload` },
+  update: { icon: CircleArrowUp, label: t`Update` },
+  clean: { icon: Brush, label: t`Clean up` },
+  build: { icon: Hammer, label: t`Build` },
+  light: { icon: Lightbulb, label: t({ message: 'Light', context: 'a lamp' }) },
+  music: { icon: Music, label: t`Music` },
+  lock: { icon: Lock, label: t`Lock` },
 } as const satisfies Record<IconName, { readonly icon: typeof Play; readonly label: string }>;
 
 export const iconNames = Object.keys(commandIcons) as readonly IconName[];

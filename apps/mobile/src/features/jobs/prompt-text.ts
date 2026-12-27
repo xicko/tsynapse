@@ -6,11 +6,11 @@ import { dateWithYear } from '@/time/format-time';
 import { folderName, policyInShort, providerName } from '../agents/names';
 
 const overTexts = {
-  done: 'Done',
-  ended: 'Over, because its last day is past',
-  runs: 'Over, because it ran as often as you wanted',
-  failures: 'Stopped, because 3 runs in a row failed',
-  gone: 'Over, because its session was deleted',
+  done: t`Done`,
+  ended: t`Over, because its last day is past`,
+  runs: t`Over, because it ran as often as you wanted`,
+  failures: t`Stopped, because 3 runs in a row failed`,
+  gone: t`Over, because its session was deleted`,
 } as const;
 
 export function newSessionText(
@@ -45,7 +45,7 @@ export function waitText({ status, message, asksSince }: Open) {
 
 export function wokenText({ status, message, wokenAt }: JobRun): string | undefined {
   const isWaiting = status === 'running' && Boolean(message);
-  return wokenAt && !isWaiting && status !== 'skipped' ? 'Woke the computer' : undefined;
+  return wokenAt && !isWaiting && status !== 'skipped' ? t`Woke the computer` : undefined;
 }
 
 export function limitText({ limits, runsMade = 0 }: Pick<Job, 'limits' | 'runsMade'>) {

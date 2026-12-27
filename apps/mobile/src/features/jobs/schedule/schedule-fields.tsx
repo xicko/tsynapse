@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { ChoiceGroup, MultiChoiceGroup, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
 import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { YStack } from 'tamagui';
@@ -45,7 +45,7 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
   return (
     <YStack gap="$4">
       <ChoiceGroup
-        label="Schedule"
+        label={t`Schedule`}
         choices={scheduleChoices}
         selected={choice}
         error={choice === 'custom' ? undefined : problems.schedule}
@@ -64,7 +64,7 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
           <YStack gap="$4">
             {choice === 'weekly' ? (
               <MultiChoiceGroup
-                label="Days"
+                label={t`Days`}
                 choices={weekdays}
                 selected={days}
                 error={problems.days}
@@ -73,8 +73,8 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
             ) : null}
             {choice === 'monthly' ? (
               <TextField
-                label="Day of the month"
-                hint="Months without this day are skipped."
+                label={t`Day of the month`}
+                hint={t`Months without this day are skipped.`}
                 error={problems.dayOfMonth}
                 value={dayOfMonth}
                 onChangeText={(text) => change('dayOfMonth', { dayOfMonth: text })}
@@ -84,7 +84,7 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
             ) : null}
             {hasTime ? (
               <TimeField
-                label="Time"
+                label={t`Time`}
                 error={problems.time}
                 value={time || undefined}
                 onChange={(next = '') => change('time', { time: next })}
@@ -93,13 +93,13 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
             {choice === 'hourly' ? (
               <>
                 <ChoiceGroup
-                  label="How often"
+                  label={t`How often`}
                   choices={hourChoices}
                   selected={everyHours}
                   onSelect={(value) => change('schedule', { everyHours: value })}
                 />
                 <TextField
-                  label="Minute of the hour"
+                  label={t`Minute of the hour`}
                   error={problems.minute}
                   value={minute}
                   onChangeText={(text) => change('minute', { minute: text })}
@@ -110,7 +110,7 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
             ) : null}
             {choice === 'minutes' ? (
               <ChoiceGroup
-                label="How often"
+                label={t`How often`}
                 choices={minuteChoices}
                 selected={everyMinutes}
                 onSelect={(value) => change('schedule', { everyMinutes: value })}
@@ -118,9 +118,9 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
             ) : null}
             {choice === 'custom' ? (
               <TextField
-                label="Cron expression"
+                label={t`Cron expression`}
                 placeholder="0 9 * * 1-5"
-                hint="Minute, hour, day of the month, month, day of the week."
+                hint={t`Minute, hour, day of the month, month, day of the week.`}
                 error={problems.schedule}
                 value={expression}
                 onChangeText={(text) => change('schedule', { expression: text })}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Workflow } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -43,7 +44,7 @@ export function makeRuleFrom(start: RuleStart): void {
 
 export const ruleItem = (start: RuleStart): MenuItem => ({
   name: 'rule',
-  label: 'Make a rule',
+  label: t`Make a rule`,
   icon: Workflow,
   run: () => makeRuleFrom(start),
 });

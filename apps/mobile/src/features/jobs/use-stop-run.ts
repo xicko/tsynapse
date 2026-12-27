@@ -20,15 +20,15 @@ type RunToStop = {
 const questionAbout = (name: string, waits: boolean): Parameters<typeof confirm>[0] =>
   waits
     ? {
-        title: `Take off ${name}?`,
-        message: 'It does not run when the computer is back.',
-        confirmLabel: 'Take off',
+        title: t`Take off ${name}?`,
+        message: t`It does not run when the computer is back.`,
+        confirmLabel: t`Take off`,
         icon: 'takeBack',
       }
     : {
-        title: `Stop ${name}?`,
-        message: 'What it did so far stays, also when it is half done.',
-        confirmLabel: 'Stop',
+        title: t`Stop ${name}?`,
+        message: t`What it did so far stays, also when it is half done.`,
+        confirmLabel: t`Stop`,
         icon: 'stop',
         destroys: true,
       };

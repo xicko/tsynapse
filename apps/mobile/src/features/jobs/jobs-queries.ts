@@ -144,7 +144,7 @@ export function jobSwitch(session: HubSession) {
     mutationFn: ({ jobId, enabled }: JobSwitchChange) =>
       unwrap(api.PATCH('/jobs/{jobId}', { params: { path: { jobId } }, body: { enabled } })),
     onSuccess: (saved) => storeJob(queryClient, saved),
-    onError: (error, { name }) => showFailure(`${name} was not changed`, error),
+    onError: (error, { name }) => showFailure(t`${name} was not changed`, error),
     onSettled: () => refreshJobs(queryClient),
   });
 }
@@ -166,6 +166,7 @@ export function useJobSwitch(job: Job) {
 }
 
 export function useDeleteJob(job: Job) {
+  const { name } = job;
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSingleMutation({
@@ -176,9 +177,9 @@ export function useDeleteJob(job: Job) {
       await queryClient.cancelQueries({ queryKey: jobKeys.list });
       queryClient.setQueriesData({ queryKey: jobKeys.list }, withoutItem(job.id));
       goOn?.();
-      showToast({ title: `${job.name} deleted` });
+      showToast({ title: t`${name} deleted` });
     },
-    onError: (error) => showFailure(`${job.name} was not deleted`, error),
+    onError: (error) => showFailure(t`${name} was not deleted`, error),
     onSettled: () => refreshJobs(queryClient),
   });
 }

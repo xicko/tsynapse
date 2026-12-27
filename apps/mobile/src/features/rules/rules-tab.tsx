@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -18,14 +19,14 @@ import { ruleGroups } from './rule-words';
 import { useRules } from './rules-queries';
 
 const newRule = {
-  label: 'New rule',
+  label: t`New rule`,
   icon: Plus,
   onPress: () => void openSheet('rule-sheet'),
 };
 
 const noRule = {
-  title: 'Choose a rule',
-  message: 'What it did, and why it did nothing, appears here.',
+  title: t`Choose a rule`,
+  message: t`What it did, and why it did nothing, appears here.`,
 };
 
 const showNoRule = () => router.setParams({ rule: undefined });
@@ -42,12 +43,12 @@ export function RulesTab() {
     >
       <GroupedList
         query={useRules()}
-        loading="Loading rules…"
+        loading={t`Loading rules…`}
         shape={<SkeletonGroup heading icon end={48} detail={2} />}
-        failed="Could not load rules"
+        failed={t`Could not load rules`}
         empty={{
-          title: 'No rules yet',
-          message: 'For example: when your phone comes home, wake the computer.',
+          title: t`No rules yet`,
+          message: t`For example: when your phone comes home, wake the computer.`,
         }}
         keyOf={(rule) => rule.id}
         groupsOf={ruleGroups}

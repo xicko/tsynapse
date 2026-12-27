@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -12,12 +12,12 @@ import { devicesOf } from './same-message';
 import { idsOf, type NotificationRows } from './use-notification-rows';
 
 const nothingYet = {
-  title: 'No notifications yet',
-  message: 'Phones that mirror their notifications to this hub show them here.',
+  title: t`No notifications yet`,
+  message: t`Phones that mirror their notifications to this hub show them here.`,
 };
 const nothingFound = {
-  title: 'Nothing matches',
-  message: 'Change or clear the filters to see more notifications.',
+  title: t`Nothing matches`,
+  message: t`Change or clear the filters to see more notifications.`,
   isPlain: true,
 };
 
@@ -81,9 +81,9 @@ export function NotificationList({
   return (
     <FeedList
       feed={feed}
-      loading="Loading notifications…"
+      loading={t`Loading notifications…`}
       shape={<NotificationsShape />}
-      failed="Could not load notifications"
+      failed={t`Could not load notifications`}
       empty={filtered ? nothingFound : nothingYet}
       countNew={countNew}
       gap={0}

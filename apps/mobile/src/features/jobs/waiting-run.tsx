@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job, JobRun } from '@tsynapse/api';
 import { Clock, X } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
@@ -31,22 +32,24 @@ type WaitingRunProps = {
 };
 
 export function WaitingRun({ job, run, until, now }: WaitingRunProps) {
+  const { name } = job;
+  const time = untilTime(until, now);
   const { stop, stopping } = useStopRun({
     jobId: job.id,
     runId: run.id,
-    name: job.name,
+    name,
     waits: true,
   });
   return (
-    <HowLong text={`Waits until ${untilTime(until, now)}`}>
+    <HowLong text={t`Waits until ${time}`}>
       <Button
         look="outline"
         icon={X}
-        aria-label={`Take off ${job.name}`}
+        aria-label={t`Take off ${name}`}
         busy={stopping}
         onPress={() => void stop()}
       >
-        Take off
+        {t`Take off`}
       </Button>
     </HowLong>
   );
@@ -55,16 +58,18 @@ export function WaitingRun({ job, run, until, now }: WaitingRunProps) {
 export function MissedRun({ job }: { readonly job: Job }) {
   const { offered, hours, starting, start } = useRunWhenBack(job);
   if (!offered) return null;
+  const { name } = job;
+  const time = hoursInWords(hours);
   return (
-    <HowLong text={`Waits up to ${hoursInWords(hours)}`}>
+    <HowLong text={t`Waits up to ${time}`}>
       <Button
         look="outline"
         icon={Clock}
-        aria-label={`Run ${job.name} when it is back`}
+        aria-label={t`Run ${name} when it is back`}
         busy={starting}
         onPress={() => void start()}
       >
-        Run when it is back
+        {t`Run when it is back`}
       </Button>
     </HowLong>
   );

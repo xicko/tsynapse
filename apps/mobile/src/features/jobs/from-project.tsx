@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQuery } from '@tanstack/react-query';
 import type { Node, TerminalProjectList } from '@tsynapse/api';
 import { Reveal } from '@tsynapse/ui';
@@ -68,9 +69,9 @@ export function FromProject({ draft, onChange }: FromProjectProps) {
   return (
     <Reveal open={commands.length > 0} inGap="$4">
       <Combobox
-        label="From a project"
-        searchLabel="Command or project"
-        nothing="Choose a command"
+        label={t`From a project`}
+        searchLabel={t`Command or project`}
+        nothing={t`Choose a command`}
         value={chosen?.value}
         choices={commands}
         onChange={choose}

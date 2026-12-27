@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Notification } from '@tsynapse/api';
 import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -54,20 +55,21 @@ export function notificationMenu({
   const { appId } = notification;
   const app = { id: appId, name: appNameOf(notification) };
   return [
-    { name: 'open', label: 'Details', icon: Info, run: onOpen },
+    { name: 'open', label: t`Details`, icon: Info, run: onOpen },
     {
       name: 'copy',
-      label: 'Copy text',
+      label: t`Copy text`,
       icon: Copy,
-      run: () => void copyText(textOf(notification), 'Text', { isSecret: holdsCode(notification) }),
+      run: () =>
+        void copyText(textOf(notification), t`Text`, { isSecret: holdsCode(notification) }),
     },
-    { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
-    { name: 'only', label: 'Only this app', icon: Filter, run: () => onOnly(app) },
+    { name: 'choose', label: t`Select`, icon: ListChecks, run: onChoose },
+    { name: 'only', label: t`Only this app`, icon: Filter, run: () => onOnly(app) },
     ruleItem(startOf(notification)),
-    { name: 'block', label: 'Block this app', icon: Ban, run: () => void blockApp(appId) },
+    { name: 'block', label: t`Block this app`, icon: Ban, run: () => void blockApp(appId) },
     {
       name: 'delete',
-      label: alike > 0 ? `Delete ${alike + 1}` : 'Delete',
+      label: alike > 0 ? t`Delete ${{ count: alike + 1 }}` : t`Delete`,
       icon: Trash2,
       danger: true,
       run: onAway,

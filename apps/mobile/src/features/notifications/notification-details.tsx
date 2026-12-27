@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2, Workflow } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
@@ -24,13 +25,13 @@ export function NotificationText({ notification }: { readonly notification: Noti
     devicesOf(notification).map(nameOf).filter(Boolean).join(', '),
     appNameOf(notification) === appId && appIds.length === 1 ? undefined : appIds.join(', '),
     `${fullTime(postedAt, now)} (${timeAgo(postedAt, now)})`,
-    dismissedAt ? `Opened or removed there ${timeAgo(dismissedAt, now)}` : undefined,
+    dismissedAt ? t`Opened or removed there ${{ time: timeAgo(dismissedAt, now) }}` : undefined,
   ];
   return (
     <>
       <YStack gap="$2">
         {conversation ? <Text fontWeight="600">{conversation}</Text> : null}
-        <Text select="text">{body || 'This notification has no text.'}</Text>
+        <Text select="text">{body || t`This notification has no text.`}</Text>
       </YStack>
       <YStack>
         {facts.map((fact) =>
@@ -62,21 +63,21 @@ export function NotificationActions({
   return (
     <XStack gap="$2" flexWrap="wrap">
       <CopyButton
-        label="Copy text"
+        label={t`Copy text`}
         text={textOf(notification)}
         isSecret={holdsCode(notification)}
       />
       <Button icon={Filter} onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}>
-        Only this app
+        {t`Only this app`}
       </Button>
       <Button icon={Workflow} onPress={() => makeRuleOf(notification)}>
-        Make a rule
+        {t`Make a rule`}
       </Button>
       <Button icon={Ban} onPress={() => onBlock(appId)}>
-        Block this app
+        {t`Block this app`}
       </Button>
       <Button color="$dangerText" icon={Trash2} onPress={onDelete}>
-        Delete
+        {t`Delete`}
       </Button>
     </XStack>
   );

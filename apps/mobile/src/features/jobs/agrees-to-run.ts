@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -5,9 +6,9 @@ export async function agreesToRun({ name, parameters }: Job): Promise<boolean> {
   const { command } = parameters;
   if (!command?.asksFirst) return true;
   return confirm({
-    title: `Run ${name}?`,
+    title: t`Run ${name}?`,
     message: command.line,
-    confirmLabel: 'Run',
+    confirmLabel: t`Run`,
     icon: 'run',
     destroys: true,
   });

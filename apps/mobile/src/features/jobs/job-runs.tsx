@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job, JobRun } from '@tsynapse/api';
 import { GroupPart, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -18,9 +19,14 @@ import { RunOutput } from './run-output';
 import { MissedRun, WaitingRun } from './waiting-run';
 
 const keyOf = ({ id }: JobRun) => id;
-const triggers = { schedule: 'On schedule', manual: 'By hand', rule: 'By a rule', tag: 'By a tag' };
+const triggers = {
+  schedule: t`On schedule`,
+  manual: t`By hand`,
+  rule: t`By a rule`,
+  tag: t`By a tag`,
+};
 const startOf = ({ trigger, startedBy }: JobRun) =>
-  startedBy ? `By “${startedBy}”` : triggers[trigger];
+  startedBy ? t`By “${startedBy}”` : triggers[trigger];
 
 type RunRowProps = {
   readonly job: Job;
@@ -32,8 +38,8 @@ type RunRowProps = {
 
 function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const { exitCode } = run;
-  const code = exitCode ? `Code ${exitCode}` : undefined;
-  const length = run.waited ? 'Waited for the computer' : runLength(run);
+  const code = exitCode ? t`Code ${exitCode}` : undefined;
+  const length = run.waited ? t`Waited for the computer` : runLength(run);
   const facts = [startOf(run), wokenText(run), code, run.waitUntil ? undefined : length]
     .filter(Boolean)
     .join(' · ');
@@ -92,17 +98,17 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
         <YStack gap="$3" pb="$3">
           {header}
           <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
-            History
+            {t`History`}
           </Text>
         </YStack>
       }
-      loading="Loading the history…"
+      loading={t`Loading the history…`}
       shape={<SkeletonGroup />}
       shapes={1}
-      failed="Could not load the history"
+      failed={t`Could not load the history`}
       empty={{
-        title: 'This job never ran',
-        message: 'Each run is listed here with its result.',
+        title: t`This job never ran`,
+        message: t`Each run is listed here with its result.`,
         isPlain: true,
       }}
       renderItem={(run) => (

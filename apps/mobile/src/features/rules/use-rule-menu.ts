@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Rule } from '@tsynapse/api';
 import { History, Pause, Pencil, Play, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -21,17 +22,17 @@ export function useRuleMenu(rule: Rule, shown = false): readonly MenuItem[] {
   const { enabled, toggle } = useRuleSwitch(rule);
   const remove = useDeleteRule(rule);
   return [
-    { name: 'open', label: 'History', icon: History, run: () => openRule(rule) },
-    { name: 'edit', label: 'Edit', icon: Pencil, run: () => editRule(rule) },
+    { name: 'open', label: t`History`, icon: History, run: () => openRule(rule) },
+    { name: 'edit', label: t`Edit`, icon: Pencil, run: () => editRule(rule) },
     {
       name: 'switch',
-      label: enabled ? 'Pause' : 'Turn on',
+      label: enabled ? t`Pause` : t`Turn on`,
       icon: enabled ? Pause : Play,
       run: toggle,
     },
     {
       name: 'delete',
-      label: 'Delete',
+      label: t`Delete`,
       icon: Trash2,
       danger: true,
       run: () => {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, confirm, showToast, Text } from '@tsynapse/ui';
@@ -23,9 +24,9 @@ function useAllowCommand({ id, name, updatedAt }: Job) {
       ),
     onSuccess: async (job) => {
       await storeJob(queryClient, job);
-      showToast({ title: `${name} is allowed` });
+      showToast({ title: t`${name} is allowed` });
     },
-    onError: (error) => showFailure(`${name} was not allowed`, error),
+    onError: (error) => showFailure(t`${name} was not allowed`, error),
     onSettled: () => refreshJobs(queryClient),
   });
 }
@@ -34,23 +35,24 @@ type CommandYesProps = { readonly job: Job; readonly computer: string };
 
 export function CommandYes({ job, computer }: CommandYesProps) {
   const { mutate, isPending } = useAllowCommand(job);
+  const { name } = job;
   const { line = '', folder } = job.parameters.command ?? {};
   const allow = async () => {
     const agreed = await confirm({
-      title: `Allow this command on ${computer}?`,
-      message: folder ? `In ${folder}:\n\n${line}` : line,
-      confirmLabel: 'Allow',
+      title: t`Allow this command on ${computer}?`,
+      message: folder ? [t`In ${folder}:`, line].join('\n\n') : line,
+      confirmLabel: t`Allow`,
       icon: 'agree',
     });
-    if (agreed && (await ownerAgrees(`Allow ${job.name} on ${computer}`))) mutate();
+    if (agreed && (await ownerAgrees(t`Allow ${name} on ${computer}`))) mutate();
   };
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$warningText">
-        It was made or changed on a computer, so it does not run before a phone or tablet allows it.
+        {t`It was made or changed on a computer, so it does not run before a phone or tablet allows it.`}
       </Text>
       <Button look="primary" self="flex-start" busy={isPending} onPress={() => void allow()}>
-        Allow
+        {t`Allow`}
       </Button>
     </YStack>
   );

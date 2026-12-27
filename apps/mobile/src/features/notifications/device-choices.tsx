@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { chipOf, FaceInChip } from '@/features/devices/face-in-chip';
@@ -24,7 +25,7 @@ export function deviceChoices(
     ...shown.map(chipOf),
     ...gone.map((id) => ({
       value: id,
-      label: 'Removed device',
+      label: t`Removed device`,
       icon: <FaceInChip device={undefined} />,
     })),
   ];

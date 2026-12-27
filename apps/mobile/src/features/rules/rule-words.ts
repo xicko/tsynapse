@@ -99,9 +99,9 @@ export function whatIsGone({
 }
 
 export const runStates = {
-  done: { label: 'Done', color: '$successText' },
-  failed: { label: 'Failed', color: '$dangerText' },
-  skipped: { label: 'Not run', color: '$warningText' },
+  done: { label: t`Done`, color: '$successText' },
+  failed: { label: t`Failed`, color: '$dangerText' },
+  skipped: { label: t`Not run`, color: '$warningText' },
 } as const satisfies Record<RuleRun['state'], { label: string; color: string }>;
 
 export function runTime({ at, count }: RuleRun, now: number): string {
@@ -128,8 +128,11 @@ export const isFailing = ({ enabled, lastRun }: Pick<Rule, 'enabled' | 'lastRun'
 
 export function ruleGroups(rules: readonly Rule[]) {
   return [
-    { label: 'Failing', items: rules.filter(isFailing) },
-    { label: 'On', items: rules.filter((rule) => rule.enabled && !isFailing(rule)) },
-    { label: 'Off', items: rules.filter(({ enabled }) => !enabled) },
+    { label: t`Failing`, items: rules.filter(isFailing) },
+    {
+      label: t({ message: 'On', context: 'switched on' }),
+      items: rules.filter((rule) => rule.enabled && !isFailing(rule)),
+    },
+    { label: t`Off`, items: rules.filter(({ enabled }) => !enabled) },
   ];
 }

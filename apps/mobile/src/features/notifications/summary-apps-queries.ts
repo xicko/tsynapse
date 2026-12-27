@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, ChooseSummaryAppInputBody, SummaryApp } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
@@ -70,7 +71,7 @@ export function summaryAppChoice(session: HubSession) {
           },
       );
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error) => showFailure(t`Not saved`, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   });
 }

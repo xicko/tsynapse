@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job } from '@tsynapse/api';
 import { Clock, History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
 import { confirm, type MenuItem } from '@tsynapse/ui';
@@ -31,13 +32,14 @@ export function editJob(job: Job): void {
 }
 
 export function useJobActions(job: Job) {
+  const { name } = job;
   const { mutate, isPending } = useDeleteJob(job);
   const run = useRunJob(job);
   const askAndDelete = async (goOn?: () => void) => {
     const agreed = await confirm({
-      title: `Delete ${job.name}?`,
-      message: 'Its history goes too.',
-      confirmLabel: 'Delete',
+      title: t`Delete ${name}?`,
+      message: t`Its history goes too.`,
+      confirmLabel: t`Delete`,
       icon: 'delete',
       destroys: true,
     });
@@ -57,33 +59,33 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const { askAndDelete, run, running } = useJobActions(job);
   const { enabled, toggle } = useJobSwitch(job);
   const whenBack = useRunWhenBack(job);
-  const blocked = running ? 'It is running' : undefined;
+  const blocked = running ? t`It is running` : undefined;
   const runsAgain = !isDone(job) && job.waitsForYes !== true;
   const ending = job.lastRun?.status === 'failed' ? 'job-failed' : 'job-done';
   const hasNoSwitch = isDone(job) || isPressed(job) || job.waitsForYes === true;
   return [
-    { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
+    { name: 'open', label: t`History`, icon: History, run: () => openJob(job) },
     ...(canRun(job)
-      ? [{ name: 'run', label: 'Run now', icon: Zap, blocked, run: () => void run() }]
+      ? [{ name: 'run', label: t`Run now`, icon: Zap, blocked, run: () => void run() }]
       : []),
     ...(whenBack.offered
       ? [
           {
             name: 'run-when-back',
-            label: 'Run when it is back',
+            label: t`Run when it is back`,
             icon: Clock,
             blocked,
             run: () => void whenBack.start(),
           },
         ]
       : []),
-    { name: 'edit', label: 'Edit', icon: Pencil, run: () => editJob(job) },
+    { name: 'edit', label: t`Edit`, icon: Pencil, run: () => editJob(job) },
     ...(hasNoSwitch
       ? []
       : [
           {
             name: 'switch',
-            label: enabled ? 'Pause' : 'Turn on',
+            label: enabled ? t`Pause` : t`Turn on`,
             icon: enabled ? Pause : Play,
             run: toggle,
           },
@@ -91,7 +93,7 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
     ...(runsAgain ? [ruleItem({ trigger: ending, endedJob: job.id })] : []),
     {
       name: 'delete',
-      label: 'Delete',
+      label: t`Delete`,
       icon: Trash2,
       danger: true,
       run: () => void askAndDelete(shown ? leaveShown() : undefined),

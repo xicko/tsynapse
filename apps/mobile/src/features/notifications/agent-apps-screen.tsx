@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Section, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
@@ -15,7 +16,7 @@ const hasName = ({ appName, leftOutFor, sent }: ShownSummaryApp) =>
   Boolean(appName) || !leftOutFor || sent;
 
 function hintOf({ leftOutFor, platform }: ShownSummaryApp): string | undefined {
-  if (leftOutFor === 'unchecked') return 'Not checked in Google Play yet';
+  if (leftOutFor === 'unchecked') return t`Not checked in Google Play yet`;
   if (platform === 'android') return undefined;
   return platforms.find(({ value }) => value === platform)?.label;
 }
@@ -43,9 +44,9 @@ export function AgentAppsScreen() {
   return (
     <QueryView
       query={useSummaryApps()}
-      loading="Loading apps…"
+      loading={t`Loading apps…`}
       shape={<AgentAppsShape />}
-      failed="Could not load the apps"
+      failed={t`Could not load the apps`}
     >
       {(all) => {
         const apps = [...all].sort((one, other) => nameOf(one).localeCompare(nameOf(other)));
@@ -56,24 +57,24 @@ export function AgentAppsScreen() {
         return (
           <ScrollView bg="$background">
             <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
-              <Text color="$textMuted">Codes, passwords and news about money are left out.</Text>
+              <Text color="$textMuted">{t`Codes, passwords and news about money are left out.`}</Text>
               {others.length > 0 ? <AppChoices apps={others} /> : null}
               {others.length + unlisted.length === 0 ? (
-                <Text color="$textMuted">No apps to choose yet.</Text>
+                <Text color="$textMuted">{t`No apps to choose yet.`}</Text>
               ) : null}
               {unlisted.length > 0 ? (
-                <Section label="Not in Google Play, off at first">
+                <Section label={t`Not in Google Play, off at first`}>
                   <Text px="$1" fontSize="$2" color="$textMuted">
-                    The hub cannot tell whether one of these is a bank.
+                    {t`The hub cannot tell whether one of these is a bank.`}
                   </Text>
                   <AppChoices apps={unlisted} />
                 </Section>
               ) : null}
               {banks.length > 0 ? (
-                <Section label="Banks and payments, never sent">
+                <Section label={t`Banks and payments, never sent`}>
                   <Text px="$1">{banks.map(nameOf).join(', ')}</Text>
                   <Text px="$1" fontSize="$2" color="$textMuted">
-                    Known by the name, the publisher or the category in Google Play.
+                    {t`Known by the name, the publisher or the category in Google Play.`}
                   </Text>
                 </Section>
               ) : null}

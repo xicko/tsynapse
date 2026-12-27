@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 import { Button, EmptyState } from '@tsynapse/ui';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -33,8 +34,8 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
 
   if (job.error instanceof ApiError && missing.includes(job.error.status)) {
     return (
-      <EmptyState title="This job is gone" message="It was deleted, or the link is old.">
-        <Button onPress={leave}>Go to crons</Button>
+      <EmptyState title={t`This job is gone`} message={t`It was deleted, or the link is old.`}>
+        <Button onPress={leave}>{t`Go to crons`}</Button>
       </EmptyState>
     );
   }
@@ -42,9 +43,9 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
     <View flex={1} bg="$background">
       <QueryView
         query={job}
-        loading="Loading the job…"
+        loading={t`Loading the job…`}
         shape={<JobShape />}
-        failed="Could not load the job"
+        failed={t`Could not load the job`}
       >
         {(found) => (
           <JobRuns
@@ -64,7 +65,7 @@ export function JobScreen() {
   return (
     <BesideList list={listPath} itemId={jobId}>
       <>
-        {job && isCommand(job) ? <Stack.Screen options={{ title: 'Command' }} /> : null}
+        {job && isCommand(job) ? <Stack.Screen options={{ title: t`Command` }} /> : null}
         <JobPage jobId={jobId} onDelete={() => goBack} leave={() => router.replace(listPath)} />
       </>
     </BesideList>

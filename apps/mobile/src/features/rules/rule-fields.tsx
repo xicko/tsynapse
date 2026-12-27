@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, FieldNote, MultiChoiceGroup, Reveal, scale, TextField } from '@tsynapse/ui';
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { YStack } from 'tamagui';
@@ -9,27 +10,27 @@ import { isAboutHome, isAboutJob, type RuleTargets } from './rule-targets';
 import type { ActionKind, TriggerKind } from './rule-words';
 
 const triggers = [
-  { value: 'home', label: 'My phone comes home' },
-  { value: 'away', label: 'My phone leaves home' },
-  { value: 'device-on', label: 'A device goes on' },
-  { value: 'device-off', label: 'A device goes off' },
-  { value: 'message', label: 'A message comes' },
-  { value: 'problem', label: 'There is a problem' },
-  { value: 'job-done', label: 'A job is done' },
-  { value: 'job-failed', label: 'A job fails' },
-  { value: 'agent-done', label: 'An agent is done' },
-  { value: 'tag', label: 'An NFC tag is tapped' },
+  { value: 'home', label: t`My phone comes home` },
+  { value: 'away', label: t`My phone leaves home` },
+  { value: 'device-on', label: t`A device goes on` },
+  { value: 'device-off', label: t`A device goes off` },
+  { value: 'message', label: t`A message comes` },
+  { value: 'problem', label: t`There is a problem` },
+  { value: 'job-done', label: t`A job is done` },
+  { value: 'job-failed', label: t`A job fails` },
+  { value: 'agent-done', label: t`An agent is done` },
+  { value: 'tag', label: t`An NFC tag is tapped` },
 ] as const satisfies readonly { readonly value: TriggerKind; readonly label: string }[];
 
 const deeds = [
-  { value: 'wake', label: 'Wake a computer' },
-  { value: 'run-job', label: 'Run a job' },
-  { value: 'message', label: 'Send me a message' },
-  { value: 'ring', label: 'Ring a phone' },
-  { value: 'start-agent', label: 'Start an agent' },
-  { value: 'send-page', label: 'Send a page to a computer' },
-  { value: 'pause-agents', label: 'Pause all agents' },
-  { value: 'resume-agents', label: 'Let all agents go on' },
+  { value: 'wake', label: t`Wake a computer` },
+  { value: 'run-job', label: t`Run a job` },
+  { value: 'message', label: t`Send me a message` },
+  { value: 'ring', label: t`Ring a phone` },
+  { value: 'start-agent', label: t`Start an agent` },
+  { value: 'send-page', label: t`Send a page to a computer` },
+  { value: 'pause-agents', label: t`Pause all agents` },
+  { value: 'resume-agents', label: t`Let all agents go on` },
 ] as const satisfies readonly { readonly value: ActionKind; readonly label: string }[];
 
 type RuleFieldsProps = {
@@ -47,7 +48,7 @@ function Nothing({ error, children }: NothingProps) {
 
 const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'task', 'text'] as const;
 
-const noJobs = 'There is no job yet. Make one under Jobs first.';
+const noJobs = t`There is no job yet. Make one under Jobs first.`;
 const anyApp = 'any';
 const everywhere = 'any';
 
@@ -60,19 +61,19 @@ function MessageFields({ draft, problems, onChange }: Omit<RuleFieldsProps, 'tar
     <>
       {app ? (
         <ChoiceGroup
-          label="From"
+          label={t`From`}
           choices={[
             { value: app.id, label: app.name },
-            { value: anyApp, label: 'Any app' },
+            { value: anyApp, label: t`Any app` },
           ]}
           selected={onlyApp ? app.id : anyApp}
           onSelect={(chosen) => onChange({ onlyApp: chosen !== anyApp }, 'trigger.words')}
         />
       ) : null}
       <TextField
-        label={app && onlyApp ? 'With these words (optional)' : 'With these words'}
-        placeholder="urgent"
-        hint={app ? undefined : 'For one app only, start from one of its notifications.'}
+        label={app && onlyApp ? t`With these words (optional)` : t`With these words`}
+        placeholder={t`urgent`}
+        hint={app ? undefined : t`For one app only, start from one of its notifications.`}
         value={words}
         error={problems['trigger.words']}
         maxLength={200}
@@ -89,18 +90,18 @@ function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.areKnown && choices.length === 0) {
     return (
       <Nothing error={problems['trigger.deviceId']}>
-        No phone of yours is in the tailnet yet.
+        {t`No phone of yours is in the tailnet yet.`}
       </Nothing>
     );
   }
   return (
     <ChoiceGroup
-      label={aboutHome ? 'Phone' : 'Device'}
+      label={aboutHome ? t`Phone` : t`Device`}
       choices={choices}
       selected={draft.deviceId}
       error={problems['trigger.deviceId']}
       hint={
-        draft.trigger === 'away' ? 'It counts after 3 minutes away from your Wi-Fi.' : undefined
+        draft.trigger === 'away' ? t`It counts after 3 minutes away from your Wi-Fi.` : undefined
       }
       onSelect={(deviceId) => onChange({ deviceId }, 'trigger.deviceId')}
     />
@@ -110,12 +111,12 @@ function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 function ProblemField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   return (
     <Combobox
-      label="Which problem"
+      label={t`Which problem`}
       value={draft.problem ?? everywhere}
-      choices={[{ value: everywhere, label: 'Any problem' }, ...targets.problems]}
+      choices={[{ value: everywhere, label: t`Any problem` }, ...targets.problems]}
       busy={targets.problemsAreLoading}
       error={problems['trigger.problem']}
-      hint="One that comes and goes counts once a day."
+      hint={t`One that comes and goes counts once a day.`}
       onChange={(chosen) =>
         onChange({ problem: chosen === everywhere ? undefined : chosen }, 'trigger.problem')
       }
@@ -129,11 +130,11 @@ function JobField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   }
   return (
     <ChoiceGroup
-      label="Job"
+      label={t`Job`}
       choices={targets.jobs}
       selected={draft.endedJob}
       error={problems['trigger.jobId']}
-      hint="A health check counts when its result changes."
+      hint={t`A health check counts when its result changes.`}
       onSelect={(endedJob) => onChange({ endedJob }, 'trigger.jobId')}
     />
   );
@@ -142,11 +143,11 @@ function JobField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   return (
     <ChoiceGroup
-      label="Computer"
-      choices={[{ value: everywhere, label: 'Any computer' }, ...targets.agentComputers]}
+      label={t`Computer`}
+      choices={[{ value: everywhere, label: t`Any computer` }, ...targets.agentComputers]}
       selected={draft.deviceId ?? everywhere}
       error={problems['trigger.deviceId']}
-      hint="An agent that a job started does not count. Choose the job instead."
+      hint={t`An agent that a job started does not count. Choose the job instead.`}
       onSelect={(chosen) =>
         onChange({ deviceId: chosen === everywhere ? undefined : chosen }, 'trigger.deviceId')
       }
@@ -158,17 +159,17 @@ function TagField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.tags?.length === 0) {
     return (
       <Nothing error={problems['trigger.tagId']}>
-        There is no tag yet. Make one under Settings, NFC tags first.
+        {t`There is no tag yet. Make one under Settings, NFC tags first.`}
       </Nothing>
     );
   }
   return (
     <ChoiceGroup
-      label="Tag"
+      label={t`Tag`}
       choices={targets.tags ?? []}
       selected={draft.tag}
       error={problems['trigger.tagId']}
-      hint="What the tag does by itself stays."
+      hint={t`What the tag does by itself stays.`}
       onSelect={(tag) => onChange({ tag }, 'trigger.tagId')}
     />
   );
@@ -198,7 +199,7 @@ export function TriggerFields(props: RuleFieldsProps) {
     );
   return (
     <YStack gap="$4">
-      <ChoiceGroup label="When" choices={triggers} selected={draft.trigger} onSelect={choose} />
+      <ChoiceGroup label={t`When`} choices={triggers} selected={draft.trigger} onSelect={choose} />
       <DetailFields {...props} />
     </YStack>
   );
@@ -208,14 +209,14 @@ function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.screensAreKnown && targets.screens.length === 0) {
     return (
       <Nothing error={problems.screens}>
-        No computer shows messages yet. Open the tsynapse app on one first.
+        {t`No computer shows messages yet. Open the tsynapse app on one first.`}
       </Nothing>
     );
   }
   return (
     <YStack gap="$4">
       <TextField
-        label="Page"
+        label={t`Page`}
         placeholder="https://example.com"
         value={draft.page}
         error={problems.page}
@@ -227,11 +228,11 @@ function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
         onChangeText={(page) => onChange({ page }, 'page')}
       />
       <MultiChoiceGroup
-        label="To"
+        label={t`To`}
         choices={targets.screens}
         selected={draft.screens}
         error={problems.screens}
-        hint="A press on the message there opens it."
+        hint={t`A press on the message there opens it.`}
         onChange={(screens) => onChange({ screens }, 'screens', 'actions')}
       />
     </YStack>
@@ -242,8 +243,8 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   return (
     <YStack gap="$4">
       <MultilineField
-        label="What should it do?"
-        placeholder="Look what fills the disk"
+        label={t`What should it do?`}
+        placeholder={t`Look what fills the disk`}
         value={draft.task}
         error={problems.task}
         maxLength={2000}
@@ -252,10 +253,10 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
         onChangeText={(task) => onChange({ task }, 'task')}
       />
       <ChoiceGroup
-        label="On"
-        choices={[{ value: everywhere, label: 'Where it fits' }, ...targets.agentComputers]}
+        label={t`On`}
+        choices={[{ value: everywhere, label: t`Where it fits` }, ...targets.agentComputers]}
         selected={draft.agentOn ?? everywhere}
-        hint="It hears what happened, and asks you before it does something."
+        hint={t`It hears what happened, and asks you before it does something.`}
         onSelect={(chosen) =>
           onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
         }
@@ -270,7 +271,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
   return (
     <YStack gap="$4">
       <MultiChoiceGroup
-        label="Do this"
+        label={t`Do this`}
         choices={deeds}
         selected={does}
         error={problems.actions}
@@ -279,11 +280,11 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       <Reveal open={does.includes('wake')} follows inGap="$4">
         {isKnown && targets.computers.length === 0 ? (
           <Nothing error={problems.computers}>
-            No computer here can be woken. The computer of the hub always stays on.
+            {t`No computer here can be woken. The computer of the hub always stays on.`}
           </Nothing>
         ) : (
           <MultiChoiceGroup
-            label="Computers"
+            label={t`Computers`}
             choices={targets.computers}
             selected={computers}
             error={problems.computers}
@@ -297,7 +298,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
           <Nothing error={problems.jobs}>{noJobs}</Nothing>
         ) : (
           <MultiChoiceGroup
-            label="Jobs"
+            label={t`Jobs`}
             choices={targets.jobs}
             selected={jobs}
             error={problems.jobs}
@@ -308,11 +309,11 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       <Reveal open={does.includes('ring')} follows inGap="$4">
         {isKnown && targets.ringing.length === 0 ? (
           <Nothing error={problems.phones}>
-            Only a phone with Android and the tsynapse app can ring.
+            {t`Only a phone with Android and the tsynapse app can ring.`}
           </Nothing>
         ) : (
           <MultiChoiceGroup
-            label="Phones"
+            label={t`Phones`}
             choices={targets.ringing}
             selected={phones}
             error={problems.phones}
@@ -329,8 +330,8 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('message')} follows inGap="$4">
         <TextField
-          label="Message"
-          placeholder="Welcome home"
+          label={t`Message`}
+          placeholder={t`Welcome home`}
           value={text}
           error={problems.text}
           maxLength={500}

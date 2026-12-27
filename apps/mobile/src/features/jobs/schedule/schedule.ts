@@ -4,13 +4,13 @@ import { shortWeekday } from '@tsynapse/ui/dates/names';
 import { formatClock, partsOfClock } from './clock-time';
 
 export const scheduleChoices = [
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekdays', label: 'Weekdays' },
-  { value: 'weekly', label: 'Days of the week' },
-  { value: 'monthly', label: 'Every month' },
-  { value: 'hourly', label: 'Every hour or more' },
-  { value: 'minutes', label: 'Every few minutes' },
-  { value: 'custom', label: 'Cron expression' },
+  { value: 'daily', label: t`Every day` },
+  { value: 'weekdays', label: t`Weekdays` },
+  { value: 'weekly', label: t`Days of the week` },
+  { value: 'monthly', label: t`Every month` },
+  { value: 'hourly', label: t`Every hour or more` },
+  { value: 'minutes', label: t`Every few minutes` },
+  { value: 'custom', label: t`Cron expression` },
 ] as const;
 
 export const weekdays = [1, 2, 3, 4, 5, 6, 0].map((value) => ({
@@ -62,7 +62,7 @@ function refuse(field: ScheduleField, message: string): Result {
 
 function atTime(time: string, days: string): Result {
   const clock = partsOfClock(time);
-  if (!clock) return refuse('time', 'Choose a time.');
+  if (!clock) return refuse('time', t`Choose a time.`);
   return { expression: `${clock.minute} ${clock.hour} ${days}` };
 }
 
@@ -84,17 +84,17 @@ export function toExpression(draft: ScheduleDraft): Result {
     case 'weekdays':
       return atTime(draft.time, '* * 1-5');
     case 'weekly': {
-      if (draft.days.length === 0) return refuse('days', 'Choose at least one day.');
+      if (draft.days.length === 0) return refuse('days', t`Choose at least one day.`);
       return atTime(draft.time, `* * ${[...draft.days].sort((a, b) => a - b).join(',')}`);
     }
     case 'monthly': {
       const day = wholeNumber(draft.dayOfMonth, 1, 31);
-      if (day === undefined) return refuse('dayOfMonth', 'Enter a day from 1 to 31.');
+      if (day === undefined) return refuse('dayOfMonth', t`Enter a day from 1 to 31.`);
       return atTime(draft.time, `${day} * *`);
     }
     case 'hourly': {
       const minute = wholeNumber(draft.minute, 0, 59);
-      if (minute === undefined) return refuse('minute', 'Enter a minute from 0 to 59.');
+      if (minute === undefined) return refuse('minute', t`Enter a minute from 0 to 59.`);
       const hours = draft.everyHours === 1 ? '*' : `*/${draft.everyHours}`;
       return { expression: `${minute} ${hours} * * *` };
     }

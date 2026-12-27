@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   readMomentSpan,
   type MomentSpan,
@@ -17,10 +18,10 @@ const yesterday = (now: number): MomentSpan => ({ from: dayAgo(now, 1), until: d
 const week = (now: number): MomentSpan => ({ from: dayAgo(now, 6) });
 
 export const quickRanges = (now: number): readonly QuickSpan[] => [
-  { label: 'Last hour', span: { from: momentText(now - anHour) } },
-  { label: 'Today', span: today(now) },
-  { label: 'Yesterday', span: yesterday(now) },
-  { label: '7 days', name: 'Past 7 days', span: week(now) },
+  { label: t`Last hour`, span: { from: momentText(now - anHour) } },
+  { label: t`Today`, span: today(now) },
+  { label: t`Yesterday`, span: yesterday(now) },
+  { label: t`7 days`, name: t`Past 7 days`, span: week(now) },
 ];
 
 const named = new Map(Object.entries({ today, yesterday, week }));

@@ -100,7 +100,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
       (await confirm({
         title: t`Press “${title}”?`,
         message: t`The app ${app} gets it on ${place}. What it does there cannot be undone here.`,
-        confirmLabel: 'Press',
+        confirmLabel: t`Press`,
         icon: 'agree',
       }));
     if (!isWanted) return;
@@ -116,9 +116,9 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
       {answerable ? <ChatAround notificationId={notificationId} /> : null}
       {answerable ? (
         <FieldWithEnd
-          label={`Answer ${headingOf(notification)}`}
+          label={t`Answer ${{ title: headingOf(notification) }}`}
           labelShown={false}
-          placeholder="Answer"
+          placeholder={t`Answer`}
           value={text}
           onChangeText={setText}
           onSubmit={() => void send()}
@@ -127,7 +127,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
           isDraft
           end={
             <IconButton
-              label="Send the answer"
+              label={t`Send the answer`}
               icon={Send}
               busy={isWriting}
               disabled={isPending || text.trim() === ''}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ChatLine } from '@tsynapse/api';
 import { Reveal, Text, TextPart } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -15,8 +16,8 @@ export function linesAround(chat: readonly ChatLine[], notificationId: string): 
   const place = chat.findIndex(({ id }) => id === notificationId);
   const later = chat.slice(place + 1);
   return later.length > 0
-    ? { title: 'Later in this chat', lines: later.slice(-mostLines) }
-    : { title: 'Earlier in this chat', lines: chat.slice(0, -1).slice(-mostLines) };
+    ? { title: t`Later in this chat`, lines: later.slice(-mostLines) }
+    : { title: t`Earlier in this chat`, lines: chat.slice(0, -1).slice(-mostLines) };
 }
 
 export function ChatAround({ notificationId }: { readonly notificationId: string }) {

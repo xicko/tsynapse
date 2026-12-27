@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type {
   CreateJobInputBody,
   Job,
@@ -33,19 +34,19 @@ export type JobDraft = {
 };
 
 export const fieldLabels = {
-  name: 'Name',
-  'parameters.message': 'Message',
-  'parameters.since': 'Count from',
-  'parameters.url': 'Address to check',
-  'parameters.command.line': 'Command',
-  'parameters.command.nodeId': 'Computer',
-  'parameters.command.folder': 'Folder',
-  schedule: 'Schedule',
-  time: 'Time',
-  days: 'Days',
-  dayOfMonth: 'Day of the month',
-  minute: 'Minute of the hour',
-  timeZone: 'Time zone',
+  name: t`Name`,
+  'parameters.message': t`Message`,
+  'parameters.since': t`Count from`,
+  'parameters.url': t`Address to check`,
+  'parameters.command.line': t`Command`,
+  'parameters.command.nodeId': t`Computer`,
+  'parameters.command.folder': t`Folder`,
+  schedule: t`Schedule`,
+  time: t`Time`,
+  days: t`Days`,
+  dayOfMonth: t`Day of the month`,
+  minute: t`Minute of the hour`,
+  timeZone: t`Time zone`,
 } as const;
 
 export type JobField = keyof typeof fieldLabels;
@@ -112,8 +113,8 @@ export const mayEndSomething = ({ line, does }: Pick<JobDraft, 'line' | 'does'>)
 function commandOf(draft: JobDraft, problems: JobProblems): JobCommand {
   const { nodeId = '', asksFirst = mayEndSomething(draft), icon = guessIcon(draft.line) } = draft;
   const [line, folder] = [draft.line.trim(), draft.folder.trim()];
-  if (!line) problems['parameters.command.line'] = 'Enter a command.';
-  if (!nodeId) problems['parameters.command.nodeId'] = 'Choose a computer.';
+  if (!line) problems['parameters.command.line'] = t`Enter a command.`;
+  if (!nodeId) problems['parameters.command.nodeId'] = t`Choose a computer.`;
   return {
     ...{ nodeId, line, icon },
     ...(folder ? { folder } : {}),
@@ -127,15 +128,15 @@ function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
   const message = draft.message.trim();
   switch (draft.kind) {
     case 'reminder':
-      if (!message) problems['parameters.message'] = 'Enter a message.';
+      if (!message) problems['parameters.message'] = t`Enter a message.`;
       return { message };
     case 'day_count': {
-      if (!draft.since) problems['parameters.since'] = 'Choose a day.';
+      if (!draft.since) problems['parameters.since'] = t`Choose a day.`;
       return { since: draft.since, ...(message ? { message } : {}) };
     }
     case 'health_check': {
       const url = draft.url.trim();
-      if (!url) problems['parameters.url'] = 'Enter an address.';
+      if (!url) problems['parameters.url'] = t`Enter an address.`;
       return { url };
     }
     case 'command':
@@ -149,8 +150,8 @@ export function checkDraft(draft: JobDraft): Checked {
   const problems: JobProblems = {};
   const name = draft.name.trim();
   const timeZone = draft.timeZone.trim();
-  if (!name) problems.name = 'Enter a name.';
-  if (!timeZone) problems.timeZone = 'Enter a time zone, such as Europe/London.';
+  if (!name) problems.name = t`Enter a name.`;
+  if (!timeZone) problems.timeZone = t`Enter a time zone, such as Europe/London.`;
   const parameters = parametersOf(draft, problems);
   const isTimed = draft.kind !== 'command' || !draft.pressed;
   const schedule = isTimed ? toExpression(draft.schedule) : { expression: '' };

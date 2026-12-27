@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, Reveal } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
@@ -29,7 +30,7 @@ export function ActiveFilters({ filter, devices, deviceName, now, onChange }: Ac
               {...(deviceId
                 ? { icon: <FaceInChip device={devices.find(({ id }) => id === deviceId)} /> }
                 : {})}
-              name={`Remove filter ${label}`}
+              name={t`Remove filter ${label}`}
               onRemove={() => onChange(without)}
             />
           ))}
@@ -38,7 +39,7 @@ export function ActiveFilters({ filter, devices, deviceName, now, onChange }: Ac
             px="$3"
             onPress={() => onChange({ ...noFilter, search: filter.search })}
           >
-            Clear all
+            {t`Clear all`}
           </Button>
         </XStack>
       </ScrollView>

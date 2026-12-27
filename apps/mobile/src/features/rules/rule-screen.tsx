@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type RuleRun } from '@tsynapse/api';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -54,8 +55,8 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
 
   if (rule.error instanceof ApiError && missing.includes(rule.error.status)) {
     return (
-      <EmptyState title="This rule is gone" message="It was deleted, or the link is old.">
-        <Button onPress={leave}>Show all rules</Button>
+      <EmptyState title={t`This rule is gone`} message={t`It was deleted, or the link is old.`}>
+        <Button onPress={leave}>{t`Show all rules`}</Button>
       </EmptyState>
     );
   }
@@ -63,9 +64,9 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
     <View flex={1} bg="$background">
       <QueryView
         query={rule}
-        loading="Loading the rule…"
+        loading={t`Loading the rule…`}
         shape={<JobShape />}
-        failed="Could not load the rule"
+        failed={t`Could not load the rule`}
       >
         {(found) => (
           <GroupedList
@@ -75,16 +76,16 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
                 <RuleCard rule={found} onDelete={onDelete} />
               </YStack>
             }
-            loading="Loading its history…"
+            loading={t`Loading its history…`}
             shape={<SkeletonGroup heading />}
-            failed="Could not load its history"
+            failed={t`Could not load its history`}
             empty={{
-              title: 'It never ran',
-              message: 'What it does, and why not, appears here.',
+              title: t`It never ran`,
+              message: t`What it does, and why not, appears here.`,
               isPlain: true,
             }}
             keyOf={(run) => run.id}
-            groupsOf={(items) => [{ label: 'History', items }]}
+            groupsOf={(items) => [{ label: t`History`, items }]}
             renderItem={(run) => <RunRow run={run} now={now} />}
           />
         )}

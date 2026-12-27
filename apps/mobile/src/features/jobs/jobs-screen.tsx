@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Clock, Plus, Workflow } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons, PageTabs, type PageTab } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -22,14 +23,14 @@ import { jobGroups } from './job-text';
 import { useJobs } from './jobs-queries';
 
 const newJob = {
-  label: 'New job',
+  label: t`New job`,
   icon: Plus,
   onPress: () => void openSheet('job-sheet'),
 };
 
 const noJob = {
-  title: 'Choose a job',
-  message: 'Its schedule and history appear here.',
+  title: t`Choose a job`,
+  message: t`Its schedule and history appear here.`,
 };
 const showNoJob = () => showItem(undefined);
 
@@ -45,13 +46,12 @@ function JobsTab() {
     >
       <GroupedList
         query={useJobs()}
-        loading="Loading jobs…"
+        loading={t`Loading jobs…`}
         shape={<SkeletonGroup heading icon end={48} detail={2} />}
-        failed="Could not load jobs"
+        failed={t`Could not load jobs`}
         empty={{
-          title: 'No jobs yet',
-          message:
-            'A job sends a reminder, checks an address, runs a command or gives an agent its prompt.',
+          title: t`No jobs yet`,
+          message: t`A job sends a reminder, checks an address, runs a command or gives an agent its prompt.`,
         }}
         keyOf={(job) => job.id}
         groupsOf={jobGroups}
@@ -71,8 +71,8 @@ function JobsTab() {
 type TabName = 'jobs' | 'rules';
 
 const tabs: readonly PageTab<TabName>[] = [
-  { name: 'jobs', label: 'Jobs', icon: Clock },
-  { name: 'rules', label: 'Rules', icon: Workflow },
+  { name: 'jobs', label: t`Jobs`, icon: Clock },
+  { name: 'rules', label: t`Rules`, icon: Workflow },
 ];
 
 export function JobsScreen() {
@@ -84,7 +84,7 @@ export function JobsScreen() {
   if (!knowsRules) return <JobsTab />;
   return (
     <View flex={1} bg="$background">
-      <PageTabs label="What the hub does by itself" tabs={tabs} selected={tab} onSelect={setTab}>
+      <PageTabs label={t`What the hub does by itself`} tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'rules' ? <RulesTab /> : <JobsTab />}
       </PageTabs>
     </View>

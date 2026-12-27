@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Rule } from '@tsynapse/api';
 import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
@@ -49,26 +49,26 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
         <Button
           look="outline"
           px="$3"
-          aria-label={`Delete ${name}`}
+          aria-label={t`Delete ${name}`}
           onPress={() => {
             const goOn = onDelete();
             remove();
             goOn();
           }}
         >
-          Delete
+          {t`Delete`}
         </Button>
-        <Button look="outline" px="$3" aria-label={`Edit ${name}`} onPress={() => editRule(rule)}>
-          Edit
+        <Button look="outline" px="$3" aria-label={t`Edit ${name}`} onPress={() => editRule(rule)}>
+          {t`Edit`}
         </Button>
         <Button
           look="primary"
           px="$3"
-          aria-label={`Try ${name}`}
+          aria-label={t`Try ${name}`}
           busy={trial.isPending}
           onPress={() => trial.mutate()}
         >
-          Try
+          {t`Try`}
         </Button>
       </XStack>
     </Card>

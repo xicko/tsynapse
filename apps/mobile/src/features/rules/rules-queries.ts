@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, CreateRuleInputBody, Rule, UpdateRuleInputBody } from '@tsynapse/api';
 import {
   queryOptions,
@@ -103,7 +104,7 @@ export function useRuleSwitch({ id, name, enabled }: Pick<Rule, 'id' | 'name' | 
     saving: isPending,
     toggle: () =>
       void mutateAsync({ enabled: !shown }).catch((error: unknown) =>
-        showFailure(`${name} was not changed`, error),
+        showFailure(t`${name} was not changed`, error),
       ),
   };
 }
@@ -119,10 +120,10 @@ export function useDeleteRule({ id: ruleId, name }: Pick<Rule, 'id' | 'name'>) {
       await queryClient.cancelQueries({ queryKey: ruleKeys.list });
       queryClient.setQueriesData({ queryKey: ruleKeys.list }, withoutItem(ruleId));
     },
-    onError: (error) => showFailure(`${name} was not deleted`, error),
+    onError: (error) => showFailure(t`${name} was not deleted`, error),
     onSettled: () => refreshRules(queryClient),
   });
-  return () => remove(ruleId, `${name} deleted`);
+  return () => remove(ruleId, t`${name} deleted`);
 }
 
 export function useRuleTrial(ruleId: string) {

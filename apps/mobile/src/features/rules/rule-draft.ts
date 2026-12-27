@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Action, CreateRuleInputBody, Rule, RuleTrigger } from '@tsynapse/api';
 
 import { asName, sentenceOf, type ActionKind, type TriggerKind } from './rule-words';
@@ -180,13 +181,13 @@ export function actionsOf(draft: RuleDraft): Action[] {
 const isAllowed = (perHour: number | undefined): perHour is number =>
   perHour !== undefined && Number.isInteger(perHour) && perHour >= 1 && perHour <= mostPerHour;
 
-const noDevice: RuleProblems = { 'trigger.deviceId': 'Choose a device.' };
-const noJob: RuleProblems = { 'trigger.jobId': 'Choose a job.' };
+const noDevice: RuleProblems = { 'trigger.deviceId': t`Choose a device.` };
+const noJob: RuleProblems = { 'trigger.jobId': t`Choose a job.` };
 const missingIn: Partial<Record<TriggerKind, RuleProblems>> = {
-  message: { 'trigger.words': 'Enter a word.' },
+  message: { 'trigger.words': t`Enter a word.` },
   'job-done': noJob,
   'job-failed': noJob,
-  tag: { 'trigger.tagId': 'Choose a tag.' },
+  tag: { 'trigger.tagId': t`Choose a tag.` },
 };
 
 export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
@@ -195,23 +196,25 @@ export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
   const actions = actionsOf(draft);
   const problems: RuleProblems = {
     ...(trigger ? {} : (missingIn[draft.trigger] ?? noDevice)),
-    ...(does.length === 0 ? { actions: 'Choose what it does.' } : {}),
-    ...(does.includes('wake') && computers.length === 0 ? { computers: 'Choose a computer.' } : {}),
-    ...(does.includes('run-job') && jobs.length === 0 ? { jobs: 'Choose a job.' } : {}),
-    ...(does.includes('ring') && phones.length === 0 ? { phones: 'Choose a phone.' } : {}),
+    ...(does.length === 0 ? { actions: t`Choose what it does.` } : {}),
+    ...(does.includes('wake') && computers.length === 0
+      ? { computers: t`Choose a computer.` }
+      : {}),
+    ...(does.includes('run-job') && jobs.length === 0 ? { jobs: t`Choose a job.` } : {}),
+    ...(does.includes('ring') && phones.length === 0 ? { phones: t`Choose a phone.` } : {}),
     ...(does.includes('send-page') && !isPage(page.trim())
-      ? { page: 'Enter an address that begins with https://.' }
+      ? { page: t`Enter an address that begins with https://.` }
       : {}),
     ...(does.includes('send-page') && screens.length === 0
-      ? { screens: 'Choose a computer.' }
+      ? { screens: t`Choose a computer.` }
       : {}),
-    ...(does.includes('start-agent') && !task.trim() ? { task: 'Enter what it should do.' } : {}),
-    ...(does.includes('message') && !text.trim() ? { text: 'Enter a message.' } : {}),
+    ...(does.includes('start-agent') && !task.trim() ? { task: t`Enter what it should do.` } : {}),
+    ...(does.includes('message') && !text.trim() ? { text: t`Enter a message.` } : {}),
     ...(aboutAgents(does).length > 1
-      ? { actions: 'Pause the agents or let them go on, not both.' }
+      ? { actions: t`Pause the agents or let them go on, not both.` }
       : {}),
-    ...(actions.length > mostActions ? { actions: `At most ${mostActions} things at once.` } : {}),
-    ...(isAllowed(perHour) ? {} : { mostPerHour: `Enter a number from 1 to ${mostPerHour}.` }),
+    ...(actions.length > mostActions ? { actions: t`At most ${mostActions} things at once.` } : {}),
+    ...(isAllowed(perHour) ? {} : { mostPerHour: t`Enter a number from 1 to ${mostPerHour}.` }),
   };
   if (!trigger || !isAllowed(perHour) || Object.keys(problems).length > 0) return { problems };
   return {

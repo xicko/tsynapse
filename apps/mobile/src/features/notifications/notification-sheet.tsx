@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
@@ -36,7 +37,7 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
   return (
     <BottomSheet
       id={sheetId}
-      title={notification ? headingOf(notification) : 'Notification'}
+      title={notification ? headingOf(notification) : t`Notification`}
       subtitle={notification && appNameOf(notification)}
     >
       <NotificationView query={query} fits="content">

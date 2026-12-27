@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { CreateNotificationRuleInputBody } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -47,7 +48,7 @@ export function ruleRemoval(session: HubSession) {
     mutationKey: notificationKeys.removeRule,
     mutationFn: (ruleId: string) =>
       ignoreMissing(api.DELETE('/notification-rules/{ruleId}', { params: { path: { ruleId } } })),
-    onError: (error) => showFailure('Rule not deleted', error),
+    onError: (error) => showFailure(t`Rule not deleted`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.rules }),
   });
 }
@@ -55,5 +56,5 @@ export function ruleRemoval(session: HubSession) {
 export function useRemovals() {
   const removed = useRemoved(notificationKeys.removeRule);
   const remove = useRemoval(ruleRemoval(useHub()));
-  return { removed, remove: (ruleId: string) => remove(ruleId, 'Rule deleted') };
+  return { removed, remove: (ruleId: string) => remove(ruleId, t`Rule deleted`) };
 }

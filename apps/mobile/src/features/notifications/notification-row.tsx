@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import {
   Button,
@@ -31,7 +32,7 @@ function SmallButton(props: ButtonProps) {
 }
 
 function CopyCode({ code }: { readonly code: string }) {
-  const { caption, icon, copy } = useCopy(`Copy ${spacedCode(code)}`, code, true);
+  const { caption, icon, copy } = useCopy(t`Copy ${{ code: spacedCode(code) }}`, code, true);
   return (
     <SmallButton icon={icon} onPress={copy}>
       {caption}
@@ -91,7 +92,7 @@ export const NotificationRow = memo(function NotificationRow({
   return (
     <GroupPart first={first} last={last}>
       <SwipeAway
-        label={folded.length > 0 ? `Delete ${folded.length + 1}` : 'Delete'}
+        label={folded.length > 0 ? t`Delete ${{ count: folded.length + 1 }}` : t`Delete`}
         onAway={putAway}
       >
         <View bg={shown || chosen ? '$accentSurface' : '$surface'}>
@@ -142,12 +143,12 @@ export const NotificationRow = memo(function NotificationRow({
               {code ? <CopyCode code={code} /> : null}
               {folded.length > 0 ? (
                 <SmallButton icon={ChevronDown} onPress={() => onUnfold(id)}>
-                  {`${folded.length} more`}
+                  {plural({ count: folded.length }, { one: '# more', other: '# more' })}
                 </SmallButton>
               ) : null}
               {canFold ? (
                 <SmallButton icon={ChevronUp} onPress={() => onFold(unfolded)}>
-                  Show less
+                  {t`Show less`}
                 </SmallButton>
               ) : null}
             </XStack>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons, IconButton, Text } from '@tsynapse/ui';
@@ -13,10 +14,10 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemovals, useRules } from './rules-queries';
 
-const kinds = { app: 'App', text: 'Text' } as const;
+const kinds = { app: t`App`, text: t`Text` } as const;
 
 const newRule = {
-  label: 'Add a rule',
+  label: t`Add a rule`,
   icon: Plus,
   onPress: () => void openSheet('notification-rule-sheet'),
 };
@@ -28,6 +29,7 @@ type RuleRowProps = {
 };
 
 function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
+  const { pattern } = rule;
   return (
     <XStack
       items="center"
@@ -39,12 +41,12 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
       borderColor="$borderColor"
     >
       <YStack flex={1} minW={0}>
-        <Text>{rule.pattern}</Text>
+        <Text>{pattern}</Text>
         <Text fontSize="$2" color="$textMuted">
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
       </YStack>
-      <IconButton label={`Delete the rule for ${rule.pattern}`} icon={Trash2} onPress={onRemove} />
+      <IconButton label={t`Delete the rule for ${pattern}`} icon={Trash2} onPress={onRemove} />
     </XStack>
   );
 }
@@ -61,19 +63,18 @@ export function BlockedScreen() {
           rules,
           rules.data?.filter(({ id }) => !removed.has(id)),
         )}
-        loading="Loading rules…"
+        loading={t`Loading rules…`}
         shape={<SkeletonGroup rows={3} end={20} />}
-        failed="Could not load the rules"
+        failed={t`Could not load the rules`}
         empty={{
-          title: 'Nothing is blocked',
-          message:
-            'A rule keeps notifications of an app, or with a text, out of the list and off your devices.',
+          title: t`Nothing is blocked`,
+          message: t`A rule keeps notifications of an app, or with a text, out of the list and off your devices.`,
         }}
         keyOf={(rule) => rule.id}
         renderItem={(rule) => (
           <RuleRow
             rule={rule}
-            scope={rule.deviceId ? nameOf(rule.deviceId) : 'Every device'}
+            scope={rule.deviceId ? nameOf(rule.deviceId) : t`Every device`}
             onRemove={() => remove(rule.id)}
           />
         )}

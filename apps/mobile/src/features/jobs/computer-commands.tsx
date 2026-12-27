@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { GroupPart, Reveal, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -18,7 +19,7 @@ type ComputerCommandsProps = {
 
 export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProps) {
   const jobs = useJobs();
-  useTellMissing(jobs, 'commands');
+  useTellMissing(jobs, t`commands`);
   const nodes = useNodes();
   const node = nodes.data?.find(({ id }) => id === deviceId);
   const mayHaveOne = node?.capabilities.includes('terminal') === true;
@@ -27,7 +28,7 @@ export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProp
   const belongsHere = useBelongsHere(isKnown && (mayHaveOne || commands.length > 0), onlyIf);
   return (
     <Reveal open={belongsHere} inGap="$4" follows>
-      <Section label="Commands">
+      <Section label={t`Commands`}>
         <YStack>
           {commands.map((job, index) => (
             <GroupPart
@@ -41,9 +42,9 @@ export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProp
           {mayHaveOne ? (
             <GroupPart last first={commands.length === 0}>
               <Row
-                title="Add a command"
+                title={t`Add a command`}
                 detail={
-                  commands.length > 0 ? undefined : 'Save it once, then run it with one press'
+                  commands.length > 0 ? undefined : t`Save it once, then run it with one press`
                 }
                 icon="add"
                 trailing={null}

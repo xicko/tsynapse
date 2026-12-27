@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { JobRun } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { Square } from '@tamagui/lucide-icons';
@@ -44,25 +45,25 @@ function Printed(props: RunProps) {
   return (
     <QueryView
       query={query}
-      loading="Loading the output…"
-      failed="Could not load the output"
+      loading={t`Loading the output…`}
+      failed={t`Could not load the output`}
       fits="content"
     >
       {({ text, leftOut }) => (
         <YStack gap="$2" bg="$field" rounded="$4" p="$3">
           {leftOut ? (
             <Text fontSize="$2" color="$textMuted">
-              {`${formatBytes(leftOut)} before this are not kept`}
+              {t`${{ size: formatBytes(leftOut) }} before this are not kept`}
             </Text>
           ) : null}
           {isRunning && !text ? (
             <Text fontSize="$2" color="$textMuted">
-              It printed nothing yet
+              {t`It printed nothing yet`}
             </Text>
           ) : (
             <PrintedText>{text}</PrintedText>
           )}
-          {text ? <CopyButton label="Copy" text={text} /> : null}
+          {text ? <CopyButton label={t`Copy`} text={text} /> : null}
         </YStack>
       )}
     </QueryView>
@@ -76,11 +77,11 @@ function StopButton({ jobId, name, run }: RunProps & { readonly name: string }) 
       look="outline"
       self="flex-start"
       icon={Square}
-      aria-label={`Stop ${name}`}
+      aria-label={t`Stop ${name}`}
       busy={stopping}
       onPress={() => void stop()}
     >
-      Stop
+      {t`Stop`}
     </Button>
   );
 }
@@ -90,7 +91,7 @@ type RunOutputProps = RunProps & { readonly name: string; readonly opens: boolea
 export function RunOutput({ jobId, name, run, opens }: RunOutputProps) {
   return (
     <YStack gap="$2">
-      <Fold head="Output" startsOpen={opens}>
+      <Fold head={t`Output`} startsOpen={opens}>
         <Printed jobId={jobId} run={run} />
       </Fold>
       {run.status === 'running' ? <StopButton jobId={jobId} name={name} run={run} /> : null}

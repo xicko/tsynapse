@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job, JobCommand } from '@tsynapse/api';
 import { Button, Card, Group, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
@@ -28,16 +29,18 @@ type JobCardProps = {
 function nextRun(job: Job, now: number): string | undefined {
   const { enabled, nextRunAt, timeZone } = job;
   if (isPressed(job) || job.waitsForYes) return undefined;
-  if (!enabled) return overText(job) ?? 'Paused';
-  if (!nextRunAt) return 'No next run';
-  return `Next: ${timeHereAndIn(nextRunAt, timeZone, now)}, ${timeUntil(nextRunAt, now)}`;
+  if (!enabled) return overText(job) ?? t`Paused`;
+  if (!nextRunAt) return t`No next run`;
+  const time = timeHereAndIn(nextRunAt, timeZone, now);
+  const span = timeUntil(nextRunAt, now);
+  return t`Next: ${time}, ${span}`;
 }
 
 function LastRun({ job: { lastRun, kind }, now }: { readonly job: Job; readonly now: number }) {
   if (!lastRun) {
     return (
       <Text fontSize="$2" color="$textMuted">
-        Never ran
+        {t`Never ran`}
       </Text>
     );
   }
@@ -55,7 +58,7 @@ function LastRun({ job: { lastRun, kind }, now }: { readonly job: Job; readonly 
       </XStack>
       {message ? (
         <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
-          {status === 'running' ? `Waits, because ${message}` : message}
+          {status === 'running' ? t`Waits, because ${message}` : message}
         </Text>
       ) : null}
     </YStack>
@@ -65,11 +68,12 @@ function LastRun({ job: { lastRun, kind }, now }: { readonly job: Job; readonly 
 type SubjectProps = { readonly command: JobCommand; readonly computer: string };
 
 function CommandSubject({ command: { folder, line, waitHours }, computer }: SubjectProps) {
-  const where = folder ? `On ${computer}, in ${folder}` : `On ${computer}`;
+  const time = waitHours ? hoursInWords(waitHours) : undefined;
+  const where = folder ? t`On ${computer}, in ${folder}` : t`On ${computer}`;
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        {waitHours ? `${where} · Waits up to ${hoursInWords(waitHours)}` : where}
+        {time ? [where, t`Waits up to ${time}`].join(' · ') : where}
       </Text>
       <View bg="$field" rounded="$4" p="$3">
         <PlainText code fontSize="$2">
@@ -82,6 +86,7 @@ function CommandSubject({ command: { folder, line, waitHours }, computer }: Subj
 
 export function JobCard({ job, now, onDelete }: JobCardProps) {
   const { askAndDelete, deleting, run, running } = useJobActions(job);
+  const { name } = job;
   const { command } = job.parameters;
   const { commandTile } = tsynapseNative;
   const computer = useComputers().nameOf(command?.nodeId ?? '');
@@ -91,7 +96,7 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
     <Card>
       <XStack justify="space-between" items="center" gap="$3">
         <Text role="heading" flex={1} fontWeight="700" fontSize="$5" numberOfLines={3}>
-          {job.name}
+          {name}
         </Text>
         {isDone(job) || isPressed(job) || job.waitsForYes ? null : <JobSwitch job={job} />}
       </XStack>
@@ -114,11 +119,11 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         <Group>
           <TileChoice
             tiles={commandTile}
-            tileName="Run a command"
+            tileName={t`Run a command`}
             id={job.id}
-            name={job.name}
-            does="It runs this command"
-            offers="Run it from there"
+            name={name}
+            does={t`It runs this command`}
+            offers={t`Run it from there`}
           />
         </Group>
       ) : null}
@@ -126,24 +131,24 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         <Button
           look="outline"
           px="$3"
-          aria-label={`Delete ${job.name}`}
+          aria-label={t`Delete ${name}`}
           busy={deleting}
           onPress={() => void askAndDelete(onDelete?.())}
         >
-          Delete
+          {t`Delete`}
         </Button>
-        <Button look="outline" px="$3" aria-label={`Edit ${job.name}`} onPress={() => editJob(job)}>
-          Edit
+        <Button look="outline" px="$3" aria-label={t`Edit ${name}`} onPress={() => editJob(job)}>
+          {t`Edit`}
         </Button>
         {canRun(job) ? (
           <Button
             look="primary"
             px="$3"
-            aria-label={`Run ${job.name} now`}
+            aria-label={t`Run ${name} now`}
             busy={running}
             onPress={running ? undefined : () => void run()}
           >
-            {running ? 'Running…' : 'Run now'}
+            {running ? t`Running…` : t`Run now`}
           </Button>
         ) : null}
       </XStack>

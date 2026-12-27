@@ -47,8 +47,8 @@ const sheetId = 'job-sheet';
 export type JobRequest = { readonly job: Job } | { readonly commandOn: string };
 
 const starts = [
-  { value: 'pressed', label: 'When I press it' },
-  { value: 'timed', label: 'At a time' },
+  { value: 'pressed', label: t`When I press it` },
+  { value: 'timed', label: t`At a time` },
 ] as const;
 
 declare module '@tsynapse/ui/sheets' {
@@ -58,14 +58,18 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 function nextOf({ nextRunAt, timeZone, waitsForYes }: Job): string | undefined {
-  if (waitsForYes) return 'It runs after a phone or tablet allows it.';
-  return nextRunAt ? `Next run: ${timeHereAndIn(nextRunAt, timeZone, Date.now())}` : undefined;
+  if (waitsForYes) return t`It runs after a phone or tablet allows it.`;
+  if (!nextRunAt) return undefined;
+  const time = timeHereAndIn(nextRunAt, timeZone, Date.now());
+  return t`Next run: ${time}`;
 }
 
 function summary({ schedule, timeZone }: JobDraft): string | undefined {
   const result = toExpression(schedule);
-  if ('problem' in result || !timeZone.trim()) return undefined;
-  return `${describeSchedule(result.expression)}, ${timeZone.trim()} time`;
+  const zone = timeZone.trim();
+  if ('problem' in result || !zone) return undefined;
+  const times = describeSchedule(result.expression);
+  return t`${times}, ${zone} time`;
 }
 
 type JobFormProps = { readonly job: Job | undefined; readonly commandOn: string | undefined };
@@ -77,7 +81,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
   const form = useSheetForm({
     sheetId,
     fields: jobFields,
-    failed: job ? `${job.name} was not changed` : 'The job was not created',
+    failed: job ? t`${{ name: job.name }} was not changed` : t`The job was not created`,
   });
   const change = (part: Partial<JobDraft>, ...fields: readonly JobField[]) => {
     setDraft((current) => ({ ...current, ...part }));
@@ -88,7 +92,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
   const isPrompt = draft.kind === 'agent_prompt';
   const isCommand = draft.kind === 'command';
   const isTimed = !isPrompt && !(isCommand && draft.pressed);
-  const thing = isCommand ? 'command' : 'job';
+  const titleOfChange = isCommand ? t`Edit command` : t`Edit job`;
 
   const submit = () => {
     if (isPrompt) {
@@ -113,9 +117,9 @@ function JobForm({ job, commandOn }: JobFormProps) {
         };
       }
       const changes = changesOf(job, body);
-      if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
+      if (Object.keys(changes).length === 0) return { title: t`Nothing changed` };
       const changed = await changeJob(changes);
-      return { title: t`${changed.name} saved`, message: nextOf(changed) };
+      return { title: t`${{ name: changed.name }} saved`, message: nextOf(changed) };
     });
   };
 
@@ -125,13 +129,13 @@ function JobForm({ job, commandOn }: JobFormProps) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
-      title={job ? `Edit ${thing}` : commandOn === undefined ? 'New job' : 'New command'}
+      title={job ? titleOfChange : commandOn === undefined ? t`New job` : t`New command`}
       subtitle={job && !isCommand ? kindLabel(job.kind) : undefined}
     >
       <Reveal open={!isPrompt} inGap="$4">
         <TextField
           label={fieldLabels.name}
-          placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
+          placeholder={isCommand ? t`Restart the web server` : t`My reminder`}
           error={form.problems.name}
           value={draft.name}
           onChangeText={(name) => change({ name }, 'name')}
@@ -140,7 +144,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
       </Reveal>
       {job || commandOn !== undefined ? null : (
         <ChoiceGroup
-          label="What it does"
+          label={t`What it does`}
           choices={jobKinds}
           selected={draft.kind}
           onSelect={(kind) =>
@@ -163,7 +167,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
       </SmoothHeight>
       <Reveal open={isCommand} follows inGap="$4">
         <ChoiceGroup
-          label="When it runs"
+          label={t`When it runs`}
           choices={starts}
           selected={draft.pressed ? 'pressed' : 'timed'}
           onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
@@ -171,7 +175,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
       </Reveal>
       <WakeFirst
         shown={mayWake}
-        hint="When it is off or sleeps"
+        hint={t`When it is off or sleeps`}
         wakes={draft.wakes}
         onChange={(wakes) => change({ wakes })}
       />
@@ -198,7 +202,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
         </YStack>
       </Reveal>
       <FormButtons
-        submitLabel={isPrompt ? 'Go on' : job || isCommand ? 'Save' : 'Create job'}
+        submitLabel={isPrompt ? t`Go on` : job || isCommand ? t`Save` : t`Create job`}
         icon={isPrompt ? 'next' : job ? 'agree' : 'add'}
         busy={form.busy}
         problem={form.formProblem}

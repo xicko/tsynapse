@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job } from '@tsynapse/api';
 import type { ReactElement } from 'react';
 
@@ -24,15 +25,15 @@ export const isAboutHome = (kind: TriggerKind) => kind === 'home' || kind === 'a
 const labelOf = (choices: readonly Choice[], id: string) =>
   choices.find(({ value }) => value === id)?.label;
 
-const ringsLoudly = 'At alarm volume, also when silent, for 2 minutes.';
+const ringsLoudly = t`At alarm volume, also when silent, for 2 minutes.`;
 
 const shortAddress = (page: string) => page.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
 export function useRuleTargets(before: RuleDraft) {
   const devicesQuery = useDevices();
   const jobsQuery = useJobs();
-  useTellMissing(devicesQuery, 'devices');
-  useTellMissing(jobsQuery, 'jobs');
+  useTellMissing(devicesQuery, t`devices`);
+  useTellMissing(jobsQuery, t`jobs`);
   const { data: devices } = devicesQuery;
   const { data: jobs } = jobsQuery;
   const { kinds, query: problems } = useProblems();
@@ -65,7 +66,7 @@ export function useRuleTargets(before: RuleDraft) {
     ringing: ringing.map(chipOf),
     aboutRinging:
       ringing.length < androids.length
-        ? `Only phones with the tsynapse app. ${ringsLoudly}`
+        ? [t`Only phones with the tsynapse app.`, ringsLoudly].join(' ')
         : ringsLoudly,
     screens: all
       .filter(
@@ -86,7 +87,9 @@ export function useRuleTargets(before: RuleDraft) {
           return reason ? [`${device.displayName}: ${reason}`] : [];
         })
         .join('\n') ||
-      (wakeable.length < sleepers.length ? 'Only computers with a known network card.' : undefined),
+      (wakeable.length < sleepers.length
+        ? t`Only computers with a known network card.`
+        : undefined),
   };
 }
 
@@ -116,7 +119,7 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
 function agentWords(task: string, on: string | undefined, { agentComputers }: RuleTargets): string {
   if (!on) return actionWords('start-agent', `“${task}”`);
   const computer = labelOf(agentComputers, on);
-  return actionWords('start-agent', computer && `on ${computer} “${task}”`);
+  return actionWords('start-agent', computer && t`on ${computer} “${task}”`);
 }
 
 export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
@@ -140,7 +143,7 @@ export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
       ...(does.includes('send-page') && page
         ? screens.map((id) => {
             const screen = labelOf(targets.screens, id);
-            return actionWords('send-page', screen && `${page} to ${screen}`);
+            return actionWords('send-page', screen && t`${page} to ${screen}`);
           })
         : []),
       ...(does.includes('start-agent') && task ? [agentWords(task, agentOn, targets)] : []),

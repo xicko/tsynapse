@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { MessageCircleQuestion } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
@@ -6,7 +7,7 @@ import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-s
 import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
 
-const beginning = 'Make a rule: when ';
+const beginning = `${t`Make a rule: when`} `;
 
 export function SayRuleButton() {
   const { hubUrl } = useHub();
@@ -18,7 +19,7 @@ export function SayRuleButton() {
   };
   return (
     <Button look="outline" icon={MessageCircleQuestion} onPress={() => void say()}>
-      Say it in a sentence
+      {t`Say it in a sentence`}
     </Button>
   );
 }

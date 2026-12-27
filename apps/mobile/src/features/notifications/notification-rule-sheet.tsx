@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -24,20 +25,20 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const kinds = [
-  { value: 'text', label: 'Text' },
-  { value: 'app', label: 'App' },
+  { value: 'text', label: t`Text` },
+  { value: 'app', label: t`App` },
 ] as const;
 
 const patternField = {
   text: {
-    label: 'Text to block',
-    placeholder: 'Part of a title or message',
-    hint: 'Upper and lower case do not matter.',
+    label: t`Text to block`,
+    placeholder: t`Part of a title or message`,
+    hint: t`Upper and lower case do not matter.`,
   },
   app: {
-    label: 'App to block',
+    label: t`App to block`,
     placeholder: 'com.example.app',
-    hint: 'Open one of its notifications to block it without typing.',
+    hint: t`Open one of its notifications to block it without typing.`,
   },
 } as const;
 
@@ -50,7 +51,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
   const form = useSheetForm({
     sheetId,
     fields: ['pattern', 'deviceId'],
-    failed: 'Rule not added',
+    failed: t`Rule not added`,
   });
   const text = pattern.trim();
   const blocksALot = kind === 'text' && text.length > 0 && text.length < shortText;
@@ -58,19 +59,19 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
 
   const submit = () => {
     if (!text) {
-      form.report({ pattern: kind === 'app' ? 'Enter the id of an app.' : 'Enter a text.' });
+      form.report({ pattern: kind === 'app' ? t`Enter the id of an app.` : t`Enter a text.` });
       return;
     }
     void form.save(async () => {
       await mutateAsync({ kind, pattern: text, ...(deviceId ? { deviceId } : {}) });
-      return { title: 'Rule added', message: 'It applies to new notifications.' };
+      return { title: t`Rule added`, message: t`It applies to new notifications.` };
     });
   };
 
   return (
-    <BottomSheet id={sheetId} title="Add a block rule">
+    <BottomSheet id={sheetId} title={t`Add a block rule`}>
       <ChoiceGroup
-        label="What to block"
+        label={t`What to block`}
         choices={kinds}
         selected={kind}
         disabled={form.busy}
@@ -82,7 +83,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
       <TextField
         label={field.label}
         placeholder={field.placeholder}
-        hint={blocksALot ? 'A short text can block more than you want.' : field.hint}
+        hint={blocksALot ? t`A short text can block more than you want.` : field.hint}
         error={form.problems.pattern}
         value={pattern}
         maxLength={200}
@@ -96,9 +97,9 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
         autoCapitalize="none"
       />
       <ChoiceGroup
-        label="Where"
+        label={t`Where`}
         choices={[
-          { value: everyDevice, label: 'Every device' },
+          { value: everyDevice, label: t`Every device` },
           ...deviceChoices(devices, { chosen: [] }),
         ]}
         selected={deviceId}
@@ -110,7 +111,7 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
         }}
       />
       <FormButtons
-        submitLabel="Add"
+        submitLabel={t`Add`}
         icon="add"
         busy={form.busy}
         problem={form.formProblem}

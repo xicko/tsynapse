@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentPrompt } from '@tsynapse/api';
 import { Button, Text } from '@tsynapse/ui';
 
@@ -9,7 +10,7 @@ import { newSessionText } from './prompt-text';
 export function SessionLink({ sessionId }: { readonly sessionId: string }) {
   return (
     <Button look="outline" self="flex-start" onPress={() => openSession(sessionId)}>
-      Open the session
+      {t`Open the session`}
     </Button>
   );
 }

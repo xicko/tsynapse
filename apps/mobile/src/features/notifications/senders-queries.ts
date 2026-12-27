@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type NotificationSender, type NotificationSenderList } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -22,6 +23,6 @@ export function useNotificationSenders(): readonly NotificationSender[] {
       }
     },
   });
-  useTellMissing(query, 'notification access');
+  useTellMissing(query, t`notification access`);
   return query.data?.items ?? nobody;
 }

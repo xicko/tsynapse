@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   BottomSheet,
   type Choice,
@@ -39,7 +40,7 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const platformChoices: readonly Choice<Platform | 'all'>[] = [
-  { value: 'all', label: 'All' },
+  { value: 'all', label: t`All` },
   ...platforms.map(({ value, label }) => ({
     value,
     label,
@@ -60,35 +61,36 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
     setFilter((current) => ({ ...current, ...part }));
   const apply = () => void SheetManager.hide(sheetId, { payload: filter });
   const { app, platform, deviceIds, time, onlyOpen } = filter;
+  const appLabel = app && t`App: ${{ name: app.name }}`;
   const choices = deviceChoices(devices, { platform, chosen: deviceIds });
 
   return (
-    <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
-      {app ? (
+    <BottomSheet id={sheetId} title={t`Filter`} inWideWindow="panel">
+      {appLabel ? (
         <XStack>
           <Chip
-            label={`App: ${app.name}`}
-            name={`Remove filter App: ${app.name}`}
+            label={appLabel}
+            name={t`Remove filter ${{ label: appLabel }}`}
             onRemove={() => change({ app: undefined })}
           />
         </XStack>
       ) : null}
       <ChoiceGroup
-        label="OS platform"
+        label={t`OS platform`}
         choices={platformChoices}
         selected={platform ?? 'all'}
         onSelect={(value) => change({ platform: value === 'all' ? undefined : value })}
       />
       {choices.length > 0 ? (
         <MultiChoiceGroup
-          label="Devices"
+          label={t`Devices`}
           choices={choices}
           selected={deviceIds}
           onChange={(ids) => change({ deviceIds: ids })}
         />
       ) : null}
       <MomentSpanField
-        label="Time range"
+        label={t`Time range`}
         value={time}
         latest={momentText(now)}
         quick={quickRanges(now)}
@@ -96,21 +98,21 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
       />
       <Group>
         <SwitchRow
-          label="Only what is still open"
+          label={t`Only what is still open`}
           icon="stillOpen"
           value={onlyOpen}
           onChange={(value) => change({ onlyOpen: value })}
         />
       </Group>
       <Group>
-        <Row title="Blocked apps and words" icon="blocked" onPress={() => void showBlocked()} />
+        <Row title={t`Blocked apps and words`} icon="blocked" onPress={() => void showBlocked()} />
       </Group>
       <SheetButtons>
         <SheetButton icon="takeBack" onPress={() => change({ ...noFilter, search: filter.search })}>
-          Reset
+          {t`Reset`}
         </SheetButton>
         <SheetButton look="primary" icon="agree" onPress={apply}>
-          Apply
+          {t`Apply`}
         </SheetButton>
       </SheetButtons>
     </BottomSheet>

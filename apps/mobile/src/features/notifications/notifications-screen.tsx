@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Filter, Trash2 } from '@tamagui/lucide-icons';
 import { IconButton, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -35,8 +36,8 @@ type Ids = readonly string[];
 const nobody = () => undefined;
 
 const noNotification = {
-  title: 'Choose a notification',
-  message: 'Its whole text appears here. The arrow keys move through the list.',
+  title: t`Choose a notification`,
+  message: t`Its whole text appears here. The arrow keys move through the list.`,
 };
 
 export function NotificationsScreen() {
@@ -80,7 +81,7 @@ export function NotificationsScreen() {
     goOnWithout(selection.ids);
   };
   const actions = [
-    { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: deleteChosen },
+    { name: 'delete', label: t`Delete`, icon: Trash2, danger: true, run: deleteChosen },
   ];
 
   return (
@@ -96,7 +97,7 @@ export function NotificationsScreen() {
       )}
     >
       <PhoneTrouble />
-      <ArrivesTogether loading="Loading notifications…" shape={<NotificationsPageShape />}>
+      <ArrivesTogether loading={t`Loading notifications…`} shape={<NotificationsPageShape />}>
         <View flex={1} gap="$2">
           <PageColumn kind="list" gap="$2">
             <Swap at={selection.choosing ? 'selection' : 'search'}>
@@ -105,12 +106,12 @@ export function NotificationsScreen() {
               ) : (
                 <XStack gap="$2">
                   <SearchField
-                    label="Search notifications"
+                    label={t`Search notifications`}
                     value={filter.search}
                     onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
                   />
                   <IconButton
-                    label="Filter"
+                    label={t`Filter`}
                     icon={Filter}
                     look="secondary"
                     onPress={() => void chooseFilter()}

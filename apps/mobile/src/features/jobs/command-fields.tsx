@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronRight } from '@tamagui/lucide-icons';
 import {
   FieldNote,
@@ -30,8 +31,7 @@ type CommandFieldsProps = {
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 
-const noComputer =
-  'No computer may run commands yet. Allow a terminal in the settings of one, under Devices.';
+const noComputer = t`No computer may run commands yet. Allow a terminal in the settings of one, under Devices.`;
 
 const plainTyping = {
   autoCapitalize: 'none',
@@ -46,7 +46,7 @@ function Computers({
   onChange,
 }: Omit<CommandFieldsProps, 'computerIsGiven' | 'isNew'>) {
   const nodes = useNodes();
-  useTellMissing(nodes, 'computers');
+  useTellMissing(nodes, t`computers`);
   const { mayWake } = useSleepers();
   const hosts = hostsOf(nodes.data ?? [], mayWake);
   const usable = hosts.filter(
@@ -64,7 +64,7 @@ function Computers({
         choices={usable.map(({ node, sleeps }) => ({
           value: node.id,
           label: node.displayName,
-          explanation: sleeps ? 'It sleeps' : undefined,
+          explanation: sleeps ? t`It sleeps` : undefined,
         }))}
         selected={nodeId}
         error={problems['parameters.command.nodeId']}
@@ -79,13 +79,13 @@ function IconRow({ draft, onChange }: Pick<CommandFieldsProps, 'draft' | 'onChan
   const { icon, label } = commandIcons[name];
   return (
     <Row
-      title="Icon"
+      title={t`Icon`}
       detail={label}
       icon={icon}
       trailing={<ChevronRight size="$icon.standard" color="$textMuted" />}
       onPress={(event) =>
         showMenu(
-          'Icon',
+          t`Icon`,
           iconNames.map((one) => ({
             name: one,
             label: commandIcons[one].label,
@@ -143,9 +143,9 @@ export function CommandFields({
       <Group>
         <IconRow draft={draft} onChange={onChange} />
         <SwitchRow
-          label="Ask before it runs"
+          label={t`Ask before it runs`}
           icon="question"
-          hint={isGuess ? 'It may end or delete something' : undefined}
+          hint={isGuess ? t`It may end or delete something` : undefined}
           value={asksFirst ?? isGuess}
           onChange={(wanted) => onChange({ asksFirst: wanted })}
         />

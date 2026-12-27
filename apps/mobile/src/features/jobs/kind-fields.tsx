@@ -26,8 +26,8 @@ export function KindFields(props: KindFieldsProps) {
       return (
         <TextField
           label={fieldLabels['parameters.message']}
-          placeholder="Stretch your legs"
-          hint="Sent to your devices at every run."
+          placeholder={t`Stretch your legs`}
+          hint={t`Sent to your devices at every run.`}
           error={problems['parameters.message']}
           value={draft.message}
           onChangeText={(message) => onChange({ message }, 'parameters.message')}
@@ -44,8 +44,8 @@ export function KindFields(props: KindFieldsProps) {
             onChange={(since = '') => onChange({ since }, 'parameters.since')}
           />
           <TextField
-            label="Text after the number (optional)"
-            placeholder="days without coffee"
+            label={t`Text after the number (optional)`}
+            placeholder={t`days without coffee`}
             hint={exampleOfDays(draft)}
             error={problems['parameters.message']}
             value={draft.message}
@@ -59,7 +59,7 @@ export function KindFields(props: KindFieldsProps) {
         <TextField
           label={fieldLabels['parameters.url']}
           placeholder="https://example.com/health"
-          hint="Sends a message when it stops answering, and when it answers again."
+          hint={t`Sends a message when it stops answering, and when it answers again.`}
           error={problems['parameters.url']}
           value={draft.url}
           onChangeText={(url) => onChange({ url }, 'parameters.url')}
@@ -71,7 +71,7 @@ export function KindFields(props: KindFieldsProps) {
       );
     case 'agent_prompt':
       return (
-        <Text color="$textMuted">Choose the time on the next page, with the calendar button.</Text>
+        <Text color="$textMuted">{t`Choose the time on the next page, with the calendar button.`}</Text>
       );
     case 'command':
       return <CommandFields {...props} />;

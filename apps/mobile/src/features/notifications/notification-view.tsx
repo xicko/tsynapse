@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Notification } from '@tsynapse/api';
 import type { ReactNode } from 'react';
 
@@ -13,9 +14,9 @@ export function NotificationView(props: NotificationViewProps) {
   return (
     <QueryView
       {...props}
-      loading="Loading the notification…"
-      failed="Could not load this notification"
-      gone={{ title: 'This notification is gone', message: 'It was deleted or it expired.' }}
+      loading={t`Loading the notification…`}
+      failed={t`Could not load this notification`}
+      gone={{ title: t`This notification is gone`, message: t`It was deleted or it expired.` }}
     />
   );
 }

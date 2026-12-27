@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   momentSpanText,
   momentSpanWords,
@@ -85,16 +86,17 @@ export function activeFilters(
     more: Pick<ActiveFilter, 'deviceId'> = {},
   ) => active.push({ key, label, ...more, without: { ...filter, ...change } });
 
-  if (app) add('app', `App: ${app.name}`, { app: undefined });
-  if (platform) add('platform', `OS: ${labelOf(platforms, platform)}`, { platform: undefined });
+  if (app) add('app', t`App: ${{ name: app.name }}`, { app: undefined });
+  if (platform)
+    add('platform', t`OS: ${{ name: labelOf(platforms, platform) }}`, { platform: undefined });
   for (const deviceId of deviceIds) {
     const others = deviceIds.filter((other) => other !== deviceId);
     const name = deviceName(deviceId) ?? deviceId;
-    add(`device ${deviceId}`, `Device: ${name}`, { deviceIds: others }, { deviceId });
+    add(`device ${deviceId}`, t`Device: ${name}`, { deviceIds: others }, { deviceId });
   }
   if (momentSpanText(time)) {
     add('time', momentSpanWords(time, dayAgo(now, 0)), { time: {} });
   }
-  if (onlyOpen) add('open', 'Still open', { onlyOpen: false });
+  if (onlyOpen) add('open', t`Still open`, { onlyOpen: false });
   return active;
 }
