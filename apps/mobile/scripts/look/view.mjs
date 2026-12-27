@@ -48,15 +48,20 @@ async function walk(page, steps) {
   return [];
 }
 
+const chooseLanguage = (language) => {
+  localStorage['tsynapse\\language'] ??= language;
+};
+
 const tooWide = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
 export async function look(browser, origin, one, view, steps) {
-  const { size, theme, rule, locale, hasItsWords, mayFail } = view;
+  const { size, theme, rule, language, hasItsWords, mayFail } = view;
   const found = [];
   const { page, problems } = await openPage(browser, origin, one, {
     ...{ size, theme, rule },
-    context: { locale, deviceScaleFactor: 2, reducedMotion: 'reduce' },
-    beforeOpening: (opened) => {
+    context: { deviceScaleFactor: 2, reducedMotion: 'reduce' },
+    beforeOpening: async (opened) => {
+      await opened.addInitScript(chooseLanguage, language);
       opened.on('console', (message) => {
         if (message.type() !== 'error' || madeByAnswers.test(message.text())) return;
         found.push(`the console says: ${message.text().split('\n')[0]}`);

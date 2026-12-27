@@ -69,7 +69,6 @@
       "./plugins/release-key.js",
       "./plugins/licenses.js",
       "./plugins/licenses-ios.js",
-      ["expo-localization", { "supportedLocales": ["en", "mn"] }],
       "expo-image",
       "expo-video",
       [

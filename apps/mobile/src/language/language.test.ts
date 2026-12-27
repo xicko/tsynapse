@@ -8,25 +8,23 @@ function deviceSpeaks(...codes: string[]) {
   jest.mocked(getLocales).mockReturnValue(codes.map((languageCode) => ({ languageCode })) as never);
 }
 
-test('the app follows the device until somebody chooses', () => {
+test('the app is English until somebody chooses, also on a device in Mongolian', () => {
   deviceSpeaks('mn');
-  expect([languageChoice(), chosenLanguage()]).toEqual(['device', 'mn']);
+  expect([languageChoice(), chosenLanguage()]).toEqual(['en', 'en']);
 });
 
-test('the first language of the device that the app knows counts', () => {
+test('a choice counts more than the device, until the device decides', () => {
+  deviceSpeaks('en');
+  saveLanguage('mn');
+  expect([languageChoice(), chosenLanguage()]).toEqual(['mn', 'mn']);
+  saveLanguage('device');
+  expect([languageChoice(), chosenLanguage()]).toEqual(['device', 'en']);
+});
+
+test('the first language of the device that the app knows counts, or else English', () => {
+  saveLanguage('device');
   deviceSpeaks('de', 'mn', 'en');
   expect(chosenLanguage()).toBe('mn');
-});
-
-test('a device in another language gets English', () => {
   deviceSpeaks('de');
   expect(chosenLanguage()).toBe('en');
-});
-
-test('a choice counts more than the device, until the device decides again', () => {
-  deviceSpeaks('mn');
-  saveLanguage('en');
-  expect([languageChoice(), chosenLanguage()]).toEqual(['en', 'en']);
-  saveLanguage('device');
-  expect([languageChoice(), chosenLanguage()]).toEqual(['device', 'mn']);
 });

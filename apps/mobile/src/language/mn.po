@@ -421,6 +421,11 @@ msgstr "10-р сар"
 msgid "October"
 msgstr "10-р сар"
 
+#: apps/mobile/src/features/settings/language-setting.tsx
+#, fuzzy
+msgid "Only a part of the app is translated so far"
+msgstr "Одоогоор аппын зөвхөн нэг хэсгийг орчуулсан"
+
 #: apps/mobile/src/features/notes/note-menu.ts
 #, fuzzy
 msgid "Open {host}"

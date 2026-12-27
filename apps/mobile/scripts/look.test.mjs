@@ -26,7 +26,7 @@ test('sizes, themes and states can be chosen', () => {
 });
 
 test('a page is seen in English unless another language is named', () => {
-  assert.equal(readWishes(['tags']).views[0].locale, 'en-GB');
+  assert.equal(readWishes(['tags']).views[0].language, 'en');
   const { views } = readWishes([
     'tags',
     '--size',
@@ -37,10 +37,10 @@ test('a page is seen in English unless another language is named', () => {
     'en,mn',
   ]);
   assert.deepEqual(
-    views.map(({ name, locale }) => [name, locale]),
+    views.map(({ name, language }) => [name, language]),
     [
-      ['phone-dark-usual', 'en-GB'],
-      ['phone-dark-usual-mn', 'mn-MN'],
+      ['phone-dark-usual', 'en'],
+      ['phone-dark-usual-mn', 'mn'],
     ],
   );
 });

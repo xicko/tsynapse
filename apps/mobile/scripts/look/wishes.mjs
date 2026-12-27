@@ -5,7 +5,7 @@ import { pages } from '../all-pages/pages.mjs';
 import { empty, failed, good, never, refused, unreachable } from '../all-pages/rules.mjs';
 
 const states = { usual: good, empty, loading: never, failed, refused, unreachable };
-const locales = { en: 'en-GB', mn: 'mn-MN' };
+const languages = { en: 'en', mn: 'mn' };
 const options = {
   size: { type: 'string', default: 'phone,window' },
   theme: { type: 'string', default: 'light,dark' },
@@ -62,7 +62,7 @@ export function readWishes(args) {
   const views = choose('size', values.size, sizes, sizeOf).flatMap((size) =>
     choose('theme', values.theme, { light: 'light', dark: 'dark' }).flatMap((theme) =>
       choose('data', values.data, states).flatMap((data) =>
-        choose('language', values.language, locales).map((language) => ({
+        choose('language', values.language, languages).map((language) => ({
           name: [
             size.name,
             theme.name,
@@ -72,7 +72,7 @@ export function readWishes(args) {
           size: size.value,
           theme: theme.value,
           rule: data.value,
-          locale: language.value,
+          language: language.value,
           hasItsWords: data.name === 'usual' && language.name === 'en',
           mayFail: ['failed', 'refused', 'unreachable'].includes(data.name),
         })),
