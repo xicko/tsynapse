@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Action } from '@tsynapse/api';
 
 import { isComputer } from '@/features/devices/device-facts';
@@ -18,8 +19,8 @@ export type Target = {
 export function useTargets(): Readonly<Record<TargetKind, readonly Target[] | undefined>> {
   const devicesQuery = useDevices();
   const jobsQuery = useJobs();
-  useTellMissing(devicesQuery, 'computers');
-  useTellMissing(jobsQuery, 'jobs');
+  useTellMissing(devicesQuery, t`computers`);
+  useTellMissing(jobsQuery, t`jobs`);
   const { data: devices } = devicesQuery;
   const { data: jobs } = jobsQuery;
   return {

@@ -33,7 +33,7 @@ export function useChatPlaces() {
   const { devices, current, nameOf } = useTailnetDevices();
   const chats = useChats();
   const newest = useNewestNote();
-  useTellMissing(chats, 'chats with one device');
+  useTellMissing(chats, t`chats with one device`);
 
   const everyone: KnownPlace = {
     id: everyoneId,

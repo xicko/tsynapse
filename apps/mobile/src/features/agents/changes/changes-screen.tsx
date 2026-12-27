@@ -276,7 +276,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const isBeside = usePanelPlace() === 'beside';
   const away = computer?.connected === false;
   const expectsBranch = Boolean(query.data) && !away && !whoIsOlder(branch.error);
-  useTellMissing(branch, 'branch', expectsBranch);
+  useTellMissing(branch, t`branch`, expectsBranch);
   const problem = query.data
     ? undefined
     : problemText({ error: query.error, range, computer: name, away });

@@ -20,8 +20,8 @@ export function LimitsAndDevices({ limits, devices, now, showDevices }: LimitsAn
   const { accounts, isAsking } = limits;
   const limitsError = useLastingError(accounts);
   const devicesError = useLastingError(devices);
-  useTellMissing(accounts, 'limits');
-  useTellMissing(devices, 'devices');
+  useTellMissing(accounts, t`limits`);
+  useTellMissing(devices, t`devices`);
   if (!accounts.data && !limitsError)
     return <QuietLine>{t`Loading limits and devices…`}</QuietLine>;
   return (

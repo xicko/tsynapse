@@ -29,7 +29,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const now = useNow();
   const { data: connections, error: unread } = useAdbConnections(focused ? device.id : undefined);
   const known = useNodes();
-  useTellMissing(known, 'computers');
+  useTellMissing(known, t`computers`);
   const nodes = known.data;
   const { connect, connecting, answer, refusal, forgetAttempt } = useConnectAdb(device.id);
   const tried = useRef(false);

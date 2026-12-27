@@ -69,7 +69,7 @@ type WorktreeChoiceProps = {
 export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeChoiceProps) {
   const query = useAgentBranches(nodeId, folder);
   const { data } = query;
-  useTellMissing(query, 'branches', !whoIsOlder(query.error));
+  useTellMissing(query, t`branches`, !whoIsOlder(query.error));
   const branches = data?.items ?? [];
   const first = firstBranch(branches);
   return (

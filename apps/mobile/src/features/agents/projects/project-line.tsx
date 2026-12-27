@@ -79,7 +79,7 @@ function AwaitedLine() {
 export function ProjectLine({ session }: { readonly session: AgentSession }) {
   const { projectId, role } = session;
   const query = useProject(projectId);
-  useTellMissing(query, 'project');
+  useTellMissing(query, t`project`);
   const project = query.data;
   const isWorthIt =
     project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));

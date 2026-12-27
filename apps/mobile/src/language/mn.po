@@ -5081,6 +5081,11 @@ msgstr "Доод цэс"
 msgid "Brachiosaur"
 msgstr "Брахиозавр"
 
+#: apps/mobile/src/features/agents/changes/changes-screen.tsx
+#, fuzzy
+msgid "branch"
+msgstr "салбар"
+
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
 #, fuzzy
@@ -5091,6 +5096,11 @@ msgstr "Branch"
 #, fuzzy
 msgid "Branch that the worktree of {folder} begins from"
 msgstr "{folder}-ийн worktree эхлэх branch"
+
+#: apps/mobile/src/features/agents/worktrees/worktree-choice.tsx
+#, fuzzy
+msgid "branches"
+msgstr "салбарууд"
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
@@ -5472,6 +5482,11 @@ msgstr "{device}-тэй чатлах"
 msgid "Chats"
 msgstr "Чатууд"
 
+#: apps/mobile/src/features/notes/chat-places.ts
+#, fuzzy
+msgid "chats with one device"
+msgstr "нэг төхөөрөмжтэй чатууд"
+
 #: apps/mobile/src/features/settings/hub-address-sheet.tsx
 #, fuzzy
 msgid "Check and use"
@@ -5700,7 +5715,7 @@ msgstr "Файл сонгох"
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #, fuzzy
 msgid "Choose files or drop them here"
-msgstr "Файл сонгоно уу, эсвэл энд чирж оруулна уу"
+msgstr "Файл сонгох эсвэл энд чирэх"
 
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 #, fuzzy
@@ -6277,9 +6292,12 @@ msgstr "Компьютер холболтгүй"
 msgid "Computer away since {clockTime}"
 msgstr "Компьютер {clockTime}-с хойш холболтгүй"
 
+#: apps/mobile/src/features/agents/use-computers.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #: apps/mobile/src/features/jobs/command-fields.tsx
+#: apps/mobile/src/features/remote/phone-connection.ts
 #: apps/mobile/src/features/settings/backups/use-copy-offers.ts
+#: apps/mobile/src/features/tags/tag-targets.ts
 #, fuzzy
 msgid "computers"
 msgstr "компьютерууд"
@@ -7647,6 +7665,8 @@ msgid "Device: {phone}, {state}"
 msgstr "Төхөөрөмж: {phone}, {state}"
 
 #: apps/mobile/src/features/devices/presence-sheet.tsx
+#: apps/mobile/src/features/files/files-queries.ts
+#: apps/mobile/src/features/panel/limits-and-devices.tsx
 #: apps/mobile/src/features/rules/rule-targets.ts
 #: apps/mobile/src/queries/use-tailnet-devices.ts
 #, fuzzy
@@ -9853,7 +9873,7 @@ msgstr "одоо ашиглаж байна"
 #: apps/mobile/src/features/devices/device-facts.ts
 #, fuzzy
 msgid "In use now"
-msgstr "Одоо ашиглаж байна"
+msgstr "Ашиглаж байна"
 
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
 #, fuzzy
@@ -10830,6 +10850,7 @@ msgid "Job"
 msgstr "Ажил"
 
 #: apps/mobile/src/features/rules/rule-targets.ts
+#: apps/mobile/src/features/tags/tag-targets.ts
 #, fuzzy
 msgid "jobs"
 msgstr "ажлууд"
@@ -11364,6 +11385,11 @@ msgstr "Tailnet-ээр хязгаарлах"
 #, fuzzy
 msgid "Limit the port"
 msgstr "Портыг хязгаарлах"
+
+#: apps/mobile/src/features/panel/limits-and-devices.tsx
+#, fuzzy
+msgid "limits"
+msgstr "хязгаар"
 
 #: apps/mobile/src/features/agents/overview/agents-screen.tsx
 #: apps/mobile/src/features/panel/limits-part.tsx
@@ -15103,7 +15129,7 @@ msgstr "Компьютер дээр нээх"
 #: apps/mobile/src/features/terminals/tmux/tmux-text.ts
 #, fuzzy
 msgid "open on another screen"
-msgstr "өөр дэлгэц дээр нээлттэй"
+msgstr "өөр дэлгэцэд нээлттэй"
 
 #: apps/mobile/src/features/agents/pulls/pull-screen.tsx
 #, fuzzy
@@ -16211,6 +16237,11 @@ msgstr "Дотор нь {computer} дээр ажилласаар буй прог
 msgid "Progress of {name}"
 msgstr "{name}: явц"
 
+#: apps/mobile/src/features/agents/projects/project-line.tsx
+#, fuzzy
+msgid "project"
+msgstr "төсөл"
+
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
@@ -16218,6 +16249,11 @@ msgstr "{name}: явц"
 #, fuzzy
 msgid "Project"
 msgstr "Төсөл"
+
+#: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
+#, fuzzy
+msgid "projects"
+msgstr "төслүүд"
 
 #: apps/mobile/src/features/jobs/job-text.ts
 #, fuzzy
@@ -16907,7 +16943,7 @@ msgstr "{phone}-г дахин асаах эсвэл унтраах уу?"
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
 msgid "Restart the web server"
-msgstr "Вэб серверийг дахин эхлүүлэх"
+msgstr "Вэб серверийг дахин асаах"
 
 #: apps/mobile/src/features/devices/device-actions.tsx
 #, fuzzy
@@ -18043,6 +18079,11 @@ msgstr "Өөр компьютер шиг болгох"
 #, fuzzy
 msgid "Set up this phone"
 msgstr "Энэ утсыг тохируулах"
+
+#: apps/mobile/src/features/agents/start/standing-policy.ts
+#, fuzzy
+msgid "settings"
+msgstr "тохиргоо"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
@@ -25227,7 +25268,7 @@ msgstr "Та төлөвлөгөөг өөрчлөхийг хүссэн"
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
 msgid "You can bring it back the same way."
-msgstr "Мөн адил аргаар буцаан сэргээж болно."
+msgstr "Мөн ийм аргаар сэргээж болно."
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
@@ -25242,7 +25283,7 @@ msgstr "Хэд хэдийг сонгож болно."
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
 msgid "You can undo it again the same way."
-msgstr "Мөн адил аргаар дахин болиулж болно."
+msgstr "Мөн ийм аргаар болиулж болно."
 
 #: apps/mobile/src/features/devices/waking/wish.ts
 #, fuzzy

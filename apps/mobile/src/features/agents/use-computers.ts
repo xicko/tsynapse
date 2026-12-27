@@ -21,7 +21,7 @@ export type Computers = {
 export function useComputers(): Computers {
   const nodes = useNodes();
   const { data, isPending, refetch } = nodes;
-  useTellMissing(nodes, 'computers');
+  useTellMissing(nodes, t`computers`);
   const get = (nodeId: string) => data?.find(({ id }) => id === nodeId);
   return {
     loading: isPending,

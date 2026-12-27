@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   ApiError,
   apiUrl,
@@ -181,6 +182,6 @@ export function useDeviceName(deviceId: string | undefined): string | undefined 
     queryFn: ({ signal }): Promise<DeviceList> => unwrap(api.GET('/devices', { signal })),
     enabled: deviceId !== undefined,
   });
-  useTellMissing(query, 'devices');
+  useTellMissing(query, t`devices`);
   return query.data?.items.find(({ id }) => id === deviceId)?.displayName;
 }

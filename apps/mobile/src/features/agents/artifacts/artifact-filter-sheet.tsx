@@ -27,7 +27,7 @@ export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-she
   const [{ kind, project }, setFilter] = useState(payload?.filter ?? {});
   const query = useProjects();
   const { data } = query;
-  useTellMissing(query, 'projects');
+  useTellMissing(query, t`projects`);
   const listed = (data ?? []).filter((one) => !isLoneSession(one) || one.id === project?.id);
   const projects = project && !listed.some(({ id }) => id === project.id) ? [project] : [];
   const known = [...projects, ...listed].sort((left, right) => left.name.localeCompare(right.name));

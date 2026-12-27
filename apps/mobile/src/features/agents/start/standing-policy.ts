@@ -32,7 +32,7 @@ export function agentsOf(options: readonly StartOption[], choices: Choices): rea
 
 export function useStanding(options: readonly StartOption[], choices: Choices): Standing {
   const { query, settings: known } = useSettings();
-  useTellMissing(query, 'settings');
+  useTellMissing(query, t`settings`);
   const settings: PoliciesForNew = known ?? noSettings;
   return {
     policies: policiesForNew(settings, placesOf(options, choices)),
