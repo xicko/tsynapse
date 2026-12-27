@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Note } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
@@ -23,6 +24,10 @@ type NoteRowProps = {
   readonly now: number;
 };
 
+function firstLabel(deviceName: string): string {
+  return deviceName.split('.')[0] || t`Unknown device`;
+}
+
 export const NoteRow = memo(function NoteRow({
   note,
   device,
@@ -38,7 +43,7 @@ export const NoteRow = memo(function NoteRow({
   const remove = () => deleteNote(id);
   const removal = {
     name: 'delete',
-    label: recipient === undefined ? 'Delete' : 'Delete for both',
+    label: t`Delete`,
     icon: Trash2,
     danger: true,
     run: remove,
@@ -60,12 +65,8 @@ export const NoteRow = memo(function NoteRow({
       menu={menu}
       tools={
         <>
-          <CopyButton iconOnly label="Copy message" text={body} />
-          <IconButton
-            icon={Trash2}
-            label={recipient === undefined ? 'Delete message' : 'Delete message for both'}
-            onPress={remove}
-          />
+          <CopyButton iconOnly label={t`Copy message`} text={body} />
+          <IconButton icon={Trash2} label={t`Delete message`} onPress={remove} />
         </>
       }
     />

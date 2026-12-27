@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { faded, reachable, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -16,7 +17,7 @@ export function SenderName({ name, device }: SenderNameProps) {
     ? {
         ...reachable,
         role: 'link',
-        'aria-label': `${name}, show the device`,
+        'aria-label': t`${name}, show the device`,
         hitSlop: beyondTheName,
         cursor: 'pointer',
         onPress: () => openDevice(device),

@@ -13,6 +13,7 @@ const app = {
   id: 'app',
   displayName: 'app',
   moduleNameMapper,
+  transform: { ...base.transform, '\\.po$': '<rootDir>/src/testing/catalog.mjs' },
   setupFilesAfterEnv: [
     ...base.setupFilesAfterEnv,
     '<rootDir>/src/testing/setup.ts',

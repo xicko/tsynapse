@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import {
   faded,
@@ -47,7 +48,7 @@ function pressable(label: string, body: string): object {
     ...fullTarget,
     role: 'button',
     'aria-label': label,
-    accessibilityHint: 'Copies the message',
+    accessibilityHint: t`Copies the message`,
     onPress: () => copyNote(body),
     pressStyle: { opacity: faded.pressed },
   };
@@ -91,8 +92,8 @@ export function NoteBubble({
           rounded={corner}
           {...(endsRun ? { [near]: tight } : {})}
           bg={own ? '$accentSurface' : '$control'}
-          {...pressable(`${own ? 'You' : sender}: ${body}`, body)}
-          {...menuTrigger(own ? 'Your message' : `Message from ${sender}`, menu)}
+          {...pressable(own ? t`You: ${body}` : `${sender}: ${body}`, body)}
+          {...menuTrigger(own ? t`Your message` : t`Message from ${sender}`, menu)}
         >
           <Text
             fontSize="$3"

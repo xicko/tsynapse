@@ -1,5 +1,5 @@
 import type { Settings } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { storage, storageKeys } from '@/storage/storage';
@@ -154,7 +154,8 @@ test('the rest of the screen works while the hub fails', async () => {
   hub.fail('get', '/settings', 500, { detail: 'the database is away' });
   renderWithHub(hub, <SettingsScreen />);
   expect(await screen.findByText('the database is away')).toBeOnTheScreen();
-  expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+  const theme = within(screen.getByLabelText('Theme'));
+  expect(theme.getByRole('radio', { name: 'System' })).toBeChecked();
   fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
   expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
   expect(useThemeStore.getState().theme).toBe('light');

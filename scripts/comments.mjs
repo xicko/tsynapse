@@ -27,6 +27,7 @@ const kinds = [
   [/\.md$/, (source) => inMarkup(source.replace(code, blank))],
   [/\.sql$/, inLines(/--|\/\*/)],
   [/\.graphql$/, inLines(/#/)],
+  [/\.po$/, inLines(/^#(?![:,.~|])/)],
   [/\.(ya?ml|sh|ps1|toml|py|properties|prop|podspec|conf)$/, hashed],
   [
     /^(Dockerfile|Makefile|CODEOWNERS|\.env\.example|\.git(attributes|modules|-blame-ignore-revs))/,

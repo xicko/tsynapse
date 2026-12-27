@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Problem } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { View, YStack } from 'tamagui';
@@ -23,9 +24,11 @@ type NoteComposerProps = {
 
 function problemOf(length: number, full: boolean): string | undefined {
   if (length > longestNote) {
-    return `This message has ${length.toLocaleString('en')} characters. The limit is ${longestNote.toLocaleString('en')}.`;
+    const written = length.toLocaleString('en');
+    const limit = longestNote.toLocaleString('en');
+    return t`This message has ${written} characters. The limit is ${limit}.`;
   }
-  return full ? `${mostWaiting} messages already wait for the hub.` : undefined;
+  return full ? t`${mostWaiting} messages already wait for the hub.` : undefined;
 }
 
 export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteComposerProps) {
@@ -45,9 +48,9 @@ export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteCo
         <View shrink={givesWay.early} minH="$true">
           <FieldWithEnd
             isDraft
-            label="Message"
+            label={t`Message`}
             labelShown={false}
-            placeholder="Message…"
+            placeholder={t`Message…`}
             wrong={problem !== undefined}
             value={text}
             onChangeText={onChange}
@@ -58,11 +61,11 @@ export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteCo
               <>
                 {offersVoice ? (
                   <View width="$true" height="$true">
-                    <MicrophoneButton voice={voice} label="Speak a message" />
+                    <MicrophoneButton voice={voice} label={t`Speak a message`} />
                   </View>
                 ) : null}
                 <Button disabled={blocked} onPress={send}>
-                  Send
+                  {t`Send`}
                 </Button>
               </>
             }

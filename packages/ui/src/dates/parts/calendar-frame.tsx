@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { Swap } from '../../components/swap';
-import { shortMonth } from '../names';
+import { monthAndYear, shortMonths } from '../names';
 import { dayNow } from './calendar-options';
 import { monthInWords } from './day-text';
 import { DaysOfMonth, type DayLook } from './days-of-month';
@@ -43,7 +43,7 @@ export function CalendarFrame({
     <YStack gap="$2">
       <MonthHead
         title={title}
-        short={showsMonths ? title : `${shortMonth(start.month - 1)} ${start.year}`}
+        short={showsMonths ? title : monthAndYear(shortMonths[start.month - 1] ?? '', start.year)}
         unit={showsMonths ? 'year' : 'month'}
         hasBefore={isInside(dayBefore)}
         hasAfter={isInside(dayAfter)}

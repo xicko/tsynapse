@@ -1,6 +1,8 @@
 import { i18n } from '@lingui/core';
 import { plural, t } from '@lingui/core/macro';
 
+import { speak } from './speak';
+
 const own = Intl.PluralRules;
 
 function withoutRules(run: () => void) {
@@ -16,7 +18,7 @@ const files = (count: number, name: string) =>
   plural(count, { 0: 'No files', one: `# file from ${name}`, other: `# files from ${name}` });
 
 beforeEach(() => {
-  jest.requireActual('./start');
+  speak('en');
 });
 
 test('a count chooses the whole sentence', () => {

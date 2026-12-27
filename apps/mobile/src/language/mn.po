@@ -1,0 +1,636 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-27 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: mn\n"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# day ago} other {# days ago}}"
+msgstr "{count, plural, one {# өдрийн өмнө} other {# өдрийн өмнө}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# өдөр} other {# өдөр}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# month ago} other {# months ago}}"
+msgstr "{count, plural, one {# сарын өмнө} other {# сарын өмнө}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# month} other {# months}}"
+msgstr "{count, plural, one {# сар} other {# сар}}"
+
+#: apps/mobile/src/features/notes/notes-screen.tsx
+#, fuzzy
+msgid "{count, plural, one {# new message} other {# new messages}}"
+msgstr "{count, plural, one {# шинэ мессеж} other {# шинэ мессеж}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# year ago} other {# years ago}}"
+msgstr "{count, plural, one {# жилийн өмнө} other {# жилийн өмнө}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {# year} other {# years}}"
+msgstr "{count, plural, one {# жил} other {# жил}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {in # day} other {in # days}}"
+msgstr "{count, plural, one {# өдрийн дараа} other {# өдрийн дараа}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {in # month} other {in # months}}"
+msgstr "{count, plural, one {# сарын дараа} other {# сарын дараа}}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{count, plural, one {in # year} other {in # years}}"
+msgstr "{count, plural, one {# жилийн дараа} other {# жилийн дараа}}"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "{date} {month}"
+msgstr "{month}ын {date}"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "{date} {month} {year}"
+msgstr "{year} оны {month}ын {date}"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{here} ({there} in {timeZone})"
+msgstr "{here} ({timeZone} цагаар {there})"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{hours} h"
+msgstr "{hours} цаг"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{hours} h {minutes} min"
+msgstr "{hours} цаг {minutes} мин"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{hours} h ago"
+msgstr "{hours} цагийн өмнө"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{minutes} min"
+msgstr "{minutes} мин"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "{minutes} min ago"
+msgstr "{minutes} минутын өмнө"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "{month} {year}"
+msgstr "{year} оны {month}"
+
+#: apps/mobile/src/features/notes/note-composer.tsx
+#, fuzzy
+msgid "{mostWaiting} messages already wait for the hub."
+msgstr "{mostWaiting} мессеж аль хэдийн хабыг хүлээж байна."
+
+#: apps/mobile/src/features/notes/sender-parts.tsx
+#, fuzzy
+msgid "{name}, show the device"
+msgstr "{name}, төхөөрөмжийг харуулах"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "{weekday} {date}"
+msgstr "{date}, {weekday}"
+
+#: packages/ui/src/dates/parts/day-text.ts
+#, fuzzy
+msgid "{weekday}, {date} {month} {year}"
+msgstr "{year} оны {month}ын {date}, {weekday}"
+
+#: apps/mobile/src/components/copy-text.ts
+#, fuzzy
+msgid "{what} copied"
+msgstr "{what} хуулагдлаа"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Agents"
+msgstr "Агент"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Apr"
+msgstr "4-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "April"
+msgstr "4-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Aug"
+msgstr "8-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "August"
+msgstr "8-р сар"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Chat"
+msgstr "Чат"
+
+#: apps/mobile/src/features/devices/copy-button.tsx
+#, fuzzy
+msgid "Copied"
+msgstr "Хууллаа"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgctxt "the page with what was copied"
+msgid "Copied"
+msgstr "Хуулсан"
+
+#: apps/mobile/src/features/notes/note-bubble.tsx
+#, fuzzy
+msgid "Copies the message"
+msgstr "Мессежийг хуулна"
+
+#: apps/mobile/src/features/notes/note-menu.ts
+#, fuzzy
+msgid "Copy"
+msgstr "Хуулах"
+
+#: apps/mobile/src/features/notes/note-row.tsx
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Copy message"
+msgstr "Мессежийг хуулах"
+
+#: apps/mobile/src/components/copy-text.ts
+#: apps/mobile/src/features/devices/copy-button.tsx
+#, fuzzy
+msgid "Could not copy"
+msgstr "Хуулж чадсангүй"
+
+#: apps/mobile/src/features/notes/notes-screen.tsx
+#, fuzzy
+msgid "Could not load messages"
+msgstr "Мессежүүдийг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/notes/open-address.ts
+#, fuzzy
+msgid "Could not open the link"
+msgstr "Холбоосыг нээж чадсангүй"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Dec"
+msgstr "12-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "December"
+msgstr "12-р сар"
+
+#: apps/mobile/src/features/notes/note-row.tsx
+#, fuzzy
+msgid "Delete"
+msgstr "Устгах"
+
+#: apps/mobile/src/features/notes/note-row.tsx
+#, fuzzy
+msgid "Delete message"
+msgstr "Мессежийг устгах"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Devices"
+msgstr "Төхөөрөмж"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Discard"
+msgstr "Хаях"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Discard message"
+msgstr "Мессежийг хаях"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Edit"
+msgstr "Засах"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Feb"
+msgstr "2-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "February"
+msgstr "2-р сар"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Files"
+msgstr "Файл"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Fri"
+msgstr "Ба"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Friday"
+msgstr "Баасан"
+
+#: apps/mobile/src/features/notes/note-text-sheet.tsx
+#, fuzzy
+msgid "Hold the text to begin"
+msgstr "Эхлэхийн тулд текст дээр удаан дарна уу"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "in {hours} h"
+msgstr "{hours} цагийн дараа"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "in {minutes} min"
+msgstr "{minutes} минутын дараа"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "in less than a minute"
+msgstr "нэг минут хүрэхгүй хугацааны дараа"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Jan"
+msgstr "1-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "January"
+msgstr "1-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Jul"
+msgstr "7-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "July"
+msgstr "7-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Jun"
+msgstr "6-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "June"
+msgstr "6-р сар"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "just now"
+msgstr "дөнгөж сая"
+
+#: apps/mobile/src/features/settings/language-setting.tsx
+#, fuzzy
+msgid "Language"
+msgstr "Хэл"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "less than a minute"
+msgstr "нэг минут хүрэхгүй"
+
+#: apps/mobile/src/features/notes/notes-screen.tsx
+#, fuzzy
+msgid "Loading messages…"
+msgstr "Мессежүүдийг ачаалж байна…"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Mar"
+msgstr "3-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "March"
+msgstr "3-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "May"
+msgstr "5-р сар"
+
+#: apps/mobile/src/features/notes/note-composer.tsx
+#: apps/mobile/src/features/notes/note-menu.ts
+#, fuzzy
+msgid "Message"
+msgstr "Мессеж"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Message discarded"
+msgstr "Мессежийг хаялаа"
+
+#: apps/mobile/src/features/notes/note-bubble.tsx
+#, fuzzy
+msgid "Message from {sender}"
+msgstr "{sender}-с ирсэн мессеж"
+
+#: apps/mobile/src/features/notes/note-composer.tsx
+#, fuzzy
+msgid "Message…"
+msgstr "Мессеж…"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Mon"
+msgstr "Да"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Monday"
+msgstr "Даваа"
+
+#: apps/mobile/src/features/notes/notes-screen.tsx
+#, fuzzy
+msgid "No messages yet"
+msgstr "Одоогоор мессеж алга"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Not sent. {problem}"
+msgstr "Илгээгдсэнгүй. {problem}"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Notifications"
+msgstr "Мэдэгдэл"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Nov"
+msgstr "11-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "November"
+msgstr "11-р сар"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "now"
+msgstr "одоо"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Oct"
+msgstr "10-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "October"
+msgstr "10-р сар"
+
+#: apps/mobile/src/features/notes/note-menu.ts
+#, fuzzy
+msgid "Open {host}"
+msgstr "{host}-г нээх"
+
+#: apps/mobile/src/features/notes/note-menu.ts
+#, fuzzy
+msgid "Open the link"
+msgstr "Холбоосыг нээх"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Sat"
+msgstr "Бя"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Saturday"
+msgstr "Бямба"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Schedules"
+msgstr "Хуваарь"
+
+#: apps/mobile/src/features/notes/note-menu.ts
+#: apps/mobile/src/features/notes/note-text-sheet.tsx
+#, fuzzy
+msgid "Select a part"
+msgstr "Хэсгийг сонгох"
+
+#: apps/mobile/src/features/notes/note-composer.tsx
+#, fuzzy
+msgid "Send"
+msgstr "Илгээх"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Sending…"
+msgstr "Илгээж байна…"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Sep"
+msgstr "9-р сар"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "September"
+msgstr "9-р сар"
+
+#: apps/mobile/src/navigation/places.ts
+#, fuzzy
+msgid "Settings"
+msgstr "Тохиргоо"
+
+#: apps/mobile/src/features/notes/note-menu.ts
+#, fuzzy
+msgid "Share"
+msgstr "Хуваалцах"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show {count} more"
+msgstr "Дахиад {count}-г харуулах"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show {count} more ({all} left)"
+msgstr "Дахиад {count}-г харуулах ({all} үлдсэн)"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show {count} more {things}"
+msgstr "Дахиад {count} {things} харуулах"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show {count} more {things} ({all} left)"
+msgstr "Дахиад {count} {things} харуулах ({all} үлдсэн)"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show less"
+msgstr "Багасгах"
+
+#: packages/ui/src/show/show-more.tsx
+#, fuzzy
+msgid "Show more"
+msgstr "Дэлгэрэнгүй"
+
+#: apps/mobile/src/features/agents/voice/microphone-button.tsx
+#: apps/mobile/src/features/notes/note-composer.tsx
+#, fuzzy
+msgid "Speak a message"
+msgstr "Мессежийг дуугаар хэлэх"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Sun"
+msgstr "Ня"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Sunday"
+msgstr "Ням"
+
+#: apps/mobile/src/features/settings/language-setting.tsx
+#, fuzzy
+msgid "System"
+msgstr "Систем"
+
+#: apps/mobile/src/navigation/tabs.ts
+#, fuzzy
+msgid "Terminals"
+msgstr "Терминал"
+
+#: apps/mobile/src/features/notes/open-address.ts
+#, fuzzy
+msgid "This device has no app for it."
+msgstr "Энэ төхөөрөмжид үүнийг нээх апп алга."
+
+#: apps/mobile/src/features/notes/note-composer.tsx
+#, fuzzy
+msgid "This message has {written} characters. The limit is {limit}."
+msgstr "Энэ мессеж {written} тэмдэгттэй. Дээд хязгаар нь {limit}."
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Thu"
+msgstr "Пү"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Thursday"
+msgstr "Пүрэв"
+
+#: apps/mobile/src/time/format-time.ts
+#: packages/ui/src/dates/parts/day-text.ts
+#, fuzzy
+msgid "Today"
+msgstr "Өнөөдөр"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Try again"
+msgstr "Дахин оролдох"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Tue"
+msgstr "Мя"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Tuesday"
+msgstr "Мягмар"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Undo"
+msgstr "Буцаах"
+
+#: apps/mobile/src/features/notes/note-row.tsx
+#, fuzzy
+msgid "Unknown device"
+msgstr "Үл мэдэгдэх төхөөрөмж"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "Waiting for the hub"
+msgstr "Хабыг хүлээж байна"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Wed"
+msgstr "Лх"
+
+#: packages/ui/src/dates/names.ts
+#, fuzzy
+msgid "Wednesday"
+msgstr "Лхагва"
+
+#: apps/mobile/src/features/notes/notes-screen.tsx
+#, fuzzy
+msgid "What you write here reaches every device on your tailnet."
+msgstr "Энд бичсэн зүйл tailnet дэх бүх төхөөрөмжид тань хүрнэ."
+
+#: apps/mobile/src/time/format-time.ts
+#: packages/ui/src/dates/parts/day-text.ts
+#, fuzzy
+msgid "Yesterday"
+msgstr "Өчигдөр"
+
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "yesterday {clock}"
+msgstr "өчигдөр {clock}"
+
+#: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#, fuzzy
+msgid "You"
+msgstr "Та"
+
+#: apps/mobile/src/features/notes/note-bubble.tsx
+#, fuzzy
+msgid "You: {body}"
+msgstr "Та: {body}"
+
+#: apps/mobile/src/features/notes/note-bubble.tsx
+#, fuzzy
+msgid "Your message"
+msgstr "Таны мессеж"

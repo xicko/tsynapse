@@ -1,9 +1,10 @@
+import { t } from '@lingui/core/macro';
 import { Settings } from '@tamagui/lucide-icons';
 import { router, type Href } from 'expo-router';
 
 import { tabs, type TabName } from './tabs';
 
-export const settingsPage = { name: 'settings', title: 'Settings', icon: Settings } as const;
+export const settingsPage = { name: 'settings', title: t`Settings`, icon: Settings } as const;
 export const ownPages = [settingsPage] as const;
 
 export type PageName = (typeof ownPages)[number]['name'];

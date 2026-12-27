@@ -1,8 +1,17 @@
-import { monthNames, shortMonth, shortWeekday, weekdayNames } from '../names';
+import { t } from '@lingui/core/macro';
 
-const yearFirst = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/;
+import {
+  dateInWords,
+  monthAndYear,
+  monthNames,
+  shortWeekday,
+  weekdayAndDate,
+  weekdayNames,
+} from '../names';
+
+const yearFirst = /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/;
 const dayFirst = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/;
-const monthByNumber = /^(\d{4})[-/.](\d{1,2})$/;
+const monthByNumber = /^(\d{4})\D+(\d{1,2})\D*$/;
 const monthByName = /^([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 const inWords = /^(?:[a-z]+,?\s+)?(\d{1,2})\.?\s+([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 
@@ -23,7 +32,7 @@ function monthOf(name: string): number {
 
 export function parseDay(text: string): string | undefined {
   const typed = text.trim();
-  const [, year, , month, day] = yearFirst.exec(typed) ?? [];
+  const [, year, month, day] = yearFirst.exec(typed) ?? [];
   if (year) return dayOf(Number(year), Number(month), Number(day));
   const [, date, number, itsYear] = dayFirst.exec(typed) ?? [];
   if (date) return dayOf(Number(itsYear), Number(number), Number(date));
@@ -34,28 +43,35 @@ export function parseDay(text: string): string | undefined {
 function partsOf(day: string) {
   const time = new Date(`${day}T00:00:00Z`);
   return {
-    weekday: weekdayNames[time.getUTCDay()] ?? '',
+    weekday: time.getUTCDay(),
     date: time.getUTCDate(),
-    month: monthNames[time.getUTCMonth()] ?? '',
+    month: time.getUTCMonth(),
     year: time.getUTCFullYear(),
   };
 }
 
 export function dayInWords(day: string): string {
-  const { weekday, date, month, year } = partsOf(day);
-  return `${weekday}, ${date} ${month} ${year}`;
+  const parts = partsOf(day);
+  const { date, year } = parts;
+  const weekday = weekdayNames[parts.weekday] ?? '';
+  const month = monthNames[parts.month] ?? '';
+  return t`${weekday}, ${date} ${month} ${year}`;
 }
 
 export function dayAndMonth(day: string): string {
-  const time = new Date(`${day}T00:00:00Z`);
-  return `${time.getUTCDate()} ${shortMonth(time.getUTCMonth())}`;
+  const { date, month } = partsOf(day);
+  return dateInWords(date, month);
+}
+
+export function weekdayAndDay(day: string): string {
+  return weekdayAndDate(shortWeekday(partsOf(day).weekday), dayAndMonth(day));
 }
 
 export const yearOf = (day: string): number => partsOf(day).year;
 
 export function shortDay(day: string): string {
-  const time = new Date(`${day}T00:00:00Z`);
-  return `${shortWeekday(time.getUTCDay())} ${dayAndMonth(day)} ${time.getUTCFullYear()}`;
+  const { weekday, date, month, year } = partsOf(day);
+  return weekdayAndDate(shortWeekday(weekday), dateInWords(date, month, year));
 }
 
 export function monthText(year: number, month: number): string {
@@ -76,10 +92,10 @@ export function dayBefore(day: string): string {
 }
 
 export function nearDay(day: string, today: string): string {
-  if (day === today) return 'Today';
-  if (day === dayBefore(today)) return 'Yesterday';
-  const year = yearOf(day);
-  return year === yearOf(today) ? dayAndMonth(day) : `${dayAndMonth(day)} ${year}`;
+  if (day === today) return t`Today`;
+  if (day === dayBefore(today)) return t`Yesterday`;
+  const { date, month, year } = partsOf(day);
+  return dateInWords(date, month, year === yearOf(today) ? undefined : year);
 }
 
 export function parseMonth(text: string): string | undefined {
@@ -93,11 +109,9 @@ export function parseMonth(text: string): string | undefined {
 }
 
 export function monthInWords(year: number, month: number): string {
-  return `${monthNames[month - 1] ?? ''} ${year}`;
+  return monthAndYear(monthNames[month - 1] ?? '', year);
 }
 
-export const shortMonths = monthNames.map((_, month) => shortMonth(month));
-
-const [sunday, ...fromMonday] = weekdayNames;
-
-export const weekdays = [...fromMonday, sunday].map((name) => name.slice(0, 2));
+export const weekdays = [...weekdayNames.slice(1), ...weekdayNames.slice(0, 1)].map((name) =>
+  name.slice(0, 2),
+);

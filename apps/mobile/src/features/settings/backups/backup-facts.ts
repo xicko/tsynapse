@@ -1,6 +1,14 @@
 import type { BackupKeeper, BackupState } from '@tsynapse/api';
 
-import { clockInZone, clockTime, dayName, deviceTimeZone, timeUntil } from '@/time/format-time';
+import {
+  clockInZone,
+  clockOf,
+  clockTime,
+  dayName,
+  daysBetween,
+  deviceTimeZone,
+  timeUntil,
+} from '@/time/format-time';
 
 const day = 24 * 60 * 60 * 1_000;
 const late = 1.5 * day;
@@ -11,10 +19,8 @@ const counted = (count: number, one: string, many: string) =>
   count === 1 ? `1 ${one}` : `${count} ${many}`;
 
 export function whenOf(at: string, now: number): string {
-  const name = dayName(at, now);
-  return name === 'Today' || name === 'Yesterday'
-    ? `${name}, ${clockTime(at, Date.parse(at))}`
-    : clockTime(at, now);
+  const time = new Date(at);
+  return daysBetween(time, now) <= 1 ? `${dayName(at, now)}, ${clockOf(time)}` : clockTime(at, now);
 }
 
 function problemOf(state: BackupState, now: number): string | undefined {

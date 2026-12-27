@@ -1,4 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { plural, t } from '@lingui/core/macro';
+import { Text } from '@tsynapse/ui';
+import { useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { useTellPart } from '@/features/agents/overview/part-on-screen';
@@ -39,8 +41,42 @@ export function NotesScreen() {
   }
   return (
     <View flex={1} bg="$background">
-      {isAlone ? null : <ChatLine {...choice} />}
-      {chatIn(place.id)}
+      <KeyboardFrame>
+        <PageColumn kind="list" px={0} flex={1} pb="$3">
+          <View flex={1} mb="$3" {...(framed ? frame : {})}>
+            <FeedList
+              feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
+              newestAt="bottom"
+              loading={t`Loading messages…`}
+              failed={t`Could not load messages`}
+              empty={{
+                title: t`No messages yet`,
+                message: t`What you write here reaches every device on your tailnet.`,
+              }}
+              countNew={(count) => plural(count, { one: '# new message', other: '# new messages' })}
+              gap={0}
+              rowsOf={(items) => [
+                ...waitingRows(waiting),
+                ...noteRows(
+                  items.filter(({ id }) => !removed.has(id)),
+                  now,
+                  sentAs,
+                ),
+              ]}
+              keyOf={({ key }) => key}
+              renderRow={renderRow}
+            />
+          </View>
+          <View px={pageEdge}>
+            <NoteComposer
+              text={text}
+              full={waiting.length >= mostWaiting}
+              onChange={setText}
+              onSend={send}
+            />
+          </View>
+        </PageColumn>
+      </KeyboardFrame>
     </View>
   );
 }

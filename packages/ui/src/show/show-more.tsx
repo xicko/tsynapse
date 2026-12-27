@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { Button } from '../components/button';
 
 type Unit = readonly [one: string, several: string];
@@ -14,12 +16,17 @@ type ShowMoreProps = {
 };
 
 export function moreWords(left: number | undefined, unit?: Unit, step = left): string {
-  if (left === undefined || step === undefined) return 'Show more';
+  if (left === undefined || step === undefined) return t`Show more`;
   const next = Math.min(step, left);
-  const words = ['Show', next.toLocaleString('en'), 'more'];
-  if (unit) words.push(unit[next === 1 ? 0 : 1]);
-  if (next < left) words.push(`(${left.toLocaleString('en')} left)`);
-  return words.join(' ');
+  const count = next.toLocaleString('en');
+  const all = left.toLocaleString('en');
+  if (unit) {
+    const things = unit[next === 1 ? 0 : 1];
+    return next < left
+      ? t`Show ${count} more ${things} (${all} left)`
+      : t`Show ${count} more ${things}`;
+  }
+  return next < left ? t`Show ${count} more (${all} left)` : t`Show ${count} more`;
 }
 
 export function ShowMore({
@@ -32,7 +39,7 @@ export function ShowMore({
   disabled = false,
   onPress,
 }: ShowMoreProps) {
-  const words = open ? 'Show less' : moreWords(more, unit, step);
+  const words = open ? t`Show less` : moreWords(more, unit, step);
   return (
     <Button
       look="outline"

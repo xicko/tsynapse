@@ -1,5 +1,7 @@
+import { shortMonths } from '../names';
+
 import { ChoiceGrid } from './choice-grid';
-import { monthInWords, monthText, shortMonths, thisMonth } from './day-text';
+import { monthInWords, monthText, thisMonth } from './day-text';
 import type { DayLimits } from './writings';
 
 type MonthsOfYearProps = DayLimits & {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { setStringAsync, type SetStringOptions } from 'expo-clipboard';
 
@@ -20,6 +21,6 @@ export async function putInClipboard(
 }
 
 export async function copyText(text: string, what: string, secrecy?: Secrecy): Promise<void> {
-  if (await putInClipboard(text, secrecy)) showToast({ title: `${what} copied` });
-  else showToast({ title: 'Could not copy', tone: 'error' });
+  if (await putInClipboard(text, secrecy)) showToast({ title: t`${what} copied` });
+  else showToast({ title: t`Could not copy`, tone: 'error' });
 }

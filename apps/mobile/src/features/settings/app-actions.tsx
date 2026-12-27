@@ -1,12 +1,8 @@
 import { Group, Row, Section } from '@tsynapse/ui';
-import { reloadAppAsync } from 'expo';
 import { router } from 'expo-router';
 import { Linking, Platform } from 'react-native';
 
-function reload() {
-  if (Platform.OS === 'web') window.location.reload();
-  else void reloadAppAsync();
-}
+import { reload } from './reload';
 
 export function AppActions() {
   return (

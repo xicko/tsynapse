@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, IconButton, Problem, showToast } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -25,8 +26,8 @@ export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
   const discard = () => {
     remove(id);
     showToast({
-      title: 'Message discarded',
-      action: { label: 'Undo', onPress: () => bringBack(note) },
+      title: t`Message discarded`,
+      action: { label: t`Undo`, onPress: () => bringBack(note) },
     });
   };
   const edit = () => {
@@ -34,10 +35,10 @@ export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
     remove(id);
   };
   const others = [
-    { name: 'edit', label: 'Edit', icon: Pencil, run: edit },
+    { name: 'edit', label: t`Edit`, icon: Pencil, run: edit },
     {
       name: 'discard',
-      label: 'Discard',
+      label: t`Discard`,
       icon: Trash2,
       danger: true,
       run: discard,
@@ -49,27 +50,27 @@ export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
     <NoteBubble
       body={body}
       own
-      sender="You"
+      sender={t`You`}
       room={room}
       startsRun={false}
       endsRun={endsRun || problem !== undefined}
-      foot={endsRun && !problem ? (away ? 'Waiting for the hub' : 'Sending…') : undefined}
+      foot={endsRun && !problem ? (away ? t`Waiting for the hub` : t`Sending…`) : undefined}
       menu={menu}
       tools={
         <>
-          <CopyButton iconOnly label="Copy message" text={body} />
-          <IconButton icon={Trash2} label="Discard message" onPress={discard} />
+          <CopyButton iconOnly label={t`Copy message`} text={body} />
+          <IconButton icon={Trash2} label={t`Discard message`} onPress={discard} />
         </>
       }
     >
       {problem ? (
         <YStack items="flex-end" gap="$1">
-          <Problem text="right">{`Not sent. ${problem}`}</Problem>
+          <Problem text="right">{t`Not sent. ${problem}`}</Problem>
           <XStack gap="$2">
             <Button look="outline" onPress={edit}>
-              Edit
+              {t`Edit`}
             </Button>
-            <Button onPress={() => tryAgain(id)}>Try again</Button>
+            <Button onPress={() => tryAgain(id)}>{t`Try again`}</Button>
           </XStack>
         </YStack>
       ) : null}

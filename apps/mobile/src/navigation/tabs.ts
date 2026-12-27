@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   Bell,
   Bot,
@@ -10,17 +11,21 @@ import {
 } from '@tamagui/lucide-icons';
 
 export const dailyTabs = [
-  { name: 'devices', title: 'Devices', icon: MonitorSmartphone },
-  { name: 'notifications', title: 'Notifications', icon: Bell },
-  { name: 'agents', title: 'Agents', icon: Bot },
-  { name: 'message', title: 'Chat', icon: MessageCircle },
-  { name: 'storage', title: 'Files', icon: Folder },
+  { name: 'devices', title: t`Devices`, icon: MonitorSmartphone },
+  { name: 'notifications', title: t`Notifications`, icon: Bell },
+  { name: 'agents', title: t`Agents`, icon: Bot },
+  { name: 'message', title: t`Chat`, icon: MessageCircle },
+  { name: 'storage', title: t`Files`, icon: Folder },
 ] as const;
 
 export const otherTabs = [
-  { name: 'terminal', title: 'Terminals', icon: SquareTerminal },
-  { name: 'crons', title: 'Schedules', icon: Clock },
-  { name: 'copied', title: 'Copied', icon: ClipboardCopy },
+  { name: 'terminal', title: t`Terminals`, icon: SquareTerminal },
+  { name: 'crons', title: t`Schedules`, icon: Clock },
+  {
+    name: 'copied',
+    title: t({ message: 'Copied', context: 'the page with what was copied' }),
+    icon: ClipboardCopy,
+  },
 ] as const;
 
 type Place = (typeof dailyTabs | typeof otherTabs)[number];

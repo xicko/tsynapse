@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro';
-import { shortMonth, shortWeekday } from '@tsynapse/ui/dates/names';
+import { dateInWords, shortWeekday, weekdayAndDate } from '@tsynapse/ui/dates/names';
 
 const second = 1_000;
 const minute = 60 * second;
@@ -58,18 +58,15 @@ export function clockOf(time: Date): string {
   return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
 }
 
-function dateAndMonth(time: Date): string {
-  return `${time.getDate()} ${shortMonth(time.getMonth())}`;
-}
-
 export function dateWithYear(at: string): string {
   const time = new Date(at);
-  return `${dateAndMonth(time)} ${time.getFullYear()}`;
+  return dateInWords(time.getDate(), time.getMonth(), time.getFullYear());
 }
 
 function dateOf(time: Date, now: number): string {
-  const isThisYear = time.getFullYear() === new Date(now).getFullYear();
-  return isThisYear ? dateAndMonth(time) : `${dateAndMonth(time)} ${time.getFullYear()}`;
+  const year = time.getFullYear();
+  const isThisYear = year === new Date(now).getFullYear();
+  return dateInWords(time.getDate(), time.getMonth(), isThisYear ? undefined : year);
 }
 
 export function daysBetween(time: Date, now: number): number {
@@ -84,7 +81,7 @@ export function dayName(at: string, now: number): string {
   const past = daysBetween(time, now);
   if (past <= 0) return t`Today`;
   if (past === 1) return t`Yesterday`;
-  return `${shortWeekday(time.getDay())} ${dateOf(time, now)}`;
+  return weekdayAndDate(shortWeekday(time.getDay()), dateOf(time, now));
 }
 
 function inUnits(length: number, words: 'span' | 'ago' | 'ahead'): string | undefined {
@@ -147,7 +144,7 @@ export function timeInDay(at: string, now: number): string {
 
 export function fullTime(at: string, now: number): string {
   const time = new Date(at);
-  return `${shortWeekday(time.getDay())} ${dateOf(time, now)}, ${clockOf(time)}`;
+  return `${weekdayAndDate(shortWeekday(time.getDay()), dateOf(time, now))}, ${clockOf(time)}`;
 }
 
 export function exactTime(at: string, now: number): string {

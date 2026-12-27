@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
@@ -9,7 +10,7 @@ declare module '@tsynapse/ui/sheets' {
 
 export function NoteTextSheet({ payload }: SheetProps<'note-text-sheet'>) {
   return (
-    <BottomSheet id="note-text-sheet" title="Select a part" subtitle="Hold the text to begin">
+    <BottomSheet id="note-text-sheet" title={t`Select a part`} subtitle={t`Hold the text to begin`}>
       <Text select="text" fontSize="$4">
         {payload?.body}
       </Text>

@@ -21,6 +21,7 @@ import { AppVersion } from './app-version';
 import { BackupSection } from './backups/backup-section';
 import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
+import { LanguageSetting } from './language-setting';
 import { LockSetting } from './lock-setting';
 import { PushMessagesRow } from './push-messages-row';
 
@@ -89,13 +90,10 @@ function Settings() {
           </Group>
           <YStack pt="$2" gap="$3">
             <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
-            <ColorSpots
-              label="Color"
-              choices={colorChoices}
-              selected={color}
-              onSelect={chooseColor}
-            />
-          </YStack>
+          </View>
+          <View pt="$2">
+            <LanguageSetting />
+          </View>
         </Section>
         <NeedsAttention onlyIf="late" />
         <HubSettings />

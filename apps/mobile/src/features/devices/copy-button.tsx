@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, Copy, X } from '@tamagui/lucide-icons';
 import { useEffect, useState } from 'react';
@@ -8,7 +9,7 @@ type Outcome = 'copied' | 'failed';
 
 const shownFor = 2_000;
 const icons = { copied: Check, failed: X };
-const results = { copied: 'Copied', failed: 'Could not copy' };
+const results = { copied: t`Copied`, failed: t`Could not copy` };
 
 type CopyButtonProps = {
   readonly label: string;

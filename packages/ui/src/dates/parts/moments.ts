@@ -1,5 +1,5 @@
 import { parseClock } from './clock-text';
-import { monthInWords, parseDay, parseMonth, shortDay } from './day-text';
+import { monthInWords, parseDay, parseMonth, shortDay, weekdayAndDay } from './day-text';
 import type { Writing } from './typed-value';
 import type { DayLimits } from './writings';
 
@@ -54,7 +54,7 @@ export const asDays: Writing = {
     const listed = days.length > listedDays ? days.slice(0, listedDays - 1) : days;
     const names = listed.map((day, place) => {
       const isSameYear = listed[place + 1]?.slice(0, 4) === day.slice(0, 4);
-      return isSameYear ? shortDay(day).slice(0, -' 2026'.length) : shortDay(day);
+      return isSameYear ? weekdayAndDay(day) : shortDay(day);
     });
     const more = days.length - listed.length;
     return `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
