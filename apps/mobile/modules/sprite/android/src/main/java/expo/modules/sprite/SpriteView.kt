@@ -96,7 +96,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
       return
     }
     loading = appContext.backgroundCoroutineScope.launch {
-      val decoded = decode(wanted)
+      val decoded = pictures.of(wanted) { decode(wanted) }
       withContext(Dispatchers.Main) { show(decoded) }
     }
   }
@@ -108,6 +108,10 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
     if (resource == 0) return null
     val asDrawn = BitmapFactory.Options().apply { inScaled = false }
     return BitmapFactory.decodeResource(resources, resource, asDrawn)
+  }
+
+  private companion object {
+    val pictures = SharedPictures<Uri, Bitmap>()
   }
 
   private fun show(decoded: Bitmap?) {

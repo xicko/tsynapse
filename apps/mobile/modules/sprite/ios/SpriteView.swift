@@ -11,7 +11,10 @@ final class SpriteView: ExpoView {
   var moves = false
   var smooth = false
 
+  private static let pictures = NSMapTable<NSURL, UIImage>.strongToWeakObjects()
+
   private let sheet = CALayer()
+  private var picture: UIImage?
   private var loadedUri: URL?
   private var playback = Playback(cells: [], beat: 1, phase: 0)
   private var turn: Timer?
@@ -75,16 +78,27 @@ final class SpriteView: ExpoView {
     guard uri != loadedUri else { return }
     loadedUri = uri
     guard let wanted = uri else {
-      atOnce { sheet.contents = nil }
+      show(nil)
+      return
+    }
+    if let shared = Self.pictures.object(forKey: wanted as NSURL) {
+      show(shared)
       return
     }
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      let picture = UIImage(contentsOfFile: wanted.path)?.cgImage
+      let loaded = UIImage(contentsOfFile: wanted.path)
       DispatchQueue.main.async {
         guard let self, self.loadedUri == wanted else { return }
-        self.atOnce { self.sheet.contents = picture }
+        let shared = Self.pictures.object(forKey: wanted as NSURL) ?? loaded
+        if let shared { Self.pictures.setObject(shared, forKey: wanted as NSURL) }
+        self.show(shared)
       }
     }
+  }
+
+  private func show(_ picture: UIImage?) {
+    self.picture = picture
+    atOnce { sheet.contents = picture?.cgImage }
   }
 
   @objc private func play() {

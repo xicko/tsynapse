@@ -1,6 +1,8 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -179,7 +181,7 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
         onChange={(wanted) => onChange(wanted ? firstChoice(option) : undefined)}
       >
         <ComputerMark id={node.id} os={node.os} />
-      </ChoiceRow>
+      </Checkbox>
       <Reveal open={choice !== undefined && agent !== undefined} inGap="$2">
         {choice && agent ? (
           <YStack pl="$4" gap="$2">

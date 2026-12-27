@@ -1,5 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Card, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
@@ -70,7 +71,7 @@ function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLas
         onChange={(wanted) => onChange(wanted ? last : undefined)}
       >
         <ComputerMark id={node.id} os={node.os} />
-      </ChoiceRow>
+      </Checkbox>
       <Reveal open={choice !== undefined} inGap="$2">
         <YStack pl="$4" gap="$2">
           <YStack role="group" aria-label="Folders">
