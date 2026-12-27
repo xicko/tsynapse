@@ -136,6 +136,12 @@ export const answers = {
   [`/agent-sessions/${sessionId}/turns`]: { items: [] },
   '/jobs': { items: jobs },
   '/backup-state': backups,
+  '/lookout': {
+    enabled: true,
+    watcher: { deviceId: 'laptop', name: 'laptop' },
+    isWatched: true,
+    computers: [{ deviceId: 'laptop', name: 'laptop' }],
+  },
   '/settings': {
     alertsEnabled: true,
     wakeEnabled: true,

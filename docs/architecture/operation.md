@@ -126,7 +126,7 @@ A computer measures the disk with the home folder, and on Windows also the one w
 
 ## When the hub itself is away
 
-A hub that is away cannot say so. With **Settings > Hub > Tell me when the hub is away**, another computer does it. This is off at first, and only a device that may [allow what a computer offers](../security.md#trust-from-the-app) can turn it on.
+A hub that is away cannot say so. With **Settings > Tell me when the hub is away**, another computer does it. This is off at first, and only a device that may [allow what a computer offers](../security.md#trust-from-the-app) can turn it on.
 
 **Which computer:** `lookout` takes one that is [always on](#problems) and has an owner, never that of the hub, and rather one at another [place](devices.md#places), because a power cut takes both. It keeps that one, and looks for another only after 10 minutes without it. A computer that the owner chose is never replaced by itself.
 

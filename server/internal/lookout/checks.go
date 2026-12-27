@@ -30,7 +30,7 @@ func (s *Service) lookAtWatch(ctx context.Context) ([]core.Finding, error) {
 		finding.Level, finding.Sure = 1, true
 		finding.Title = "No computer watches over the hub"
 		finding.Detail = s.shown.problem
-		finding.Action = "Choose another one in the settings of the hub, or turn it off there."
+		finding.Action = "Choose another one under Settings, or turn it off there."
 	}
 	return []core.Finding{finding}, nil
 }
