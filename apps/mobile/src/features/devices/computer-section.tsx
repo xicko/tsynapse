@@ -3,12 +3,14 @@ import { Card, Problem, Reveal, Section, SmoothHeight, Text } from '@tsynapse/ui
 import { View, YStack } from 'tamagui';
 
 import { capabilityName, sentence, type Lack } from '@/features/nodes/capabilities';
-import { useNode } from '@/features/nodes/nodes-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { isRemovable, RemoveComputer } from '@/features/nodes/remove-computer';
 import { Allowed, Withheld } from '@/features/nodes/trust';
 import { UpdateNote, UpdateSwitch } from '@/features/nodes/updates';
+import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 
+import { isComputer } from './device-facts';
 import { FactRow } from './fact-section';
 
 export function linkOf({ connected, disconnectedAt }: Node, now: number): string {
@@ -63,10 +65,12 @@ function Computer({ node, now }: ComputerProps) {
   );
 }
 
-type ComputerSectionProps = { readonly device: Pick<Device, 'id'>; readonly now: number };
+type ComputerSectionProps = { readonly device: Pick<Device, 'id' | 'os'>; readonly now: number };
 
 export function ComputerSection({ device, now }: ComputerSectionProps) {
-  const node = useNode(device.id);
+  const nodes = useNodes();
+  const node = nodes.data?.find(({ id }) => id === device.id);
+  useTellMissing(nodes, 'tsynapse on this computer', isComputer(device));
   return (
     <Reveal open={node !== undefined} inGap="$4">
       {node ? <Computer node={node} now={now} /> : null}

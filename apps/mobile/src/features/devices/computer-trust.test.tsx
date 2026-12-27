@@ -54,7 +54,7 @@ const allowed: Node = {
 
 const show = (node: Node) => {
   hub.answer('get', '/nodes', { items: [node] });
-  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1', os: 'linux' }} now={Date.now()} />);
 };
 
 const pressLater = async (name: string) =>

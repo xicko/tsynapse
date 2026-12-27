@@ -1,7 +1,9 @@
 import type { Node } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ComputerSection } from './computer-section';
@@ -27,13 +29,22 @@ const desktop: Node = {
 };
 
 const show = () =>
-  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1', os: 'linux' }} now={Date.now()} />);
 
 test('a device without tsynapse has no such part', async () => {
   hub.answer('get', '/nodes', { items: [{ ...desktop, id: 'node-2' }] });
   show();
   await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(1));
   expect(screen.queryByText('tsynapse on this computer')).toBeNull();
+});
+
+test('a page says when this part did not load', async () => {
+  const attic = createDevice({ id: 'attic', os: 'linux' });
+  hub.answer('get', '/devices', { items: [attic] });
+  hub.answer('get', '/devices/{deviceId}', attic);
+  hub.fail('get', '/nodes', 500);
+  await openApp(hub, '/devices/attic?tab=settings');
+  expect(await screen.findByText('Did not load: tsynapse on this computer')).toBeOnTheScreen();
 });
 
 test('says the version and whether it is connected', async () => {

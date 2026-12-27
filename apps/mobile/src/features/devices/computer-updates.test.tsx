@@ -25,7 +25,7 @@ const follow = () => screen.queryByRole('switch', { name: 'Update by itself' });
 
 async function show(update: Node['update'], node: Partial<Node> = {}) {
   hub.answer('get', '/nodes', { items: [{ ...desk, ...node, ...(update ? { update } : {}) }] });
-  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1', os: 'linux' }} now={Date.now()} />);
   await screen.findByText('tsynapse on this computer');
 }
 
