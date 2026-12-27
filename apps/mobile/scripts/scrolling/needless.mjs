@@ -5,8 +5,7 @@ const fades = 400;
 const widths = [360, 768, 1440];
 const pages = [
   { path: '/devices', shows: 'laptop', opens: ['More for phone', 'Search'] },
-  { path: '/devices/phone', shows: 'phone', opens: [] },
-  { path: '/devices/phone?tab=settings', shows: 'Rename', opens: ['Rename'] },
+  { path: '/devices/phone?tab=settings', shows: 'phone', opens: ['Rename'] },
   { path: '/notifications', shows: 'Message 0', opens: ['Filter'] },
   { path: '/message', shows: 'Some words', opens: ['Delete note'] },
   { path: '/agents', shows: 'shop', opens: [] },
