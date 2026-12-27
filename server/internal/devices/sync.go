@@ -64,6 +64,11 @@ func (s *Service) logProblem(ctx context.Context, previous string, err error) st
 	return err.Error()
 }
 
+func (s *Service) hasJustReconnected() bool {
+	at := s.reconnectedAt.Load()
+	return at != nil && s.dependencies.Now().Sub(*at) < outageDoubt
+}
+
 func (s *Service) isOutdated(syncedAt time.Time) bool {
 	return s.dependencies.Now().Sub(syncedAt) > outdatedAfter
 }
@@ -92,6 +97,9 @@ func (s *Service) sync(ctx context.Context) error {
 		s.dependencies.Logger.Error("look for new devices and names that moved", "error", err)
 	}
 	s.hubDevice.Store(&observed[0].ID)
+	if last := s.lastSync(); !last.IsZero() && s.isOutdated(last) {
+		s.reconnectedAt.Store(new(s.dependencies.Now()))
+	}
 	s.syncedAt.Store(new(s.dependencies.Now()))
 	before := s.presence.sightings
 	alerts := s.presence.next(observed, &s.power, s.dependencies.Now())

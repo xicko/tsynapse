@@ -39,6 +39,7 @@ type Service struct {
 	hubAddresses   func() []string
 	hubDevice      atomic.Pointer[string]
 	syncedAt       atomic.Pointer[time.Time]
+	reconnectedAt  atomic.Pointer[time.Time]
 	startedAt      time.Time
 	heard          heard
 	online         core.Lasting

@@ -58,7 +58,7 @@ func (s *Service) shouldBeOn(ctx context.Context, row store.ListDevicesRow) (boo
 }
 
 func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
-	if s.hubDevice.Load() == nil {
+	if s.hubDevice.Load() == nil || s.hasJustReconnected() {
 		return nil, core.ErrTooEarly
 	}
 	rows, err := s.queries.ListDevices(ctx)

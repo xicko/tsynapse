@@ -210,3 +210,43 @@ func TestThePlaceOfTheHubIsNeverOffline(t *testing.T) {
 	home.pass(4)
 	home.wantTold("server should be on and is gone: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
 }
+
+func TestAnOutageThatTheHubSleptThroughIsStillOneMessage(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.turnOff(serverID, tvID, tabletID)
+	home.pass(8)
+	home.wantTold(homeIsOffline)
+	home.clock.advance(30 * time.Minute)
+	home.restartHub()
+	home.pass(5)
+	home.wantTold()
+	home.turnOn(serverID, tvID, tabletID)
+	home.pass(20)
+	home.wantTold("Solved: Home is online again.")
+}
+
+func TestAHubThatWasCutOffItselfBlamesNoHome(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.Tailnet.Value.Self.Online = false
+	for range 12 {
+		if err := home.service.sync(t.Context()); err == nil {
+			t.Fatal("a hub that is cut off reads the devices")
+		}
+		if err := home.care.Look(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		home.clock.advance(time.Minute)
+	}
+	home.wantTold("The hub does not see your tailnet: Run tailscale status on the computer of the hub. The log of the hub has the reason.")
+	home.peers = append(home.peers, laptop())
+	home.turnOff(serverID, tvID, tabletID)
+	for _, peer := range home.peers {
+		peer.LastSeen = home.clock.read().Add(-12 * time.Minute)
+	}
+	home.pass(2)
+	home.turnOn(serverID, tvID, tabletID)
+	home.pass(20)
+	home.wantTold("Solved: The hub sees your tailnet again.")
+}
