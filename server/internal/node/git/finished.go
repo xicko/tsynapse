@@ -15,6 +15,7 @@ const usualEntry = "H "
 
 var (
 	ErrPlaceTaken = errors.New("the folder or the branch is in use again")
+	ErrNotClean   = errors.New("git keeps this worktree")
 
 	signsOfWork = []string{
 		"rebase-merge", "rebase-apply", "sequencer", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "BISECT_START",
@@ -40,6 +41,27 @@ func (p Program) HidesFiles(ctx context.Context, folder string) (bool, error) {
 		return false, fmt.Errorf("look for files that Git does not compare: %w", err)
 	}
 	return slices.ContainsFunc(records(output), func(entry string) bool { return !strings.HasPrefix(entry, usualEntry) }), nil
+}
+
+func (p Program) RemoveCleanWorktree(ctx context.Context, worktree Worktree) error {
+	hooks, err := p.namesIn(ctx, worktree.Path, "hook")
+	if err != nil {
+		return err
+	}
+	filters, err := p.namesIn(ctx, worktree.Path, "filter")
+	if err != nil {
+		return err
+	}
+	settings := append(hooksOff(hooks), setting{name: "status.showUntrackedFiles", value: "all"})
+	for _, name := range filters {
+		filter := "filter." + name
+		settings = append(settings, setting{name: filter + ".clean"}, setting{name: filter + ".process"}, setting{name: filter + ".required", value: "false"})
+	}
+	_, err = p.read(ctx, call{folder: worktree.Repository, arguments: []string{"worktree", "remove", "--", worktree.Path}, variables: asVariables(settings)})
+	if errors.As(err, new(*failure)) {
+		return errors.Join(ErrNotClean, err)
+	}
+	return err
 }
 
 func (p Program) RemoveBranchAt(ctx context.Context, repository, branch, commit string) (isGone bool, err error) {

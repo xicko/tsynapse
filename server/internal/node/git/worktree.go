@@ -48,24 +48,34 @@ func (p Program) write(ctx context.Context, folder string, arguments ...string) 
 }
 
 func (p Program) quietHooks(ctx context.Context, folder string) ([]string, error) {
-	output, err := p.read(ctx, call{folder: folder, arguments: []string{"config", "--null", "--name-only", "--get-regexp", `^hook\.`}})
+	hooks, err := p.namesIn(ctx, folder, "hook")
+	if err != nil {
+		return nil, err
+	}
+	return asVariables(hooksOff(hooks)), nil
+}
+
+func hooksOff(names []string) []setting {
+	off := make([]setting, 0, len(names))
+	for _, name := range names {
+		off = append(off, setting{name: "hook." + name + ".enabled", value: "false"})
+	}
+	return off
+}
+
+func (p Program) namesIn(ctx context.Context, folder, section string) ([]string, error) {
+	output, err := p.read(ctx, call{folder: folder, arguments: []string{"config", "--null", "--name-only", "--get-regexp", `^` + section + `\.`}})
 	var failed *failure
 	if err != nil && (!errors.As(err, &failed) || failed.code != 1) {
-		return nil, fmt.Errorf("look for hooks: %w", err)
+		return nil, fmt.Errorf("look for each %s: %w", section, err)
 	}
 	var names []string
 	for _, key := range records(output) {
-		if end := strings.LastIndex(key, "."); end > len("hook.") {
-			names = append(names, key[len("hook."):end])
+		if end := strings.LastIndex(key, "."); end > len(section)+1 {
+			names = append(names, key[len(section)+1:end])
 		}
 	}
-	names = distinct(names)
-	quiet := []string{"GIT_CONFIG_COUNT=" + strconv.Itoa(len(names))}
-	for index, name := range names {
-		number := strconv.Itoa(index)
-		quiet = append(quiet, "GIT_CONFIG_KEY_"+number+"=hook."+name+".enabled", "GIT_CONFIG_VALUE_"+number+"=false")
-	}
-	return quiet, nil
+	return distinct(names), nil
 }
 
 func (p Program) AddWorktree(ctx context.Context, directory, base string, wanted Worktree) (Worktree, error) {

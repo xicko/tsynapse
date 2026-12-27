@@ -108,7 +108,11 @@ func Remove(ctx context.Context, program git.Program, worktree Worktree) error {
 	if worktree.holds() != SurelyDone {
 		return ErrChanged
 	}
-	if err := program.RemoveWorktree(ctx, git.Worktree{Path: worktree.Path, Repository: worktree.Repository}, false); err != nil {
+	err := program.RemoveCleanWorktree(ctx, git.Worktree{Path: worktree.Path, Repository: worktree.Repository})
+	if errors.Is(err, git.ErrNotClean) {
+		return errors.Join(ErrChanged, err)
+	}
+	if err != nil {
 		return err
 	}
 	if worktree.Branch == "" {
