@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Text } from '@tsynapse/ui';
+import { Button, FadeIn, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
@@ -47,7 +47,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
   if (!session.begunPolicy) return null;
   const words = inShort(session, provider);
   const text = (
-    <Text {...small} shrink={1} minW={0} numberOfLines={1}>
+    <Text {...small} shrink={1} minW={0} numberOfLines={oneLineOrTwo()}>
       {words}
     </Text>
   );
@@ -56,7 +56,8 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
       {isOffered(provider, 'settings') ? (
         <Button
           look="ghost"
-          height="$true"
+          height="auto"
+          minH="$true"
           shrink={1}
           minW={0}
           px="$2"
@@ -71,7 +72,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
           </XStack>
         </Button>
       ) : (
-        <View height="$true" px="$2" justify="center" shrink={1} minW={0}>
+        <View minH="$true" px="$2" justify="center" shrink={1} minW={0}>
           {text}
         </View>
       )}
