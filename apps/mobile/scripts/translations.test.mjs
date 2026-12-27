@@ -145,7 +145,8 @@ test('the words that a reader of Mongolian refused do not come back', () => {
   const refused = [
     { english: /\brestart/i, words: /дахин ас/i },
     { english: /\banyway\b/i, words: /албадан/i },
-    { english: /\bsleep/i, words: /унтуулах/i },
+    { english: /^(?!.*\bphone\b).*\b(?:sleep|asleep|awake)/i, words: /(?<!\p{L})унт(?!а?р)/iu },
+    { english: /\bnot pinned\b/i, words: /бэхлээгүй/i },
     { english: /background services/i, words: /арын үйлчилгээ/i },
     { english: /\btakes?\b/i, words: /орж болно/i },
   ];

@@ -29,7 +29,6 @@ msgid "\"{name}\" is deleted from the hub for every device, with all its files."
 msgstr "“{name}” бүх файлтайгаа хабаас устана. Аль ч төхөөрөмжөөс хандах боломжгүй болно."
 
 #: apps/mobile/src/features/files/entry-text.ts
-#, fuzzy
 msgid "\"{name}\" is deleted from the hub for every device."
 msgstr "“{name}” хабаас устана. Аль ч төхөөрөмжөөс хандах боломжгүй болно."
 
@@ -580,7 +579,6 @@ msgid "{count, plural, =1 {Remove this file?} one {Remove # file?} other {Remove
 msgstr "{count, plural, =1 {Энэ файлыг хасах уу?} one {# файлыг хасах уу?} other {# файлыг хасах уу?}}"
 
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
-#, fuzzy
 msgid "{count, plural, =1 {This deletes the copy of \"{name}\" that the app keeps on this device.} one {This deletes the copy of # file that the app keeps on this device.} other {This deletes the copies of # files that the app keeps on this device.}}"
 msgstr "{count, plural, =1 {Аппын энэ төхөөрөмж дээр хадгалдаг “{name}”-ийн хуулбарыг устгана.} one {Аппын энэ төхөөрөмж дээр хадгалдаг # файлын хуулбарыг устгана.} other {Аппын энэ төхөөрөмж дээр хадгалдаг # файлын хуулбарыг устгана.}}"
 
@@ -1771,7 +1769,6 @@ msgid "{name} (home)"
 msgstr "{name} (гэр)"
 
 #: apps/mobile/src/features/remote/apps-card.tsx
-#, fuzzy
 msgid "{name} and its data are removed from {phone}. This cannot be undone."
 msgstr "{name} болон түүний өгөгдлийг {phone} утаснаас устгана. Үүнийг буцаах боломжгүй."
 
@@ -1815,7 +1812,7 @@ msgstr "{name}-г устгалаа"
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "{name} did not go to sleep"
-msgstr "{name} унтсангүй"
+msgstr "{name} sleep-хийсэнгүй"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
@@ -2154,7 +2151,6 @@ msgid "{others} and {last}"
 msgstr "{others} болон {last}"
 
 #: apps/mobile/src/features/settings/backups/backup-schedule.tsx
-#, fuzzy
 msgid "{over, plural, one {The oldest one goes at the next backup and cannot come back.} other {The # oldest ones go at the next backup and cannot come back.}}"
 msgstr "{over, plural, one {Хамгийн хуучин нь дараагийн нөөцлөлтөөр бүрмөсөн устана.} other {Хамгийн хуучин # нь дараагийн нөөцлөлтөөр бүрмөсөн устана.}}"
 
@@ -2882,7 +2878,6 @@ msgstr "Устгасан эсвэл сольсон файл бусад комп�
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/folders/not-a-backup.tsx
-#, fuzzy
 msgid "A deletion on one computer deletes the file on all."
 msgstr "Нэг компьютерээс файл устгавал тэр файл бүх компьютерээс устана."
 
@@ -3014,7 +3009,7 @@ msgstr "Mac-ыг Wi-Fi-аар асааж болдог ч зарим утасгү
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 #, fuzzy
 msgid "A Mac wakes from sleep, but not after it was shut down."
-msgstr "Унтах горимд байгаа Mac-ыг асааж болно. Харин бүрэн унтраасан бол ингэж асаах боломжгүй."
+msgstr "Sleep-хийсэн Mac-ыг асааж болно. Харин бүрэн унтраасан бол ингэж асаах боломжгүй."
 
 #: apps/mobile/src/features/agents/start/use-start-later.ts
 #, fuzzy
@@ -3098,7 +3093,6 @@ msgid "A password of plain words goes along"
 msgstr "Энгийн үгнээс бүтсэн нууц үг ч илгээгдэнэ"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "A pause ends nothing. Agents go on where they were, and each computer gets its own limit back."
 msgstr "Түр зогсооход ажил дуусгавар болохгүй. Агентууд ажлаа зогссон газраасаа үргэлжлүүлж, компьютер бүрийн өмнөх хязгаар сэргэнэ."
 
@@ -3123,7 +3117,6 @@ msgid "A plan"
 msgstr "Төлөвлөгөө"
 
 #: apps/mobile/src/features/devices/power/power-view.ts
-#, fuzzy
 msgid "A program there may be waiting for an answer, for example with unsaved work."
 msgstr "Тэнд ажиллаж буй програм хариу хүлээж байж магадгүй. Жишээлбэл, өөрчлөлтөө хадгалах эсэхийг асуусан байж болно."
 
@@ -3456,7 +3449,7 @@ msgstr "Унтрааж асаасны дараа порт өөрөө нээгд�
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 #, fuzzy
 msgid "After sleep this terminal goes on."
-msgstr "Компьютер унтаад дахин асахад энэ терминал үргэлжлүүлэн ажиллана."
+msgstr "Компьютер sleep-хийгээд дахин асахад энэ терминал үргэлжлүүлэн ажиллана."
 
 #: apps/mobile/src/features/agents/approvals/plan-request.tsx
 #, fuzzy
@@ -4674,7 +4667,7 @@ msgstr "эхлээд асууна"
 #: apps/mobile/src/features/devices/power/power-view.ts
 #, fuzzy
 msgid "Asleep since {time}"
-msgstr "{time} үеэс хойш унтаж байна"
+msgstr "{time} үеэс хойш sleep-хийсэн байна"
 
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 #, fuzzy
@@ -4805,7 +4798,6 @@ msgid "Auto, with a safety check"
 msgstr "Автомат, аюулгүйн шалгалттай"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "Auto: Claude Code or Codex looks at risky commands, and stops them or asks you. This check can be wrong."
 msgstr "Автомат: Claude Code эсвэл Codex эрсдэлтэй command-ыг шалгаад зогсооно эсвэл танаас асууна. Шалгалтын үр дүн буруу байж болно."
 
@@ -4845,7 +4837,7 @@ msgstr "Автомат: хамгийн сүүлд гэрээс гарсан эс
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Awake while working"
-msgstr "Ажиллаж байхдаа унтахгүй"
+msgstr "Ажиллаж байхдаа sleep-хийхгүй"
 
 #: apps/mobile/src/features/devices/presence.ts
 msgid "Away"
@@ -5396,7 +5388,6 @@ msgid "Changes files"
 msgstr "Файл өөрчилнө"
 
 #: apps/mobile/src/features/agents/names.ts
-#, fuzzy
 msgid "Changes files in its folder without asking. It asks for everything beyond that."
 msgstr "Фолдер доторх файлыг асуухгүйгээр өөрчилнө. Түүнээс бусад бүхэнд зөвшөөрөл асууна."
 
@@ -7604,9 +7595,8 @@ msgid "Delete all of it?"
 msgstr "Бүгдийг устгах уу?"
 
 #: apps/mobile/src/features/panel/use-panel-actions.ts
-#, fuzzy
 msgid "Delete everything that is not pinned, on all your devices?"
-msgstr "Бэхлээгүй бүгдийг бүх төхөөрөмжөөсөө устгах уу?"
+msgstr "Бэхэлснээс бусдыг бүх төхөөрөмжөөсөө устгах уу?"
 
 #: apps/mobile/src/features/notes/note-row.tsx
 msgid "Delete for both"
@@ -7627,12 +7617,10 @@ msgid "Delete message for both"
 msgstr "Мессежийг хоёуланд нь устгах"
 
 #: apps/mobile/src/features/remote/command-kinds.ts
-#, fuzzy
 msgid "Delete or overwrite files on {phone}?"
 msgstr "{phone} утасны файлуудыг устгах эсвэл дарж бичих үү?"
 
 #: apps/mobile/src/features/settings/history-time.tsx
-#, fuzzy
 msgid "Delete output older than {age}?"
 msgstr "{age} хугацаанаас хуучин гаралтыг устгах уу?"
 
@@ -7857,7 +7845,6 @@ msgid "Discard message"
 msgstr "Мессежийг хаях"
 
 #: packages/ui/src/sheets/use-leaving.ts
-#, fuzzy
 msgid "Discard what you typed?"
 msgstr "Бичсэн зүйлээ хаях уу?"
 
@@ -8437,7 +8424,6 @@ msgstr "Тэнцүү тэмдэг"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #: apps/mobile/src/features/settings/hub-address-sheet.tsx
-#, fuzzy
 msgid "Every agent on this computer ends at once, and a terminal may end too."
 msgstr "Энэ компьютер дээрх бүх агент шууд зогсоно. Терминал ч хаагдаж магадгүй."
 
@@ -8518,7 +8504,6 @@ msgstr "Тэндхийн бүх програм шууд хаагдана. Хад
 
 #: apps/mobile/src/features/nodes/trust.tsx
 #: apps/mobile/src/features/settings/desktop-settings.tsx
-#, fuzzy
 msgid "Every terminal on this computer ends at once, with what runs in it."
 msgstr "Энэ компьютер дээрх бүх терминал шууд хаагдаж, дотор нь ажиллаж буй бүх зүйл зогсоно."
 
@@ -8532,7 +8517,6 @@ msgid "Everyone"
 msgstr "Бүгд"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-#, fuzzy
 msgid "Everyone on this hub can then run any command there."
 msgstr "Ингэснээр энэ хабыг ашигладаг хэн ч тэнд ямар ч command ажиллуулж чадна."
 
@@ -8547,7 +8531,6 @@ msgid "Everyone on this hub can then sync folders of its home folder. What is de
 msgstr "Ингэснээр энэ хабыг ашигладаг хэн ч түүний home фолдер доторх фолдеруудыг синк хийж чадна. Өөр газар устгасан зүйл тэнд ч устана."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "Everyone who can use this hub gets what you turn on, also while nobody sits here."
 msgstr "Таны асаасан зүйл энэ хабыг ашиглаж чадах бүх хүнд нээгдэнэ, энд хүн суугаагүй үед ч мөн адил."
 
@@ -8599,7 +8582,6 @@ msgid "Everywhere"
 msgstr "Хаана ч"
 
 #: apps/mobile/src/features/agents/approvals/decision-bar.tsx
-#, fuzzy
 msgid "Exactly this command, in this folder and session, runs again without a question."
 msgstr "Яг энэ command энэ фолдер, session дотор дахин асуухгүйгээр ажиллана."
 
@@ -9306,7 +9288,6 @@ msgid "Give it to all now"
 msgstr "Одоо бүгдэд өгөх"
 
 #: apps/mobile/src/features/hub-status/app-trial.tsx
-#, fuzzy
 msgid "Give it to all phones anyway?"
 msgstr "Гэсэн ч бүх утсанд өгөх үү?"
 
@@ -9459,7 +9440,7 @@ msgstr "{name} дахин холбогдмогц илгээнэ."
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 msgid "Going to sleep…"
-msgstr "Унтах горимд шилжиж байна…"
+msgstr "Sleep-хийж байна…"
 
 #: apps/mobile/src/features/clipboard/clip-text.ts
 #, fuzzy
@@ -9487,7 +9468,6 @@ msgid "Green"
 msgstr "Ногоон"
 
 #: apps/mobile/src/features/services/permission-sections.tsx
-#, fuzzy
 msgid "Greyed out? App info, top right: Allow restricted settings"
 msgstr "Саарал байна уу? Аппын мэдээлэл, баруун дээд талд: Хязгаарлагдсан тохиргоог зөвшөөрөх"
 
@@ -9844,7 +9824,6 @@ msgid "If a firewall app runs there, let it accept port {port} from your tailnet
 msgstr "Тэнд галт ханын апп ажиллаж байвал tailnet-ээсээ {port} порт руу холбогдохыг зөвшөөрнө үү."
 
 #: apps/mobile/src/features/files/send-to.tsx
-#, fuzzy
 msgid "If it goes through the hub, delete it there after"
 msgstr "Хабаар дамжвал тэндээс устгах хугацаа"
 
@@ -10314,7 +10293,6 @@ msgid "it gave no reason"
 msgstr "шалтгаанаа хэлээгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-#, fuzzy
 msgid "It gets everything on the hub, not encrypted. Whoever can read its disk can read it all."
 msgstr "Хаб дээрх бүх зүйлийг шифрлээгүй хэлбэрээр авна. Дискийг нь уншиж чадах хүн бүгдийг уншиж чадна."
 
@@ -10451,7 +10429,6 @@ msgid "It is no longer here. Add it again."
 msgstr "Энд байхгүй болсон. Дахин нэмнэ үү."
 
 #: apps/mobile/src/features/devices/presence.ts
-#, fuzzy
 msgid "It is not clear where {phone} is. It may be offline, or the internet at home failed."
 msgstr "{phone} хаана байгаа нь тодорхойгүй. Холболтгүй эсвэл гэрийн интернэт тасарсан байж магадгүй."
 
@@ -10698,7 +10675,7 @@ msgstr "Танд төлөвлөгөө харуулсан, юу ч өөрчлөө
 #: apps/mobile/src/features/jobs/command-fields.tsx
 #, fuzzy
 msgid "It sleeps"
-msgstr "Унтаж байна"
+msgstr "Sleep-хийсэн байна"
 
 #: apps/mobile/src/features/services/tailscale-section.tsx
 #, fuzzy
@@ -10706,7 +10683,6 @@ msgid "It stays off until you connect it again."
 msgstr "Та дахин холбох хүртэл унтраалттай байна."
 
 #: apps/mobile/src/features/folders/folder-sheet.tsx
-#, fuzzy
 msgid "It takes a moment until the computers found each other."
 msgstr "Компьютерууд бие биеэ олтол хэсэг хүлээгдэж болно."
 
@@ -10859,7 +10835,6 @@ msgid "Its first steps were removed to save room"
 msgstr "Зай хэмнэхийн тулд эхний алхмуудыг нь устгасан"
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
-#, fuzzy
 msgid "Its folder is deleted from the computer and the session cannot go on. The branch stays when it has commits of its own."
 msgstr "Фолдер нь компьютерээс устаж, session үргэлжлэх боломжгүй болно. Өөрийн commit-той бол branch үлдэнэ."
 
@@ -10960,7 +10935,6 @@ msgid "Its whole text appears here. The arrow keys move through the list."
 msgstr "Бүтэн текст нь энд гарна. Сумтай товчлуураар жагсаалт дотор шилжинэ."
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
-#, fuzzy
 msgid "Its worktree goes too, unless something in it would be lost. Then it stays in {folder}."
 msgstr "Worktree нь бас устана. Устгавал өгөгдөл алдагдахаар байвал worktree нь {folder} дотор үлдэнэ."
 
@@ -12664,7 +12638,6 @@ msgid "More than 100 MB wait for Wi-Fi."
 msgstr "100 MB-аас их зураг Wi-Fi хүлээж байна."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "More than 100 MB waits for Wi-Fi, unless you allow mobile data for it. A hotspot counts as mobile data."
 msgstr "100 MB-аас том зүйл Wi-Fi хүлээнэ, харин та мобайл дата зөвшөөрвөл хүлээхгүй. Сүлжээний цэг мобайл датад тооцогдоно."
 
@@ -14575,7 +14548,7 @@ msgstr "Унтраалттай"
 #: apps/mobile/src/features/clipboard/share-switch.tsx
 #, fuzzy
 msgid "Off deletes what is not pinned"
-msgstr "Унтраавал бэхлээгүй нь устана"
+msgstr "Унтраавал бэхэлснээс бусад нь устана"
 
 #: apps/mobile/src/features/pages/page-computer-rows.tsx
 #, fuzzy
@@ -14724,9 +14697,8 @@ msgid "On battery"
 msgstr "Батарейгаар"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "On battery the computer stays awake only above 20%. With a closed lid it sleeps."
-msgstr "Батарейгаар ажиллахдаа компьютер цэнэг нь 20%-аас дээш үед л унтахгүй. Таг нь хаалттай бол унтана."
+msgstr "Батарейгаар ажиллахдаа компьютер цэнэг нь 20%-аас дээш үед л sleep-хийхгүй. Таг нь хаалттай бол sleep-хийнэ."
 
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 #, fuzzy
@@ -14890,7 +14862,6 @@ msgid "Only computers with Linux notice logins so far."
 msgstr "Одоогоор зөвхөн Linux үйлдлийн системтэй компьютер нэвтрэлтийг илрүүлдэг."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
-#, fuzzy
 msgid "Only connect to a hub that is yours. It gets the notifications and files you share."
 msgstr "Зөвхөн өөрийн хабтай холбогдоно уу. Таны хуваалцсан мэдэгдэл, файлыг уг хаб хүлээн авна."
 
@@ -14985,7 +14956,6 @@ msgstr "Энд зөвхөн хамгийн сүүлийн гаралт байн�
 
 #. placeholder {0}: revealHidden(title)
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
-#, fuzzy
 msgid "Only the star keeps \"{0}\". Without it, the hub deletes it."
 msgstr "“{0}” зөвхөн од тэмдэгтэй учраас хадгалагдаж байна. Одыг авбал хаб устгана."
 
@@ -15792,7 +15762,6 @@ msgid "Pair this phone"
 msgstr "Энэ утсыг хослуулах"
 
 #: apps/mobile/src/features/remote/pairing-computer.tsx
-#, fuzzy
 msgid "Pairs {computer} with this phone. It can control the phone then. To undo, remove it under Paired devices on the phone."
 msgstr "{computer} компьютерийг энэ утастай хослуулна. Ингэснээр уг компьютер утсыг удирдах боломжтой болно. Хослолыг цуцлахын тулд утасны “Хослуулсан төхөөрөмжүүд” хэсгээс компьютерийг хасна уу."
 
@@ -16893,7 +16862,6 @@ msgid "Remove it from the hub"
 msgstr "Хабаас хасах"
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
-#, fuzzy
 msgid "Remove it with its changes?"
 msgstr "Өөрчлөлттэй нь устгах уу?"
 
@@ -17371,7 +17339,6 @@ msgid "Runs {target}"
 msgstr "{target}-г эхлүүлнэ"
 
 #: apps/mobile/src/features/agents/names.ts
-#, fuzzy
 msgid "Runs commands without asking. Its safety check can be wrong."
 msgstr "Command-ыг асуухгүйгээр ажиллуулна. Аюулгүй байдлын шалгалтын дүн буруу байж магадгүй."
 
@@ -18712,7 +18679,6 @@ msgid "Something else is at its place"
 msgstr "Байранд нь өөр зүйл байна"
 
 #: apps/mobile/src/features/tags/write-sticker.tsx
-#, fuzzy
 msgid "Something else is stored on it, and it is gone when you write over it."
 msgstr "Дээр нь өөр зүйл хадгалагдсан байна. Дарж бичвэл тэр нь устана."
 
@@ -18729,7 +18695,7 @@ msgstr "Зориулсан зүйл нь алга болсон"
 #: apps/mobile/src/features/devices/power/power-view.ts
 #, fuzzy
 msgid "Something there may keep it awake."
-msgstr "Тэнд ямар нэг зүйл унтуулахгүй байж магадгүй."
+msgstr "Тэнд ямар нэг зүйл sleep-хийхэд нь саад болж магадгүй."
 
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 #, fuzzy
@@ -19780,7 +19746,6 @@ msgid "Terminals"
 msgstr "Терминал"
 
 #: apps/mobile/src/releases/update-offer.ts
-#, fuzzy
 msgid "Terminals and agents that this app runs on this computer end."
 msgstr "Энэ компьютер дээр уг аппын ажиллуулж буй терминалууд хаагдаж, агентууд зогсоно."
 
@@ -19913,7 +19878,6 @@ msgid "The agent reads it and plans again."
 msgstr "Агент үүнийг уншаад дахин төлөвлөнө."
 
 #: apps/mobile/src/features/agents/steering/session-room-sheet.tsx
-#, fuzzy
 msgid "The agent sums up the conversation. Details can get lost."
 msgstr "Агент яриаг товчилно. Зарим нарийн ширийн зүйл орхигдож магадгүй."
 
@@ -19953,7 +19917,6 @@ msgid "The answer comes in the session."
 msgstr "Хариу нь session дотор ирнэ."
 
 #: apps/mobile/src/features/notifications/answer-area.tsx
-#, fuzzy
 msgid "The app {app} gets it on {place}. What it does there cannot be undone here."
 msgstr "{app} апп үүнийг {place} дээр авна. Тэнд юу хийснийг нь эндээс буцаах боломжгүй."
 
@@ -20325,7 +20288,6 @@ msgid "The hub can only be reached through it. The app connects by itself once i
 msgstr "Хабтай зөвхөн түүгээр холбогдоно. Асмагц апп өөрөө холбогдоно."
 
 #: apps/mobile/src/events/hub-away.tsx
-#, fuzzy
 msgid "The hub can only be reached through it. This page fills by itself once it is on."
 msgstr "Хабтай зөвхөн түүгээр холбогдоно. Асмагц энэ хуудасны мэдээлэл өөрөө гарч ирнэ."
 
@@ -20349,7 +20311,6 @@ msgid "The hub cannot tell whether one of these is a bank."
 msgstr "Эдгээрийн аль нэг нь банк мөн эсэхийг хаб мэдэх боломжгүй."
 
 #: apps/mobile/src/features/nodes/trust.tsx
-#, fuzzy
 msgid "The hub controls your phones through it. It sees the PIN and the text that you type for them."
 msgstr "Хаб энэ компьютерээр дамжуулан таны утаснуудыг удирдана. Утаснуудад оруулсан PIN болон текстийг тань энэ компьютер харна."
 
@@ -20425,9 +20386,8 @@ msgid "The hub does not use ADB on {computer}: {reason}."
 msgstr "Хаб {computer} дээрх ADB-г ашиглахгүй байна: {reason}."
 
 #: apps/mobile/src/features/clipboard/search-row.tsx
-#, fuzzy
 msgid "The hub forgets every text that is not pinned. What a device took already stays there."
-msgstr "Бэхлээгүй бүх текст хабаас устана. Төхөөрөмжид аль хэдийн хуулсан текст тэндээ үлдэнэ."
+msgstr "Бэхэлснээс бусад бүх текст хабаас устана. Төхөөрөмжид аль хэдийн хуулсан текст тэндээ үлдэнэ."
 
 #: apps/mobile/src/features/devices/device-facts.ts
 #, fuzzy
@@ -20450,7 +20410,6 @@ msgid "The hub has no room for this file. Delete something there, then continue.
 msgstr "Хабад энэ файлд хүрэлцэх зай алга. Тэндээс ямар нэг юм устгаад үргэлжлүүлнэ үү."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "The hub keeps a text for a day in memory, never on its disk. A pinned one stays on the disk."
 msgstr "Хаб текстийг санах ойдоо нэг хоног хадгалдаг бөгөөд диск дээр бичдэггүй. Харин бэхэлсэн текст диск дээр үлдэнэ."
 
@@ -21669,7 +21628,6 @@ msgid "This did not work. The switches show what is true now."
 msgstr "Болсонгүй. Сэлгүүрүүд одоогийн төлөвийг харуулж байна."
 
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
-#, fuzzy
 msgid "This ends the agent, not only its turn. A message can start it again later."
 msgstr "Ингэвэл тухайн ээлж дуусаж, агент өөрөө ч зогсоно. Дараа нь мессеж илгээж дахин эхлүүлж болно."
 
@@ -22736,7 +22694,6 @@ msgid "tsynapse uses root now"
 msgstr "tsynapse одоо root ашиглаж байна"
 
 #: apps/mobile/src/features/devices/presence.ts
-#, fuzzy
 msgid "tsynapse will know once one of your phones has left home. Or choose your phone here."
 msgstr "Таны нэг утас гэрээс гарсны дараа tsynapse мэднэ. Эсвэл утсаа эндээс сонгоно уу."
 
@@ -22869,7 +22826,6 @@ msgid "Turn on Tailscale here first. A connected device shows a code under Setti
 msgstr "Эхлээд энд Tailscale-г асаана уу. Холбогдсон төхөөрөмж дээр Тохиргоо, Хаб, “Өөр төхөөрөмж холбох” дотор код байгаа."
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
-#, fuzzy
 msgid "Turn on Tailscale on the phone and scan this. The desktop app finds the hub by itself."
 msgstr "Утсан дээрээ Tailscale-г асаагаад үүнийг уншуулна уу. Компьютерийн апп хабыг өөрөө олно."
 
@@ -24368,7 +24324,6 @@ msgid "what agents take"
 msgstr "агентуудын зарцуулалт"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "What an agent started counts as its own, also builds. What runs in Docker does not, and a pause does not stop it."
 msgstr "Build зэрэг агентын эхлүүлсэн бүхнийг агентын хэрэглээнд тооцно. Docker дотор ажиллаж буй зүйлсийг тооцохгүй. Агентыг түр зогсоосон ч тэдгээр нь ажилласаар байна."
 
@@ -24490,7 +24445,6 @@ msgid "What it does and what it asks appear here."
 msgstr "Юу хийж, юу асууж байгаа нь энд гарна."
 
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
-#, fuzzy
 msgid "What it does on {computer} ends at once. A message can start it again later."
 msgstr "{computer} дээр хийж буй зүйл нь шууд дуусна. Дараа мессежээр дахин эхлүүлж болно."
 
@@ -24519,7 +24473,6 @@ msgid "What it was sent with was deleted on the hub, so this file is not sent ei
 msgstr "Хамт илгээсэн зүйл нь хаб дээр устсан тул энэ файлыг ч илгээхгүй."
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "What looks like a password or a code waits until you send it. A password of plain words looks like any other text."
 msgstr "Нууц үг эсвэл код шиг харагдах зүйл таныг илгээтэл хүлээнэ. Энгийн үгсээс бүтсэн нууц үг бусад текстээс ялгарахгүй."
 
@@ -24560,7 +24513,6 @@ msgid "What takes the room"
 msgstr "Юу зай эзэлж байна"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
-#, fuzzy
 msgid "What the agent said and did in \"{title}\" is deleted from the hub."
 msgstr "“{title}” дотор агентын хэлсэн, хийсэн бүхэн хабаас устана."
 
@@ -24707,7 +24659,7 @@ msgstr "Тэр үед унтраалттай байвал"
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
 msgid "When it is off or sleeps"
-msgstr "Унтраалттай эсвэл унтаж байвал"
+msgstr "Унтраалттай эсвэл sleep-хийсэн байвал"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
@@ -24735,7 +24687,6 @@ msgid "When the limit resets, {words}"
 msgstr "Хязгаар шинэчлэгдэхэд, {words}"
 
 #: apps/mobile/src/explained/facts.ts
-#, fuzzy
 msgid "When you change the hub, everything that the old one could do here turns off."
 msgstr "Хабаа солиход хуучин хабад энд зөвшөөрсөн бүх үйлдлийг идэвхгүй болгоно."
 

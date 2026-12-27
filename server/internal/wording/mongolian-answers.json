@@ -1031,7 +1031,7 @@
   "this computer has less than %d GB of free memory now, too little for a simulated phone. Try again later": "энэ компьютерт одоо %d GB-аас бага сул санах ой байгаа нь загварчилсан утсанд хүрэлцэхгүй. Дараа дахин оролдоно уу",
   "this computer has no address on the tailnet now": "энэ компьютерт одоогоор tailnet дээр хаяг алга",
   "this computer has no battery": "энэ компьютерт батарей алга",
-  "this computer has no sleep that a program can start. A laptop with Modern Standby sleeps when its lid closes": "энэ компьютерийг програмаар sleep-хийх боломжгүй. Modern Standby-тай зөөврийн компьютер тагаа хаахад унтдаг",
+  "this computer has no sleep that a program can start. A laptop with Modern Standby sleeps when its lid closes": "энэ компьютерийг програмаар sleep-хийх боломжгүй. Modern Standby-тай зөөврийн компьютер тагаа хаахад sleep-хийдэг",
   "this computer has no usable shell": "энэ компьютерт ашиглаж болох shell алга",
   "this computer is connected. Quit or uninstall tsynapse there first": "энэ компьютер холбогдсон байна. Эхлээд тэнд tsynapse-ийг хаах эсвэл устгана уу",
   "this computer is no longer connected, so nobody was asked": "энэ компьютер холбогдохоо больсон тул хэнээс ч асуугаагүй",
