@@ -18,6 +18,7 @@ import { useSessionProvider } from '../use-providers';
 
 import { isPinned } from './arrange-sessions';
 import { ExcerptText } from './excerpt-text';
+import { isAtWork } from './overview-queries';
 
 const promptPreview = 300;
 

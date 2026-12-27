@@ -83,12 +83,16 @@ function useShownAgents() {
   const helper = useShownItem('helper').shown;
   const projects = useShownItem('project');
   const conversations = useShownItem('conversation');
+  const pull = useShownItem('pull').shown;
+  const pulls = useShownItem('pulls').shown;
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
   const conversation = conversations.shown && `conversation ${conversations.shown}`;
-  const details = requests.shown ?? projectKey ?? helperKey ?? conversation ?? sessions.shown;
+  const pullKey = pull ? `pull ${pull.replace('/', ' ')}` : pulls && `pulls ${pulls}`;
+  const details =
+    requests.shown ?? projectKey ?? pullKey ?? helperKey ?? conversation ?? sessions.shown;
   return { requests, sessions, projects, conversations, details };
 }
 
@@ -123,6 +127,7 @@ function WithDetails({ shown: { requests, details }, children }: WithDetailsProp
         if (kind === 'conversation') {
           return <ConversationPage nodeId={sessionId} conversationId={helperId} at={at} />;
         }
+        if (kind === 'pulls') return <PullsPage projectId={sessionId} />;
         const isHelper = kind === 'helper';
         return (
           <AgentBeside sessionId={isHelper ? sessionId : id}>

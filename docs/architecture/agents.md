@@ -65,6 +65,7 @@ A helper that an agent starts has a timeline of its own, and the session keeps o
 
 Claude Code and Codex keep every conversation in files, also those from an ordinary terminal. The search on the page Agents asks each computer that is on, and the node reads the files at that moment (`node/agent/conversations`). It keeps no index: 1.3 GB take a few seconds, and between searches nothing runs.
 
+- **The app shows them below the sessions,** one part for each computer, and the page of one opens at the words that were found. Conversations of sessions stay on the page of the session.
 - **The files are only read,** the newest first. After 9 seconds the node answers with what it has and says that there is more.
 - **The hub names the conversations of its own sessions,** so the node leaves those out and each one is found once.
 - **A position is the place of a line in its file.** The files only grow, so it stays right, and a part of a long conversation is read without the rest.

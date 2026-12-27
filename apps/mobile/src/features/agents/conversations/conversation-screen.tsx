@@ -6,7 +6,7 @@ import { PageColumn } from '@/components/page-column';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
-import { exactTime } from '@/time/format-time';
+import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { conversationKey, sequenceOf } from '../agent-routes';
@@ -23,7 +23,7 @@ function About({ nodeId, conversation }: AboutProps) {
   const { provider, directory, startedAt, changedAt } = conversation;
   const now = useNow();
   const computer = useComputers().nameOf(nodeId);
-  const began = exactTime(startedAt ?? changedAt, now);
+  const began = fullTime(startedAt ?? changedAt, now);
   return (
     <>
       <PageColumn kind="text" py="$2">
