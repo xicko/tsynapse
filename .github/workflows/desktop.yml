@@ -42,6 +42,7 @@ on:
       - 'server/internal/secrecy/**'
       - 'server/internal/until/**'
       - 'server/internal/version/**'
+      - 'server/internal/wording/**'
       - '.github/actions/setup-node/**'
       - '.github/workflows/desktop.yml'
   push:

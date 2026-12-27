@@ -20,7 +20,7 @@ const allowed = [...new Set([...commandsOf(main), ...commandsOf(panel)])].sort()
 test('the pages may call the commands that they use, and no others', () => {
   const [, declared] = /COMMANDS[^=]*= &\[(.*?)\]/s.exec(read('../src-tauri/build.rs'));
   const used = names(read('../../mobile/src/desktop/shell.web.ts'), /call(?:<[^>]*>)?\('(\w+)'/g);
-  const handled = names(read('../src-tauri/src/lib.rs'), /commands::(\w+),/g);
+  const handled = names(read('../src-tauri/src/lib.rs'), /commands::(?:\w+::)?(\w+),/g);
   assert.deepEqual(used, allowed);
   assert.deepEqual(names(declared, /"(\w+)"/g), allowed);
   assert.deepEqual(handled, allowed);
@@ -39,6 +39,7 @@ test('the panel can turn on nothing that reaches into the computer', () => {
     'open_from_panel',
     'send_kept',
     'set_clipboard',
+    'take_picture',
     'take_text',
     'watch',
   ]);
