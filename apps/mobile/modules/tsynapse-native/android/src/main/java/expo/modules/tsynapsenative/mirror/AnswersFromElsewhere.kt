@@ -10,9 +10,12 @@ import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.fingerprint
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.Normalizer
 
 private const val TRIES_TO_SETTLE = 2
+private const val TIME_FOR_ALL = 18_000L
 
 private val countAtTheEnd = Regex("""\s*\(\p{Nd}+\s[^()]*\)$""")
 
@@ -24,7 +27,12 @@ internal class AnswersFromElsewhere(
   private val deviceId: suspend () -> String?,
   private val shown: () -> List<StatusBarNotification>?,
 ) {
-  suspend fun carryOut() {
+  fun carryOut() = runBlocking {
+    withTimeoutOrNull(TIME_FOR_ALL) { carryOutWaiting() }
+    Unit
+  }
+
+  private suspend fun carryOutWaiting() {
     val device = deviceId() ?: return
     val waiting = (api.take(device) as? HubReply.Given)?.value ?: return
     waiting.forEach { settle(device, it.id, carryOut(it)) }

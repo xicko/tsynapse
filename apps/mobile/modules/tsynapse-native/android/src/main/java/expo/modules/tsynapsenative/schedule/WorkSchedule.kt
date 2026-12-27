@@ -84,7 +84,9 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
   }
 
   fun takeCopy() {
-    val request = OneTimeWorkRequest.Builder(CopyWorker::class.java).setConstraints(whenConnected)
+    val request = OneTimeWorkRequest.Builder(CopyWorker::class.java)
+      .setConstraints(whenConnected)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
     }

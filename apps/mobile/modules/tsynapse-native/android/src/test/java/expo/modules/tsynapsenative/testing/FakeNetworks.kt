@@ -1,17 +1,33 @@
 package expo.modules.tsynapsenative.testing
 
 import android.net.ConnectivityManager
+import android.net.InetAddresses
+import android.net.LinkAddress
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+import java.net.InetAddress
+
+internal fun linkWith(address: String) = LinkProperties().apply {
+  val link = ReflectionHelpers.callConstructor(
+    LinkAddress::class.java,
+    ClassParameter.from(InetAddress::class.java, InetAddresses.parseNumericAddress(address)),
+    ClassParameter.from(Int::class.javaPrimitiveType, 32),
+  )
+  ReflectionHelpers.callInstanceMethod<Boolean>(this, "addLinkAddress", ClassParameter.from(LinkAddress::class.java, link))
+}
 
 internal class FakeNetworks {
   private val manager = context.getSystemService(ConnectivityManager::class.java)
   private val shadow = shadowOf(manager)
   private val wifi = ShadowNetwork.newInstance(21)
   private val mobile = ShadowNetwork.newInstance(22)
+  private val tailnet = ShadowNetwork.newInstance(23)
 
   private fun callback(name: String): ConnectivityManager.NetworkCallback? =
     shadow.networkCallbacks.find { it.javaClass.simpleName == name }
@@ -28,6 +44,8 @@ internal class FakeNetworks {
     tell(wifi, capabilities(NetworkCapabilities.TRANSPORT_WIFI, isMetered, isValidated))
 
   fun mobileIsBeneath() = tell(mobile, capabilities(NetworkCapabilities.TRANSPORT_CELLULAR, isMetered = true))
+
+  fun tailnetComesUp() = checkNotNull(callback("Vpn")).onLinkPropertiesChanged(tailnet, linkWith("100.64.0.7"))
 
   fun wifiIsLost() = checkNotNull(callback("BeneathVpn")).onLost(wifi)
 

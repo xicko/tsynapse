@@ -1,11 +1,9 @@
 package expo.modules.tsynapsenative.hub
 
 import android.net.ConnectivityManager
-import android.net.InetAddresses
-import android.net.LinkAddress
-import android.net.LinkProperties
 import expo.modules.tsynapsenative.testing.FakeNetworks
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.linkWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,8 +12,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetwork
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 @RunWith(RobolectricTestRunner::class)
 class NetworkWatchTest {
@@ -43,15 +39,6 @@ class NetworkWatchTest {
     }
   }
   private val watch = NetworkWatch(context, news)
-
-  private fun linkWith(address: String) = LinkProperties().apply {
-    val link = ReflectionHelpers.callConstructor(
-      LinkAddress::class.java,
-      ClassParameter.from(java.net.InetAddress::class.java, InetAddresses.parseNumericAddress(address)),
-      ClassParameter.from(Int::class.javaPrimitiveType, 32),
-    )
-    ReflectionHelpers.callInstanceMethod<Boolean>(this, "addLinkAddress", ClassParameter.from(LinkAddress::class.java, link))
-  }
 
   @Test
   fun `hears of a new network and of the tailnet, however often it starts`() {

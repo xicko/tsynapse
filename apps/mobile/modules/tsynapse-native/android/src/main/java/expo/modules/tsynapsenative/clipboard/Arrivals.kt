@@ -21,14 +21,29 @@ internal class Arrivals(
   private val settings: ServiceSettings,
   private val api: ClipApi,
   private val waysToSend: WaysToSend,
+  private val followNetwork: () -> Unit,
+  val lookSoon: () -> Unit,
 ) {
   private val turn = Mutex()
 
-  suspend fun look() = turn.withLock {
-    if (settings.hubUrl == null || !settings.takesCopies) return@withLock
-    val latest = (api.latest() as? HubReply.Given)?.value ?: return@withLock
+  @Volatile
+  private var missedTheHub = false
+
+  suspend fun look(): Boolean = turn.withLock {
+    val latest = if (settings.hubUrl != null && settings.takesCopies) api.latest() else null
+    missedTheHub = latest == HubReply.Away
+    if (latest is HubReply.Given) take(latest.value)
+    if (missedTheHub) followNetwork()
+    !missedTheHub
+  }
+
+  fun tailnetCameUp() {
+    if (missedTheHub) lookSoon()
+  }
+
+  private fun take(latest: Clip) {
     waysToSend.offer(isShared = true)
-    if (!isWanted(latest)) return@withLock
+    if (!isWanted(latest)) return
     val clip = ClipData.newPlainText(context.getString(R.string.tsynapse_arrival_label), latest.text)
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     settings.lastArrival = latest.id

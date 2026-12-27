@@ -36,7 +36,7 @@ internal class PushService : FirebaseMessagingService() {
     services.settings.lastMessageAt = now
     when (message.data[NUDGE]) {
       FILES -> return services.lookForFiles()
-      CLIPBOARD -> return services.takeCopy()
+      CLIPBOARD -> return services.arrivals.lookSoon()
       ANSWERS -> return services.carryOutAnswers()
     }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }

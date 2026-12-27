@@ -7,14 +7,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
+import androidx.work.WorkInfo
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.push.PushService
+import expo.modules.tsynapsenative.testing.FakeNetworks
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.waitUntil
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.SocketPolicy
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,6 +78,18 @@ class ArrivalsTest {
     waitUntil("the phone looked for the text") { services.active("copy").isEmpty() }
   }
 
+  private fun missTheHub(answer: MockResponse) {
+    latest = { answer }
+    tell()
+    startLooking()
+    waitUntil("the look waits for its next turn") {
+      services.active("copy").singleOrNull().let { it?.state == WorkInfo.State.ENQUEUED && it.runAttemptCount == 1 }
+    }
+    assertEquals(OWN, copied)
+  }
+
+  private val noAnswer = MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+
   private val copied: String
     get() = clipboard.primaryClip?.getItemAt(0)?.text.toString()
 
@@ -100,13 +115,12 @@ class ArrivalsTest {
       clip("2", "482913", sensitive = true),
       clip("3", "own", deviceId = "phone-1"),
       TestHub.problem(404),
-      MockResponse().setResponseCode(502),
     ).forEach { answer ->
       latest = { answer }
       nudge()
       assertEquals(OWN, copied)
     }
-    assertEquals(5, asked)
+    assertEquals(4, asked)
   }
 
   @Test
@@ -119,6 +133,32 @@ class ArrivalsTest {
     nudge()
     assertEquals("Bread", copied)
     assertEquals(2, asked)
+  }
+
+  @Test
+  fun `looks again when the hub was out of reach or not ready yet`() {
+    listOf(noAnswer, MockResponse().setResponseCode(502)).forEachIndexed { turn, answer ->
+      copyHere()
+      missTheHub(answer)
+      latest = { clip("$turn", "Milk", minutes = 9) }
+      startLooking()
+      waitUntil("the text arrived") { copied == "Milk" }
+      waitUntil("nothing waits any more") { services.active("copy").isEmpty() }
+    }
+  }
+
+  @Test
+  fun `looks at once when the tailnet comes up after that, and then no more`() {
+    missTheHub(noAnswer)
+    latest = { clip("1", "Milk", minutes = 9) }
+    val waiting = services.active("copy").single().id
+    FakeNetworks().tailnetComesUp()
+    waitUntil("a new look took the place of the one that waited") { services.active("copy").single().id != waiting }
+    startLooking()
+    waitUntil("the text arrived") { copied == "Milk" }
+    waitUntil("nothing waits any more") { services.active("copy").isEmpty() }
+    services.current.arrivals.tailnetCameUp()
+    assertTrue(services.active("copy").isEmpty())
   }
 
   @Test

@@ -128,15 +128,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_TO_PAIR = 60_000L
 private const val TIME_FOR_A_COPY = 8_000L
 private const val TIME_FOR_AN_ANSWER = 6_000L
-private const val TIME_FOR_ALL_ANSWERS = 18_000L
 private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
 
 internal class Services(
@@ -283,7 +280,7 @@ internal class Services(
   val tags = TagApi(quickCalls)
   val clips = ClipApi(quickCalls)
   val waysToSend = WaysToSend(context, settings)
-  val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend)
+  val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend, network::start, schedule::takeCopy)
   private val answersFromElsewhere = AnswersFromElsewhere(
     context = context,
     api = AnswerApi(quickCalls.within(TIME_FOR_AN_ANSWER)),
@@ -466,16 +463,11 @@ internal class Services(
     schedule.lookForFiles()
   }
 
-  fun takeCopy() = schedule.takeCopy()
-
   fun takeAnswersFromElsewhere(enabled: Boolean) {
     settings.takesAnswersFromElsewhere = enabled
   }
 
-  fun carryOutAnswers() = runBlocking {
-    withTimeoutOrNull(TIME_FOR_ALL_ANSWERS) { answersFromElsewhere.carryOut() }
-    Unit
-  }
+  fun carryOutAnswers() = answersFromElsewhere.carryOut()
 
   fun lookForFiles() {
     schedule.lookForFiles()
@@ -505,7 +497,10 @@ internal class Services(
 
     override fun lost() = tailnet.changed()
 
-    override fun tailnetCameUp() = tailnet.cameUp()
+    override fun tailnetCameUp() {
+      tailnet.cameUp()
+      arrivals.tailnetCameUp()
+    }
 
     override fun costChanged() = transfers.look()
   }

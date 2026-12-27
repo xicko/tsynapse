@@ -30,6 +30,7 @@ A program marks a text that nobody else should keep, with the marks of [nspasteb
 ## Arriving on Android
 
 - **A push message without a text wakes the app,** and the app reads the text from the hub. **Copy it to this phone, too** turns that off for one phone. Without Firebase nothing arrives by itself.
+- **When the hub is out of reach, the phone looks again** up to 5 times in the next 5 minutes, and at once when Tailscale connects. A phone that sleeps does it when it wakes up. Then it stops until the next message.
 - **Now or not at all.** A text that is older than 10 minutes is left alone, so nobody finds something from this morning in the clipboard. It is on the page **Copied**.
 - **A sensitive text does not arrive by itself.** The phone could not take it out again when its time is over.
 - **The phone cannot see what it replaces.** The newer copy wins by the time of the text alone.
