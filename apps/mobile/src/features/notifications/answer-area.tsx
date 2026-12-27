@@ -66,10 +66,14 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
       if (!answered) return undefined;
       const { outcome } = answered;
       if (outcome === 'done') showToast({ title: done });
-      else if (!shown.current) showToast({ ...wordsFor(outcome, deviceName), tone: 'error' });
+      else if (!shown.current) {
+        const tone = outcome === 'unknown' ? 'warning' : 'error';
+        showToast({ ...wordsFor(outcome, deviceName), tone });
+      }
       return outcome;
     } catch (problem) {
-      if (!shown.current) showToast({ ...wordsForError(problem), tone: 'error' });
+      const tone = wasRefused(problem) ? 'error' : 'warning';
+      if (!shown.current) showToast({ ...wordsForError(problem), tone });
       return undefined;
     }
   };

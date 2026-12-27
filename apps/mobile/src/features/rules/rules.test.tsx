@@ -289,6 +289,25 @@ test('the form offers what can work, and what the rule has already', async () =>
   await sheetToClose('Edit rule');
 });
 
+test('a computer that shows no messages any more can be taken out of a rule', async () => {
+  const page = { kind: 'send-page', url: 'https://example.com/board' } as const;
+  const rule = createRule({
+    actions: ['desk', 'server'].map((id) => ({ ...page, deviceId: id, targetName: id })),
+  });
+  rules = [rule];
+  await openRules();
+  act(() => void openSheet('rule-sheet', { rule }));
+  expect(await screen.findByRole('checkbox', { name: 'server' })).toBeChecked();
+  pick('checkbox', 'server');
+  press('Save');
+  await waitFor(() =>
+    expect(bodies('PATCH')).toEqual([
+      expect.objectContaining({ actions: [{ ...page, deviceId: 'desk' }] }),
+    ]),
+  );
+  await sheetToClose('Edit rule');
+});
+
 test('a problem runs a job, and a job that fails sends a message', async () => {
   rules = [];
   await openRules();

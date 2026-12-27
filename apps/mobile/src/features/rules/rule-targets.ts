@@ -60,7 +60,12 @@ export function useRuleTargets(before: RuleDraft) {
       ringing.length < androids.length
         ? `Only phones with the tsynapse app. ${ringsLoudly}`
         : ringsLoudly,
-    screens: all.filter(({ id }) => shown?.items.some((one) => one.deviceId === id)).map(named),
+    screens: all
+      .filter(
+        ({ id }) =>
+          before.screens.includes(id) || shown?.items.some(({ deviceId }) => deviceId === id),
+      )
+      .map(named),
     screensAreKnown: devices !== undefined && shown !== undefined,
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),
