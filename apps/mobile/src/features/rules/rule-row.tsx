@@ -6,6 +6,7 @@ import {
   CircleX,
   House,
   LogOut,
+  Nfc,
   Power,
   PowerOff,
   TriangleAlert,
@@ -35,6 +36,7 @@ const icons: Readonly<Record<string, typeof House>> = {
   'job-done': CircleCheck,
   'job-failed': CircleX,
   'agent-done': Bot,
+  tag: Nfc,
 } satisfies Record<TriggerKind, typeof House>;
 
 type RuleRowProps = {

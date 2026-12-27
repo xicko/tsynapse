@@ -13,7 +13,7 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { failureMessage } from '@/hub/failure';
 
 import { actionOf, targetIdOf, useTargets } from './tag-targets';
-import { usualName, type ActionKind } from './tag-words';
+import { usualName, type ActionKind, type TargetKind } from './tag-words';
 import { useChangeTag, useCreateTag, useForgetTag } from './tags-queries';
 import { WriteSticker } from './write-sticker';
 
@@ -28,20 +28,36 @@ declare module '@tsynapse/ui/sheets' {
 const kinds = [
   { value: 'wake', label: 'Wake a computer' },
   { value: 'run-job', label: 'Run a job' },
+  { value: 'start-rules', label: 'Only start rules' },
 ] as const;
 
-const nothing: Readonly<Record<ActionKind, string>> = {
+const nothing: Readonly<Record<TargetKind, string>> = {
   wake: 'No computer here can be woken. The computer of the hub always stays on.',
   'run-job': 'There is no job yet. Make one under Schedules first.',
 };
+
+const hints: Readonly<Partial<Record<ActionKind, string>>> = {
+  'run-job': 'With the app lock on, a job for an agent asks for the lock first.',
+  'start-rules': 'Choose this tag in a rule, under Schedules, Rules.',
+};
+
+const usualKind = (tag: Tag | undefined): ActionKind =>
+  kinds.find(({ value }) => value === tag?.action.kind)?.value ?? 'wake';
+
+const nameForRules = 'Sticker';
 
 const close = () => void SheetManager.hide(sheetId);
 
 function useTagDraft(tag?: Tag) {
   const targets = useTargets();
-  const [kind, setKind] = useState<ActionKind>(tag?.action.kind === 'run-job' ? 'run-job' : 'wake');
+  const [kind, setKind] = useState<ActionKind>(() => usualKind(tag));
   const [name, setName] = useState(tag?.name ?? '');
   const [picked, setPicked] = useState(tag && targetIdOf(tag.action));
+  const shared = { kind, setKind, name, setName, setPicked };
+  if (kind === 'start-rules') {
+    const body = { name: name.trim() || nameForRules, action: { kind } };
+    return { ...shared, list: undefined, target: undefined, placeholder: nameForRules, body };
+  }
   const choices = targets[kind];
   const target = choices?.find(({ id }) => id === picked) ?? choices?.[0];
   const placeholder = target && usualName(kind, target.name);
@@ -49,7 +65,7 @@ function useTagDraft(tag?: Tag) {
     name: name.trim() || usualName(kind, target.name),
     action: actionOf(kind, target.id),
   };
-  return { kind, setKind, name, setName, setPicked, choices, target, placeholder, body };
+  return { ...shared, list: { kind, choices }, target, placeholder, body };
 }
 
 type TagFieldsProps = {
@@ -58,7 +74,7 @@ type TagFieldsProps = {
 };
 
 function TagFields({ draft, problem }: TagFieldsProps) {
-  const { kind, choices, target } = draft;
+  const { kind, list, target } = draft;
   return (
     <SheetScroll>
       <ChoiceGroup
@@ -66,18 +82,13 @@ function TagFields({ draft, problem }: TagFieldsProps) {
         choices={kinds}
         selected={kind}
         onSelect={draft.setKind}
-        hint={
-          kind === 'run-job'
-            ? 'With the app lock on, a job for an agent asks for the lock first.'
-            : undefined
-        }
+        hint={hints[kind]}
       />
-      {choices?.length === 0 ? (
-        <Text color="$textMuted">{nothing[kind]}</Text>
-      ) : (
+      {list?.choices?.length === 0 ? <Text color="$textMuted">{nothing[list.kind]}</Text> : null}
+      {list?.choices?.length ? (
         <ChoiceList
-          label={kind === 'wake' ? 'Computer' : 'Job'}
-          choices={(choices ?? []).map(({ id, name, detail }) => ({
+          label={list.kind === 'wake' ? 'Computer' : 'Job'}
+          choices={list.choices.map(({ id, name, detail }) => ({
             value: id,
             label: name,
             explanation: detail,
@@ -85,7 +96,7 @@ function TagFields({ draft, problem }: TagFieldsProps) {
           selected={target?.id}
           onSelect={draft.setPicked}
         />
-      )}
+      ) : null}
       <TextField
         label="Name"
         placeholder={draft.placeholder}

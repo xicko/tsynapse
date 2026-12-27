@@ -3,13 +3,14 @@ import type { Rule, RuleAction, RuleRun, RuleTrigger } from '@tsynapse/api';
 import { exactTime, timeAgo } from '@/time/format-time';
 
 export type TriggerKind = RuleTrigger['kind'];
-export type ActionKind = RuleAction['kind'];
+export type ActionKind = Exclude<RuleAction['kind'], 'start-rules'>;
 
 export const longestName = 100;
 
 const newer = 'something that this app does not know yet';
 
 const orLost = (device: string | undefined) => device ?? 'a device that is gone';
+const orLostTag = (tag: string | undefined) => tag ?? 'a tag that is gone';
 const orLostJob = (job: string | undefined) => job ?? 'a job that is gone';
 const inside = (sentence: string) => `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
 
@@ -28,6 +29,7 @@ const happenings: Readonly<Record<string, Happening>> = {
   'job-done': (job) => `${orLostJob(job)} is done`,
   'job-failed': (job) => `${orLostJob(job)} fails`,
   'agent-done': (computer) => `an agent${computer ? ` on ${computer}` : ''} is done`,
+  tag: (tag) => `${orLostTag(tag)} is tapped`,
 } satisfies Record<TriggerKind, Happening>;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
@@ -55,7 +57,7 @@ export function triggerWords(
   return happenings[kind]?.(name, words) ?? `there is ${newer}`;
 }
 
-export function actionWords(kind: ActionKind, target: string | undefined): string {
+export function actionWords(kind: RuleAction['kind'], target: string | undefined): string {
   return (target === undefined ? lost[kind] : deeds[kind]?.(target)) ?? `do ${newer}`;
 }
 
@@ -86,6 +88,7 @@ export function whatIsGone({
 }: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string | undefined {
   if (triggerName === undefined && trigger.deviceId) return 'The device that starts it is gone';
   if (triggerName === undefined && trigger.jobId) return 'The job that starts it is gone';
+  if (triggerName === undefined && trigger.tagId) return 'The tag that starts it is gone';
   return actions.some(({ targetName }) => targetName === undefined)
     ? 'Something that it was for is gone'
     : undefined;

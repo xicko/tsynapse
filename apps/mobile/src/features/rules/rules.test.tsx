@@ -47,6 +47,7 @@ beforeEach(() => {
     items: [],
     kinds: [{ kind: 'computer-disk', label: 'The disk of a computer is full', muted: false }],
   });
+  hub.answer('get', '/tags', { items: [] });
   hub.answer('get', '/devices', {
     items: [
       createDevice({ id: 'phone', displayName: 'phone', os: 'android' }),
@@ -213,6 +214,28 @@ test('a device of one choice is forgotten with another', async () => {
       {
         name: 'When an agent on server is done, ring phone',
         trigger: { kind: 'agent-done', deviceId: 'server' },
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
+test('a tag starts a rule', async () => {
+  rules = [];
+  const door = { id: 'door', name: 'Door', action: { kind: 'start-rules' } } as const;
+  hub.answer('get', '/tags', { items: [{ ...door, createdAt: '2026-01-02T03:04:05Z' }] });
+  await openRules();
+  press('New rule');
+  pick('radio', 'An NFC tag is tapped');
+  fireEvent.press(await screen.findByRole('radio', { name: 'Door' }));
+  pick('checkbox', 'Pause all agents');
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toMatchObject([
+      {
+        name: 'When Door is tapped, pause all agents',
+        trigger: { kind: 'tag', tagId: 'door' },
+        actions: [{ kind: 'pause-agents' }],
       },
     ]),
   );

@@ -16,6 +16,7 @@ const triggers = [
   { value: 'job-done', label: 'A job is done' },
   { value: 'job-failed', label: 'A job fails' },
   { value: 'agent-done', label: 'An agent is done' },
+  { value: 'tag', label: 'An NFC tag is tapped' },
 ] as const satisfies readonly { readonly value: TriggerKind; readonly label: string }[];
 
 const deeds = [
@@ -142,11 +143,28 @@ function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   );
 }
 
+function TagField({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  if (targets.tags?.length === 0) {
+    return <Nothing>There is no tag yet. Make one under Settings, NFC Tags first.</Nothing>;
+  }
+  return (
+    <ChoiceGroup
+      label="Tag"
+      choices={targets.tags ?? []}
+      selected={draft.tag}
+      error={problems['trigger.tagId']}
+      hint="What the tag does by itself stays."
+      onSelect={(tag) => onChange({ tag }, 'trigger.tagId')}
+    />
+  );
+}
+
 function DetailFields(props: RuleFieldsProps) {
   const { trigger } = props.draft;
   if (trigger === 'message') return <MessageFields {...props} />;
   if (trigger === 'problem') return <ProblemField {...props} />;
   if (trigger === 'agent-done') return <AgentField {...props} />;
+  if (trigger === 'tag') return <TagField {...props} />;
   return isAboutJob(trigger) ? <JobField {...props} /> : <DeviceField {...props} />;
 }
 
@@ -161,6 +179,7 @@ export function TriggerFields(props: RuleFieldsProps) {
       'trigger.deviceId',
       'trigger.words',
       'trigger.jobId',
+      'trigger.tagId',
     );
   return (
     <YStack gap="$4">

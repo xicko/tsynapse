@@ -6,7 +6,7 @@ import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 import { kindLabel } from '@/features/jobs/job-text';
 
-import type { ActionKind } from './tag-words';
+import type { TargetKind } from './tag-words';
 
 export type Target = {
   readonly id: string;
@@ -14,7 +14,7 @@ export type Target = {
   readonly detail: string | undefined;
 };
 
-export function useTargets(): Readonly<Record<ActionKind, readonly Target[] | undefined>> {
+export function useTargets(): Readonly<Record<TargetKind, readonly Target[] | undefined>> {
   const { data: devices } = useDevices();
   const { data: jobs } = useJobs();
   return {
@@ -29,7 +29,7 @@ export function useTargets(): Readonly<Record<ActionKind, readonly Target[] | un
   };
 }
 
-export function actionOf(kind: ActionKind, targetId: string): Action {
+export function actionOf(kind: TargetKind, targetId: string): Action {
   return kind === 'wake' ? { kind, deviceId: targetId } : { kind, jobId: targetId };
 }
 

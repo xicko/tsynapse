@@ -272,7 +272,7 @@ A computer accepts files only with `files`, which is off at first.
 ## NFC tags
 
 - **The code on a sticker is no key.** Only the owner's own devices can use it. The hub keeps its hash.
-- **A tap does only what a person can do in the app,** and nothing that could lose work. It counts now or never. A prompt to an agent asks for the app lock first.
+- **A tap does only what a person can do in the app,** and nothing that could lose work. It counts now or never. A prompt to an agent asks for the app lock first, also when a rule would send it.
 - **A sticker stays writable.** Somebody who can touch it can break it, but cannot make the hub do anything new.
 
 ## Rules

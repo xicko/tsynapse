@@ -5,6 +5,7 @@ import { useDevices } from '@/features/devices/devices-queries';
 import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
+import { useTags } from '@/features/tags/tags-queries';
 import { useProblems } from '@/features/problems/problems-queries';
 
 import { aboutAgents, chosenApp, type RuleDraft } from './rule-draft';
@@ -23,6 +24,7 @@ export function useRuleTargets() {
   const { data: devices } = useDevices();
   const { data: jobs } = useJobs();
   const { kinds } = useProblems();
+  const { data: tags } = useTags();
   const all = devices ?? [];
   const wakeable = all.filter((device) => isComputer(device) && !device.hostsHub);
   return {
@@ -34,6 +36,7 @@ export function useRuleTargets() {
     ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),
+    tags: tags?.map(({ id, name }): Choice => ({ value: id, label: name })),
     whyNot: (ids: readonly string[]) =>
       wakeable
         .filter(({ id }) => ids.includes(id))
@@ -48,7 +51,7 @@ export function useRuleTargets() {
 export type RuleTargets = ReturnType<typeof useRuleTargets>;
 
 function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
-  const { trigger: kind, deviceId, problem, endedJob } = draft;
+  const { trigger: kind, deviceId, problem, endedJob, tag } = draft;
   if (kind === 'message') {
     const words = draft.words.trim();
     const app = chosenApp(draft);
@@ -61,7 +64,9 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
       ? [targets.problems, problem]
       : isAboutJob(kind)
         ? [targets.jobs, endedJob]
-        : [targets.devices, deviceId];
+        : kind === 'tag'
+          ? [targets.tags ?? [], tag]
+          : [targets.devices, deviceId];
   const name = id ? labelOf(choices, id) : undefined;
   return name ? triggerWords({ kind }, name) : undefined;
 }

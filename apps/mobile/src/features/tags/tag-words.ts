@@ -3,11 +3,13 @@ import type { StickerResult } from 'tsynapse-native';
 
 import { timeAgo } from '@/time/format-time';
 
-export type ActionKind = Extract<Tag['action']['kind'], 'wake' | 'run-job'>;
+export type ActionKind = Extract<Tag['action']['kind'], 'wake' | 'run-job' | 'start-rules'>;
+export type TargetKind = Exclude<ActionKind, 'start-rules'>;
 
 const deeds: Readonly<Record<string, { readonly does: string; readonly gone: string }>> = {
   wake: { does: 'Wakes', gone: 'Its computer is gone' },
   'run-job': { does: 'Runs', gone: 'Its job is gone' },
+  'start-rules': { does: 'Starts', gone: 'Starts its rules' },
 };
 
 export function deedOf({ action, targetName }: Pick<Tag, 'action' | 'targetName'>): string {
@@ -22,7 +24,7 @@ export function lastTapOf({ lastTappedAt }: Pick<Tag, 'lastTappedAt'>, now: numb
   return lastTappedAt ? `tapped ${timeAgo(lastTappedAt, now)}` : 'never tapped';
 }
 
-export function usualName(kind: ActionKind, targetName: string): string {
+export function usualName(kind: TargetKind, targetName: string): string {
   return kind === 'wake' ? `Wake ${targetName}` : targetName;
 }
 

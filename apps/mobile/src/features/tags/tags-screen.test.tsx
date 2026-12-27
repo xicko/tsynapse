@@ -74,11 +74,23 @@ async function make() {
 
 test('a list says what each tag does, and what is gone', async () => {
   const { targetName: _, ...gone } = { ...desk, id: 'old-tag', name: 'Old' };
-  tags = [{ ...desk, lastTappedAt: new Date(Date.now() - 3 * 3_600_000).toISOString() }, gone];
+  const door: Tag = {
+    ...desk,
+    id: 'door',
+    name: 'Door',
+    action: { kind: 'start-rules' },
+    targetName: 'its rules',
+  };
+  tags = [
+    { ...desk, lastTappedAt: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+    gone,
+    door,
+  ];
   renderWithHub(hub, <TagsScreen />);
   expect(await screen.findByText('Wakes desk · tapped 3 h ago')).toBeOnTheScreen();
   expect(screen.getByText('Its computer is gone')).toBeOnTheScreen();
   expect(screen.getByText('never tapped')).toBeOnTheScreen();
+  expect(screen.getByText('Starts its rules · never tapped')).toBeOnTheScreen();
 });
 
 test('a hub without tags asks for an update', async () => {
@@ -125,6 +137,16 @@ test('a new tag runs a job under the name that was typed', async () => {
   expect(bodies('POST')).toEqual([
     { name: 'Morning', action: { kind: 'run-job', jobId: 'report' } },
   ]);
+});
+
+test('a new tag only starts rules', async () => {
+  phone.sticker = ['done'];
+  await openNew();
+  choose('Only start rules');
+  expect(screen.queryByRole('radio', { name: 'desk' })).toBeNull();
+  fireEvent.changeText(screen.getByLabelText('Name'), 'Door');
+  await make();
+  expect(bodies('POST')).toEqual([{ name: 'Door', action: { kind: 'start-rules' } }]);
 });
 
 test('a sticker in use is only written over after a yes', async () => {

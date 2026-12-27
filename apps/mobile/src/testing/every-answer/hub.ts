@@ -264,6 +264,13 @@ export const hubAnswers = {
         action: { kind: 'run-job', jobId: ids.job },
         targetName: 'The shop answers',
       },
+      {
+        id: idOf(362),
+        name: 'Bed',
+        createdAt: at(-7_000),
+        action: { kind: 'start-rules' },
+        targetName: 'its rules',
+      },
     ],
   },
   '/licenses': { text: 'example-library\n\nMIT License\n\nPermission is hereby granted.\n' },

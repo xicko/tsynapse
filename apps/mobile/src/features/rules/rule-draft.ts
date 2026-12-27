@@ -17,6 +17,7 @@ export type RuleDraft = {
   readonly onlyApp: boolean;
   readonly problem: string | undefined;
   readonly endedJob: string | undefined;
+  readonly tag: string | undefined;
   readonly does: readonly ActionKind[];
   readonly computers: readonly string[];
   readonly jobs: readonly string[];
@@ -31,6 +32,7 @@ export const ruleFields = [
   'trigger.words',
   'trigger.problem',
   'trigger.jobId',
+  'trigger.tagId',
   'actions',
   'computers',
   'jobs',
@@ -55,6 +57,7 @@ export function newDraft(app?: RuleApp): RuleDraft {
     onlyApp: app !== undefined,
     problem: undefined,
     endedJob: undefined,
+    tag: undefined,
     does: [],
     computers: [],
     jobs: [],
@@ -80,7 +83,8 @@ export function draftOf(rule: Rule): RuleDraft {
     onlyApp: appId !== undefined,
     problem: trigger.problem,
     endedJob: trigger.jobId,
-    does: [...new Set(actions.map(({ kind }) => kind))],
+    tag: trigger.tagId,
+    does: [...new Set(actions.map(({ kind }) => kind))].filter((kind) => kind !== 'start-rules'),
     computers: devicesFor(actions, 'wake'),
     phones: devicesFor(actions, 'ring'),
     jobs: present(actions.map(({ jobId }) => jobId)),
@@ -100,7 +104,7 @@ function messageTrigger(draft: RuleDraft): RuleTrigger | undefined {
 }
 
 function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
-  const { trigger: kind, deviceId, problem, endedJob: jobId } = draft;
+  const { trigger: kind, deviceId, problem, endedJob: jobId, tag: tagId } = draft;
   switch (kind) {
     case 'message':
       return messageTrigger(draft);
@@ -111,6 +115,8 @@ function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
     case 'job-done':
     case 'job-failed':
       return jobId ? { kind, jobId } : undefined;
+    case 'tag':
+      return tagId ? { kind, tagId } : undefined;
     case 'home':
     case 'away':
     case 'device-on':
@@ -147,6 +153,7 @@ const missingIn: Partial<Record<TriggerKind, RuleProblems>> = {
   message: { 'trigger.words': 'Enter a word.' },
   'job-done': noJob,
   'job-failed': noJob,
+  tag: { 'trigger.tagId': 'Choose a tag.' },
 };
 
 export function checkDraft(draft: RuleDraft, unnamed: string): Checked {

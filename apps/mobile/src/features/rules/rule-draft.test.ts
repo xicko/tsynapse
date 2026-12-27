@@ -99,6 +99,17 @@ test('a rule for agents takes one computer or every one', () => {
   });
 });
 
+test('a rule for a tag needs one', () => {
+  const rule = createRule({ trigger: { kind: 'tag', tagId: 'door' }, triggerName: 'Door' });
+  expect(sentenceOf(rule)).toBe('When Door is tapped, wake desk');
+  expect(checkDraft(draftOf(rule), '')).toMatchObject({ body: { trigger: rule.trigger } });
+  expect(checkDraft({ ...draftOf(rule), tag: undefined }, '')).toEqual({
+    problems: { 'trigger.tagId': 'Choose a tag.' },
+  });
+  const { triggerName: _, ...ofLostTag } = rule;
+  expect(whatIsGone(ofLostTag)).toBe('The tag that starts it is gone');
+});
+
 test('a rule for every problem lost nothing, one for a deleted job did', () => {
   const { triggerName: _, ...rule } = createRule({ trigger: { kind: 'problem' } });
   expect(sentenceOf(rule)).toBe('When there is a problem, wake desk');

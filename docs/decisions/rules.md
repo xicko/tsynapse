@@ -20,3 +20,4 @@ When this happens, do that.
 | A problem starts its rules also when its messages are off | Somebody who lets a rule deal with a full disk needs no message about it |
 | A job that a rule ran starts no other rule, also hours later | A rule for a failed job that runs the same job again would never end |
 | A rule pauses all agents, never some of them | It is the same pause as the button, with one way back for all |
+| A tag can do nothing but start rules | A sticker can do several things then, and its history says why one did not run. Tapped without such a rule it says so |
