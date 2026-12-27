@@ -1,4 +1,4 @@
-package adb
+package processes
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 
 const taskkillTimeout = 5 * time.Second
 
-func killWithChildren(command *exec.Cmd) {
+func EndTogether(command *exec.Cmd) {
 	command.Cancel = func() error {
 		ctx, cancel := context.WithTimeout(context.Background(), taskkillTimeout)
 		defer cancel()

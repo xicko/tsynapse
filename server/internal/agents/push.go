@@ -109,6 +109,8 @@ func whyNotPushed(told nodelink.AgentPush) string {
 		return everythingPushed
 	case nodelink.PushSignedOut:
 		return "Git on this computer is not signed in to " + remote + ", or may not push there."
+	case nodelink.PushLoginWaits:
+		return "The login manager of this computer did not answer. It probably waits for you on its screen. Answer there, then push again."
 	case nodelink.PushUnknownHost:
 		return "This computer does not know the key of " + remote + " yet. Connect to it once in a terminal."
 	case nodelink.PushUnreachable:

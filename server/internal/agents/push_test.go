@@ -68,7 +68,7 @@ func TestEachObstacleOfAPushHasItsSentence(t *testing.T) {
 	seen := map[string]string{}
 	for _, obstacle := range []string{
 		nodelink.ObstacleNoGit, nodelink.ObstacleSlow, nodelink.ObstacleAbove, nodelink.ObstacleUnreadable, nodelink.PushNoRemote, nodelink.PushOtherAddress,
-		nodelink.PushAllSent, nodelink.PushSignedOut, nodelink.PushUnknownHost, nodelink.PushUnreachable, nodelink.PushRefused,
+		nodelink.PushAllSent, nodelink.PushSignedOut, nodelink.PushLoginWaits, nodelink.PushUnknownHost, nodelink.PushUnreachable, nodelink.PushRefused,
 	} {
 		sentence := whyNotPushed(nodelink.AgentPush{Obstacle: obstacle})
 		if other, isTaken := seen[sentence]; isTaken || !strings.HasSuffix(sentence, ".") {

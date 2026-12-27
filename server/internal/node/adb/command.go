@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -56,6 +57,6 @@ func newCommand(ctx context.Context, environment []string, path string, argument
 	command.Env = environment
 	command.Args = append(command.Args, arguments...)
 	command.WaitDelay = pipeGrace
-	killWithChildren(command)
+	processes.EndTogether(command)
 	return command
 }

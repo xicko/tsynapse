@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
 const (
@@ -60,12 +62,13 @@ var calm = []string{
 }
 
 type Program struct {
-	path        string
-	environment []string
+	path           string
+	environment    []string
+	signInPatience time.Duration
 }
 
 func New(path string, environment []string) Program {
-	return Program{path: path, environment: slices.DeleteFunc(slices.Clone(environment), isAboutGit)}
+	return Program{path: path, environment: slices.DeleteFunc(slices.Clone(environment), isAboutGit), signInPatience: signInPatience}
 }
 
 func isAboutGit(entry string) bool {
@@ -74,7 +77,7 @@ func isAboutGit(entry string) bool {
 
 type call struct {
 	folder    string
-	settings  []string
+	leaves    bool
 	variables []string
 	arguments []string
 	input     []byte
@@ -113,11 +116,14 @@ func (p Program) read(ctx context.Context, asked call) ([]byte, error) {
 
 func (p Program) run(ctx context.Context, asked call, output io.Writer) error {
 	reason := &limitedBuffer{limit: reasonLimit, cuts: true}
-	settings := asked.settings
-	if settings == nil {
-		settings = harmless
+	settings := harmless
+	if asked.leaves {
+		settings = outgoing
 	}
 	command := program(ctx, p.path, settings, asked.arguments)
+	if asked.leaves {
+		processes.EndTogether(command)
+	}
 	command.Dir = asked.folder
 	command.Env = slices.Concat(p.environment, calm, asked.variables)
 	command.Stdin = bytes.NewReader(asked.input)

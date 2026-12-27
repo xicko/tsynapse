@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -20,12 +21,15 @@ const (
 	shallowName   = "shallow"
 	fromThere     = "remote: "
 	longestReason = 300
+
+	signInPatience = 20 * time.Second
 )
 
 var (
 	ErrSignedOut   = errors.New("the remote knows nobody by this login")
 	ErrUnknownHost = errors.New("the key of the remote is not known")
 	ErrUnreachable = errors.New("the remote cannot be reached")
+	ErrLoginWaits  = errors.New("the login did not come in time")
 
 	outgoing = []string{
 		"core.fsmonitor=false",
@@ -70,12 +74,29 @@ func (p Program) Send(ctx context.Context, parcel Parcel) error {
 		return err
 	}
 	settings = append(settings, setting{name: "remote." + thereName + ".url", value: parcel.target})
+	variables := slices.Concat(parcel.inside.place(), asVariables(settings))
+	if err := p.knock(ctx, parcel, variables); err != nil {
+		return err
+	}
+	return p.push(ctx, parcel, variables)
+}
+
+func (p Program) knock(ctx context.Context, parcel Parcel, variables []string) error {
+	patient, cancel := context.WithTimeout(ctx, p.signInPatience)
+	defer cancel()
+	err := p.push(patient, parcel, variables, "--dry-run")
+	if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+		return ErrLoginWaits
+	}
+	return err
+}
+
+func (p Program) push(ctx context.Context, parcel Parcel, variables []string, more ...string) error {
 	branch := localBranches + parcel.Branch
-	err = p.run(ctx, call{
-		folder: parcel.inside.directory, settings: outgoing, variables: slices.Concat(parcel.inside.place(), asVariables(settings)),
-		arguments: []string{"push", "--porcelain", "--no-verify", "--force-with-lease=" + branch + ":", thereName, parcel.commit + ":" + branch},
-	}, io.Discard)
-	return refusalOf(err)
+	return refusalOf(p.run(ctx, call{
+		folder: parcel.inside.directory, leaves: true, variables: variables,
+		arguments: slices.Concat([]string{"push", "--porcelain", "--no-verify", "--force-with-lease=" + branch + ":"}, more, []string{thereName, parcel.commit + ":" + branch}),
+	}, io.Discard))
 }
 
 func (p Program) settingsOfOwner(ctx context.Context, folder string) ([]setting, error) {

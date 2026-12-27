@@ -11,10 +11,15 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type remote struct {
@@ -228,6 +233,34 @@ func TestAPushNeverReplacesABranch(t *testing.T) {
 	if there.read("rev-parse", parcel.Branch) != there.read("rev-parse", "main") {
 		t.Fatal("the branch was replaced")
 	}
+}
+
+func TestALoginThatWaitsEndsWithAllItStarted(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n"})
+	b.remote()
+	helper := filepath.Join(b.home, "helper")
+	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "--add", "credential.helper", "!echo $$ > "+helper+"; exec sleep 60 #")
+	b.write("a.txt", "two\n")
+	parcel := b.packed("")
+	b.program.signInPatience = 2 * time.Second
+	began := time.Now()
+	if err := b.program.Send(t.Context(), parcel); !errors.Is(err, ErrLoginWaits) {
+		t.Fatalf("the push ended with %v", err)
+	}
+	if took := clock.Since(began); took > 20*time.Second {
+		t.Fatalf("it waited for %s", took)
+	}
+	content, err := os.ReadFile(helper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := strconv.Atoi(strings.TrimSpace(string(content)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	until.True(t, "the end of the helper", func() bool { return syscall.Kill(id, 0) != nil })
 }
 
 func TestARemoteThatRefusesSaysWhy(t *testing.T) {

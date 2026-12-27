@@ -7,6 +7,7 @@ const (
 	PushOtherAddress = "other_address"
 	PushAllSent      = "all_sent"
 	PushSignedOut    = "signed_out"
+	PushLoginWaits   = "login_waits"
 	PushUnknownHost  = "unknown_host"
 	PushUnreachable  = "unreachable"
 	PushRefused      = "refused"

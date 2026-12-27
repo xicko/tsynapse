@@ -1,13 +1,13 @@
-//go:build unix
+//go:build darwin || linux
 
-package adb
+package processes
 
 import (
 	"os/exec"
 	"syscall"
 )
 
-func killWithChildren(command *exec.Cmd) {
+func EndTogether(command *exec.Cmd) {
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		if err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); err != nil {

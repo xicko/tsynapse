@@ -106,7 +106,7 @@ func (e *Executor) pack(ctx context.Context, program git.Program, scratch, folde
 func pushObstacle(err error) string {
 	for known, obstacle := range map[error]string{
 		git.ErrNoRemote: nodelink.PushNoRemote, git.ErrAddress: nodelink.PushOtherAddress, git.ErrAllSent: nodelink.PushAllSent, git.ErrNoBranch: nodelink.PushAllSent,
-		git.ErrSignedOut: nodelink.PushSignedOut, git.ErrUnknownHost: nodelink.PushUnknownHost, git.ErrUnreachable: nodelink.PushUnreachable,
+		git.ErrSignedOut: nodelink.PushSignedOut, git.ErrLoginWaits: nodelink.PushLoginWaits, git.ErrUnknownHost: nodelink.PushUnknownHost, git.ErrUnreachable: nodelink.PushUnreachable,
 		errRepositoryAway: nodelink.ObstacleAbove,
 	} {
 		if errors.Is(err, known) {

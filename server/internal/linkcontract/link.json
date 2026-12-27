@@ -10760,6 +10760,7 @@
                   "locate",
                   "lock",
                   "logged_out",
+                  "login_waits",
                   "look_at_phone",
                   "magic-packet",
                   "manager",
