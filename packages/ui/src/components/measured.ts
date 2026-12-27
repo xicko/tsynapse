@@ -6,5 +6,8 @@ function isMeasured(element: unknown): element is Measured {
   return typeof element === 'object' && element !== null && 'getBoundingClientRect' in element;
 }
 
-export const boxOf = (element: unknown): Box | undefined =>
-  isMeasured(element) ? element.getBoundingClientRect() : undefined;
+export function boxOf(element: unknown): Box | undefined {
+  if (!isMeasured(element)) return undefined;
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { left, top, width, height };
+}
