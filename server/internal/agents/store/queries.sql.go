@@ -37,6 +37,20 @@ func (q *Queries) AddAgentCrewNote(ctx context.Context, arg AddAgentCrewNotePara
 	return err
 }
 
+const allowGitHubChanges = `-- name: AllowGitHubChanges :exec
+INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type AllowGitHubChangesParams struct {
+	NodeID    string
+	AllowedAt time.Time
+}
+
+func (q *Queries) AllowGitHubChanges(ctx context.Context, arg AllowGitHubChangesParams) error {
+	_, err := q.db.Exec(ctx, allowGitHubChanges, arg.NodeID, arg.AllowedAt)
+	return err
+}
+
 const archiveOldAgentQuestions = `-- name: ArchiveOldAgentQuestions :many
 UPDATE agent_sessions SET archived = true
 WHERE is_question AND NOT archived AND NOT pinned AND updated_at < $1
@@ -1571,6 +1585,15 @@ func (q *Queries) FollowAgentChains(ctx context.Context) ([]uuid.UUID, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const forbidGitHubChanges = `-- name: ForbidGitHubChanges :exec
+DELETE FROM agent_github_changes WHERE node_id = $1
+`
+
+func (q *Queries) ForbidGitHubChanges(ctx context.Context, nodeID string) error {
+	_, err := q.db.Exec(ctx, forbidGitHubChanges, nodeID)
+	return err
 }
 
 const forgetAgentMessage = `-- name: ForgetAgentMessage :exec
@@ -6089,6 +6112,17 @@ func (q *Queries) LockAgentTodo(ctx context.Context, id uuid.UUID) (AgentTodo, e
 		&i.SettledAt,
 	)
 	return i, err
+}
+
+const mayChangeGitHub = `-- name: MayChangeGitHub :one
+SELECT EXISTS (SELECT 1 FROM agent_github_changes WHERE node_id = $1)
+`
+
+func (q *Queries) MayChangeGitHub(ctx context.Context, nodeID string) (bool, error) {
+	row := q.db.QueryRow(ctx, mayChangeGitHub, nodeID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const measureShownPictures = `-- name: MeasureShownPictures :one

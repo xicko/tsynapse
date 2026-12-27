@@ -818,6 +818,15 @@ ON CONFLICT DO NOTHING;
 -- name: TurnAgentSkillsOn :exec
 DELETE FROM agent_skills_off WHERE node_id = sqlc.arg('node_id') AND skill = ANY(sqlc.arg('skills')::text[]);
 
+-- name: MayChangeGitHub :one
+SELECT EXISTS (SELECT 1 FROM agent_github_changes WHERE node_id = $1);
+
+-- name: AllowGitHubChanges :exec
+INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLICT DO NOTHING;
+
+-- name: ForbidGitHubChanges :exec
+DELETE FROM agent_github_changes WHERE node_id = $1;
+
 -- name: GetLastAgentRoom :one
 SELECT room_size FROM agent_sessions
 WHERE provider = sqlc.arg('provider') AND room_size > 0

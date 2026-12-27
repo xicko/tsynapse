@@ -851,6 +851,27 @@
         ],
         "type": "object"
       },
+      "AgentCommentAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "body",
+          "directory",
+          "number"
+        ],
+        "type": "object"
+      },
       "AgentConversation": {
         "additionalProperties": true,
         "properties": {
@@ -1872,6 +1893,66 @@
         ],
         "type": "object"
       },
+      "AgentMerge": {
+        "additionalProperties": true,
+        "properties": {
+          "command": {
+            "$ref": "#/components/schemas/AgentMergeCommand"
+          },
+          "hindrance": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentMergeAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "head": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "head",
+          "method",
+          "directory",
+          "number"
+        ],
+        "type": "object"
+      },
+      "AgentMergeCommand": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "script",
+          "directory"
+        ],
+        "type": "object"
+      },
       "AgentModel": {
         "additionalProperties": true,
         "properties": {
@@ -2271,6 +2352,21 @@
           "title",
           "at"
         ],
+        "type": "object"
+      },
+      "AgentPullRequestDone": {
+        "additionalProperties": true,
+        "properties": {
+          "hindrance": {
+            "type": "string"
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "said": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AgentPullRequestFile": {
@@ -3831,6 +3927,9 @@
           "head": {
             "type": "string"
           },
+          "merge": {
+            "$ref": "#/components/schemas/AgentMerge"
+          },
           "number": {
             "format": "int64",
             "type": "integer"
@@ -3838,6 +3937,9 @@
           "passed": {
             "format": "int64",
             "type": "integer"
+          },
+          "public": {
+            "type": "boolean"
           },
           "remarks": {
             "items": {
@@ -3884,6 +3986,7 @@
         },
         "required": [
           "head",
+          "merge",
           "changedAt",
           "number",
           "title",
@@ -7605,13 +7708,13 @@
         }
       }
     },
-    "/agent.conversations": {
+    "/agent.commentOnPullRequest": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentConversationSearch"
+                "$ref": "#/components/schemas/AgentCommentAsk"
               }
             }
           },
@@ -7622,7 +7725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentFoundConversations"
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
                 }
               }
             },
@@ -8767,6 +8870,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ADBLook"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.mergePullRequest": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentMergeAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
                 }
               }
             },
@@ -11062,6 +11191,7 @@
                   "magic-packet",
                   "manager",
                   "may-wake",
+                  "merge",
                   "merged",
                   "message",
                   "message_manager",
@@ -11113,6 +11243,7 @@
                   "read_app_log",
                   "read_notifications",
                   "read_worker",
+                  "rebase",
                   "refused",
                   "remote",
                   "removed",
@@ -11140,6 +11271,7 @@
                   "sleep",
                   "slow",
                   "spotlight",
+                  "squash",
                   "ssh",
                   "start_worker",
                   "state_gone",

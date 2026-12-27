@@ -348,6 +348,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-github-changes/{nodeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Choose whether comments and merges may go to GitHub through a computer */
+    readonly put: operations['allow-github-changes'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-hand-overs': {
     readonly parameters: {
       readonly query?: never;
@@ -645,6 +662,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}/comments': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Write a comment on a pull request */
+    readonly post: operations['comment-agent-project-pull-request'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-projects/{projectId}/pull-requests/{number}/files': {
     readonly parameters: {
       readonly query?: never;
@@ -656,6 +690,23 @@ export interface paths {
     readonly get: operations['list-agent-project-pull-request-files'];
     readonly put?: never;
     readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}/merge': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Merge a pull request, unless a rule of GitHub or a newer commit holds it back */
+    readonly post: operations['merge-agent-project-pull-request'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -4535,6 +4586,38 @@ export interface components {
       /** @description The connected computers that did not */
       readonly problems: readonly components['schemas']['ComputerLoadProblem'][];
     };
+    readonly AgentMerge: {
+      /** @description The command that the project has of its own for a merge */
+      readonly command?: components['schemas']['AgentMergeCommand'];
+      /**
+       * @description What holds a merge back. blocked is a rule of the repository, queue its merge queue, and unknown means that GitHub still looks
+       * @enum {string}
+       */
+      readonly hindrance?:
+        | 'ended'
+        | 'draft'
+        | 'moved'
+        | 'conflicts'
+        | 'behind'
+        | 'blocked'
+        | 'queue'
+        | 'no_right'
+        | 'unknown'
+        | 'refused';
+      /**
+       * @description The way that GitHub offers this login first
+       * @enum {string}
+       */
+      readonly method?: 'merge' | 'squash' | 'rebase';
+    };
+    readonly AgentMergeCommand: {
+      /** @description Where to run it */
+      readonly directory: string;
+      /** @description What to run */
+      readonly line: string;
+      /** @description What the project says that it does */
+      readonly script: string;
+    };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
       readonly attachments?: readonly string[];
@@ -4844,6 +4927,8 @@ export interface components {
     readonly AgentPullRequestAnswer: {
       /** @description The folder of the project there, where an agent can go on with the pull request */
       readonly directory?: string;
+      /** @description Comments and merges through this computer were allowed once */
+      readonly mayChange: boolean;
       /** @description The computer that asked GitHub, or the one with the obstacle */
       readonly nodeId?: string;
       /**
@@ -4881,6 +4966,25 @@ export interface components {
       readonly author?: string;
       readonly id: string;
       readonly title: string;
+    };
+    readonly AgentPullRequestDone: {
+      /**
+       * @description Why it was not done. Missing when it was
+       * @enum {string}
+       */
+      readonly hindrance?:
+        | 'ended'
+        | 'draft'
+        | 'moved'
+        | 'conflicts'
+        | 'behind'
+        | 'blocked'
+        | 'queue'
+        | 'no_right'
+        | 'unknown'
+        | 'refused';
+      /** @description The words of GitHub, when it refused */
+      readonly said?: string;
     };
     readonly AgentPullRequestFile: {
       /**
@@ -5580,8 +5684,11 @@ export interface components {
       readonly fork?: boolean;
       /** @description The last commit of the branch */
       readonly head: string;
+      readonly merge: components['schemas']['AgentMerge'];
       /** Format: int64 */
       readonly number: number;
+      /** @description Everybody can read it */
+      readonly public: boolean;
       /** Format: int64 */
       readonly removed: number;
       /**
@@ -5970,6 +6077,14 @@ export interface components {
       readonly unix: string;
       /** @description For a PowerShell that was opened as administrator. Options go before the last brace */
       readonly windows: string;
+    };
+    readonly CommentOnPullRequestInputBody: {
+      /** @description The folder that the answer about the pull request named */
+      readonly directory: string;
+      /** @description The computer that read the pull request */
+      readonly nodeId: string;
+      /** @description Markdown */
+      readonly text: string;
     };
     readonly ComputerLoad: {
       /** @description The queue of heavy commands of that computer in its order. More than one runs only where that computer is set to allow it. Missing when it is empty */
@@ -6718,6 +6833,10 @@ export interface components {
        */
       readonly sizeBytes?: number;
     };
+    readonly GitHubChangesInputBody: {
+      /** @description Only a device that may trust computers can turn this on, usually a phone */
+      readonly allowed: boolean;
+    };
     readonly GivenTrust: {
       /** Format: date-time */
       readonly at?: string;
@@ -7122,6 +7241,16 @@ export interface components {
        * @description The project that stays, with its name and its manager
        */
       readonly into: string;
+    };
+    readonly MergePullRequestInputBody: {
+      /** @description The folder that the answer about the pull request named */
+      readonly directory: string;
+      /** @description The last commit that was looked at. Nothing is merged when there is a newer one */
+      readonly head: string;
+      /** @enum {string} */
+      readonly method: 'merge' | 'squash' | 'rebase';
+      /** @description The computer that read the pull request */
+      readonly nodeId: string;
     };
     readonly MessageComputer: {
       readonly deviceId: string;
@@ -9094,6 +9223,8 @@ export type AgentLimitDays = components['schemas']['AgentLimitDays'];
 export type AgentLoadLimit = components['schemas']['AgentLoadLimit'];
 export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
+export type AgentMerge = components['schemas']['AgentMerge'];
+export type AgentMergeCommand = components['schemas']['AgentMergeCommand'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
@@ -9113,6 +9244,7 @@ export type AgentPullRequest = components['schemas']['AgentPullRequest'];
 export type AgentPullRequestAnswer = components['schemas']['AgentPullRequestAnswer'];
 export type AgentPullRequestChecks = components['schemas']['AgentPullRequestChecks'];
 export type AgentPullRequestCommit = components['schemas']['AgentPullRequestCommit'];
+export type AgentPullRequestDone = components['schemas']['AgentPullRequestDone'];
 export type AgentPullRequestFile = components['schemas']['AgentPullRequestFile'];
 export type AgentPullRequestFiles = components['schemas']['AgentPullRequestFiles'];
 export type AgentPullRequestList = components['schemas']['AgentPullRequestList'];
@@ -9178,6 +9310,7 @@ export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppI
 export type ChosenList = components['schemas']['ChosenList'];
 export type Clip = components['schemas']['Clip'];
 export type Commands = components['schemas']['Commands'];
+export type CommentOnPullRequestInputBody = components['schemas']['CommentOnPullRequestInputBody'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
 export type ComputerVitals = components['schemas']['ComputerVitals'];
@@ -9233,6 +9366,7 @@ export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type FoundFile = components['schemas']['FoundFile'];
+export type GitHubChangesInputBody = components['schemas']['GitHubChangesInputBody'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
 export type HeavyWork = components['schemas']['HeavyWork'];
@@ -9259,6 +9393,7 @@ export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MemoryVitals = components['schemas']['MemoryVitals'];
 export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
+export type MergePullRequestInputBody = components['schemas']['MergePullRequestInputBody'];
 export type MessageComputer = components['schemas']['MessageComputer'];
 export type MessageComputerList = components['schemas']['MessageComputerList'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
@@ -10072,6 +10207,39 @@ export interface operations {
       };
     };
   };
+  readonly 'allow-github-changes': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['GitHubChangesInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-hand-overs': {
     readonly parameters: {
       readonly query?: never;
@@ -10693,6 +10861,42 @@ export interface operations {
       };
     };
   };
+  readonly 'comment-agent-project-pull-request': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['CommentOnPullRequestInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestDone'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-project-pull-request-files': {
     readonly parameters: {
       readonly query?: never;
@@ -10713,6 +10917,42 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentPullRequestFiles'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'merge-agent-project-pull-request': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['MergePullRequestInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestDone'];
         };
       };
       /** @description Error */

@@ -21,6 +21,7 @@ func (o obstacle) Error() string { return string(o) }
 type onGitHub struct {
 	program    github.Program
 	repository github.Repository
+	top        string
 }
 
 func (e *Executor) pullRequests(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -92,7 +93,7 @@ func (e *Executor) onGitHub(ctx context.Context, folder string) (onGitHub, error
 	if err != nil {
 		return onGitHub{}, obstacle(nodelink.PullRequestNoProgram)
 	}
-	return onGitHub{program: github.New(path, os.Environ()), repository: found}, nil
+	return onGitHub{program: github.New(path, os.Environ()), repository: found, top: repository.Top}, nil
 }
 
 func (e *Executor) metOnTheWay(err error) (string, error) {

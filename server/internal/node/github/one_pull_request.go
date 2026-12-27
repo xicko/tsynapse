@@ -37,6 +37,10 @@ type Whole struct {
 
 	CommitsInAll int64
 	RemarksInAll int64
+
+	IsPublic  bool
+	MergesBy  Method
+	Hindrance Hindrance
 }
 
 type CheckRun struct {
@@ -82,6 +86,9 @@ type wholeNode struct {
 	Head              listed[headRun] `json:"head"`
 	Comments          listed[comment] `json:"comments"`
 	Reviews           listed[review]  `json:"reviews"`
+
+	MergeStateStatus    string `json:"mergeStateStatus"`
+	IsMergeQueueEnabled bool   `json:"isMergeQueueEnabled"`
 }
 
 type listed[T any] struct {
@@ -151,6 +158,8 @@ type review struct {
 
 func (p Program) Read(ctx context.Context, repository Repository, number int64) (Whole, error) {
 	found, err := ask[struct {
+		rights
+
 		PullRequest *wholeNode `json:"pullRequest"`
 	}](ctx, p, pullRequestQuestion, numberVariables{Owner: repository.Owner, Name: repository.Name, Number: number})
 	if err != nil {
@@ -159,7 +168,10 @@ func (p Program) Read(ctx context.Context, repository Repository, number int64) 
 	if found.PullRequest == nil {
 		return Whole{}, ErrNoPullRequest
 	}
-	return found.PullRequest.whole(), nil
+	whole := found.PullRequest.whole()
+	whole.IsPublic, whole.MergesBy = !found.IsPrivate, found.MergesBy
+	whole.Hindrance = found.PullRequest.hindrance(found.rights)
+	return whole, nil
 }
 
 func (n *wholeNode) whole() Whole {

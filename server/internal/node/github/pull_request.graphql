@@ -1,5 +1,9 @@
 query ($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
+    isArchived
+    isPrivate
+    viewerPermission
+    viewerDefaultMergeMethod
     pullRequest(number: $number) {
       number
       title
@@ -8,6 +12,8 @@ query ($owner: String!, $name: String!, $number: Int!) {
       isDraft
       reviewDecision
       mergeable
+      mergeStateStatus
+      isMergeQueueEnabled
       baseRefName
       headRefName
       headRefOid

@@ -6,6 +6,8 @@ const (
 	MethodAgentPullRequests     = "agent.pullRequests"
 	MethodAgentPullRequest      = "agent.pullRequest"
 	MethodAgentPullRequestFiles = "agent.pullRequestFiles"
+	MethodAgentMergePullRequest = "agent.mergePullRequest"
+	MethodAgentCommentOnRequest = "agent.commentOnPullRequest"
 )
 
 const (
@@ -13,6 +15,12 @@ const (
 	CheckFailed  = "failed"
 	CheckRunning = "running"
 	CheckSkipped = "skipped"
+
+	MergeByCommit = "merge"
+	MergeBySquash = "squash"
+	MergeByRebase = "rebase"
+
+	MergeUnknown = "unknown"
 
 	ReviewCommented = "commented"
 	ReviewDismissed = "dismissed"
@@ -66,6 +74,40 @@ type AgentWholePullRequest struct {
 
 	CommitsInAll int64 `json:"commitsInAll,omitempty"`
 	RemarksInAll int64 `json:"remarksInAll,omitempty"`
+
+	Public bool       `json:"public,omitempty"`
+	Merge  AgentMerge `json:"merge"`
+}
+
+type AgentMerge struct {
+	Method    string             `json:"method,omitempty"`
+	Hindrance string             `json:"hindrance,omitempty"`
+	Command   *AgentMergeCommand `json:"command,omitempty"`
+}
+
+type AgentMergeCommand struct {
+	Line      string `json:"line"`
+	Script    string `json:"script"`
+	Directory string `json:"directory"`
+}
+
+type AgentMergeAsk struct {
+	AgentPullRequestAsk
+
+	Head   string `json:"head"`
+	Method string `json:"method"`
+}
+
+type AgentCommentAsk struct {
+	AgentPullRequestAsk
+
+	Body string `json:"body"`
+}
+
+type AgentPullRequestDone struct {
+	Obstacle  string `json:"obstacle,omitempty"`
+	Hindrance string `json:"hindrance,omitempty"`
+	Said      string `json:"said,omitempty"`
 }
 
 type AgentCheckRun struct {

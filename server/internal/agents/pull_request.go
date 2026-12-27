@@ -2,8 +2,11 @@ package agents
 
 import (
 	"context"
+	"fmt"
 	"net/url"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -13,6 +16,7 @@ const (
 	pullRequestListMax = 100
 	checkNameMax       = 200
 	linkMax            = 2000
+	mergeLineMax       = 1000
 )
 
 var (
@@ -29,6 +33,7 @@ type AgentPullRequestAnswer struct {
 	Obstacle    string                 `json:"obstacle,omitempty" enum:"signed_out,no_program,older_computer,no_access,unreachable,no_git,slow,unreadable,above,no_folder,no_repository,no_remote,other_host,no_computer" doc:"Why it is not known, as in the list"`
 	NodeID      string                 `json:"nodeId,omitempty" doc:"The computer that asked GitHub, or the one with the obstacle"`
 	Directory   string                 `json:"directory,omitempty" doc:"The folder of the project there, where an agent can go on with the pull request"`
+	MayChange   bool                   `json:"mayChange" doc:"Comments and merges through this computer were allowed once"`
 	PullRequest *AgentWholePullRequest `json:"pullRequest,omitempty"`
 }
 
@@ -45,6 +50,21 @@ type AgentWholePullRequest struct {
 
 	CommitsInAll  int64 `json:"commitsInAll"`
 	CommentsInAll int64 `json:"commentsInAll"`
+
+	Public bool       `json:"public" doc:"Everybody can read it"`
+	Merge  AgentMerge `json:"merge"`
+}
+
+type AgentMerge struct {
+	Method    string             `json:"method,omitempty" enum:"merge,squash,rebase" doc:"The way that GitHub offers this login first"`
+	Hindrance string             `json:"hindrance,omitempty" enum:"ended,draft,moved,conflicts,behind,blocked,queue,no_right,unknown,refused" doc:"What holds a merge back. blocked is a rule of the repository, queue its merge queue, and unknown means that GitHub still looks"`
+	Command   *AgentMergeCommand `json:"command,omitempty" doc:"The command that the project has of its own for a merge"`
+}
+
+type AgentMergeCommand struct {
+	Line      string `json:"line" doc:"What to run"`
+	Script    string `json:"script" doc:"What the project says that it does"`
+	Directory string `json:"directory" doc:"Where to run it"`
 }
 
 type AgentCheckRun struct {
@@ -87,8 +107,12 @@ func (s *Service) readPullRequest(ctx context.Context, input *PullRequestPathInp
 		return nil, err
 	}
 	answer := AgentPullRequestAnswer{Obstacle: obstacle, NodeID: at.nodeID, Directory: at.folder}
-	if found.PullRequest != nil {
-		answer.PullRequest = toWholePullRequest(*found.PullRequest)
+	if found.PullRequest == nil {
+		return &PrivateOutput[AgentPullRequestAnswer]{CacheControl: privateAnswer, Body: answer}, nil
+	}
+	answer.PullRequest = toWholePullRequest(*found.PullRequest)
+	if answer.MayChange, err = s.queries.MayChangeGitHub(ctx, at.nodeID); err != nil {
+		return nil, fmt.Errorf("find out if a computer may write to GitHub: %w", err)
 	}
 	return &PrivateOutput[AgentPullRequestAnswer]{CacheControl: privateAnswer, Body: answer}, nil
 }
@@ -126,6 +150,7 @@ func toWholePullRequest(found nodelink.AgentWholePullRequest) *AgentWholePullReq
 		Head:                 shortened(found.Head, checkNameMax), Fork: found.Fork, Files: max(found.Files, 0), Body: clipped(storable(found.Body), pullRequestBodyMax),
 		Runs: []AgentCheckRun{}, Commits: []AgentPullRequestCommit{}, Comments: []AgentPullRequestRemark{},
 		CommitsInAll: max(found.CommitsInAll, 0), CommentsInAll: max(found.RemarksInAll, 0),
+		Public: found.Public, Merge: toMerge(found.Merge),
 	}
 	for _, run := range found.Runs[:min(len(found.Runs), pullRequestListMax)] {
 		whole.Runs = append(whole.Runs, AgentCheckRun{Name: shortened(run.Name, checkNameMax), State: known(run.State, checkStates, nodelink.CheckRunning), URL: webLink(run.URL)})
@@ -142,6 +167,18 @@ func toWholePullRequest(found nodelink.AgentWholePullRequest) *AgentWholePullReq
 		})
 	}
 	return whole
+}
+
+func toMerge(found nodelink.AgentMerge) AgentMerge {
+	merge := AgentMerge{Method: known(found.Method, mergeMethods, ""), Hindrance: known(found.Hindrance, mergeHindrances, nodelink.MergeUnknown)}
+	if command := found.Command; command != nil && isOneLine(command.Line) && isOneLine(command.Directory) {
+		merge.Command = &AgentMergeCommand{Line: command.Line, Script: shortened(command.Script, mergeLineMax), Directory: command.Directory}
+	}
+	return merge
+}
+
+func isOneLine(text string) bool {
+	return text != "" && len(text) <= mergeLineMax && !strings.ContainsFunc(text, unicode.IsControl)
 }
 
 func webLink(address string) string {

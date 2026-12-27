@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const wholeOnGitHub = `{"data":{"repository":{"pullRequest":{"number":12,"title":"Fix the cart","url":"https://github.com/someone/shop/pull/12","state":"OPEN","baseRefName":"main","headRefName":"fix/cart",
+const wholeOnGitHub = `{"data":{"repository":{"isPrivate":true,"viewerPermission":"WRITE","viewerDefaultMergeMethod":"SQUASH","pullRequest":{"mergeStateStatus":"UNSTABLE","number":12,"title":"Fix the cart","url":"https://github.com/someone/shop/pull/12","state":"OPEN","baseRefName":"main","headRefName":"fix/cart",
 "headRefOid":"abcdef","isCrossRepository":true,"updatedAt":"2026-05-01T10:00:00Z","additions":3,"deletions":1,"changedFiles":2,"body":"It was empty.","author":null,
 "commits":{"totalCount":140,"nodes":[{"commit":{"abbreviatedOid":"abc","messageHeadline":"Keep it","committedDate":"2026-05-01T09:00:00Z","author":{"name":"Some One","user":null}}}]},
 "head":{"nodes":[{"commit":{"statusCheckRollup":{"contexts":{"checkRunCountsByState":[{"state":"SUCCESS","count":1},{"state":"FAILURE","count":1},{"state":"SKIPPED","count":1}],"statusContextCountsByState":[{"state":"PENDING","count":1}],
@@ -45,7 +45,7 @@ func TestAPullRequestIsReadWhole(t *testing.T) {
 			{Author: "first", Review: ChangesWanted, Lines: 2, URL: "https://github.com/r", At: day(2, 10)},
 			{Author: "later", Body: "Thanks", URL: "https://github.com/c", At: day(3, 10)},
 		},
-		CommitsInAll: 140, RemarksInAll: 3,
+		CommitsInAll: 140, RemarksInAll: 3, MergesBy: BySquash,
 	}
 	if !reflect.DeepEqual(found, wanted) {
 		t.Fatalf("GitHub told\n%+v, want\n%+v", found, wanted)

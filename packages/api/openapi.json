@@ -1872,6 +1872,64 @@
         ],
         "type": "object"
       },
+      "AgentMerge": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "$ref": "#/components/schemas/AgentMergeCommand",
+            "description": "The command that the project has of its own for a merge"
+          },
+          "hindrance": {
+            "description": "What holds a merge back. blocked is a rule of the repository, queue its merge queue, and unknown means that GitHub still looks",
+            "enum": [
+              "ended",
+              "draft",
+              "moved",
+              "conflicts",
+              "behind",
+              "blocked",
+              "queue",
+              "no_right",
+              "unknown",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "method": {
+            "description": "The way that GitHub offers this login first",
+            "enum": [
+              "merge",
+              "squash",
+              "rebase"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentMergeCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "Where to run it",
+            "type": "string"
+          },
+          "line": {
+            "description": "What to run",
+            "type": "string"
+          },
+          "script": {
+            "description": "What the project says that it does",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "script",
+          "directory"
+        ],
+        "type": "object"
+      },
       "AgentMessageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2600,6 +2658,10 @@
             "description": "The folder of the project there, where an agent can go on with the pull request",
             "type": "string"
           },
+          "mayChange": {
+            "description": "Comments and merges through this computer were allowed once",
+            "type": "boolean"
+          },
           "nodeId": {
             "description": "The computer that asked GitHub, or the one with the obstacle",
             "type": "string"
@@ -2628,6 +2690,9 @@
             "$ref": "#/components/schemas/AgentWholePullRequest"
           }
         },
+        "required": [
+          "mayChange"
+        ],
         "type": "object"
       },
       "AgentPullRequestChecks": {
@@ -2675,6 +2740,32 @@
           "title",
           "at"
         ],
+        "type": "object"
+      },
+      "AgentPullRequestDone": {
+        "additionalProperties": false,
+        "properties": {
+          "hindrance": {
+            "description": "Why it was not done. Missing when it was",
+            "enum": [
+              "ended",
+              "draft",
+              "moved",
+              "conflicts",
+              "behind",
+              "blocked",
+              "queue",
+              "no_right",
+              "unknown",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "said": {
+            "description": "The words of GitHub, when it refused",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AgentPullRequestFile": {
@@ -4098,9 +4189,16 @@
             "description": "The last commit of the branch",
             "type": "string"
           },
+          "merge": {
+            "$ref": "#/components/schemas/AgentMerge"
+          },
           "number": {
             "format": "int64",
             "type": "integer"
+          },
+          "public": {
+            "description": "Everybody can read it",
+            "type": "boolean"
           },
           "removed": {
             "format": "int64",
@@ -4145,6 +4243,8 @@
           "comments",
           "commitsInAll",
           "commentsInAll",
+          "public",
+          "merge",
           "branch",
           "changedAt",
           "added",
@@ -5114,6 +5214,35 @@
         "required": [
           "unix",
           "windows"
+        ],
+        "type": "object"
+      },
+      "CommentOnPullRequestInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The folder that the answer about the pull request named",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The computer that read the pull request",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "text": {
+            "description": "Markdown",
+            "maxLength": 16000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "patternDescription": "more than spaces",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "nodeId",
+          "directory"
         ],
         "type": "object"
       },
@@ -6979,6 +7108,19 @@
         ],
         "type": "object"
       },
+      "GitHubChangesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "description": "Only a device that may trust computers can turn this on, usually a phone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
+        ],
+        "type": "object"
+      },
       "GivenTrust": {
         "additionalProperties": false,
         "properties": {
@@ -7856,6 +7998,42 @@
         },
         "required": [
           "into"
+        ],
+        "type": "object"
+      },
+      "MergePullRequestInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The folder that the answer about the pull request named",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "head": {
+            "description": "The last commit that was looked at. Nothing is merged when there is a newer one",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "merge",
+              "squash",
+              "rebase"
+            ],
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The computer that read the pull request",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "head",
+          "method",
+          "nodeId",
+          "directory"
         ],
         "type": "object"
       },
@@ -13985,6 +14163,51 @@
         ]
       }
     },
+    "/agent-github-changes/{nodeId}": {
+      "put": {
+        "operationId": "allow-github-changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubChangesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose whether comments and merges may go to GitHub through a computer",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-hand-overs": {
       "get": {
         "operationId": "list-agent-hand-overs",
@@ -14886,6 +15109,69 @@
         ]
       }
     },
+    "/agent-projects/{projectId}/pull-requests/{number}/comments": {
+      "post": {
+        "operationId": "comment-agent-project-pull-request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOnPullRequestInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write a comment on a pull request",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-projects/{projectId}/pull-requests/{number}/files": {
       "get": {
         "operationId": "list-agent-project-pull-request-files",
@@ -14941,6 +15227,69 @@
           }
         },
         "summary": "List the changed files of a pull request with their lines",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/pull-requests/{number}/merge": {
+      "post": {
+        "operationId": "merge-agent-project-pull-request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergePullRequestInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Merge a pull request, unless a rule of GitHub or a newer commit holds it back",
         "tags": [
           "agents"
         ]

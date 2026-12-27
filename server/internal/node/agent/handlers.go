@@ -77,5 +77,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentStartQuestion: e.start,
 
 		nodelink.MethodAgentPullRequestFiles: e.pullRequestFiles,
+		nodelink.MethodAgentMergePullRequest: e.mergePullRequest,
+		nodelink.MethodAgentCommentOnRequest: e.commentOnPullRequest,
 	}
 }

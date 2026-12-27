@@ -83,6 +83,7 @@ type Service struct {
 	tell          core.TellMoment
 	pauses        core.Pauses
 	phones        core.TestPhones
+	givers        core.Givers
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks
 	rooms         core.AgentRooms

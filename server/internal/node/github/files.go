@@ -5,9 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
-	"slices"
-	"strconv"
+	"net/http"
 	"strings"
 )
 
@@ -32,31 +30,14 @@ func (f File) IsBinary() bool {
 }
 
 func (p Program) Files(ctx context.Context, repository Repository, number int64) ([]File, error) {
-	address := fmt.Sprintf("repos/%s/%s/pulls/%s/files?per_page=%d", url.PathEscape(repository.Owner), url.PathEscape(repository.Name), strconv.FormatInt(number, 10), MostFiles)
-	output, err := p.run(asking(ctx, p.path, address, "--hostname", host, "--method", "GET"), ctx.Err, strings.NewReader(""))
+	address := pathOf(repository) + fmt.Sprintf("/pulls/%d/files?per_page=%d", number, MostFiles)
+	output, err := p.run(asking(ctx, p.path, address, "--hostname", host, "--method", http.MethodGet), ctx.Err, strings.NewReader(""))
 	if err != nil {
 		return nil, err
 	}
 	var files []File
 	if err := json.Unmarshal(output, &files); err != nil {
-		return nil, refusalIn(output, err)
+		return nil, errors.Join(refusalIn(output), err)
 	}
 	return files, nil
-}
-
-func refusalIn(output []byte, unread error) error {
-	var refusal struct {
-		Status string `json:"status"`
-	}
-	if err := json.Unmarshal(output, &refusal); err != nil {
-		return errors.Join(ErrUnreachable, unread)
-	}
-	switch {
-	case refusal.Status == badLogin:
-		return ErrSignedOut
-	case slices.Contains([]string{"403", "404"}, refusal.Status):
-		return ErrNoAccess
-	default:
-		return ErrUnreachable
-	}
 }
