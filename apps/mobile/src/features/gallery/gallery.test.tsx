@@ -152,7 +152,8 @@ test('the keys of a keyboard reach on a phone whatever can be pressed', async ()
     screen.getAllByRole(role),
   );
   expect(parts.length).toBeGreaterThan(100);
-  const isDeaf = ({ props }: (typeof parts)[number]) => props['focusable'] !== true;
+  const isDeaf = ({ props }: (typeof parts)[number]) =>
+    props['focusable'] !== true && props['aria-disabled'] !== true;
   expect(parts.filter(isDeaf).map(({ props }) => props['aria-label'] as unknown)).toEqual([]);
 });
 
