@@ -1,6 +1,6 @@
 # Shared components
 
-What every shared component keeps to, and where it lives. The tokens are in `packages/ui/src/theme`. Settings > Components in the app shows all of them.
+What every shared component keeps to, and where it lives. The tokens are in `packages/ui/src/theme`. Settings > Components in the app shows all of them, by category and with a search.
 
 ## Where a component lives
 
@@ -12,7 +12,7 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 
 `@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
 
-**What two pages use is loaded at the start,** because the bundler puts shared code there, and the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
+**What two pages use is loaded at the start,** because the bundler puts shared code there, and each category of the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 
@@ -39,4 +39,11 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 
 ## The gallery
 
-Each family has a file in `apps/mobile/src/features/gallery/families`. A component gets a few lines there, with one example for each state. The tests of the gallery fail when a component is missing, when one cannot be drawn with little, much or broken data or from right to left, and when `axe-core` finds a part of a family without a name, a role or a value.
+Settings > Components has a page for each category, named by what one looks for. A component stands in one of them, and only the category that is open is loaded.
+
+A new component takes two steps, both in `apps/mobile/src/features/gallery`:
+
+1. **A line in `catalog.ts`,** in the category where one would look for it, with its name and with `words`: what others call it, such as "dropdown" or "modal". The search goes by them.
+2. **An example of the same name** in the file of this category in `examples`, with one for each state. The types ask for it.
+
+The tests of the gallery fail when a component is missing, when one cannot be drawn with little, much or broken data or from right to left, and when `axe-core` finds a shared one without a name, a role or a value. An example belongs to one category only, because what two of them use is loaded at the start.
