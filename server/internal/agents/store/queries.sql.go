@@ -2614,34 +2614,37 @@ func (q *Queries) ListAgentChains(ctx context.Context, chainIds []uuid.UUID) ([]
 	return items, nil
 }
 
-const listAgentConversationsOnNode = `-- name: ListAgentConversationsOnNode :many
-SELECT kept.conversation::text
-FROM (
-    SELECT session.id::text AS conversation FROM agent_sessions AS session WHERE session.node_id = $1
-    UNION
-    SELECT session.resume_token FROM agent_sessions AS session WHERE session.node_id = $1
-    UNION
-    SELECT used.conversation
-    FROM agent_sessions AS session
-    JOIN agent_tokens AS used ON used.session_id = session.id
-    WHERE session.node_id = $1
-) AS kept
-WHERE kept.conversation <> ''
+const listAgentConversationsInUse = `-- name: ListAgentConversationsInUse :many
+SELECT wanted.conversation::text AS conversation
+FROM unnest($1::text[]) AS wanted (conversation)
+WHERE EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.node_id = $2 AND NOT session.archived AND (
+        session.resume_token = wanted.conversation
+        OR EXISTS (SELECT 1 FROM agent_helpers AS helper WHERE helper.session_id = session.id AND helper.key = wanted.conversation)
+        OR EXISTS (SELECT 1 FROM agent_tokens AS counted WHERE counted.session_id = session.id AND counted.conversation = wanted.conversation)
+    )
+)
 `
 
-func (q *Queries) ListAgentConversationsOnNode(ctx context.Context, nodeID string) ([]string, error) {
-	rows, err := q.db.Query(ctx, listAgentConversationsOnNode, nodeID)
+type ListAgentConversationsInUseParams struct {
+	Conversations []string
+	NodeID        string
+}
+
+func (q *Queries) ListAgentConversationsInUse(ctx context.Context, arg ListAgentConversationsInUseParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAgentConversationsInUse, arg.Conversations, arg.NodeID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var kept_conversation string
-		if err := rows.Scan(&kept_conversation); err != nil {
+		var conversation string
+		if err := rows.Scan(&conversation); err != nil {
 			return nil, err
 		}
-		items = append(items, kept_conversation)
+		items = append(items, conversation)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -6275,6 +6278,39 @@ type NoteAgentTokensCountedParams struct {
 func (q *Queries) NoteAgentTokensCounted(ctx context.Context, arg NoteAgentTokensCountedParams) error {
 	_, err := q.db.Exec(ctx, noteAgentTokensCounted, arg.CountedAt, arg.SessionIds)
 	return err
+}
+
+const noteAgentWorktreesIn = `-- name: NoteAgentWorktreesIn :many
+UPDATE agent_sessions SET worktree_removed = $1
+WHERE node_id = $2 AND worktree_directory <> '' AND worktree_removed <> $1
+    AND starts_with(worktree_directory || '/', $3::text || '/')
+RETURNING id
+`
+
+type NoteAgentWorktreesInParams struct {
+	Removed bool
+	NodeID  string
+	Folder  string
+}
+
+func (q *Queries) NoteAgentWorktreesIn(ctx context.Context, arg NoteAgentWorktreesInParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, noteAgentWorktreesIn, arg.Removed, arg.NodeID, arg.Folder)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const noteArrivedAgentMessage = `-- name: NoteArrivedAgentMessage :execrows

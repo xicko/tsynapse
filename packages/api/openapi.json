@@ -1702,6 +1702,16 @@
             },
             "type": "array"
           },
+          "removed": {
+            "description": "What was removed in the last 30 days because it was done, the newest first. It can be brought back",
+            "items": {
+              "$ref": "#/components/schemas/RemovedWorktree"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "weighing": {
             "description": "True while the computer still measures how large they are. Ask again for the rest",
             "type": "boolean"
@@ -4645,54 +4655,23 @@
         ],
         "type": "object"
       },
-      "BatteryHistory": {
+      "BringBackInputBody": {
         "additionalProperties": false,
         "properties": {
-          "from": {
-            "format": "date-time",
+          "folder": {
+            "maxLength": 1000,
+            "minLength": 1,
             "type": "string"
           },
-          "items": {
-            "description": "The oldest first. There is one when something changed, and one after an hour at the latest while the device reports. A longer way between two items is a time without a report",
-            "items": {
-              "$ref": "#/components/schemas/BatteryMoment"
-            },
-            "type": "array"
-          },
-          "until": {
-            "format": "date-time",
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "from",
-          "until",
-          "items"
-        ],
-        "type": "object"
-      },
-      "BatteryMoment": {
-        "additionalProperties": false,
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "charging": {
-            "type": "boolean"
-          },
-          "holding": {
-            "type": "boolean"
-          },
-          "level": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "at",
-          "level",
-          "charging"
+          "nodeId",
+          "folder"
         ],
         "type": "object"
       },
@@ -10408,6 +10387,38 @@
         },
         "type": "object"
       },
+      "RemovedWorktree": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "description": "Missing when it was on no branch",
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "removedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "repository": {
+            "description": "The folder of the repository that it belonged to",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "How much room came free",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "repository",
+          "removedAt",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
       "ReportADBPortInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -11166,8 +11177,8 @@
             "description": "While somebody works at a computer that shows a message too, it reaches the phones without a sound",
             "type": "boolean"
           },
-          "ringsOnPhoneInUse": {
-            "description": "While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them",
+          "removeDoneWorktrees": {
+            "description": "Once a day each computer removes the Git worktrees that are surely done. They can be brought back for 30 days",
             "type": "boolean"
           },
           "sumUpNotifications": {
@@ -12414,7 +12425,7 @@
           "quietWhileInUse": {
             "type": "boolean"
           },
-          "ringsOnPhoneInUse": {
+          "removeDoneWorktrees": {
             "type": "boolean"
           },
           "sumUpNotifications": {
@@ -14106,6 +14117,40 @@
           }
         },
         "summary": "List the Git worktrees on a node with their size and what is only there",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-leftovers/bring-back": {
+      "post": {
+        "operationId": "bring-back-agent-worktree",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BringBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make a worktree again that was removed because it was done",
         "tags": [
           "agents"
         ]

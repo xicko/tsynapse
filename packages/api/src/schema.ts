@@ -399,6 +399,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-leftovers/bring-back': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Make a worktree again that was removed because it was done */
+    readonly post: operations['bring-back-agent-worktree'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-load': {
     readonly parameters: {
       readonly query?: never;
@@ -4451,6 +4468,8 @@ export interface components {
       readonly complete: boolean;
       /** @description The longest unchanged first */
       readonly items: readonly components['schemas']['AgentLeftover'][];
+      /** @description What was removed in the last 30 days because it was done, the newest first. It can be brought back */
+      readonly removed?: readonly components['schemas']['RemovedWorktree'][] | null;
       /** @description True while the computer still measures how large they are. Ask again for the rest */
       readonly weighing: boolean;
     };
@@ -5787,21 +5806,9 @@ export interface components {
       /** Format: date-time */
       readonly measuredAt: string;
     };
-    readonly BatteryHistory: {
-      /** Format: date-time */
-      readonly from: string;
-      /** @description The oldest first. There is one when something changed, and one after an hour at the latest while the device reports. A longer way between two items is a time without a report */
-      readonly items: readonly components['schemas']['BatteryMoment'][];
-      /** Format: date-time */
-      readonly until: string;
-    };
-    readonly BatteryMoment: {
-      /** Format: date-time */
-      readonly at: string;
-      readonly charging: boolean;
-      readonly holding?: boolean;
-      /** Format: int64 */
-      readonly level: number;
+    readonly BringBackInputBody: {
+      readonly folder: string;
+      readonly nodeId: string;
     };
     readonly BroadcastInputBody: {
       readonly body: string;
@@ -8012,6 +8019,20 @@ export interface components {
       /** @description Also throw away what is not committed or on no branch */
       readonly force?: boolean;
     };
+    readonly RemovedWorktree: {
+      /** @description Missing when it was on no branch */
+      readonly branch?: string;
+      readonly folder: string;
+      /** Format: date-time */
+      readonly removedAt: string;
+      /** @description The folder of the repository that it belonged to */
+      readonly repository: string;
+      /**
+       * Format: int64
+       * @description How much room came free
+       */
+      readonly sizeBytes: number;
+    };
     readonly ReportADBPortInputBody: {
       /**
        * Format: int32
@@ -8334,8 +8355,8 @@ export interface components {
       readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
       readonly quietWhileInUse?: boolean;
-      /** @description While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them */
-      readonly ringsOnPhoneInUse?: boolean;
+      /** @description Once a day each computer removes the Git worktrees that are surely done. They can be brought back for 30 days */
+      readonly removeDoneWorktrees?: boolean;
       /** @description When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that */
       readonly sumUpNotifications?: boolean;
       /** @description The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it */
@@ -8799,7 +8820,7 @@ export interface components {
       readonly clipboardShared?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
-      readonly ringsOnPhoneInUse?: boolean;
+      readonly removeDoneWorktrees?: boolean;
       readonly sumUpNotifications?: boolean;
       readonly timeZone?: string;
       readonly wakeEnabled?: boolean;
@@ -9139,8 +9160,7 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Bark = components['schemas']['Bark'];
 export type Battery = components['schemas']['Battery'];
-export type BatteryHistory = components['schemas']['BatteryHistory'];
-export type BatteryMoment = components['schemas']['BatteryMoment'];
+export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
@@ -9330,6 +9350,7 @@ export type RememberedComputer = components['schemas']['RememberedComputer'];
 export type RememberedComputers = components['schemas']['RememberedComputers'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInputBody'];
+export type RemovedWorktree = components['schemas']['RemovedWorktree'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
@@ -10135,6 +10156,37 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentLeftoverList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'bring-back-agent-worktree': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['BringBackInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

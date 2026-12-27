@@ -192,6 +192,12 @@ RETURNING id;
 -- name: NoteRemovedAgentWorktree :exec
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
 
+-- name: NoteAgentWorktreesIn :many
+UPDATE agent_sessions SET worktree_removed = sqlc.arg('removed')
+WHERE node_id = sqlc.arg('node_id') AND worktree_directory <> '' AND worktree_removed <> sqlc.arg('removed')
+    AND starts_with(worktree_directory || '/', sqlc.arg('folder')::text || '/')
+RETURNING id;
+
 -- name: DeleteAgentSession :exec
 DELETE FROM agent_sessions WHERE id = $1 OR opinion_of = $1;
 
@@ -490,6 +496,24 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
 WHERE node_id = $1 AND NOT archived AND NOT is_question AND NOT worktree_removed
 ORDER BY folder, updated_at DESC, id;
+
+-- name: ListLastAgentSessionsInFolders :many
+SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
+WHERE node_id = sqlc.arg('node_id') AND NOT is_question AND NOT archived
+    AND coalesce(nullif(worktree_directory, ''), directory) = ANY (sqlc.arg('folders')::text[])
+ORDER BY folder, updated_at DESC, id DESC;
+
+-- name: ListAgentConversationsInUse :many
+SELECT wanted.conversation::text AS conversation
+FROM unnest(sqlc.arg('conversations')::text[]) AS wanted (conversation)
+WHERE EXISTS (
+    SELECT 1 FROM agent_sessions AS session
+    WHERE session.node_id = sqlc.arg('node_id') AND NOT session.archived AND (
+        session.resume_token = wanted.conversation
+        OR EXISTS (SELECT 1 FROM agent_helpers AS helper WHERE helper.session_id = session.id AND helper.key = wanted.conversation)
+        OR EXISTS (SELECT 1 FROM agent_tokens AS counted WHERE counted.session_id = session.id AND counted.conversation = wanted.conversation)
+    )
+);
 
 -- name: ListUsedAgentModels :many
 SELECT provider, model, max(created_at)::timestamptz AS used_at FROM agent_sessions

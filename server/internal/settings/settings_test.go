@@ -203,6 +203,23 @@ func TestNoAgentSumsUpUntilTheOwnerSaysSo(t *testing.T) {
 	}
 }
 
+func TestFinishedWorktreesGoUntilTheOwnerSaysNo(t *testing.T) {
+	t.Parallel()
+	service := New(coretest.New(databasetest.New(t)).Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{true, false} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).RemoveDoneWorktrees
+		if shown != want || current.RemoveDoneWorktrees != want {
+			t.Fatalf("they are removed: shown %t, used %t, want %t", shown, current.RemoveDoneWorktrees, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"removeDoneWorktrees": false}).Code, http.StatusOK)
+	}
+}
+
 type trustedHand struct{ reason string }
 
 func (h *trustedHand) WhyNotGiver(context.Context, identity.Caller) (string, error) {

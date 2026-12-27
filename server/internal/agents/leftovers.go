@@ -40,6 +40,8 @@ type AgentLeftoverList struct {
 	Items    []AgentLeftover `json:"items" nullable:"false" doc:"The longest unchanged first"`
 	Complete bool            `json:"complete" doc:"False when the computer has more folders or worktrees than it could look at"`
 	Weighing bool            `json:"weighing" doc:"True while the computer still measures how large they are. Ask again for the rest"`
+
+	Removed []RemovedWorktree `json:"removed,omitempty" doc:"What was removed in the last 30 days because it was done, the newest first. It can be brought back"`
 }
 
 func (s *Service) registerLeftovers(api huma.API) {
@@ -63,7 +65,7 @@ func (s *Service) listLeftovers(ctx context.Context, input *AgentLeftoversInput)
 		return nil, fmt.Errorf("list where the sessions of a node work: %w", err)
 	}
 	shown := found.Worktrees[:min(len(found.Worktrees), nodelink.MostAgentLeftovers)]
-	list := AgentLeftoverList{Items: []AgentLeftover{}, Complete: found.Complete && len(shown) == len(found.Worktrees), Weighing: found.Weighing}
+	list := AgentLeftoverList{Items: []AgentLeftover{}, Complete: found.Complete && len(shown) == len(found.Worktrees), Weighing: found.Weighing, Removed: toRemovedWorktrees(found.Removed)}
 	for _, worktree := range shown {
 		if worktree.Folder == "" || len(worktree.Folder) > folderLimit || len(worktree.Repository) > folderLimit || len(worktree.Branch) > branchLimit {
 			list.Complete = false

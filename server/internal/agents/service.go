@@ -130,6 +130,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.showWork(ctx) })
 	group.Go(func() { s.keepPlaced(ctx) })
 	group.Go(func() { s.keepTokensCounted(ctx) })
+	group.Go(func() { s.keepCleared(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()

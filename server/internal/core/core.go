@@ -232,7 +232,7 @@ type SettingsValues struct {
 
 	AgentsReadNotifications bool
 
-	RingsOnPhoneInUse bool
+	RemoveDoneWorktrees bool
 
 	AgentPolicies         map[string]string
 	AgentPolicyExceptions map[string]string
