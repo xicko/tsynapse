@@ -6,7 +6,7 @@ import { View } from 'tamagui';
 import { focusRing } from '../theme/focus-ring';
 import { FieldFrame, useFieldWords } from './field-frame';
 import { SliderThumb, SliderTrack, type SliderProps } from './slider-look';
-import { shareOf } from './slider-scale';
+import { shareOf, target } from './slider-scale';
 import { useSettledShare } from './use-settled-share';
 
 const over: CSSProperties = {
@@ -69,7 +69,7 @@ export function Slider({
       disabled={disabled}
     >
       <View
-        height="$true"
+        height={target}
         justify="center"
         rounded="$round"
         onLayout={({ nativeEvent }: LayoutChangeEvent) => width.set(nativeEvent.layout.width)}

@@ -18,7 +18,7 @@ import { appFont } from '../theme/font';
 import { ButtonWords, pictureSize, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
 import { ToolbarStop } from './in-toolbar';
-import { withoutPointer } from './pressable';
+import { fullTarget, withoutPointer } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
 
@@ -125,6 +125,7 @@ function PlainButton({
       animateOnly={['transform', 'opacity']}
       pressStyle={pressed}
       scaleIcon={pictureScale}
+      {...fullTarget}
       {...looks[look]}
       textProps={words}
       {...hintOf({ ...rest, children })}

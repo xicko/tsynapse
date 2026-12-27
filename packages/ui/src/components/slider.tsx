@@ -8,7 +8,7 @@ import { View } from 'tamagui';
 
 import { FieldFrame, useFieldWords } from './field-frame';
 import { SliderThumb, SliderTrack, type SliderProps } from './slider-look';
-import { between, shareAt, shareOf, valueAt } from './slider-scale';
+import { between, shareAt, shareOf, target, valueAt } from './slider-scale';
 import { useSettledShare } from './use-settled-share';
 import { useSlideGesture } from './use-slide-gesture';
 
@@ -95,7 +95,7 @@ export function Slider({
               between(value + (nativeEvent.actionName === 'increment' ? step : -step), least, most),
             )
           }
-          height="$true"
+          height={target}
           justify="center"
           collapsable={false}
           onLayout={({ nativeEvent }: LayoutChangeEvent) => width.set(nativeEvent.layout.width)}

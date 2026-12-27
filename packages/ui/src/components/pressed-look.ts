@@ -1,8 +1,5 @@
-import { Platform } from 'react-native';
-
 import { focusRing } from '../theme/focus-ring';
-
-const fullTarget = Platform.OS === 'web' ? {} : { hitSlop: 2 };
+import { fullTarget } from './pressable';
 
 export const pressedLook = {
   ...fullTarget,

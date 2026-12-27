@@ -1,5 +1,6 @@
 import * as ui from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet, type ViewProps } from 'react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -85,6 +86,24 @@ test.each(['data=small', 'data=usual', 'data=lots', 'data=breaking', 'direction=
     }
   },
 );
+
+const leastTarget = 48;
+
+function heightsToHit({ style, hitSlop }: ViewProps): readonly number[] {
+  const { height, minHeight } = StyleSheet.flatten(style) ?? {};
+  const drawn = typeof height === 'number' ? height : minHeight;
+  return typeof drawn === 'number' ? [drawn + 2 * (typeof hitSlop === 'number' ? hitSlop : 0)] : [];
+}
+
+test('a finger finds 48 dp wherever something can be pressed or moved', async () => {
+  await openApp(hub, '/settings/components');
+  await screen.findByTestId('specimen-Button-all');
+  const heights = (['button', 'tab', 'slider'] as const)
+    .flatMap((role) => screen.getAllByRole(role))
+    .flatMap(({ props }) => heightsToHit(props));
+  expect(heights.length).toBeGreaterThan(100);
+  expect(heights.filter((height) => height < leastTarget)).toEqual([]);
+});
 
 test('the bar changes the data, the theme and the direction of this page only, without the hub', async () => {
   const before = useThemeStore.getState();

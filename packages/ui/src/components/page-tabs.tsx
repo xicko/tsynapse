@@ -15,7 +15,7 @@ import { TabLine } from './tab-line';
 import { useChosenInView } from './chosen-in-view';
 import { Text } from './text';
 
-const rowHeight = scale.size.true;
+const rowHeight = scale.size[8];
 const insideTab = scale.space[3];
 const besideTabs = scale.space[1];
 const widestLabel = scale.width.short;

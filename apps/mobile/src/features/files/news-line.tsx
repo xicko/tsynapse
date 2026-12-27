@@ -25,7 +25,7 @@ export function NewsLine({ news: { kind, text }, onPress }: NewsLineProps) {
       aria-label={`${text}. Show them`}
       items="center"
       gap="$2.5"
-      height="$true"
+      height="$8"
       px="$3"
       rounded="$4"
       borderWidth="$line.hairline"

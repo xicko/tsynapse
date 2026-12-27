@@ -194,7 +194,7 @@ export function RangeSlider({
           role="group"
           testID={testID ? `${testID}-track` : undefined}
           aria-label={label}
-          height="$true"
+          height={target}
           justify="center"
           collapsable={false}
           onLayout={({ nativeEvent }: LayoutChangeEvent) => width.set(nativeEvent.layout.width)}

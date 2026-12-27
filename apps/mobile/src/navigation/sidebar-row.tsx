@@ -12,7 +12,7 @@ const Frame = styled(XStack, {
   tag: 'button',
   items: 'center',
   shrink: 0,
-  height: '$true',
+  height: Platform.OS === 'web' ? '$true' : '$8',
   mx: '$2',
   px: '$3',
   gap: '$3.5',

@@ -19,7 +19,7 @@ const pressable = {
   ...(Platform.OS === 'web' ? {} : { accessible: true }),
   tag: 'button',
   role: 'button',
-  minH: scale.size.true,
+  minH: scale.size[8],
   borderWidth: 0,
   bg: 'transparent',
   items: 'center',
@@ -74,7 +74,7 @@ export function RequestLine() {
             {text}
           </Text>
         </XStack>
-        <View {...pressable} aria-label="Hide" width="$true" justify="center" onPress={hide}>
+        <View {...pressable} aria-label="Hide" width="$8" justify="center" onPress={hide}>
           <X size="$icon.standard" color="$accentText" />
         </View>
       </XStack>

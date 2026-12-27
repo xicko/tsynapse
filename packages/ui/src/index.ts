@@ -23,6 +23,7 @@ export { ProgressBar } from './components/progress-bar';
 export { Problem } from './components/problem';
 export { PageTabs, type PageTab } from './components/page-tabs';
 export { PlatformIcon } from './components/platform-icon';
+export { fullTarget } from './components/pressable';
 export { Reveal, SmoothHeight } from './components/reveal';
 export { RollingText } from './components/rolling-text';
 export { HearsFailures } from './components/said-failures';

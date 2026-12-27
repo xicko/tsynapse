@@ -3,6 +3,7 @@ import {
   Button,
   faded,
   FadeIn,
+  fullTarget,
   motion,
   Problem,
   ProgressBar,
@@ -33,6 +34,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
     <View
       role="button"
       {...reachable}
+      {...fullTarget}
       aria-label={`Remove ${name}`}
       position="absolute"
       t={0}
