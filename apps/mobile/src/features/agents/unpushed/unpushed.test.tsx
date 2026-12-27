@@ -1,4 +1,4 @@
-import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
+import type { UnfinishedCode, UnfinishedCodeList, UnfinishedCodePush } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { problem } from '@/testing/fake-hub';
@@ -135,6 +135,92 @@ test('a row leads to an agent and to a terminal in its folder', async () => {
     }),
   );
   await waitFor(() => expect(app.getPathname()).toBe('/terminal'));
+});
+
+const push = (fields: Partial<UnfinishedCodePush> = {}): UnfinishedCodePush => ({
+  pushed: false,
+  address: 'example.com/someone/shop',
+  branch: 'unfinished/fix/cart-1a2b3c4d',
+  commits: 1,
+  files: ['cart.ts', 'total.ts'],
+  fileCount: 2,
+  omitted: [{ path: '.env', reason: 'secret' }],
+  omittedCount: 1,
+  seal: 'first',
+  ...fields,
+});
+
+const pushes = () =>
+  hub.requests.filter(({ path }) => path === '/unfinished-code/push').map(({ body }) => body);
+
+const pressPush = async (row: RegExp) => {
+  fireEvent.press(await screen.findByRole('button', { name: row }));
+  fireEvent.press(await screen.findByText('Push to a new branch'));
+};
+
+test('work is pushed only after a yes to exactly what is there', async () => {
+  known.nodes = known.nodes.slice(0, 1);
+  const cart = work({ branch: 'fix/cart', files: 3, commits: 1, leftOut: 1 });
+  let pushedAs: string | undefined;
+  answer({ desk: () => found([{ ...cart, pushedAs }]) });
+  const answers = [
+    push(),
+    push({ seal: 'second', fileCount: 1, files: ['cart.ts'], omitted: [], omittedCount: 0 }),
+    push({ pushed: true }),
+  ];
+  hub.answer('post', '/unfinished-code/push', () => {
+    const next = answers.shift();
+    if (!next) throw new Error('One push too many was asked for');
+    if (next.pushed) pushedAs = next.branch;
+    return next;
+  });
+  await open();
+  await pressPush(/^fix\/cart/);
+  expect(await screen.findByText('Push this work?')).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      [
+        'This sends 2 files and 1 commit to example.com/someone/shop, as the new branch unfinished/fix/cart-1a2b3c4d.',
+        'Files: cart.ts and total.ts.',
+        'Not sent: .env (looks like a secret).',
+        'The folder and its branch stay as they are.',
+      ].join('\n\n'),
+    ),
+  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Push' }));
+  expect(await screen.findByText('It changed. Push it as it is now?')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Push' }));
+  expect(await screen.findByText('Pushed to a new branch')).toBeOnTheScreen();
+  const place = { nodeId: 'desk', folder: '/projects/shop' };
+  expect(pushes()).toEqual([place, { ...place, seen: 'first' }, { ...place, seen: 'second' }]);
+  expect(
+    await screen.findByRole('button', {
+      name: 'fix/cart, Pushed as unfinished/fix/cart-1a2b3c4d, 1 file only here · 3 days ago',
+    }),
+  ).toBeOnTheScreen();
+  expect(on('desk').getByText('Everything is pushed')).toBeOnTheScreen();
+});
+
+test('a push that cannot be done says why', async () => {
+  known.nodes = known.nodes.slice(0, 1);
+  answer({
+    desk: () =>
+      found([
+        work({ branch: 'old', folder: undefined, files: undefined, commits: 1 }),
+        work({ repository: '/projects/notes', branch: 'draft', hasRemote: false }),
+      ]),
+  });
+  hub.respond('post', '/unfinished-code/push', () =>
+    problem(409, { detail: 'Git on this computer is not signed in to example.com/someone/shop.' }),
+  );
+  await open();
+  await pressPush(/^old/);
+  expect(
+    await screen.findByText('Git on this computer is not signed in to example.com/someone/shop.'),
+  ).toBeOnTheScreen();
+  expect(pushes()).toEqual([{ nodeId: 'desk', folder: '/projects/shop', branch: 'old' }]);
+  fireEvent.press(screen.getByRole('button', { name: /^draft/ }));
+  expect(await screen.findByText('The repository has no remote yet')).toBeOnTheScreen();
 });
 
 test('a long list begins with the newest', async () => {

@@ -112,6 +112,7 @@ export const agentKeys = {
   accountCheck: ['agents', 'account-check'],
   unpushed: ['agents', 'unpushed'],
   unpushedOn: (nodeId: string) => ['agents', 'unpushed', nodeId],
+  push: (nodeId: string) => ['agents', 'push', nodeId],
   load: ['agents', 'load'],
   loadLimits: ['agents', 'load-limits'],
   setLoadLimit: (nodeId: string) => ['agents', 'set-load-limit', nodeId],

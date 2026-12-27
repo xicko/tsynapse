@@ -32,20 +32,26 @@ import {
   workText,
   type RepositoryWork,
 } from './unpushed-words';
+import { usePush, type Doing } from './use-push';
 import { useWorkMenu } from './use-work-menu';
 
 const shownAtFirst = 5;
 
-type WorkRowProps = { readonly work: UnfinishedCode; readonly actions: readonly MenuItem[] };
+type WorkRowProps = {
+  readonly work: UnfinishedCode;
+  readonly actions: readonly MenuItem[];
+  readonly doing: string | undefined;
+};
 
-function WorkRow({ work, actions }: WorkRowProps) {
+function WorkRow({ work, actions, doing }: WorkRowProps) {
   const name = nameOf(work);
+  const now = useNow();
   return (
     <Row
       icon={work.folder ? Folder : GitBranch}
       title={name}
       titleLines={2}
-      detail={workText(work, useNow())}
+      detail={doing ?? workText(work, now)}
       actions={actions}
       onPress={(event) => showMenu(name, actions, event)}
     />
@@ -55,9 +61,10 @@ function WorkRow({ work, actions }: WorkRowProps) {
 type RepositoryProps = RepositoryWork & {
   readonly computer: string;
   readonly menuOf: (work: UnfinishedCode) => readonly MenuItem[];
+  readonly doing: Doing | undefined;
 };
 
-function Repository({ path, work, computer, menuOf }: RepositoryProps) {
+function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
   const [all, setAll] = useState(false);
   const name = revealHidden(lastPart(path));
   const shown = all ? work : work.slice(0, shownAtFirst);
@@ -68,7 +75,12 @@ function Repository({ path, work, computer, menuOf }: RepositoryProps) {
       </Text>
       <Group>
         {shown.map((one) => (
-          <WorkRow key={keyOf(one)} work={one} actions={menuOf(one)} />
+          <WorkRow
+            key={keyOf(one)}
+            work={one}
+            actions={menuOf(one)}
+            doing={doing?.key === keyOf(one) ? doing.text : undefined}
+          />
         ))}
       </Group>
       {shown.length < work.length ? (
@@ -88,7 +100,8 @@ function Repository({ path, work, computer, menuOf }: RepositoryProps) {
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
-  const menuOf = useWorkMenu(node);
+  const pushing = usePush(node);
+  const menuOf = useWorkMenu(node, pushing);
   const isTooOld = whoIsOlder(error) === 'computer';
   const said = isTooOld
     ? computerTooOld
@@ -117,6 +130,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
                 {...repository}
                 computer={node.displayName}
                 menuOf={menuOf}
+                doing={pushing.doing}
               />
             ))}
             {said ? (

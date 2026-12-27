@@ -1,5 +1,5 @@
 import type { Node, UnfinishedCode } from '@tsynapse/api';
-import { Bot, Copy, MessageSquare, SquareTerminal } from '@tamagui/lucide-icons';
+import { Bot, Copy, MessageSquare, SquareTerminal, Upload } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
@@ -16,15 +16,41 @@ import { lastPart } from './unpushed-words';
 
 const agentsLastFor = 5 * 60_000;
 
-export function useWorkMenu(node: Node) {
+function whyNotPush(hasRemote: boolean, isPending: boolean): string | undefined {
+  if (!hasRemote) return 'The repository has no remote yet';
+  return isPending ? 'One push at a time' : undefined;
+}
+
+type Pushing = { readonly push: (work: UnfinishedCode) => void; readonly isPending: boolean };
+
+export function useWorkMenu(node: Node, { push, isPending }: Pushing) {
   const { openOn } = useNewTerminal();
   const { data } = useProviders(agentsLastFor);
   const agents = (data?.items ?? []).filter(({ nodeId }) => nodeId === node.id);
   const [host] = hostsOf([node]);
-  return ({ repository, folder, branch, sessionId }: UnfinishedCode): readonly MenuItem[] => {
+  return (work: UnfinishedCode): readonly MenuItem[] => {
+    const { repository, folder, branch, sessionId, hasRemote, pushedAs } = work;
     const place = folder ?? repository;
     const here = folder ? 'here' : `in ${lastPart(repository)}`;
     return [
+      ...(pushedAs
+        ? [
+            {
+              name: 'copy-pushed',
+              label: 'Copy the pushed branch',
+              icon: Copy,
+              run: () => void copyText(pushedAs, 'Branch'),
+            },
+          ]
+        : [
+            {
+              name: 'push',
+              label: 'Push to a new branch',
+              icon: Upload,
+              blocked: whyNotPush(hasRemote, isPending),
+              run: () => push(work),
+            },
+          ]),
       ...(sessionId
         ? [
             {

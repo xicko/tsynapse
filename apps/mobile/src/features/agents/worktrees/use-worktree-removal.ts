@@ -1,7 +1,7 @@
 import type { AgentSession, AgentWorktreeRemoval } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { revealHidden } from '../text/plain-text';
+import { joined, namedFirst } from '../text/named-first';
 
 import { useRemoveWorktree } from './worktree-queries';
 
@@ -10,20 +10,9 @@ function countOf(count: number, one: string, many: string): string | undefined {
   return count === 1 ? `1 ${one}` : `${count.toLocaleString('en')} ${many}`;
 }
 
-const named = 5;
-
-function joined(parts: readonly string[]): string {
-  return parts.length < 2
-    ? parts.join('')
-    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
-}
-
 function ignoredText({ ignored, ignoredCount }: AgentWorktreeRemoval): string | undefined {
   if (ignoredCount === 0) return undefined;
-  const shown = ignored.slice(0, named).map(revealHidden);
-  const more = ignoredCount - shown.length;
-  const files = joined(more > 0 ? [...shown, `${more.toLocaleString('en')} more`] : shown);
-  return `Git ignores ${files}, so ${ignoredCount === 1 ? 'it is' : 'they are'} in no commit.`;
+  return `Git ignores ${namedFirst(ignored, ignoredCount)}, so ${ignoredCount === 1 ? 'it is' : 'they are'} in no commit.`;
 }
 
 export function whatIsLost(left: AgentWorktreeRemoval): string {

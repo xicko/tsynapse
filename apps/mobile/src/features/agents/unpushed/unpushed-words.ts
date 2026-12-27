@@ -28,7 +28,12 @@ export function byRepository(items: readonly UnfinishedCode[]): readonly Reposit
 }
 
 export function workText(work: UnfinishedCode, now: number): string {
-  const { folder, files, commits, hasRemote, wasPushed, changedAt } = work;
+  const { folder, files, commits, hasRemote, wasPushed, changedAt, pushedAs, leftOut } = work;
+  const ago = timeAgo(changedAt, now);
+  if (pushedAs) {
+    const staying = leftOut ? [`${filesText(leftOut)} only here`] : [];
+    return `${sentenceOf([`pushed as ${revealHidden(pushedAs)}`, ...staying])} · ${ago}`;
+  }
   const isUncounted = folder && hasRemote && files === undefined && commits === undefined;
   const text = sentenceOf([
     ...(hasRemote ? [] : ['only on this computer']),
@@ -40,7 +45,7 @@ export function workText(work: UnfinishedCode, now: number): string {
     ...(folder ? [] : ['in no folder']),
     ...(wasPushed ? ['deleted on the remote'] : []),
   ]);
-  return `${text} · ${timeAgo(changedAt, now)}`;
+  return `${text} · ${ago}`;
 }
 
 const obstacles = {
@@ -65,6 +70,7 @@ export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
 
 export function shortAnswer({ items, obstacle, complete }: UnfinishedCodeList): string {
   if (obstacle) return 'Not looked at';
-  if (items.length > 0) return `${items.length} not pushed`;
+  const left = items.filter(({ pushedAs }) => !pushedAs).length;
+  if (left > 0) return `${left} not pushed`;
   return complete ? 'Everything is pushed' : 'Not all looked at';
 }
