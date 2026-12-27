@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { useTypedText } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 
+import { useAttachmentStore } from '@/features/agents/attachments/attachment-store';
 import { chosenFrom, dropUnknownSources } from '@/features/files/on-device/sources.web';
 import { browserFile } from '@/features/files/testing/browser-file';
 import { contentOf } from '@/features/files/testing/content';
@@ -120,6 +121,28 @@ test('an upload whose file is gone does not keep the page open', async () => {
   dropUnknownSources(new Set());
   expect(phaseOf(engine)).toBe('paused');
   expect(mayClose()).toBe(true);
+  unmount();
+});
+
+test('a picture of a message keeps the page open until the hub has it or refuses it', () => {
+  const { unmount } = renderHook(() => {
+    useKeepUnfinishedWork(holdsUnsentWork);
+    useTellLostWork();
+  });
+  const { tell, settle: finish } = useAttachmentStore.getState();
+  const isHeld = () => !mayClose() && !losesNothing();
+  const isFree = () => mayClose() && losesNothing();
+  tell('picture', { name: 'preparing' });
+  expect(isHeld()).toBe(true);
+  tell('picture', { name: 'uploading', share: 0.5 });
+  expect(isHeld()).toBe(true);
+  tell('picture', { name: 'failed', problem: 'The hub did not get it.', again: true });
+  expect(isHeld()).toBe(true);
+  tell('picture', { name: 'failed', problem: 'It is too large.', again: false });
+  expect(isFree()).toBe(true);
+  tell('picture', { name: 'uploading', share: 0 });
+  finish('picture');
+  expect(isFree()).toBe(true);
   unmount();
 });
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { onHubBack } from '@/events/on-hub-back';
+import { isUnderWay, useAttachmentStore } from '@/features/agents/attachments/attachment-store';
 import { useHub } from '@/hub/hub-session';
 
 import { isRunning } from './transfer';
@@ -13,7 +14,8 @@ export function TransferRunner() {
   const uploading = useTransfers().some(
     (transfer) => transfer.record.kind === 'upload' && isRunning(transfer),
   );
-  useLeaveWarning(uploading);
+  const attaching = useAttachmentStore(isUnderWay);
+  useLeaveWarning(uploading || attaching);
 
   useEffect(() => {
     engine.start();
