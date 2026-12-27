@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -31,12 +32,12 @@ const (
 	tellTimeout = 5 * time.Second
 )
 
-var permissions = map[nodelink.Capability]string{
-	nodelink.CapabilityADB:      "control phones over ADB",
-	nodelink.CapabilityTerminal: "offer a shell",
-	nodelink.CapabilityAgent:    "run coding agents",
-	nodelink.CapabilityFolders:  "sync folders with your other computers",
-	backuplink.Capability:       "keep copies of everything on the hub",
+var permissions = map[nodelink.Capability]wording.Text{
+	nodelink.CapabilityADB:      wording.Say("control phones over ADB"),
+	nodelink.CapabilityTerminal: wording.Say("offer a shell"),
+	nodelink.CapabilityAgent:    wording.Say("run coding agents"),
+	nodelink.CapabilityFolders:  wording.Say("sync folders with your other computers"),
+	backuplink.Capability:       wording.Say("keep copies of everything on the hub"),
 }
 
 type TrustInput struct {
@@ -94,8 +95,8 @@ func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, er
 	node.granted = append(node.granted, capability)
 	s.settle(ctx, node, row, capability)
 	s.announce(ctx, allowAction, input, core.Message{
-		Title: s.nameOf(ctx, row),
-		Body:  fmt.Sprintf("May %s now, allowed by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
+		Title: wording.AsIs(s.nameOf(ctx, row)),
+		Body:  wording.Say("May %s now, allowed by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
 	})
 	return nil, nil
 }
@@ -128,8 +129,8 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 			s.settle(ctx, node, row, capability)
 		}
 		s.announce(ctx, withdrawAction, input, core.Message{
-			Title: s.nameOf(ctx, row),
-			Body:  fmt.Sprintf("May no longer %s, taken back by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
+			Title: wording.AsIs(s.nameOf(ctx, row)),
+			Body:  wording.Say("May no longer %s, taken back by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
 		})
 	}
 	if isFixed {

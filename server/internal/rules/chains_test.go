@@ -17,7 +17,7 @@ func (b *bench) wantTold(want ...string) {
 	b.t.Helper()
 	var told []string
 	for _, message := range b.Push.Sent() {
-		told = append(told, message.Title+": "+message.Body)
+		told = append(told, message.Title.String()+": "+message.Body.String())
 	}
 	if !slices.Equal(told, want) {
 		b.t.Fatalf("the owner was told %q, want %q", told, want)

@@ -170,8 +170,8 @@ func TestTheOwnerHearsOfAFileThatFailedLater(t *testing.T) {
 		t.Fatal(err)
 	}
 	told := b.Push.Sent()
-	if len(told) != 2 || told[0].Title != "desk did not send a file" || told[0].Body != "disk.img did not reach phone: there is not enough free space on the hub." ||
-		told[1].Body != "disk.img did not reach the hub: it changed while it was sent." || told[0].Key == told[1].Key || !told[0].OnlyPushed {
+	if len(told) != 2 || told[0].Title.String() != "desk did not send a file" || told[0].Body.String() != "disk.img did not reach phone: there is not enough free space on the hub." ||
+		told[1].Body.String() != "disk.img did not reach the hub: it changed while it was sent." || told[0].Key == told[1].Key || !told[0].OnlyPushed {
 		t.Fatalf("the owner was told %+v", told)
 	}
 	for _, strange := range []nodelink.FileNotSent{{Reason: "no name"}, {Name: "no reason"}, {Name: "a\x00b", Reason: "zero"}, {Name: "long", Reason: strings.Repeat("a", 301)}} {

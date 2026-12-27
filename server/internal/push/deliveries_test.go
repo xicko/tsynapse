@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
@@ -55,9 +56,9 @@ func TestWhoSentAMessageHearsWhereItWent(t *testing.T) {
 		return reply{status: http.StatusOK, body: `{"name":"sent"}`}
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Bins", Key: "job:1", Reference: "first"})
-	running.push(t, core.Message{Title: "Nobody follows it", Key: "note:1"})
-	running.push(t, core.Message{Title: "Nobody gets it", Key: "job:2", Reference: "nowhere", OnlyDeviceID: "n9"})
+	running.push(t, core.Message{Title: wording.AsIs("Bins"), Key: "job:1", Reference: "first"})
+	running.push(t, core.Message{Title: wording.AsIs("Nobody follows it"), Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Nobody gets it"), Key: "job:2", Reference: "nowhere", OnlyDeviceID: "n9"})
 	want := map[string]string{"fcm n1": core.DeliverySent, "fcm n2": core.DeliveryDropped, "ntfy ": core.DeliverySent}
 	until.True(t, "every answer", func() bool { return maps.Equal(kept.of("first"), want) })
 	running.finish(t)
@@ -83,9 +84,9 @@ func TestAMessageThatWaitsSaysSoAlsoOverARestart(t *testing.T) {
 		return reply{status: http.StatusServiceUnavailable}
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Down", Key: "job:1", Reference: "first"})
+	running.push(t, core.Message{Title: wording.AsIs("Down"), Key: "job:1", Reference: "first"})
 	until.True(t, "the first attempt", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryWaiting && len(running.fcm.sent()) > 0 })
-	running.push(t, core.Message{Title: "Healthy again", Key: "job:1", Reference: "second"})
+	running.push(t, core.Message{Title: wording.AsIs("Healthy again"), Key: "job:1", Reference: "second"})
 	until.True(t, "the newer one", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryDropped })
 	running.finish(t)
 	if got := kept.of("second")["fcm n1"]; got != core.DeliveryWaiting {

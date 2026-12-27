@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const WakePatience = 3 * time.Minute
@@ -108,5 +110,5 @@ type PageSender interface {
 
 type Ringer interface {
 	Ringable(ctx context.Context, deviceID string) error
-	Ring(ctx context.Context, deviceID, title string) error
+	Ring(ctx context.Context, deviceID string, title wording.Text) error
 }

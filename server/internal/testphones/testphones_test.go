@@ -301,7 +301,7 @@ func TestNoPhoneIsForAgentsUntilTheOwnerSaysSo(t *testing.T) {
 
 	r.mark(bench, bench)
 	wantAny(true)
-	if sent := r.fixture.Push.Sent(); len(sent) != 1 || sent[0].Title != bench || sent[0].ExcludeDeviceID != owner.DeviceID {
+	if sent := r.fixture.Push.Sent(); len(sent) != 1 || sent[0].Title.String() != bench || sent[0].ExcludeDeviceID != owner.DeviceID {
 		t.Fatalf("the other devices were told %+v", sent)
 	}
 	r.refuses(session, nodelink.PhoneTake, `{"phone":"tablet"}`, "no phone for tests with this name")

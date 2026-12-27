@@ -99,7 +99,7 @@ func TestWhatDoesNotRingOfABatchBecomesOneQuietMessage(t *testing.T) {
 	}
 	summary := sent[mostLiveAtOnce]
 	left := fmt.Sprintf(": %d more notifications", mostInBatch-mostLiveAtOnce)
-	if summary.Key != "catch-up:"+phone.DeviceID || !summary.Quiet || summary.Urgent || !strings.HasSuffix(summary.Title, left) {
+	if summary.Key != "catch-up:"+phone.DeviceID || !summary.Quiet || summary.Urgent || !strings.HasSuffix(summary.Title.String(), left) {
 		t.Fatalf("the rest is announced as %+v", summary)
 	}
 }

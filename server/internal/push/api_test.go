@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -22,7 +23,7 @@ func TestNothingIsSentWithoutAProvider(t *testing.T) {
 	coretest.WantStatus(t, response.Code, http.StatusServiceUnavailable)
 	running.start(t)
 	for number := range queueSize + 1 {
-		running.push(t, core.Message{Title: "Hello"})
+		running.push(t, core.Message{Title: wording.AsIs("Hello")})
 		until.True(t, "message "+strconv.Itoa(number), func() bool { return !running.isWaiting() })
 	}
 	running.finish(t)
@@ -68,7 +69,7 @@ func TestAFullQueueRefusesInsteadOfBlocking(t *testing.T) {
 	running := newHarness(t)
 	api := coretest.Serve(t, running.Service, coretest.Caller)
 	for range queueSize {
-		running.push(t, core.Message{Title: "Waiting"})
+		running.push(t, core.Message{Title: wording.AsIs("Waiting")})
 	}
 	if err := running.Send(t.Context(), core.Message{}); err == nil {
 		t.Fatal("a full queue took another message")

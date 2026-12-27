@@ -21,6 +21,7 @@ type PushAnnounced struct {
 	AnnouncedAt  time.Time
 	ExpiresAt    time.Time
 	OnlyDevice   string
+	Texts        []byte
 }
 
 type PushComputer struct {

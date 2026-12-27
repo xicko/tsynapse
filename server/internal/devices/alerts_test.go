@@ -23,19 +23,19 @@ func TestPresence(t *testing.T) {
 	}{
 		"first sync":                {states: []string{up, up}},
 		"first sync offline":        {states: []string{down, down, down}},
-		"goes offline":              {states: []string{up, down, down, down}, want: []string{"2 " + offlineBody}},
-		"comes online":              {states: []string{down, up, up, up}, want: []string{"2 " + onlineBody}},
+		"goes offline":              {states: []string{up, down, down, down}, want: []string{"2 Now offline"}},
+		"comes online":              {states: []string{down, up, up, up}, want: []string{"2 Now online"}},
 		"flap down":                 {states: []string{up, down, up, up}},
 		"flap up":                   {states: []string{down, up, down, down}},
 		"flaps forever":             {states: []string{up, down, up, down, up, down}},
-		"down and up again":         {states: []string{up, down, down, up, up}, want: []string{"2 " + offlineBody, "4 " + onlineBody}},
+		"down and up again":         {states: []string{up, down, down, up, up}, want: []string{"2 Now offline", "4 Now online"}},
 		"added":                     {states: []string{absent, up, up}},
-		"added offline":             {states: []string{absent, down, down, up, up}, want: []string{"4 " + onlineBody}},
+		"added offline":             {states: []string{absent, down, down, up, up}, want: []string{"4 Now online"}},
 		"missing for one sync":      {states: []string{up, absent, up, up}},
 		"leaves and returns":        {states: []string{up, absent, absent, up, up}},
 		"leaves":                    {states: []string{up, absent, absent, absent}},
-		"offline around a gap":      {states: []string{up, down, absent, down}, want: []string{"3 " + offlineBody}},
-		"offline first after a gap": {states: []string{up, absent, down, down}, want: []string{"3 " + offlineBody}},
+		"offline around a gap":      {states: []string{up, down, absent, down}, want: []string{"3 Now offline"}},
+		"offline first after a gap": {states: []string{up, absent, down, down}, want: []string{"3 Now offline"}},
 		"leaves twice for one sync": {states: []string{up, absent, up, absent, up}},
 	}
 	for name, test := range tests {
@@ -49,7 +49,7 @@ func TestPresence(t *testing.T) {
 					observed = append(observed, store.Device{ID: phoneID, Online: state == up})
 				}
 				for _, sent := range tracker.next(observed, &powerChanges{}, time.Time{}) {
-					got = append(got, string(rune('0'+index))+" "+sent.body)
+					got = append(got, string(rune('0'+index))+" "+sent.body.String())
 				}
 			}
 			if !slices.Equal(got, test.want) {
@@ -103,7 +103,7 @@ func TestDevicesThatChangeTogetherGiveOneMessage(t *testing.T) {
 	mixed := alertMessage([]toldAlert{
 		{alert: alert{body: onlineBody}, name: "phone"}, {alert: alert{body: offlineBody}, name: "server"}, {alert: alert{body: onlineBody}, name: "tablet"},
 	})
-	if mixed.Title != "3 devices" || mixed.Body != "Now offline: server\nNow online: phone, tablet" {
+	if mixed.Title.String() != "3 devices" || mixed.Body.String() != "Now offline: server\nNow online: phone, tablet" {
 		t.Errorf("mixed changes read %q: %q", mixed.Title, mixed.Body)
 	}
 }

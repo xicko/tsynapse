@@ -42,16 +42,16 @@ func TestASummaryReplacesTheTextQuietly(t *testing.T) {
 		}
 		a.arrive(t, 0, arrivedOften("Chat", 2, time.Hour)...)
 		plain = a.after(t, settleAfterLast, 2)[1]
-		if len(agent.asked) != 1 || len(agent.asked[0]) != 14 || plain.Body != "Chat 14\nChat: Ann" || plain.OnlyIfUnread {
+		if len(agent.asked) != 1 || len(agent.asked[0]) != 14 || plain.Body.String() != "Chat 14\nChat: Ann" || plain.OnlyIfUnread {
 			t.Fatalf("asked for %d after the message %+v", len(agent.asked), plain)
 		}
 		made := a.after(t, agent.takes, 3)[2]
-		if made.Key != plain.Key || made.Title != plain.Title || made.Body != "Ann waits for an answer.\nClaude Code read 9 of 14." || !made.Quiet || made.Urgent || !made.OnlyIfUnread {
+		if made.Key != plain.Key || made.Title != plain.Title || made.Body.String() != "Ann waits for an answer.\nClaude Code read 9 of 14." || !made.Quiet || made.Urgent || !made.OnlyIfUnread {
 			t.Fatalf("the summary came as %+v", made)
 		}
 		a.arrive(t, 0, append(arrivedOften("Mail", 11, time.Hour), arrived("Chat", time.Hour))...)
 		later := a.after(t, settleAfterLast, 4)[3]
-		if later.Body != "Ann waits for an answer.\nClaude Code read 9 of 14.\nSince then: Chat 1 and Mail 11" || later.OnlyIfUnread || len(agent.asked) != 1 {
+		if later.Body.String() != "Ann waits for an answer.\nClaude Code read 9 of 14.\nSince then: Chat 1 and Mail 11" || later.OnlyIfUnread || len(agent.asked) != 1 {
 			t.Fatalf("what came later is told as %+v", later)
 		}
 	})

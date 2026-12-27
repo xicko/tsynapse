@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/testphones/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -196,8 +197,8 @@ func (s *Service) allow(ctx context.Context, input *PathInput) (*core.Empty, err
 	s.changed()
 	s.users.PhonesChanged()
 	err = s.dependencies.Push.Send(ctx, core.Message{
-		Title:           device.DisplayName(),
-		Body:            "Agents may use this phone for tests now, allowed by " + by,
+		Title:           wording.AsIs(device.DisplayName()),
+		Body:            wording.Say("Agents may use this phone for tests now, allowed by %s", by),
 		Category:        pushCategory,
 		Key:             "test-phone:" + device.ID,
 		Data:            map[string]string{"deviceId": device.ID},

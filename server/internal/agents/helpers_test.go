@@ -314,7 +314,7 @@ func TestARequestTellsWhichHelperAsks(t *testing.T) {
 	}
 	until.True(b.t, "the push says so", func() bool {
 		sent := b.fixture.Push.Sent()
-		return len(sent) > 0 && strings.HasSuffix(sent[0].Body, "waits for your answer: Bash, for a helper")
+		return len(sent) > 0 && strings.HasSuffix(sent[0].Body.String(), "waits for your answer: Bash, for a helper")
 	})
 	if code := b.decide(b.phone, asked.id, "allow", ""); code != http.StatusOK || !asked.wait(t).Allowed {
 		t.Fatalf("the answer got %d", code)

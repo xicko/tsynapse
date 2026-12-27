@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -40,14 +41,18 @@ func newEchoes(ntfyURL string, now func() time.Time) *echoes {
 }
 
 func (e *echoes) remember(message core.Message) {
-	sent := echo{title: onlyWords(message.Title), body: onlyWords(message.Body), sentAt: e.now()}
-	if sent.title == "" || sent.body == "" {
-		return
+	var said []echo
+	now := e.now()
+	for _, spoken := range wording.Languages {
+		sent := echo{title: onlyWords(message.Title.In(spoken)), body: onlyWords(message.Body.In(spoken)), sentAt: now}
+		if sent.title != "" && sent.body != "" && !slices.Contains(said, sent) {
+			said = append(said, sent)
+		}
 	}
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	e.dropOld()
-	e.sent = append(e.sent, sent)
+	e.sent = append(e.sent, said...)
 	if len(e.sent) > mostEchoes {
 		e.sent = slices.Delete(e.sent, 0, len(e.sent)-mostEchoes)
 	}

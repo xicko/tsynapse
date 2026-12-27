@@ -88,12 +88,12 @@ func (b *barkSender) message(ctx context.Context, key string, outgoing message, 
 		made.Delete = barkDelete
 		return made
 	}
-	made.Title = shortenedBy(sizeAtApple, outgoing.Title, barkTitleLimit)
+	made.Title = shortenedBy(sizeAtApple, outgoing.title(), barkTitleLimit)
 	left := barkTextLimit
 	for _, character := range made.Title {
 		left -= sizeAtApple(character)
 	}
-	made.Body = shortenedBy(sizeAtApple, outgoing.Body, left)
+	made.Body = shortenedBy(sizeAtApple, outgoing.body(), left)
 	made.Level = levelOf(outgoing)
 	made.Group = groupOf(outgoing, made.Title)
 	made.URL = b.pages.linkTo(ctx, outgoing.Message)

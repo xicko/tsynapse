@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/gathering"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -139,33 +140,33 @@ func (s *Service) sendUndelivered(recipientID string, tally *undeliveredFiles, m
 func (u *undeliveredFiles) expiring() core.Message {
 	if u.count == 1 {
 		return core.Message{
-			Title: "A file still waits for " + u.recipient,
-			Body:  fmt.Sprintf("%s is deleted from the hub in a day, unless %s takes it before.%s", u.names[0], u.recipient, u.reason()),
+			Title: wording.Say("A file still waits for %s", u.recipient),
+			Body:  u.because(wording.Say("%s is deleted from the hub in a day, unless %s takes it before.", u.names[0], u.recipient)),
 			Data:  map[string]string{"fileId": u.first},
 		}
 	}
 	return core.Message{
-		Title: fmt.Sprintf("%d files still wait for %s", u.count, u.recipient),
-		Body:  fmt.Sprintf("%s are deleted from the hub in a day, unless %s takes them before.", listed(u.names, u.count), u.recipient),
+		Title: wording.Say("%d files still wait for %s", u.count, u.recipient),
+		Body:  wording.Say("%s are deleted from the hub in a day, unless %s takes them before.", listed(u.names, u.count), u.recipient),
 	}
 }
 
 func (u *undeliveredFiles) expired() core.Message {
 	if u.count == 1 {
 		return core.Message{
-			Title: "A file never reached " + u.recipient,
-			Body:  fmt.Sprintf("%s was deleted from the hub, because its time was over.%s", u.names[0], u.reason()),
+			Title: wording.Say("A file never reached %s", u.recipient),
+			Body:  u.because(wording.Say("%s was deleted from the hub, because its time was over.", u.names[0])),
 		}
 	}
 	return core.Message{
-		Title: fmt.Sprintf("%d files never reached %s", u.count, u.recipient),
-		Body:  fmt.Sprintf("%s were deleted from the hub, because their time was over.", listed(u.names, u.count)),
+		Title: wording.Say("%d files never reached %s", u.count, u.recipient),
+		Body:  wording.Say("%s were deleted from the hub, because their time was over.", listed(u.names, u.count)),
 	}
 }
 
-func (u *undeliveredFiles) reason() string {
+func (u *undeliveredFiles) because(told wording.Text) wording.Text {
 	if u.problem == "" {
-		return ""
+		return told
 	}
-	return fmt.Sprintf(" %s could not take it: %s.", u.recipient, u.problem)
+	return wording.Say("%s %s could not take it: %s.", told, u.recipient, u.problem)
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -43,7 +44,7 @@ func TestAPhoneRingsUntilItIsStopped(t *testing.T) {
 	if light := running.shown()[1]; light.Token != "tablet" || light.Data[ringData] != ringLight {
 		t.Fatalf("sent %+v", light)
 	}
-	if err := running.Ring(t.Context(), "n1", "Someone is at the door"); err != nil {
+	if err := running.Ring(t.Context(), "n1", wording.AsIs("Someone is at the door")); err != nil {
 		t.Fatal(err)
 	}
 	until.True(t, "the ringing for a rule", func() bool { return len(running.shown()) == 3 })

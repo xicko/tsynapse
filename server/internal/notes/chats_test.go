@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var (
@@ -84,8 +85,8 @@ func TestAMessageForOneDeviceIsSeenByTheTwoAlone(t *testing.T) {
 		t.Fatalf("published %+v", published)
 	}
 	wantMessages := []core.Message{{
-		Title:        "phone",
-		Body:         "Milk",
+		Title:        wording.AsIs("phone"),
+		Body:         wording.AsIs("Milk"),
 		Category:     "note",
 		Key:          "note:" + created.ID,
 		Bundle:       "chat:phone1",

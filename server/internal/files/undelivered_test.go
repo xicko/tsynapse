@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -42,7 +43,7 @@ func (h *harness) wantPushed(want ...core.Message) {
 		h.t.Fatalf("pushed %+v, want %d messages", sent, len(want))
 	}
 	for index, message := range want {
-		if sent[index].Title != message.Title || sent[index].Body != message.Body || sent[index].Data["fileId"] != message.Data["fileId"] {
+		if sent[index].Title.String() != message.Title.String() || sent[index].Body.String() != message.Body.String() || sent[index].Data["fileId"] != message.Data["fileId"] {
 			h.t.Fatalf("message %d is %+v, want %+v", index, sent[index], message)
 		}
 	}
@@ -105,8 +106,8 @@ func TestAFileThatIsNeverDeliveredIsNotDeletedInSilence(t *testing.T) {
 	h.wantPushed()
 
 	warning := core.Message{
-		Title: "A file still waits for desk",
-		Body:  "a.mp4 is deleted from the hub in a day, unless desk takes it before.",
+		Title: wording.AsIs("A file still waits for desk"),
+		Body:  wording.AsIs("a.mp4 is deleted from the hub in a day, unless desk takes it before."),
 		Data:  map[string]string{"fileId": file.ID},
 	}
 	h.sweepFor(noticePeriod)
@@ -119,8 +120,8 @@ func TestAFileThatIsNeverDeliveredIsNotDeletedInSilence(t *testing.T) {
 	h.want(h.get("/files/"+file.ID), http.StatusNotFound)
 	h.wantOnDisk(file.ID, false)
 	h.wantPushed(warning, core.Message{
-		Title: "A file never reached desk",
-		Body:  "a.mp4 was deleted from the hub, because its time was over.",
+		Title: wording.AsIs("A file never reached desk"),
+		Body:  wording.AsIs("a.mp4 was deleted from the hub, because its time was over."),
 	})
 	if h.events.count(events.FileDeleted, file.ID) != 1 {
 		t.Fatal("the deletion was not published once")
@@ -136,8 +137,8 @@ func TestTheReasonOfAFailedDeliveryIsTold(t *testing.T) {
 	h.clock.advance(undeliveredLifetime - noticePeriod)
 	h.sweep()
 	h.wantPushed(core.Message{
-		Title: "A file still waits for Reading corner",
-		Body:  "a.mp4 is deleted from the hub in a day, unless Reading corner takes it before. Reading corner could not take it: it has no room for this file.",
+		Title: wording.AsIs("A file still waits for Reading corner"),
+		Body:  wording.AsIs("a.mp4 is deleted from the hub in a day, unless Reading corner takes it before. Reading corner could not take it: it has no room for this file."),
 		Data:  map[string]string{"fileId": file.ID},
 	})
 }
@@ -151,7 +152,7 @@ func TestAFixedExpiryStaysAsItIs(t *testing.T) {
 	h.wantPushed()
 	h.wantExpiry(short.ID, start.Add(noticePeriod))
 	h.sweepFor(noticePeriod)
-	deleted := core.Message{Title: "A file never reached desk", Body: "short was deleted from the hub, because its time was over."}
+	deleted := core.Message{Title: wording.AsIs("A file never reached desk"), Body: wording.AsIs("short was deleted from the hub, because its time was over.")}
 	h.wantPushed(deleted)
 
 	h.restart()
@@ -159,8 +160,8 @@ func TestAFixedExpiryStaysAsItIs(t *testing.T) {
 	h.sweepFor(day)
 	h.wantExpiry(long.ID, h.clock.Now().Add(day))
 	h.wantPushed(deleted, core.Message{
-		Title: "A file still waits for desk",
-		Body:  "long is deleted from the hub in a day, unless desk takes it before.",
+		Title: wording.AsIs("A file still waits for desk"),
+		Body:  wording.AsIs("long is deleted from the hub in a day, unless desk takes it before."),
 		Data:  map[string]string{"fileId": long.ID},
 	})
 }
@@ -190,11 +191,11 @@ func TestManyUndeliveredFilesAreOneMessage(t *testing.T) {
 	h.clock.advance(noticePeriod)
 	h.sweep()
 	sent := h.fixture.Push.Sent()
-	if len(sent) != 2 || sent[0].Title != "5 files still wait for desk" || sent[1].Title != "5 files never reached desk" || sent[0].Key == sent[1].Key {
+	if len(sent) != 2 || sent[0].Title.String() != "5 files still wait for desk" || sent[1].Title.String() != "5 files never reached desk" || sent[0].Key == sent[1].Key {
 		t.Fatalf("pushed %+v", sent)
 	}
 	for _, message := range sent {
-		if strings.Count(message.Body, ".jpg") != namedInPush || !strings.Contains(message.Body, " and 2 more are ") && !strings.Contains(message.Body, " and 2 more were ") {
+		if strings.Count(message.Body.String(), ".jpg") != namedInPush || !strings.Contains(message.Body.String(), " and 2 more are ") && !strings.Contains(message.Body.String(), " and 2 more were ") {
 			t.Errorf("the message says %q", message.Body)
 		}
 	}

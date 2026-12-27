@@ -17,7 +17,7 @@ func (h *harness) wantAsked(want ...string) {
 			if message.Data["deviceId"] != laptop.DeviceID || message.ExcludeDeviceID != laptop.DeviceID || message.Category != "computers" {
 				h.t.Errorf("sent %+v", message)
 			}
-			got = append(got, message.Body)
+			got = append(got, message.Body.String())
 		}
 	}
 	if !slices.Equal(got, want) {

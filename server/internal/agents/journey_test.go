@@ -184,7 +184,7 @@ func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
 	})
 	s.waitForState(id, "idle")
 	sent := s.current.Load().fixture.Push.Sent()
-	if !slices.ContainsFunc(sent, func(message core.Message) bool { return message.Body == "Finished on workshop" }) {
+	if !slices.ContainsFunc(sent, func(message core.Message) bool { return message.Body.String() == "Finished on workshop" }) {
 		t.Fatalf("pushed %+v", sent)
 	}
 }

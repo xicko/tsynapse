@@ -92,7 +92,7 @@ func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
 	bench := newBench(t)
 	bench.note(newDevice("n4", "tablet"))
 	only := bench.Push.Sent()[0]
-	if only.Title != "New device: tablet" || !strings.Contains(only.Body, "remove it") || !only.Urgent || !only.OnlyPushed {
+	if only.Title.String() != "New device: tablet" || !strings.Contains(only.Body.String(), "remove it") || !only.Urgent || !only.OnlyPushed {
 		t.Errorf("message = %+v", only)
 	}
 	if only.Category != "devices" || only.Data["deviceId"] != "n4" || only.ExcludeDeviceID != "n4" || only.Key != "security:new-device:n4" {
@@ -110,7 +110,7 @@ func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
 		t.Errorf("the key is %q", key)
 	}
 	several := bench.Push.Sent()[1]
-	if several.Title != "2 security events" || several.Body != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
+	if several.Title.String() != "2 security events" || several.Body.String() != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
 		t.Errorf("message about several = %+v", several)
 	}
 	for _, item := range bench.page("").Items {
@@ -169,7 +169,7 @@ func TestAUseNamesBothDevices(t *testing.T) {
 	bench.choose(core.TerminalOpened, withMessage)
 	bench.now = bench.now.Add(joinedWithin)
 	bench.note(core.UseOf(ctx, core.TerminalOpened, "n2"))
-	if sent := bench.Push.Sent()[0]; sent.Title != "Terminal on Cellar (server)" || sent.ExcludeDeviceID != "n1" || sent.Data["deviceId"] != "n2" {
+	if sent := bench.Push.Sent()[0]; sent.Title.String() != "Terminal on Cellar (server)" || sent.ExcludeDeviceID != "n1" || sent.Data["deviceId"] != "n2" {
 		t.Errorf("message = %+v", sent)
 	}
 }
@@ -236,7 +236,7 @@ func TestManyEventsMakeAShortMessage(t *testing.T) {
 	}
 	bench.note(found...)
 	only := bench.Push.Sent()[0]
-	if lines := strings.Split(only.Body, "\n"); only.Title != "15 security events" || len(lines) != mostLines+1 || lines[mostLines] != "and 5 more" {
+	if lines := strings.Split(only.Body.String(), "\n"); only.Title.String() != "15 security events" || len(lines) != mostLines+1 || lines[mostLines] != "and 5 more" {
 		t.Errorf("message = %+v", only)
 	}
 }

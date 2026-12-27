@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -29,11 +30,11 @@ func TestAnIPhoneGetsWhatIsForIt(t *testing.T) {
 	running.dependencies.Tailnet = &coretest.Tailnet{Value: thisHub(true)}
 	running.connectBark(t)
 	running.start(t)
-	running.push(t, core.Message{Title: "May it?", Body: "git push", Category: "agents", Key: "approval:1", Urgent: true, Data: map[string]string{"approvalId": "1"}, ExpiresAt: time.Now().Add(time.Hour)})
-	running.push(t, core.Message{Title: "Milk", Category: "note", Key: "note:1"})
-	running.push(t, core.Message{Title: "200 files", Category: "files", Key: "files:n1", Quiet: true})
-	running.push(t, core.Message{Title: "Its own", ExcludeDeviceID: iPhone})
-	running.push(t, core.Message{Title: "chat", Category: "notification", Key: "notification:1", GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("May it?"), Body: wording.AsIs("git push"), Category: "agents", Key: "approval:1", Urgent: true, Data: map[string]string{"approvalId": "1"}, ExpiresAt: time.Now().Add(time.Hour)})
+	running.push(t, core.Message{Title: wording.AsIs("Milk"), Category: "note", Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("200 files"), Category: "files", Key: "files:n1", Quiet: true})
+	running.push(t, core.Message{Title: wording.AsIs("Its own"), ExcludeDeviceID: iPhone})
+	running.push(t, core.Message{Title: wording.AsIs("chat"), Category: "notification", Key: "notification:1", GivesWay: true})
 	running.finish(t)
 
 	sent := map[string]barkMessage{}
@@ -63,9 +64,9 @@ func TestAChatIsAGroupOfItsOwnOnAnIPhone(t *testing.T) {
 	running := newHarness(t)
 	running.connectBark(t)
 	running.start(t)
-	running.push(t, core.Message{Title: "desk", Body: "To all", Category: "note", Key: "note:1", Bundle: "chat"})
-	running.push(t, core.Message{Title: "laptop", Body: "To all, too", Category: "note", Key: "note:2", Bundle: "chat"})
-	running.push(t, core.Message{Title: "desk", Body: "To you", Category: "note", Key: "note:3", Bundle: "chat:d1", Data: map[string]string{"chatWith": "d1"}})
+	running.push(t, core.Message{Title: wording.AsIs("desk"), Body: wording.AsIs("To all"), Category: "note", Key: "note:1", Bundle: "chat"})
+	running.push(t, core.Message{Title: wording.AsIs("laptop"), Body: wording.AsIs("To all, too"), Category: "note", Key: "note:2", Bundle: "chat"})
+	running.push(t, core.Message{Title: wording.AsIs("desk"), Body: wording.AsIs("To you"), Category: "note", Key: "note:3", Bundle: "chat:d1", Data: map[string]string{"chatWith": "d1"}})
 	running.finish(t)
 	groups := map[string]string{}
 	for _, one := range running.bark.sent() {
@@ -81,10 +82,10 @@ func TestAMessageOnAnIPhoneIsReplacedAndTakenBack(t *testing.T) {
 	running := newHarness(t)
 	running.connectBark(t)
 	running.start(t)
-	running.push(t, core.Message{Title: "3 files", Key: "files:n1"})
-	running.push(t, core.Message{Title: "May it?", Key: "approval:1", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("3 files"), Key: "files:n1"})
+	running.push(t, core.Message{Title: wording.AsIs("May it?"), Key: "approval:1", Urgent: true})
 	running.wantOnTheIPhone(t, "both messages", "3 files", "May it?")
-	running.push(t, core.Message{Title: "4 files", Key: "files:n1"})
+	running.push(t, core.Message{Title: wording.AsIs("4 files"), Key: "files:n1"})
 	running.wantOnTheIPhone(t, "the newer message", "4 files", "May it?")
 	running.Withdraw("approval:1", "never sent")
 	running.wantOnTheIPhone(t, "the answer", "4 files")
@@ -125,7 +126,7 @@ func TestABarkServerThatWasAwayGetsTheMessage(t *testing.T) {
 		return works(sent)
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Late"})
+	running.push(t, core.Message{Title: wording.AsIs("Late")})
 	running.wantOnTheIPhone(t, "the message", "Late")
 	running.finish(t)
 }
@@ -134,7 +135,7 @@ func TestATextOfAnySignsFitsIntoAMessageOfApple(t *testing.T) {
 	t.Parallel()
 	sender := openBark(webaddress.IsRefused, time.Second, &pages{})
 	for _, character := range []string{"a", "漢", "\U0001F600", `"`, "<", "&", "\x01", "\u2028"} {
-		outgoing := message{Message: core.Message{Title: strings.Repeat(character, 4000), Body: strings.Repeat(character, 4000), Category: "note"}}
+		outgoing := message{Message: core.Message{Title: wording.AsIs(strings.Repeat(character, 4000)), Body: wording.AsIs(strings.Repeat(character, 4000)), Category: "note"}}
 		made := sender.message(t.Context(), fakeDeviceKey, outgoing, time.Now())
 		encoded, err := json.Marshal(made)
 		if err != nil {
@@ -153,10 +154,10 @@ func TestAPhoneWithoutFirebaseIsNotAskedToTakeAMessageBack(t *testing.T) {
 	running.dependencies.Config.FCMCredentialsFile = ""
 	running.useNtfy()
 	running.start(t)
-	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Milk"), Key: "note:1"})
 	until.True(t, "the message", func() bool { return len(running.ntfy.sent()) == 1 })
 	running.Withdraw("note:1")
-	running.push(t, core.Message{Title: "Bread", Key: "note:2"})
+	running.push(t, core.Message{Title: wording.AsIs("Bread"), Key: "note:2"})
 	until.True(t, "the next message", func() bool { return len(running.ntfy.sent()) == 2 })
 	running.finish(t)
 }

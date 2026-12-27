@@ -59,7 +59,7 @@ func TestAStoppedTurnIsNotTheEndOfTheSession(t *testing.T) {
 		t.Fatal("an idle agent was asked to stop")
 	}
 	b.deliver(id, state(3, 1, "working"), state(4, 1, "idle"))
-	if sent := b.fixture.Push.Sent(); len(sent) != 1 || sent[0].Body != "Finished on workshop" {
+	if sent := b.fixture.Push.Sent(); len(sent) != 1 || sent[0].Body.String() != "Finished on workshop" {
 		t.Fatalf("the next turn pushed %+v", sent)
 	}
 	if entries := b.fixture.Audit.Entries(); !slices.ContainsFunc(entries, func(entry coretest.AuditEntry) bool {

@@ -69,7 +69,7 @@ func TestAComputerMirrorsLikeAPhone(t *testing.T) {
 		t.Fatalf("stored %+v", got)
 	}
 	pushed := h.Push.Sent()
-	if len(pushed) != 2 || pushed[0].Title != "laptop: Chat" || pushed[0].Body != "Ann\nSee you at six" || pushed[0].ExcludeDeviceID != laptop.DeviceID {
+	if len(pushed) != 2 || pushed[0].Title.String() != "laptop: Chat" || pushed[0].Body.String() != "Ann\nSee you at six" || pushed[0].ExcludeDeviceID != laptop.DeviceID {
 		t.Fatalf("pushed %+v", pushed)
 	}
 }

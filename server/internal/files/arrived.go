@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/gathering"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -154,34 +155,34 @@ func (a *arrivedFiles) message() core.Message {
 	if a.entries == 1 {
 		return core.Message{
 			Title:    a.only.title(a.sender),
-			Body:     a.only.name,
+			Body:     wording.AsIs(a.only.name),
 			Category: pushCategory,
 			Data:     a.only.data,
 		}
 	}
 	return core.Message{
-		Title:    fmt.Sprintf("%d new files from %s", a.files, a.sender),
+		Title:    wording.Say("%d new files from %s", a.files, a.sender),
 		Body:     listed(a.names, a.entries),
 		Category: pushCategory,
 		Quiet:    true,
 	}
 }
 
-func (e arrivedEntry) title(sender string) string {
+func (e arrivedEntry) title(sender string) wording.Text {
 	switch {
 	case e.files < e.expected:
-		return fmt.Sprintf("%d of %d files from %s", e.files, e.expected, sender)
+		return wording.Say("%d of %d files from %s", e.files, e.expected, sender)
 	case e.files == 1:
-		return "New file from " + sender
+		return wording.Say("New file from %s", sender)
 	default:
-		return fmt.Sprintf("%d new files from %s", e.files, sender)
+		return wording.Say("%d new files from %s", e.files, sender)
 	}
 }
 
-func listed(names []string, count int) string {
-	text := strings.Join(names, ", ")
+func listed(names []string, count int) wording.Text {
+	named := strings.Join(names, ", ")
 	if more := count - len(names); more > 0 {
-		text += fmt.Sprintf(" and %d more", more)
+		return wording.Say("%s and %d more", named, more)
 	}
-	return text
+	return wording.AsIs(named)
 }

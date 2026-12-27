@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestCreateStoresPublishesAndPushes(t *testing.T) {
@@ -42,8 +43,8 @@ func TestCreateStoresPublishesAndPushes(t *testing.T) {
 		t.Fatalf("published %+v, want %+v", published, wantEvents)
 	}
 	wantMessages := []core.Message{{
-		Title:           "phone",
-		Body:            "Milk,\n  eggs",
+		Title:           wording.AsIs("phone"),
+		Body:            wording.AsIs("Milk,\n  eggs"),
 		Category:        "note",
 		Key:             "note:" + created.ID,
 		Bundle:          "chat",
@@ -63,7 +64,7 @@ func TestPushExcludesWhoeverSentTheNote(t *testing.T) {
 	send(t, h.serve(t, phone), "from the phone")
 	send(t, h.serve(t, tablet), "from the tablet")
 	sent := h.push.Sent()
-	if len(sent) != 2 || sent[0].ExcludeDeviceID != "phone1" || sent[1].ExcludeDeviceID != "tablet1" || sent[1].Title != "tablet" {
+	if len(sent) != 2 || sent[0].ExcludeDeviceID != "phone1" || sent[1].ExcludeDeviceID != "tablet1" || sent[1].Title.String() != "tablet" {
 		t.Fatalf("pushed %+v", sent)
 	}
 }
@@ -73,7 +74,7 @@ func TestPushSaysTheNameThatTheOwnerChose(t *testing.T) {
 	h := newHarness(t)
 	h.service.devices = &coretest.Devices{Items: []core.Device{{ID: phone.DeviceID, Name: phone.DeviceName, OwnName: "Dr. Pocket"}}}
 	send(t, h.serve(t, phone), "from the phone")
-	if sent := h.push.Sent(); len(sent) != 1 || sent[0].Title != "Dr. Pocket" {
+	if sent := h.push.Sent(); len(sent) != 1 || sent[0].Title.String() != "Dr. Pocket" {
 		t.Fatalf("pushed %+v", sent)
 	}
 }
@@ -90,7 +91,7 @@ func TestPushShowsAtMost200Characters(t *testing.T) {
 	} {
 		created := send(t, api, note.body)
 		sent := h.push.Sent()
-		if got := sent[len(sent)-1].Body; got != note.want {
+		if got := sent[len(sent)-1].Body; got.String() != note.want {
 			t.Errorf("pushed %q, want %q", got, note.want)
 		}
 		if created.Body != note.body {

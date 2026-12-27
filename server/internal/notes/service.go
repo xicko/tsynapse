@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/notes/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -114,8 +115,8 @@ func pushKey(id uuid.UUID) string {
 
 func pushMessage(note store.Note, sender string) core.Message {
 	return core.Message{
-		Title:           sender,
-		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
+		Title:           wording.AsIs(sender),
+		Body:            wording.AsIs(shortened(strings.TrimSpace(note.Body), pushTextLimit)),
 		Category:        pushCategory,
 		Key:             pushKey(note.ID),
 		Bundle:          pushBundle,

@@ -128,7 +128,7 @@ func TestAnAgentDoesNotGoOnForEver(t *testing.T) {
 		t.Fatalf("the session still waits: %+v", ended)
 	}
 	pushed := b.fixture.Push.Sent()
-	if last := pushed[len(pushed)-1].Body; last != "Stopped on workshop, it did not go on by itself" {
+	if last := pushed[len(pushed)-1].Body.String(); last != "Stopped on workshop, it did not go on by itself" {
 		t.Fatalf("the last push says %q", last)
 	}
 }

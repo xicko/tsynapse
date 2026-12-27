@@ -70,7 +70,7 @@ type fcmApple struct {
 func newFCMMessage(token string, outgoing message, now time.Time) fcmMessage {
 	made := fcmMessage{
 		Token:        token,
-		Notification: &fcmNotification{Title: outgoing.Title, Body: outgoing.Body},
+		Notification: &fcmNotification{Title: outgoing.title(), Body: outgoing.body()},
 		Data:         maps.Clone(outgoing.Data),
 		Android:      newFCMAndroid(outgoing, now),
 		Apple: &fcmApple{
@@ -103,8 +103,8 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 		categoryKey: outgoing.Category,
 		keyKey:      outgoing.Key,
 		idKey:       outgoing.id,
-		titleKey:    outgoing.Title,
-		bodyKey:     outgoing.Body,
+		titleKey:    outgoing.title(),
+		bodyKey:     outgoing.body(),
 		channelKey:  channelOf(outgoing),
 	})
 	if outgoing.GivesWay {

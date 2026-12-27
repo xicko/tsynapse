@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
@@ -26,7 +27,7 @@ func TestStoppingDeliversWhatIsQueued(t *testing.T) {
 	}
 	running.start(t)
 	for range 10 {
-		running.push(t, core.Message{Title: "Hello"})
+		running.push(t, core.Message{Title: wording.AsIs("Hello")})
 	}
 	running.finish(t)
 
@@ -55,8 +56,8 @@ func TestStoppingDoesNotWaitForeverForAStuckServer(t *testing.T) {
 				running.fcm.answer = func(fcmMessage, int) reply { <-release; return reply{status: http.StatusOK} }
 			}
 			running.start(t)
-			running.push(t, core.Message{Title: "One"})
-			running.push(t, core.Message{Title: "Two"})
+			running.push(t, core.Message{Title: wording.AsIs("One")})
+			running.push(t, core.Message{Title: wording.AsIs("Two")})
 			started := time.Now()
 			running.finish(t)
 			if took := time.Since(started); took > 5*time.Second {
@@ -94,7 +95,7 @@ func TestSignInFailures(t *testing.T) {
 				return succeed(attempt)
 			}
 			running.start(t)
-			running.push(t, core.Message{Title: "Hello"})
+			running.push(t, core.Message{Title: wording.AsIs("Hello")})
 			until.True(t, "the sign-in", func() bool {
 				return len(running.fcm.sent()) == 1 || strings.Contains(running.logs.String(), "dropped a push message")
 			})

@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -79,7 +80,7 @@ func (s *Service) remindOfArtifacts(ctx context.Context) error {
 		titles = append(titles, fmt.Sprintf("%d more", more))
 	}
 	err = s.push.Send(ctx, core.Message{
-		Title: toReviewWords(kinds), Body: shortened(strings.Join(titles, ", "), pushLimit), Category: pushCategory, Key: reviewKey,
+		Title: wording.AsIs(toReviewWords(kinds)), Body: wording.AsIs(shortened(strings.Join(titles, ", "), pushLimit)), Category: pushCategory, Key: reviewKey,
 		Data: map[string]string{"shows": showsReview}, OnlyPushed: true, Quiet: true,
 	})
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/jackc/pgx/v5"
 
@@ -30,8 +31,8 @@ func (h *harness) changeWhileWaiting(t *testing.T, change func()) {
 		})
 		return answer
 	}
-	h.push(t, core.Message{Title: "One"})
-	h.push(t, core.Message{Title: "Two"})
+	h.push(t, core.Message{Title: wording.AsIs("One")})
+	h.push(t, core.Message{Title: wording.AsIs("Two")})
 	h.start(t)
 	h.finish(t)
 }
@@ -109,7 +110,7 @@ func TestAMessageSurvivesAShortDatabaseFailure(t *testing.T) {
 			running.register(t, map[string]string{"n1": "phone"})
 			database := &flakyDatabase{DBTX: running.dependencies.Database, failing: failing}
 			running.queries = store.New(database)
-			running.push(t, core.Message{Title: "Hello"})
+			running.push(t, core.Message{Title: wording.AsIs("Hello")})
 			running.start(t)
 			running.finish(t)
 
@@ -129,8 +130,8 @@ func TestAMessageSurvivesADatabaseThatIsAwayWhileTheHubStops(t *testing.T) {
 	database := &flakyDatabase{DBTX: running.dependencies.Database}
 	database.away.Store(true)
 	running.queries = store.New(database)
-	running.push(t, core.Message{Title: "Bins", Key: "job:1", ExcludeDeviceID: "n2"})
-	running.push(t, core.Message{Title: "chat", Key: "notification:1", GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("Bins"), Key: "job:1", ExcludeDeviceID: "n2"})
+	running.push(t, core.Message{Title: wording.AsIs("chat"), Key: "notification:1", GivesWay: true})
 	running.start(t)
 	running.finish(t)
 	if sent, kept := running.fcm.tokens(), running.countKept(t); len(sent) != 0 || kept != 1 {

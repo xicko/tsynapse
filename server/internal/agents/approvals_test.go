@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/google/uuid"
 
@@ -311,10 +312,10 @@ func TestPushMessagesNameTheSessionButNothingPrivate(t *testing.T) {
 		t.Errorf("the request ends at %v, its push message says %v", b.approval(asked.id).ExpiresAt, ends)
 	}
 	want := []core.Message{
-		{Title: "claude in app", Body: "workshop waits for your answer: Bash", Category: pushCategory, Key: "approval:" + asked.id, Urgent: true, EndsAt: ends, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
-		{Title: "claude in app", Body: "Finished on workshop", Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
-		{Title: "claude in app", Body: "Failed on workshop", Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
-		{Title: "claude in app", Body: "Stopped on workshop", Category: pushCategory, Key: "session:" + stopped, OnComputers: true, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
+		{Title: wording.AsIs("claude in app"), Body: wording.Say("%s waits for your answer: %s", "workshop", "Bash"), Category: pushCategory, Key: "approval:" + asked.id, Urgent: true, EndsAt: ends, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
+		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Finished on workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Failed on workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Stopped on workshop"), Category: pushCategory, Key: "session:" + stopped, OnComputers: true, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
 	}
 	got, err := json.Marshal(sent)
 	if err != nil {

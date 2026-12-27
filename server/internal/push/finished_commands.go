@@ -3,13 +3,13 @@ package push
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -31,15 +31,17 @@ type FinishedCommandInput struct {
 func (s *Service) tellFinished(ctx context.Context, input *FinishedCommandInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
 	ended := input.Body
-	how, body := "is done", core.CallerName(ctx, s.dependencies.Devices, caller)+", "+inShort(time.Duration(ended.TookSeconds)*time.Second)
+	command, computer := shortened(ended.Command, shownOfCommand), core.CallerName(ctx, s.dependencies.Devices, caller)
+	took := inShort(time.Duration(ended.TookSeconds) * time.Second)
+	title, body := wording.Say("%s is done", command), wording.Say("%s, %s", computer, took)
 	if ended.ExitCode != 0 {
-		how, body = "failed", fmt.Sprintf("%s, exit code %d", body, ended.ExitCode)
+		title, body = wording.Say("%s failed", command), wording.Say("%s, %s, exit code %d", computer, took, ended.ExitCode)
 	}
 	if ended.LastLine != "" {
-		body += "\n" + ended.LastLine
+		body = wording.Join([]wording.Text{body, wording.AsIs(ended.LastLine)}, "\n")
 	}
 	err := s.Send(ctx, core.Message{
-		Title:       shortened(ended.Command, shownOfCommand) + " " + how,
+		Title:       title,
 		Body:        body,
 		Category:    commandCategory,
 		Key:         commandKey + input.IdempotencyKey,
@@ -52,14 +54,14 @@ func (s *Service) tellFinished(ctx context.Context, input *FinishedCommandInput)
 	return nil, err
 }
 
-func inShort(took time.Duration) string {
+func inShort(took time.Duration) wording.Text {
 	hours, minutes, seconds := int(took.Hours()), int(took.Minutes())%60, int(took.Seconds())%60
 	switch {
 	case hours > 0:
-		return fmt.Sprintf("%d h %d min", hours, minutes)
+		return wording.Say("%d h %d min", hours, minutes)
 	case minutes > 0:
-		return fmt.Sprintf("%d min %d s", minutes, seconds)
+		return wording.Say("%d min %d s", minutes, seconds)
 	default:
-		return fmt.Sprintf("%d s", seconds)
+		return wording.Say("%d s", seconds)
 	}
 }

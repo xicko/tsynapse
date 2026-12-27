@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestChangeConfig(t *testing.T) {
@@ -142,5 +143,19 @@ func TestCoreDevice(t *testing.T) {
 	listed, err := bench.service.List(t.Context())
 	if err != nil || len(listed) != 2 || listed[1] != got {
 		t.Errorf("List() = %+v, %v", listed, err)
+	}
+}
+
+func TestADeviceSpeaksWhatItsAppToldOrEnglish(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	for _, step := range []struct {
+		tag  string
+		want wording.Language
+	}{{"", wording.English}, {"mn-MN", wording.Mongolian}, {"fi", wording.English}} {
+		coretest.WantStatus(t, bench.api.Patch("/devices/"+phoneID+"/config", map[string]any{"language": step.tag}).Code, http.StatusOK)
+		if found, err := bench.service.Find(t.Context(), phoneID); err != nil || found.Language != step.want {
+			t.Errorf("told %q, the device speaks %v, %v", step.tag, found.Language, err)
+		}
 	}
 }

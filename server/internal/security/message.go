@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/security/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -88,7 +89,8 @@ func messageAbout(matters []matter) core.Message {
 	message := core.Message{Category: category, Key: keyPrefix, Urgent: true, OnlyPushed: true}
 	if len(matters) == 1 {
 		only := matters[0]
-		message.Title, message.Body = only.say()
+		title, detail := only.say()
+		message.Title, message.Body = wording.AsIs(title), wording.AsIs(detail)
 		message.Key = only.key()
 		message.Data = map[string]string{"deviceId": only.events[0].DeviceID}
 		message.ExcludeDeviceID = only.source()
@@ -106,8 +108,8 @@ func messageAbout(matters []matter) core.Message {
 	if further := len(titles) - mostLines; further > 0 {
 		titles = append(titles[:mostLines], fmt.Sprintf("and %d more", further))
 	}
-	message.Title = fmt.Sprintf("%d security events", len(matters))
-	message.Body = strings.Join(titles, "\n")
+	message.Title = wording.Say("%d security events", len(matters))
+	message.Body = wording.AsIs(strings.Join(titles, "\n"))
 	return message
 }
 

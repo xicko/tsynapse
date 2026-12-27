@@ -165,7 +165,7 @@ func TestAPhoneAllowsAComputerWithoutANewLink(t *testing.T) {
 		t.Fatalf("audit = %+v", entries)
 	}
 	sent := h.announced()
-	if len(sent) != 2 || !sent[0].Urgent || sent[0].ExcludeDeviceID != phone.DeviceID || !strings.Contains(sent[0].Body, "allowed by phone") {
+	if len(sent) != 2 || !sent[0].Urgent || sent[0].ExcludeDeviceID != phone.DeviceID || !strings.Contains(sent[0].Body.String(), "allowed by phone") {
 		t.Fatalf("sent = %+v", sent)
 	}
 }
@@ -178,7 +178,7 @@ func TestWhoAllowedHasTheNameThatTheOwnerChose(t *testing.T) {
 	h.nameDevice(phone, "Pocket")
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
 	sent := h.announced()
-	if len(sent) != 1 || sent[0].Title != "Reading corner" || !strings.Contains(sent[0].Body, "allowed by Pocket") {
+	if len(sent) != 1 || sent[0].Title.String() != "Reading corner" || !strings.Contains(sent[0].Body.String(), "allowed by Pocket") {
 		t.Fatalf("sent = %+v", sent)
 	}
 	h.nameDevice(phone, "Old phone")

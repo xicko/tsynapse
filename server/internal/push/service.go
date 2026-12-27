@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -35,6 +36,15 @@ type message struct {
 	core.Message
 	id       string
 	attempts int
+	language wording.Language
+}
+
+func (m message) title() string {
+	return m.Title.In(m.language)
+}
+
+func (m message) body() string {
+	return m.Body.In(m.language)
 }
 
 func (m message) isShown() bool {
@@ -92,8 +102,10 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	if err != nil {
 		return fmt.Errorf("name a push message: %w", err)
 	}
-	outgoing.Title = shortened(outgoing.Title, titleLimit)
-	outgoing.Body = shortened(outgoing.Body, textLimit-encodedLength(outgoing.Title))
+	outgoing.Title = outgoing.Title.Changed(func(_ wording.Language, title string) string { return shortened(title, titleLimit) })
+	outgoing.Body = outgoing.Body.Changed(func(spoken wording.Language, body string) string {
+		return shortened(body, textLimit-encodedLength(outgoing.Title.In(spoken)))
+	})
 	outgoing.Data = maps.Clone(outgoing.Data)
 	if s.isSeenAtADesk(ctx, outgoing) {
 		outgoing.Quiet, outgoing.Urgent = true, false

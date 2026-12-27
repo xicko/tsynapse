@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const pushCategory = "jobs"
@@ -63,8 +64,8 @@ func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body
 	sending, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	err := s.dependencies.Push.Send(sending, core.Message{
-		Title:      job.Name,
-		Body:       body,
+		Title:      wording.AsIs(job.Name),
+		Body:       wording.AsIs(body),
 		Category:   pushCategory,
 		Key:        endKey(job.ID),
 		Reference:  referenceTo(job.ID, runID),

@@ -103,7 +103,7 @@ func (p *pushes) take() []string {
 	defer p.mutex.Unlock()
 	taken := make([]string, 0, len(p.messages))
 	for _, message := range p.messages {
-		taken = append(taken, message.Title+": "+message.Body)
+		taken = append(taken, message.Title.String()+": "+message.Body.String())
 	}
 	p.messages = nil
 	return taken

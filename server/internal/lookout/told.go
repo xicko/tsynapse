@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -46,8 +47,8 @@ func (s *Service) wasAway(ctx context.Context, nodeID string, body json.RawMessa
 			continue
 		}
 		err := s.dependencies.Push.Send(ctx, core.Message{
-			Title:        "The hub is back",
-			Body:         "It did not answer for " + inWords(away) + ".",
+			Title:        wording.Say("The hub is back"),
+			Body:         wording.Say("It did not answer for %s.", inWords(away)),
 			Category:     backCategory,
 			Key:          backKey,
 			OnlyDeviceID: deviceID,
@@ -59,13 +60,13 @@ func (s *Service) wasAway(ctx context.Context, nodeID string, body json.RawMessa
 	return nil
 }
 
-func inWords(span time.Duration) string {
+func inWords(span time.Duration) wording.Text {
 	if span >= hoursFrom {
-		return fmt.Sprintf("%d hours", span.Round(time.Hour)/time.Hour)
+		return wording.Say("%d hours", span.Round(time.Hour)/time.Hour)
 	}
 	minutes := max(1, span.Round(time.Minute)/time.Minute)
 	if minutes == 1 {
-		return "a minute"
+		return wording.Say("a minute")
 	}
-	return fmt.Sprintf("%d minutes", minutes)
+	return wording.Say("%d minutes", minutes)
 }

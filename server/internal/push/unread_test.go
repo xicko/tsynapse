@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -44,17 +45,17 @@ func TestAPhoneCanAskForWhatItShouldShow(t *testing.T) {
 	push := func(phones int, one core.Message) {
 		running.push(t, one)
 		sent += phones
-		until.True(t, one.Title, func() bool { return len(running.shown()) == sent })
+		until.True(t, one.Title.String(), func() bool { return len(running.shown()) == sent })
 	}
-	push(2, core.Message{Title: "Approve", Key: "approval:1", EndsAt: time.Now().Add(time.Hour), Data: map[string]string{approvalData: "1"}, Urgent: true})
-	push(2, core.Message{Title: "Note", Body: "Buy milk", Key: "note:1", Category: "note"})
-	push(2, core.Message{Title: "Read", Key: "note:2"})
-	push(2, core.Message{Title: "Answered", Key: "approval:2"})
-	push(1, core.Message{Title: "Only there", Key: "note:3", OnlyDeviceID: "n2"})
-	push(2, core.Message{Title: "Its original is here", Key: "notification:2", GivesWay: true})
-	push(2, core.Message{Title: "Ann", Key: "notification:1", GivesWay: true, Urgent: true})
-	push(2, core.Message{Title: "Failed", Key: "job:1"})
-	push(2, core.Message{Title: "Note", Body: "Buy bread", Key: "note:1", Category: "note"})
+	push(2, core.Message{Title: wording.AsIs("Approve"), Key: "approval:1", EndsAt: time.Now().Add(time.Hour), Data: map[string]string{approvalData: "1"}, Urgent: true})
+	push(2, core.Message{Title: wording.AsIs("Note"), Body: wording.AsIs("Buy milk"), Key: "note:1", Category: "note"})
+	push(2, core.Message{Title: wording.AsIs("Read"), Key: "note:2"})
+	push(2, core.Message{Title: wording.AsIs("Answered"), Key: "approval:2"})
+	push(1, core.Message{Title: wording.AsIs("Only there"), Key: "note:3", OnlyDeviceID: "n2"})
+	push(2, core.Message{Title: wording.AsIs("Its original is here"), Key: "notification:2", GivesWay: true})
+	push(2, core.Message{Title: wording.AsIs("Ann"), Key: "notification:1", GivesWay: true, Urgent: true})
+	push(2, core.Message{Title: wording.AsIs("Failed"), Key: "job:1"})
+	push(2, core.Message{Title: wording.AsIs("Note"), Body: wording.AsIs("Buy bread"), Key: "note:1", Category: "note"})
 
 	reads(t, coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n2"}), "n2", "note:2")
 	running.Withdraw("approval:2")
@@ -83,7 +84,7 @@ func TestWhatIsOverIsNoLongerUnread(t *testing.T) {
 		kept.begin(phone("n1"), message{Message: core.Message{Key: fmt.Sprint("notification:", index), GivesWay: true, ExpiresAt: now.Add(time.Hour)}})
 	}
 	kept.begin(phone("n1"), message{Message: core.Message{Key: "note:1", ExpiresAt: now.Add(2 * time.Hour)}})
-	kept.begin(phone("n1"), message{Message: core.Message{Key: "ends", Body: "secret", ExpiresAt: now.Add(3 * time.Hour), EndsAt: now.Add(time.Hour)}})
+	kept.begin(phone("n1"), message{Message: core.Message{Key: "ends", Body: wording.AsIs("secret"), ExpiresAt: now.Add(3 * time.Hour), EndsAt: now.Add(time.Hour)}})
 	if unread := kept.unreadOn("n1"); len(unread) != mostUnread || unread[0].GivesWay || unread[1].GivesWay {
 		t.Fatalf("%d are unread, first %+v", len(unread), unread[0])
 	}
@@ -92,7 +93,7 @@ func TestWhatIsOverIsNoLongerUnread(t *testing.T) {
 		t.Fatalf("after an hour %+v", unread)
 	}
 	kept.withdraw(nil)
-	if held := kept.sent["ends"].holders[phone("n1")]; held.Body != "" {
+	if held := kept.sent["ends"].holders[phone("n1")]; held.Body.String() != "" {
 		t.Fatal("the text of a message that is over stays in memory")
 	}
 	kept.withdraw([]string{"ends"})

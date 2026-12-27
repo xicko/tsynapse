@@ -5,6 +5,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
@@ -16,7 +17,7 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	running.dependencies.Settings = settings
 	wantRings := func(rings bool, why string, change func(*core.Message)) {
 		t.Helper()
-		message := core.Message{Title: "Hello", Urgent: true, OnComputers: true, ExcludeDeviceID: "phone"}
+		message := core.Message{Title: wording.AsIs("Hello"), Urgent: true, OnComputers: true, ExcludeDeviceID: "phone"}
 		if change != nil {
 			change(&message)
 		}

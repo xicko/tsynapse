@@ -53,13 +53,13 @@ func TestTheMessageOfAFinishedAgentSaysWhatItLeft(t *testing.T) {
 	b.deliver(session.ID, state(1, 1, stateWorking), naming(2, named(notesPath, "The plan", "first"), named("/home/me/b.md", "Notes", "b")), state(3, 1, stateIdle))
 	sent := b.fixture.Push.Sent()
 	told := sent[len(sent)-1]
-	if told.Body != "Finished on workshop, 2 documents to review" || told.Data["shows"] != showsArtifacts || told.Data["sessionId"] != session.ID {
+	if told.Body.String() != "Finished on workshop, 2 documents to review" || told.Data["shows"] != showsArtifacts || told.Data["sessionId"] != session.ID {
 		t.Fatalf("the owner hears %+v", told)
 	}
 	coretest.WantStatus(t, b.phone.Post("/agent-sessions/"+session.ID+"/messages", map[string]any{"text": "go on"}).Code, http.StatusAccepted)
 	b.deliver(session.ID, state(4, 1, stateWorking), said(5, "Done"), state(6, 1, stateIdle))
 	sent = b.fixture.Push.Sent()
-	if again := sent[len(sent)-1]; again.Body != "Finished on workshop" || again.Data["shows"] != "" {
+	if again := sent[len(sent)-1]; again.Body.String() != "Finished on workshop" || again.Data["shows"] != "" {
 		t.Fatalf("the owner hears twice of the same: %+v", again)
 	}
 }
@@ -81,7 +81,7 @@ func TestWhatNobodyOpenedIsNamedOnceMoreByDay(t *testing.T) {
 	}
 	b.until(9, 30)
 	told := b.reminders()
-	if len(told) != 1 || told[0].Title != "4 things to review" || told[0].Body != "Four, Three, Two, 1 more" || told[0].Data["shows"] != showsReview {
+	if len(told) != 1 || told[0].Title.String() != "4 things to review" || told[0].Body.String() != "Four, Three, Two, 1 more" || told[0].Data["shows"] != showsReview {
 		t.Fatalf("the owner hears %+v", told)
 	}
 	b.clock.advance(5 * time.Hour)
@@ -102,7 +102,7 @@ func TestOneReminderCountsEverythingThatWaits(t *testing.T) {
 		t.Helper()
 		b.clock.advance(20 * time.Minute)
 		for _, message := range b.reminders() {
-			told = append(told, message.Title)
+			told = append(told, message.Title.String())
 		}
 	}
 	for number := range 4 {
@@ -143,7 +143,7 @@ func TestAReminderThatWasNotSentComesLater(t *testing.T) {
 		t.Fatal("a failed message is no error")
 	}
 	b.service.push = working
-	if told := b.reminders(); len(told) != 1 || told[0].Title != "1 document to review" {
+	if told := b.reminders(); len(told) != 1 || told[0].Title.String() != "1 document to review" {
 		t.Fatalf("the owner hears %+v", told)
 	}
 }

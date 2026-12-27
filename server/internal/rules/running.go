@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -197,7 +198,7 @@ func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain
 	}
 	body := stopped.inOrderFor(row.Login) + ". The last one did not run. Press to change it."
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title: title, Body: body, Category: messageCategory, Key: "circle:" + row.ID.String(),
+		Title: wording.AsIs(title), Body: wording.AsIs(body), Category: messageCategory, Key: "circle:" + row.ID.String(),
 		Data: map[string]string{"ruleId": row.ID.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
 	})
 	if err != nil {

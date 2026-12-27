@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestLongTextIsCutBetweenCharacters(t *testing.T) {
@@ -36,8 +37,8 @@ func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 	for _, character := range []string{"a", "é", "漢", "\U0001F600", `"`, "\n", "\x01"} {
 		service := New(core.Dependencies{Now: time.Now, Devices: &coretest.Devices{}, Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
 		err := service.Send(t.Context(), core.Message{
-			Title:    strings.Repeat(character, 200),
-			Body:     strings.Repeat(character, 4000),
+			Title:    wording.AsIs(strings.Repeat(character, 200)),
+			Body:     wording.AsIs(strings.Repeat(character, 4000)),
 			Category: "notification",
 			Key:      "notification:0197a0b1-0000-7000-8000-000000000000",
 			GivesWay: true, HappenedAt: time.Now(), EndsAt: time.Now().Add(time.Hour),
@@ -61,10 +62,10 @@ func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 				t.Errorf("a message of %q takes %d bytes", character, encoded.Len())
 			}
 		}
-		if character != "\x01" && queued.Title != strings.Repeat(character, 200) {
+		if character != "\x01" && queued.Title.String() != strings.Repeat(character, 200) {
 			t.Errorf("a title of 200 %q is cut", character)
 		}
-		if !utf8.ValidString(queued.Body) || !strings.HasSuffix(queued.Body, ellipsis) {
+		if !utf8.ValidString(queued.Body.String()) || !strings.HasSuffix(queued.Body.String(), ellipsis) {
 			t.Errorf("a body of %q is cut badly", character)
 		}
 	}

@@ -53,7 +53,7 @@ func TestAComputerSendsABatchOnce(t *testing.T) {
 		h.clock.advance(3 * 24 * time.Hour)
 	}
 	h.wantTotals(t, 3, 1, 3)
-	if pushed := h.Push.Sent()[0]; pushed.Title != "laptop: Chat" || pushed.ExcludeDeviceID != laptop.DeviceID {
+	if pushed := h.Push.Sent()[0]; pushed.Title.String() != "laptop: Chat" || pushed.ExcludeDeviceID != laptop.DeviceID {
 		t.Fatalf("pushed %+v", pushed)
 	}
 }
@@ -67,7 +67,7 @@ func TestWhatAComputerFindsUnimportantIsKeptAndToldNobody(t *testing.T) {
 		t.Fatalf("answered %+v, %v", receipt, err)
 	}
 	h.wantTotals(t, 2, 1, 1)
-	if pushed := h.Push.Sent()[0]; !strings.Contains(pushed.Body, "message 2") {
+	if pushed := h.Push.Sent()[0]; !strings.Contains(pushed.Body.String(), "message 2") {
 		t.Fatalf("pushed %+v", pushed)
 	}
 }

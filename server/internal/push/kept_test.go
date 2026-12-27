@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -47,9 +48,9 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 		return reply{status: http.StatusServiceUnavailable}
 	}
 	ends := time.Now().Add(3 * time.Hour)
-	running.push(t, core.Message{Title: "Bins", Body: "Take them out", Category: "jobs", Key: "job:1", Urgent: true, EndsAt: ends, Data: map[string]string{"jobId": "1"}, ExcludeDeviceID: "n2"})
-	running.push(t, core.Message{Title: "Over", Key: "job:2", ExpiresAt: time.Now().Add(90 * time.Minute), ExcludeDeviceID: "n2"})
-	running.push(t, core.Message{Title: "chat", Key: "notification:1", GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("Bins"), Body: wording.AsIs("Take them out"), Category: "jobs", Key: "job:1", Urgent: true, EndsAt: ends, Data: map[string]string{"jobId": "1"}, ExcludeDeviceID: "n2"})
+	running.push(t, core.Message{Title: wording.AsIs("Over"), Key: "job:2", ExpiresAt: time.Now().Add(90 * time.Minute), ExcludeDeviceID: "n2"})
+	running.push(t, core.Message{Title: wording.AsIs("chat"), Key: "notification:1", GivesWay: true})
 	running.start(t)
 	until.True(t, "the first attempt", func() bool { return len(running.fcm.sent()) > 0 })
 	running.finish(t)
@@ -109,8 +110,8 @@ func TestAMessageThatHasToWaitLongerThanTheHubRunsIsKept(t *testing.T) {
 		}
 		return reply{status: http.StatusOK}
 	}
-	running.push(t, core.Message{Title: "Late", Category: "late"})
-	running.push(t, core.Message{Title: "Good", Category: "good"})
+	running.push(t, core.Message{Title: wording.AsIs("Late"), Category: "late"})
+	running.push(t, core.Message{Title: wording.AsIs("Good"), Category: "good"})
 	running.start(t)
 	running.finish(t)
 
@@ -136,9 +137,9 @@ func TestMirroredNotificationsLeaveRoomAtNtfy(t *testing.T) {
 			running.useNtfy()
 			running.dependencies.Config.NtfyMirrored = setting
 			for number := range 30 {
-				running.push(t, core.Message{Title: "chat", Key: "notification:" + strconv.Itoa(number), GivesWay: true})
+				running.push(t, core.Message{Title: wording.AsIs("chat"), Key: "notification:" + strconv.Itoa(number), GivesWay: true})
 			}
-			running.push(t, core.Message{Title: "desk", Key: "approval:1", Urgent: true})
+			running.push(t, core.Message{Title: wording.AsIs("desk"), Key: "approval:1", Urgent: true})
 			running.start(t)
 			running.finish(t)
 			if sent := len(running.ntfy.sent()); sent != want+1 {

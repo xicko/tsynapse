@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -43,7 +44,7 @@ func TestMirrorStoresPublishesAndPushes(t *testing.T) {
 	}
 	sent := h.Push.Sent()
 	wantMessage := core.Message{
-		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true, GivesWay: true, OnComputers: true,
+		Title: wording.AsIs("phone: Chat"), Body: wording.AsIs("Ann\nSee you at six"), Category: "notification", Urgent: true, GivesWay: true, OnComputers: true,
 		Key:             "notification:" + result.NotificationID,
 		Bundle:          phone.DeviceID + "/android/com.example.chat",
 		HappenedAt:      want.PostedAt,
@@ -293,8 +294,8 @@ func TestMirrorHandlesOddContent(t *testing.T) {
 	if page.Items[0].Title != "ab" || utf8.RuneCountInString(page.Items[0].Body) != 10000 {
 		t.Fatal("the text was not kept")
 	}
-	if pushed := h.Push.Sent()[0].Body; utf8.RuneCountInString(pushed) != pushTextLimit || !strings.HasSuffix(pushed, "…") {
-		t.Fatalf("pushed %d characters", utf8.RuneCountInString(pushed))
+	if pushed := h.Push.Sent()[0].Body; utf8.RuneCountInString(pushed.String()) != pushTextLimit || !strings.HasSuffix(pushed.String(), "…") {
+		t.Fatalf("pushed %d characters", utf8.RuneCountInString(pushed.String()))
 	}
 
 	for name, change := range map[string]map[string]any{

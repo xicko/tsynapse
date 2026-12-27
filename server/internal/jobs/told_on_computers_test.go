@@ -13,7 +13,7 @@ func (h *harness) wantTold(body string, announced bool) {
 	h.sleep(time.Second)
 	sent := h.push.kept()
 	h.push.take()
-	if len(sent) != 1 || sent[0].Body != body || sent[0].OnlyPushed != announced {
+	if len(sent) != 1 || sent[0].Body.String() != body || sent[0].OnlyPushed != announced {
 		h.t.Fatalf("pushed %+v, want %q with OnlyPushed %t", sent, body, announced)
 	}
 }

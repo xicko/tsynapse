@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
@@ -90,18 +91,18 @@ func TestAMessageLeavesWithTheLastItemThatItShows(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
 	api := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "desk"})
-	running.push(t, core.Message{Title: "Chat", Key: "chat:1", Shows: []string{"chat:1", "chat:2"}})
-	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Chat"), Key: "chat:1", Shows: []string{"chat:1", "chat:2"}})
+	running.push(t, core.Message{Title: wording.AsIs("Milk"), Key: "note:1"})
 	until.True(t, "both messages", func() bool { return len(running.shown()) == 2 })
 
 	reads(t, api, "desk", "chat:2")
 	reads(t, api, "desk", "note:1")
 	until.True(t, "taking back the note", func() bool { return running.takenBack()["phone"] == "note:1" })
-	running.push(t, core.Message{Title: "Chat goes on", Key: "chat:1", Shows: []string{"chat:1", "chat:2", "chat:3"}})
+	running.push(t, core.Message{Title: wording.AsIs("Chat goes on"), Key: "chat:1", Shows: []string{"chat:1", "chat:2", "chat:3"}})
 	until.True(t, "the third message", func() bool { return len(running.shown()) == 3 })
 	reads(t, api, "desk", "chat:1", "chat:3")
 	until.True(t, "taking back the chat", func() bool { return running.takenBack()["phone"] == "note:1 chat:1" })
-	running.push(t, core.Message{Title: "Chat again", Key: "chat:1", Shows: []string{"chat:1", "chat:2", "chat:3", "chat:4"}})
+	running.push(t, core.Message{Title: wording.AsIs("Chat again"), Key: "chat:1", Shows: []string{"chat:1", "chat:2", "chat:3", "chat:4"}})
 	until.True(t, "the fourth message", func() bool { return len(running.shown()) == 4 })
 	reads(t, api, "desk", "chat:4")
 	until.True(t, "taking back the chat once more", func() bool { return running.takenBack()["phone"] == "note:1 chat:1" })
@@ -117,7 +118,7 @@ func TestWhatAPhoneReadsLeavesTheComputersItemByItem(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
 	api := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n1"})
-	running.push(t, core.Message{Title: "2 new files", Key: "files:n2", Shows: []string{"file:1", "file:2"}})
+	running.push(t, core.Message{Title: wording.AsIs("2 new files"), Key: "files:n2", Shows: []string{"file:1", "file:2"}})
 	until.True(t, "the message", func() bool { return len(running.shown()) == 1 })
 	items := []map[string]string{{"key": "files:n2", "id": running.shown()[0].Data[idKey]}}
 	coretest.WantStatus(t, api.Post("/devices/n1/read-messages", map[string]any{"items": items}).Code, http.StatusNoContent)
@@ -134,8 +135,8 @@ func TestADeletedItemTakesItsMessageAlongAndNothingElse(t *testing.T) {
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
-	running.push(t, core.Message{Title: "2 new files", Key: "files:n2", Shows: []string{"file:1", "file:2"}})
-	running.push(t, core.Message{Title: "New file", Key: "files:n3", Shows: []string{"file:3"}})
+	running.push(t, core.Message{Title: wording.AsIs("2 new files"), Key: "files:n2", Shows: []string{"file:1", "file:2"}})
+	running.push(t, core.Message{Title: wording.AsIs("New file"), Key: "files:n3", Shows: []string{"file:3"}})
 	until.True(t, "both messages", func() bool { return len(running.shown()) == 2 })
 	running.WithdrawItems("file:1", "file:3", "file:4")
 	until.True(t, "the withdrawal", func() bool { return running.takenBack()["phone"] != "" })
@@ -151,7 +152,7 @@ func TestReadingNeverTakesBackARequest(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone", "n2": "tablet"})
 	running.start(t)
 	api := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n1"})
-	running.push(t, core.Message{Title: "An agent asks", Key: "approval:1", Urgent: true, Data: map[string]string{approvalData: "1"}})
+	running.push(t, core.Message{Title: wording.AsIs("An agent asks"), Key: "approval:1", Urgent: true, Data: map[string]string{approvalData: "1"}})
 	until.True(t, "the request", func() bool { return len(running.shown()) == 2 })
 	reads(t, api, "n1", "approval:1")
 	items := []map[string]string{{"key": "approval:1", "id": running.shown()[0].Data[idKey]}}

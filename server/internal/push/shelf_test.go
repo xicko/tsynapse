@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
@@ -18,12 +19,12 @@ func TestMirroredNotificationsLeaveRoomAtGoogle(t *testing.T) {
 		t.Fatal(err)
 	}
 	for number := range 60 {
-		running.push(t, core.Message{Title: "chat", Category: "notification", Key: "notification:" + strconv.Itoa(number), Urgent: true, GivesWay: true})
+		running.push(t, core.Message{Title: wording.AsIs("chat"), Category: "notification", Key: "notification:" + strconv.Itoa(number), Urgent: true, GivesWay: true})
 	}
-	running.push(t, core.Message{Title: "phone: 9 earlier notifications", Category: "notification", Key: "catch-up:n2", Quiet: true, GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("phone: 9 earlier notifications"), Category: "notification", Key: "catch-up:n2", Quiet: true, GivesWay: true})
 	running.start(t)
 	until.True(t, "sending the mirrored notifications", func() bool { return len(running.fcm.sent()) == 61 })
-	running.push(t, core.Message{Title: "desk", Category: "agents", Key: "approval:a1", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("desk"), Category: "agents", Key: "approval:a1", Urgent: true})
 	running.finish(t)
 
 	kept := map[string]int{}

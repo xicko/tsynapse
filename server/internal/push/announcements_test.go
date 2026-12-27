@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func announcedOn(t *testing.T, api humatest.TestAPI) []Announcement {
@@ -53,9 +54,9 @@ func TestAComputerFindsWhatNoOtherListHas(t *testing.T) {
 	api := coretest.Serve(t, running.Service, coretest.Caller)
 	printer := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n9", DeviceName: "printer.example.ts.net"})
 
-	running.mustSend(t, core.Message{Title: "printer", Body: "went offline", Category: "devices", Key: "device:n9", OnlyPushed: true, ExcludeDeviceID: "n9", Data: map[string]string{"deviceId": "n9"}})
-	running.mustSend(t, core.Message{Title: "phone", Body: "a note", Category: "note", Key: "note:1"})
-	running.mustSend(t, core.Message{Title: "Hello", Body: "to everybody", Category: "broadcast", OnlyPushed: true})
+	running.mustSend(t, core.Message{Title: wording.AsIs("printer"), Body: wording.AsIs("went offline"), Category: "devices", Key: "device:n9", OnlyPushed: true, ExcludeDeviceID: "n9", Data: map[string]string{"deviceId": "n9"}})
+	running.mustSend(t, core.Message{Title: wording.AsIs("phone"), Body: wording.AsIs("a note"), Category: "note", Key: "note:1"})
+	running.mustSend(t, core.Message{Title: wording.AsIs("Hello"), Body: wording.AsIs("to everybody"), Category: "broadcast", OnlyPushed: true})
 	wantAnnounced(t, api, "to everybody", "went offline")
 	wantAnnounced(t, printer, "to everybody")
 	if found := announcedOn(t, api)[1]; found.Data["deviceId"] != "n9" || found.Category != "devices" || found.Key != "device:n9" {
@@ -65,7 +66,7 @@ func TestAComputerFindsWhatNoOtherListHas(t *testing.T) {
 		t.Fatalf("published %v", told)
 	}
 
-	running.mustSend(t, core.Message{Title: "printer", Body: "came back", Category: "devices", Key: "device:n9", OnlyPushed: true})
+	running.mustSend(t, core.Message{Title: wording.AsIs("printer"), Body: wording.AsIs("came back"), Category: "devices", Key: "device:n9", OnlyPushed: true})
 	wantAnnounced(t, api, "came back", "to everybody")
 	reads(t, api, coretest.Caller.DeviceID, "device:n9")
 	wantAnnounced(t, api, "to everybody")
@@ -76,10 +77,10 @@ func TestAnAnnouncementEndsWithItsUse(t *testing.T) {
 	running := newHarness(t)
 	api := coretest.Serve(t, running.Service, coretest.Caller)
 	now := time.Now()
-	running.mustSend(t, core.Message{Body: "for an hour", Key: "device:n9", OnlyPushed: true, ExpiresAt: now.Add(time.Hour)})
-	running.mustSend(t, core.Message{Body: "nothing new", Key: "session:1", OnlyPushed: true, ExpiresAt: now.Add(3 * time.Hour)})
+	running.mustSend(t, core.Message{Body: wording.AsIs("for an hour"), Key: "device:n9", OnlyPushed: true, ExpiresAt: now.Add(time.Hour)})
+	running.mustSend(t, core.Message{Body: wording.AsIs("nothing new"), Key: "session:1", OnlyPushed: true, ExpiresAt: now.Add(3 * time.Hour)})
 	running.dependencies.Now = func() time.Time { return now.Add(2 * time.Hour) }
 	wantAnnounced(t, api, "nothing new")
-	running.mustSend(t, core.Message{Body: "finished", Key: "session:1", OnComputers: true})
+	running.mustSend(t, core.Message{Body: wording.AsIs("finished"), Key: "session:1", OnComputers: true})
 	wantAnnounced(t, api)
 }

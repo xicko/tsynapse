@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -143,8 +144,8 @@ func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.E
 		}
 	}
 	err := s.Send(ctx, core.Message{
-		Title:      input.Body.Title,
-		Body:       input.Body.Body,
+		Title:      wording.AsIs(input.Body.Title),
+		Body:       wording.AsIs(input.Body.Body),
 		Category:   broadcastCategory,
 		Urgent:     input.Body.Urgent,
 		OnlyPushed: true,

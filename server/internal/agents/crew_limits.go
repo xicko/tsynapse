@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const crewLimitAction = "agent.crew.limit"
@@ -124,9 +125,9 @@ func (s *Service) tellCrewLimit(ctx context.Context, project store.AgentProject,
 		s.logger.Error("tell the owner that agents reached a limit", "project", project.ID, "error", err)
 		return
 	}
-	s.sendPush(ctx, manager, func(string) core.Message {
+	s.sendPush(ctx, manager, func(wording.Text) core.Message {
 		return core.Message{
-			Body:       "The agents of " + projectName(project) + " " + what + ". Write to the manager to let them go on",
+			Body:       wording.AsIs("The agents of " + projectName(project) + " " + what + ". Write to the manager to let them go on"),
 			Key:        sessionKey(manager),
 			Data:       map[string]string{"sessionId": manager.ID.String()},
 			OnlyPushed: true,

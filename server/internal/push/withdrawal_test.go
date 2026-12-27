@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -48,8 +49,8 @@ func TestAnAnsweredMessageIsTakenFromTheDevicesThatGotIt(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone", "n2": "tablet", "n3": "author"})
 	running.register(t, map[string]string{"n4": "older app"})
 	running.start(t)
-	running.push(t, core.Message{Title: "First", Key: "note:1", ExcludeDeviceID: "n3", Urgent: true})
-	running.push(t, core.Message{Title: "Second", Key: "note:2", ExcludeDeviceID: "n3"})
+	running.push(t, core.Message{Title: wording.AsIs("First"), Key: "note:1", ExcludeDeviceID: "n3", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("Second"), Key: "note:2", ExcludeDeviceID: "n3"})
 	until.True(t, "both messages", func() bool { return len(running.shown()) == 6 })
 
 	running.Withdraw("note:1")
@@ -78,8 +79,8 @@ func TestAMessageThatStillWaitsIsNotSentAnyMore(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
-	running.push(t, core.Message{Title: "Late", Key: "approval:1"})
-	running.push(t, core.Message{Title: "Current", Key: "approval:2"})
+	running.push(t, core.Message{Title: wording.AsIs("Late"), Key: "approval:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Current"), Key: "approval:2"})
 	running.Withdraw("approval:1")
 	running.start(t)
 	running.finish(t)
@@ -103,7 +104,7 @@ func TestAMessageThatFailedIsNotTriedAgainOnceItIsAnswered(t *testing.T) {
 		return reply{status: http.StatusOK, body: `{"name":"sent"}`}
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Approve", Key: "approval:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Approve"), Key: "approval:1"})
 	until.True(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "approval:1" })
 	running.finish(t)
 	if tries.Load() != 1 {
@@ -116,13 +117,13 @@ func TestAKeyCanBeUsedAgain(t *testing.T) {
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
-	running.push(t, core.Message{Title: "Before", Key: "again"})
-	running.push(t, core.Message{Title: "Other", Key: "other"})
+	running.push(t, core.Message{Title: wording.AsIs("Before"), Key: "again"})
+	running.push(t, core.Message{Title: wording.AsIs("Other"), Key: "other"})
 	until.True(t, "the first messages", func() bool { return len(running.shown()) == 2 })
 	running.Withdraw("again", "other")
 	until.True(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "again other" })
-	running.push(t, core.Message{Title: "After", Key: "again"})
-	running.push(t, core.Message{Title: "Last", Key: "last"})
+	running.push(t, core.Message{Title: wording.AsIs("After"), Key: "again"})
+	running.push(t, core.Message{Title: wording.AsIs("Last"), Key: "last"})
 	until.True(t, "the later messages", func() bool { return len(running.shown()) == 4 })
 	running.Withdraw("last")
 	until.True(t, "the next withdrawal", func() bool { return running.takenBack()["phone"] == "other last" })
@@ -199,10 +200,10 @@ func TestWhatIsReadOnOneDeviceLeavesTheOthers(t *testing.T) {
 		return ""
 	}
 
-	running.push(t, core.Message{Title: "One", Key: "chat:1"})
+	running.push(t, core.Message{Title: wording.AsIs("One"), Key: "chat:1"})
 	until.True(t, "the first message", func() bool { return len(running.shown()) == 2 })
-	running.push(t, core.Message{Title: "One and two", Key: "chat:1"})
-	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("One and two"), Key: "chat:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Milk"), Key: "note:1"})
 	until.True(t, "every message", func() bool { return len(running.shown()) == 6 })
 
 	coretest.WantStatus(t, read("n2", "note:1", idOf("Milk")), http.StatusForbidden)
@@ -221,15 +222,15 @@ func TestABetterTextDoesNotBringBackWhatWasRead(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
 	for _, key := range []string{"catch-up:1", "catch-up:2"} {
-		running.push(t, core.Message{Title: "Plain", Key: key})
+		running.push(t, core.Message{Title: wording.AsIs("Plain"), Key: key})
 	}
 	until.True(t, "both messages", func() bool { return len(running.shown()) == 2 })
 	running.Withdraw("catch-up:1")
 	for _, key := range []string{"catch-up:1", "catch-up:2"} {
-		running.push(t, core.Message{Title: "Better", Key: key, OnlyIfUnread: true})
+		running.push(t, core.Message{Title: wording.AsIs("Better"), Key: key, OnlyIfUnread: true})
 	}
-	running.push(t, core.Message{Title: "News", Key: "catch-up:1"})
-	running.push(t, core.Message{Title: "Newer", Key: "catch-up:1", OnlyIfUnread: true})
+	running.push(t, core.Message{Title: wording.AsIs("News"), Key: "catch-up:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Newer"), Key: "catch-up:1", OnlyIfUnread: true})
 	running.finish(t)
 	var titles []string
 	for _, one := range running.shown()[2:] {

@@ -95,7 +95,7 @@ func TestACatchUpDoesNotCountWhatWasPushedFromAnotherPhone(t *testing.T) {
 		a.announce(t.Context(), arrivals{sender: shownOn(1), items: missed()})
 		a.announce(t.Context(), arrivals{sender: shownOn(2), items: append(missed(), arrivedOften("Chat", 4, time.Hour)...)})
 		sent := a.after(t, settleAfterLast, 2)
-		titles := []string{sent[0].Title, sent[1].Title}
+		titles := []string{sent[0].Title.String(), sent[1].Title.String()}
 		slices.Sort(titles)
 		if !slices.Equal(titles, []string{"phone1: 10 earlier notifications", "phone2: 4 earlier notifications"}) {
 			t.Fatalf("pushed %q", titles)

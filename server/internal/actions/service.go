@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -173,7 +174,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		computerID, err := s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID), source)
 		return core.Deed{Said: "Started " + target.Name, Effects: worksOn(action.JobID, computerID)}, err
 	case core.ActionRing:
-		return core.Deed{Said: "Rang " + target.Name}, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
+		return core.Deed{Said: "Rang " + target.Name}, s.hands.Ringer.Ring(ctx, action.DeviceID, wording.AsIs(source.Name))
 	case core.ActionSendPage:
 		return core.Deed{Said: "Sent " + target.Name, Effects: isShown(source.Name + " " + action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
 	case core.ActionStartAgent:
@@ -185,8 +186,8 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return core.Deed{Said: "Let " + target.Name + " go on"}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
 		return core.Deed{Said: "Sent a message", Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
-			Title:      source.Name,
-			Body:       action.Text,
+			Title:      wording.AsIs(source.Name),
+			Body:       wording.AsIs(action.Text),
 			Category:   messageCategory,
 			Key:        source.Key,
 			Data:       source.Data,

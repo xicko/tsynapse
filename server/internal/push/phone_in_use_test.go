@@ -6,6 +6,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestAMessageRingsOnlyOnThePhoneInUse(t *testing.T) {
@@ -36,7 +37,7 @@ func TestAMessageRingsOnlyOnThePhoneInUse(t *testing.T) {
 			running.dependencies.Settings = &coretest.Settings{Values: core.SettingsValues{RingsOnPhoneInUse: !one.isOff}}
 			running.registerDrawing(t, map[string]string{"n1": "hand", "n2": "pocket"})
 			running.start(t)
-			message := core.Message{Title: "Hello", Key: "hello"}
+			message := core.Message{Title: wording.AsIs("Hello"), Key: "hello"}
 			if one.change != nil {
 				one.change(&message)
 			}

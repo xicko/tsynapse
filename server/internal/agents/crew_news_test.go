@@ -71,7 +71,7 @@ func TestTheOwnerHearsOfAWorkerWithoutAManager(t *testing.T) {
 	b.ends(b.manager.ID)
 	b.finishes(worker, "Done.")
 	messages := b.fixture.Push.Sent()
-	if last := messages[len(messages)-1]; last.Title != "app: fix" || last.Body != "Finished on attic" {
+	if last := messages[len(messages)-1]; last.Title.String() != "app: fix" || last.Body.String() != "Finished on attic" {
 		t.Fatalf("the owner got %+v", last)
 	}
 	b.tells()
@@ -138,7 +138,7 @@ func TestWaitingEndsWhenOnlyTheOwnerCanHelp(t *testing.T) {
 	b.manage(nodelink.CrewWaitForWorkers, nil, "waits for the owner or for a usage limit")
 	b.manage(nodelink.CrewListWorkers, nil, "waits for an answer of the owner")
 	push := b.fixture.Push.Sent()
-	if last := push[len(push)-1]; last.Title != "app: fix" {
+	if last := push[len(push)-1]; last.Title.String() != "app: fix" {
 		t.Fatalf("the request is called %q", last.Title)
 	}
 }

@@ -161,7 +161,7 @@ func TestTheOwnerIsToldOnceThatADeviceStoppedSending(t *testing.T) {
 	h.service = h.newService()
 	check(time.Hour, 1)
 	message := h.Push.Sent()[0]
-	if message.Title != "phone" || !strings.Contains(message.Body, "access is off") || message.Urgent || message.Data["deviceId"] != phone.DeviceID {
+	if message.Title.String() != "phone" || !strings.Contains(message.Body.String(), "access is off") || message.Urgent || message.Data["deviceId"] != phone.DeviceID {
 		t.Fatalf("pushed %+v", message)
 	}
 

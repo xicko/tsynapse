@@ -52,7 +52,7 @@ func TestSlowGuessingNamesItsAddressWhenItIsTheOnlyOne(t *testing.T) {
 			t.Errorf("%s: the row = %+v", name, only)
 		}
 		bench.wantTold(title)
-		if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body, test.detail) {
+		if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body.String(), test.detail) {
 			t.Errorf("%s: the message says %q", name, body)
 		}
 	}
@@ -95,7 +95,7 @@ func TestOnlyManyFailedLoginsNearbyAreTold(t *testing.T) {
 		t.Errorf("listed %d rows", len(items))
 	}
 	bench.wantTold("11 failed logins on server")
-	if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body, "From 192.168.1.9 and laptop. If that was not you,") {
+	if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body.String(), "From 192.168.1.9 and laptop. If that was not you,") {
 		t.Errorf("the message says %q", body)
 	}
 }
@@ -139,7 +139,7 @@ func TestInventedAddressesOfFailedLoginsRingThreeTimesADay(t *testing.T) {
 		t.Errorf("%d failures in %d rows", counted, len(items))
 	}
 	bench.wantTold("Failed logins on server", "Failed logins on server", "Failed logins on server")
-	if last := bench.Push.Sent()[mostMessages-1]; !strings.HasSuffix(last.Body, lastToday) {
+	if last := bench.Push.Sent()[mostMessages-1]; !strings.HasSuffix(last.Body.String(), lastToday) {
 		t.Errorf("the last message = %+v", last)
 	}
 }
@@ -165,11 +165,11 @@ func TestSlowGuessingNearbyRingsOnceADay(t *testing.T) {
 		}
 		var rung int
 		for _, message := range bench.Push.Sent() {
-			if message.Title != title {
+			if message.Title.String() != title {
 				continue
 			}
 			rung++
-			if !strings.Contains(message.Body, "More than 50 a day can be guessing.") {
+			if !strings.Contains(message.Body.String(), "More than 50 a day can be guessing.") {
 				t.Errorf("%s: the message says %q", name, message.Body)
 			}
 		}

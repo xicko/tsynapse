@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
@@ -13,7 +14,7 @@ func TestACopyLeavesOnlyThePhoneThatShowsTheOriginal(t *testing.T) {
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{"n1": "sleeper", "n2": "other"})
 	running.start(t)
-	running.push(t, core.Message{Title: "Ann", Key: "notification:1", GivesWay: true, Urgent: true, QuietOn: []string{"n1"}})
+	running.push(t, core.Message{Title: wording.AsIs("Ann"), Key: "notification:1", GivesWay: true, Urgent: true, QuietOn: []string{"n1"}})
 	until.True(t, "both copies", func() bool { return len(running.shown()) == 2 })
 	for _, one := range running.shown() {
 		wanted := map[string][2]string{"sleeper": {"NORMAL", channelQuiet}, "other": {"HIGH", channelUrgent}}[one.Token]
@@ -34,7 +35,7 @@ func TestACopyThatWaitsIsNotSentToAPhoneThatShowsTheOriginal(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{"n1": "sleeper", "n2": "other"})
-	running.push(t, core.Message{Title: "Ann", Key: "notification:1", GivesWay: true, Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("Ann"), Key: "notification:1", GivesWay: true, Urgent: true})
 	running.WithdrawFrom("n1", "notification:1")
 	running.start(t)
 	until.True(t, "the other phone", func() bool { return len(running.shown()) == 1 })

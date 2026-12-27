@@ -372,7 +372,7 @@ func TestOnlyTheComputerThatWatchesReportsThatTheHubWasAway(t *testing.T) {
 		t.Fatal(err)
 	}
 	sent := b.fixture.Push.Sent()
-	if len(sent) != 2 || sent[0].OnlyDeviceID != "nPHONE" || sent[1].OnlyDeviceID != "nTABLET" || sent[0].Title != "The hub is back" || sent[0].Body != "It did not answer for 40 minutes." {
+	if len(sent) != 2 || sent[0].OnlyDeviceID != "nPHONE" || sent[1].OnlyDeviceID != "nTABLET" || sent[0].Title.String() != "The hub is back" || sent[0].Body.String() != "It did not answer for 40 minutes." {
 		t.Errorf("sent %+v", sent)
 	}
 }
@@ -380,7 +380,7 @@ func TestOnlyTheComputerThatWatchesReportsThatTheHubWasAway(t *testing.T) {
 func TestSpansInWords(t *testing.T) {
 	t.Parallel()
 	for span, want := range map[time.Duration]string{0: "a minute", 5*time.Minute + 10*time.Second: "5 minutes", 119 * time.Minute: "119 minutes", 9*time.Hour + 20*time.Minute: "9 hours"} {
-		if got := inWords(span); got != want {
+		if got := inWords(span).String(); got != want {
 			t.Errorf("inWords(%v) = %q, want %q", span, got, want)
 		}
 	}

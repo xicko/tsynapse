@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -270,7 +271,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 	t.Cleanup(func() { _ = says.Close() })
 	onLaptop, _ := watchNews(t, tailnet.serve(t, laptop, laptop.Login).URL, &logs, input)
 
-	alert := core.Message{Title: "printer", Body: "went offline", Category: "devices", Key: "device:n9", OnlyPushed: true}
+	alert := core.Message{Title: wording.AsIs("printer"), Body: wording.AsIs("went offline"), Category: "devices", Key: "device:n9", OnlyPushed: true}
 	for _, module := range tailnet.hub.modules {
 		if sender, found := module.(*push.Service); found {
 			if err := sender.Send(t.Context(), alert); err != nil {

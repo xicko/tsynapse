@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -56,8 +57,8 @@ func (d *doer) Ringable(context.Context, string) error {
 	return d.err
 }
 
-func (d *doer) Ring(_ context.Context, deviceID, title string) error {
-	d.did = append(d.did, "ring "+deviceID+" for "+title)
+func (d *doer) Ring(_ context.Context, deviceID string, title wording.Text) error {
+	d.did = append(d.did, "ring "+deviceID+" for "+title.String())
 	return d.err
 }
 
@@ -240,7 +241,7 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 		t.Fatalf("Run = %+v, %v", done, err)
 	}
 	sent := fixture.Push.Sent()
-	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].Data["ruleId"] != "1" || sent[0].ExpiresAt.IsZero() {
+	if len(sent) != 1 || sent[0].Title.String() != "Door" || sent[0].Body.String() != "The door is open" || sent[0].Key != "tag:1" || sent[0].Data["ruleId"] != "1" || sent[0].ExpiresAt.IsZero() {
 		t.Fatalf("sent %+v", sent)
 	}
 }

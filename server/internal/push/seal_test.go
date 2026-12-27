@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func sealKey() []byte {
@@ -51,7 +52,7 @@ func TestEachMessageForAnAppWithAKeyIsSealed(t *testing.T) {
 	coretest.WantStatus(t, put(map[string]any{"token": "sealed", "accepts": "data", "sealKey": sealKey()}), http.StatusNoContent)
 	running.register(t, map[string]string{"n2": "older"})
 	running.start(t)
-	running.push(t, core.Message{Title: "desk", Body: "waits for you", Key: "note:1", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("desk"), Body: wording.AsIs("waits for you"), Key: "note:1", Urgent: true})
 	until.True(t, "the message", func() bool { return len(running.shown()) == 2 })
 	running.Withdraw("note:1")
 	until.True(t, "taking it back", func() bool { return running.takenBack()["sealed"] == "note:1" })

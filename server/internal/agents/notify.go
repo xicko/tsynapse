@@ -2,10 +2,10 @@ package agents
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -20,19 +20,6 @@ const (
 
 	goesOnLater      = ", it goes on by itself when the computer is ready"
 	waitsForComputer = ", the next message waits until it is back"
-)
-
-var (
-	requestTexts = map[string]string{
-		kindPermission: " waits for your answer: ",
-		kindQuestion:   " asks you something",
-		kindPlan:       " has a plan for you to read",
-	}
-	reminderTexts = map[string]string{
-		kindPermission: " still waits for your answer: ",
-		kindQuestion:   " still waits for your answer to a question",
-		kindPlan:       " still waits for you to read its plan",
-	}
 )
 
 type outcome struct {
@@ -51,23 +38,17 @@ func (o outcome) on(computer string) string {
 }
 
 func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
-	s.pushWaiting(ctx, session, asked, requestTexts[asked.Kind])
+	s.pushWaiting(ctx, session, asked, asks)
 }
 
 func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
-	s.pushWaiting(ctx, session, asked, reminderTexts[asked.Kind])
+	s.pushWaiting(ctx, session, asked, stillAsks)
 }
 
-func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, waits string) {
-	if asked.Kind == kindPermission {
-		waits += asked.Tool
-		if asked.Helper != nil {
-			waits += ", for a helper"
-		}
-	}
-	s.sendPush(ctx, session, func(computer string) core.Message {
+func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, inWords func(asked store.AgentApproval, computer wording.Text) wording.Text) {
+	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
 		return core.Message{
-			Body:   computer + waits,
+			Body:   inWords(asked, computer),
 			Key:    approvalKey(asked),
 			Urgent: true,
 			EndsAt: asked.ExpiresAt,
@@ -76,14 +57,43 @@ func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, a
 	})
 }
 
+func asks(asked store.AgentApproval, computer wording.Text) wording.Text {
+	switch asked.Kind {
+	case kindQuestion:
+		return wording.Say("%s asks you something", computer)
+	case kindPlan:
+		return wording.Say("%s has a plan for you to read", computer)
+	default:
+		return forWhom(asked, wording.Say("%s waits for your answer: %s", computer, asked.Tool))
+	}
+}
+
+func stillAsks(asked store.AgentApproval, computer wording.Text) wording.Text {
+	switch asked.Kind {
+	case kindQuestion:
+		return wording.Say("%s still waits for your answer to a question", computer)
+	case kindPlan:
+		return wording.Say("%s still waits for you to read its plan", computer)
+	default:
+		return forWhom(asked, wording.Say("%s still waits for your answer: %s", computer, asked.Tool))
+	}
+}
+
+func forWhom(asked store.AgentApproval, told wording.Text) wording.Text {
+	if asked.Helper == nil {
+		return told
+	}
+	return wording.Say("%s, for a helper", told)
+}
+
 func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, told silence) {
-	s.sendPush(ctx, session, func(computer string) core.Message {
-		body := fmt.Sprintf("Nothing new from %s for %d minutes", computer, int(quietAfter.Minutes()))
+	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
+		body := wording.Say("Nothing new from %s for %d minutes", computer, int(quietAfter.Minutes()))
 		if session.LastTool != "" {
-			body += ", last: " + session.LastTool
+			body = wording.Say("%s, last: %s", body, session.LastTool)
 		}
 		if told.away {
-			body = computer + " is not connected, so nobody can see what the agent does"
+			body = wording.Say("%s is not connected, so nobody can see what the agent does", computer)
 		}
 		return core.Message{
 			Body:       body,
@@ -95,9 +105,9 @@ func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, t
 }
 
 func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSession) {
-	s.sendPush(ctx, session, func(computer string) core.Message {
+	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
 		return core.Message{
-			Body:       "Your message was not delivered to " + computer,
+			Body:       wording.Say("Your message was not delivered to %s", computer),
 			Key:        sessionKey(session),
 			Data:       map[string]string{"sessionId": session.ID.String()},
 			OnlyPushed: true,
@@ -106,13 +116,13 @@ func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSessio
 }
 
 func (s *Service) pushDropped(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
-	s.sendPush(ctx, session, func(computer string) core.Message {
-		because := "the agent on " + computer + " no longer waited for it"
+	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
+		body := wording.Say("Your answer did not count, the agent on %s no longer waited for it", computer)
 		if asked.Status == statusExpired {
-			because = computer + " was not back in time"
+			body = wording.Say("Your answer did not count, %s was not back in time", computer)
 		}
 		return core.Message{
-			Body:       "Your answer did not count, " + because,
+			Body:       body,
 			Key:        "answer:" + asked.ID.String(),
 			Data:       map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
 			OnlyPushed: true,
@@ -141,9 +151,9 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	if left != "" {
 		data["shows"], left = showsArtifacts, ", "+left
 	}
-	s.sendPush(ctx, session, func(computer string) core.Message {
+	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
 		return core.Message{
-			Body:            ended.on(computer) + left,
+			Body:            wording.AsIs(ended.on(computer.String()) + left),
 			Key:             sessionKey(session),
 			Data:            data,
 			OnComputers:     true,
@@ -153,8 +163,13 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 }
 
 func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, ended outcome) {
-	said := map[string]string{finishedOutcome: " gave a second opinion", failedOutcome: " could not give a second opinion"}[ended.text]
-	if said == "" {
+	var said wording.Text
+	switch ended.text {
+	case finishedOutcome:
+		said = wording.Say("%s gave a second opinion", nameOf(opinion.Provider))
+	case failedOutcome:
+		said = wording.Say("%s could not give a second opinion", nameOf(opinion.Provider))
+	default:
 		return
 	}
 	judged, err := s.find(ctx, *opinion.OpinionOf)
@@ -162,9 +177,9 @@ func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, e
 		s.logger.Error("find the session that an opinion is about", "session", opinion.ID, "error", err)
 		return
 	}
-	s.sendPush(ctx, judged, func(string) core.Message {
+	s.sendPush(ctx, judged, func(wording.Text) core.Message {
 		return core.Message{
-			Body:        nameOf(opinion.Provider) + said,
+			Body:        said,
 			Key:         sessionKey(opinion),
 			Data:        map[string]string{"sessionId": judged.ID.String()},
 			OnComputers: true,
@@ -172,10 +187,10 @@ func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, e
 	})
 }
 
-func (s *Service) sendPush(ctx context.Context, session store.AgentSession, compose func(computer string) core.Message) {
+func (s *Service) sendPush(ctx context.Context, session store.AgentSession, compose func(computer wording.Text) core.Message) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
-	message := compose(s.computer(ctx, session.NodeID))
+	message := compose(s.computerInWords(ctx, session.NodeID))
 	allowed, firstRefusal := s.pushes.take(pushSource{nodeID: session.NodeID, urgent: message.Urgent}, s.now())
 	if firstRefusal {
 		s.logger.Warn("a computer causes too many push messages, some are left out", "node", session.NodeID, "urgent", message.Urgent)
@@ -183,7 +198,7 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	if !allowed {
 		return
 	}
-	message.Title = oneLine(s.pushTitle(ctx, session), pushLimit)
+	message.Title = wording.AsIs(oneLine(s.pushTitle(ctx, session), pushLimit))
 	message.Category = pushCategory
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
@@ -191,11 +206,15 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 }
 
 func (s *Service) computer(ctx context.Context, nodeID string) string {
+	return s.computerInWords(ctx, nodeID).String()
+}
+
+func (s *Service) computerInWords(ctx context.Context, nodeID string) wording.Text {
 	device, err := s.devices.Find(ctx, nodeID)
 	if err != nil {
-		return "a computer"
+		return wording.Say("a computer")
 	}
-	return shortened(device.DisplayName(), toolLimit)
+	return wording.AsIs(shortened(device.DisplayName(), toolLimit))
 }
 
 func (s *Service) pushTitle(ctx context.Context, session store.AgentSession) string {

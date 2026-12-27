@@ -71,7 +71,7 @@ func TestTheMorningTellsOnceWhatRanByItself(t *testing.T) {
 	}
 	b.until(7, 30)
 	told := b.morning()
-	if len(told) != 1 || told[0].Title != "While you were away" || told[0].Body != "1 agent finished, 1 failed" || told[0].Category != "morning" {
+	if len(told) != 1 || told[0].Title.String() != "While you were away" || told[0].Body.String() != "1 agent finished, 1 failed" || told[0].Category != "morning" {
 		t.Fatalf("the morning told %+v", told)
 	}
 	b.serve()
@@ -136,7 +136,7 @@ func TestTheMorningCountsATaskOnce(t *testing.T) {
 	b.turnEnds(second, state(0, 1, stateIdle))
 	b.goOn()
 	b.until(7, 30)
-	if told := b.morning(); len(told) != 1 || told[0].Body != "1 agent finished" {
+	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "1 agent finished" {
 		t.Fatalf("the morning told %+v", told)
 	}
 	if past := b.away(); len(past.Items) != 2 {
@@ -153,7 +153,7 @@ func TestTheMorningKnowsWhoWentOnAfterAReset(t *testing.T) {
 	b.clock.advance(4 * time.Hour)
 	b.deliver(id, state(5, 1, stateWorking), state(6, 1, stateIdle))
 	b.until(7, 30)
-	if told := b.morning(); len(told) != 1 || told[0].Body != "1 agent finished" {
+	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "1 agent finished" {
 		t.Fatalf("the morning told %+v", told)
 	}
 }

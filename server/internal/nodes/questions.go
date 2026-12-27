@@ -3,11 +3,11 @@ package nodes
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func questionKey(nodeID string) string {
@@ -27,7 +27,8 @@ func (s *Service) askAbout(ctx context.Context, nodeID string, withheld []Withhe
 		s.dependencies.Logger.Error("read what the owner was asked about a node", "node", nodeID, "error", err)
 		return
 	}
-	var wishes, names []string
+	var names []string
+	var wishes []wording.Text
 	for _, wish := range withheld {
 		names = append(names, wish.Capability)
 		wishes = append(wishes, permissions[nodelink.Capability(wish.Capability)])
@@ -36,8 +37,8 @@ func (s *Service) askAbout(ctx context.Context, nodeID string, withheld []Withhe
 		return
 	}
 	err = s.dependencies.Push.Send(ctx, core.Message{
-		Title:           s.nameOf(ctx, row) + " asks for your permission",
-		Body:            "It wants to " + inWords(wishes) + ".",
+		Title:           wording.Say("%s asks for your permission", s.nameOf(ctx, row)),
+		Body:            wording.Say("It wants to %s.", wording.Listed(wishes)),
 		Category:        pushCategory,
 		Key:             questionKey(nodeID),
 		Data:            map[string]string{"deviceId": nodeID},
@@ -62,12 +63,4 @@ func (s *Service) remember(ctx context.Context, row store.Node, capabilities ...
 		return false
 	}
 	return true
-}
-
-func inWords(wishes []string) string {
-	last := len(wishes) - 1
-	if last == 0 {
-		return wishes[0]
-	}
-	return strings.Join(wishes[:last], ", ") + " and " + wishes[last]
 }

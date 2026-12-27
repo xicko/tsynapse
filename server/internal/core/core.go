@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type Module interface {
@@ -132,6 +133,7 @@ type Device struct {
 	Battery        int
 	Charging       bool
 	OwnerLogin     string
+	Language       wording.Language
 
 	BelongsToOther bool
 }
@@ -170,8 +172,8 @@ type AppNames interface {
 }
 
 type Message struct {
-	Title           string            `json:"title"`
-	Body            string            `json:"body"`
+	Title           wording.Text      `json:"title"`
+	Body            wording.Text      `json:"body"`
 	Category        string            `json:"category"`
 	Key             string            `json:"key"`
 	Bundle          string            `json:"bundle"`

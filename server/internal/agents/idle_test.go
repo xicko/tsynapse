@@ -13,7 +13,7 @@ func (b *bench) pushed() []string {
 	b.t.Helper()
 	var bodies []string
 	for _, message := range b.fixture.Push.Sent() {
-		bodies = append(bodies, message.Body)
+		bodies = append(bodies, message.Body.String())
 	}
 	return bodies
 }

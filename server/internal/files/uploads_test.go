@@ -53,7 +53,7 @@ func TestUploadInChunks(t *testing.T) {
 		t.Fatal("the file was not announced once")
 	}
 	sent := h.fixture.Push.Sent()
-	if len(sent) != 1 || sent[0].Title != "New file from laptop" || sent[0].Body != "photo.jpg" || sent[0].ExcludeDeviceID != coretest.Caller.DeviceID || sent[0].Data["fileId"] != upload.ID {
+	if len(sent) != 1 || sent[0].Title.String() != "New file from laptop" || sent[0].Body.String() != "photo.jpg" || sent[0].ExcludeDeviceID != coretest.Caller.DeviceID || sent[0].Data["fileId"] != upload.ID {
 		t.Fatalf("unexpected push messages %+v", sent)
 	}
 }

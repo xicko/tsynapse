@@ -134,7 +134,7 @@ func TestAnotherAgentLooksAtAnAnswer(t *testing.T) {
 		t.Errorf("the opinion is %+v", told)
 	}
 	pushes := b.fixture.Push.Sent()
-	if last := pushes[len(pushes)-1]; last.Body != opinionPush || last.Data["sessionId"] != judged || strings.Count(strings.Join(b.pushed(), "\n"), opinionPush) != 1 {
+	if last := pushes[len(pushes)-1]; last.Body.String() != opinionPush || last.Data["sessionId"] != judged || strings.Count(strings.Join(b.pushed(), "\n"), opinionPush) != 1 {
 		t.Errorf("the pushes are %q, the last one leads to %v", b.pushed(), last.Data)
 	}
 	opinion := b.session(made.SessionID)

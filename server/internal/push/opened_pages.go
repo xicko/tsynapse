@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -120,8 +121,8 @@ func (s *Service) SendPage(ctx context.Context, deviceID, address, from string) 
 		return err
 	}
 	err = s.Send(ctx, core.Message{
-		Title:        "A page from " + from,
-		Body:         page,
+		Title:        wording.Say("A page from %s", from),
+		Body:         wording.AsIs(page),
 		Category:     pageCategory,
 		Key:          pageKey + uuid.NewString(),
 		Data:         map[string]string{"url": page},

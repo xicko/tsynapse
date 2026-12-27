@@ -143,7 +143,7 @@ func (b *bench) wantAlerts(want ...string) {
 	b.t.Helper()
 	var got []string
 	for _, message := range b.Push.Sent() {
-		got = append(got, message.Title+": "+message.Body)
+		got = append(got, message.Title.String()+": "+message.Body.String())
 	}
 	if !slices.Equal(got, want) {
 		b.t.Fatalf("alerts = %q, want %q", got, want)

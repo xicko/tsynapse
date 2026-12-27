@@ -55,8 +55,8 @@ func openNtfy(client *http.Client, address, topic, token string, pages *pages) (
 func (n *ntfySender) send(ctx context.Context, outgoing message) error {
 	payload := ntfyMessage{
 		Topic:      n.topic,
-		Title:      outgoing.Title,
-		Message:    outgoing.Body,
+		Title:      outgoing.title(),
+		Message:    outgoing.body(),
 		Priority:   ntfyNormalPriority,
 		Click:      n.pages.linkTo(ctx, outgoing.Message),
 		SequenceID: shortKey(outgoing.Key),

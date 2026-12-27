@@ -52,7 +52,7 @@ func TestAChatIsOneMessageUntilItIsRead(t *testing.T) {
 	h.mirrorBatch(t, api, phone, h.batch(nil, h.chat(2, "Ann", "Are you there?", nil), h.chat(3, "Ben", "He sleeps", nil)))
 
 	sent := h.Push.Sent()
-	if len(sent) != 3 || sent[2].Body != "Ann\nHi\nAre you there?\nBen\nHe sleeps" {
+	if len(sent) != 3 || sent[2].Body.String() != "Ann\nHi\nAre you there?\nBen\nHe sleeps" {
 		t.Fatalf("pushed %+v", sent)
 	}
 	for _, one := range sent {
@@ -83,7 +83,7 @@ func TestAChatIsOneMessageUntilItIsRead(t *testing.T) {
 
 	h.mirrorBatch(t, api, phone, h.batch(nil, h.chat(4, "Ann", "Good morning", nil)))
 	sent = h.Push.Sent()
-	if last := sent[len(sent)-1]; last.Key == sent[0].Key || last.Body != "Ann\nGood morning" {
+	if last := sent[len(sent)-1]; last.Key == sent[0].Key || last.Body.String() != "Ann\nGood morning" {
 		t.Fatalf("the next message repeats what was read: %+v", last)
 	}
 }
@@ -170,7 +170,7 @@ func TestADifferentTextInTheSamePlaceReplacesTheMessage(t *testing.T) {
 		h.mirrorBatch(t, api, phone, h.batch(nil, item(sequence+1, map[string]any{"title": "Home", "body": body, "shownAs": "door", "postedAt": h.ago(0)})))
 		h.clock.advance(10 * time.Second)
 	}
-	if sent := h.Push.Sent(); len(sent) != 2 || sent[0].Key != sent[1].Key || sent[1].Body != "Home\nDoor closed" || h.count(t) != 2 {
+	if sent := h.Push.Sent(); len(sent) != 2 || sent[0].Key != sent[1].Key || sent[1].Body.String() != "Home\nDoor closed" || h.count(t) != 2 {
 		t.Fatalf("pushed %+v", sent)
 	}
 }

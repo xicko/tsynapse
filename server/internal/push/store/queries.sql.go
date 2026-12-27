@@ -111,7 +111,7 @@ func (q *Queries) KeepPushMessage(ctx context.Context, arg KeepPushMessageParams
 }
 
 const listAnnouncements = `-- name: ListAnnouncements :many
-SELECT key, id, title, body, category, data, except_device, announced_at, expires_at, only_device FROM push_announced
+SELECT key, id, title, body, category, data, except_device, announced_at, expires_at, only_device, texts FROM push_announced
 WHERE id < $1
   AND except_device <> $2
   AND only_device IN ('', $2)
@@ -152,6 +152,7 @@ func (q *Queries) ListAnnouncements(ctx context.Context, arg ListAnnouncementsPa
 			&i.AnnouncedAt,
 			&i.ExpiresAt,
 			&i.OnlyDevice,
+			&i.Texts,
 		); err != nil {
 			return nil, err
 		}
@@ -333,12 +334,13 @@ func (q *Queries) ReleasePushToken(ctx context.Context, arg ReleasePushTokenPara
 }
 
 const saveAnnouncement = `-- name: SaveAnnouncement :exec
-INSERT INTO push_announced (key, id, title, body, category, data, except_device, only_device, announced_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO push_announced (key, id, title, body, texts, category, data, except_device, only_device, announced_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (key) DO UPDATE
 SET id = excluded.id,
     title = excluded.title,
     body = excluded.body,
+    texts = excluded.texts,
     category = excluded.category,
     data = excluded.data,
     except_device = excluded.except_device,
@@ -352,6 +354,7 @@ type SaveAnnouncementParams struct {
 	ID           uuid.UUID
 	Title        string
 	Body         string
+	Texts        []byte
 	Category     string
 	Data         []byte
 	ExceptDevice string
@@ -366,6 +369,7 @@ func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementPara
 		arg.ID,
 		arg.Title,
 		arg.Body,
+		arg.Texts,
 		arg.Category,
 		arg.Data,
 		arg.ExceptDevice,

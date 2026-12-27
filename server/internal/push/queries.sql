@@ -67,12 +67,13 @@ ORDER BY id DESC
 LIMIT @row_limit::bigint;
 
 -- name: SaveAnnouncement :exec
-INSERT INTO push_announced (key, id, title, body, category, data, except_device, only_device, announced_at, expires_at)
-VALUES (@key, @id, @title, @body, @category, @data, @except_device, @only_device, @announced_at, @expires_at)
+INSERT INTO push_announced (key, id, title, body, texts, category, data, except_device, only_device, announced_at, expires_at)
+VALUES (@key, @id, @title, @body, @texts, @category, @data, @except_device, @only_device, @announced_at, @expires_at)
 ON CONFLICT (key) DO UPDATE
 SET id = excluded.id,
     title = excluded.title,
     body = excluded.body,
+    texts = excluded.texts,
     category = excluded.category,
     data = excluded.data,
     except_device = excluded.except_device,

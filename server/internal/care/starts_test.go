@@ -57,7 +57,7 @@ func TestACrashCountsAndAnAskedStopDoesNot(t *testing.T) {
 		bench.now = bench.now.Add(time.Minute)
 	}
 	bench.look(1)
-	if sent := bench.Push.Sent(); len(sent) != 1 || strings.Contains(sent[0].Body, "reason") {
+	if sent := bench.Push.Sent(); len(sent) != 1 || strings.Contains(sent[0].Body.String(), "reason") {
 		t.Fatalf("sent %+v", sent)
 	}
 	if listed := bench.list().Items; len(listed) != 1 || !strings.Contains(listed[0].Detail, "3 times") {

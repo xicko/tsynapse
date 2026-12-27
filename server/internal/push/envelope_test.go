@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestAShortMessageStillReachesAPhoneThatWasAway(t *testing.T) {
@@ -24,7 +25,7 @@ func TestAShortMessageStillReachesAPhoneThatWasAway(t *testing.T) {
 		"ends after a day":        {time.Time{}, now.Add(48 * time.Hour), now.Add(usefulFor)},
 		"ends soon after it came": {now.Add(8 * time.Hour), now.Add(time.Minute), now.Add(8 * time.Hour)},
 	} {
-		if err := service.Send(t.Context(), core.Message{Title: "desk", ExpiresAt: test.expires, EndsAt: test.ends}); err != nil {
+		if err := service.Send(t.Context(), core.Message{Title: wording.AsIs("desk"), ExpiresAt: test.expires, EndsAt: test.ends}); err != nil {
 			t.Fatal(err)
 		}
 		queued, _ := service.next()
@@ -43,10 +44,10 @@ func TestAnAppThatDrawsItselfGetsData(t *testing.T) {
 	now := time.Now()
 	happened := now.Add(-time.Minute)
 	running.push(t, core.Message{
-		Title: "desk", Body: "waits for you", Category: "agents", Key: "approval:a1", Urgent: true, HappenedAt: happened,
+		Title: wording.AsIs("desk"), Body: wording.AsIs("waits for you"), Category: "agents", Key: "approval:a1", Urgent: true, HappenedAt: happened,
 		EndsAt: now.Add(10 * time.Minute), Data: map[string]string{"approvalId": "a1", titleKey: "forged"},
 	})
-	running.push(t, core.Message{Title: "phone", Category: "notification", Key: "catch-up:n3", Quiet: true, GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("phone"), Category: "notification", Key: "catch-up:n3", Quiet: true, GivesWay: true})
 	running.start(t)
 	running.finish(t)
 

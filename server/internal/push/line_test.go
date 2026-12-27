@@ -8,10 +8,11 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func waitingFor(key string, life time.Duration) message {
-	return message{Message: core.Message{Key: key, Title: key, ExpiresAt: time.Now().Add(life)}}
+	return message{Message: core.Message{Key: key, Title: wording.AsIs(key), ExpiresAt: time.Now().Add(life)}}
 }
 
 func chat(key string) message {
@@ -23,7 +24,7 @@ func chat(key string) message {
 func titles(waiting *line) string {
 	var found []string
 	for next, _, any := waiting.take(time.Now()); any; next, _, any = waiting.take(time.Now()) {
-		found = append(found, next.Title)
+		found = append(found, next.Title.String())
 	}
 	return strings.Join(found, " ")
 }
@@ -61,7 +62,7 @@ func TestANewerStateReplacesTheOneThatWaits(t *testing.T) {
 	t.Parallel()
 	var waiting line
 	add := func(added message, title string) {
-		added.Title = title
+		added.Title = wording.AsIs(title)
 		if left, accepted := waiting.add(added); !accepted || len(left) != 0 {
 			t.Fatalf("%s was not taken as a replacement", title)
 		}
@@ -85,7 +86,7 @@ func TestATriedMessageDoesNotReplaceANewerOne(t *testing.T) {
 	waiting.putBack(tried, false)
 	tried, _, _ = waiting.take(time.Now())
 	newer := waitingFor("one", time.Hour)
-	newer.Title = "newer"
+	newer.Title = wording.AsIs("newer")
 	waiting.add(newer)
 	waiting.putBack(tried, false)
 	waiting.putBack(chat("three"), true)

@@ -19,7 +19,7 @@ const exampleName = "studio-mac"
 
 var verb = regexp.MustCompile(`%[.0-9]*[a-z]`)
 
-type wording struct {
+type written struct {
 	constants map[string]string
 	files     []*ast.File
 }
@@ -27,7 +27,7 @@ type wording struct {
 func TestEveryProblemFitsALockScreen(t *testing.T) {
 	t.Parallel()
 	files := token.NewFileSet()
-	folders := map[string]*wording{}
+	folders := map[string]*written{}
 	err := filepath.WalkDir("..", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_test.go") {
 			return err
@@ -38,7 +38,7 @@ func TestEveryProblemFitsALockScreen(t *testing.T) {
 		}
 		folder := filepath.Dir(path)
 		if folders[folder] == nil {
-			folders[folder] = &wording{constants: map[string]string{}}
+			folders[folder] = &written{constants: map[string]string{}}
 		}
 		folders[folder].read(file)
 		return nil
@@ -65,7 +65,7 @@ type said struct {
 	title, body string
 }
 
-func (w *wording) read(file *ast.File) {
+func (w *written) read(file *ast.File) {
 	makesProblems := false
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch known := node.(type) {
@@ -86,7 +86,7 @@ func (w *wording) read(file *ast.File) {
 	}
 }
 
-func (w *wording) saidIn(file *ast.File) []said {
+func (w *written) saidIn(file *ast.File) []said {
 	var found []said
 	action := ""
 	note := func(at token.Pos, field string, value ast.Expr, isMore bool) {
@@ -117,7 +117,7 @@ func (w *wording) saidIn(file *ast.File) []said {
 	return found
 }
 
-func (w *wording) words(value ast.Expr) string {
+func (w *written) words(value ast.Expr) string {
 	if text, isText := textIn(value); isText {
 		return text
 	}

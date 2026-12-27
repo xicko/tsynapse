@@ -10,13 +10,13 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
 	category   = "problems"
 	usefulFor  = 3 * 24 * time.Hour
 	remindings = 7 * 24 * time.Hour
-	overTitle  = "Solved"
 )
 
 type story struct {
@@ -141,8 +141,8 @@ func messageAbout(problems ...store.Problem) core.Message {
 	case 1:
 		only := problems[0]
 		return core.Message{
-			Title:  only.Title,
-			Body:   cmp.Or(only.Action, only.Detail),
+			Title:  wording.AsIs(only.Title),
+			Body:   wording.AsIs(cmp.Or(only.Action, only.Detail)),
 			Key:    keyOf(only),
 			Urgent: only.Urgent,
 			Data:   dataOf(only),
@@ -153,8 +153,8 @@ func messageAbout(problems ...store.Problem) core.Message {
 		titles = append(titles, problem.Title)
 	}
 	return core.Message{
-		Title: fmt.Sprintf("%d things need attention", len(problems)),
-		Body:  strings.Join(titles, "\n"),
+		Title: wording.Say("%d things need attention", len(problems)),
+		Body:  wording.AsIs(strings.Join(titles, "\n")),
 		Key:   category,
 	}
 }
@@ -167,7 +167,7 @@ func messageAfter(problems ...store.Problem) core.Message {
 	for _, problem := range problems {
 		lines = append(lines, problem.Over)
 	}
-	message := core.Message{Title: overTitle, Body: strings.Join(lines, "\n"), Key: category + ":over"}
+	message := core.Message{Title: wording.Say("Solved"), Body: wording.AsIs(strings.Join(lines, "\n")), Key: category + ":over"}
 	if len(problems) == 1 {
 		message.Key, message.Data = keyOf(problems[0]), dataOf(problems[0])
 	}

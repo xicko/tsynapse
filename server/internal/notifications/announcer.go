@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/gathering"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -200,8 +201,8 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 		return
 	}
 	a.send(ctx, core.Message{
-		Title:           tally.title(core.CallerName(ctx, a.devices, tally.sender)),
-		Body:            tally.text(),
+		Title:           wording.AsIs(tally.title(core.CallerName(ctx, a.devices, tally.sender))),
+		Body:            wording.AsIs(tally.text()),
 		Category:        pushCategory,
 		Key:             "catch-up:" + deviceID,
 		Quiet:           !rings,
@@ -221,8 +222,8 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
 	key, text, shows := a.chats.add(sender.DeviceID, item)
 	return core.Message{
-		Title:           core.CallerName(ctx, a.devices, sender) + ": " + app,
-		Body:            text,
+		Title:           wording.AsIs(core.CallerName(ctx, a.devices, sender) + ": " + app),
+		Body:            wording.AsIs(text),
 		Category:        pushCategory,
 		Key:             key,
 		Bundle:          sender.DeviceID + "/" + a.aliases.keyOf(item.content.Platform, item.content.AppID),

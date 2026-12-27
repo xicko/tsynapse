@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -51,9 +52,9 @@ func TestAPhoneThatIsAwayHearsThatSomethingWaitsAndNothingElse(t *testing.T) {
 		until.True(t, want[len(want)-1], func() bool { return len(running.wordsBeforeUnlock()) == len(want) })
 		wantTokens(t, running.wordsBeforeUnlock(), want...)
 	}
-	running.push(t, core.Message{Title: "Chat", Body: "Lunch?", Key: "notification:1", Quiet: true, GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("Chat"), Body: wording.AsIs("Lunch?"), Key: "notification:1", Quiet: true, GivesWay: true})
 	hears("quietly NORMAL")
-	running.push(t, core.Message{Title: "Fix the tests", Body: "waits for your answer", Key: "approval:1", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("Fix the tests"), Body: wording.AsIs("waits for your answer"), Key: "approval:1", Urgent: true})
 	hears("quietly NORMAL", "aloud HIGH")
 	running.Withdraw("approval:1", "notification:1")
 	hears("quietly NORMAL", "aloud HIGH", "nothing NORMAL")
@@ -82,7 +83,7 @@ func TestAPhoneThatRestartsStillLooksOnlineForAWhile(t *testing.T) {
 	running.pace.untilAway = time.Second
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
-	running.push(t, core.Message{Title: "Reminder", Key: "job:1", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("Reminder"), Key: "job:1", Urgent: true})
 	until.True(t, "the message", func() bool { return len(running.shown()) == 1 })
 	time.Sleep(200 * time.Millisecond)
 	phone.online.Store(false)
@@ -204,7 +205,7 @@ func TestACopiedTextIsNothingThatWaits(t *testing.T) {
 	running.UseDevices(&onePhone{})
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
-	running.push(t, core.Message{Title: "Chat", Key: "notification:1", Quiet: true, GivesWay: true})
+	running.push(t, core.Message{Title: wording.AsIs("Chat"), Key: "notification:1", Quiet: true, GivesWay: true})
 	until.True(t, "the first word", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
 	running.Nudge("n1", core.NudgeClipboard)
 	until.True(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })

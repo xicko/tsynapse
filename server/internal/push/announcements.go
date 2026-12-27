@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type Announcement struct {
@@ -22,6 +23,11 @@ type Announcement struct {
 	Category    string            `json:"category" doc:"What it is about, like devices, problems or broadcast"`
 	Data        map[string]string `json:"data,omitempty" doc:"The ids of what it is about, like deviceId"`
 	AnnouncedAt time.Time         `json:"announcedAt"`
+}
+
+type announcedTexts struct {
+	Title wording.Text `json:"title"`
+	Body  wording.Text `json:"body"`
 }
 
 func (s *Service) announce(ctx context.Context, id uuid.UUID, outgoing core.Message) {
@@ -41,8 +47,12 @@ func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing c
 	if err != nil {
 		return fmt.Errorf("write what a message is about: %w", err)
 	}
+	texts, err := json.Marshal(announcedTexts{Title: outgoing.Title, Body: outgoing.Body})
+	if err != nil {
+		return fmt.Errorf("write what a message says: %w", err)
+	}
 	err = s.queries.SaveAnnouncement(ctx, store.SaveAnnouncementParams{
-		Key: outgoing.Key, ID: id, Title: outgoing.Title, Body: outgoing.Body, Category: outgoing.Category, Data: about,
+		Key: outgoing.Key, ID: id, Title: outgoing.Title.String(), Body: outgoing.Body.String(), Texts: texts, Category: outgoing.Category, Data: about,
 		ExceptDevice: outgoing.ExcludeDeviceID, OnlyDevice: outgoing.OnlyDeviceID, AnnouncedAt: now, ExpiresAt: outgoing.ExpiresAt,
 	})
 	if err != nil {
@@ -68,14 +78,21 @@ func (s *Service) listAnnouncements(ctx context.Context, input *core.PageInput) 
 		return nil, fmt.Errorf("list announcements: %w", err)
 	}
 	page := core.NewPage(rows, input.Limit, toAnnouncement, func(row store.PushAnnounced) uuid.UUID { return row.ID })
+	language := languageOf(ctx, s.dependencies.Devices, caller.DeviceID)
 	for index := range page.Items {
-		if err := json.Unmarshal(rows[index].Data, &page.Items[index].Data); err != nil {
+		item, row := &page.Items[index], rows[index]
+		if err := json.Unmarshal(row.Data, &item.Data); err != nil {
 			return nil, fmt.Errorf("read what a message is about: %w", err)
 		}
+		texts := announcedTexts{Title: wording.AsIs(row.Title), Body: wording.AsIs(row.Body)}
+		if err := json.Unmarshal(row.Texts, &texts); err != nil {
+			return nil, fmt.Errorf("read what a message says: %w", err)
+		}
+		item.Title, item.Body = texts.Title.In(language), texts.Body.In(language)
 	}
 	return &core.Output[core.Page[Announcement]]{Body: page}, nil
 }
 
 func toAnnouncement(row store.PushAnnounced) Announcement {
-	return Announcement{ID: row.ID.String(), Key: row.Key, Title: row.Title, Body: row.Body, Category: row.Category, AnnouncedAt: row.AnnouncedAt}
+	return Announcement{ID: row.ID.String(), Key: row.Key, Category: row.Category, AnnouncedAt: row.AnnouncedAt}
 }

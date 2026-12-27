@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -97,7 +98,7 @@ func TestAnIPhoneCanGetTheCopiesToo(t *testing.T) {
 	running.start(t)
 	own := coretest.Serve(t, running.Service, identity.Caller{DeviceID: iPhone})
 	coretest.WantStatus(t, own.Patch(barkPath, map[string]any{"mirrored": true}).Code, http.StatusOK)
-	running.push(t, core.Message{Title: "pixel: Chat", Category: "notification", Key: "notification:1", GivesWay: true, Bundle: "n1/android/com.example.chat"})
+	running.push(t, core.Message{Title: wording.AsIs("pixel: Chat"), Category: "notification", Key: "notification:1", GivesWay: true, Bundle: "n1/android/com.example.chat"})
 	running.wantOnTheIPhone(t, "the copy", "pixel: Chat")
 	if group := running.bark.sent()[0].Group; group != "pixel: Chat" {
 		t.Errorf("an iPhone stacks it under %q", group)
@@ -161,7 +162,7 @@ func TestATestThroughBarkSaysWhatIsWrong(t *testing.T) {
 			if got := coretest.Decode[Bark](t, own.Get(barkPath).Body.Bytes()); got.State != wanted.state {
 				t.Errorf("the state is %+v, want %s", got, wanted.state)
 			}
-			running.push(t, core.Message{Title: "title-secret", Body: "body-secret"})
+			running.push(t, core.Message{Title: wording.AsIs("title-secret"), Body: wording.AsIs("body-secret")})
 			running.finish(t)
 			if logged := running.logs.String(); strings.Contains(logged, "secret") {
 				t.Errorf("logged a secret: %s", logged)
@@ -183,7 +184,7 @@ func TestAnIPhoneThatBarkForgotIsAProblem(t *testing.T) {
 		t.Fatalf("before the first message it is %+v", finding)
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Milk"})
+	running.push(t, core.Message{Title: wording.AsIs("Milk")})
 	until.True(t, "the problem", func() bool { return running.looked(t)[barkOn(iPhone)].Level == 1 })
 	if finding := running.looked(t)[providerBark]; finding.Level != 0 {
 		t.Errorf("the server itself works, and it is %+v", finding)

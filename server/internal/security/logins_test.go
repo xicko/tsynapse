@@ -72,7 +72,7 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 		t.Errorf("the login without an address = %+v", nameless)
 	}
 	bench.wantTold("2 unknown logins on server")
-	if sent := bench.Push.Sent()[0]; sent.Key != "security:unknown-login:n2" || !strings.HasPrefix(sent.Body, "From an unknown address and "+strangerAddress+". If that was not you,") {
+	if sent := bench.Push.Sent()[0]; sent.Key != "security:unknown-login:n2" || !strings.HasPrefix(sent.Body.String(), "From an unknown address and "+strangerAddress+". If that was not you,") {
 		t.Errorf("message = %+v", sent)
 	}
 
@@ -80,7 +80,7 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 	if err := bench.report(bench.loginFrom(strangerAddress, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if sent := bench.Push.Sent()[1]; sent.Title != "Unknown login on server" || sent.Key != "security:unknown-login:n2:"+strangerAddress || sent.ExcludeDeviceID != "" {
+	if sent := bench.Push.Sent()[1]; sent.Title.String() != "Unknown login on server" || sent.Key != "security:unknown-login:n2:"+strangerAddress || sent.ExcludeDeviceID != "" {
 		t.Errorf("message = %+v", sent)
 	}
 }
@@ -159,7 +159,7 @@ func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
 		t.Errorf("counted %d logins, want %d", counted, calls*nodelink.MostLogins)
 	}
 	bench.wantTold("100 unknown logins on server")
-	if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body, "From 2001:db8::") || !strings.Contains(body, " and at least 18 more. If that was not you,") {
+	if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body.String(), "From 2001:db8::") || !strings.Contains(body.String(), " and at least 18 more. If that was not you,") {
 		t.Errorf("the message says %q", body)
 	}
 
@@ -195,7 +195,7 @@ func TestEachNewStrangerRingsUpToThreeTimesADay(t *testing.T) {
 		} else {
 			bench.wantTold("Unknown login on server")
 			last := bench.Push.Sent()[bench.told-1]
-			if !strings.Contains(last.Body, step.address) || !strings.HasSuffix(last.Key, step.address) || strings.HasSuffix(last.Body, lastToday) != step.isLast {
+			if !strings.Contains(last.Body.String(), step.address) || !strings.HasSuffix(last.Key, step.address) || strings.HasSuffix(last.Body.String(), lastToday) != step.isLast {
 				t.Errorf("the message about %s = %+v", step.address, last)
 			}
 		}
@@ -231,7 +231,7 @@ func TestTheThirdMessageSaysSoAmongOthers(t *testing.T) {
 		bench.now = bench.now.Add(time.Minute)
 	}
 	bench.note(stranger(mostMessages), newDevice("n4", "tablet"))
-	if last := bench.Push.Sent()[mostMessages-1]; last.Body != "New device: tablet\nUnknown login on server. "+lastToday {
+	if last := bench.Push.Sent()[mostMessages-1]; last.Body.String() != "New device: tablet\nUnknown login on server. "+lastToday {
 		t.Errorf("message = %+v", last)
 	}
 }

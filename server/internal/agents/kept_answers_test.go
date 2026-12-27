@@ -47,7 +47,7 @@ func (b *bench) toldOfDropped() []string {
 	var bodies []string
 	for _, message := range b.fixture.Push.Sent() {
 		if strings.HasPrefix(message.Key, "answer:") {
-			bodies = append(bodies, message.Body)
+			bodies = append(bodies, message.Body.String())
 		}
 	}
 	return bodies

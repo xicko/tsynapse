@@ -34,7 +34,7 @@ func TestManyFilesRingOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		service, pushed := arrivals(t)
 		first := complete(service, "pixel", 1)
-		if sent := pushed.Sent(); len(sent) != 1 || sent[0].Quiet || sent[0].Title != "New file from pixel" || sent[0].Data["fileId"] != first.ID.String() {
+		if sent := pushed.Sent(); len(sent) != 1 || sent[0].Quiet || sent[0].Title.String() != "New file from pixel" || sent[0].Data["fileId"] != first.ID.String() {
 			t.Fatalf("the first file is told with %+v", sent)
 		}
 		for number := 2; number <= 200; number++ {
@@ -49,7 +49,7 @@ func TestManyFilesRingOnce(t *testing.T) {
 			t.Fatalf("200 files of one device and one of another gave %d messages", len(sent))
 		}
 		last := sent[3]
-		if last.Title != "200 new files from pixel" || last.Body != "1.jpg, 2.jpg, 3.jpg and 197 more" || last.Data["fileId"] != "" || !last.Quiet {
+		if last.Title.String() != "200 new files from pixel" || last.Body.String() != "1.jpg, 2.jpg, 3.jpg and 197 more" || last.Data["fileId"] != "" || !last.Quiet {
 			t.Errorf("the last message is %+v", last)
 		}
 		if sent[0].Key != last.Key || sent[1].Key != last.Key || sent[2].Key == last.Key || last.ExcludeDeviceID != "pixel" {
@@ -83,7 +83,7 @@ func TestAFileAfterALongPauseRingsAgain(t *testing.T) {
 		complete(service, "pixel", 1)
 		until.StillAfter(filesPace.Keep + time.Second)
 		complete(service, "pixel", 2)
-		if sent := pushed.Sent(); len(sent) != 2 || sent[1].Body != "2.jpg" || sent[1].Quiet {
+		if sent := pushed.Sent(); len(sent) != 2 || sent[1].Body.String() != "2.jpg" || sent[1].Quiet {
 			t.Fatalf("messages = %+v", sent)
 		}
 	})
@@ -95,7 +95,7 @@ func TestFilesAreToldWhenTheHubStops(t *testing.T) {
 		complete(service, "pixel", 1)
 		complete(service, "pixel", 2)
 		service.arrived.End()
-		if sent := pushed.Sent(); len(sent) != 2 || sent[1].Title != "2 new files from pixel" || sent[1].Body != "1.jpg, 2.jpg" {
+		if sent := pushed.Sent(); len(sent) != 2 || sent[1].Title.String() != "2 new files from pixel" || sent[1].Body.String() != "1.jpg, 2.jpg" {
 			t.Fatalf("messages = %+v", sent)
 		}
 	})

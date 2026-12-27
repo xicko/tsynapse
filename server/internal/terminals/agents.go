@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -136,22 +137,22 @@ func knownAgents(names []string) []string {
 
 func messageOf(input *AgentStateInput, computer string) core.Message {
 	told, name := input.Body, agentNames[input.Body.Program]
-	message := core.Message{Title: told.Title, Category: agentCategory, OnComputers: true, OnlyPushed: true, Data: map[string]string{}}
+	message := core.Message{Title: wording.AsIs(told.Title), Category: agentCategory, OnComputers: true, OnlyPushed: true, Data: map[string]string{}}
 	switch told.State {
 	case agentWaits:
-		message.Body, message.Urgent = name+" on "+computer+" waits for your answer", true
+		message.Body, message.Urgent = wording.Say("%s on %s waits for your answer", name, computer), true
 	case agentFailed:
-		message.Body = name + " failed on " + computer
+		message.Body = wording.Say("%s failed on %s", name, computer)
 	default:
-		message.Body = name + " is done on " + computer
+		message.Body = wording.Say("%s is done on %s", name, computer)
 	}
 	switch {
-	case message.Title == "" && told.Project != "":
-		message.Title = told.Project
-	case message.Title == "":
-		message.Title = name
+	case told.Title == "" && told.Project != "":
+		message.Title = wording.AsIs(told.Project)
+	case told.Title == "":
+		message.Title = wording.AsIs(name)
 	case told.Project != "":
-		message.Body += ", in " + told.Project
+		message.Body = wording.Say("%s, in %s", message.Body, told.Project)
 	}
 	if told.Tmux != nil {
 		message.Data["tmux"] = told.Tmux.SessionID + "/" + told.Tmux.WindowID

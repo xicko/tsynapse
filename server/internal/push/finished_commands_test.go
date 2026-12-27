@@ -29,7 +29,7 @@ func TestAFinishedCommandIsTold(t *testing.T) {
 	} {
 		coretest.WantStatus(t, api.Post("/finished-commands", key, step.ended).Code, http.StatusAccepted)
 		sent, found := running.next()
-		if !found || sent.Title != step.title || !strings.HasSuffix(sent.Body, step.body) || !strings.HasPrefix(sent.Body, "Desk, ") || sent.Quiet || sent.Key != "command:command-1" {
+		if !found || sent.Title.String() != step.title || !strings.HasSuffix(sent.Body.String(), step.body) || !strings.HasPrefix(sent.Body.String(), "Desk, ") || sent.Quiet || sent.Key != "command:command-1" {
 			t.Errorf("%v gives %+v", step.ended, sent)
 		}
 	}

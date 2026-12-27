@@ -146,7 +146,7 @@ func TestCopiesShowTheNameAndIconOfTheApp(t *testing.T) {
 			t.Errorf("searching %q listed %q, want %q", search, found, want)
 		}
 	}
-	if title := h.Push.Sent()[0].Title; title != "phone: com.example.chat" {
+	if title := h.Push.Sent()[0].Title; title.String() != "phone: com.example.chat" {
 		t.Errorf("pushed the title %q", title)
 	}
 }

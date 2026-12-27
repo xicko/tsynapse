@@ -61,7 +61,7 @@ func (h *farHome) wantTold(want ...string) {
 	var got []string
 	sent := h.Push.Sent()
 	for _, message := range sent[h.heard:] {
-		got = append(got, message.Title+": "+message.Body)
+		got = append(got, message.Title.String()+": "+message.Body.String())
 	}
 	h.heard = len(sent)
 	if !slices.Equal(got, want) {

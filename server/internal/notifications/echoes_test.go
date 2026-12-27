@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestAPushThatComesBackIsNotMirroredAgain(t *testing.T) {
@@ -90,7 +91,7 @@ func TestWhatRepeatsAPush(t *testing.T) {
 		"a word that only begins alike":   {"laptop: Chatter", story, false},
 	} {
 		guard := newEchoes("", time.Now)
-		guard.remember(core.Message{Title: "laptop: Chat", Body: story})
+		guard.remember(core.Message{Title: wording.AsIs("laptop: Chat"), Body: wording.AsIs(story)})
 		if echo := guard.contains(NotificationContent{Title: test.title, Body: test.body}); echo != test.echo {
 			t.Errorf("%s: echo = %v, want %v", name, echo, test.echo)
 		}
@@ -100,16 +101,27 @@ func TestWhatRepeatsAPush(t *testing.T) {
 func TestRemembersAFewPushesOnly(t *testing.T) {
 	t.Parallel()
 	guard := newEchoes("", time.Now)
-	for _, wordless := range []core.Message{{Title: "laptop: Chat", Body: "…"}, {Title: ": !", Body: "Hello"}} {
+	for _, wordless := range []core.Message{{Title: wording.AsIs("laptop: Chat"), Body: wording.AsIs("…")}, {Title: wording.AsIs(": !"), Body: wording.AsIs("Hello")}} {
 		guard.remember(wordless)
 		if len(guard.sent) != 0 || guard.contains(NotificationContent{Title: "Hello"}) {
 			t.Fatalf("remembers %+v, which has nothing to compare", wordless)
 		}
 	}
 	for range mostEchoes + 50 {
-		guard.remember(core.Message{Title: "laptop: Chat", Body: "Hello"})
+		guard.remember(core.Message{Title: wording.AsIs("laptop: Chat"), Body: wording.AsIs("Hello")})
 	}
 	if len(guard.sent) != mostEchoes {
 		t.Fatalf("remembers %d pushes, want %d", len(guard.sent), mostEchoes)
+	}
+}
+
+func TestRecognisesAPushInTheLanguageOfThePhone(t *testing.T) {
+	t.Parallel()
+	guard := newEchoes("", time.Now)
+	guard.remember(core.Message{Title: wording.AsIs("laptop"), Body: wording.Say("Messages of the hub reach this device.")})
+	for _, body := range []string{"Messages of the hub reach this device.", "Хабын мессеж энэ төхөөрөмжид хүрч байна."} {
+		if !guard.contains(NotificationContent{Title: "laptop", Body: body}) {
+			t.Errorf("%q came back as something new", body)
+		}
 	}
 }

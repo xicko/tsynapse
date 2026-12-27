@@ -212,7 +212,7 @@ func TestATurnIsStoppedFromThePhone(t *testing.T) {
 			t.Fatal("the agent went on after the stop")
 		}
 	}
-	finished := slices.DeleteFunc(s.current.Load().fixture.Push.Sent(), func(message core.Message) bool { return message.Body != "Finished on workshop" })
+	finished := slices.DeleteFunc(s.current.Load().fixture.Push.Sent(), func(message core.Message) bool { return message.Body.String() != "Finished on workshop" })
 	if len(finished) != 2 {
 		t.Fatalf("%d turns are told as finished, want the 2 that were", len(finished))
 	}

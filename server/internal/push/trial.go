@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -35,6 +36,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if err != nil {
 		return nil, err
 	}
+	outgoing.language = languageOf(ctx, s.dependencies.Devices, input.DeviceID)
 	limited, cancel := context.WithTimeout(ctx, trialPatience)
 	defer cancel()
 	if input.Provider == providerBark {
@@ -62,8 +64,8 @@ func newTrial(now time.Time) (message, error) {
 		return message{}, fmt.Errorf("name a test message: %w", err)
 	}
 	return message{id: id.String(), Message: core.Message{
-		Title:     "Test message",
-		Body:      "Messages of the hub reach this device.",
+		Title:     wording.Say("Test message"),
+		Body:      wording.Say("Messages of the hub reach this device."),
 		Category:  trialCategory,
 		Key:       trialKey,
 		Urgent:    true,

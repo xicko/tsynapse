@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -37,15 +38,15 @@ type StopRingingInput struct {
 
 func (s *Service) ring(ctx context.Context, input *RingDeviceInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
-	title := core.CallerName(ctx, s.dependencies.Devices, caller) + " looks for this phone"
+	title := wording.Say("%s looks for this phone", core.CallerName(ctx, s.dependencies.Devices, caller))
 	return nil, s.askToRing(ctx, input.DeviceID, title, input.Body.Silently)
 }
 
-func (s *Service) Ring(ctx context.Context, deviceID, title string) error {
+func (s *Service) Ring(ctx context.Context, deviceID string, title wording.Text) error {
 	return s.askToRing(ctx, deviceID, title, false)
 }
 
-func (s *Service) askToRing(ctx context.Context, deviceID, title string, silently bool) error {
+func (s *Service) askToRing(ctx context.Context, deviceID string, title wording.Text, silently bool) error {
 	err := s.sendRing(ctx, deviceID, title, silently)
 	outcome := core.Succeeded
 	if err != nil {
@@ -68,17 +69,17 @@ func (s *Service) Ringable(ctx context.Context, deviceID string) error {
 	return nil
 }
 
-func (s *Service) sendRing(ctx context.Context, deviceID, title string, silently bool) error {
+func (s *Service) sendRing(ctx context.Context, deviceID string, title wording.Text, silently bool) error {
 	if err := s.Ringable(ctx, deviceID); err != nil {
 		return err
 	}
-	way, does := ringSound, "It rings"
+	way, body := ringSound, wording.Say("It rings until you press Stop, or for 2 minutes")
 	if silently {
-		way, does = ringLight, "Its light blinks"
+		way, body = ringLight, wording.Say("Its light blinks until you press Stop, or for 2 minutes")
 	}
 	err := s.Send(ctx, core.Message{
 		Title:        title,
-		Body:         does + " until you press Stop, or for 2 minutes",
+		Body:         body,
 		Category:     ringCategory,
 		Key:          ringKey + deviceID,
 		Urgent:       true,

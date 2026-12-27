@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -100,8 +101,8 @@ func (s *Service) settleYes(ctx context.Context, job store.Job, before *time.Tim
 	s.noteCommand(ctx, changeAction, job.ID)
 	caller, _ := identity.FromContext(ctx)
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title:           job.Name,
-		Body:            core.CallerName(ctx, s.dependencies.Devices, caller) + " made or changed this command. It runs after you allow it.",
+		Title:           wording.AsIs(job.Name),
+		Body:            wording.Say("%s made or changed this command. It runs after you allow it.", core.CallerName(ctx, s.dependencies.Devices, caller)),
 		Category:        pushCategory,
 		Key:             yesKey(job.ID),
 		Urgent:          true,

@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -216,7 +217,7 @@ func (s *Service) tellMorning(ctx context.Context) error {
 	}
 	if body := past.words(); past.hasNews && body != "" {
 		err = s.push.Send(ctx, core.Message{
-			Title: morningTitle, Body: body, Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
+			Title: wording.AsIs(morningTitle), Body: wording.AsIs(body), Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
 		})
 	}
 	if err != nil {

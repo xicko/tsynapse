@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -212,6 +213,7 @@ func (c *courier) pause(ctx context.Context, delay time.Duration, alarm <-chan s
 }
 
 func (c *courier) send(ctx context.Context, key target, outgoing message) error {
+	outgoing.language = languageOf(ctx, c.devices, key.deviceID)
 	switch key.provider {
 	case providerNtfy:
 		return c.ntfy.send(ctx, outgoing)
@@ -220,6 +222,17 @@ func (c *courier) send(ctx context.Context, key target, outgoing message) error 
 	default:
 		return c.sendToDevice(ctx, key.deviceID, outgoing)
 	}
+}
+
+func languageOf(ctx context.Context, devices core.Devices, deviceID string) wording.Language {
+	if devices == nil || deviceID == "" {
+		return wording.English
+	}
+	device, err := devices.Find(ctx, deviceID)
+	if err != nil {
+		return wording.English
+	}
+	return device.Language
 }
 
 func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing message) error {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestSecretsAndMessagesNeverReachTheLog(t *testing.T) {
@@ -55,7 +56,7 @@ func TestSecretsAndMessagesNeverReachTheLog(t *testing.T) {
 			api := coretest.Serve(t, running.Service, coretest.Caller)
 			coretest.WantStatus(t, api.Put("/devices/n1/push-tokens/fcm", map[string]any{"token": token}).Code, http.StatusNoContent)
 			running.push(t, core.Message{
-				Title: title, Body: body, Category: "notification", Data: map[string]string{"text": "data-secret"},
+				Title: wording.AsIs(title), Body: wording.AsIs(body), Category: "notification", Data: map[string]string{"text": "data-secret"},
 			})
 			running.start(t)
 			running.finish(t)
@@ -106,7 +107,7 @@ func TestNtfyRedirectsAreNotFollowed(t *testing.T) {
 	running.useNtfy()
 	redirect := http.RedirectHandler(elsewhere.server.URL, http.StatusMovedPermanently)
 	running.ntfy.server.Config.Handler = redirect
-	running.push(t, core.Message{Title: "Hello"})
+	running.push(t, core.Message{Title: wording.AsIs("Hello")})
 	running.start(t)
 	running.finish(t)
 	if len(elsewhere.sent()) != 0 {

@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -29,9 +30,9 @@ const (
 	mirrorKey      = "mirror:"
 )
 
-var problemTexts = map[string]string{
-	senderHasNoAccess:  "Its notifications no longer reach the hub. Notification access is off.",
-	senderReaderFailed: "Its notifications no longer reach the hub. The system does not hand them over.",
+var problemTexts = map[string]wording.Text{
+	senderHasNoAccess:  wording.Say("Its notifications no longer reach the hub. Notification access is off."),
+	senderReaderFailed: wording.Say("Its notifications no longer reach the hub. The system does not hand them over."),
 }
 
 type senderReport struct {
@@ -182,7 +183,7 @@ func (s *Service) tellAbout(ctx context.Context, sender store.NotificationSender
 	}
 	if settings.AlertsEnabled && device.AlertsEnabled {
 		message := core.Message{
-			Title:      device.DisplayName(),
+			Title:      wording.AsIs(device.DisplayName()),
 			Body:       problemTexts[sender.State],
 			Category:   deviceCategory,
 			Key:        mirrorKey + device.ID,

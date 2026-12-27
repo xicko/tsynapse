@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type announced struct {
@@ -72,7 +73,7 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 		a.after(t, settleAfterLast-time.Millisecond, 0)
 		sent := a.after(t, time.Millisecond, 1)
 		want := core.Message{
-			Title: "phone: 118 earlier notifications", Body: "Chat 80, Mail 21, Slack 12 and 5 more apps\nChat: Ann\nMail: Ann\nSlack: Ann", Category: "notification",
+			Title: wording.AsIs("phone: 118 earlier notifications"), Body: wording.AsIs("Chat 80, Mail 21, Slack 12 and 5 more apps\nChat: Ann\nMail: Ann\nSlack: Ann"), Category: "notification",
 			Key: "catch-up:phone1", Quiet: true, GivesWay: true, HappenedAt: newest.content.PostedAt,
 			Data: map[string]string{
 				"deviceId": "phone1", "since": inMilliseconds(oldest.content.PostedAt), "until": inMilliseconds(newest.content.PostedAt),
@@ -85,13 +86,13 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 
 		a.arrive(t, 0, arrivedOften("Mail", 2, time.Hour)...)
 		sent = a.after(t, settleAfterLast, 2)
-		if sent[1].Title != "phone: 120 earlier notifications" || sent[1].Key != sent[0].Key {
+		if sent[1].Title.String() != "phone: 120 earlier notifications" || sent[1].Key != sent[0].Key {
 			t.Fatalf("the next part is announced as %+v", sent[1])
 		}
 
 		until.StillAfter(catchUpPace.Keep + time.Millisecond)
 		a.arrive(t, 0, arrivedOften("Mail", 4, time.Hour)...)
-		if sent = a.after(t, settleAfterLast, 3); sent[2].Title != "phone: 4 earlier notifications" || sent[2].Body != "Mail 4\nMail: Ann" {
+		if sent = a.after(t, settleAfterLast, 3); sent[2].Title.String() != "phone: 4 earlier notifications" || sent[2].Body.String() != "Mail 4\nMail: Ann" {
 			t.Fatalf("another catch-up is announced as %+v", sent[2])
 		}
 	})
@@ -108,7 +109,7 @@ func TestAFewLateOnesComeOneByOneAndQuietly(t *testing.T) {
 			}
 		}
 		a.arrive(t, 0, arrived("Chat", time.Hour))
-		if sent = a.after(t, settleAfterLast, 4); sent[3].Title != "phone: 1 earlier notification" || sent[3].Body != "Chat 1\nChat: Ann" {
+		if sent = a.after(t, settleAfterLast, 4); sent[3].Title.String() != "phone: 1 earlier notification" || sent[3].Body.String() != "Chat 1\nChat: Ann" {
 			t.Fatalf("one more is announced as %+v", sent[3])
 		}
 	})
@@ -118,7 +119,7 @@ func TestAFewLateOnesNameTheirDeviceAndDoNotComeBackToIt(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		a.arrive(t, 0, arrivedOften("Chat", mostAlone, time.Hour)...)
 		for _, message := range a.after(t, settleAfterLast, mostAlone) {
-			if message.Title != "phone: Chat" || message.ExcludeDeviceID != phone.DeviceID || message.Data["deviceId"] != phone.DeviceID {
+			if message.Title.String() != "phone: Chat" || message.ExcludeDeviceID != phone.DeviceID || message.Data["deviceId"] != phone.DeviceID {
 				t.Fatalf("pushed %+v", message)
 			}
 		}
@@ -134,7 +135,7 @@ func TestFreshOnesRingAlsoDuringACatchUp(t *testing.T) {
 		if !sent[0].Urgent || sent[0].Quiet || sent[0].Key != "notification:"+fresh.id.String() || !sent[0].ExpiresAt.Equal(time.Now().Add(copyUsefulFor)) {
 			t.Fatalf("pushed %+v", sent[0])
 		}
-		if sent = a.after(t, settleAfterLast, 2); sent[1].Title != "phone: 110 earlier notifications" {
+		if sent = a.after(t, settleAfterLast, 2); sent[1].Title.String() != "phone: 110 earlier notifications" {
 			t.Fatalf("the rest is announced as %+v", sent[1])
 		}
 	})
@@ -145,11 +146,11 @@ func TestAShortTimeAwayRingsOnce(t *testing.T) {
 		a.arrive(t, 0, append(arrivedOften("Chat", 4, 3*time.Minute), arrivedOften("Mail", 2, time.Minute)...)...)
 		a.after(t, 0, 0)
 		sent := a.after(t, settleAfterLast, 1)
-		if sent[0].Quiet || sent[0].Urgent || sent[0].Title != "phone: 6 more notifications" {
+		if sent[0].Quiet || sent[0].Urgent || sent[0].Title.String() != "phone: 6 more notifications" {
 			t.Fatalf("pushed %+v", sent[0])
 		}
 		a.arrive(t, 0, arrived("Chat", 2*time.Minute))
-		if sent = a.after(t, settleAfterLast, 2); !sent[1].Quiet || sent[1].Key != sent[0].Key || sent[1].Title != "phone: 7 more notifications" {
+		if sent = a.after(t, settleAfterLast, 2); !sent[1].Quiet || sent[1].Key != sent[0].Key || sent[1].Title.String() != "phone: 7 more notifications" {
 			t.Fatalf("a straggler is pushed as %+v", sent[1])
 		}
 	})
@@ -184,7 +185,7 @@ func TestTheSummaryNamesWhoWrote(t *testing.T) {
 		}
 		items = append(items, arrived("Mail", time.Hour))
 		a.arrive(t, 0, items...)
-		if sent := a.after(t, settleAfterLast, 1); sent[0].Body != "Chat 7 and Mail 1\nChat: Dan, Cleo, Ann and 1 more\nMail: Ann" {
+		if sent := a.after(t, settleAfterLast, 1); sent[0].Body.String() != "Chat 7 and Mail 1\nChat: Dan, Cleo, Ann and 1 more\nMail: Ann" {
 			t.Fatalf("the text is %q", sent[0].Body)
 		}
 	})
@@ -202,7 +203,7 @@ func TestABurstRingsAFewTimesOnly(t *testing.T) {
 				t.Errorf("a live message is pushed as %+v", message)
 			}
 		}
-		if last := sent[len(sent)-1]; last.Title != "phone: 47 more notifications" || last.Urgent {
+		if last := sent[len(sent)-1]; last.Title.String() != "phone: 47 more notifications" || last.Urgent {
 			t.Fatalf("the rest is announced as %+v", last)
 		}
 		a.arrive(t, 0, arrived("Chat", 0))
@@ -218,7 +219,7 @@ func TestDevicesDoNotShareAMessage(t *testing.T) {
 		sent := a.after(t, settleAfterLast, 2+mostLiveAtOnce)
 		found := map[string]string{}
 		for _, message := range sent {
-			found[message.Key] = message.Title + " " + message.ExcludeDeviceID
+			found[message.Key] = message.Title.String() + " " + message.ExcludeDeviceID
 		}
 		if found["catch-up:phone1"] != "phone: 10 earlier notifications phone1" || found["catch-up:tablet1"] != "tablet: 22 earlier notifications tablet1" {
 			t.Fatalf("pushed %v", found)
@@ -233,7 +234,7 @@ func TestWhatWasDismissedIsNotPushed(t *testing.T) {
 			gone[index].dismissed = true
 		}
 		a.arrive(t, 0, append(gone, arrivedOften("Mail", 4, time.Hour)...)...)
-		if sent := a.after(t, settleAfterLast, 1); sent[0].Title != "phone: 4 earlier notifications" {
+		if sent := a.after(t, settleAfterLast, 1); sent[0].Title.String() != "phone: 4 earlier notifications" {
 			t.Fatalf("pushed %+v", sent[0])
 		}
 		a.arrive(t, 0, gone...)
@@ -258,7 +259,7 @@ func TestMessagesSayTheNameThatTheOwnerChose(t *testing.T) {
 		a.arrive(t, 0, arrived("Chat", 0))
 		a.arrive(t, 0, arrivedOften("Mail", 10, time.Hour)...)
 		sent := a.after(t, settleAfterLast, 2)
-		if sent[0].Title != "Dr. Pocket: Chat" || sent[1].Title != "Dr. Pocket: 10 earlier notifications" {
+		if sent[0].Title.String() != "Dr. Pocket: Chat" || sent[1].Title.String() != "Dr. Pocket: 10 earlier notifications" {
 			t.Fatalf("sent %+v", sent)
 		}
 	})

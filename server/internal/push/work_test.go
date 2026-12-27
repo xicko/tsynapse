@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -32,7 +33,7 @@ func TestWorkReachesOnlyPhonesThatShowItAndWakesNone(t *testing.T) {
 	running.start(t)
 	running.ShowWork(map[string]string{"atWork": "2"}, running.dependencies.Now().Add(20*time.Minute))
 	until.True(t, "the state", func() bool { return len(running.fcm.sent()) == 1 })
-	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
+	running.push(t, core.Message{Title: wording.AsIs("Milk"), Key: "note:1"})
 	until.True(t, "the note", func() bool { return len(running.ntfy.sent()) == 1 && len(running.fcm.sent()) == 4 })
 	running.finish(t)
 

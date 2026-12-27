@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type Service struct {
@@ -175,6 +176,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Battery:       battery.Level,
 		Charging:      battery.Charging,
 		OwnerLogin:    row.Device.OwnerLogin,
+		Language:      wording.Nearest(row.Language),
 	}
 }
 

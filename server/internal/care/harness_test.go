@@ -70,7 +70,7 @@ func (b *bench) wantTold(want ...string) {
 	sent := b.Push.Sent()
 	var got []string
 	for _, message := range sent[b.told:] {
-		got = append(got, message.Title+": "+message.Body)
+		got = append(got, message.Title.String()+": "+message.Body.String())
 	}
 	b.told = len(sent)
 	if !slices.Equal(got, want) {

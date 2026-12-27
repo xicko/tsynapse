@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -116,8 +117,8 @@ func (s *Service) pushPull(ctx context.Context, kept pullKept, body string) erro
 	}
 	number := strconv.FormatInt(kept.number, 10)
 	err = s.push.Send(ctx, core.Message{
-		Title:       oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit),
-		Body:        oneLine(body, pushLimit),
+		Title:       wording.AsIs(oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit)),
+		Body:        wording.AsIs(oneLine(body, pushLimit)),
 		Category:    pushCategory,
 		Key:         "pull:" + kept.projectID.String() + "#" + number,
 		OnComputers: true,

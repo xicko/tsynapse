@@ -3,7 +3,6 @@ package devices
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 
 type alert struct {
 	deviceID string
-	body     string
+	body     wording.Text
 }
 
 type toldAlert struct {
@@ -29,9 +29,9 @@ type toldAlert struct {
 	character string
 }
 
-const (
-	onlineBody  = "Now online"
-	offlineBody = "Now offline"
+var (
+	onlineBody  = wording.Say("Now online")
+	offlineBody = wording.Say("Now offline")
 )
 
 type sighting struct {
@@ -55,7 +55,7 @@ func (p *presence) next(observed []store.Device, power *powerChanges, now time.T
 		if previous.latest && !device.Online {
 			seen.asked = power.latest(device.ID)
 		}
-		body := ""
+		var body wording.Text
 		switch {
 		case !known:
 		case previous.latest != device.Online:
@@ -71,7 +71,7 @@ func (p *presence) next(observed []store.Device, power *powerChanges, now time.T
 				body = offlineBody
 			}
 		}
-		if body != "" {
+		if !body.IsEmpty() {
 			alerts = append(alerts, alert{deviceID: device.ID, body: body})
 		}
 		current[device.ID] = seen
@@ -130,7 +130,7 @@ func alertMessage(told []toldAlert) core.Message {
 	if len(told) == 1 {
 		only := told[0]
 		return core.Message{
-			Title:           only.name,
+			Title:           wording.AsIs(only.name),
 			Body:            only.body,
 			Category:        alertCategory,
 			Key:             "device:" + only.deviceID,
@@ -140,8 +140,8 @@ func alertMessage(told []toldAlert) core.Message {
 			OnlyPushed:      true,
 		}
 	}
-	var parts []string
-	for _, body := range []string{offlineBody, onlineBody} {
+	var parts []wording.Text
+	for _, body := range []wording.Text{offlineBody, onlineBody} {
 		var names []string
 		for _, one := range told {
 			if one.body == body {
@@ -150,12 +150,12 @@ func alertMessage(told []toldAlert) core.Message {
 		}
 		slices.Sort(names)
 		if len(names) > 0 {
-			parts = append(parts, body+": "+strings.Join(names, ", "))
+			parts = append(parts, wording.Say("%s: %s", body, strings.Join(names, ", ")))
 		}
 	}
 	return core.Message{
-		Title:      fmt.Sprintf("%d devices", len(told)),
-		Body:       strings.Join(parts, "\n"),
+		Title:      wording.Say("%d devices", len(told)),
+		Body:       wording.Join(parts, "\n"),
 		Category:   alertCategory,
 		Key:        "devices",
 		Urgent:     true,

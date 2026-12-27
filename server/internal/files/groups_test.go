@@ -309,7 +309,7 @@ func TestAGroupRingsOnceWhenItIsComplete(t *testing.T) {
 	h.clock.advance(missingAfter)
 	h.sweep()
 	sent := h.fixture.Push.Sent()
-	if len(sent) != 1 || !strings.HasPrefix(sent[0].Title, "3 new files from ") || sent[0].Body != "Trip" || sent[0].Data["groupId"] != *last.GroupID || sent[0].Quiet {
+	if len(sent) != 1 || !strings.HasPrefix(sent[0].Title.String(), "3 new files from ") || sent[0].Body.String() != "Trip" || sent[0].Data["groupId"] != *last.GroupID || sent[0].Quiet {
 		t.Fatalf("messages = %+v", sent)
 	}
 }
@@ -330,12 +330,12 @@ func TestAGroupThatMissesFilesIsToldAfterAWhile(t *testing.T) {
 	h.sweep()
 	h.sweep()
 	sent := h.fixture.Push.Sent()
-	if len(sent) != 1 || !strings.HasPrefix(sent[0].Title, "2 of 3 files from ") || sent[0].Body != "Trip" {
+	if len(sent) != 1 || !strings.HasPrefix(sent[0].Title.String(), "2 of 3 files from ") || sent[0].Body.String() != "Trip" {
 		t.Fatalf("messages = %+v", sent)
 	}
 	h.storeIn(trip, "c", []byte("c"))
 	sent = h.fixture.Push.Sent()
-	if len(sent) != 2 || !strings.HasPrefix(sent[1].Title, "3 new files from ") || sent[1].Key != sent[0].Key {
+	if len(sent) != 2 || !strings.HasPrefix(sent[1].Title.String(), "3 new files from ") || sent[1].Key != sent[0].Key {
 		t.Fatalf("messages = %+v", sent)
 	}
 }

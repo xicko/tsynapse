@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -22,11 +23,11 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 	running := newHarness(t)
 	running.register(t, map[string]string{"n1": "phone"})
 	data := map[string]string{"fileId": "f1", categoryKey: "forged"}
-	running.push(t, core.Message{Title: "New file", Body: "a.txt", Category: "files", Data: data})
+	running.push(t, core.Message{Title: wording.AsIs("New file"), Body: wording.AsIs("a.txt"), Category: "files", Data: data})
 	data["fileId"] = "changed"
 	happened := time.Now().Add(-time.Minute)
 	running.push(t, core.Message{
-		Title: "Offline", Category: "devices", Urgent: true, Key: "device:n1", HappenedAt: happened, ExpiresAt: time.Now().Add(time.Hour),
+		Title: wording.AsIs("Offline"), Category: "devices", Urgent: true, Key: "device:n1", HappenedAt: happened, ExpiresAt: time.Now().Add(time.Hour),
 	})
 	running.start(t)
 	running.finish(t)
@@ -110,11 +111,11 @@ func TestNtfyMessage(t *testing.T) {
 	running := newHarness(t)
 	running.dependencies.Config.FCMCredentialsFile = ""
 	running.useNtfy()
-	running.push(t, core.Message{Title: "Zoë\nlaptop", Body: "is \"offline\"", Urgent: true})
+	running.push(t, core.Message{Title: wording.AsIs("Zoë\nlaptop"), Body: wording.AsIs("is \"offline\""), Urgent: true})
 	running.dependencies.Config.Listen = "tailscale:7420"
 	running.dependencies.Tailnet = &coretest.Tailnet{Value: thisHub(true)}
-	running.push(t, core.Message{Title: "File", Body: "a.txt", Category: "files", Data: map[string]string{"fileId": "f1"}})
-	running.push(t, core.Message{Title: "Summary", Quiet: true, Key: "catch-up:n1"})
+	running.push(t, core.Message{Title: wording.AsIs("File"), Body: wording.AsIs("a.txt"), Category: "files", Data: map[string]string{"fileId": "f1"}})
+	running.push(t, core.Message{Title: wording.AsIs("Summary"), Quiet: true, Key: "catch-up:n1"})
 	running.start(t)
 	running.finish(t)
 
@@ -155,7 +156,7 @@ func TestTheSendingDeviceAndRemovedDevicesAreLeftOut(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	running.push(t, core.Message{Title: "Hello", ExcludeDeviceID: "n1", AlreadyShownOn: []string{"n1", "n5"}})
+	running.push(t, core.Message{Title: wording.AsIs("Hello"), ExcludeDeviceID: "n1", AlreadyShownOn: []string{"n1", "n5"}})
 	running.start(t)
 	running.finish(t)
 	wantTokens(t, running.fcm.tokens(), "phone", "tablet")
@@ -187,7 +188,7 @@ func TestATemporaryFailureIsRetried(t *testing.T) {
 				return delivered
 			}
 			running.start(t)
-			running.push(t, core.Message{Title: "Hello"})
+			running.push(t, core.Message{Title: wording.AsIs("Hello")})
 			until.True(t, "the third attempt", func() bool { return len(running.fcm.sent()) == 3 })
 			running.finish(t)
 
@@ -218,7 +219,7 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 		return reply{status: http.StatusOK}
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Hello"})
+	running.push(t, core.Message{Title: wording.AsIs("Hello")})
 	first, second := <-times, <-times
 	if waited := second.Sub(first); waited < time.Second {
 		t.Fatalf("tried again after %v", waited)
@@ -242,8 +243,8 @@ func TestAMessageThatCannotArriveIsDropped(t *testing.T) {
 				}
 				return reply{status: http.StatusOK}
 			}
-			running.push(t, core.Message{Title: "Bad", Category: "bad"})
-			running.push(t, core.Message{Title: "Good", Category: "good"})
+			running.push(t, core.Message{Title: wording.AsIs("Bad"), Category: "bad"})
+			running.push(t, core.Message{Title: wording.AsIs("Good"), Category: "good"})
 			running.start(t)
 			running.finish(t)
 
@@ -280,7 +281,7 @@ func TestAnUnregisteredTokenIsDeleted(t *testing.T) {
 			return reply{status: http.StatusOK}
 		}
 	}
-	running.push(t, core.Message{Title: "Hello"})
+	running.push(t, core.Message{Title: wording.AsIs("Hello")})
 	running.start(t)
 	running.finish(t)
 
@@ -313,7 +314,7 @@ func TestOneSlowTargetHoldsUpNobodyElse(t *testing.T) {
 	}
 	running.start(t)
 	for number := range 20 {
-		running.push(t, core.Message{Title: strconv.Itoa(number)})
+		running.push(t, core.Message{Title: wording.AsIs(strconv.Itoa(number))})
 	}
 	reached := func(token string) int {
 		count := 0
@@ -346,7 +347,7 @@ func TestMessagesKeepTheirOrderThroughARetry(t *testing.T) {
 	}
 	running.start(t)
 	for number := range cap(delivered) {
-		running.push(t, core.Message{Title: strconv.Itoa(number)})
+		running.push(t, core.Message{Title: wording.AsIs(strconv.Itoa(number))})
 	}
 	running.finish(t)
 	for number := range cap(delivered) {
@@ -372,7 +373,7 @@ func TestOnlyTheNewestStateIsSentAfterAnOutage(t *testing.T) {
 	}
 	running.start(t)
 	for _, state := range []string{"offline", "online", "offline again", "online again"} {
-		running.push(t, core.Message{Title: state, Key: "device:n2"})
+		running.push(t, core.Message{Title: wording.AsIs(state), Key: "device:n2"})
 		until.True(t, "an attempt with the state "+state, func() bool {
 			sent := running.fcm.sent()
 			return len(sent) > 0 && sent[len(sent)-1].Notification.Title == state

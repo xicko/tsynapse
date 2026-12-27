@@ -66,7 +66,7 @@ func TestAQuestionIsAnsweredFromAnotherDevice(t *testing.T) {
 		t.Fatalf("the phone shows %+v", waiting)
 	}
 	until.True(b.t, "the question is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
-	if body := b.fixture.Push.Sent()[0].Body; body != "workshop asks you something" {
+	if body := b.fixture.Push.Sent()[0].Body; body.String() != "workshop asks you something" {
 		t.Fatalf("the push message says %q", body)
 	}
 	for name, answers := range map[string][]map[string]any{
@@ -200,7 +200,7 @@ func TestASessionPlansUntilItsPlanIsApproved(t *testing.T) {
 	b.deliver(session.ID, state(1, 1, stateWorking))
 	first := b.request(session.ID, kindPlan, "# A secret plan")
 	until.True(b.t, "the plan is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
-	if body := b.fixture.Push.Sent()[0].Body; body != "workshop has a plan for you to read" {
+	if body := b.fixture.Push.Sent()[0].Body; body.String() != "workshop has a plan for you to read" {
 		t.Fatalf("the push message says %q", body)
 	}
 	coretest.WantStatus(t, b.decide(b.phone, first.id, "deny", "smaller steps"), http.StatusOK)
