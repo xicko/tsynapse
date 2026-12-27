@@ -33,13 +33,15 @@ function enlarge(times) {
   };
 }
 
+async function sendLarge(route) {
+  const response = await route.fetch();
+  const text = await response.text();
+  const body = text.replaceAll(scaleOfTheBuild, `fontScale:${growth}`);
+  await route.fulfill({ response, body });
+}
+
 export async function withLongWordsInLargeLetters(page) {
-  await page.route(code, async (route) => {
-    const response = await route.fetch();
-    const text = await response.text();
-    const body = text.replaceAll(scaleOfTheBuild, `fontScale:${growth}`);
-    await route.fulfill({ response, body });
-  });
+  await page.route(code, (route) => sendLarge(route).catch(() => undefined));
   await page.addInitScript(enlarge, growth);
   await page.addInitScript(() => {
     localStorage['tsynapse\\language'] = 'mn';
