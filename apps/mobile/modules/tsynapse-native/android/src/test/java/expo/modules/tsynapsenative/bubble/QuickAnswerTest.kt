@@ -51,18 +51,26 @@ class QuickAnswerTest {
   fun close() = services.close()
 
   private fun arrives(key: String = "session:$SESSION", vararg more: Pair<String, String>): Notification {
-    val fields = mapOf(
-      "category" to "agents",
-      "key" to key,
-      "id" to "7",
-      "title" to "Fix the tests",
-      "body" to "Finished on desk",
-      "sessionId" to SESSION,
-    ) + more
+    val session = arrayOf("category" to "agents", "title" to "Fix the tests", "body" to "Finished on desk", "sessionId" to SESSION)
+    return arrivesWith("key" to key, "id" to "7", *session, *more)
+  }
+
+  private fun writes(noteId: String, vararg more: Pair<String, String>) = arrivesWith(
+    "key" to "note:$noteId",
+    "id" to "id of $noteId",
+    "category" to "note",
+    "noteId" to noteId,
+    "deviceId" to "desk-1",
+    "title" to "desk",
+    "body" to "Is the door shut?",
+    *more,
+  )
+
+  private fun arrivesWith(vararg fields: Pair<String, String>): Notification {
     push.onMessageReceived(
       RemoteMessage(Bundle().apply { fields.forEach { (name, value) -> putString(name, value) } }),
     )
-    return shown(key)
+    return shown(fields.toMap().getValue("key"))
   }
 
   private fun shown(key: String = "session:$SESSION") =
@@ -71,8 +79,11 @@ class QuickAnswerTest {
   private val Notification.text: String?
     get() = extras.getString(Notification.EXTRA_TEXT)
 
+  private val Notification.field: Notification.Action
+    get() = actions.single { it.remoteInputs != null }
+
   private fun type(notification: Notification, text: String) {
-    val action = notification.actions.single()
+    val action = notification.field
     val intent = Intent(shadowOf(action.actionIntent).savedIntent)
     val fields = action.remoteInputs.map { RemoteInput.Builder(it.resultKey).build() }.toTypedArray()
     RemoteInput.addResultsToIntent(fields, intent, Bundle().apply { putCharSequence(fields.single().resultKey, text) })
@@ -116,6 +127,51 @@ class QuickAnswerTest {
     type(arrives(), "go on")
     waitUntil("it says so") { shown().text.orEmpty().startsWith("Not sent") }
     assertTrue(services.hub.requests.none { it.method == "POST" })
+  }
+
+  private fun written() = sessions.asked("POST", "/notes")
+
+  private fun takesNotes() {
+    sessions.disturb = { if (it.path.endsWith("/notes")) TestHub.json("{}").setResponseCode(201) else null }
+  }
+
+  @Test
+  fun `a reply goes where the message was written, and the field says where`() {
+    takesNotes()
+    val toEveryone = writes("n1")
+    val toThisPhone = writes("n2", "chatWith" to "desk-1")
+    assertEquals(listOf("Reply", "Copy"), toEveryone.actions.map { it.title.toString() })
+    assertTrue("the phone has to be unlocked", toEveryone.field.isAuthenticationRequired)
+    assertEquals(
+      listOf("To everyone", "To desk"),
+      listOf(toEveryone, toThisPhone).map { it.field.remoteInputs.single().label.toString() },
+    )
+    type(toEveryone, "yes")
+    waitUntil("it is sent") { shown("note:n1").text == "Sent" }
+    type(toThisPhone, "I am away")
+    waitUntil("it is sent") { shown("note:n2").text == "Sent" }
+    assertEquals(
+      listOf("""{"body":"yes"}""", """{"body":"I am away","recipientId":"desk-1"}"""),
+      written().map { it.body },
+    )
+    waitUntil("the hub hears it") { "note:n1 id of n1" in toldAsRead() && "note:n2 id of n2" in toldAsRead() }
+  }
+
+  @Test
+  fun `two replies in one chat do not take each other's text`() {
+    sessions.disturb = { if (it.path.endsWith("/notes")) TestHub.problem(503) else null }
+    val first = writes("n1", "chatWith" to "desk-1")
+    val second = writes("n2", "chatWith" to "desk-1")
+    type(first, "one")
+    type(second, "two")
+    val both = listOf("note:n1", "note:n2")
+    waitUntil("both say so") { both.all { shown(it).text.orEmpty().startsWith("Not sent") } }
+    takesNotes()
+    both.forEach { QuickAnswer().onReceive(context, shadowOf(shown(it).actions.single().actionIntent).savedIntent) }
+    waitUntil("both are sent") { both.all { shown(it).text == "Sent" } }
+    val keys = written().groupBy({ it.json.getString("body") }, { it.idempotencyKey })
+    assertEquals(setOf("one", "two"), keys.keys)
+    assertTrue("a text keeps its key", keys.values.all { it.size == 2 && it.toSet().size == 1 })
   }
 
   @Test

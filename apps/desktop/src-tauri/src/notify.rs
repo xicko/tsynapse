@@ -12,6 +12,8 @@ use crate::{
 
 const LONGEST_TITLE: usize = 100;
 const LONGEST_BODY: usize = 400;
+const NOTE: &str = "note";
+const EVERYONE: &str = "/message";
 const BODY_IS_MARKUP: bool = cfg!(all(unix, not(target_os = "macos")));
 
 pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
@@ -72,11 +74,22 @@ fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
 }
 
 fn is_on_screen(path: &str, about: &About) -> bool {
+    if about.category == NOTE {
+        return is_chat(path, about.chat_with());
+    }
     has_a_line_on_every_page(about)
         || pages_of(about).iter().any(|page| {
             path.strip_prefix(page)
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
         })
+}
+
+fn is_chat(path: &str, with: Option<&str>) -> bool {
+    path.strip_prefix(EVERYONE).is_some_and(|rest| {
+        with.map_or(rest.is_empty(), |device| {
+            rest.strip_prefix('/') == Some(device)
+        })
+    })
 }
 
 fn has_a_line_on_every_page(about: &About) -> bool {
@@ -89,8 +102,7 @@ fn pages_of(about: &About) -> &'static [&'static str] {
         "clipboard" => &["/copied"],
         "devices" => &["/devices"],
         "files" => &["/storage"],
-        "jobs" => &["/jobs", "/crons"],
-        "note" => &["/message"],
+        "jobs" => &["/crons"],
         "notification" => &["/notifications"],
         "rules" => &["/rules", "/crons"],
         _ => &[],
@@ -148,6 +160,11 @@ mod tests {
         assert!(is_on_screen("/message", &note));
         assert!(!is_on_screen("/messages", &note));
         assert!(!is_on_screen("/notifications", &note));
+        assert!(!is_on_screen("/message/desk", &note));
+        let chat = about(r#"{"category":"note","noteId":"n1","chatWith":"desk"}"#);
+        assert!(is_on_screen("/message/desk", &chat));
+        assert!(!is_on_screen("/message/laptop", &chat));
+        assert!(!is_on_screen("/message", &chat));
         let session = about(r#"{"category":"agents","sessionId":"s1"}"#);
         assert!(is_on_screen("/agents/s1", &session));
         assert!(!is_on_screen("/", &session));

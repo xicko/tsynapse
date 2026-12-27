@@ -31,6 +31,7 @@ internal class RemovalReport(
     when (batch.kind) {
       RemovalKind.SHOWN -> tellRemoved(hubUrl, deviceId, batch.toShownJson(now()))
       RemovalKind.PUSHED -> tellRead(hubUrl, deviceId, batch.toPushedJson())
+      RemovalKind.ARRIVED -> tellArrived(hubUrl, batch.items.first().messageId, batch.toArrivedJson())
     }
   }
 
@@ -47,3 +48,6 @@ private fun RemovalBatch.toPushedJson(): String {
   val told = items.map { JSONObject().put("key", it.key).put("id", it.messageId) }
   return JSONObject().put("items", JSONArray(told)).toString()
 }
+
+private fun RemovalBatch.toArrivedJson(): String =
+  JSONObject().put("noteIds", JSONArray(items.map { it.key })).toString()

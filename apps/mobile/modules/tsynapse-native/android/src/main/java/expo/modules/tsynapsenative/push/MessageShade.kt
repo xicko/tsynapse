@@ -145,8 +145,8 @@ internal class MessageShade(
     message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }
     message.endsIn?.let { builder.setTimeoutAfter(it) }
     animalOf(message)?.let(builder::setLargeIcon)
-    copyAction(context, message)?.let(builder::addAction)
     answerAction(context, message)?.let(builder::addAction)
+    copyAction(context, message)?.let(builder::addAction)
     builder.extras.putString(ID, message.id)
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
     builder.extras.putLong(SENT_AT, message.sentAt)

@@ -1,6 +1,8 @@
 package expo.modules.tsynapsenative.bubble
 
 import androidx.core.database.sqlite.transaction
+import expo.modules.tsynapsenative.chat.ChatApi
+import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.testing.FakeSessions
 import expo.modules.tsynapsenative.testing.Fixture
@@ -31,10 +33,12 @@ class AnswersTest {
   private val fixture = Fixture()
   private val hub = FakeSessions(fixture.hub)
   private var now = 1_767_323_045_678
-  private val api = SessionApi(TailnetGuard({ false }, { false }), fixture.settings::hubUrl, 500, 500)
+  private val guard = TailnetGuard({ false }, { false })
+  private val api = SessionApi(guard, fixture.settings::hubUrl, 500, 500)
+  private val chats = ChatApi(HubCalls(guard, fixture.settings::hubUrl, 500))
   private val place = AnswerPlace(SESSION)
 
-  private fun start() = Answers(fixture.settings, api, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { now }
+  private fun start() = Answers(fixture.settings, api, chats, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { now }
 
   private fun Answers.type(text: String, place: AnswerPlace = this@AnswersTest.place) = runBlocking {
     write(place, text)

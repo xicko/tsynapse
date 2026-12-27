@@ -5,10 +5,12 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.chat.CHAT_WITH
+import expo.modules.tsynapsenative.chat.chat
 
 internal const val BUNDLE = 1_000
 private const val FEWEST = 2
-private val whereItLeads = setOf("category", "deviceId")
+private val whereItLeads = setOf("category", "deviceId", CHAT_WITH)
 
 internal class Bundles(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
@@ -30,7 +32,7 @@ internal class Bundles(private val context: Context) {
     postNotice(context, name, BUNDLE) {
       NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.tsynapse_notification)
-        .setContentTitle(message.title)
+        .setContentTitle(titleOf(message))
         .setPriority(Channels.priorityOf(channel))
         .setContentIntent(openAppIntent(context, name, data, message.messageId?.let { "bundle $it" }) { whenBundleRead(name) })
         .setGroup(name)
@@ -38,5 +40,9 @@ internal class Bundles(private val context: Context) {
         .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
         .build()
     }
+  }
+  private fun titleOf(message: PushedMessage): String? {
+    val isToEveryone = message.chat?.let { it.chatWith == null } ?: false
+    return if (isToEveryone) context.getString(R.string.tsynapse_chat_everyone) else message.title
   }
 }

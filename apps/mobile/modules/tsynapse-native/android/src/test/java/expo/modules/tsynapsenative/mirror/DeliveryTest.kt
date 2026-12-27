@@ -110,6 +110,24 @@ class DeliveryTest {
   }
 
   @Test
+  fun `tells for each chat which messages have arrived`() {
+    listOf("n1" to "desk", "n2" to "laptop", "n3" to "desk").forEach { (noteId, chatWith) ->
+      fixture.removals.add(RemovalKind.ARRIVED, noteId, chatWith)
+    }
+    hub.respond = { if (it.path.endsWith("/received")) TestHub.noContent() else null }
+    assertTrue(deliver())
+    val told = hub.requests.filter { it.path.endsWith("/received") }.map { "${it.method} ${it.path} ${it.body}" }
+    assertEquals(
+      listOf(
+        """PUT /api/v1/chats/desk/received {"noteIds":["n1","n3"]}""",
+        """PUT /api/v1/chats/laptop/received {"noteIds":["n2"]}""",
+      ),
+      told,
+    )
+    assertFalse(delivery.isDue)
+  }
+
+  @Test
   fun `keeps what was removed until the hub answers, unless it is too old to know`() {
     fixture.removals.add(RemovalKind.SHOWN, "a")
     hub.respond = { if ("removals" in it.path) TestHub.problem(503) else null }

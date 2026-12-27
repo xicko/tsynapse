@@ -36,6 +36,8 @@ const (
 	barkTitleLimit   = 800
 	barkPassword     = http.StatusTeapot
 	escapedSize      = 6
+
+	everyoneGroup = "Everyone"
 )
 
 var (
@@ -93,13 +95,22 @@ func (b *barkSender) message(ctx context.Context, key string, outgoing message, 
 	}
 	made.Body = shortenedBy(sizeAtApple, outgoing.Body, left)
 	made.Level = levelOf(outgoing)
-	made.Group = outgoing.Category
-	if outgoing.Bundle != "" {
-		made.Group = made.Title
-	}
+	made.Group = groupOf(outgoing, made.Title)
 	made.URL = b.pages.linkTo(ctx, outgoing.Message)
 	made.TTL = int64(max(outgoing.ExpiresAt.Sub(now), time.Second) / time.Second)
 	return made
+}
+
+func groupOf(outgoing message, title string) string {
+	_, isForOne := outgoing.Data["chatWith"]
+	switch {
+	case outgoing.Bundle == "":
+		return outgoing.Category
+	case outgoing.Category == "note" && !isForOne:
+		return everyoneGroup
+	default:
+		return title
+	}
 }
 
 func levelOf(outgoing message) string {

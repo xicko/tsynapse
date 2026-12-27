@@ -11,6 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.chat.ChatMessage
+import expo.modules.tsynapsenative.chat.chat
 import expo.modules.tsynapsenative.inBackground
 import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.PushedMessage
@@ -20,22 +22,25 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TEXT = "tsynapse.answer"
 private const val SESSION = "tsynapse.answer-session"
+private const val NOTE = "tsynapse.answer-note"
+private const val CHAT = "tsynapse.answer-chat"
 private const val SCHEME = "answer"
 private const val LONGEST_WAIT = 8_000L
 
+private data class Field(val place: Place, val action: String, val hint: String)
+
 internal fun answerAction(context: Context, message: PushedMessage): NotificationCompat.Action? {
-  val sessionId = message.data["sessionId"]
-  val isOutcome = sessionId != null && message.key == shortcutIdOf(sessionId)
-  if (!isOutcome || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || Services.of(context).appLock.isOn) return null
-  val field = RemoteInput.Builder(TEXT).setLabel(context.getString(R.string.tsynapse_bubble_message)).build()
-  val intent = answerIntent(context, sessionId).whenRead(message)
+  val field = fieldFor(context, message)
+  if (field == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || Services.of(context).appLock.isOn) return null
+  val input = RemoteInput.Builder(TEXT).setLabel(field.hint).build()
+  val intent = answerIntent(context, field.place).whenRead(message)
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
   return NotificationCompat.Action.Builder(
     0,
-    context.getString(R.string.tsynapse_bubble_answer),
+    field.action,
     PendingIntent.getBroadcast(context, 0, intent, flags),
   )
-    .addRemoteInput(field)
+    .addRemoteInput(input)
     .setAuthenticationRequired(true)
     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
     .setAllowGeneratedReplies(false)
@@ -43,14 +48,44 @@ internal fun answerAction(context: Context, message: PushedMessage): Notificatio
     .build()
 }
 
-private fun answerIntent(context: Context, sessionId: String): Intent = Intent(context, QuickAnswer::class.java)
-  .setData(Uri.fromParts(SCHEME, sessionId, null))
-  .putExtra(SESSION, sessionId)
+private fun fieldFor(context: Context, message: PushedMessage): Field? {
+  val sessionId = message.data["sessionId"]
+  if (sessionId != null && message.key == shortcutIdOf(sessionId)) {
+    return Field(
+      place = AnswerPlace(sessionId, isInShade = true),
+      action = context.getString(R.string.tsynapse_bubble_answer),
+      hint = context.getString(R.string.tsynapse_bubble_message),
+    )
+  }
+  val chat = message.chat ?: return null
+  return Field(
+    place = ChatPlace(chat),
+    action = context.getString(R.string.tsynapse_chat_reply),
+    hint = if (chat.chatWith == null) {
+      context.getString(R.string.tsynapse_chat_to_everyone)
+    } else {
+      context.getString(R.string.tsynapse_chat_to_one, message.title.orEmpty())
+    },
+  )
+}
 
-private fun sendAgain(context: Context, sessionId: String, received: Intent): NotificationCompat.Action {
+private fun answerIntent(context: Context, place: Place): Intent {
+  val intent = Intent(context, QuickAnswer::class.java).setData(Uri.fromParts(SCHEME, place.name, null))
+  return when (place) {
+    is AnswerPlace -> intent.putExtra(SESSION, place.sessionId)
+    is ChatPlace -> intent.putExtra(NOTE, place.message.noteId).putExtra(CHAT, place.message.chatWith)
+  }
+}
+
+private fun placeIn(intent: Intent): Place? {
+  intent.getStringExtra(SESSION)?.let { return AnswerPlace(it, isInShade = true) }
+  return intent.getStringExtra(NOTE)?.let { ChatPlace(ChatMessage(it, intent.getStringExtra(CHAT))) }
+}
+
+private fun sendAgain(context: Context, place: Place, received: Intent): NotificationCompat.Action {
   val intent = Intent(received).setClass(context, QuickAnswer::class.java).setAction(Intent.ACTION_SEND)
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-  val again = PendingIntent.getBroadcast(context, sessionId.hashCode(), intent, flags)
+  val again = PendingIntent.getBroadcast(context, place.messageKey.hashCode(), intent, flags)
   return NotificationCompat.Action.Builder(0, context.getString(R.string.tsynapse_bubble_send_again), again)
     .setAuthenticationRequired(true)
     .build()
@@ -58,29 +93,28 @@ private fun sendAgain(context: Context, sessionId: String, received: Intent): No
 
 internal class QuickAnswer : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val sessionId = intent.getStringExtra(SESSION) ?: return
+    val place = placeIn(intent) ?: return
     val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString()
-    inBackground("sending an answer") { answer(context, sessionId, typed, intent) }
+    inBackground("sending an answer") { answer(context, place, typed, intent) }
   }
 
-  private suspend fun answer(context: Context, sessionId: String, typed: String?, intent: Intent) {
+  private suspend fun answer(context: Context, place: Place, typed: String?, intent: Intent) {
     val services = Services.of(context)
-    val place = AnswerPlace(sessionId, isInShade = true)
     if (typed != null) services.answers.write(place, typed)
     services.answers.saved()
     val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
     val state = if (isLocked) null else withTimeoutOrNull(LONGEST_WAIT) { services.answers.send(place)?.await() }
     val shade = MessageShade(context)
     if (state?.isTaken == true) {
-      takeReadMessage(intent)?.let(services.readMessages::wasRead)
-      return shade.follow(shortcutIdOf(sessionId), context.getString(textOf(state)), again = null)
+      takeReadMessage(intent)?.let(services::messageRead)
+      return shade.follow(place.messageKey, context.getString(textOf(state)), again = null)
     }
     val stripped = Intent(intent).apply { clipData = null }
     shade.follow(
-      shortcutIdOf(sessionId),
+      place.messageKey,
       state?.detail?.let { context.getString(R.string.tsynapse_bubble_refused, it) }
         ?: context.getString(R.string.tsynapse_bubble_not_sent),
-      sendAgain(context, sessionId, stripped),
+      sendAgain(context, place, stripped),
     )
   }
 }

@@ -185,7 +185,7 @@ func (r *reader) notes() source {
 			return each(foreign, func(item note) piece {
 				return piece{Message: Message{
 					Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body, About: About{Category: "note", NoteID: item.ID},
-				}, mark: mark{name: "note:" + item.ID}}
+				}, mark: mark{name: noteMark + item.ID}}
 			}), nil
 		},
 		usefulFor: aWeek,

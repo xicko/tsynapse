@@ -2,22 +2,16 @@ package news
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
 )
 
-const (
-	readRoute     = "/devices/%s/read-messages"
-	mostInRequest = 100
-	sendAgain     = 30 * time.Second
-)
+const readRoute = "/devices/%s/read-messages"
 
 type readItem struct {
 	Key string `json:"key"`
@@ -29,26 +23,26 @@ type readItems struct {
 }
 
 type readings struct {
+	*telling[string]
 	board    *board
 	idleTime func(ctx context.Context) (time.Duration, error)
-	send     func(ctx context.Context, items readItems) error
-	logger   *slog.Logger
-
-	wake    chan struct{}
-	mutex   sync.Mutex
-	waiting []string
 }
 
 func newReadings(board *board, hub *node.HubClient, idleTime func(context.Context) (time.Duration, error), logger *slog.Logger) *readings {
 	ownID := whoAmI(hub)
-	send := func(ctx context.Context, items readItems) error {
+	return readingsWith(board, idleTime, func(ctx context.Context, names []string) error {
 		id, err := ownID(ctx)
 		if err != nil {
 			return err
 		}
-		return hub.Post(ctx, fmt.Sprintf(readRoute, id), items)
-	}
-	return &readings{board: board, idleTime: idleTime, send: send, logger: logger, wake: make(chan struct{}, 1)}
+		return hub.Post(ctx, fmt.Sprintf(readRoute, id), itemsOf(names))
+	}, logger)
+}
+
+func readingsWith(board *board, idleTime func(context.Context) (time.Duration, error), send func(context.Context, []string) error, logger *slog.Logger) *readings {
+	told := newTelling(send, logger)
+	told.isOver = board.shows
+	return &readings{telling: told, board: board, idleTime: idleTime}
 }
 
 func (r *readings) hear(ctx context.Context, line said) {
@@ -66,60 +60,11 @@ func (r *readings) somebodyIsHere(ctx context.Context) bool {
 }
 
 func (r *readings) note(message string) {
-	names := slices.DeleteFunc(r.board.read(message), isKeptHere)
-	if len(names) == 0 {
-		return
-	}
-	r.mutex.Lock()
-	r.waiting = append(r.waiting, names...)
-	r.waiting = slices.Delete(r.waiting, 0, max(0, len(r.waiting)-mostShown))
-	r.mutex.Unlock()
-	r.ring()
+	r.add(slices.DeleteFunc(r.board.read(message), isKeptHere)...)
 }
 
 func isKeptHere(name string) bool {
 	return strings.HasPrefix(name, approvalMark) || strings.HasPrefix(name, arrivalMark)
-}
-
-func (r *readings) ring() {
-	select {
-	case r.wake <- struct{}{}:
-	default:
-	}
-}
-
-func (r *readings) run(ctx context.Context) error {
-	r.ring()
-	for {
-		if err := wait(ctx, r.wake); err != nil {
-			return err
-		}
-		for lot := r.next(); len(lot) > 0; lot = r.next() {
-			err := r.send(ctx, itemsOf(lot))
-			if errors.Is(err, node.ErrUnknownPath) {
-				err = nil
-			}
-			if err != nil {
-				r.logger.Debug("the hub does not know yet what was read here", "error", err)
-				time.AfterFunc(sendAgain, r.ring)
-				break
-			}
-			r.done(len(lot))
-		}
-	}
-}
-
-func (r *readings) next() []string {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	r.waiting = slices.DeleteFunc(r.waiting, r.board.shows)
-	return slices.Clone(r.waiting[:min(len(r.waiting), mostInRequest)])
-}
-
-func (r *readings) done(count int) {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	r.waiting = slices.Delete(r.waiting, 0, min(count, len(r.waiting)))
 }
 
 func itemsOf(names []string) readItems {

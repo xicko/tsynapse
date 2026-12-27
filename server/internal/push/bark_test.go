@@ -2,6 +2,7 @@ package push
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -54,6 +55,24 @@ func TestAnIPhoneGetsWhatIsForIt(t *testing.T) {
 	}
 	if path := running.bark.paths[0]; path != "/push" {
 		t.Errorf("the address is %s, and the key belongs into the body", path)
+	}
+}
+
+func TestAChatIsAGroupOfItsOwnOnAnIPhone(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.connectBark(t)
+	running.start(t)
+	running.push(t, core.Message{Title: "desk", Body: "To all", Category: "note", Key: "note:1", Bundle: "chat"})
+	running.push(t, core.Message{Title: "laptop", Body: "To all, too", Category: "note", Key: "note:2", Bundle: "chat"})
+	running.push(t, core.Message{Title: "desk", Body: "To you", Category: "note", Key: "note:3", Bundle: "chat:d1", Data: map[string]string{"chatWith": "d1"}})
+	running.finish(t)
+	groups := map[string]string{}
+	for _, one := range running.bark.sent() {
+		groups[one.Body] = one.Group
+	}
+	if want := map[string]string{"To all": "Everyone", "To all, too": "Everyone", "To you": "desk"}; !maps.Equal(groups, want) {
+		t.Fatalf("the groups are %v, want %v", groups, want)
 	}
 }
 

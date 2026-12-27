@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 private const val MOST_REMOVALS = 500
 private const val MOST_IN_REPORT = 100
 
-internal enum class RemovalKind { SHOWN, PUSHED }
+internal enum class RemovalKind { SHOWN, PUSHED, ARRIVED }
 
 internal data class Removal(val id: Long, val key: String, val messageId: String, val removedAt: Long)
 
@@ -45,7 +45,12 @@ internal class Removals(
   fun next(): RemovalBatch? {
     val stored = database.readableDatabase
     val hubUrl = stored.readSetting(SettingName.HUB_URL)?.takeUnless { stored.queueWaitsForHubId } ?: return null
-    return RemovalKind.entries.map { RemovalBatch(hubUrl, it, oldest(it)) }.firstOrNull { it.items.isNotEmpty() }
+    return RemovalKind.entries.map { RemovalBatch(hubUrl, it, toldTogether(it)) }.firstOrNull { it.items.isNotEmpty() }
+  }
+
+  private fun toldTogether(kind: RemovalKind): List<Removal> {
+    val oldest = oldest(kind)
+    return if (kind == RemovalKind.ARRIVED) oldest.filter { it.messageId == oldest.first().messageId } else oldest
   }
 
   fun waiting(kind: RemovalKind): Set<Pair<String, String>> = database.readableDatabase.rawQuery(

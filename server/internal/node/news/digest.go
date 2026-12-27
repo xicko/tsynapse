@@ -84,12 +84,12 @@ func oneByOne(pieces []piece) []told {
 
 func byPage(pieces []piece) []told {
 	var messages []told
-	for _, page := range grouped(pieces, func(one piece) string { return one.About.Category }) {
+	for _, page := range grouped(pieces, func(one piece) string { return join(" ", one.About.Category, one.About.ChatWith) }) {
 		if len(page.pieces) == 1 {
 			messages = append(messages, page.pieces[0].alone())
 			continue
 		}
-		noun := cmp.Or(nouns[page.source], "messages")
+		noun := cmp.Or(nouns[page.pieces[0].About.Category], "messages")
 		messages = append(messages, together(page.pieces, Message{Title: fmt.Sprintf("%d more %s", len(page.pieces), noun), Body: quoted(page.pieces)}))
 	}
 	return messages
@@ -170,9 +170,11 @@ func uncounted(pieces []piece) []piece {
 }
 
 func commonPage(pieces []piece) About {
-	category := pieces[0].About.Category
-	if slices.ContainsFunc(pieces, func(one piece) bool { return one.About.Category != category }) {
+	page := About{Category: pieces[0].About.Category, ChatWith: pieces[0].About.ChatWith}
+	if slices.ContainsFunc(pieces, func(one piece) bool {
+		return one.About.Category != page.Category || one.About.ChatWith != page.ChatWith
+	}) {
 		return About{}
 	}
-	return About{Category: category}
+	return page
 }

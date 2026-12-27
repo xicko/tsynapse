@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
+import expo.modules.tsynapsenative.chat.ChatApi
 import expo.modules.tsynapsenative.clipboard.Arrivals
 import expo.modules.tsynapsenative.clipboard.ClipApi
 import expo.modules.tsynapsenative.clipboard.TrustedApps
@@ -61,7 +62,7 @@ import expo.modules.tsynapsenative.push.PushSeal
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.ReadMessage
-import expo.modules.tsynapsenative.push.ReadMessages
+import expo.modules.tsynapsenative.push.Receipts
 import expo.modules.tsynapsenative.push.Withdrawal
 import expo.modules.tsynapsenative.push.asRead
 import expo.modules.tsynapsenative.push.toKeep
@@ -85,7 +86,6 @@ import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.KeptMessages
 import expo.modules.tsynapsenative.storage.Outbox
-import expo.modules.tsynapsenative.storage.RemovalKind
 import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
@@ -157,6 +157,7 @@ internal class Services(
   private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = ::forgetWhatThisHubSent)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
+  private val receipts = Receipts(removals, schedule::deliver)
   private val delivery = Delivery(
     outbox = outbox,
     hub = hub,
@@ -259,14 +260,15 @@ internal class Services(
   val appLock = AppLock(settings)
   val widgets = Widgets(context, settings, hub, schedule, opensTheApp = appLock::isOn)
   val sessions = SessionApi(tailnetGuard, settings::hubUrl)
-  val answers = Answers(settings, sessions, scope)
+  private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
+  val answers = Answers(settings, sessions, ChatApi(quickCalls), scope)
   val bubbles = Bubbles(
     context = context,
     settings = settings,
     api = sessions,
     answers = answers,
     scope = scope,
-    tellRead = ::tellRead,
+    tellRead = receipts::read,
     forgetMessages = kept::forgetSession,
     settleLater = schedule::settleBubblesLater,
     allowWithRoot = ::allowBubbles,
@@ -276,7 +278,6 @@ internal class Services(
   val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
   val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
-  private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val clips = ClipApi(quickCalls)
   val waysToSend = WaysToSend(context, settings)
@@ -344,15 +345,17 @@ internal class Services(
   }
 
   fun showMessage(message: PushedMessage) {
-    when {
-      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(readMessages::wasRead)
-
-      else -> {
-        if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
-        if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())
-      }
-    }
+    val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
+    if (isOnPage) message.asRead()?.let(::messageRead)
+    if (isOnPage || showInShade(message)) receipts.arrived(message)
     if (message.ringing == Way.LIGHT) schedule.blink(message.key)
+  }
+
+  private fun showInShade(message: PushedMessage): Boolean {
+    if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
+    val isShown = bubbles.show(message) || shade.show(message)
+    if (!isShown) kept.forget(message.key, message.id.orEmpty())
+    return isShown
   }
 
   private fun keep(message: PushedMessage) {
@@ -379,13 +382,36 @@ internal class Services(
     kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
   }
 
+  fun messageRead(message: ReadMessage) {
+    shade.settle()
+    kept.forget(message.key, message.id)
+    message.sessionId?.let(kept::forgetSession)
+    if (message.staysElsewhere) return
+    receipts.read(message)
+    bubbles.wasRead(message)
+  }
+
+  fun messageOpened(message: ReadMessage) = afterwards("telling the hub what was opened") { messageRead(message) }
+
+  fun bundleRead(name: String) = afterwards("telling the hub that a bundle was read") {
+    val read = shade.takeBundle(name).associate { it.key to it.id }
+    kept.forget(read)
+    receipts.read(read)
+  }
+
+  private fun afterwards(action: String, work: () -> Unit) {
+    scope.launch {
+      try {
+        work()
+      } catch (failure: RuntimeException) {
+        logFailure(action, failure)
+      }
+    }
+  }
+
   private fun forgetWhatThisHubSent() {
     kept.forgetAll()
     settings.messagesLostSince = null
-  }
-
-  private fun tellRead(message: ReadMessage) {
-    if (removals.add(RemovalKind.PUSHED, message.key, message.id)) schedule.deliver()
   }
 
   val worksWhileThePhoneSleeps: Boolean

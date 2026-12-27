@@ -60,6 +60,7 @@ export type RootState = {
 export type OpenedMessage = {
   readonly category: string;
   readonly approvalId?: string;
+  readonly chatWith?: string;
   readonly deviceId?: string;
   readonly fileId?: string;
   readonly groupId?: string;

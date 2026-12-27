@@ -235,9 +235,14 @@ func TestAMessageForOneComputerIsShownThereAlone(t *testing.T) {
 
 	coretest.WantStatus(t, tailnet.post(t, laptop, "/notes", `{"body":"For the desk","recipientId":"nDESK1CNTRL"}`), http.StatusCreated)
 	shown := next(onDesk)
-	if shown.Body != "For the desk" || shown.About.Category != "note" {
+	if shown.Body != "For the desk" || shown.About.Category != "note" || shown.About.ChatWith != laptop.DeviceID {
 		t.Fatalf("the desk shows %+v", shown)
 	}
+	until.True(t, "the laptop sees that it arrived", func() bool {
+		var hasArrived bool
+		err := tailnet.hub.database.QueryRow(t.Context(), `SELECT delivered_at IS NOT NULL FROM notes_direct`).Scan(&hasArrived)
+		return err == nil && hasArrived
+	})
 	coretest.WantStatus(t, tailnet.post(t, desk, "/notes", `{"body":"For all"}`), http.StatusCreated)
 	if first := next(onLaptop); first.Body != "For all" {
 		t.Fatalf("the laptop shows %+v", first)

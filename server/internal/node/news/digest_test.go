@@ -48,6 +48,33 @@ func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	}
 }
 
+func TestWhatIsTooMuchLeadsToItsChat(t *testing.T) {
+	t.Parallel()
+	of := func(chatWith, body string) piece {
+		return piece{Message: Message{Title: "phone", Body: body, About: About{Category: "note", ChatWith: chatWith, NoteID: body}}, mark: mark{name: noteMark + body}}
+	}
+	var pieces []piece
+	for number := range mostAlone {
+		pieces = append(pieces, of("", fmt.Sprint(number)))
+	}
+	pieces = append(pieces, of("phone", "a"), of("", "b"), of("phone", "c"), of("", "d"))
+	all := digest(pieces)
+	want := []Message{
+		{Name: "with note:a", Title: "2 more messages in Chat", Body: "phone: a · phone: c", About: About{Category: "note", ChatWith: "phone"}},
+		{Name: "with note:b", Title: "2 more messages in Chat", Body: "phone: b · phone: d", About: About{Category: "note"}},
+	}
+	if got := shown(all[mostAlone:]); !slices.Equal(got, want) {
+		t.Fatalf("shown %+v", got)
+	}
+	var arrived []received
+	for _, one := range all {
+		arrived = append(arrived, one.received()...)
+	}
+	if len(arrived) != 1 || arrived[0].chatWith != "phone" || !slices.Equal(arrived[0].NoteIDs, []string{"a", "c"}) {
+		t.Fatalf("arrived %+v", arrived)
+	}
+}
+
 func TestWhatIsTooMuchIsQuotedAndLeadsToItsPage(t *testing.T) {
 	t.Parallel()
 	about := func(category, title, body string) piece {

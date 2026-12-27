@@ -26,32 +26,23 @@ type reading struct {
 }
 
 func nothingWasRead() *readings {
-	return &readings{board: newBoard(), logger: slog.New(slog.DiscardHandler), wake: make(chan struct{}, 1)}
+	return newReadings(newBoard(), nil, nil, slog.New(slog.DiscardHandler))
 }
 
 func openReading(t *testing.T) *reading {
 	t.Helper()
 	r := &reading{}
-	r.readings = &readings{
-		board: newBoard(),
-		idleTime: func(context.Context) (time.Duration, error) {
-			return r.idleFor, nil
-		},
-		send: func(_ context.Context, items readItems) error {
-			r.mutex.Lock()
-			defer r.mutex.Unlock()
-			r.tries++
-			if r.refuse != nil {
-				return r.refuse
-			}
-			for _, one := range items.Items {
-				r.told = append(r.told, one.Key)
-			}
-			return nil
-		},
-		logger: slog.New(slog.DiscardHandler),
-		wake:   make(chan struct{}, 1),
-	}
+	idleTime := func(context.Context) (time.Duration, error) { return r.idleFor, nil }
+	r.readings = readingsWith(newBoard(), idleTime, func(_ context.Context, names []string) error {
+		r.mutex.Lock()
+		defer r.mutex.Unlock()
+		r.tries++
+		if r.refuse != nil {
+			return r.refuse
+		}
+		r.told = append(r.told, names...)
+		return nil
+	}, slog.New(slog.DiscardHandler))
 	ctx, stop := context.WithCancel(t.Context())
 	ended := make(chan struct{})
 	go func() {

@@ -55,6 +55,12 @@ class OpenedMessagesTest {
   }
 
   @Test
+  fun `keeps the chat of a message`() {
+    val data = mapOf("category" to "note", "noteId" to "note-1", "chatWith" to "desk-1")
+    assertEquals(data, take(opened(*data.toList().toTypedArray())))
+  }
+
+  @Test
   fun `ignores an app that was opened in another way`() {
     assertNull(take(null))
     assertNull(take(Intent()))

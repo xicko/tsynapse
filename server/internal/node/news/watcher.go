@@ -31,6 +31,7 @@ const (
 
 type About struct {
 	Category       string `json:"category,omitempty"`
+	ChatWith       string `json:"chatWith,omitempty"`
 	ApprovalID     string `json:"approvalId,omitempty"`
 	DeviceID       string `json:"deviceId,omitempty"`
 	FileID         string `json:"fileId,omitempty"`
@@ -64,6 +65,7 @@ type Watcher struct {
 	desk     *desk
 	presence *presence
 	readings *readings
+	received *telling[received]
 	copying  *copying
 	logger   *slog.Logger
 
@@ -106,6 +108,8 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	reader.goOnAfter(shownBefore.saved, time.Now())
 	watcher.desk = newDesk(reader.read, show)
 	watcher.readings = newReadings(watcher.desk.board, hub, idle.Time, logger)
+	watcher.received = newReceived(hub, logger)
+	watcher.desk.passedOn = func(message told) { watcher.received.add(message.received()...) }
 	watcher.desk.remember = func() {
 		if err := shownBefore.save(reader.shown()); err != nil {
 			logger.Warn("what was shown may be shown again after a restart", "error", err)
@@ -165,6 +169,7 @@ func (w *Watcher) stay(ctx context.Context, connection *websocket.Conn) error {
 		group.Go(func() error { return w.desk.run(ctx) })
 		group.Go(func() error { return w.presence.run(ctx) })
 		group.Go(func() error { return w.readings.run(ctx) })
+		group.Go(func() error { return w.received.run(ctx) })
 	}
 	if w.copying != nil {
 		group.Go(func() error { return w.copying.run(ctx) })

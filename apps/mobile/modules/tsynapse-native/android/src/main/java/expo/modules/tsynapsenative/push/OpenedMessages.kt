@@ -3,12 +3,26 @@ package expo.modules.tsynapsenative.push
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import expo.modules.tsynapsenative.chat.CHAT_WITH
 
 private const val CATEGORY = "category"
 private const val MESSAGE_ID = "google.message_id"
 private const val LONGEST_VALUE = 200
 private val messageKeys =
-  setOf(CATEGORY, "approvalId", "deviceId", "fileId", "groupId", "jobId", "noteId", "notificationId", "ruleId", "sessionId", "shows")
+  setOf(
+    CATEGORY,
+    CHAT_WITH,
+    "approvalId",
+    "deviceId",
+    "fileId",
+    "groupId",
+    "jobId",
+    "noteId",
+    "notificationId",
+    "ruleId",
+    "sessionId",
+    "shows",
+  )
 
 internal fun openAppIntent(
   context: Context,

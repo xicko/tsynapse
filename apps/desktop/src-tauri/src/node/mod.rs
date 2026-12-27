@@ -78,6 +78,10 @@ impl About {
         self.ids.contains_key(id)
     }
 
+    pub fn chat_with(&self) -> Option<&str> {
+        self.ids.get("chatWith").map(String::as_str)
+    }
+
     pub fn page(&self) -> Option<Url> {
         if self.category != PAGE {
             return None;

@@ -86,7 +86,7 @@ func pageOf(about core.Message) string {
 	case "morning":
 		return "/agents/away"
 	case "note":
-		return "/message"
+		return cmp.Or(one("/message/", "chatWith"), "/message")
 	case "notification":
 		return cmp.Or(one("/notifications?open=", "notificationId"), "/notifications")
 	case "rules":

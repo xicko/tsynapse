@@ -25,6 +25,7 @@ type rest struct {
 type desk struct {
 	read     func(ctx context.Context, topics []topic) (pieces []piece, failed []topic)
 	show     func(message Message) error
+	passedOn func(message told)
 	remember func()
 	board    *board
 	broken   error
@@ -36,7 +37,7 @@ type desk struct {
 }
 
 func newDesk(read func(context.Context, []topic) ([]piece, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, remember: func() {}, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
+	return &desk{read: read, show: show, passedOn: func(told) {}, remember: func() {}, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
@@ -126,6 +127,7 @@ func (d *desk) tell(messages []told) error {
 		if err := d.show(message.Message); err != nil {
 			return err
 		}
+		d.passedOn(message)
 	}
 	return nil
 }

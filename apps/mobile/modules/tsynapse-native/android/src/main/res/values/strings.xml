@@ -229,6 +229,10 @@
   <string name="tsynapse_widget_sample_restart">Restart the web server</string>
   <string name="tsynapse_widget_sample_done">Done 09:12</string>
   <string name="tsynapse_widget_sample_until">until 09:46</string>
+  <string name="tsynapse_chat_everyone">Everyone</string>
+  <string name="tsynapse_chat_reply">Reply</string>
+  <string name="tsynapse_chat_to_everyone">To everyone</string>
+  <string name="tsynapse_chat_to_one">To %1$s</string>
   <string name="tsynapse_bubble_session">Agent session</string>
   <string name="tsynapse_bubble_you">You</string>
   <string name="tsynapse_bubble_by_hub">Sent by the hub</string>
