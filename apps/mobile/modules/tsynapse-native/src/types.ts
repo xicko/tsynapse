@@ -463,6 +463,7 @@ export type AppUpdates = {
   readonly later: () => void;
   readonly setByItself: (enabled: boolean) => void;
   readonly setUnfinishedWork: (unfinished: boolean) => void;
+  readonly pageFailed: () => void;
   readonly openInstallPermission: () => boolean;
 };
 

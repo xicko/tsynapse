@@ -52,6 +52,7 @@ jest.mock('expo', () => {
     installNow: jest.fn(),
     setByItself: jest.fn(),
     setUnfinishedWork: jest.fn(),
+    pageFailed: jest.fn(),
     openInstallPermission: jest.fn(() => true),
     isSupported: jest.fn(() => true),
     remove: jest.fn(() => Promise.resolve()),

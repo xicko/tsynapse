@@ -155,6 +155,7 @@ declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateS
   later: AppUpdates['later'];
   setByItself: AppUpdates['setByItself'];
   setUnfinishedWork: AppUpdates['setUnfinishedWork'];
+  pageFailed: AppUpdates['pageFailed'];
   openInstallPermission: AppUpdates['openInstallPermission'];
 }
 
@@ -329,6 +330,7 @@ export const tsynapseNative: TsynapseNative = {
     later: () => updates.later(),
     setByItself: (enabled) => updates.setByItself(enabled),
     setUnfinishedWork: (unfinished) => updates.setUnfinishedWork(unfinished),
+    pageFailed: () => updates.pageFailed(),
     openInstallPermission: () => updates.openInstallPermission(),
   },
 };

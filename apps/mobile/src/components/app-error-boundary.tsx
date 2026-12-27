@@ -2,6 +2,7 @@ import { Button, ErrorState, Reveal, Text } from '@tsynapse/ui';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { YStack } from 'tamagui';
+import { tsynapseNative } from 'tsynapse-native';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { useHubStore } from '@/hub/hub-store';
@@ -38,7 +39,9 @@ function Stopped({ title, message, error, retry }: StoppedProps) {
   const isMissing = hubUrl !== null && isMissingScript(error) && isPageOfHub(hubUrl);
 
   useEffect(() => {
-    if (!isMissing) forgetSavedQueries();
+    if (isMissing) return;
+    forgetSavedQueries();
+    tsynapseNative.updates?.pageFailed();
   }, [isMissing]);
 
   if (isMissing) return <MissingScript hubUrl={hubUrl} />;

@@ -1,11 +1,10 @@
 package expo.modules.tsynapsenative.transfers
 
-import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
-import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.failures.pastExits
 import expo.modules.tsynapsenative.storage.ServiceSettings
 
 private const val STOPPED_IN_TASK_MANAGER = "fully stop"
@@ -20,16 +19,7 @@ internal class LastStop(private val context: Context, private val settings: Serv
   }
 
   @RequiresApi(Build.VERSION_CODES.R)
-  private fun findStop(): Long? = try {
-    context.getSystemService(ActivityManager::class.java)
-      ?.getHistoricalProcessExitReasons(context.packageName, 0, 0)
-      ?.firstOrNull { it.processName == context.packageName }
-      ?.takeIf { it.isStop }
-      ?.timestamp
-  } catch (failure: RuntimeException) {
-    logFailure("asking why the app ended", failure)
-    null
-  }
+  private fun findStop(): Long? = pastExits(context).firstOrNull()?.takeIf { it.isStop }?.timestamp
 
   private val ApplicationExitInfo.isStop: Boolean
     @RequiresApi(Build.VERSION_CODES.R)

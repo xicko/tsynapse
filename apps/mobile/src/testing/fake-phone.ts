@@ -419,6 +419,7 @@ export const tsynapseNative: TsynapseNative = {
     setUnfinishedWork: (unfinished) => {
       phone.unfinishedWork = unfinished;
     },
+    pageFailed: () => phone.updateCalls.push('page failed'),
     openInstallPermission: () => open('install permission'),
   },
 };

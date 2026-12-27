@@ -56,6 +56,7 @@ internal object SettingName {
   const val UPDATE_COMES_BACK = "update-comes-back"
   const val UPDATE_BEGAN = "update-began"
   const val UPDATE_TOOK = "update-took"
+  const val PAGE_FAILED = "page-failed"
   const val ROOT_USE = "root-use"
   const val ROOT_CODES = "root-codes"
   const val ROOT_DATA_RULE = "root-data-rule"

@@ -25,6 +25,7 @@ import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.documents.Documents
+import expo.modules.tsynapsenative.failures.AppFailures
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.HubLink
@@ -293,6 +294,7 @@ internal class Services(
   val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
   val rest = Rest(transfers.engine::isMoving)
+  val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,
     hubUrl = settings::hubUrl,
