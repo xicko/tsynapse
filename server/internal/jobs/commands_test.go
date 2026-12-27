@@ -415,3 +415,23 @@ func TestACommandSaysWhyItsComputerDidNotWakeUp(t *testing.T) {
 		hub.wantWoken(1)
 	})
 }
+
+func TestACommandThatWaitsForItsComputerCanBeStoppedAndPressedAgain(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.shell.isAway(true)
+		job := hub.create(command(map[string]any{"wake": true}, ""))
+		waiting := hub.runNow(job.ID)
+		hub.sleep(10 * time.Second)
+		coretest.WantStatus(t, hub.api.Post("/jobs/"+job.ID+"/runs/"+waiting.ID+"/stop").Code, http.StatusNoContent)
+		if ended := hub.lastRun(job.ID); ended.Status != "failed" || ended.Message != "it was stopped" {
+			t.Fatalf("the stopped run is %+v", ended)
+		}
+		hub.shell.taken()
+		hub.shell.isAway(false)
+		hub.sleep(core.WakePatience)
+		hub.wantNothingRun()
+		if again := hub.runNow(job.ID); again.ID == waiting.ID || hub.lastRun(job.ID).Status != "succeeded" {
+			t.Fatalf("the next run is %+v", hub.lastRun(job.ID))
+		}
+	})
+}
