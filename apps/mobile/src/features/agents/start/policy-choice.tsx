@@ -6,18 +6,7 @@ import { Text, YStack } from 'tamagui';
 
 import { policies, policyAsChoice, warningOf, type ApprovalPolicy } from '../names';
 
-const differs = {
-  title: 'As set for each computer and agent',
-  explanation: 'The settings differ, and each session follows its own.',
-} as const;
-
-type Offered = {
-  readonly value: ApprovalPolicy | undefined;
-  readonly title: string;
-  readonly explanation: string;
-};
-
-const asChoice = ({ value, title, explanation }: Offered) => ({ value, label: title, explanation });
+const differs = 'As set for each computer and agent';
 
 type ChosenProps = {
   readonly policy: ApprovalPolicy | undefined;

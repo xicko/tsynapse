@@ -66,6 +66,7 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
         {isComputer(device) ? <ComputerRows device={device} /> : null}
       </Group>
       <ConfigSwitches device={device} />
+      <TellUseSwitch device={device} />
       {config.alwaysOn && mayStayOn ? (
         <ConfigChoice device={device} question={alwaysOn} selected={config.alwaysOn} />
       ) : null}

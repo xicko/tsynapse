@@ -17,7 +17,7 @@ async function openPage(current: boolean) {
   hub.answer('get', '/devices/{deviceId}', device);
   hub.answer('get', '/adb/connections', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
-  await openApp(hub, '/devices/phone');
+  await openApp(hub, '/devices/phone?tab=settings');
   await screen.findByRole('switch', { name: 'Online and offline alerts' });
 }
 

@@ -96,7 +96,7 @@ func aboutGone(finding core.Finding, name string) core.Finding {
 	finding.Level, finding.Sure = 1, true
 	finding.Title = name + " should be on and is gone"
 	finding.Detail = "It has been gone for more than 10 minutes, and nobody turned it off with tsynapse."
-	finding.Action = "Look if it has power and a network. If it may be off, say so on its page under Always on."
+	finding.Action = "Look if it has power and a network. If it may be off, say so in its settings under Always on."
 	return finding
 }
 

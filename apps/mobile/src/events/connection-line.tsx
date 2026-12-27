@@ -47,7 +47,7 @@ export function ConnectionLine({ isAlone = false }: { readonly isAlone?: boolean
         gap="$1"
         maxW="100%"
       >
-        <WifiOff size={12} color="$warningText" />
+        <WifiOff size="$icon.small" color="$warningText" />
         <Text shrink={1} fontSize="$1" color="$warningText" numberOfLines={1}>
           {text}
         </Text>

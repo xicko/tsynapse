@@ -199,6 +199,9 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           <Section label="Computers">
             <ProjectComputerRows computers={project.computers} />
           </Section>
+          <TokenDays>
+            <TokenDaysOfProject projectId={project.id} />
+          </TokenDays>
           <Others
             sessions={others}
             namesProgram={namesProgram}

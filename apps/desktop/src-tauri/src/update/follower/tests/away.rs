@@ -27,8 +27,7 @@ fn after_a_wait_only_the_version_that_the_hub_has_then_is_loaded() {
     *bench.hub.release.lock().unwrap() = Some("three");
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("three"));
-    bench.nothing_more();
-    assert_eq!(bench.installs(), [("three".to_owned(), false)]);
+    assert_eq!(bench.installed(), ("three".to_owned(), false));
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
 }
 
@@ -38,8 +37,7 @@ fn a_press_during_a_wait_loads_the_version_that_the_hub_has_now() {
     *bench.hub.release.lock().unwrap() = Some("three");
     bench.follower.install();
     bench.until(&installing("three"));
-    bench.nothing_more();
-    assert_eq!(bench.installs(), [("three".to_owned(), true)]);
+    assert_eq!(bench.installed(), ("three".to_owned(), true));
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
 }
 

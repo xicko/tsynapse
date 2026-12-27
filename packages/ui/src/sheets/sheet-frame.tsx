@@ -2,9 +2,9 @@ import ActionSheet from 'react-native-actions-sheet';
 import { useTheme, View, YStack } from 'tamagui';
 
 import { SmoothHeight } from '../components/reveal';
+import { HintHostInside } from '../hint/hint-host';
 import { motion } from '../theme/motion';
 import { scale } from '../theme/scale';
-import { HintHostInside } from '../hint/hint-host';
 import { ToastHost } from '../toast/toast';
 import type { SheetFrameProps } from './sheet-frame-props';
 
@@ -19,40 +19,8 @@ const overTheSheet = (
   </>
 );
 
-type SheetFrameProps = {
-  readonly id: string;
-  readonly inWideWindow: DialogForm;
-  readonly header: ReactNode;
-  readonly children: ReactNode;
-  readonly onClose: () => void;
-};
-
-export function SheetFrame({ id, inWideWindow, header, children, onClose }: SheetFrameProps) {
+export function SheetFrame({ id, header, children }: SheetFrameProps) {
   const theme = useTheme();
-  const showsDialogs = useShowsDialogs();
-  if (showsDialogs) {
-    return (
-      <ActionSheet
-        id={id}
-        animated={false}
-        gestureEnabled={false}
-        disableElevation
-        overdrawEnabled={false}
-        containerStyle={wholeWindow}
-        testIDs={{ modal: `${id}-window`, sheet: id }}
-        ExtraOverlayComponent={overTheSheet}
-      >
-        <DialogFrame
-          form={inWideWindow}
-          backdropId={`${id}-backdrop`}
-          header={header}
-          onClose={onClose}
-        >
-          {children}
-        </DialogFrame>
-      </ActionSheet>
-    );
-  }
   return (
     <ActionSheet
       id={id}

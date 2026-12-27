@@ -27,7 +27,7 @@ function PullRequestRow({ pullRequest, branch, projectId }: PullRequestRowProps)
       titleLines={2}
       problem={pullRequestProblem(pullRequest)}
       detail={pullRequestText(pullRequest, branch)}
-      trailing={projectId ? undefined : <ExternalLink size={18} color="$textFaint" />}
+      trailing={projectId ? undefined : <ExternalLink size="$icon.standard" color="$textFaint" />}
       onPress={() => (projectId ? openPull(projectId, number) : void askToOpen(url))}
     />
   );

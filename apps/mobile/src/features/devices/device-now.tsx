@@ -10,13 +10,15 @@ import { openAddress } from '@/features/notes/open-address';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 
+import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
 import { CopyRow } from './copy-button';
 import { adbAddress, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { useDevices } from './devices-queries';
 import { DiskSection } from './disk-section';
-import { FactRow, FactSection } from './fact-section';
+import { FactFold, FactRow, FactSection } from './fact-section';
+import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
 import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
@@ -89,7 +91,9 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
   );
 }
 
-function BatterySection({ device: { battery }, now }: NowProps) {
+function BatterySection({ device, now }: NowProps) {
+  const isOwn = useIsOwn(device);
+  const { battery } = device;
   return (
     <FactSection title="Battery">
       {battery ? (
@@ -97,6 +101,11 @@ function BatterySection({ device: { battery }, now }: NowProps) {
       ) : (
         <FactRow label="Level" value="Not reported" />
       )}
+      {battery && isOwn ? (
+        <FactFold head="The last 7 days">
+          <BatteryChart device={device} />
+        </FactFold>
+      ) : null}
     </FactSection>
   );
 }

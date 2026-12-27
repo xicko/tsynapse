@@ -88,6 +88,7 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
         <TakeBackButton session={session} computer={computer} turns={turns} range={range} />
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
+      <WhyNotTakenBack session={session} turns={turns} range={range} />
       <BranchLine branch={branch} computer={computer} session={session} />
     </YStack>
   );

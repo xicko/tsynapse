@@ -19,7 +19,7 @@ function show({ id }: Known, tab: { readonly tab?: string } = {}): void {
 
 export function openDevice(device: Known, opensScreen = false): void {
   if (opensElsewhere({ category: 'devices', deviceId: device.id })) return;
-  useWantedScreen.setState({ deviceId: opensScreen ? device.id : undefined });
+  useWantedScreenStore.setState({ deviceId: opensScreen ? device.id : undefined });
   show(device);
 }
 

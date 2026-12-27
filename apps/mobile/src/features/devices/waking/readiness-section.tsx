@@ -89,7 +89,6 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
   const node = useNode(device.id);
   if (!isComputer(device) || hostsHub || !wakeHelp) return null;
   const { icon: Icon, color, title } = looks[readiness?.state ?? 'unknown'];
-  const whyUnread = !node || node.capabilities.includes('wake') ? nothingRead : notOffered;
   const isMac = readiness?.checks.some(({ name }) => name === 'network-access');
   return (
     <Section label="Waking">

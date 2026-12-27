@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Plus, RefreshCw } from '@tamagui/lucide-icons';
-import { endGoesBelow, IconButton, Problem, textBeforeAnEnd } from '@tsynapse/ui';
+import { endGoesBelow, IconButton, Problem, scale, textBeforeAnEnd } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -25,7 +25,13 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
   const outdatedSince = useOutdatedSince();
   const now = useNow();
   return (
-    <PageColumn kind="list" flexDirection="row" items="center" minH={44} {...endGoesBelow}>
+    <PageColumn
+      kind="list"
+      flexDirection="row"
+      items="center"
+      minH={scale.size.true}
+      {...endGoesBelow}
+    >
       <YStack {...textBeforeAnEnd()} role="status" px="$1">
         <Text fontSize="$2" color="$textMuted">
           {`${online} of ${own.length} online`}

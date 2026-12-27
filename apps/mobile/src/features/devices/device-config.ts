@@ -1,5 +1,5 @@
-import type { Device, DeviceConfig, DeviceList, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { useMutation, type QueryClient } from '@tanstack/react-query';
+import type { DeviceConfig, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import { useMutation } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
@@ -73,7 +73,7 @@ export function configChange(session: HubSession) {
           fetch: hubFetchWithin(saveLimit),
         }),
       ),
-    onSuccess: (config, { deviceId }) => store(queryClient, deviceId, config),
+    onSuccess: (config, { deviceId }) => store(session, deviceId, config),
     onError: (failure) => showFailure('Not saved', failure, 'Change not confirmed'),
     onSettled: (_config, _error, { deviceId, change: { adbPort } }) => {
       const queryKeys = [deviceKeys.list, deviceKeys.detail(deviceId)];

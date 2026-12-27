@@ -1,6 +1,7 @@
 import { PixelRatio } from 'react-native';
 
 import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 
 export const insideRow = {
   items: 'center',
@@ -22,7 +23,7 @@ export const rowShape = {
 export const rowGap = '$0.5';
 export const rowTitle = { fontSize: '$3', fontWeight: '500' } as const;
 export const rowDetail = { fontSize: '$2' } as const;
-export const rowIcon = 20;
+export const rowIcon = scale.icon.large;
 
 const leastText = oneOff(72, 'a short name fits in one line');
 

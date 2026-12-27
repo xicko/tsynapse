@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Activity, Info, SlidersHorizontal } from '@tamagui/lucide-icons';
-import { PageTabs } from '@tsynapse/ui';
-import { H4, ScrollView, Text, View, XStack, YStack } from 'tamagui';
+import { Name, PageTabs } from '@tsynapse/ui';
+import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useTabInAddress } from '@/components/tab-in-address';
@@ -30,13 +30,15 @@ function Head({ device }: DeviceProps) {
     <XStack items="center" gap="$3">
       <DeviceMark device={device} />
       <YStack flex={1} minW={0}>
-        <H4 wordWrap="break-word">{device.displayName}</H4>
+        <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
+          {device.displayName}
+        </Name>
         <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
           {ownerOf(device)}
         </Text>
         {device.hostsHub ? (
           <Text fontSize="$2" color="$textMuted">
-            The hub runs on this device, so it always stays on
+            The hub runs here
           </Text>
         ) : null}
       </YStack>
