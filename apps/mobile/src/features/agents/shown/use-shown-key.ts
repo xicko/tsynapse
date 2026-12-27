@@ -1,13 +1,17 @@
 import { showToast } from '@tsynapse/ui';
+import { use } from 'react';
 
 import { useShortcut } from '@/keyboard/use-shortcut';
+import { HasKeyboard } from '@/navigation/details/side';
 
 import { afterShown, useShownWorkStore } from './shown-work';
 
 function showNext() {
-  const { value, label } = afterShown();
+  const { value, told } = afterShown();
   useShownWorkStore.getState().show(value);
-  showToast({ title: `Shown now: ${label.toLowerCase()}` });
+  showToast({ title: told });
 }
 
-export const useShownKey = (enabled: boolean) => useShortcut('o', showNext, { enabled });
+export function useShownKey(enabled: boolean): void {
+  useShortcut('o', showNext, { enabled: use(HasKeyboard) && enabled });
+}

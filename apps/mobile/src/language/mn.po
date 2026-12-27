@@ -4246,6 +4246,10 @@ msgstr "{place} дээр хариулсан"
 msgid "Answered, waits for its computer"
 msgstr "Хариулсан, компьютерээ хүлээж байна"
 
+#: apps/mobile/src/features/agents/shown/shown-work.ts
+msgid "Answers"
+msgstr "Хариу"
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "Any app"
@@ -8548,6 +8552,7 @@ msgstr "Таны асаасан зүйл энэ хабыг ашиглаж чад
 
 #: apps/mobile/src/features/agents/changes/range-choices.ts
 #: apps/mobile/src/features/agents/changes/range-text.ts
+#: apps/mobile/src/features/agents/shown/shown-work.ts
 #, fuzzy
 msgid "Everything"
 msgstr "Бүгд"
@@ -9866,6 +9871,10 @@ msgstr "{revealHidden} дээр үндэслэн үүсгэсэн шинэ workt
 #, fuzzy
 msgid "In a repository of its own"
 msgstr "Өөрийн repository дотор"
+
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "In a session of an agent"
+msgstr "Агентын session дотор"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
@@ -18362,6 +18371,10 @@ msgid "Show notifications"
 msgstr "Мэдэгдэл харуулах"
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "Show only the answers, the steps or everything"
+msgstr "Зөвхөн хариу, алхам эсвэл бүгдийг харуулах"
+
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
 msgid "Show or hide the names in the sidebar"
 msgstr "Хажуугийн цэсний нэрсийг харуулах эсвэл нуух"
@@ -18455,6 +18468,22 @@ msgstr "Мэдэгдэл харуулах"
 #, fuzzy
 msgid "Shown"
 msgstr "Харуулна"
+
+#: apps/mobile/src/features/agents/shown/shown-choice.tsx
+msgid "Shown in the chat"
+msgstr "Чатад харуулах"
+
+#: apps/mobile/src/features/agents/shown/shown-work.ts
+msgid "Shown now: answers"
+msgstr "Одоо харуулж байна: хариу"
+
+#: apps/mobile/src/features/agents/shown/shown-work.ts
+msgid "Shown now: everything"
+msgstr "Одоо харуулж байна: бүгд"
+
+#: apps/mobile/src/features/agents/shown/shown-work.ts
+msgid "Shown now: steps"
+msgstr "Одоо харуулж байна: алхам"
 
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
 #, fuzzy
@@ -19080,6 +19109,10 @@ msgstr "Хэвээрээ үлдэнэ"
 #, fuzzy
 msgid "Stegosaur"
 msgstr "Стегозавр"
+
+#: apps/mobile/src/features/agents/shown/shown-work.ts
+msgid "Steps"
+msgstr "Алхам"
 
 #: apps/mobile/src/features/agents/always/always-queries.ts
 #, fuzzy

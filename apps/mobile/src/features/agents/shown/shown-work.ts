@@ -1,11 +1,12 @@
+import { t } from '@lingui/core/macro';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
 
 export const workChoices = [
-  { value: 'answers', label: 'Answers' },
-  { value: 'steps', label: 'Steps' },
-  { value: 'everything', label: 'Everything' },
+  { value: 'answers', label: t`Answers`, told: t`Shown now: answers` },
+  { value: 'steps', label: t`Steps`, told: t`Shown now: steps` },
+  { value: 'everything', label: t`Everything`, told: t`Shown now: everything` },
 ] as const;
 
 export type ShownWork = (typeof workChoices)[number]['value'];
