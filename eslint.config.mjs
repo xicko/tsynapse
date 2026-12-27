@@ -5,7 +5,7 @@ import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
-import { markedTexts } from './scripts/lint/marked-texts.mjs';
+import { saidByTheHub } from './scripts/lint/english-answers.mjs';
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
 import { words } from './scripts/lint/words.mjs';
@@ -205,7 +205,10 @@ const keysOfQueries = [
   selector: `CallExpression[callee.property.name=/^[gs]etQueryData$/]${written}`,
   message: typeFromOptions,
 }));
-const code = [...casts, ...comparisons, ...stores, ...keysOfQueries];
+const anyCode = [...casts, ...stores, ...keysOfQueries];
+
+const code = [...anyCode, ...saidByTheHub];
+const readsOlderHubs = ['apps/mobile/src/hub/{older-hub,unknown-property}.ts'];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
@@ -353,6 +356,10 @@ export default defineConfig([
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
     rules: forbid(words, bareText, silentOnPhones, code, drawnByHand, foldedByHand, ...movement),
+  },
+  {
+    files: readsOlderHubs,
+    rules: forbid(words, bareText, silentOnPhones, anyCode, drawnByHand, foldedByHand, ...movement),
   },
   {
     files: opensNoFold,
