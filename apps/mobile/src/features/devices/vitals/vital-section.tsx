@@ -2,15 +2,16 @@ import type { Device } from '@tsynapse/api';
 import { useState } from 'react';
 import { Text } from 'tamagui';
 
-import { useNodes } from '@/features/nodes/nodes-queries';
+import { useNode, useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 import { computerTooOld } from '@/hub/needs-update';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
-import { FactSection } from '../fact-section';
+import { FactFold, FactSection } from '../fact-section';
 import type { Period } from '../history/periods';
 import { useIsOwn } from '../history/use-is-own';
+import { LargestPrograms } from '../running/largest-programs';
 
 import { VitalChart } from './vital-chart';
 import type { VitalPart } from './vital-line';
@@ -32,8 +33,9 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
   const before = useVitalHistory(deviceId, isConnected ? 'hour' : 'week');
   const [open, setOpen] = useState<VitalPart>();
   const [period, setPeriod] = useState<Period>(isConnected ? 'day' : 'week');
-  const title = isConnected ? 'Now and the last hour' : 'The last 7 days';
-  if (isHidden(error) || isHidden(before.error)) return null;
+  const allowsTerminals = useNode(deviceId)?.capabilities.includes('terminal');
+  const title = isConnected ? now : before;
+  if (isHidden(error) || isHidden(problem)) return null;
   if (isTooOld(error)) {
     return (
       <FactSection title={title}>
@@ -74,6 +76,11 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
           value={vitals ? runsFor(vitals) : ''}
           isKnown={vitals?.uptimeSeconds !== undefined}
         />
+      ) : null}
+      {isConnected && allowsTerminals ? (
+        <FactFold head="Largest programs">
+          <LargestPrograms deviceId={deviceId} />
+        </FactFold>
       ) : null}
       {error && !vitals ? (
         <Text fontSize="$2" color="$dangerText">

@@ -18,5 +18,6 @@ export const deviceKeys = {
   ],
   batteryHistory: (deviceId: string) => ['devices', 'battery', deviceId],
   diskHistory: (deviceId: string, period: string) => ['devices', 'disks', deviceId, period],
+  runningPrograms: (deviceId: string) => ['devices', 'running-programs', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],
 } as const;

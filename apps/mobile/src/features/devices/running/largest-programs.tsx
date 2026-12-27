@@ -1,0 +1,57 @@
+import type { RunningProgram } from '@tsynapse/api';
+import { DataTable, type Column } from '@tsynapse/ui/content/data-table';
+import { Text, YStack } from 'tamagui';
+
+import { percentShown } from '@/features/agents/load/load-words';
+import { formatBytes } from '@/features/files/file-facts';
+import { problemOf } from '@/hub/failure';
+
+import { useRunningPrograms } from './use-running-programs';
+
+const columns: readonly Column<RunningProgram>[] = [
+  { key: 'name', title: 'Program', value: ({ name }) => name, width: 104 },
+  {
+    key: 'processor',
+    title: 'Processor',
+    value: ({ percent }) => percent,
+    text: ({ percent }) => percentShown(percent),
+    numeric: true,
+    width: 96,
+  },
+  {
+    key: 'memory',
+    title: 'Memory',
+    value: ({ memoryBytes }) => memoryBytes,
+    text: ({ memoryBytes }) => formatBytes(memoryBytes),
+    numeric: true,
+    width: 96,
+  },
+];
+
+const busiestFirst = { key: 'processor', descending: true } as const;
+const nothing: readonly RunningProgram[] = [];
+
+export function LargestPrograms({ deviceId }: { readonly deviceId: string }) {
+  const { data, error, refetch } = useRunningPrograms(deviceId);
+  return (
+    <YStack gap="$2">
+      <DataTable
+        label="Largest programs"
+        columns={columns}
+        rows={data?.items ?? nothing}
+        keyOf={({ name }) => name}
+        empty="No program is running."
+        sortedBy={busiestFirst}
+        pageSize={10}
+        busy={!data && !error}
+        problem={problemOf(error)}
+        onRetry={() => void refetch()}
+      />
+      {data?.ownOnly ? (
+        <Text fontSize="$2" color="$textMuted">
+          macOS tells only about the programs of this account.
+        </Text>
+      ) : null}
+    </YStack>
+  );
+}
