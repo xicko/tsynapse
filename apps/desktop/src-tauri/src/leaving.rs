@@ -124,9 +124,12 @@ pub async fn consent(app: &AppHandle, way: Way) -> Consent {
     let Some(text) = text_about(way, ends.as_deref(), &words().leaving) else {
         return Consent::Unneeded;
     };
-    let window = app
-        .get_webview_window(LABEL)
-        .filter(|window| window.is_visible().unwrap_or_default());
+    let window = window::to_ask_in(app);
+    if let Some(window) = &window
+        && let Err(error) = window::bring_forward(window)
+    {
+        log::warn!("the question may be behind other windows: {error}");
+    }
     if agrees(app, window.as_ref(), question(way, text)).await {
         Consent::Given
     } else {
