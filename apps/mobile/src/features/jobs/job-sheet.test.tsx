@@ -67,6 +67,14 @@ async function openEdit(job: Job) {
   await screen.findByText('Edit job');
 }
 
+async function chooseZone(search: string, name: string) {
+  fireEvent.press(button(/^Time zone, /));
+  await screen.findAllByRole('radio', { name: /^UTC/ });
+  fill('City or country', search);
+  fireEvent.press(screen.getByRole('radio', { name }));
+  await sheetToClose(name);
+}
+
 async function refuse(details: Partial<ErrorModel>, status = 422) {
   hub.fail('post', '/jobs', status, details);
   fireEvent.press(button('Create job'));
@@ -111,14 +119,14 @@ test('the choice of days and of a zone reaches the hub', async () => {
   fireEvent.press(screen.getByRole('checkbox', { name: 'Sat' }));
   fireEvent.press(screen.getByRole('checkbox', { name: 'Sun' }));
   expect(screen.queryByText('Choose at least one day.')).toBeNull();
-  choose('UTC');
+  await chooseZone('new york', 'America/New_York, United States, Eastern Time');
   fireEvent.press(button('Create job'));
   await screen.findByText('Site created');
   expect(bodies('POST')).toEqual([
     expect.objectContaining({
       kind: 'health_check',
       schedule: '0 9 * * 0,6',
-      timeZone: 'UTC',
+      timeZone: 'America/New_York',
       parameters: { url: 'http://example.com/health' },
     }),
   ]);
@@ -153,14 +161,12 @@ async function fillEverything() {
   await chooseInPicker('Count from', '2025-01-01');
   choose('Cron expression');
   fill('Cron expression', '0 9 * * 1-5');
-  choose('Another one');
-  fill('Name of the time zone', 'Europe/Nowhere');
 }
 
 test.each([
   ['name', 'Name', 'Name'],
   ['schedule', 'Cron expression', 'Schedule'],
-  ['timeZone', 'Name of the time zone', 'Time zone'],
+  ['parameters.since', 'Count from', 'Count from'],
   ['parameters.message', 'Text after the number (optional)', 'Message'],
 ])('an error of the hub on %s shows on that field only', async (location, label, name) => {
   await openNew();
@@ -174,15 +180,15 @@ test.each([
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('an error of the hub on a day is said by its field until another day is chosen', async () => {
+test('an error of the hub on the time zone shows there, until another one is chosen', async () => {
   await openNew();
-  await fillEverything();
-  await refuse({ errors: [{ location: 'body.parameters.since', message: 'the hub says no' }] });
-  expect(fieldOf('Count from')).toHaveAccessibleName(
-    'Count from, Wednesday, 1 January 2025, the hub says no',
-  );
-  await chooseInPicker('Count from', '2025-02-01');
-  expect(fieldOf('Count from')).toHaveAccessibleName('Count from, Saturday, 1 February 2025');
+  fillEverything();
+  await refuse({ errors: [{ location: 'body.timeZone', message: 'the hub says no' }] });
+  expect(invalidFields()).toEqual([]);
+  expect(screen.getAllByText('the hub says no')).toHaveLength(1);
+  expect(screen.getByText('Please check: Time zone.')).toBeOnTheScreen();
+  await chooseZone('utc', 'UTC, Without summer time');
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('an error on a schedule that was chosen shows at the choices', async () => {
@@ -247,9 +253,9 @@ describe('editing', () => {
     await openEdit(job);
     expect(screen.queryByRole('radio', { name: 'Reminder' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Weekdays' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Europe/London' })).toBeChecked();
-    expect(fieldOf('Time')).toHaveAccessibleName('Time, 18:30');
-    await chooseInPicker('Time', '8:00');
+    expect(button('Time zone, Europe/London')).toBeOnTheScreen();
+    expect(valueOf('Time')).toBe('18:30');
+    fill('Time', '8:00');
     fireEvent.press(button('Save'));
     expect(await screen.findByText('Stand up saved')).toBeOnTheScreen();
     expect(bodies('PATCH')).toEqual([{ schedule: '0 8 * * 1-5' }]);
