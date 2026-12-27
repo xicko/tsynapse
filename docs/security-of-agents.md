@@ -61,6 +61,7 @@ A web page that the agent read can make it write anything, so the app treats its
 ## What an agent gets by itself
 
 - **Prompts of the hub** only go on with a turn that a restart or a usage limit ended. The text is fixed, and everything else stays as it was. `agentsGoOn` turns it off.
+- **A suggested message is text of a model,** and what the agent read may have shaped it. So it is one line without hidden characters, a press only writes it into the message field, and the owner sends it. It is off at first, because each one counts toward the usage limit.
 - **A hand-over at a usage limit gives no new rights.** It is off at first. The next agent gets the narrower policy, and no request goes along. The company behind it gets the prompts and answers of the first one.
 - **A second opinion only reads,** with the policy `read_only`, and asks nobody for more. It gets the task, the plan or answer, and what changed in files that Git does not ignore. So the other company gets them, too, and the app names it before. What the first agent wrote stands there as material, but it can still mislead the second one.
 - **A question to "whoever has the most room"** goes to Anthropic on one day and to OpenAI on another. The app names the agent before anything is sent. It runs in an empty folder of its own, but with the rights of `ask`, so it can look around on the computer.

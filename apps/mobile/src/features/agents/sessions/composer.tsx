@@ -18,6 +18,7 @@ import { CommentStrip } from '../changes/comment-strip';
 import { withComments } from '../changes/comment-text';
 import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
+import { useOffer } from '../next-message/next-message-area';
 import { hasEnded } from '../overview/arrange-sessions';
 import { useWhen, WhenChoice } from '../queue/when-choice';
 import { useSendLater } from '../queue/use-send-later';
@@ -57,6 +58,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const ending = useEndingAgent(session, computer);
   const turn = useStoppedTurn(session, ending);
   const { field, takesKey, onLayout } = useSuggestionField();
+  const offer = useOffer();
   const ended = hasEnded(session);
   const choice = useWhen(session);
   const sendLater = useSendLater(session);
@@ -116,7 +118,12 @@ export function Composer({ session, computer }: ComposerProps) {
     >
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
-          <View shrink={givesWay.early} minH="$true" justify="flex-end">
+          <View
+            ref={(around) => offer.aroundField(around)}
+            shrink={givesWay.early}
+            minH="$true"
+            justify="flex-end"
+          >
             <MultilineField
               label="Message to the agent"
               labelShown={false}
@@ -124,7 +131,7 @@ export function Composer({ session, computer }: ComposerProps) {
               value={text}
               onChangeText={setText}
               onSubmit={send}
-              takesKey={takesKey}
+              takesKey={(key) => takesKey(key) || offer.takesKey(key)}
               maxLength={messageLimit - size}
               minH={scale.size.true}
               tallest={tallestField}

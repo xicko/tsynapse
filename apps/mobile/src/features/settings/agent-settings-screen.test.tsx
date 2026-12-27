@@ -92,6 +92,16 @@ test('whether agents go on by themselves is chosen here', async () => {
   await waitFor(() => expect(saved.agentsGoOn).toBe(false));
 });
 
+test('suggestions are off until they are chosen here, and the switch says what they cost', async () => {
+  const suggests = () => screen.queryByRole('switch', { name: /^Suggest the next message/ });
+  saved = { ...saved, agentsSuggestMessages: false };
+  await open();
+  await waitFor(() => expect(suggests()).not.toBeChecked());
+  expect(screen.getByText('Claude only, counts toward your limits')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('switch', { name: /^Suggest the next message/ }));
+  await waitFor(() => expect(changes()).toEqual([{ agentsSuggestMessages: true }]));
+});
+
 test('whether finished worktrees go by themselves is chosen here', async () => {
   const goes = () => screen.queryByRole('switch', { name: 'Tidy worktrees' });
   saved = { ...saved, removeDoneWorktrees: true };

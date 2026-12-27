@@ -8,6 +8,7 @@ export type SettingsChange = Pick<
   | 'agentPolicyExceptions'
   | 'agentsGoOn'
   | 'agentsReadNotifications'
+  | 'agentsSuggestMessages'
   | 'alertsEnabled'
   | 'clipboardPictures'
   | 'clipboardPicturesByThemselves'

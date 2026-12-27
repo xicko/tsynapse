@@ -12,6 +12,7 @@ import { useHelpers } from '../helpers/helper-queries';
 import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
 import { useLive } from '../live/use-live';
+import { NextMessage } from '../next-message/next-message';
 import { AnswerOpinionsOf } from '../opinions/answer-opinions';
 
 import { createArrivals } from './arrivals';
@@ -139,6 +140,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
         onHeld={held}
         onResized={resized}
       />
+      <NextMessage session={session} isAtEnd={following} />
       {following ? null : (
         <LatestButton onPress={jumpToEnd}>{latestLabel(unseen, full)}</LatestButton>
       )}

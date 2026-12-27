@@ -72,6 +72,17 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
           />
         </Group>
       )}
+      {settings.agentsSuggestMessages === undefined ? null : (
+        <Group>
+          <SwitchRow
+            label="Suggest the next message"
+            hint="Claude only, counts toward your limits"
+            value={settings.agentsSuggestMessages}
+            {...switchState(unsaved.agentsSuggestMessages !== undefined, waits)}
+            onChange={(agentsSuggestMessages) => save({ agentsSuggestMessages })}
+          />
+        </Group>
+      )}
       {settings.removeDoneWorktrees === undefined ? null : (
         <Group>
           <SwitchRow

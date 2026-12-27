@@ -146,6 +146,7 @@ export const hubAnswers = {
     ringsOnPhoneInUse: false,
     agentsGoOn: true,
     agentsReadNotifications: false,
+    agentsSuggestMessages: true,
     removeDoneWorktrees: true,
     sumUpNotifications: false,
     agentAnswerMinutes: 10,

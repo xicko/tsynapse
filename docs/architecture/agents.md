@@ -21,6 +21,14 @@ A session is one conversation with an agent in one folder of one computer. The h
 - **A prompt for later** is a job (`jobs` knows when, `agents` knows how). It goes out once, can wait for its computer, a turn or a folder, and can wake the computer.
 - **Pictures and files go ahead of the prompt.** The hub finds their type in the content, and the node fetches them before the agent hears anything.
 
+### The suggested message
+
+Some seconds after an answer Claude Code can say in one line what the owner may want to write next. The node asks for it with `--prompt-suggestions`, only when the switch in Settings > Agents is on and `claude --help` names the option. A running agent takes the switch with its next start.
+
+- **Often none comes:** [after an error, near a usage limit, in a plan or when the conversation is no longer in the cache](https://code.claude.com/docs/en/interactive-mode.md#prompt-suggestions). Codex has nothing like it.
+- **The hub keeps it on the session** until the next turn begins. It is no event of the timeline, rings nowhere and is missing in lists.
+- **Workers of a manager and second opinions are not asked,** because the owner does not write the next message there.
+
 ### Requests
 
 - **A permission, a question and a plan are requests of different `kind`.** They wait as long as the owner chose, are pushed, reminded of and taken back in the same way.
