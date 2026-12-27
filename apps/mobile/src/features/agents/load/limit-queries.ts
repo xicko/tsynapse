@@ -1,7 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { AgentLoadLimit, AgentLoadLimitList, Api } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -23,6 +25,7 @@ export function useLoadLimits() {
   const interval = usePollingWithoutEvents(listInterval);
   const query = useQuery({
     ...loadLimitsOptions(api),
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
   useTellMissing(query, t`limits for agents`);

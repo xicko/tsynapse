@@ -2,7 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { AgentSession, PhoneUse, TestPhone } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { usePollingWithoutEvents } from '@/features/agents/polling';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
@@ -22,6 +24,7 @@ export function useTestPhones() {
   const query = useQuery({
     queryKey: testPhoneKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/test-phones', { signal })),
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
   useTellMissing(query, t`phones for tests`);

@@ -2,7 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { Node, RemovedWorktree } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
@@ -28,7 +30,7 @@ export function useLeftByAgents(nodeId: Node['id'], enabled: boolean) {
           signal,
         }),
       ),
-    enabled,
+    enabled: use(PageIsShown) && enabled,
     staleTime: lastsFor,
     refetchInterval: ({ state }) => (state.data && isMeasuring(state.data) ? whileWeighing : false),
     retry: false,

@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Square } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
+import { use } from 'react';
 import { YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
+import { PageIsShown } from '@/events/shown-age';
 import { CopyButton } from '@/features/devices/copy-button';
 import { formatBytes } from '@/features/files/file-facts';
 import { useHub } from '@/hub/hub-session';
@@ -34,6 +36,7 @@ function useRunOutput({ jobId, run: { id: runId, status } }: RunProps) {
         }),
       ),
     staleTime: isRunning ? 0 : Infinity,
+    enabled: use(PageIsShown),
     refetchInterval: isRunning ? whileItRuns : false,
   });
 }

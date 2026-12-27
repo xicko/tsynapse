@@ -8,9 +8,11 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
+import { use } from 'react';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
+import { PageIsShown } from '@/events/shown-age';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
@@ -66,6 +68,7 @@ export function useJobs() {
       fetchPage: (cursor, signal) =>
         unwrap(api.GET('/jobs', { params: { query: { limit: pageSize, cursor } }, signal })),
     }),
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) =>
       lookAgainAfter(
         state.data?.pages.flatMap(({ items }) => items.map(({ lastRun }) => lastRun)) ?? [],
@@ -87,6 +90,7 @@ export function useJob(jobId: string) {
       unwrap(api.GET('/jobs/{jobId}', { params: { path: { jobId } }, signal })),
     initialData: () => knownJob(queryClient, jobId),
     initialDataUpdatedAt: 0,
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) => lookAgainAfter([state.data?.lastRun]),
   });
 }
@@ -104,6 +108,7 @@ export function useJobRuns(jobId: string) {
           }),
         ),
     }),
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) => lookAgainAfter([state.data?.pages[0]?.items[0]]),
   });
 }

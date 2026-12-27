@@ -1,6 +1,8 @@
 import type { AgentSession, AgentSessionBranch } from '@tsynapse/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
@@ -33,6 +35,7 @@ export function useSessionBranch(session: AgentSession) {
         api.GET('/agent-sessions/{sessionId}/branch', { params: { path: { sessionId } }, signal }),
       ),
     placeholderData: keepPreviousData,
+    enabled: use(PageIsShown),
     refetchInterval: ({ state: { data, error } }) =>
       whoIsOlder(error) ? false : askAgainAfter(session, data),
     staleTime: 0,

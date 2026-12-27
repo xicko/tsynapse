@@ -1,7 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { Api, UpdateBackupSettingsInputBody } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
@@ -25,6 +27,7 @@ export function useBackups() {
   const { api } = useHub();
   return useQuery({
     ...backupsOptions(api),
+    enabled: use(PageIsShown),
     refetchInterval: ({ state }) => (state.data?.running ? whileRunning : false),
   });
 }

@@ -1,6 +1,8 @@
 import { ApiError, type AgentChangedFile, type AgentSession } from '@tsynapse/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
@@ -22,6 +24,7 @@ export function useTurns(session: AgentSession) {
         api.GET('/agent-sessions/{sessionId}/turns', { params: { path: { sessionId } }, signal }),
       ),
     placeholderData: keepPreviousData,
+    enabled: use(PageIsShown),
     refetchInterval: isRunning(session) ? lookAgainAfter : false,
     staleTime: 0,
     retry: false,
@@ -43,6 +46,7 @@ export function useFolderChanges(session: AgentSession, range: Range = everythin
       ),
     placeholderData: (before, query) =>
       query?.queryKey.at(-2) === key.at(-2) ? before : undefined,
+    enabled: use(PageIsShown),
     refetchInterval: isRunning(session) ? lookAgainAfter : false,
     staleTime: 0,
     retry: false,

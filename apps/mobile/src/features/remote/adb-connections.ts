@@ -6,7 +6,9 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { use } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -34,6 +36,7 @@ export function useAdbConnections(watchedDeviceId?: string) {
     ...connectionsOptions(api),
     select: ({ items }): readonly AdbConnection[] => items,
     refetchOnMount: 'always',
+    enabled: use(PageIsShown),
     refetchInterval: ({ state: { data } }) => {
       if (watchedDeviceId === undefined || !data) return false;
       return lacks(watchedDeviceId, data) ? awaitedLookAfter : connectedLookAfter;

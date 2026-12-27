@@ -23,12 +23,17 @@ const refused = {
   'a page that always fades': "const options = { animation: 'fade' };",
   'a radio button by hand': `<View role={several ? 'checkbox' : 'button'} />;`,
   'a fold by hand': '<Button aria-expanded={open} />;',
+  'asking behind another page': 'useQuery({ queryKey, refetchInterval: 5_000 });',
 };
 
 const allowed = {
   'a fade': `${calm} const style = { transitionProperty: 'opacity', transitionDuration: 200 };`,
   'a part that says what moves': `<View animation="quick" animateOnly={['transform']} />;`,
   'a list that glides when it may': 'list.scrollToEnd({ animated: !isCalm });',
+  'asking while the page is seen':
+    'useQuery({ queryKey, enabled: use(PageIsShown), refetchInterval: 5_000 });',
+  'asking without the live connection':
+    'useQuery({ queryKey, refetchInterval: usePollingWithoutEvents(5_000) });',
   'a group that is no choice': '<View role="group" />;',
   'a page that fades when it may': "const options = { animation: isCalm ? 'none' : 'fade' };",
 };

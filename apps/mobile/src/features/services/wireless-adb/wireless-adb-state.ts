@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { use } from 'react';
 import type { RootResult, WirelessAdb } from 'tsynapse-native';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { problemOf } from './root-results';
@@ -12,6 +14,7 @@ export function useWirelessAdbState(wirelessAdb: WirelessAdb) {
     queryKey: wirelessAdbKey,
     queryFn: () => wirelessAdb.readState(),
     networkMode: 'always',
+    enabled: use(PageIsShown),
     staleTime: 0,
     refetchInterval: 10_000,
   });

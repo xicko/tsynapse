@@ -205,10 +205,15 @@ const keysOfQueries = [
   selector: `CallExpression[callee.property.name=/^[gs]etQueryData$/]${written}`,
   message: typeFromOptions,
 }));
-const anyCode = [...casts, ...stores, ...keysOfQueries];
-
-const code = [...anyCode, ...saidByTheHub];
-const readsOlderHubs = ['apps/mobile/src/hub/{older-hub,unknown-property}.ts'];
+const asksAgain = [
+  {
+    selector:
+      "ObjectExpression:not(:has(> Property[key.name=/^(enabled|subscribed)$/])) > Property[key.name='refetchInterval'][value.callee.name!='usePollingWithoutEvents'][value.operator!='&&']",
+    message:
+      'This goes on asking while another page covers this one. Add enabled: use(PageIsShown), or ask only without the live connection with usePollingWithoutEvents.',
+  },
+];
+const code = [...casts, ...stores, ...keysOfQueries, ...asksAgain];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',

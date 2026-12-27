@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { use } from 'react';
 import { tsynapseNative } from 'tsynapse-native';
+
+import { PageIsShown } from '@/events/shown-age';
 
 import { tagKeys } from './keys';
 
@@ -10,6 +13,7 @@ export function useNfcIsOff(): boolean {
     queryKey: tagKeys.nfc,
     queryFn: () => tsynapseNative.tags?.readState() ?? 'missing',
     networkMode: 'always',
+    enabled: use(PageIsShown),
     staleTime: 0,
     refetchInterval: 3_000,
     refetchOnWindowFocus: 'always',

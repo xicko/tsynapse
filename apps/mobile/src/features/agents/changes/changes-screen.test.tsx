@@ -6,6 +6,7 @@ import type {
 } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { holdsTypedText, tamaguiConfig } from '@tsynapse/ui';
+import { router } from 'expo-router';
 
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
@@ -102,6 +103,22 @@ test('lists every file and loads a diff only when it is opened', async () => {
   fireEvent.press(button(/^logo\.png/));
   expect(screen.getByText(/^This is not text/)).toBeOnTheScreen();
   expect(requested()).toHaveLength(1);
+});
+
+test('looks again while an agent works, and rests behind another page', async () => {
+  await openChanges(changes, { state: 'working' });
+  expect(await screen.findByText('5 files in shop on desk')).toBeOnTheScreen();
+  const looks = () => hub.requests.filter(({ path }) => path.endsWith('/changes')).length;
+  const pass = () => act(() => jest.advanceTimersByTimeAsync(31_000));
+  const atFirst = looks();
+  await pass();
+  const whileSeen = looks();
+  expect(whileSeen).toBeGreaterThan(atFirst);
+  act(() => router.push('/settings'));
+  await pass();
+  expect(looks()).toBe(whileSeen);
+  act(() => router.back());
+  await waitFor(() => expect(looks()).toBeGreaterThan(whileSeen));
 });
 
 test('says how many files came from elsewhere', async () => {
