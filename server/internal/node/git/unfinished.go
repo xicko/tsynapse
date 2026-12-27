@@ -1,6 +1,7 @@
 package git
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -108,20 +109,15 @@ func (p Program) LookForUncommitted(ctx context.Context, directory, folder strin
 	if err != nil {
 		return Uncommitted{}, err
 	}
-	commit, isThere, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-	switch {
-	case err != nil:
-		return Uncommitted{}, fmt.Errorf("find the commit of a folder: %w", err)
-	case !isThere && place.format == longerFormat:
-		commit = emptyLongerTree
-	case !isThere:
-		commit = emptyTree
+	commit, _, err := p.current(ctx, folder)
+	if err != nil {
+		return Uncommitted{}, err
 	}
 	inside, err := p.prepare(place, directory)
 	if err != nil {
 		return Uncommitted{}, err
 	}
-	changed, err := inside.fromTop().changedFiles(ctx, place, commit)
+	changed, err := inside.fromTop().changedFiles(ctx, place, cmp.Or(commit, place.nothing()))
 	if err != nil {
 		return Uncommitted{}, err
 	}
@@ -135,6 +131,13 @@ func (p Program) LookForUncommitted(ctx context.Context, directory, folder strin
 		}
 	}
 	return found, nil
+}
+
+func (p Place) nothing() string {
+	if p.format == longerFormat {
+		return emptyLongerTree
+	}
+	return emptyTree
 }
 
 func lastTouched(path string) time.Time {

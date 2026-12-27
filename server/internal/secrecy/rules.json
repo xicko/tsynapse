@@ -19,15 +19,15 @@
     "コード", "코드", "인증", "登录", "登入", "ログイン"
   ],
   "keys": [
-    { "name": "a private key", "pattern": "-----BEGIN (?:[A-Z0-9]{1,20} ){0,4}PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-\\d|AGE-SECRET-KEY-1[0-9A-Z]{20}" },
-    { "name": "GitHub and GitLab", "pattern": "\\b(?:gh[oprsu]_[0-9A-Za-z]{20}|github_pat_[0-9A-Za-z_]{20}|gl(?:pat|dt|rt|cbt|ptt|soat)-[0-9A-Za-z_-]{16})" },
-    { "name": "sk- of many services", "pattern": "\\bsk-[0-9A-Za-z_-]{16}" },
-    { "name": "Stripe", "pattern": "\\b(?:[rs]k_(?:live|test)|whsec)_[0-9A-Za-z]{16}" },
-    { "name": "AWS", "pattern": "\\bA(?:KIA|SIA)[0-9A-Z]{16}\\b" },
-    { "name": "Google", "pattern": "\\b(?:AIza[0-9A-Za-z_-]{35}|ya29\\.[0-9A-Za-z_-]{20}|GOCSPX-[0-9A-Za-z_-]{20})" },
-    { "name": "Slack", "pattern": "\\b(?:xox[a-z]-[0-9A-Za-z-]{10}|xapp-[0-9A-Za-z-]{16})" },
-    { "name": "Tailscale", "pattern": "\\btskey-[a-z]{1,20}-[0-9A-Za-z-]{8}" },
-    { "name": "npm, PyPI and Hugging Face", "pattern": "\\b(?:npm_[0-9A-Za-z]{30}|pypi-[0-9A-Za-z_-]{30}|hf_[0-9A-Za-z]{30})" },
+    { "name": "a private key", "inFiles": ["-----BEGIN ", "PuTTY-User-Key-File-", "AGE-SECRET-KEY-1"], "pattern": "-----BEGIN (?:[A-Z0-9]{1,20} ){0,4}PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-\\d|AGE-SECRET-KEY-1[0-9A-Z]{20}" },
+    { "name": "GitHub and GitLab", "inFiles": ["gho_", "ghp_", "ghr_", "ghs_", "ghu_", "github_pat_", "glpat-", "gldt-", "glrt-", "glcbt-", "glptt-", "glsoat-"], "pattern": "\\b(?:gh[oprsu]_[0-9A-Za-z]{20}|github_pat_[0-9A-Za-z_]{20}|gl(?:pat|dt|rt|cbt|ptt|soat)-[0-9A-Za-z_-]{16})" },
+    { "name": "sk- of many services", "inFiles": ["sk-ant-", "sk-proj-", "sk-svcacct-", "sk-or-"], "pattern": "\\bsk-[0-9A-Za-z_-]{16}" },
+    { "name": "Stripe", "inFiles": ["sk_live_", "rk_live_", "whsec_"], "pattern": "\\b(?:[rs]k_(?:live|test)|whsec)_[0-9A-Za-z]{16}" },
+    { "name": "AWS", "inFiles": ["AKIA", "ASIA"], "pattern": "\\bA(?:KIA|SIA)[0-9A-Z]{16}\\b" },
+    { "name": "Google", "inFiles": ["AIza", "ya29.", "GOCSPX-"], "pattern": "\\b(?:AIza[0-9A-Za-z_-]{35}|ya29\\.[0-9A-Za-z_-]{20}|GOCSPX-[0-9A-Za-z_-]{20})" },
+    { "name": "Slack", "inFiles": ["xoxa-", "xoxb-", "xoxe-", "xoxp-", "xoxr-", "xoxs-", "xapp-"], "pattern": "\\b(?:xox[a-z]-[0-9A-Za-z-]{10}|xapp-[0-9A-Za-z-]{16})" },
+    { "name": "Tailscale", "inFiles": ["tskey-"], "pattern": "\\btskey-[a-z]{1,20}-[0-9A-Za-z-]{8}" },
+    { "name": "npm, PyPI and Hugging Face", "inFiles": ["npm_", "pypi-", "hf_"], "pattern": "\\b(?:npm_[0-9A-Za-z]{30}|pypi-[0-9A-Za-z_-]{30}|hf_[0-9A-Za-z]{30})" },
     { "name": "Telegram", "pattern": "\\b\\d{8,10}:[0-9A-Za-z_-]{35}\\b" },
     { "name": "a JSON Web Token", "pattern": "\\beyJ[0-9A-Za-z_-]{8,}\\.[0-9A-Za-z_-]{8,}\\." },
     { "name": "a header", "pattern": "(?i)\\b(?:bearer|basic) [0-9a-z._~+/-]{16}" },
@@ -37,6 +37,11 @@
     { "name": "an address with a secret", "pattern": "(?i)[?&#](?:[a-z]{1,20}_)?(?:token|secret|password|passwd|api_?key)=[^&\\s]{6}" },
     { "name": "a line of settings", "pattern": "(?im)^\\s{0,20}(?:export |set |\\$env:)?[0-9a-z_.-]{0,60}(?:password|passwd|secret|token|api_?key|private_?key|access_?key)[0-9a-z_.-]{0,60}[ \\t]{0,5}[=:][ \\t]{0,5}[\\\"']?[^\\s\\\"';,(){}<>]{6,200}[\\\"']?[ \\t]*$" }
   ],
+  "secretFiles": [
+    ".env", ".env.*", "*.env", ".envrc", ".netrc", "_netrc", ".pgpass", ".pypirc", ".htpasswd", ".git-credentials", "credentials", "credentials.json", "client_secret*.json", "secrets.json", "secrets.yml", "secrets.yaml", "secrets.toml",
+    "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_*_sk", "*.pem", "*.key", "*.ppk", "*.p8", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx"
+  ],
+  "openFiles": ["*.example", "*.sample", "*.template", "*.dist", "example.env", "sample.env", "template.env"],
   "free": [
     { "name": "an address", "pattern": "(?i)^(?:[a-z][0-9a-z+.-]{1,20}://|(?:mailto|tel|sms|geo|magnet):)\\S+$" },
     { "name": "a mail address", "pattern": "^[0-9A-Za-z._%+-]+@(?:[0-9A-Za-z-]+\\.)+[A-Za-z]{2,}$" },

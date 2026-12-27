@@ -14,12 +14,15 @@ type rules struct {
 	SecretWords []string `json:"secretWords"`
 	CodeWords   []string `json:"codeWords"`
 	Keys        []shape  `json:"keys"`
+	SecretFiles []string `json:"secretFiles"`
+	OpenFiles   []string `json:"openFiles"`
 	Free        []shape  `json:"free"`
 }
 
 type shape struct {
-	Name    string `json:"name"`
-	Pattern string `json:"pattern"`
+	Name    string   `json:"name"`
+	Pattern string   `json:"pattern"`
+	InFiles []string `json:"inFiles"`
 }
 
 type shapes []*regexp.Regexp

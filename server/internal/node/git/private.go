@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -53,17 +54,23 @@ func (p private) run(ctx context.Context, input []byte, arguments ...string) ([]
 }
 
 func (p private) runWith(ctx context.Context, more []string, input []byte, arguments ...string) ([]byte, error) {
+	return p.program.read(ctx, call{folder: p.folder, arguments: arguments, input: input, variables: p.variables(more...)})
+}
+
+func (p private) variables(more ...string) []string {
+	return slices.Concat(p.place(), []string{"HOME=" + p.directory, "XDG_CONFIG_HOME=" + p.directory}, more)
+}
+
+func (p private) place() []string {
 	nothing := filepath.Join(p.directory, emptyName)
-	return p.program.read(ctx, call{folder: p.folder, arguments: arguments, input: input, variables: append([]string{
+	return []string{
 		"GIT_DIR=" + p.directory,
 		"GIT_WORK_TREE=" + p.top,
 		"GIT_INDEX_FILE=" + p.indexPath(),
 		"GIT_CONFIG_NOSYSTEM=1",
 		"GIT_CONFIG_SYSTEM=" + nothing,
 		"GIT_CONFIG_GLOBAL=" + nothing,
-		"HOME=" + p.directory,
-		"XDG_CONFIG_HOME=" + p.directory,
-	}, more...)})
+	}
 }
 
 func (p Program) prepare(place Place, directory string) (private, error) {

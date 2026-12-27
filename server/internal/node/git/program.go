@@ -74,6 +74,7 @@ func isAboutGit(entry string) bool {
 
 type call struct {
 	folder    string
+	settings  []string
 	variables []string
 	arguments []string
 	input     []byte
@@ -93,9 +94,9 @@ func (f *failure) says(words string) bool {
 	return strings.Contains(f.reason, words)
 }
 
-func program(ctx context.Context, path string, arguments []string) *exec.Cmd {
+func program(ctx context.Context, path string, settings, arguments []string) *exec.Cmd {
 	command := exec.CommandContext(ctx, path)
-	for _, setting := range harmless {
+	for _, setting := range settings {
 		command.Args = append(command.Args, "-c", setting)
 	}
 	command.Args = append(command.Args, arguments...)
@@ -103,8 +104,20 @@ func program(ctx context.Context, path string, arguments []string) *exec.Cmd {
 }
 
 func (p Program) read(ctx context.Context, asked call) ([]byte, error) {
-	output, reason := &limitedBuffer{limit: outputLimit}, &limitedBuffer{limit: reasonLimit, cuts: true}
-	command := program(ctx, p.path, asked.arguments)
+	output := &limitedBuffer{limit: outputLimit}
+	if err := p.run(ctx, asked, output); err != nil {
+		return nil, err
+	}
+	return output.text.Bytes(), nil
+}
+
+func (p Program) run(ctx context.Context, asked call, output io.Writer) error {
+	reason := &limitedBuffer{limit: reasonLimit, cuts: true}
+	settings := asked.settings
+	if settings == nil {
+		settings = harmless
+	}
+	command := program(ctx, p.path, settings, asked.arguments)
 	command.Dir = asked.folder
 	command.Env = slices.Concat(p.environment, calm, asked.variables)
 	command.Stdin = bytes.NewReader(asked.input)
@@ -114,15 +127,15 @@ func (p Program) read(ctx context.Context, asked call) ([]byte, error) {
 	var exited *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
-		return nil, ctx.Err()
+		return ctx.Err()
 	case errors.Is(err, errTooMuch):
-		return nil, errTooMuch
+		return errTooMuch
 	case errors.As(err, &exited):
-		return nil, &failure{command: asked.arguments[0], code: exited.ExitCode(), reason: reason.text.String()}
+		return &failure{command: asked.arguments[0], code: exited.ExitCode(), reason: reason.text.String()}
 	case err != nil:
-		return nil, fmt.Errorf("run git %s: %w", asked.arguments[0], err)
+		return fmt.Errorf("run git %s: %w", asked.arguments[0], err)
 	}
-	return output.text.Bytes(), nil
+	return nil
 }
 
 type limitedBuffer struct {
