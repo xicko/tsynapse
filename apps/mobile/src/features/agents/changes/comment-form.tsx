@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, IconButton, scale, Text, useTypedText } from '@tsynapse/ui';
+import { Button, IconButton, scale, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { XStack, YStack } from 'tamagui';
@@ -71,7 +71,6 @@ export function CommentForm(props: CommentFormProps) {
   const { sessionId, range, isOver, file, picked, before } = props;
   const { onMove, onSave, onRemove, onClose } = props;
   const [note, setNote] = useState(before?.note ?? '');
-  useTypedText(note);
   const isBlank = note.trim() === '';
   const save = () => {
     if (!isBlank) onSave({ ...picked, note: note.trim() }, before);

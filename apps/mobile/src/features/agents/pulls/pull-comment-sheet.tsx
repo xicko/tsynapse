@@ -49,6 +49,7 @@ function CommentForm(request: CommentRequest) {
   return (
     <>
       <MultilineField
+        isDraft
         label={t`Comment`}
         value={text}
         onChangeText={setText}

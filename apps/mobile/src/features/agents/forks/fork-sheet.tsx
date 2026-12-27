@@ -134,6 +134,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
         </Fact>
       </Facts>
       <MultilineField
+        isDraft
         label={t`First message`}
         value={text}
         error={form.problems.prompt}

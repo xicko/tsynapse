@@ -1,5 +1,6 @@
 import type { Rule, RuleTrial } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { holdsTypedText } from '@tsynapse/ui';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
@@ -236,7 +237,9 @@ test('a problem starts an agent with a task', async () => {
   pick('radio', 'There is a problem');
   await chooseProblem('The disk of a computer is full');
   pick('checkbox', 'Start an agent');
+  expect(holdsTypedText()).toBe(false);
   fireEvent.changeText(screen.getByLabelText('What should it do?'), 'Look what fills it');
+  expect(holdsTypedText()).toBe(true);
   const sentence = 'When the disk of a computer is full, ask an agent “Look what fills it”';
   expect(screen.getByText(sentence)).toBeOnTheScreen();
   press('Turn on');

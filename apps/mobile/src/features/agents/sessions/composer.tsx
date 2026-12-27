@@ -126,6 +126,7 @@ export function Composer({ session, computer }: ComposerProps) {
             justify="flex-end"
           >
             <MultilineField
+              isDraft
               label={t`Message to the agent`}
               labelShown={false}
               placeholder={ended ? t`Message to go on` : t`Message`}

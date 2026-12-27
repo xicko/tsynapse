@@ -167,6 +167,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
       <WithVoice voice={voice} mostLines={mostLines} below>
         <View shrink={givesWay.early} minH="$true">
           <MultilineField
+            isDraft
             label={t`Your question`}
             labelShown={false}
             placeholder={t`Ask anything, or give a small job`}

@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentPrompt, Job } from '@tsynapse/api';
 
-import { BottomSheet, Problem, Reveal, scale, Text, useTypedText } from '@tsynapse/ui';
+import { BottomSheet, Problem, Reveal, scale, Text } from '@tsynapse/ui';
 import type { SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -107,7 +107,6 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
   const [draft, setDraft] = useState<LaterDraft>(() =>
     job ? laterOf(job, Date.now()) : newLater(agent.text, Date.now()),
   );
-  useTypedText(draft.text);
   const { mutateAsync: create } = useCreateJob();
   const { mutateAsync: change } = useChangeJob(job?.id ?? '');
   const form = useSheetForm({

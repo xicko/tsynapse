@@ -128,6 +128,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
   return (
     <>
       <MultilineField
+        isDraft
         label={t`Message`}
         value={text}
         onChangeText={(typed) => {

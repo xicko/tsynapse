@@ -91,6 +91,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         onSelect={setHowFar}
       />
       <MultilineField
+        isDraft
         label={t`Anything else (optional)`}
         placeholder={t`For example: open it as a draft`}
         value={wish}

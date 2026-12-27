@@ -47,6 +47,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
       <XStack items="flex-end" gap="$2">
         <View flex={1} minW={0}>
           <MultilineField
+            isDraft
             label={t`Go on with ${{ agent: providerName(provider) }}`}
             labelShown={false}
             placeholder={t`Message to go on`}

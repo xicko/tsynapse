@@ -258,6 +258,7 @@ export function StartForm({
               <WithVoice voice={voice} below>
                 <View onLayout={onLayout}>
                   <MultilineField
+                    isDraft
                     label={t`What should it do?`}
                     value={text}
                     onChangeText={setText}

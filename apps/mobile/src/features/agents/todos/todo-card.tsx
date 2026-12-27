@@ -114,6 +114,7 @@ function OwnWords({ todo, settling }: PartProps) {
   return (
     <YStack px="$4" pb="$3" gap="$2">
       <MultilineField
+        isDraft
         label={t`Your answer to: ${revealHidden(todo.text)}`}
         labelShown={false}
         placeholder={t`In your own words`}
