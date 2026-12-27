@@ -19,6 +19,8 @@ internal abstract class ServiceWorker(context: Context, parameters: WorkerParame
 
   protected open val mostAttempts = MOST_ATTEMPTS
 
+  protected open val asksTheHub = false
+
   protected abstract suspend fun run(services: Services): Boolean
 
   protected open fun gaveUp(services: Services) = Unit
@@ -32,6 +34,7 @@ internal abstract class ServiceWorker(context: Context, parameters: WorkerParame
       logFailure(javaClass.simpleName, failure)
       false
     }
+    if (!done && asksTheHub) Services.of(applicationContext).earlyLook.hubWasSilent()
     if (!done && runAttemptCount + 1 < mostAttempts) return Result.retry()
     if (!done) gaveUp(Services.of(applicationContext))
     return Result.success()
@@ -54,6 +57,8 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
 }
 
 internal class InboxWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override val asksTheHub = true
+
   override suspend fun run(services: Services): Boolean {
     if (!services.facts.report() || !services.inbox.look()) return false
     services.transfersWithNetwork().engine.workAs(Holder.INBOX)
@@ -62,7 +67,9 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
 }
 
 internal class CopyWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
-  override suspend fun run(services: Services): Boolean = services.clipboard.arrivals.look()
+  override val asksTheHub = true
+
+  override suspend fun run(services: Services): Boolean = services.arrivals.look()
 }
 
 internal class LostMessagesWorker(context: Context, parameters: WorkerParameters) :
@@ -97,20 +104,19 @@ internal class GroupNewsWorker(context: Context, parameters: WorkerParameters) :
   }
 }
 
-internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+internal open class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  protected open val isEarly = false
+
   override suspend fun run(services: Services): Boolean {
-    if (services.watch.check() != Connection.OK) return true
+    if (services.watch.check(isEarly) != Connection.OK) return true
     services.transfers.engine.wake()
     services.deliver()
     return true
   }
 }
 
-internal class HubAwayWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
-  override suspend fun run(services: Services): Boolean {
-    services.watch.checkWhatAnotherSaw()
-    return true
-  }
+internal class EarlyConnectionWorker(context: Context, parameters: WorkerParameters) : ConnectionWorker(context, parameters) {
+  override val isEarly = true
 }
 
 internal class WidgetWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
@@ -148,6 +154,8 @@ internal class AdbPortWorker(context: Context, parameters: WorkerParameters) : S
 }
 
 internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override val asksTheHub = true
+
   override suspend fun run(services: Services): Boolean = services.deliver()
 
   override fun gaveUp(services: Services) {

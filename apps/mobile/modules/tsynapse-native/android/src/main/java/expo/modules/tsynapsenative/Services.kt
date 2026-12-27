@@ -14,6 +14,7 @@ import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
 import expo.modules.tsynapsenative.clipboard.SharedClipboard
 import expo.modules.tsynapsenative.connection.ConnectionNotice
+import expo.modules.tsynapsenative.connection.EarlyLook
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
@@ -246,6 +247,7 @@ internal class Services(
     answers = ::answersOnTailnet,
   )
   val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice, rescue)
+  val earlyLook = EarlyLook(tailnet, schedule::lookForTheHub)
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   private val screenshotMemory = ScreenshotMemory(database)
   val transfers: Transfers = Transfers(
@@ -517,6 +519,8 @@ internal class Services(
     }
 
     override fun lost() = tailnet.changed()
+
+    override fun networkChanged() = earlyLook.networkChanged()
 
     override fun tailnetCameUp() {
       tailnet.cameUp()

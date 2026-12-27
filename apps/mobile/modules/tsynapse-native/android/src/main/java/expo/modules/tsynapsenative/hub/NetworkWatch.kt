@@ -15,6 +15,8 @@ internal interface NetworkNews {
 
   fun lost()
 
+  fun networkChanged()
+
   fun tailnetCameUp()
 
   fun costChanged()
@@ -53,7 +55,7 @@ internal class NetworkWatch(context: Context, private val news: NetworkNews) {
     try {
       networks.registerDefaultNetworkCallback(DefaultNetwork())
       networks.registerNetworkCallback(anyVpn, Vpn())
-      networks.registerNetworkCallback(anyInternet, BeneathVpn())
+      networks.registerNetworkCallback(anyInternet, BeneathVpn(networks.allNetworks.toSet()))
     } catch (failure: RuntimeException) {
       logFailure("watching the network", failure)
     }
@@ -109,7 +111,11 @@ internal class NetworkWatch(context: Context, private val news: NetworkNews) {
     }
   }
 
-  private inner class BeneathVpn : ConnectivityManager.NetworkCallback() {
+  private inner class BeneathVpn(private val fromBefore: Set<Network>) : ConnectivityManager.NetworkCallback() {
+    override fun onAvailable(network: Network) {
+      if (network !in fromBefore) news.networkChanged()
+    }
+
     override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
       val isFree = capabilities.isFree && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
       val wasFree = beneathVpn.put(network, isFree)

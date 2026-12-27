@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.schedule
 
 import android.content.Intent
+import android.net.NetworkCapabilities
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.work.ListenableWorker.Result
@@ -14,7 +15,9 @@ import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installTailscale
 import expo.modules.tsynapsenative.testing.posted
+import expo.modules.tsynapsenative.testing.useNetwork
 import expo.modules.tsynapsenative.testing.waitUntil
 import expo.modules.tsynapsenative.transfers.Recipient
 import expo.modules.tsynapsenative.update.UpdateMemory
@@ -161,6 +164,19 @@ class ScheduleTest {
     val late = active("late-delivery").single()
     assertEquals(5 * 60_000L, late.initialDelayMillis)
     assertEquals(NetworkType.CONNECTED, late.constraints.requiredNetworkType)
+  }
+
+  @Test
+  fun `a delivery that finds no hub plans an early look for it`() = runBlocking {
+    installTailscale()
+    useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
+    services.settings.useHub(hub.url)
+    services.settings.rememberDevice(hub.url, "phone-1", onTailnet = true)
+    services.outbox.add("a")
+    assertEquals(Result.retry(), TestListenableWorkerBuilder<DeliveryWorker>(context).build().doWork())
+    val early = active("connection-early").single()
+    assertEquals(0L, early.initialDelayMillis)
+    assertEquals(NetworkType.CONNECTED, early.constraints.requiredNetworkType)
   }
 
   @Test

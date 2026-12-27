@@ -120,6 +120,18 @@ class HubWatchTest {
   }
 
   @Test
+  fun `an early look reconnects, but only a usual one says that the hub is lost`() = runTest {
+    away()
+    assertEquals(Connection.LOST, watch.check(isEarly = true))
+    assertEquals(2, reconnects)
+    assertTrue(announced.isEmpty())
+    watch.check()
+    back()
+    assertEquals(Connection.OK, watch.check(isEarly = true))
+    assertEquals(listOf(Connection.LOST, Connection.OK), announced)
+  }
+
+  @Test
   fun `a hub that refuses this phone is not a lost connection`() = runTest {
     hub.respond = { TestHub.problem(403) }
     repeat(2) { assertEquals(Connection.REFUSED, watch.check()) }

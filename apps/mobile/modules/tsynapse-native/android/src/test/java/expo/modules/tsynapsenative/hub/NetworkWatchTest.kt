@@ -19,6 +19,7 @@ class NetworkWatchTest {
   private val network = ShadowNetwork.newInstance(7)
   private var arrivals = 0
   private var losses = 0
+  private var changes = 0
   private var connections = 0
   private var changesOfCost = 0
   private val news = object : NetworkNews {
@@ -28,6 +29,10 @@ class NetworkWatchTest {
 
     override fun lost() {
       losses++
+    }
+
+    override fun networkChanged() {
+      changes++
     }
 
     override fun tailnetCameUp() {
@@ -47,10 +52,19 @@ class NetworkWatchTest {
     assertEquals(3, callbacks.size)
     callbacks.forEach { it.onAvailable(network) }
     assertEquals(1, arrivals)
+    assertEquals(1, changes)
     callbacks.forEach { it.onLinkPropertiesChanged(network, linkWith("192.168.1.5")) }
     assertEquals(1, arrivals)
     callbacks.forEach { it.onLinkPropertiesChanged(network, linkWith("100.64.0.7")) }
     assertEquals(2, arrivals)
+  }
+
+  @Test
+  fun `a network that was there from the start is no change`() {
+    watch.start()
+    val callbacks = shadowOf(networks).networkCallbacks
+    networks.allNetworks.forEach { known -> callbacks.forEach { it.onAvailable(known) } }
+    assertEquals(0, changes)
   }
 
   @Test

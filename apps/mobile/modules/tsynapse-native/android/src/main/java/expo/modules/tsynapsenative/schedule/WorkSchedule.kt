@@ -73,43 +73,20 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniqueWork(LATE_DELIVERY, ExistingWorkPolicy.KEEP, request)
   }
 
-  fun lookForFiles() {
-    val request = OneTimeWorkRequest.Builder(InboxWorker::class.java)
+  fun lookForTheHub(inSeconds: Long) {
+    if (inSeconds == 0L) return atOnce(EARLY_CONNECTION, EarlyConnectionWorker::class.java, ExistingWorkPolicy.KEEP)
+    val request = OneTimeWorkRequest.Builder(EarlyConnectionWorker::class.java)
       .setConstraints(whenConnected)
-      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-    }
-    work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
+      .setInitialDelay(inSeconds, TimeUnit.SECONDS)
+      .build()
+    work.enqueueUniqueWork(EARLY_CONNECTION, ExistingWorkPolicy.KEEP, request)
   }
 
-  fun takeCopy() {
-    val request = OneTimeWorkRequest.Builder(CopyWorker::class.java)
-      .setConstraints(whenConnected)
-      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-    }
-    work.enqueueUniqueWork(COPY, ExistingWorkPolicy.REPLACE, request.build())
-  }
+  fun lookForFiles() = atOnce(INBOX, InboxWorker::class.java, ExistingWorkPolicy.KEEP)
 
-  fun lookAtTheHub() {
-    val request = OneTimeWorkRequest.Builder(HubAwayWorker::class.java).setConstraints(whenConnected)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-    }
-    work.enqueueUniqueWork(HUB_AWAY, ExistingWorkPolicy.KEEP, request.build())
-  }
+  fun takeCopy() = atOnce(COPY, CopyWorker::class.java, ExistingWorkPolicy.REPLACE)
 
-  fun bringBackMessages() {
-    val request = OneTimeWorkRequest.Builder(LostMessagesWorker::class.java)
-      .setConstraints(whenConnected)
-      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-    }
-    work.enqueueUniqueWork(LOST_MESSAGES, ExistingWorkPolicy.KEEP, request.build())
-  }
+  fun bringBackMessages() = atOnce(LOST_MESSAGES, LostMessagesWorker::class.java, ExistingWorkPolicy.KEEP)
 
   fun showMessagesAgain(delayMillis: Long) {
     val request = OneTimeWorkRequest.Builder(MessagesBackWorker::class.java)
@@ -197,6 +174,16 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, request.build())
   }
 
+  private fun atOnce(name: String, worker: Class<out ListenableWorker>, policy: ExistingWorkPolicy) {
+    val request = OneTimeWorkRequest.Builder(worker)
+      .setConstraints(whenConnected)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(name, policy, request.build())
+  }
+
   private fun once(
     name: String,
     worker: Class<out ListenableWorker>,
@@ -213,6 +200,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
   companion object {
     const val BATTERY = "battery"
     const val CONNECTION = "connection"
+    const val EARLY_CONNECTION = "connection-early"
     const val DELIVERY = "delivery"
     const val LATE_DELIVERY = "late-delivery"
     const val LATE_MINUTES = 5L

@@ -26,32 +26,12 @@ internal class HubWatch(
 ) {
   private val turn = Mutex()
 
-  private val isWanted: Boolean
-    get() = settings.connectionServiceEnabled || settings.announcedConnection == Connection.AWAY
-
-  suspend fun check(): Connection? = turn.withLock {
+  suspend fun check(isEarly: Boolean = false): Connection? = turn.withLock {
     val hubUrl = settings.hubUrl
-    if (hubUrl == null || !isWanted) return@withLock null
-    val found = find(hubUrl)
-    if (settings.hubUrl != hubUrl || !isWanted) return@withLock null
-    found.also(::announce)
+    if (hubUrl == null || !settings.connectionServiceEnabled) null else check(hubUrl, isEarly)
   }
 
-  suspend fun checkWhatAnotherSaw() = turn.withLock {
-    val hubUrl = settings.hubUrl ?: return@withLock
-    val isAway = find(hubUrl) == Connection.LOST && settings.hubUrl == hubUrl
-    if (isAway && mayTell(Connection.AWAY)) tell(Connection.AWAY)
-  }
-
-  fun endsAnOutage(): Boolean {
-    val wasOne = settings.announcedConnection in outages
-    forget()
-    return wasOne
-  }
-
-  fun forget() = tell(Connection.OK)
-
-  private suspend fun find(hubUrl: String): Connection {
+  private suspend fun check(hubUrl: String, isEarly: Boolean): Connection? {
     var found = look(hubUrl)
     if (found == Connection.LOST) found = lookAgain(hubUrl, reconnectPauses, reconnect)
     if (found == Connection.LOST && rescue.start()) {
@@ -60,7 +40,7 @@ internal class HubWatch(
     }
     if (found == Connection.OK) rescue.hubAnswered(hubUrl)
     if (settings.hubUrl != hubUrl || !settings.connectionServiceEnabled) return null
-    announce(found)
+    if (!isEarly || found != Connection.LOST) announce(found)
     return found
   }
 
