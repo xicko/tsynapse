@@ -27,8 +27,6 @@ const (
 	pause           = 10 * time.Millisecond
 )
 
-var patience = until.Patience()
-
 func Intercept() {
 	switch filepath.Base(os.Args[0]) {
 	case "claude":

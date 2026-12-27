@@ -21,7 +21,7 @@ Read [security.md](docs/security.md) before a change reaches a device, [security
 - **The reason for a change** goes into the commit or `docs/`. A document changes with a part, a promise, a reason or a step for the owner, not with each behaviour.
 - **An error carries context and is handled once:** returned or logged, never both.
 - **Never log** a PIN, password, token, notification body, shell input or agent prompt.
-- **Test what can really break:** rules, data, security, a race. Wait for the thing itself, never for a time.
+- **Test what can really break:** rules, data, security, a race. Wait for the thing itself, never for a time. In Go with `until`, so each wait has an end.
 
 ## Every feature
 

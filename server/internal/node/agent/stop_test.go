@@ -145,9 +145,7 @@ func TestAHubThatStopsTrustingTheComputerLosesNothing(t *testing.T) {
 	b.hub.set(func() { b.hub.untrusted = true })
 	b.link()
 	until.True(t, "every agent stops", func() bool { return len(b.executor.running()) == 0 })
-	if slices.ContainsFunc(children, agenttest.IsRunning) {
-		t.Fatal("a child process runs where nobody can stop it")
-	}
+	wantGone(t, children)
 	b.unlink()
 	b.hub.set(func() { b.hub.untrusted = false })
 	b.link()
