@@ -12,6 +12,11 @@ const canvasContext = new Proxy(
 Object.assign(globalThis, { TextDecoder, TextEncoder, Headers, Request, Response });
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 HTMLCanvasElement.prototype.getContext = () => canvasContext;
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 window.matchMedia = (media) => ({
   media,
   matches: false,

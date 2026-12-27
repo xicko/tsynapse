@@ -1,10 +1,12 @@
 import { useDirection } from '@tamagui/use-direction';
-import { Text, XStack } from 'tamagui';
+import { useRef } from 'react';
+import { Text, XStack, type TamaguiTextElement } from 'tamagui';
 
 import { cutHintName } from '../hint/watch-hints';
 
 import { inTwoParts, isBlank, noName } from './name-parts';
 import type { NameProps } from './name-props';
+import { useClosedCut } from './rest-of-a-cut';
 
 const exact = { whiteSpace: 'pre' } as const;
 const startsAtTheLeft = { direction: 'ltr' } as const;
@@ -12,6 +14,9 @@ const startsAtTheLeft = { direction: 'ltr' } as const;
 function InOneLine({ children, ...look }: Omit<NameProps, 'lines'>) {
   const [start, end] = inTwoParts(children);
   const isMirrored = useDirection() === 'rtl';
+  const startPart = useRef<TamaguiTextElement>(null);
+  const endPart = useRef<TamaguiTextElement>(null);
+  useClosedCut(startPart, endPart, children, isMirrored);
   return (
     <XStack
       minW={0}
@@ -20,11 +25,11 @@ function InOneLine({ children, ...look }: Omit<NameProps, 'lines'>) {
       {...(end ? { style: startsAtTheLeft } : {})}
       {...{ [cutHintName]: children }}
     >
-      <Text {...look} shrink={1} minW={0} numberOfLines={1} {...exact}>
+      <Text ref={startPart} {...look} shrink={1} minW={0} numberOfLines={1} {...exact}>
         {start}
       </Text>
       {end ? (
-        <Text {...look} {...exact} shrink={0}>
+        <Text ref={endPart} {...look} {...exact} shrink={0}>
           {end}
         </Text>
       ) : null}
