@@ -7413,6 +7413,8 @@ export interface components {
       readonly problem?: string;
       /** @description Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open */
       readonly proofKey?: string;
+      /** @description The address of the recipient on the tailnet. A sender that cannot ask Tailscale who calls answers no other address. Present while the offer is open */
+      readonly recipientAddress?: string;
       /**
        * @description Taken when the recipient has the file
        * @enum {string}

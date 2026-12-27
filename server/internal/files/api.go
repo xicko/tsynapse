@@ -62,6 +62,8 @@ type FileOffer struct {
 	Problem  *string `json:"problem,omitempty" doc:"Why the recipient could not take it. The offer is closed then" translate:"yes"`
 	FetchKey string  `json:"fetchKey,omitempty" doc:"Give the content only to a request of the recipient with this bearer token. Present while the offer is open"`
 	ProofKey string  `json:"proofKey,omitempty" doc:"Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open"`
+
+	RecipientAddress string `json:"recipientAddress,omitempty" doc:"The address of the recipient on the tailnet. A sender that cannot ask Tailscale who calls answers no other address. Present while the offer is open"`
 }
 
 type OfferedFile struct {

@@ -67,7 +67,7 @@ func (s *Service) offerFile(ctx context.Context, input *OfferInput) (*core.Outpu
 			s.dependencies.Logger.Error("record an offer", "device", recipient.ID, "error", err)
 		}
 	}
-	return &core.Output[FileOffer]{Body: s.offerForSender(offer)}, nil
+	return s.tellSender(ctx, offer)
 }
 
 func wantedOffer(caller identity.Caller, input *OfferInput, mediaType string, sum []byte) store.CreateOfferParams {
@@ -180,7 +180,7 @@ func (s *Service) renewOffer(ctx context.Context, input *OfferPathInput) (*core.
 		}
 		offer.OpenUntil = &until
 	}
-	return &core.Output[FileOffer]{Body: s.offerForSender(offer)}, nil
+	return s.tellSender(ctx, offer)
 }
 
 func (s *Service) getOffer(ctx context.Context, input *OfferPathInput) (*core.Output[OfferedFile], error) {
@@ -248,12 +248,20 @@ func stateOf(offer store.FileOffer, now time.Time) string {
 	}
 }
 
-func (s *Service) offerForSender(offer store.FileOffer) FileOffer {
+func (s *Service) tellSender(ctx context.Context, offer store.FileOffer) (*core.Output[FileOffer], error) {
 	told := FileOffer{ID: offer.ID.String(), State: stateOf(offer, s.dependencies.Now()), Problem: offer.Problem}
-	if told.State == offerOpen {
-		told.FetchKey, told.ProofKey = *offer.FetchKey, *offer.ProofKey
+	if told.State != offerOpen {
+		return &core.Output[FileOffer]{Body: told}, nil
 	}
-	return told
+	told.FetchKey, told.ProofKey = *offer.FetchKey, *offer.ProofKey
+	address, err := s.addressOf(ctx, offer.RecipientID)
+	if err != nil {
+		return nil, err
+	}
+	if address.IsValid() {
+		told.RecipientAddress = address.String()
+	}
+	return &core.Output[FileOffer]{Body: told}, nil
 }
 
 func (s *Service) sourceOf(ctx context.Context, offer store.FileOffer) (*OfferSource, error) {

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -18,8 +19,9 @@ import (
 )
 
 const (
-	straightPhone = "n6"
-	offerPort     = 4200
+	straightPhone   = "n6"
+	straightAddress = "100.64.0.6"
+	offerPort       = 4200
 )
 
 var offered = url.Values{"offered": {"true"}}
@@ -27,7 +29,9 @@ var offered = url.Values{"offered": {"true"}}
 func newHarnessWithStraightPhone(t *testing.T) *harness {
 	t.Helper()
 	h := newHarnessWithPhone(t)
-	h.fixture.Devices.Items = append(h.fixture.Devices.Items, core.Device{ID: straightPhone, Name: "pocket-six.example.ts.net", ReceivesFiles: true, FetchesStraight: true})
+	h.fixture.Devices.Items = append(h.fixture.Devices.Items, core.Device{
+		ID: straightPhone, Name: "pocket-six.example.ts.net", Address: netip.MustParseAddr(straightAddress), ReceivesFiles: true, FetchesStraight: true,
+	})
 	return h
 }
 
@@ -90,7 +94,7 @@ func TestAPhoneTakesAnOfferStraight(t *testing.T) {
 	content := pattern(5000, 1)
 	group := map[string]any{"key": "holiday-1", "name": "Holiday", "count": 2, "folder": "sea"}
 	made := h.offer(forPhone(content, map[string]any{"group": group}))
-	if made.State != "open" || made.FetchKey == "" || made.ProofKey == "" || made.FetchKey == made.ProofKey {
+	if made.State != "open" || made.FetchKey == "" || made.ProofKey == "" || made.FetchKey == made.ProofKey || made.RecipientAddress != straightAddress {
 		t.Fatalf("the offer is %+v", made)
 	}
 	if nudged := h.fixture.Push.Nudged(core.NudgeOffers); !slices.Equal(nudged, []string{straightPhone}) {
