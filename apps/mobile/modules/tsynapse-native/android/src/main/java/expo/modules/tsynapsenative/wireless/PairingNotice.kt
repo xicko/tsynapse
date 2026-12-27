@@ -72,7 +72,7 @@ internal class PairingNotice(
   }
 
   private fun whereTheCodeIs(): String = text(
-    if (hasDeveloperOptions) R.string.tsynapse_pair_looking_text else R.string.tsynapse_pair_build_number
+    if (hasDeveloperOptions) R.string.tsynapse_pair_looking_text else R.string.tsynapse_pair_build_number,
   )
 
   private fun titleOf(step: PairingStep.Asking): String =

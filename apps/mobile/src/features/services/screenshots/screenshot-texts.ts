@@ -1,5 +1,7 @@
 import type { ScreenshotObstacle } from 'tsynapse-native';
 
+import { hubTooOld } from '@/hub/needs-update';
+
 export const noComputer =
   'To send screenshots, turn on "Receive files on this computer" on one of your computers.';
 
