@@ -28,12 +28,17 @@ const parts = { now: DeviceNow, facts: DeviceFactsTab, settings: DeviceSettings 
 
 function Head({ device }: DeviceProps) {
   return (
-    <XStack {...endGoesBelow} items="center" columnGap="$3">
+    <XStack items="center" gap="$3">
       <DeviceMark device={device} comesClose />
-      <YStack {...textBeforeAnEnd()}>
-        <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
-          {device.displayName}
-        </Name>
+      <YStack flex={1} minW={0}>
+        <XStack {...endGoesBelow} items="center" columnGap="$3">
+          <View {...textBeforeAnEnd()}>
+            <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
+              {device.displayName}
+            </Name>
+          </View>
+          <OnlineBadge online={device.online} isInUse={device.inUseSince !== undefined} />
+        </XStack>
         <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {ownerOf(device)}
         </Text>
@@ -41,7 +46,6 @@ function Head({ device }: DeviceProps) {
           <Text fontSize="$2" color="$textMuted">{t`The hub runs here`}</Text>
         ) : null}
       </YStack>
-      <OnlineBadge online={device.online} isInUse={device.inUseSince !== undefined} />
     </XStack>
   );
 }
