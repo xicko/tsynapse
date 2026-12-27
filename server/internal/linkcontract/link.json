@@ -752,6 +752,25 @@
         ],
         "type": "object"
       },
+      "AgentCheckRun": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state"
+        ],
+        "type": "object"
+      },
       "AgentChoice": {
         "additionalProperties": true,
         "properties": {
@@ -2133,6 +2152,145 @@
         ],
         "type": "object"
       },
+      "AgentPullRequestAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "directory",
+          "number"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestCommit": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestFile": {
+        "additionalProperties": true,
+        "properties": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "diff": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "omitted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "added",
+          "removed"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestFiles": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "obstacle": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentPullRequestRead": {
+        "additionalProperties": true,
+        "properties": {
+          "obstacle": {
+            "type": "string"
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/AgentWholePullRequest"
+          }
+        },
+        "type": "object"
+      },
+      "AgentPullRequestRemark": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "type": "object"
+      },
       "AgentPullRequests": {
         "additionalProperties": true,
         "properties": {
@@ -3435,6 +3593,123 @@
         },
         "required": [
           "sessionId"
+        ],
+        "type": "object"
+      },
+      "AgentWholePullRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "author": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commits": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestCommit"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "commitsInAll": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conflicts": {
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "fork": {
+            "type": "boolean"
+          },
+          "head": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "passed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "remarks": {
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestRemark"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "remarksInAll": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "type": "string"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCheckRun"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "head",
+          "changedAt",
+          "number",
+          "title",
+          "url",
+          "state"
         ],
         "type": "object"
       },
@@ -8293,6 +8568,58 @@
         }
       }
     },
+    "/agent.pullRequest": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPullRequestAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestRead"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.pullRequestFiles": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPullRequestAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestFiles"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.pullRequests": {
       "post": {
         "requestBody": {
@@ -10271,7 +10598,9 @@
                   "changes_wanted",
                   "closed",
                   "commands",
+                  "commented",
                   "desktop",
+                  "dismissed",
                   "do",
                   "done",
                   "failed",
@@ -10344,6 +10673,7 @@
                   "open_app",
                   "other_address",
                   "other_host",
+                  "passed",
                   "paused",
                   "pending",
                   "phone",
@@ -10369,6 +10699,7 @@
                   "rests",
                   "room",
                   "run_command",
+                  "running",
                   "screenshot",
                   "secret",
                   "send_file",
@@ -10381,6 +10712,7 @@
                   "signed_out",
                   "silent",
                   "simulated",
+                  "skipped",
                   "sleep",
                   "slow",
                   "spotlight",

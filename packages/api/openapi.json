@@ -755,6 +755,32 @@
         ],
         "type": "object"
       },
+      "AgentCheckRun": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "passed",
+              "failed",
+              "running",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Where its output is",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state"
+        ],
+        "type": "object"
+      },
       "AgentChoice": {
         "additionalProperties": false,
         "properties": {
@@ -2391,6 +2417,39 @@
         ],
         "type": "object"
       },
+      "AgentPullRequestAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": {
+            "description": "The computer that asked GitHub, or the one with the obstacle",
+            "type": "string"
+          },
+          "obstacle": {
+            "description": "Why it is not known, as in the list",
+            "enum": [
+              "signed_out",
+              "no_program",
+              "older_computer",
+              "no_access",
+              "unreachable",
+              "no_git",
+              "slow",
+              "unreadable",
+              "above",
+              "no_folder",
+              "no_repository",
+              "no_remote",
+              "other_host",
+              "no_computer"
+            ],
+            "type": "string"
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/AgentWholePullRequest"
+          }
+        },
+        "type": "object"
+      },
       "AgentPullRequestChecks": {
         "additionalProperties": false,
         "properties": {
@@ -2411,6 +2470,124 @@
           "passed",
           "failed",
           "running"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestCommit": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestFile": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "Lines in the whole change, also when the diff is cut",
+            "format": "int64",
+            "type": "integer"
+          },
+          "diff": {
+            "description": "The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers",
+            "type": "string"
+          },
+          "from": {
+            "description": "The path before the file was moved",
+            "type": "string"
+          },
+          "hidden": {
+            "description": "Why the file has no lines here",
+            "enum": [
+              "binary",
+              "large"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "create",
+              "change",
+              "delete",
+              "move"
+            ],
+            "type": "string"
+          },
+          "omitted": {
+            "description": "How many lines at the end of the diff are left out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "description": "Relative to the folder of the session when the file is in it",
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "added",
+          "removed"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestFiles": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The first 100",
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestFile"
+            },
+            "type": "array"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "obstacle": {
+            "description": "Why they are not known, as in the list",
+            "enum": [
+              "signed_out",
+              "no_program",
+              "older_computer",
+              "no_access",
+              "unreachable",
+              "no_git",
+              "slow",
+              "unreadable",
+              "above",
+              "no_folder",
+              "no_repository",
+              "no_remote",
+              "other_host",
+              "no_computer"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -2461,6 +2638,45 @@
         "required": [
           "total",
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestRemark": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "author": {
+            "description": "Missing when that account is gone",
+            "type": "string"
+          },
+          "body": {
+            "description": "Markdown",
+            "type": "string"
+          },
+          "lines": {
+            "description": "How many comments on lines belong to the review",
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "description": "Missing for a comment that is no review",
+            "enum": [
+              "approved",
+              "changes_wanted",
+              "commented",
+              "dismissed"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
         ],
         "type": "object"
       },
@@ -3436,6 +3652,141 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentWholePullRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "Lines",
+            "format": "int64",
+            "type": "integer"
+          },
+          "author": {
+            "description": "The account that opened it. Missing when that account is gone",
+            "type": "string"
+          },
+          "base": {
+            "description": "The branch that it goes into",
+            "type": "string"
+          },
+          "body": {
+            "description": "Markdown, written by whoever opened it",
+            "type": "string"
+          },
+          "branch": {
+            "description": "The branch with the change",
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/AgentPullRequestChecks"
+          },
+          "comments": {
+            "description": "The last comments and reviews, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestRemark"
+            },
+            "type": "array"
+          },
+          "commentsInAll": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "commits": {
+            "description": "The last 100, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/AgentPullRequestCommit"
+            },
+            "type": "array"
+          },
+          "commitsInAll": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conflicts": {
+            "description": "It cannot be merged before somebody solves the conflicts",
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "files": {
+            "description": "How many files changed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fork": {
+            "description": "The branch is in a copy of the repository that belongs to somebody else",
+            "type": "boolean"
+          },
+          "head": {
+            "description": "The last commit of the branch",
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "description": "Missing when the repository asks for no review and nobody gave one",
+            "enum": [
+              "approved",
+              "changes_wanted",
+              "required"
+            ],
+            "type": "string"
+          },
+          "runs": {
+            "description": "At most 100 of the checks",
+            "items": {
+              "$ref": "#/components/schemas/AgentCheckRun"
+            },
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "head",
+          "files",
+          "runs",
+          "commits",
+          "comments",
+          "commitsInAll",
+          "commentsInAll",
+          "branch",
+          "changedAt",
+          "added",
+          "removed",
+          "number",
+          "title",
+          "url",
+          "state",
+          "draft",
+          "conflicts",
+          "base",
+          "checks"
         ],
         "type": "object"
       },
@@ -13741,6 +14092,126 @@
           }
         },
         "summary": "List the open pull requests of a project, which one of its computers asks GitHub for",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/pull-requests/{number}": {
+      "get": {
+        "operationId": "get-agent-project-pull-request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestAnswer"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a pull request with its checks, commits and comments",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/pull-requests/{number}/files": {
+      "get": {
+        "operationId": "list-agent-project-pull-request-files",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestFiles"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the changed files of a pull request with their lines",
         "tags": [
           "agents"
         ]

@@ -36,6 +36,8 @@ var (
 		github.Approved:       nodelink.ReviewApproved,
 		github.ChangesWanted:  nodelink.ReviewChangesWanted,
 		github.ReviewRequired: nodelink.ReviewRequired,
+		github.Commented:      nodelink.ReviewCommented,
+		github.Dismissed:      nodelink.ReviewDismissed,
 	}
 )
 

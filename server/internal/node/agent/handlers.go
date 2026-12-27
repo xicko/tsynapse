@@ -60,8 +60,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentBranch:         e.branch,
 		nodelink.MethodAgentBranches:       e.branches,
 		nodelink.MethodAgentPullRequests:   e.pullRequests,
-		nodelink.MethodAgentUnfinished:     e.unfinished,
-		nodelink.MethodAgentPush:           e.push,
+		nodelink.MethodAgentPullRequest:    e.pullRequest,
 		nodelink.MethodAgentStartWorktree:  e.start,
 		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
 
@@ -69,5 +68,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentStartForked: e.start,
 
 		nodelink.MethodAgentStartQuestion: e.start,
+
+		nodelink.MethodAgentPullRequestFiles: e.pullRequestFiles,
 	}
 }

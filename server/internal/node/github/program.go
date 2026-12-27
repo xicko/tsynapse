@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -28,7 +29,7 @@ var (
 	ErrUnreachable = errors.New("GitHub did not answer")
 )
 
-//go:embed pull_request.graphql
+//go:embed branch.graphql
 var branchQuestion string
 
 var quiet = []string{
@@ -77,9 +78,9 @@ type branchVariables struct {
 	Branch string `json:"branch"`
 }
 
-func asking(ctx context.Context, path string) *exec.Cmd {
+func asking(ctx context.Context, path string, question ...string) *exec.Cmd {
 	command := exec.CommandContext(ctx, path)
-	command.Args = append(command.Args, "api", "graphql", "--hostname", host, "--input", "-")
+	command.Args = append(append(command.Args, "api"), question...)
 	command.Dir = filepath.Dir(path)
 	return command
 }
@@ -97,19 +98,26 @@ func ask[T any](ctx context.Context, program Program, question string, variables
 	if err != nil {
 		return nil, fmt.Errorf("write a question for GitHub: %w", err)
 	}
+	output, err := program.run(asking(ctx, program.path, "graphql", "--hostname", host, "--input", "-"), ctx.Err, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	return read[T](output)
+}
+
+func (p Program) run(command *exec.Cmd, ended func() error, input io.Reader) ([]byte, error) {
 	var output bytes.Buffer
-	command := asking(ctx, program.path)
-	command.Env = program.environment
-	command.Stdin = bytes.NewReader(body)
+	command.Env = p.environment
+	command.Stdin = input
 	command.Stdout = &output
 	command.WaitDelay = pipeGrace
 	failure := command.Run()
 	var exited *exec.ExitError
-	if ctx.Err() != nil || failure != nil && !errors.As(failure, &exited) {
-		return nil, errors.Join(ErrUnreachable, ctx.Err(), failure)
+	if ended() != nil || failure != nil && !errors.As(failure, &exited) {
+		return nil, errors.Join(ErrUnreachable, ended(), failure)
 	}
 	if exited != nil && exited.ExitCode() == needsLogin {
 		return nil, ErrSignedOut
 	}
-	return read[T](output.Bytes())
+	return output.Bytes(), nil
 }

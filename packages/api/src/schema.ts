@@ -577,6 +577,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a pull request with its checks, commits and comments */
+    readonly get: operations['get-agent-project-pull-request'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}/files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the changed files of a pull request with their lines */
+    readonly get: operations['list-agent-project-pull-request-files'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -3879,6 +3913,13 @@ export interface components {
       /** @description Differs when the file changed again */
       readonly version: string;
     };
+    readonly AgentCheckRun: {
+      readonly name: string;
+      /** @enum {string} */
+      readonly state: 'passed' | 'failed' | 'running' | 'skipped';
+      /** @description Where its output is */
+      readonly url?: string;
+    };
     readonly AgentChoice: {
       readonly description?: string;
       readonly label: string;
@@ -4577,6 +4618,30 @@ export interface components {
       readonly title: string;
       readonly url: string;
     };
+    readonly AgentPullRequestAnswer: {
+      /** @description The computer that asked GitHub, or the one with the obstacle */
+      readonly nodeId?: string;
+      /**
+       * @description Why it is not known, as in the list
+       * @enum {string}
+       */
+      readonly obstacle?:
+        | 'signed_out'
+        | 'no_program'
+        | 'older_computer'
+        | 'no_access'
+        | 'unreachable'
+        | 'no_git'
+        | 'slow'
+        | 'unreadable'
+        | 'above'
+        | 'no_folder'
+        | 'no_repository'
+        | 'no_remote'
+        | 'other_host'
+        | 'no_computer';
+      readonly pullRequest?: components['schemas']['AgentWholePullRequest'];
+    };
     readonly AgentPullRequestChecks: {
       /** Format: int64 */
       readonly failed: number;
@@ -4584,6 +4649,64 @@ export interface components {
       readonly passed: number;
       /** Format: int64 */
       readonly running: number;
+    };
+    readonly AgentPullRequestCommit: {
+      /** Format: date-time */
+      readonly at: string;
+      readonly author?: string;
+      readonly id: string;
+      readonly title: string;
+    };
+    readonly AgentPullRequestFile: {
+      /**
+       * Format: int64
+       * @description Lines in the whole change, also when the diff is cut
+       */
+      readonly added: number;
+      /** @description The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers */
+      readonly diff?: string;
+      /** @description The path before the file was moved */
+      readonly from?: string;
+      /**
+       * @description Why the file has no lines here
+       * @enum {string}
+       */
+      readonly hidden?: 'binary' | 'large';
+      /** @enum {string} */
+      readonly kind: 'create' | 'change' | 'delete' | 'move';
+      /**
+       * Format: int64
+       * @description How many lines at the end of the diff are left out
+       */
+      readonly omitted?: number;
+      /** @description Relative to the folder of the session when the file is in it */
+      readonly path: string;
+      /** Format: int64 */
+      readonly removed: number;
+    };
+    readonly AgentPullRequestFiles: {
+      /** @description The first 100 */
+      readonly items: readonly components['schemas']['AgentPullRequestFile'][];
+      readonly nodeId?: string;
+      /**
+       * @description Why they are not known, as in the list
+       * @enum {string}
+       */
+      readonly obstacle?:
+        | 'signed_out'
+        | 'no_program'
+        | 'older_computer'
+        | 'no_access'
+        | 'unreachable'
+        | 'no_git'
+        | 'slow'
+        | 'unreadable'
+        | 'above'
+        | 'no_folder'
+        | 'no_repository'
+        | 'no_remote'
+        | 'other_host'
+        | 'no_computer';
     };
     readonly AgentPullRequestList: {
       /** @description The last changed first */
@@ -4616,6 +4739,25 @@ export interface components {
        * @description How many are open, also those on other pages
        */
       readonly total: number;
+    };
+    readonly AgentPullRequestRemark: {
+      /** Format: date-time */
+      readonly at: string;
+      /** @description Missing when that account is gone */
+      readonly author?: string;
+      /** @description Markdown */
+      readonly body?: string;
+      /**
+       * Format: int64
+       * @description How many comments on lines belong to the review
+       */
+      readonly lines?: number;
+      /**
+       * @description Missing for a comment that is no review
+       * @enum {string}
+       */
+      readonly review?: 'approved' | 'changes_wanted' | 'commented' | 'dismissed';
+      readonly url?: string;
     };
     readonly AgentQuestion: {
       readonly choices: readonly components['schemas']['AgentChoice'][];
@@ -5073,6 +5215,59 @@ export interface components {
        * @description When the session began to follow its folder. The numbers of the turns start again when this changes.
        */
       readonly since?: string;
+    };
+    readonly AgentWholePullRequest: {
+      /**
+       * Format: int64
+       * @description Lines
+       */
+      readonly added: number;
+      /** @description The account that opened it. Missing when that account is gone */
+      readonly author?: string;
+      /** @description The branch that it goes into */
+      readonly base: string;
+      /** @description Markdown, written by whoever opened it */
+      readonly body?: string;
+      /** @description The branch with the change */
+      readonly branch: string;
+      /** Format: date-time */
+      readonly changedAt: string;
+      readonly checks: components['schemas']['AgentPullRequestChecks'];
+      /** @description The last comments and reviews, the oldest first */
+      readonly comments: readonly components['schemas']['AgentPullRequestRemark'][];
+      /** Format: int64 */
+      readonly commentsInAll: number;
+      /** @description The last 100, the oldest first */
+      readonly commits: readonly components['schemas']['AgentPullRequestCommit'][];
+      /** Format: int64 */
+      readonly commitsInAll: number;
+      /** @description It cannot be merged before somebody solves the conflicts */
+      readonly conflicts: boolean;
+      readonly draft: boolean;
+      /**
+       * Format: int64
+       * @description How many files changed
+       */
+      readonly files: number;
+      /** @description The branch is in a copy of the repository that belongs to somebody else */
+      readonly fork?: boolean;
+      /** @description The last commit of the branch */
+      readonly head: string;
+      /** Format: int64 */
+      readonly number: number;
+      /** Format: int64 */
+      readonly removed: number;
+      /**
+       * @description Missing when the repository asks for no review and nobody gave one
+       * @enum {string}
+       */
+      readonly review?: 'approved' | 'changes_wanted' | 'required';
+      /** @description At most 100 of the checks */
+      readonly runs: readonly components['schemas']['AgentCheckRun'][];
+      /** @enum {string} */
+      readonly state: 'open' | 'closed' | 'merged';
+      readonly title: string;
+      readonly url: string;
     };
     readonly AgentWorktree: {
       /** @description The new branch in it */
@@ -8431,6 +8626,7 @@ export type AgentBranch = components['schemas']['AgentBranch'];
 export type AgentBranchList = components['schemas']['AgentBranchList'];
 export type AgentChange = components['schemas']['AgentChange'];
 export type AgentChangedFile = components['schemas']['AgentChangedFile'];
+export type AgentCheckRun = components['schemas']['AgentCheckRun'];
 export type AgentChoice = components['schemas']['AgentChoice'];
 export type AgentCommand = components['schemas']['AgentCommand'];
 export type AgentCommandList = components['schemas']['AgentCommandList'];
@@ -8478,8 +8674,13 @@ export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
 export type AgentPullRequest = components['schemas']['AgentPullRequest'];
+export type AgentPullRequestAnswer = components['schemas']['AgentPullRequestAnswer'];
 export type AgentPullRequestChecks = components['schemas']['AgentPullRequestChecks'];
+export type AgentPullRequestCommit = components['schemas']['AgentPullRequestCommit'];
+export type AgentPullRequestFile = components['schemas']['AgentPullRequestFile'];
+export type AgentPullRequestFiles = components['schemas']['AgentPullRequestFiles'];
 export type AgentPullRequestList = components['schemas']['AgentPullRequestList'];
+export type AgentPullRequestRemark = components['schemas']['AgentPullRequestRemark'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentQuestionChoice = components['schemas']['AgentQuestionChoice'];
 export type AgentQuestionChoiceList = components['schemas']['AgentQuestionChoiceList'];
@@ -8502,6 +8703,7 @@ export type AgentTokenUse = components['schemas']['AgentTokenUse'];
 export type AgentTokens = components['schemas']['AgentTokens'];
 export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
+export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
@@ -9897,6 +10099,72 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentPullRequestList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-project-pull-request': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestAnswer'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-project-pull-request-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestFiles'];
         };
       };
       /** @description Error */

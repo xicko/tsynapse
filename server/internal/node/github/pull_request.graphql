@@ -1,59 +1,102 @@
-query ($owner: String!, $name: String!, $branch: String!) {
+query ($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    owner {
-      login
-    }
-    defaultBranchRef {
-      name
-    }
-    pullRequests(
-      headRefName: $branch
-      first: 10
-      orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
-      nodes {
-        ...shown
+    pullRequest(number: $number) {
+      number
+      title
+      url
+      state
+      isDraft
+      reviewDecision
+      mergeable
+      baseRefName
+      headRefName
+      headRefOid
+      isCrossRepository
+      updatedAt
+      additions
+      deletions
+      changedFiles
+      body
+      author {
+        login
       }
-    }
-    parent {
-      pullRequests(
-        headRefName: $branch
-        first: 10
-        orderBy: { field: CREATED_AT, direction: DESC }
-      ) {
+      commits(last: 100) {
+        totalCount
         nodes {
-          ...shown
+          commit {
+            abbreviatedOid
+            messageHeadline
+            committedDate
+            author {
+              name
+              user {
+                login
+              }
+            }
+          }
         }
       }
-    }
-  }
-}
-
-fragment shown on PullRequest {
-  number
-  title
-  url
-  state
-  isDraft
-  reviewDecision
-  mergeable
-  baseRefName
-  headRepositoryOwner {
-    login
-  }
-  commits(last: 1) {
-    nodes {
-      commit {
-        statusCheckRollup {
-          contexts(first: 1) {
-            checkRunCountsByState {
-              state
-              count
+      head: commits(last: 1) {
+        nodes {
+          commit {
+            statusCheckRollup {
+              contexts(first: 100) {
+                checkRunCountsByState {
+                  state
+                  count
+                }
+                statusContextCountsByState {
+                  state
+                  count
+                }
+                nodes {
+                  ... on CheckRun {
+                    name
+                    status
+                    conclusion
+                    detailsUrl
+                    checkSuite {
+                      workflowRun {
+                        workflow {
+                          name
+                        }
+                      }
+                    }
+                  }
+                  ... on StatusContext {
+                    context
+                    state
+                    targetUrl
+                  }
+                }
+              }
             }
-            statusContextCountsByState {
-              state
-              count
-            }
+          }
+        }
+      }
+      comments(last: 50) {
+        totalCount
+        nodes {
+          author {
+            login
+          }
+          body
+          createdAt
+          url
+        }
+      }
+      reviews(last: 50) {
+        totalCount
+        nodes {
+          author {
+            login
+          }
+          body
+          state
+          submittedAt
+          url
+          comments {
+            totalCount
           }
         }
       }

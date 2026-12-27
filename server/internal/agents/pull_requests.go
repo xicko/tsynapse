@@ -59,6 +59,8 @@ type AgentOpenPullRequest struct {
 type projectFolder struct{ nodeID, folder string }
 
 func (s *Service) registerPullRequests(api huma.API) {
+	huma.Register(api, core.Operation("get-agent-project-pull-request", http.MethodGet, "/agent-projects/{projectId}/pull-requests/{number}", tag, "Read a pull request with its checks, commits and comments", http.StatusOK), s.readPullRequest)
+	huma.Register(api, core.Operation("list-agent-project-pull-request-files", http.MethodGet, "/agent-projects/{projectId}/pull-requests/{number}/files", tag, "List the changed files of a pull request with their lines", http.StatusOK), s.listPullRequestFiles)
 	huma.Register(api, core.Operation("list-agent-project-pull-requests", http.MethodGet, "/agent-projects/{projectId}/pull-requests", tag, "List the open pull requests of a project, which one of its computers asks GitHub for", http.StatusOK), s.listPullRequests)
 }
 
@@ -70,12 +72,8 @@ func (s *Service) listPullRequests(ctx context.Context, input *ProjectPullReques
 	if err != nil {
 		return nil, err
 	}
-	var found nodelink.AgentPullRequests
-	nodeID, obstacle, err := s.askProject(ctx, projectID, func(ctx context.Context, at projectFolder) (string, error) {
-		found = nodelink.AgentPullRequests{}
-		err := s.call(ctx, pullRequestsTimeout, at.nodeID, nodelink.MethodAgentPullRequests,
-			nodelink.AgentPullRequestsAsk{Directory: at.folder, Limit: input.Limit, After: input.Cursor}, &found)
-		return found.Obstacle, err
+	found, nodeID, obstacle, err := askProject[nodelink.AgentPullRequests](ctx, s, projectID, nodelink.MethodAgentPullRequests, func(folder string) any {
+		return nodelink.AgentPullRequestsAsk{Directory: folder, Limit: input.Limit, After: input.Cursor}
 	})
 	if err != nil {
 		return nil, err
@@ -96,32 +94,42 @@ func (l *AgentPullRequestList) fill(found nodelink.AgentPullRequests, limit int)
 		if !strings.HasPrefix(one.URL, pullRequestHost) {
 			continue
 		}
-		l.Items = append(l.Items, AgentOpenPullRequest{
-			AgentPullRequest: *toPullRequest(one.AgentPullRequest), Branch: shortened(one.Branch, branchLimit), Author: shortened(one.Author, authorLimit),
-			ChangedAt: one.ChangedAt, Added: max(one.Added, 0), Removed: max(one.Removed, 0),
-		})
+		l.Items = append(l.Items, toOpenPullRequest(one))
 	}
 }
 
-func (s *Service) askProject(ctx context.Context, projectID uuid.UUID, ask func(ctx context.Context, at projectFolder) (obstacle string, err error)) (nodeID, obstacle string, err error) {
+func toOpenPullRequest(one nodelink.AgentOpenPullRequest) AgentOpenPullRequest {
+	return AgentOpenPullRequest{
+		AgentPullRequest: *toPullRequest(one.AgentPullRequest), Branch: shortened(one.Branch, branchLimit), Author: shortened(one.Author, authorLimit),
+		ChangedAt: one.ChangedAt, Added: max(one.Added, 0), Removed: max(one.Removed, 0),
+	}
+}
+
+func askProject[T interface{ Met() string }](ctx context.Context, s *Service, projectID uuid.UUID, method string, askAt func(folder string) any) (found T, nodeID, obstacle string, err error) {
+	var none T
 	places, err := s.placesOfProject(ctx, projectID)
 	if err != nil {
-		return "", "", err
+		return none, "", "", err
 	}
 	ctx, cancel := context.WithTimeout(ctx, allComputersTimeout)
 	defer cancel()
-	nodeID, obstacle = "", noComputer
+	obstacle = noComputer
 	settled := ""
 	for _, at := range places {
 		if at.nodeID == settled || !s.isLinked(at.nodeID) {
 			continue
 		}
-		met, err := ask(ctx, at)
+		var answer T
+		err := s.call(ctx, pullRequestsTimeout, at.nodeID, method, askAt(at.folder), &answer)
+		if nodelink.HasCode(err, nodelink.CodeNotFound) {
+			return none, at.nodeID, "", core.NodeError(err)
+		}
+		met := answer.Met()
 		if err != nil {
 			met = s.obstacleAt(at.nodeID, err)
 		}
 		if met == "" {
-			return at.nodeID, "", nil
+			return answer, at.nodeID, "", nil
 		}
 		met = known(met, gitHubObstacles, nodelink.PullRequestUnreachable)
 		if met != nodelink.ObstacleNoFolder {
@@ -131,7 +139,7 @@ func (s *Service) askProject(ctx context.Context, projectID uuid.UUID, ask func(
 			nodeID, obstacle = at.nodeID, met
 		}
 	}
-	return nodeID, obstacle, nil
+	return none, nodeID, obstacle, nil
 }
 
 func (s *Service) obstacleAt(nodeID string, err error) string {

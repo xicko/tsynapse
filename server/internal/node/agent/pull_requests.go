@@ -37,12 +37,16 @@ func (e *Executor) pullRequests(ctx context.Context, body json.RawMessage, _ *no
 	}
 	answer := nodelink.AgentPullRequests{Total: found.Total, Next: found.Next}
 	for _, one := range found.Items {
-		answer.Items = append(answer.Items, nodelink.AgentOpenPullRequest{
-			AgentPullRequest: *toPullRequest(&one.PullRequest),
-			Branch:           one.Branch, Author: one.Author, ChangedAt: one.ChangedAt, Added: one.Added, Removed: one.Removed,
-		})
+		answer.Items = append(answer.Items, toOpenPullRequest(one))
 	}
 	return answer, nil
+}
+
+func toOpenPullRequest(one github.OpenPullRequest) nodelink.AgentOpenPullRequest {
+	return nodelink.AgentOpenPullRequest{
+		AgentPullRequest: *toPullRequest(&one.PullRequest),
+		Branch:           one.Branch, Author: one.Author, ChangedAt: one.ChangedAt, Added: one.Added, Removed: one.Removed,
+	}
 }
 
 func (e *Executor) openPullRequests(ctx context.Context, asked nodelink.AgentPullRequestsAsk) (github.OpenPullRequests, error) {
@@ -92,6 +96,9 @@ func (e *Executor) onGitHub(ctx context.Context, folder string) (onGitHub, error
 }
 
 func (e *Executor) metOnTheWay(err error) (string, error) {
+	if errors.Is(err, github.ErrNoPullRequest) {
+		return "", nodelink.Errorf(nodelink.CodeNotFound, "the repository has no such pull request")
+	}
 	if refused, isRefused := errors.AsType[*nodelink.Error](err); isRefused {
 		return "", refused
 	}

@@ -21,6 +21,8 @@ const (
 	Approved       Review = "APPROVED"
 	ChangesWanted  Review = "CHANGES_REQUESTED"
 	ReviewRequired Review = "REVIEW_REQUIRED"
+	Commented      Review = "COMMENTED"
+	Dismissed      Review = "DISMISSED"
 )
 
 type Found struct {
@@ -101,14 +103,16 @@ type pullRequestNode struct {
 		Nodes []struct {
 			Commit struct {
 				StatusCheckRollup struct {
-					Contexts struct {
-						CheckRuns []stateCount `json:"checkRunCountsByState"`
-						Statuses  []stateCount `json:"statusContextCountsByState"`
-					} `json:"contexts"`
+					Contexts countedChecks `json:"contexts"`
 				} `json:"statusCheckRollup"`
 			} `json:"commit"`
 		} `json:"nodes"`
 	} `json:"commits"`
+}
+
+type countedChecks struct {
+	CheckRuns []stateCount `json:"checkRunCountsByState"`
+	Statuses  []stateCount `json:"statusContextCountsByState"`
 }
 
 type stateCount struct {
@@ -155,17 +159,22 @@ func (n pullRequestNode) shown() *PullRequest {
 		Conflicts: n.State == Open && n.Mergeable == conflicting, Review: n.ReviewDecision, Base: n.BaseRefName,
 	}
 	for _, node := range n.Commits.Nodes {
-		contexts := node.Commit.StatusCheckRollup.Contexts
-		for _, counted := range slices.Concat(contexts.CheckRuns, contexts.Statuses) {
-			switch {
-			case slices.Contains(passed, counted.State):
-				shown.Checks.Passed += counted.Count
-			case slices.Contains(failed, counted.State):
-				shown.Checks.Failed += counted.Count
-			default:
-				shown.Checks.Running += counted.Count
-			}
-		}
+		shown.Checks = node.Commit.StatusCheckRollup.Contexts.counted()
 	}
 	return shown
+}
+
+func (c countedChecks) counted() Checks {
+	var checks Checks
+	for _, counted := range slices.Concat(c.CheckRuns, c.Statuses) {
+		switch {
+		case slices.Contains(passed, counted.State):
+			checks.Passed += counted.Count
+		case slices.Contains(failed, counted.State):
+			checks.Failed += counted.Count
+		default:
+			checks.Running += counted.Count
+		}
+	}
+	return checks
 }

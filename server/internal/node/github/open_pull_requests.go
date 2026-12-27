@@ -39,9 +39,7 @@ type openNode struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 	Additions   int64     `json:"additions"`
 	Deletions   int64     `json:"deletions"`
-	Author      struct {
-		Login string `json:"login"`
-	} `json:"author"`
+	Author      actor     `json:"author"`
 }
 
 type openRepository struct {
@@ -70,10 +68,13 @@ func (p Program) Open(ctx context.Context, repository Repository, first int, aft
 		found.Next = listed.PageInfo.EndCursor
 	}
 	for _, node := range listed.Nodes {
-		found.Items = append(found.Items, OpenPullRequest{
-			PullRequest: *node.shown(), Branch: node.HeadRefName, Author: node.Author.Login,
-			ChangedAt: node.UpdatedAt, Added: node.Additions, Removed: node.Deletions,
-		})
+		found.Items = append(found.Items, node.open())
 	}
 	return found, nil
+}
+
+func (n *openNode) open() OpenPullRequest {
+	return OpenPullRequest{
+		PullRequest: *n.shown(), Branch: n.HeadRefName, Author: n.Author.Login, ChangedAt: n.UpdatedAt, Added: n.Additions, Removed: n.Deletions,
+	}
 }
