@@ -229,7 +229,8 @@ fn set_up(app: &App) -> error::Result<()> {
         window::bring_forward(&window)?;
     }
     let folder = env::current_dir().unwrap_or_default();
-    to_send::offer(app, to_send::named_in(env::args_os(), &folder));
+    let files = to_send::named_at_start(env::args_os(), &folder, comes_back);
+    to_send::offer(app, files);
     #[cfg(target_os = "macos")]
     finder::listen(app);
     Ok(())

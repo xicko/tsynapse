@@ -79,6 +79,17 @@ pub fn named_in(
     arguments.map(|path| folder.join(path.as_ref())).collect()
 }
 
+pub fn named_at_start(
+    arguments: impl IntoIterator<Item = impl AsRef<OsStr>>,
+    folder: &Path,
+    after_an_update: bool,
+) -> Vec<PathBuf> {
+    if after_an_update {
+        return Vec::new();
+    }
+    named_in(arguments, folder)
+}
+
 pub fn offer(app: &AppHandle, paths: Vec<PathBuf>) {
     let Some(files) = app.try_state::<ToSend>().filter(|_| !paths.is_empty()) else {
         return;
@@ -261,6 +272,7 @@ mod tests {
     use tempfile::{TempDir, tempdir};
 
     use super::*;
+    use crate::comeback::Comeback;
 
     const ROOMY: Limits = Limits {
         most: 500,
@@ -309,6 +321,17 @@ mod tests {
         ] {
             assert!(named(other).is_empty(), "{other:?}");
         }
+    }
+
+    #[test]
+    fn an_update_that_starts_the_app_with_the_same_words_sends_nothing_again() {
+        let folder = tempdir().unwrap();
+        let comeback = Comeback::new(folder.path());
+        let start = || named_at_start(["tsynapse", SEND, "a.txt"], Path::new("/"), comeback.take());
+        assert_eq!(start(), [Path::new("/a.txt")]);
+        comeback.plan().unwrap();
+        assert!(start().is_empty());
+        assert_eq!(start(), [Path::new("/a.txt")]);
     }
 
     #[test]
