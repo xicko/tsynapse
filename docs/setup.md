@@ -300,7 +300,7 @@ After an update, macOS may ask again whether `tsyn` may open a folder such as Do
 
 An open page of the web app loads itself again. With typed text, an upload or an open terminal it only offers to.
 
-**The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. Then notifications, transfers and the connection go on without the app being opened. **Settings > About** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
+**The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. With more than one phone, one of them tries the new version first, and the others follow when it held there for 5 minutes on the screen or for 12 hours. Then notifications, transfers and the connection go on without the app being opened. **Settings > About** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
 
 - Press **Allow to install updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
 - **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Chat** first.
@@ -464,7 +464,7 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 | Something went wrong before the last update of the hub | `~/tsynapse/logs` keeps the logs of the last two hubs before this one. Read them with `zcat` or `zgrep` |
 | No device finds the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
-| The app on the phone does not update | **Settings > About** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
+| The app on the phone does not update | **Settings > About** says why. When it waits for the phone that tries the new version, open the app there, or press **Give it to all now** under **Settings > Hub**. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
 | The desktop app came back in the old version | **Settings > About** says why. It tries that version again only when you press **Install and start again** |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
