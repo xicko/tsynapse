@@ -26,7 +26,7 @@ const (
 	withdrawnSeparator  = " "
 )
 
-var mirroredKeys = []string{"notification:", "chat:", "catch-up:"}
+var mirroredKeys = []string{"notification:", "catch-up:"}
 
 type withdrawals struct {
 	ledger   *ledger

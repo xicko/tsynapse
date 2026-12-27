@@ -189,5 +189,8 @@ func TestAnIPhoneThatBarkForgotIsAProblem(t *testing.T) {
 	if finding := running.looked(t)[providerBark]; finding.Level != 0 {
 		t.Errorf("the server itself works, and it is %+v", finding)
 	}
+	if title := running.looked(t)[barkOn(iPhone)].Title; title.String() != "The iPhone gets no push messages" || title.In(wording.Mongolian) != "iPhone утас push мэдэгдэл авахгүй байна" {
+		t.Errorf("an iPhone without a name is called %q and %q", title, title.In(wording.Mongolian))
+	}
 	running.finish(t)
 }

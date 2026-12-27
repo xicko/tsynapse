@@ -75,7 +75,10 @@ func (s *Service) lookAtBark(ctx context.Context, connected []store.ListPushToke
 	}
 	findings := []core.Finding{way}
 	for _, row := range connected {
-		name := core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.DeviceID, DeviceName: "The iPhone"})
+		name := wording.AsIs(core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.DeviceID}))
+		if name.IsEmpty() {
+			name = wording.Say("The iPhone")
+		}
 		known := s.outcomes.of(barkOn(row.DeviceID))
 		finding := core.Finding{Subject: barkOn(row.DeviceID), DeviceID: row.DeviceID, Sure: true, Over: wording.Say("%s gets push messages again.", name)}
 		if known.at.IsZero() {
