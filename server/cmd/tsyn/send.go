@@ -31,10 +31,10 @@ const (
 	sendDescription = `Usage: tsyn send [options] file or folder...
 
 Sends files to one device with --to, or to every device without it. A file goes
-straight to a computer that is on, and otherwise waits on the hub. The same
-command goes on where it was interrupted. A folder keeps its structure and is one
-entry on the hub, and so are more than 3 files. "-" sends the standard input and
-needs --name.
+straight to an Android phone or to a computer that is on, and otherwise waits on
+the hub. The same command goes on where it was interrupted. A folder keeps its
+structure and is one entry on the hub, and so are more than 3 files. "-" sends
+the standard input and needs --name.
 
   tsyn send report.pdf --to desk
   tsyn send holiday/ --to desk
@@ -248,7 +248,7 @@ func sendSettings(hub string) (config.Node, error) {
 		if err != nil {
 			return config.Node{}, fmt.Errorf("%s: %w", installed, err)
 		}
-		chosen.HubURL, chosen.HubDevice, chosen.StateDir = node.HubURL, node.HubDevice, configFolder()
+		chosen.HubURL, chosen.HubDevice, chosen.StateDir, chosen.ReceivePort = node.HubURL, node.HubDevice, configFolder(), node.ReceivePort
 		if node.TailscaleSocket != "" {
 			chosen.TailscaleSocket = node.TailscaleSocket
 		}
@@ -289,7 +289,7 @@ func (l *progressLine) show(progress send.Progress) {
 	}
 	state := "through the hub"
 	if progress.Way == send.Direct {
-		state = "straight to the computer"
+		state = "straight"
 	}
 	if progress.Reading {
 		state = "reading"

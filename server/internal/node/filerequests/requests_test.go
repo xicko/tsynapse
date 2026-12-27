@@ -268,6 +268,8 @@ func TestAFullHubGetsNothingOfTheFile(t *testing.T) {
 		switch request.Method + " " + request.URL.Path {
 		case "POST /api/v1/upload-introductions":
 			response.WriteHeader(http.StatusServiceUnavailable)
+		case "GET /api/v1/devices/n1":
+			_, _ = io.WriteString(response, `{"id":"n1"}`)
 		case "POST /api/v1/uploads":
 			response.WriteHeader(http.StatusInsufficientStorage)
 			_, _ = io.WriteString(response, `{"detail":"there is not enough free space on the hub"}`)

@@ -176,31 +176,51 @@ func (b Bundle) To(recipient Recipient) Bundle {
 }
 
 func (s *Sender) SendBundle(ctx context.Context, bundle Bundle, begin func(index int)) (Way, error) {
-	total := len(bundle.Parcels)
-	ways := map[Way]int{}
-	var problems []error
+	recipientID := bundle.Parcels[0].Recipient.ID
+	if len(bundle.Parcels) > 1 && recipientID != "" && s.fetchesStraight(ctx, recipientID) {
+		return s.offerBundle(ctx, bundle, begin)
+	}
+	outcome := outcome{bundle: bundle, ways: map[Way]int{}}
 	for index, parcel := range bundle.Parcels {
 		begin(index)
 		way, err := s.Send(ctx, parcel)
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		if err != nil {
-			err = fmt.Errorf("%s: %w", parcel.Path, err)
-			if !isAboutTheFile(err) {
-				return "", err
-			}
-			problems = append(problems, err)
-			continue
+		if err := outcome.add(parcel, way, err); err != nil {
+			return "", err
 		}
-		ways[way]++
 	}
+	return outcome.result()
+}
+
+type outcome struct {
+	bundle   Bundle
+	ways     map[Way]int
+	problems []error
+}
+
+func (o *outcome) add(parcel Parcel, way Way, err error) error {
+	if err == nil {
+		o.ways[way]++
+		return nil
+	}
+	err = fmt.Errorf("%s: %w", parcel.Path, err)
+	if !isAboutTheFile(err) {
+		return err
+	}
+	o.problems = append(o.problems, err)
+	return nil
+}
+
+func (o *outcome) result() (Way, error) {
+	total := len(o.bundle.Parcels)
 	switch {
-	case len(problems) > 0:
-		return "", fmt.Errorf("%d of %d files of %s were not sent: %w", len(problems), total, bundle.Name, errors.Join(problems...))
-	case ways[Earlier] == total:
+	case len(o.problems) > 0:
+		return "", fmt.Errorf("%d of %d files of %s were not sent: %w", len(o.problems), total, o.bundle.Name, errors.Join(o.problems...))
+	case o.ways[Earlier] == total:
 		return Earlier, nil
-	case ways[Through] > 0:
+	case o.ways[Through] > 0:
 		return Through, nil
 	default:
 		return Direct, nil

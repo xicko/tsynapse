@@ -44,6 +44,74 @@ func (q *Queries) AdvanceUpload(ctx context.Context, arg AdvanceUploadParams) (i
 	return result.RowsAffected(), nil
 }
 
+const answerOffer = `-- name: AnswerOffer :many
+UPDATE file_offers
+SET taken_at = CASE WHEN $1::text IS NULL THEN $2::timestamptz END,
+    problem = $1::text,
+    open_until = NULL,
+    fetch_key = NULL,
+    proof_key = NULL,
+    updated_at = $2::timestamptz
+WHERE id = $3
+  AND recipient_id = $4::text
+  AND taken_at IS NULL
+  AND ($1::text IS NULL OR problem IS DISTINCT FROM $1::text)
+RETURNING id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at
+`
+
+type AnswerOfferParams struct {
+	Problem     *string
+	Now         time.Time
+	ID          uuid.UUID
+	RecipientID string
+}
+
+func (q *Queries) AnswerOffer(ctx context.Context, arg AnswerOfferParams) ([]FileOffer, error) {
+	rows, err := q.db.Query(ctx, answerOffer,
+		arg.Problem,
+		arg.Now,
+		arg.ID,
+		arg.RecipientID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileOffer{}
+	for rows.Next() {
+		var i FileOffer
+		if err := rows.Scan(
+			&i.ID,
+			&i.SenderID,
+			&i.RecipientID,
+			&i.TransferKey,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.Sha256,
+			&i.GroupKey,
+			&i.GroupName,
+			&i.GroupCount,
+			&i.Folder,
+			&i.Port,
+			&i.FetchKey,
+			&i.ProofKey,
+			&i.OpenUntil,
+			&i.TakenAt,
+			&i.Problem,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const arriveInGroup = `-- name: ArriveInGroup :exec
 UPDATE file_groups
 SET arrived_count = arrived_count + 1,
@@ -91,6 +159,36 @@ func (q *Queries) CloseGroups(ctx context.Context, arg CloseGroupsParams) ([]uui
 		return nil, err
 	}
 	return items, nil
+}
+
+const closeOffer = `-- name: CloseOffer :exec
+UPDATE file_offers
+SET open_until = NULL, fetch_key = NULL, proof_key = NULL, updated_at = $1
+WHERE id = $2
+  AND sender_id = $3
+  AND open_until IS NOT NULL
+`
+
+type CloseOfferParams struct {
+	Now      time.Time
+	ID       uuid.UUID
+	SenderID string
+}
+
+func (q *Queries) CloseOffer(ctx context.Context, arg CloseOfferParams) error {
+	_, err := q.db.Exec(ctx, closeOffer, arg.Now, arg.ID, arg.SenderID)
+	return err
+}
+
+const closeSilentOffers = `-- name: CloseSilentOffers :exec
+UPDATE file_offers
+SET open_until = NULL, fetch_key = NULL, proof_key = NULL
+WHERE open_until <= $1::timestamptz
+`
+
+func (q *Queries) CloseSilentOffers(ctx context.Context, now time.Time) error {
+	_, err := q.db.Exec(ctx, closeSilentOffers, now)
+	return err
 }
 
 const completeUpload = `-- name: CompleteUpload :execrows
@@ -146,6 +244,82 @@ func (q *Queries) ContinueUpload(ctx context.Context, arg ContinueUploadParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const createOffer = `-- name: CreateOffer :one
+INSERT INTO file_offers (id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, created_at, updated_at)
+VALUES (
+    $1, $2, $3, $4, $5, $6,
+    $7, $8, $9, $10, $11, $12,
+    $13, $14::text, $15::text, $16::timestamptz, $17, $17
+)
+RETURNING id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at
+`
+
+type CreateOfferParams struct {
+	ID          uuid.UUID
+	SenderID    string
+	RecipientID string
+	TransferKey string
+	Name        string
+	MediaType   string
+	SizeBytes   int64
+	Sha256      []byte
+	GroupKey    *string
+	GroupName   *string
+	GroupCount  *int32
+	Folder      string
+	Port        int32
+	FetchKey    string
+	ProofKey    string
+	OpenUntil   time.Time
+	Now         time.Time
+}
+
+func (q *Queries) CreateOffer(ctx context.Context, arg CreateOfferParams) (FileOffer, error) {
+	row := q.db.QueryRow(ctx, createOffer,
+		arg.ID,
+		arg.SenderID,
+		arg.RecipientID,
+		arg.TransferKey,
+		arg.Name,
+		arg.MediaType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.GroupKey,
+		arg.GroupName,
+		arg.GroupCount,
+		arg.Folder,
+		arg.Port,
+		arg.FetchKey,
+		arg.ProofKey,
+		arg.OpenUntil,
+		arg.Now,
+	)
+	var i FileOffer
+	err := row.Scan(
+		&i.ID,
+		&i.SenderID,
+		&i.RecipientID,
+		&i.TransferKey,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.GroupKey,
+		&i.GroupName,
+		&i.GroupCount,
+		&i.Folder,
+		&i.Port,
+		&i.FetchKey,
+		&i.ProofKey,
+		&i.OpenUntil,
+		&i.TakenAt,
+		&i.Problem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const createUpload = `-- name: CreateUpload :one
@@ -572,54 +746,21 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 	return items, nil
 }
 
-const findKeptContent = `-- name: FindKeptContent :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
-WHERE sha256 = $1::bytea
-  AND size_bytes = $2
-  AND group_id IS NULL
-  AND completed_at IS NOT NULL
-  AND expires_at IS NULL
-ORDER BY id DESC
-LIMIT 1
+const findOfferID = `-- name: FindOfferID :one
+SELECT id FROM file_offers
+WHERE sender_id = $1 AND transfer_key = $2
 `
 
-type FindKeptContentParams struct {
-	Sha256    []byte
-	SizeBytes int64
+type FindOfferIDParams struct {
+	SenderID    string
+	TransferKey string
 }
 
-func (q *Queries) FindKeptContent(ctx context.Context, arg FindKeptContentParams) (File, error) {
-	row := q.db.QueryRow(ctx, findKeptContent, arg.Sha256, arg.SizeBytes)
-	var i File
-	err := row.Scan(
-		&i.ID,
-		&i.DeviceID,
-		&i.Name,
-		&i.MediaType,
-		&i.SizeBytes,
-		&i.ReceivedBytes,
-		&i.Sha256,
-		&i.CompletedAt,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.HashState,
-		&i.KeepSeconds,
-		&i.IdempotencyKey,
-		&i.RecipientID,
-		&i.DeliveredAt,
-		&i.DeliveryProblem,
-		&i.WarnedAt,
-		&i.ViewType,
-		&i.HasThumbnail,
-		&i.GroupID,
-		&i.Folder,
-		&i.PreviewID,
-		&i.PreviewBytes,
-		&i.PreviewSha256,
-		&i.ProjectName,
-	)
-	return i, err
+func (q *Queries) FindOfferID(ctx context.Context, arg FindOfferIDParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findOfferID, arg.SenderID, arg.TransferKey)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const findPreviewIDs = `-- name: FindPreviewIDs :many
@@ -713,6 +854,15 @@ func (q *Queries) ForgetEmptyGroups(ctx context.Context, createdBefore time.Time
 	return err
 }
 
+const forgetOffers = `-- name: ForgetOffers :exec
+DELETE FROM file_offers WHERE updated_at <= $1
+`
+
+func (q *Queries) ForgetOffers(ctx context.Context, updatedBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetOffers, updatedBefore)
+	return err
+}
+
 const forgetPreview = `-- name: ForgetPreview :execrows
 UPDATE files
 SET has_thumbnail = NULL,
@@ -790,6 +940,45 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getOffer = `-- name: GetOffer :one
+SELECT id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at FROM file_offers
+WHERE id = $1
+  AND (sender_id = $2::text OR recipient_id = $2::text)
+`
+
+type GetOfferParams struct {
+	ID       uuid.UUID
+	DeviceID string
+}
+
+func (q *Queries) GetOffer(ctx context.Context, arg GetOfferParams) (FileOffer, error) {
+	row := q.db.QueryRow(ctx, getOffer, arg.ID, arg.DeviceID)
+	var i FileOffer
+	err := row.Scan(
+		&i.ID,
+		&i.SenderID,
+		&i.RecipientID,
+		&i.TransferKey,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.GroupKey,
+		&i.GroupName,
+		&i.GroupCount,
+		&i.Folder,
+		&i.Port,
+		&i.FetchKey,
+		&i.ProofKey,
+		&i.OpenUntil,
+		&i.TakenAt,
+		&i.Problem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getPreview = `-- name: GetPreview :one
@@ -1640,6 +1829,69 @@ func (q *Queries) ListOldestEntries(ctx context.Context, arg ListOldestEntriesPa
 	return items, nil
 }
 
+const listOpenOffers = `-- name: ListOpenOffers :many
+SELECT id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at FROM file_offers
+WHERE file_offers.recipient_id = $1::text
+  AND file_offers.id > $2
+  AND file_offers.open_until > $3::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id = file_offers.id AND files.completed_at IS NOT NULL)
+ORDER BY file_offers.id
+LIMIT $4::bigint
+`
+
+type ListOpenOffersParams struct {
+	RecipientID string
+	After       uuid.UUID
+	Now         time.Time
+	RowLimit    int64
+}
+
+func (q *Queries) ListOpenOffers(ctx context.Context, arg ListOpenOffersParams) ([]FileOffer, error) {
+	rows, err := q.db.Query(ctx, listOpenOffers,
+		arg.RecipientID,
+		arg.After,
+		arg.Now,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileOffer{}
+	for rows.Next() {
+		var i FileOffer
+		if err := rows.Scan(
+			&i.ID,
+			&i.SenderID,
+			&i.RecipientID,
+			&i.TransferKey,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.Sha256,
+			&i.GroupKey,
+			&i.GroupName,
+			&i.GroupCount,
+			&i.Folder,
+			&i.Port,
+			&i.FetchKey,
+			&i.ProofKey,
+			&i.OpenUntil,
+			&i.TakenAt,
+			&i.Problem,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listThumbnails = `-- name: ListThumbnails :many
 SELECT file_id, content, created_at FROM file_thumbnails ORDER BY file_id LIMIT $1::bigint
 `
@@ -1732,6 +1984,45 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockOffer = `-- name: LockOffer :one
+SELECT id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at FROM file_offers
+WHERE sender_id = $1 AND transfer_key = $2
+FOR UPDATE
+`
+
+type LockOfferParams struct {
+	SenderID    string
+	TransferKey string
+}
+
+func (q *Queries) LockOffer(ctx context.Context, arg LockOfferParams) (FileOffer, error) {
+	row := q.db.QueryRow(ctx, lockOffer, arg.SenderID, arg.TransferKey)
+	var i FileOffer
+	err := row.Scan(
+		&i.ID,
+		&i.SenderID,
+		&i.RecipientID,
+		&i.TransferKey,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.GroupKey,
+		&i.GroupName,
+		&i.GroupCount,
+		&i.Folder,
+		&i.Port,
+		&i.FetchKey,
+		&i.ProofKey,
+		&i.OpenUntil,
+		&i.TakenAt,
+		&i.Problem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const lockPreview = `-- name: LockPreview :one
@@ -1838,6 +2129,81 @@ func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const renewOffer = `-- name: RenewOffer :exec
+UPDATE file_offers
+SET open_until = $1::timestamptz,
+    updated_at = $2
+WHERE id = $3
+  AND open_until > $2::timestamptz
+`
+
+type RenewOfferParams struct {
+	OpenUntil time.Time
+	Now       time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) RenewOffer(ctx context.Context, arg RenewOfferParams) error {
+	_, err := q.db.Exec(ctx, renewOffer, arg.OpenUntil, arg.Now, arg.ID)
+	return err
+}
+
+const reopenOffer = `-- name: ReopenOffer :one
+UPDATE file_offers
+SET port = $1,
+    fetch_key = $2::text,
+    proof_key = $3::text,
+    open_until = $4::timestamptz,
+    problem = NULL,
+    updated_at = $5
+WHERE id = $6
+RETURNING id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at
+`
+
+type ReopenOfferParams struct {
+	Port      int32
+	FetchKey  string
+	ProofKey  string
+	OpenUntil time.Time
+	Now       time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) ReopenOffer(ctx context.Context, arg ReopenOfferParams) (FileOffer, error) {
+	row := q.db.QueryRow(ctx, reopenOffer,
+		arg.Port,
+		arg.FetchKey,
+		arg.ProofKey,
+		arg.OpenUntil,
+		arg.Now,
+		arg.ID,
+	)
+	var i FileOffer
+	err := row.Scan(
+		&i.ID,
+		&i.SenderID,
+		&i.RecipientID,
+		&i.TransferKey,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.GroupKey,
+		&i.GroupName,
+		&i.GroupCount,
+		&i.Folder,
+		&i.Port,
+		&i.FetchKey,
+		&i.ProofKey,
+		&i.OpenUntil,
+		&i.TakenAt,
+		&i.Problem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const reportDelivery = `-- name: ReportDelivery :many

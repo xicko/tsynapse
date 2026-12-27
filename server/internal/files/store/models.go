@@ -67,6 +67,29 @@ type FileGroup struct {
 	DeletedAt     *time.Time
 }
 
+type FileOffer struct {
+	ID          uuid.UUID
+	SenderID    string
+	RecipientID string
+	TransferKey string
+	Name        string
+	MediaType   string
+	SizeBytes   int64
+	Sha256      []byte
+	GroupKey    *string
+	GroupName   *string
+	GroupCount  *int32
+	Folder      string
+	Port        int32
+	FetchKey    *string
+	ProofKey    *string
+	OpenUntil   *time.Time
+	TakenAt     *time.Time
+	Problem     *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type FileThumbnail struct {
 	FileID    uuid.UUID
 	Content   []byte

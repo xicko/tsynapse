@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
-	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/node/straight"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -27,7 +27,7 @@ var errInvalidRequest = nodelink.Errorf(nodelink.CodeInvalid, "the request is no
 var sha256Hex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 type tailnet interface {
-	Resolve(ctx context.Context, remoteAddress string) (identity.Caller, error)
+	straight.Tailnet
 	HasAddress(ctx context.Context, address netip.Addr) (bool, error)
 }
 
@@ -43,7 +43,7 @@ var usualPatience = patience{
 	unused:   time.Minute,
 	idle:     10 * time.Minute,
 	silent:   30 * time.Second,
-	body:     restTimeout,
+	body:     straight.RestTimeout,
 	answered: time.Minute,
 }
 
@@ -62,7 +62,7 @@ type reception struct {
 
 	mutex    sync.Mutex
 	arrivals map[string]*arrival
-	door     *door
+	door     *straight.Door
 	closed   bool
 	group    sync.WaitGroup
 }
@@ -113,6 +113,27 @@ func (r *reception) introduce(ctx context.Context, wanted nodelink.FileExpect) (
 		ExpiresAt:   time.Now().Add(r.patience.unused).UTC(),
 		Shelved:     expected.shelf != nil,
 	}, nil
+}
+
+func (r *reception) openDoor(ctx context.Context, address netip.Addr) (uint16, error) {
+	if r.door != nil && r.door.Address.Addr() == address {
+		return r.door.Address.Port(), nil
+	}
+	r.closeDoor()
+	opened, err := straight.Open(ctx, netip.AddrPortFrom(address, r.port), receiver{reception: r}.routes(), r.logger)
+	if err != nil {
+		return 0, err
+	}
+	r.door = opened
+	return opened.Address.Port(), nil
+}
+
+func (r *reception) closeDoor() {
+	if r.door == nil {
+		return
+	}
+	r.group.Go(r.door.Close())
+	r.door = nil
 }
 
 func (r *reception) check(ctx context.Context, wanted nodelink.FileExpect) error {

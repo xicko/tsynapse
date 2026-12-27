@@ -91,19 +91,24 @@ func TestManyCopiesLeaveRoomForMessages(t *testing.T) {
 	}
 }
 
-func TestAnAnswerWakesAPhoneBesideFilesThatWait(t *testing.T) {
+func TestAnAnswerOrAnOfferWakesAPhoneBesideFilesThatWait(t *testing.T) {
 	t.Parallel()
-	running := newHarness(t)
-	running.registerDrawing(t, map[string]string{"n1": "phone"})
-	running.start(t)
-	running.Nudge("n1", core.NudgeAnswers)
-	until.True(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
-	running.finish(t)
+	for about, longest := range map[core.NudgeAbout]time.Duration{core.NudgeAnswers: 20 * time.Second, core.NudgeOffers: 5 * time.Minute} {
+		t.Run(string(about), func(t *testing.T) {
+			t.Parallel()
+			running := newHarness(t)
+			running.registerDrawing(t, map[string]string{"n1": "phone"})
+			running.start(t)
+			running.Nudge("n1", about)
+			until.True(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
+			running.finish(t)
 
-	one := running.fcm.sent()[0]
-	life, err := time.ParseDuration(one.Android.TimeToLive)
-	if err != nil || life > 20*time.Second || one.Android.Priority != "HIGH" || one.Android.CollapseKey != "" || one.Data[nudgeKey] != string(core.NudgeAnswers) || len(one.Data) != 1 {
-		t.Fatalf("a phone would get %+v, %v", one, err)
+			one := running.fcm.sent()[0]
+			life, err := time.ParseDuration(one.Android.TimeToLive)
+			if err != nil || life > longest || one.Android.Priority != "HIGH" || one.Android.CollapseKey != "" || one.Data[nudgeKey] != string(about) || len(one.Data) != 1 {
+				t.Fatalf("a phone would get %+v, %v", one, err)
+			}
+		})
 	}
 }
 

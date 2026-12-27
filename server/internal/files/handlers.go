@@ -102,12 +102,9 @@ func (s *Service) describe(input *CreateUploadInput) (description, error) {
 	if !storable(body.Name) {
 		return description{}, invalid("body.name", "must be plain text", nil)
 	}
-	mediaType := body.MediaType
-	if mediaType == "" {
-		mediaType = defaultMediaType
-	}
-	if _, _, err := mime.ParseMediaType(mediaType); err != nil || !storable(mediaType) {
-		return description{}, invalid("body.mediaType", "must be a media type", body.MediaType)
+	mediaType, err := knownMediaType(body.MediaType)
+	if err != nil {
+		return description{}, err
 	}
 	if body.ExpiresAt != nil && !body.ExpiresAt.After(s.dependencies.Now()) {
 		return description{}, invalid("body.expiresAt", "must be in the future", body.ExpiresAt)
@@ -133,6 +130,16 @@ func (s *Service) describe(input *CreateUploadInput) (description, error) {
 		described.sha256 = sum
 	}
 	return described, nil
+}
+
+func knownMediaType(told string) (string, error) {
+	if told == "" {
+		return defaultMediaType, nil
+	}
+	if _, _, err := mime.ParseMediaType(told); err != nil || !storable(told) {
+		return "", invalid("body.mediaType", "must be a media type", told)
+	}
+	return told, nil
 }
 
 func (s *Service) getUpload(ctx context.Context, input *UploadPathInput) (*core.Output[Upload], error) {

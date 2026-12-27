@@ -163,5 +163,8 @@ func (s *Service) noteDelivery(ctx context.Context, recipientID string, id uuid.
 	if arrived {
 		s.publishArrived(recipientID)
 	}
-	return changed, nil
+	if !changed {
+		return s.answerOffer(ctx, parameters)
+	}
+	return true, nil
 }

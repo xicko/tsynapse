@@ -312,6 +312,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     coalesce(device_facts.receives_copies, false)::boolean AS receives_copies,
     coalesce(device_facts.receives_chats, false)::boolean AS receives_chats,
+    coalesce(device_facts.fetches_straight, false)::boolean AS fetches_straight,
     device_places.place_id,
     device_places.address AS place_address,
     device_places.seen_at AS place_seen_at,
@@ -360,6 +361,7 @@ type GetDeviceRow struct {
 	ReceivesFiles      bool
 	ReceivesCopies     bool
 	ReceivesChats      bool
+	FetchesStraight    bool
 	PlaceID            *uuid.UUID
 	PlaceAddress       *netip.Addr
 	PlaceSeenAt        *time.Time
@@ -418,6 +420,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.ReceivesFiles,
 		&i.ReceivesCopies,
 		&i.ReceivesChats,
+		&i.FetchesStraight,
 		&i.PlaceID,
 		&i.PlaceAddress,
 		&i.PlaceSeenAt,
@@ -761,6 +764,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     coalesce(device_facts.receives_copies, false)::boolean AS receives_copies,
     coalesce(device_facts.receives_chats, false)::boolean AS receives_chats,
+    coalesce(device_facts.fetches_straight, false)::boolean AS fetches_straight,
     device_places.place_id,
     device_places.address AS place_address,
     device_places.seen_at AS place_seen_at,
@@ -810,6 +814,7 @@ type ListDevicesRow struct {
 	ReceivesFiles      bool
 	ReceivesCopies     bool
 	ReceivesChats      bool
+	FetchesStraight    bool
 	PlaceID            *uuid.UUID
 	PlaceAddress       *netip.Addr
 	PlaceSeenAt        *time.Time
@@ -874,6 +879,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.ReceivesFiles,
 			&i.ReceivesCopies,
 			&i.ReceivesChats,
+			&i.FetchesStraight,
 			&i.PlaceID,
 			&i.PlaceAddress,
 			&i.PlaceSeenAt,
@@ -1648,8 +1654,8 @@ func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigPa
 }
 
 const storeFacts = `-- name: StoreFacts :execrows
-INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, receives_copies, receives_chats, reported_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, receives_copies, receives_chats, fetches_straight, reported_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (device_id) DO UPDATE
 SET kind = excluded.kind,
     model = excluded.model,
@@ -1659,22 +1665,24 @@ SET kind = excluded.kind,
     receives_files = excluded.receives_files,
     receives_copies = excluded.receives_copies,
     receives_chats = excluded.receives_chats,
+    fetches_straight = excluded.fetches_straight,
     reported_at = excluded.reported_at
-WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files, excluded.receives_copies, excluded.receives_chats)
-    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files, device_facts.receives_copies, device_facts.receives_chats)
+WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files, excluded.receives_copies, excluded.receives_chats, excluded.fetches_straight)
+    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files, device_facts.receives_copies, device_facts.receives_chats, device_facts.fetches_straight)
 `
 
 type StoreFactsParams struct {
-	DeviceID       string
-	Kind           string
-	Model          string
-	System         string
-	ChosenName     string
-	AppVersion     string
-	ReceivesFiles  bool
-	ReceivesCopies bool
-	ReceivesChats  bool
-	ReportedAt     time.Time
+	DeviceID        string
+	Kind            string
+	Model           string
+	System          string
+	ChosenName      string
+	AppVersion      string
+	ReceivesFiles   bool
+	ReceivesCopies  bool
+	ReceivesChats   bool
+	FetchesStraight bool
+	ReportedAt      time.Time
 }
 
 func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, error) {
@@ -1688,6 +1696,7 @@ func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, 
 		arg.ReceivesFiles,
 		arg.ReceivesCopies,
 		arg.ReceivesChats,
+		arg.FetchesStraight,
 		arg.ReportedAt,
 	)
 	if err != nil {

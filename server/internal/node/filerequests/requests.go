@@ -59,7 +59,7 @@ type failure struct {
 func New(settings config.Node, logger *slog.Logger, report string) *Requests {
 	made := &Requests{
 		logger:  logger,
-		send:    sendingWith(settings),
+		send:    sendingWith(settings, logger),
 		guarded: repositories.Protected,
 		lanes:   semaphore.NewWeighted(atOnce),
 		news:    make(chan struct{}, 1),
@@ -70,13 +70,14 @@ func New(settings config.Node, logger *slog.Logger, report string) *Requests {
 	return made
 }
 
-func sendingWith(settings config.Node) func(ctx context.Context, parcel send.Parcel) error {
+func sendingWith(settings config.Node, logger *slog.Logger) func(ctx context.Context, parcel send.Parcel) error {
 	return func(ctx context.Context, parcel send.Parcel) error {
 		sender, err := send.New(send.Options{
 			Settings: settings,
 			Patience: sendPatience,
 			Report:   func(send.Progress) {},
 			Wait:     func(error) {},
+			Logger:   logger,
 		})
 		if err != nil {
 			return err

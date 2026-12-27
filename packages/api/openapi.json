@@ -6716,6 +6716,10 @@
             "maxLength": 100,
             "type": "string"
           },
+          "fetchesStraight": {
+            "description": "The app on it can fetch a file that is for it straight from the device that offers it, not only from the hub",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "phone",

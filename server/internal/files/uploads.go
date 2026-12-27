@@ -30,9 +30,9 @@ type description struct {
 
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
 	now := s.dependencies.Now()
-	id, err := uuid.NewV7()
+	id, err := s.uploadID(ctx, caller.DeviceID, described.idempotencyKey)
 	if err != nil {
-		return store.File{}, fmt.Errorf("name the upload: %w", err)
+		return store.File{}, err
 	}
 	parameters := store.CreateUploadParams{
 		ID:             id,

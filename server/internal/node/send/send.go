@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/semaphore"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -46,6 +49,7 @@ type Options struct {
 	Patience time.Duration
 	Report   func(Progress)
 	Wait     func(cause error)
+	Logger   *slog.Logger
 }
 
 type Parcel struct {
@@ -66,6 +70,13 @@ type Sender struct {
 	hub     peer
 	options Options
 	pause   func(ctx context.Context, delay time.Duration) error
+	ready   *readyFiles
+	waits   waits
+	reading *semaphore.Weighted
+	toHub   *semaphore.Weighted
+
+	mutex          sync.Mutex
+	straightPhones map[string]bool
 }
 
 func New(options Options) (*Sender, error) {
@@ -73,25 +84,46 @@ func New(options Options) (*Sender, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Sender{hub: peer{requests: requests}, options: options, pause: sleep}, nil
+	options.Report = oneAtATime(options.Report)
+	logger := options.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+	return &Sender{
+		hub:     peer{requests: requests},
+		options: options,
+		pause:   sleep,
+		ready:   newReadyFiles(node.NewTailnet(options.Settings), options.Settings.ReceivePort, logger),
+		waits:   usualWaits,
+		reading: semaphore.NewWeighted(1),
+		toHub:   semaphore.NewWeighted(1),
+
+		straightPhones: map[string]bool{},
+	}, nil
 }
 
-func (s *Sender) Send(ctx context.Context, parcel Parcel) (_ Way, err error) {
-	report := Progress{Name: parcel.Name}
-	if report.Name == "" {
-		report.Name = filepath.Base(parcel.Path)
+func oneAtATime(report func(Progress)) func(Progress) {
+	var mutex sync.Mutex
+	return func(progress Progress) {
+		mutex.Lock()
+		defer mutex.Unlock()
+		report(progress)
 	}
-	source, err := openSource(ctx, parcel, func(done, size int64) {
-		report.Reading, report.Done, report.Size = true, done, size
-		s.options.Report(report)
-	})
+}
+
+func (s *Sender) Send(ctx context.Context, parcel Parcel) (Way, error) {
+	return s.send(ctx, parcel, s.options.Report)
+}
+
+func (s *Sender) send(ctx context.Context, parcel Parcel, report func(Progress)) (_ Way, err error) {
+	source, err := s.read(ctx, parcel, report)
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, source.file.Close()) }()
-	delivery := delivery{sender: s, source: source, parcel: parcel, key: source.keyFor(parcel)}
+	delivery := delivery{sender: s, source: source, parcel: parcel, key: source.keyFor(parcel), tell: report}
 	if parcel.Recipient.ID != "" && source.size > 0 {
-		way, err := delivery.straight(ctx)
+		way, err := delivery.withoutHub(ctx)
 		if way != "" || err != nil {
 			return way, err
 		}
@@ -99,14 +131,36 @@ func (s *Sender) Send(ctx context.Context, parcel Parcel) (_ Way, err error) {
 	return delivery.throughHub(ctx)
 }
 
+func (s *Sender) read(ctx context.Context, parcel Parcel, report func(Progress)) (*source, error) {
+	if err := s.reading.Acquire(ctx, 1); err != nil {
+		return nil, err
+	}
+	defer s.reading.Release(1)
+	return openSource(ctx, parcel, func(done, size int64) {
+		report(Progress{Name: nameOf(parcel), Reading: true, Done: done, Size: size})
+	})
+}
+
 type delivery struct {
 	sender *Sender
 	source *source
 	parcel Parcel
 	key    string
+	tell   func(Progress)
+}
+
+func (d delivery) withoutHub(ctx context.Context) (Way, error) {
+	if d.sender.fetchesStraight(ctx, d.parcel.Recipient.ID) {
+		return d.toPhone(ctx)
+	}
+	return d.straight(ctx)
 }
 
 func (d delivery) throughHub(ctx context.Context) (Way, error) {
+	if err := d.sender.toHub.Acquire(ctx, 1); err != nil {
+		return "", err
+	}
+	defer d.sender.toHub.Release(1)
 	for restarts := 0; ; restarts++ {
 		begun, err := d.begin(ctx)
 		if err != nil {
@@ -204,7 +258,7 @@ func (d delivery) moveTo(ctx context.Context, target peer, way Way, from upload,
 }
 
 func (d delivery) report(way Way, done int64) {
-	d.sender.options.Report(Progress{Name: d.source.name, Way: way, Done: done, Size: d.source.size})
+	d.tell(Progress{Name: d.source.name, Way: way, Done: done, Size: d.source.size})
 }
 
 type introduction struct {

@@ -8,26 +8,21 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/httperror"
-	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/node/straight"
 )
 
 const (
-	uploadPath  = "/api/v1/uploads/{uploadId}"
-	chunkType   = "application/offset+octet-stream"
-	maxChunk    = 64 << 20
-	restTimeout = 5 * time.Second
-	bearer      = "Bearer "
+	uploadPath = "/api/v1/uploads/{uploadId}"
+	chunkType  = "application/offset+octet-stream"
+	maxChunk   = 64 << 20
 )
 
 var past = time.Unix(1, 0)
 
 type receiver struct {
 	reception *reception
-	host      string
 }
 
 type progress struct {
@@ -51,10 +46,6 @@ func (r receiver) routes() http.Handler {
 	routes.HandleFunc("DELETE "+uploadPath, r.introduced(r.cancel))
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		_ = http.NewResponseController(response).SetReadDeadline(time.Now().Add(r.reception.patience.body))
-		if request.Host != r.host {
-			refuse(response, refusal{http.StatusMisdirectedRequest, "this address is not the one that was introduced"})
-			return
-		}
 		header := response.Header()
 		header.Set("Access-Control-Allow-Origin", "*")
 		header.Set("Access-Control-Expose-Headers", "Upload-Offset, Upload-Status, Upload-Receiver")
@@ -72,31 +63,16 @@ func (r receiver) preflight(response http.ResponseWriter, _ *http.Request) {
 }
 
 func (r receiver) introduced(serve func(http.ResponseWriter, *http.Request, *arrival)) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		sender, err := r.reception.tailnet.Resolve(request.Context(), request.RemoteAddr)
-		if errors.Is(err, identity.ErrUnknownPeer) {
-			refuse(response, refusal{http.StatusForbidden, "this computer takes files only from the tailnet"})
-			return
-		}
-		if err != nil {
-			r.reception.logger.Error("recognize a sender", "error", err)
-			refuse(response, refusal{http.StatusServiceUnavailable, "this computer cannot tell who is sending"})
-			return
-		}
-		key, found := strings.CutPrefix(request.Header.Get("Authorization"), bearer)
-		if !found {
-			refuse(response, refusal{http.StatusNotFound, errNotExpected.Error()})
-			return
-		}
-		expected, receiverKey, err := r.reception.enter(request.PathValue("uploadId"), sender.DeviceID, key)
+	return straight.Known(r.reception.tailnet, r.reception.logger, func(response http.ResponseWriter, request *http.Request, sender straight.Caller) {
+		expected, receiverKey, err := r.reception.enter(request.PathValue("uploadId"), sender.DeviceID, sender.Key)
 		if err != nil {
 			refuse(response, refusal{http.StatusNotFound, errNotExpected.Error()})
 			return
 		}
 		defer r.reception.leave(expected)
-		response.Header().Set("Upload-Receiver", receiverKey)
+		response.Header().Set(straight.Proof, receiverKey)
 		serve(response, request, expected)
-	}
+	})
 }
 
 func (r receiver) tell(response http.ResponseWriter, _ *http.Request, expected *arrival) {
@@ -203,9 +179,7 @@ func refuseAt(response http.ResponseWriter, expected *arrival, reason refusal) {
 }
 
 func refuse(response http.ResponseWriter, reason refusal) {
-	_ = http.NewResponseController(response).SetReadDeadline(time.Now().Add(restTimeout))
-	response.Header().Set("Connection", "close")
-	httperror.Write(response, reason.status, reason.detail)
+	straight.Refuse(response, reason.status, reason.detail)
 }
 
 type impatientReader struct {

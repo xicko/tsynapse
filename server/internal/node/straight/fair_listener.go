@@ -1,4 +1,4 @@
-package files
+package straight
 
 import (
 	"net"

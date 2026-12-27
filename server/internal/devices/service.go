@@ -154,8 +154,9 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		AppVersion:    appVersion,
 		ReceivesFiles: row.ReceivesFiles,
 
-		ReceivesCopies: row.ReceivesCopies,
-		ReceivesChats:  row.ReceivesChats,
+		ReceivesCopies:  row.ReceivesCopies,
+		ReceivesChats:   row.ReceivesChats,
+		FetchesStraight: row.FetchesStraight,
 
 		ID:            row.Device.ID,
 		Name:          row.Device.Name,

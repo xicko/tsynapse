@@ -1,7 +1,9 @@
 package files
 
 import (
+	"bytes"
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -10,7 +12,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-func (s *Service) listWaitingFiles(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[WaitingFile]], error) {
+type waitingRow struct {
+	id   uuid.UUID
+	file WaitingFile
+}
+
+func (s *Service) listWaitingFiles(ctx context.Context, input *ListWaitingInput) (*core.Output[core.Page[WaitingFile]], error) {
 	caller, found := identity.FromContext(ctx)
 	if !found {
 		return nil, errUnknown
@@ -30,16 +37,29 @@ func (s *Service) listWaitingFiles(ctx context.Context, input *core.PageInput) (
 	if err != nil {
 		return nil, err
 	}
-	describe := func(row store.File) WaitingFile {
-		waiting := WaitingFile{File: fileFrom(row)}
-		if row.GroupID != nil {
-			group := groups[*row.GroupID]
-			waiting.GroupName, waiting.GroupCount = group.Name, group.ExpectedCount
-		}
-		return waiting
+	waiting := make([]waitingRow, 0, len(rows))
+	for _, row := range rows {
+		waiting = append(waiting, waitingRow{id: row.ID, file: waitingFrom(row, groups)})
 	}
-	page := core.NewPage(rows, input.Limit, describe, func(row store.File) uuid.UUID { return row.ID })
+	if input.Offered {
+		offered, err := s.listOffers(ctx, caller.DeviceID, after, int64(input.Limit)+1)
+		if err != nil {
+			return nil, err
+		}
+		waiting = append(waiting, offered...)
+		slices.SortFunc(waiting, func(one, other waitingRow) int { return bytes.Compare(one.id[:], other.id[:]) })
+	}
+	page := core.NewPage(waiting, input.Limit, func(row waitingRow) WaitingFile { return row.file }, func(row waitingRow) uuid.UUID { return row.id })
 	return &core.Output[core.Page[WaitingFile]]{Body: page}, nil
+}
+
+func waitingFrom(row store.File, groups map[uuid.UUID]store.ListGroupNamesRow) WaitingFile {
+	waiting := WaitingFile{File: fileFrom(row)}
+	if row.GroupID != nil {
+		group := groups[*row.GroupID]
+		waiting.GroupKey, waiting.GroupName, waiting.GroupCount = group.Key, group.Name, group.ExpectedCount
+	}
+	return waiting
 }
 
 func (s *Service) putDelivery(ctx context.Context, input *ReportDeliveryInput) (*core.Empty, error) {

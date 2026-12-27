@@ -36,20 +36,23 @@ type storage struct {
 	mutex   sync.Mutex
 	uploads map[uuid.UUID]*kept
 	byKey   map[string]uuid.UUID
+	named   map[string]uuid.UUID
 	append  func(count int) (accept int64, status int)
 	appends int
 	refuse  map[string]int
 
+	chunk         int64
 	knowsNoGroups bool
 }
 
 func newStorage(t *testing.T) *storage {
 	t.Helper()
-	s := &storage{t: t, uploads: map[uuid.UUID]*kept{}, byKey: map[string]uuid.UUID{}, refuse: map[string]int{}}
+	s := &storage{t: t, chunk: 1000, uploads: map[uuid.UUID]*kept{}, byKey: map[string]uuid.UUID{}, named: map[string]uuid.UUID{}, refuse: map[string]int{}}
 	routes := http.NewServeMux()
 	routes.HandleFunc("POST /api/v1/uploads", s.create)
 	routes.HandleFunc("GET /api/v1/uploads/{id}", s.tell)
 	routes.HandleFunc("PATCH /api/v1/uploads/{id}", s.receive)
+	routes.HandleFunc("DELETE /api/v1/uploads/{id}", s.discard)
 	routes.HandleFunc("GET /api/v1/devices", answer(`{"items":[
 		{"id":"me","name":"laptop.example.ts.net","displayName":"laptop","hostname":"laptop","current":true},
 		{"id":"localhost","name":"desk.example.ts.net","displayName":"Desk","hostname":"studio","online":true},
@@ -92,10 +95,13 @@ func (s *storage) refusalFor(call string) int {
 }
 
 func (s *storage) put(size int64) uuid.UUID {
+	return s.putAs(uuid.New(), size)
+}
+
+func (s *storage) putAs(id uuid.UUID, size int64) uuid.UUID {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	id := uuid.New()
-	s.uploads[id] = &kept{upload: upload{ID: id, SizeBytes: size, MaxChunkBytes: 1000}}
+	s.uploads[id] = &kept{upload: upload{ID: id, SizeBytes: size, MaxChunkBytes: s.chunk}}
 	return id
 }
 
@@ -112,8 +118,13 @@ func (s *storage) create(response http.ResponseWriter, request *http.Request) {
 	key := request.Header.Get("Idempotency-Key")
 	s.mutex.Lock()
 	id, isKnown := s.byKey[key]
+	offered, isOffered := s.named[key]
 	s.mutex.Unlock()
-	if !isKnown {
+	switch {
+	case isKnown:
+	case isOffered:
+		id = s.putAs(offered, int64(size))
+	default:
 		id = s.put(int64(size))
 	}
 	s.mutex.Lock()
@@ -138,7 +149,7 @@ func (s *storage) tell(response http.ResponseWriter, request *http.Request) {
 func (s *storage) receive(response http.ResponseWriter, request *http.Request) {
 	chunk, err := io.ReadAll(request.Body)
 	if err != nil {
-		s.t.Error(err)
+		return
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -175,6 +186,22 @@ func (s *storage) receive(response http.ResponseWriter, request *http.Request) {
 	}
 	response.Header().Set("Upload-Offset", strconv.FormatInt(found.ReceivedBytes, 10))
 	response.WriteHeader(http.StatusNoContent)
+}
+
+func (s *storage) discard(response http.ResponseWriter, request *http.Request) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	delete(s.uploads, uuid.MustParse(request.PathValue("id")))
+	response.WriteHeader(http.StatusNoContent)
+}
+
+func (s *storage) wantNothing() {
+	s.t.Helper()
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if len(s.uploads) != 0 {
+		s.t.Fatalf("the hub has %d uploads", len(s.uploads))
+	}
 }
 
 func (s *storage) only() *kept {

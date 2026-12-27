@@ -26,6 +26,8 @@ type DeviceFacts struct {
 	ReceivesCopies bool `json:"receivesCopies,omitempty" doc:"The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it"`
 
 	ReceivesChats bool `json:"receivesChats,omitempty" doc:"The app on it knows chats with one device: it shows a message that is for it alone, and opens the right chat"`
+
+	FetchesStraight bool `json:"fetchesStraight,omitempty" doc:"The app on it can fetch a file that is for it straight from the device that offers it, not only from the hub"`
 }
 
 type ReportFactsInput struct {
@@ -38,9 +40,10 @@ func (s *Service) ReportMachine(ctx context.Context, deviceID string, machine no
 }
 
 type takes struct {
-	files  bool
-	copies bool
-	chats  bool
+	files    bool
+	copies   bool
+	chats    bool
+	straight bool
 }
 
 func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string, app takes) error {
@@ -57,9 +60,10 @@ func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodel
 		AppVersion: plainName(appVersion),
 		ReportedAt: s.dependencies.Now(),
 
-		ReceivesFiles:  app.files,
-		ReceivesCopies: app.copies,
-		ReceivesChats:  app.chats,
+		ReceivesFiles:   app.files,
+		ReceivesCopies:  app.copies,
+		ReceivesChats:   app.chats,
+		FetchesStraight: app.straight,
 	})
 	if err != nil {
 		return fmt.Errorf("store what a device is: %w", err)
@@ -80,7 +84,12 @@ func (s *Service) putFacts(ctx context.Context, input *ReportFactsInput) (*core.
 		System:     input.Body.System,
 		ChosenName: input.Body.ChosenName,
 	}
-	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, takes{files: input.Body.ReceivesFiles, copies: input.Body.ReceivesCopies, chats: input.Body.ReceivesChats})
+	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, takes{
+		files:    input.Body.ReceivesFiles,
+		copies:   input.Body.ReceivesCopies,
+		chats:    input.Body.ReceivesChats,
+		straight: input.Body.FetchesStraight,
+	})
 }
 
 func toFacts(row store.GetDeviceRow) *DeviceFacts {
@@ -94,8 +103,9 @@ func toFacts(row store.GetDeviceRow) *DeviceFacts {
 		ChosenName: *row.FactChosenName,
 		AppVersion: *row.FactAppVersion,
 
-		ReceivesFiles:  row.ReceivesFiles,
-		ReceivesCopies: row.ReceivesCopies,
-		ReceivesChats:  row.ReceivesChats,
+		ReceivesFiles:   row.ReceivesFiles,
+		ReceivesCopies:  row.ReceivesCopies,
+		ReceivesChats:   row.ReceivesChats,
+		FetchesStraight: row.FetchesStraight,
 	}
 }

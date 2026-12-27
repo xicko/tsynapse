@@ -43,8 +43,31 @@ type File struct {
 
 type WaitingFile struct {
 	File
+	GroupKey   string `json:"groupKey,omitempty" doc:"The same for all files of the sender in one group, whichever way they come"`
 	GroupName  string `json:"groupName,omitempty"`
 	GroupCount int32  `json:"groupCount,omitempty" doc:"How many files the group has"`
+
+	Offer *OfferSource `json:"offer,omitempty" doc:"Where the sender keeps the file ready. The hub does not have it then"`
+}
+
+type OfferSource struct {
+	URL      string `json:"url" format:"uri" doc:"Where the sender listens. It answers get-file-content for this one file at the same path as the hub"`
+	FetchKey string `json:"fetchKey" doc:"Sent to the sender as the bearer token. Works only for this file and from the device that it is for"`
+	ProofKey string `json:"proofKey" doc:"The sender proves itself with it in the Upload-Receiver header. Take no content before that"`
+}
+
+type FileOffer struct {
+	ID       string  `json:"id" format:"uuid" doc:"The file has this id for its recipient, and also on the hub when it goes that way after all"`
+	State    string  `json:"state" enum:"open,closed,taken" doc:"Taken when the recipient has the file"`
+	Problem  *string `json:"problem,omitempty" doc:"Why the recipient could not take it. The offer is closed then"`
+	FetchKey string  `json:"fetchKey,omitempty" doc:"Give the content only to a request of the recipient with this bearer token. Present while the offer is open"`
+	ProofKey string  `json:"proofKey,omitempty" doc:"Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open"`
+}
+
+type OfferedFile struct {
+	ID     string       `json:"id" format:"uuid"`
+	State  string       `json:"state" enum:"open,closed,taken" doc:"Closed when the sender withdrew it, was silent for five minutes, or gave the file to the hub"`
+	Source *OfferSource `json:"source,omitempty"`
 }
 
 type FileGroup struct {
@@ -155,6 +178,29 @@ type IntroduceInput struct {
 	}
 }
 
+type OfferInput struct {
+	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one file and one recipient. The same request sent again with it goes on with that offer. Use the same key for the upload to the hub if the file goes that way, so that the recipient goes on at its last byte"`
+	Body           struct {
+		RecipientID string `json:"recipientId" minLength:"1" maxLength:"255" doc:"The phone that shall get the file. Its facts say fetchesStraight"`
+		Name        string `json:"name" minLength:"1" maxLength:"255"`
+		MediaType   string `json:"mediaType,omitempty" maxLength:"255" default:"application/octet-stream"`
+		SizeBytes   int64  `json:"sizeBytes" minimum:"1" maximum:"68719476736"`
+		SHA256      string `json:"sha256" pattern:"^[0-9a-f]{64}$" doc:"The recipient checks it before it keeps the file"`
+		Port        int32  `json:"port" minimum:"1" maximum:"65535" doc:"Where the caller listens on its Tailscale address. The hub knows the address by itself"`
+
+		Group *GroupMembership `json:"group,omitempty" doc:"The files that are sent together with this one"`
+	}
+}
+
+type OfferPathInput struct {
+	OfferID string `path:"offerId" format:"uuid"`
+}
+
+type ListWaitingInput struct {
+	core.PageInput
+	Offered bool `query:"offered" doc:"Also list the files that a sender keeps ready for the calling device. They have an offer"`
+}
+
 type ShelfPlace struct {
 	Kind    string    `json:"kind" enum:"screenshot"`
 	TakenAt time.Time `json:"takenAt" doc:"The file on the computer keeps this time"`
@@ -231,6 +277,10 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-files", http.MethodPost, "/file-deletions", tag, "Delete several files and groups at once, all of them or none", http.StatusNoContent), s.deleteTogether)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
 	huma.Register(api, core.Operation("list-waiting-files", http.MethodGet, "/waiting-files", tag, "List the files that wait for the calling device, oldest first", http.StatusOK), s.listWaitingFiles)
+	huma.Register(api, core.Operation("offer-file", http.MethodPost, "/file-offers", tag, "Keep a file ready for a phone that fetches it straight from the caller", http.StatusOK), s.offerFile)
+	huma.Register(api, core.Operation("get-file-offer", http.MethodGet, "/file-offers/{offerId}", tag, "Read where a file for the calling device is kept ready now", http.StatusOK), s.getOffer)
+	huma.Register(api, core.Operation("renew-file-offer", http.MethodPost, "/file-offers/{offerId}/renewals", tag, "Keep an offer of the caller open for five more minutes, and hear what became of it", http.StatusOK), s.renewOffer)
+	huma.Register(api, core.Operation("withdraw-file-offer", http.MethodDelete, "/file-offers/{offerId}", tag, "Withdraw an offer of the caller", http.StatusNoContent), s.withdrawOffer)
 	huma.Register(api, core.Operation("report-delivery", http.MethodPut, "/files/{fileId}/delivery", tag, "Report that the calling device has a file that is for it, or why it could not take it", http.StatusNoContent), s.putDelivery)
 	huma.Register(api, core.Operation("list-file-arrivals", http.MethodGet, "/file-arrivals", tag, "List the files that devices received in the last 30 days, newest first", http.StatusOK), s.listArrivals)
 	huma.Register(api, core.Operation("clear-file-arrivals", http.MethodDelete, "/file-arrivals", tag, "Forget which files devices received", http.StatusNoContent), s.clearArrivals)

@@ -34,15 +34,15 @@ func TestReportFacts(t *testing.T) {
 	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
 	bench.wantEvents()
 
-	facts.ReceivesFiles, facts.ReceivesCopies, facts.ReceivesChats = true, true, true
+	facts.ReceivesFiles, facts.ReceivesCopies, facts.ReceivesChats, facts.FetchesStraight = true, true, true, true
 	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
 	bench.wantFacts(laptopID, facts)
 	bench.wantEvents(updated(laptopID))
-	if known, err := bench.service.Find(t.Context(), laptopID); err != nil || !known.ReceivesFiles || !known.ReceivesCopies || !known.ReceivesChats {
+	if known, err := bench.service.Find(t.Context(), laptopID); err != nil || !known.ReceivesFiles || !known.ReceivesCopies || !known.ReceivesChats || !known.FetchesStraight {
 		t.Fatalf("the hub knows %+v, %v", known, err)
 	}
 
-	facts.System, facts.ReceivesFiles, facts.ReceivesCopies, facts.ReceivesChats = "Android 17", false, false, false
+	facts.System, facts.ReceivesFiles, facts.ReceivesCopies, facts.ReceivesChats, facts.FetchesStraight = "Android 17", false, false, false, false
 	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
 	bench.wantFacts(laptopID, facts)
 	bench.wantEvents(updated(laptopID))

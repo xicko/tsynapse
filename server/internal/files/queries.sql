@@ -186,6 +186,85 @@ WHERE id = sqlc.arg('id')
   AND (sqlc.narg('problem')::text IS NULL OR delivery_problem IS DISTINCT FROM sqlc.narg('problem')::text)
 RETURNING *;
 
+-- name: LockOffer :one
+SELECT * FROM file_offers
+WHERE sender_id = sqlc.arg('sender_id') AND transfer_key = sqlc.arg('transfer_key')
+FOR UPDATE;
+
+-- name: CreateOffer :one
+INSERT INTO file_offers (id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, created_at, updated_at)
+VALUES (
+    sqlc.arg('id'), sqlc.arg('sender_id'), sqlc.arg('recipient_id'), sqlc.arg('transfer_key'), sqlc.arg('name'), sqlc.arg('media_type'),
+    sqlc.arg('size_bytes'), sqlc.arg('sha256'), sqlc.narg('group_key'), sqlc.narg('group_name'), sqlc.narg('group_count'), sqlc.arg('folder'),
+    sqlc.arg('port'), sqlc.arg('fetch_key')::text, sqlc.arg('proof_key')::text, sqlc.arg('open_until')::timestamptz, sqlc.arg('now'), sqlc.arg('now')
+)
+RETURNING *;
+
+-- name: ReopenOffer :one
+UPDATE file_offers
+SET port = sqlc.arg('port'),
+    fetch_key = sqlc.arg('fetch_key')::text,
+    proof_key = sqlc.arg('proof_key')::text,
+    open_until = sqlc.arg('open_until')::timestamptz,
+    problem = NULL,
+    updated_at = sqlc.arg('now')
+WHERE id = sqlc.arg('id')
+RETURNING *;
+
+-- name: RenewOffer :exec
+UPDATE file_offers
+SET open_until = sqlc.arg('open_until')::timestamptz,
+    updated_at = sqlc.arg('now')
+WHERE id = sqlc.arg('id')
+  AND open_until > sqlc.arg('now')::timestamptz;
+
+-- name: GetOffer :one
+SELECT * FROM file_offers
+WHERE id = sqlc.arg('id')
+  AND (sender_id = sqlc.arg('device_id')::text OR recipient_id = sqlc.arg('device_id')::text);
+
+-- name: FindOfferID :one
+SELECT id FROM file_offers
+WHERE sender_id = sqlc.arg('sender_id') AND transfer_key = sqlc.arg('transfer_key');
+
+-- name: CloseOffer :exec
+UPDATE file_offers
+SET open_until = NULL, fetch_key = NULL, proof_key = NULL, updated_at = sqlc.arg('now')
+WHERE id = sqlc.arg('id')
+  AND sender_id = sqlc.arg('sender_id')
+  AND open_until IS NOT NULL;
+
+-- name: AnswerOffer :many
+UPDATE file_offers
+SET taken_at = CASE WHEN sqlc.narg('problem')::text IS NULL THEN sqlc.arg('now')::timestamptz END,
+    problem = sqlc.narg('problem')::text,
+    open_until = NULL,
+    fetch_key = NULL,
+    proof_key = NULL,
+    updated_at = sqlc.arg('now')::timestamptz
+WHERE id = sqlc.arg('id')
+  AND recipient_id = sqlc.arg('recipient_id')::text
+  AND taken_at IS NULL
+  AND (sqlc.narg('problem')::text IS NULL OR problem IS DISTINCT FROM sqlc.narg('problem')::text)
+RETURNING *;
+
+-- name: ListOpenOffers :many
+SELECT * FROM file_offers
+WHERE file_offers.recipient_id = sqlc.arg('recipient_id')::text
+  AND file_offers.id > sqlc.arg('after')
+  AND file_offers.open_until > sqlc.arg('now')::timestamptz
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id = file_offers.id AND files.completed_at IS NOT NULL)
+ORDER BY file_offers.id
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: CloseSilentOffers :exec
+UPDATE file_offers
+SET open_until = NULL, fetch_key = NULL, proof_key = NULL
+WHERE open_until <= sqlc.arg('now')::timestamptz;
+
+-- name: ForgetOffers :exec
+DELETE FROM file_offers WHERE updated_at <= sqlc.arg('updated_before');
+
 -- name: RecordArrival :execrows
 INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at, group_key, group_name, group_count)
 VALUES (

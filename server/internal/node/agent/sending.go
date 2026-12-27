@@ -21,7 +21,7 @@ var (
 type carrier func(ctx context.Context, bundle send.Bundle) (send.Way, error)
 
 func (e *Executor) sendBundle(ctx context.Context, bundle send.Bundle) (send.Way, error) {
-	sender, err := send.New(send.Options{Settings: e.settings, Patience: sendPatience, Report: func(send.Progress) {}, Wait: func(error) {}})
+	sender, err := send.New(send.Options{Settings: e.settings, Patience: sendPatience, Report: func(send.Progress) {}, Wait: func(error) {}, Logger: e.logger})
 	if err != nil {
 		return "", err
 	}

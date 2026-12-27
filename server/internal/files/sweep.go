@@ -49,6 +49,9 @@ func (s *Service) expire(ctx context.Context) error {
 	if err := s.forgetGroups(ctx, now); err != nil {
 		return err
 	}
+	if err := s.forgetOffers(ctx, now); err != nil {
+		return err
+	}
 	return s.forgetArrivals(ctx, now)
 }
 

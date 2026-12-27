@@ -127,14 +127,14 @@ type Device struct {
 	HeardAt       time.Time
 	ReceivesFiles bool
 
-	ReceivesCopies bool
-	ReceivesChats  bool
-	AgentUse       string
-	LastSeenAt     time.Time
-	Battery        int
-	Charging       bool
-	OwnerLogin     string
-	Language       wording.Language
+	ReceivesCopies  bool
+	ReceivesChats   bool
+	FetchesStraight bool
+	AgentUse        string
+	LastSeenAt      time.Time
+	Battery         int
+	Charging        bool
+	OwnerLogin      string
 
 	BelongsToOther bool
 }
@@ -206,6 +206,7 @@ const (
 	NudgeFiles     NudgeAbout = "files"
 	NudgeClipboard NudgeAbout = "clipboard"
 	NudgeAnswers   NudgeAbout = "answers"
+	NudgeOffers    NudgeAbout = "offers"
 )
 
 type Delivery struct {
