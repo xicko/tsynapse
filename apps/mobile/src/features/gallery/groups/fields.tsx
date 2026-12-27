@@ -33,18 +33,10 @@ function SearchFields({ data }: ShownProps) {
   const [text, setText] = useState(data.address);
   return (
     <YStack gap="$3">
-      <XStack>
-        <SearchField label="Search" value="" onChange={setText} />
-      </XStack>
-      <XStack>
-        <SearchField label="Search what is typed" value={text} onChange={setText} />
-      </XStack>
-      <XStack>
-        <SearchField busy label="Searching" value={text} onChange={setText} />
-      </XStack>
-      <XStack>
-        <SearchField disabled label="Search, not now" value={text} onChange={setText} />
-      </XStack>
+      <SearchField label="Search" value="" onChange={setText} />
+      <SearchField label="Search what is typed" value={text} onChange={setText} />
+      <SearchField busy label="Searching" value={text} onChange={setText} />
+      <SearchField disabled label="Search, not now" value={text} onChange={setText} />
     </YStack>
   );
 }

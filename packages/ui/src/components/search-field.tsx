@@ -51,7 +51,7 @@ export function SearchField({
   onChange,
 }: SearchFieldProps) {
   return (
-    <View flex={1} minW={0} opacity={disabled ? faded.off : 1}>
+    <View grow={1} shrink={1} minW={0} opacity={disabled ? faded.off : 1}>
       <BoxedInput
         role="searchbox"
         aria-label={label}
