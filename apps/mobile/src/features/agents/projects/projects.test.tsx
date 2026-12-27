@@ -7,6 +7,7 @@ import type {
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { confirm, showToast } from '@tsynapse/ui';
 
+import { createGate } from '@/testing/gate';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents } from '../testing/fake-agents';
@@ -141,6 +142,30 @@ test('a request of a worker shows on the card, at the manager and at the project
   await agents.open(`/agents/projects/${project.id}`);
   expect(await button(review)).toBeOnTheScreen();
   expect(screen.queryByText(/^An agent waits for your answer/)).toBeNull();
+});
+
+test('a project keeps the place of what it knows until that is here', async () => {
+  const { project, cards } = shop({ waiting: 1 });
+  agents.approval(cards, { projectId: project.id, role: 'worker', summary: 'command: pnpm add x' });
+  const gate = createGate();
+  hub.answer('get', '/agent-approvals', async () => {
+    await gate.pass();
+    return { items: agents.known.approvals };
+  });
+  hub.answer('get', '/agent-sessions', async () => {
+    await gate.pass();
+    return { items: agents.known.sessions };
+  });
+  await agents.open(`/agents/projects/${project.id}`);
+  expect(await screen.findByLabelText('Loading workers…')).toBeBusy();
+  expect(screen.getByLabelText('Loading other conversations…')).toBeOnTheScreen();
+  await press('Needs your answer, Show 1 request');
+  expect(await button('Needs your answer, Show 1 request')).toBeBusy();
+  gate.open();
+  expect(await button(/^Review the request for Bash/)).toBeOnTheScreen();
+  expect(await button(/^Saved cards/)).toBeOnTheScreen();
+  expect(await button(/^Why is it slow/)).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Loading (workers|other conversations)/)).toBeNull();
 });
 
 test('a project is renamed, pinned and hidden from its menu, and hiding is undone', async () => {

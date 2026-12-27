@@ -60,14 +60,20 @@ const json = (body, status = 200) => ({
 
 export const problem = (status, detail) => json({ title: 'Failed', status, detail }, status);
 
-function answerTo({ path, method = 'GET' }, change) {
+function onlyOfProject(value, projectId) {
+  if (!projectId || !value.items) return value;
+  return { ...value, items: value.items.filter((item) => item.projectId === projectId) };
+}
+
+function answerTo({ path, method = 'GET', search }, change) {
   const template = operationOf(path, method);
   if (!template) return problem(404, `the contract has no ${method} ${path}`);
   const { status, type, schema } = bodyOf(contract.paths[template][method.toLowerCase()]);
   if (!type) return { status, body: '' };
   if (documents[type]) return { status, contentType: type, body: documents[type] };
   if (type !== 'application/json') return problem(404, 'there is no such file');
-  return json(change(valueOf(template, path, schema), template), status);
+  const value = onlyOfProject(valueOf(template, path, schema), search?.get('projectId'));
+  return json(change(value, template), status);
 }
 
 export const fullAnswer = (request) => answerTo(request, (value) => value);

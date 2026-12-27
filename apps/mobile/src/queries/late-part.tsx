@@ -6,6 +6,7 @@ import { useCameLate } from './arrives-together';
 
 type LatePartProps = {
   readonly isHere: boolean;
+  readonly isExpected?: boolean;
   readonly label: string;
   readonly detail: string;
   readonly icon: ComponentProps<typeof Row>['icon'];
@@ -14,18 +15,34 @@ type LatePartProps = {
   readonly children: ReactNode;
 };
 
-export function LatePart({ isHere, label, detail, icon, inGap, pb, children }: LatePartProps) {
+export function LatePart({
+  isHere,
+  isExpected = false,
+  label,
+  detail,
+  icon,
+  inGap,
+  pb,
+  children,
+}: LatePartProps) {
   const cameLate = useCameLate(isHere);
   const [isUnfolded, setUnfolded] = useState(false);
+  const isWhole = isHere && (isUnfolded || !cameLate);
   return (
-    <Reveal open={isHere} inGap={inGap} follows>
+    <Reveal open={isHere || isExpected} inGap={inGap} follows>
       <View pb={pb}>
-        {cameLate && !isUnfolded ? (
-          <Group>
-            <Row title={label} detail={detail} icon={icon} onPress={() => setUnfolded(true)} />
-          </Group>
-        ) : (
+        {isWhole ? (
           children
+        ) : (
+          <Group>
+            <Row
+              title={label}
+              detail={detail}
+              icon={icon}
+              busy={isUnfolded}
+              onPress={() => setUnfolded(true)}
+            />
+          </Group>
         )}
       </View>
     </Reveal>

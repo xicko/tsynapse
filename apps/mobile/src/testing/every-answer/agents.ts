@@ -111,7 +111,12 @@ const projectOf = (
   ...more,
 });
 
-const project = projectOf(ids.project, 'shop', session, { pinned: true, todos: 2 });
+const project = projectOf(ids.project, 'shop', session, {
+  pinned: true,
+  todos: 3,
+  waiting: 1,
+  workers: { total: 1, atWork: 1 },
+});
 
 export const projects = [
   project,

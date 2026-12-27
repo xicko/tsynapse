@@ -1,3 +1,4 @@
+import type { AgentProject } from '@tsynapse/api';
 import { ListTodo } from '@tamagui/lucide-icons';
 import { Section } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -13,15 +14,17 @@ import { inOrder, todosTitle } from './todo-words';
 
 const few = 3;
 
-export function ProjectTodos({ projectId }: { readonly projectId: string }) {
-  const { data } = useOpenTodos();
+export function ProjectTodos({ project }: { readonly project: AgentProject }) {
+  const { data, isPending } = useOpenTodos();
   const [all, setAll] = useState(false);
-  const todos = inOrder((data ?? []).filter((todo) => todo.projectId === projectId));
+  const todos = inOrder((data ?? []).filter((todo) => todo.projectId === project.id));
+  const known = isPending ? (project.todos ?? 0) : todos.length;
   return (
     <LatePart
       isHere={todos.length > 0}
+      isExpected={known > 0}
       label={todosTitle}
-      detail={`Show ${countOf(todos.length, 'thing')}`}
+      detail={`Show ${countOf(known, 'thing')}`}
       icon={ListTodo}
       inGap="$5"
     >

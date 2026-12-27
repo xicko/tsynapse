@@ -3,7 +3,7 @@ import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn, Group, Section } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -30,11 +30,13 @@ import { ProjectTodos } from '../todos/project-todos';
 import { ProjectComputerRows } from './project-computer-rows';
 import { useProject, useProjectSessions } from './project-queries';
 import { ProjectSessionRow } from './project-session-row';
+import { ProjectSessionsShape } from './project-sessions-shape';
 import { ProjectUsage, useProjectUsage } from './project-usage';
 import { countOf } from './project-words';
 import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
+const mostShapes = 12;
 
 type SessionsProps = { readonly sessions: readonly AgentSession[]; readonly namesProgram: boolean };
 
@@ -55,18 +57,46 @@ function workFirst(left: AgentSession, right: AgentSession): number {
   );
 }
 
-type OthersProps = SessionsProps & { readonly total: number };
+type AwaitedSessionsProps = SessionsProps & {
+  readonly label: string;
+  readonly awaited: number | undefined;
+  readonly children?: ReactNode;
+};
 
-function Others({ sessions, namesProgram, total }: OthersProps) {
-  const [all, setAll] = useState(false);
-  const shown = all ? sessions : sessions.slice(0, fewOthers);
+function AwaitedSessions({ label, awaited, children, ...props }: AwaitedSessionsProps) {
+  if ((awaited ?? props.sessions.length) === 0) return null;
   return (
-    <Section label="Other conversations">
-      <Sessions sessions={shown} namesProgram={namesProgram} />
-      {!all && total > fewOthers ? (
-        <ShowMore more={total - fewOthers} onPress={() => setAll(true)} />
-      ) : null}
+    <Section label={label}>
+      {awaited === undefined ? (
+        <FadeIn>
+          <Sessions {...props} />
+        </FadeIn>
+      ) : (
+        <ProjectSessionsShape
+          label={`Loading ${label.toLowerCase()}…`}
+          rows={Math.min(awaited, mostShapes)}
+        />
+      )}
+      {children}
     </Section>
+  );
+}
+
+type OthersProps = SessionsProps & { readonly total: number; readonly isAwaited: boolean };
+
+function Others({ sessions, namesProgram, total, isAwaited }: OthersProps) {
+  const [all, setAll] = useState(false);
+  return (
+    <AwaitedSessions
+      label="Other conversations"
+      sessions={all ? sessions : sessions.slice(0, fewOthers)}
+      namesProgram={namesProgram}
+      awaited={isAwaited ? Math.min(total, fewOthers) : undefined}
+    >
+      {!all && total > fewOthers ? (
+        <ShowMore more={total - fewOthers} disabled={isAwaited} onPress={() => setAll(true)} />
+      ) : null}
+    </AwaitedSessions>
   );
 }
 
@@ -99,6 +129,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const waiting = useWaitingApprovals();
   useTellMissing(waiting, 'requests of agents');
   const approvals = (waiting.data ?? []).filter(({ projectId }) => projectId === project.id);
+  const requests = waiting.isPending ? (project.waiting ?? 0) : approvals.length;
   const { refreshing, refresh } = useManualRefresh(() =>
     Promise.all([onRefresh(), query.refetch()]),
   );
@@ -134,8 +165,9 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           )}
           <LatePart
             isHere={approvals.length > 0}
+            isExpected={requests > 0}
             label="Needs your answer"
-            detail={`Show ${countOf(approvals.length, 'request')}`}
+            detail={`Show ${countOf(requests, 'request')}`}
             icon={Bot}
             inGap="$5"
           >
@@ -147,7 +179,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
               </YStack>
             </Section>
           </LatePart>
-          <ProjectTodos projectId={project.id} />
+          <ProjectTodos project={project} />
           <Section label="Manager">
             {manager ? (
               <Sessions sessions={[manager]} namesProgram={namesProgram} />
@@ -157,25 +189,24 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
               </Text>
             )}
           </Section>
-          {workers.length > 0 ? (
-            <Section label="Workers">
-              <Sessions sessions={workers} namesProgram={namesProgram} />
-            </Section>
-          ) : null}
+          <AwaitedSessions
+            label="Workers"
+            sessions={workers}
+            namesProgram={namesProgram}
+            awaited={query.isPending ? project.workers.total : undefined}
+          />
           <PullsLink project={project} />
           <Section label="Computers">
             <ProjectComputerRows computers={project.computers} />
           </Section>
-          <TokenDays>
-            <TokenDaysOfProject projectId={project.id} />
-          </TokenDays>
-          {others.length > 0 ? (
-            <FadeIn>
-              <Others sessions={others} namesProgram={namesProgram} total={project.others.total} />
-            </FadeIn>
-          ) : null}
+          <Others
+            sessions={others}
+            namesProgram={namesProgram}
+            total={project.others.total}
+            isAwaited={query.isPending}
+          />
           <ListFooter
-            loading={query.isFetchingNextPage || query.isPending}
+            loading={query.isFetchingNextPage}
             failed={query.isError}
             onRetry={() => void (query.hasNextPage ? loadMore(query) : query.refetch())}
           />
