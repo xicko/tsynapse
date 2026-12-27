@@ -1,26 +1,34 @@
+import type { Device } from '@tsynapse/api';
 import { Button, Reveal } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
+import { FaceInChip } from '@/features/devices/face-in-chip';
+
 import { activeFilters, noFilter, type NotificationFilter } from './notification-filter';
 
 type ActiveFiltersProps = {
   readonly filter: NotificationFilter;
+  readonly devices: readonly Device[];
   readonly deviceName: (deviceId: string) => string | undefined;
+  readonly now: number;
   readonly onChange: (filter: NotificationFilter) => void;
 };
 
-export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersProps) {
-  const active = activeFilters(filter, deviceName);
+export function ActiveFilters({ filter, devices, deviceName, now, onChange }: ActiveFiltersProps) {
+  const active = activeFilters(filter, deviceName, now);
   return (
     <Reveal open={active.length > 0} inGap="$2">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
         <XStack gap="$2" items="center">
-          {active.map(({ key, label, without }) => (
+          {active.map(({ key, label, deviceId, without }) => (
             <Chip
               key={key}
               label={label}
+              {...(deviceId
+                ? { icon: <FaceInChip device={devices.find(({ id }) => id === deviceId)} /> }
+                : {})}
               name={`Remove filter ${label}`}
               onRemove={() => onChange(without)}
             />

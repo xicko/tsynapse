@@ -1,7 +1,10 @@
-import { briefDateSpan, type DateSpan } from '@tsynapse/ui/dates/date-span-field';
+import {
+  momentSpanText,
+  momentSpanWords,
+  type MomentSpan,
+} from '@tsynapse/ui/dates/moment-span-field';
 
-import { dateText } from '@/features/later/moments';
-import { startOfDay } from '@/time/start-of-day';
+import { boundsOf, dayAgo } from './time-range';
 
 export const platforms = [
   { value: 'android', label: 'Android' },
@@ -10,16 +13,7 @@ export const platforms = [
   { value: 'linux', label: 'Linux' },
 ] as const;
 
-export const periods = [
-  { value: 'any', label: 'Any time' },
-  { value: 'today', label: 'Today' },
-  { value: 'yesterday', label: 'Yesterday' },
-  { value: 'week', label: 'Past 7 days' },
-] as const;
-
 export type Platform = (typeof platforms)[number]['value'];
-export type NamedPeriod = (typeof periods)[number]['value'];
-export type Period = NamedPeriod | DateSpan;
 
 export type NotificationApp = { readonly id: string; readonly name: string };
 
@@ -28,7 +22,7 @@ export type NotificationFilter = {
   readonly platform: Platform | undefined;
   readonly deviceIds: readonly string[];
   readonly app: NotificationApp | undefined;
-  readonly period: Period;
+  readonly time: MomentSpan;
   readonly onlyOpen: boolean;
 };
 
@@ -37,7 +31,7 @@ export const noFilter: NotificationFilter = {
   platform: undefined,
   deviceIds: [],
   app: undefined,
-  period: 'any',
+  time: {},
   onlyOpen: false,
 };
 
@@ -51,43 +45,14 @@ export type FilterQuery = {
   readonly open?: true;
 };
 
-export function lastWeek(now: number): DateSpan {
-  return { first: dateText(startOfDay(now, 6)), last: dateText(startOfDay(now)) };
-}
-
-function boundsOf({ first, last }: DateSpan): Pick<FilterQuery, 'since' | 'until'> {
-  const noonOf = (day: string) => new Date(`${day}T12:00`).getTime();
-  return {
-    since: startOfDay(noonOf(first)).toISOString(),
-    until: new Date(startOfDay(noonOf(last), -1).getTime() - 1).toISOString(),
-  };
-}
-
-function periodBounds(period: Period, now: number): Pick<FilterQuery, 'since' | 'until'> {
-  if (typeof period === 'object') return boundsOf(period);
-  switch (period) {
-    case 'any':
-      return {};
-    case 'today':
-      return { since: startOfDay(now, 0).toISOString() };
-    case 'yesterday':
-      return {
-        since: startOfDay(now, 1).toISOString(),
-        until: new Date(startOfDay(now, 0).getTime() - 1).toISOString(),
-      };
-    case 'week':
-      return { since: startOfDay(now, 7).toISOString() };
-  }
-}
-
-export function filterQuery(filter: NotificationFilter, now: number): FilterQuery {
+export function filterQuery(filter: NotificationFilter): FilterQuery {
   const search = filter.search.trim();
   return {
     ...(search ? { search } : {}),
     ...(filter.platform ? { platform: filter.platform } : {}),
     ...(filter.deviceIds.length > 0 ? { deviceId: filter.deviceIds } : {}),
     ...(filter.app ? { appId: filter.app.id } : {}),
-    ...periodBounds(filter.period, now),
+    ...boundsOf(filter.time),
     ...(filter.onlyOpen ? { open: true } : {}),
   };
 }
@@ -95,6 +60,7 @@ export function filterQuery(filter: NotificationFilter, now: number): FilterQuer
 export type ActiveFilter = {
   readonly key: string;
   readonly label: string;
+  readonly deviceId?: string;
   readonly without: NotificationFilter;
 };
 
@@ -108,22 +74,26 @@ function labelOf<Value>(
 export function activeFilters(
   filter: NotificationFilter,
   deviceName: (deviceId: string) => string | undefined,
+  now: number,
 ): readonly ActiveFilter[] {
-  const { platform, deviceIds, app, period, onlyOpen } = filter;
+  const { platform, deviceIds, app, time, onlyOpen } = filter;
   const active: ActiveFilter[] = [];
-  const add = (key: string, label: string, change: Partial<NotificationFilter>) =>
-    active.push({ key, label, without: { ...filter, ...change } });
+  const add = (
+    key: string,
+    label: string,
+    change: Partial<NotificationFilter>,
+    more: Pick<ActiveFilter, 'deviceId'> = {},
+  ) => active.push({ key, label, ...more, without: { ...filter, ...change } });
 
   if (app) add('app', `App: ${app.name}`, { app: undefined });
   if (platform) add('platform', `OS: ${labelOf(platforms, platform)}`, { platform: undefined });
   for (const deviceId of deviceIds) {
-    add(`device ${deviceId}`, `Device: ${deviceName(deviceId) ?? deviceId}`, {
-      deviceIds: deviceIds.filter((other) => other !== deviceId),
-    });
+    const others = deviceIds.filter((other) => other !== deviceId);
+    const name = deviceName(deviceId) ?? deviceId;
+    add(`device ${deviceId}`, `Device: ${name}`, { deviceIds: others }, { deviceId });
   }
-  if (period !== 'any') {
-    const label = typeof period === 'object' ? briefDateSpan(period) : labelOf(periods, period);
-    add('period', label, { period: 'any' });
+  if (momentSpanText(time)) {
+    add('time', momentSpanWords(time, dayAgo(now, 0)), { time: {} });
   }
   if (onlyOpen) add('open', 'Still open', { onlyOpen: false });
   return active;

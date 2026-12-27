@@ -16,9 +16,9 @@ beforeEach(() => {
 });
 
 test('a filtered address opens the filtered notifications, and clearing it cleans the address', async () => {
-  const app = await agents.open('/notifications?app=com.example.chat&appName=Chat&time=week&os=x');
+  const app = await agents.open('/notifications?app=com.example.chat&appName=Chat&time=today&os=x');
   expect(await screen.findByRole('button', { name: 'Remove filter App: Chat' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Remove filter Past 7 days' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Remove filter Today' })).toBeOnTheScreen();
   expect(lastQuery('/notifications')).toMatchObject({ appId: 'com.example.chat' });
   await waitFor(() => expect(app.getPathnameWithParams()).not.toContain('os='));
 

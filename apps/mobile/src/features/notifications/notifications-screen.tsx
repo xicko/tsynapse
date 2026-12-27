@@ -41,8 +41,8 @@ const noNotification = {
 
 export function NotificationsScreen() {
   const address = useLocalSearchParams();
-  const [filter, setFilter] = useState(() => filterFromAddress(address));
-  const { nameOf } = useTailnetDevices();
+  const [filter, setFilter] = useState(() => filterFromAddress(address, Date.now()));
+  const { devices, nameOf } = useTailnetDevices();
   const away = useAway();
   const putAway = usePutAway();
   const now = useNow();
@@ -71,7 +71,7 @@ export function NotificationsScreen() {
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
-  const query = filterQuery({ ...filter, search }, now);
+  const query = filterQuery({ ...filter, search });
   const ofOneDevice = query.deviceId?.length === 1;
   const list = useNotificationRows(query, away, now);
   const selection = useSelection(entriesIn(list.rows), shown);
@@ -118,7 +118,14 @@ export function NotificationsScreen() {
                 </XStack>
               )}
             </Swap>
-            <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+            <ActiveFilters
+              filter={filter}
+              devices={devices}
+              deviceName={nameOf}
+              now={now}
+              onChange={setFilter}
+            />
+            <SenderProblems now={now} />
           </PageColumn>
           <NotificationList
             list={list}

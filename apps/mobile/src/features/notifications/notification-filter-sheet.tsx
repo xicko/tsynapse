@@ -12,28 +12,22 @@ import {
   SheetButton,
   SheetButtons,
   SwitchRow,
-  Reveal,
 } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
-import { DateSpanField } from '@tsynapse/ui/dates/date-span-field';
+import { MomentSpanField } from '@tsynapse/ui/dates/moment-span-field';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
+import { momentText } from '@/features/later/moments';
 import { closeSheets } from '@/navigation/close-sheets';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
 import { deviceChoices } from './device-choices';
-import {
-  lastWeek,
-  noFilter,
-  periods,
-  platforms,
-  type NotificationFilter,
-  type Platform,
-} from './notification-filter';
+import { noFilter, platforms, type NotificationFilter, type Platform } from './notification-filter';
+import { quickRanges } from './time-range';
 
 const sheetId = 'notification-filter-sheet';
 
@@ -67,7 +61,7 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
   const change = (part: Partial<NotificationFilter>) =>
     setFilter((current) => ({ ...current, ...part }));
   const apply = () => void SheetManager.hide(sheetId, { payload: filter });
-  const { app, platform, deviceIds, period, onlyOpen } = filter;
+  const { app, platform, deviceIds, time, onlyOpen } = filter;
   const choices = deviceChoices(devices, { platform, chosen: deviceIds });
 
   return (
@@ -95,20 +89,13 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           onChange={(ids) => change({ deviceIds: ids })}
         />
       ) : null}
-      <ChoiceGroup
+      <MomentSpanField
         label="Time range"
-        choices={[...periods, { value: 'days', label: 'Own days' }]}
-        selected={typeof period === 'object' ? 'days' : period}
-        onSelect={(value) => change({ period: value === 'days' ? lastWeek(now) : value })}
+        value={time}
+        latest={momentText(now)}
+        quick={quickRanges(now)}
+        onChange={(range) => change({ time: range })}
       />
-      <Reveal open={typeof period === 'object'}>
-        <DateSpanField
-          label="From and until"
-          latest={lastWeek(now).last}
-          value={typeof period === 'object' ? period : undefined}
-          onChange={(days) => days && change({ period: days })}
-        />
-      </Reveal>
       <Group>
         <SwitchRow
           label="Only what is still open"

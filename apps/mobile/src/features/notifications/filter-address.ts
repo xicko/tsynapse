@@ -1,15 +1,9 @@
-import { readDateSpan } from '@tsynapse/ui/dates/date-span-field';
+import { momentSpanText } from '@tsynapse/ui/dates/moment-span-field';
 
 import { textIn, type AddressPart, type ShownAddress } from '@/components/keep-in-address';
 
-import {
-  noFilter,
-  periods,
-  platforms,
-  type NamedPeriod,
-  type NotificationFilter,
-  type Period,
-} from './notification-filter';
+import { platforms, type NotificationFilter } from './notification-filter';
+import { rangeIn } from './time-range';
 
 function known<Value extends string>(
   choices: readonly { readonly value: Value }[],
@@ -18,23 +12,14 @@ function known<Value extends string>(
   return choices.find(({ value }) => value === wanted)?.value;
 }
 
-function periodIn(wanted = ''): Period {
-  return known<NamedPeriod>(periods, wanted) ?? readDateSpan(wanted) ?? noFilter.period;
-}
-
-function textOfPeriod(period: Period): string | undefined {
-  if (typeof period === 'object') return `${period.first}/${period.last}`;
-  return period === noFilter.period ? undefined : period;
-}
-
-export function filterFromAddress(shown: ShownAddress): NotificationFilter {
+export function filterFromAddress(shown: ShownAddress, now: number): NotificationFilter {
   const appId = textIn(shown, 'app');
   return {
     search: textIn(shown, 'q') ?? '',
     platform: known(platforms, textIn(shown, 'os')),
     deviceIds: (textIn(shown, 'device') ?? '').split(',').filter(Boolean),
     app: appId ? { id: appId, name: textIn(shown, 'appName') ?? appId } : undefined,
-    period: periodIn(textIn(shown, 'time')),
+    time: rangeIn(textIn(shown, 'time') ?? '', now),
     onlyOpen: textIn(shown, 'still') === 'open',
   };
 }
@@ -44,7 +29,7 @@ export function addressOfFilter({
   platform,
   deviceIds,
   app,
-  period,
+  time,
   onlyOpen,
 }: NotificationFilter): AddressPart {
   return {
@@ -53,7 +38,7 @@ export function addressOfFilter({
     device: deviceIds.join(',') || undefined,
     app: app?.id,
     appName: app?.name,
-    time: textOfPeriod(period),
+    time: momentSpanText(time) || undefined,
     still: onlyOpen ? 'open' : undefined,
   };
 }
