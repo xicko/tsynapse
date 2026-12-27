@@ -46,6 +46,11 @@ type cause struct {
 	trigger   string
 	by        string
 	confirmed bool
+	waitHours int32
+}
+
+func (c cause) isReturn() bool {
+	return c.trigger == triggerReturn
 }
 
 type startRequest struct {
@@ -86,12 +91,11 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		release()
 		return
 	}
-	isBack := request.trigger == triggerReturn
-	if isBack && s.asksAgain(ctx, job, run) {
+	if request.isReturn() && s.asksAgain(ctx, job, run) {
 		release()
 		return
 	}
-	result := s.perform(ctx, job, run, isBack)
+	result := s.perform(ctx, job, run, request.cause)
 	if result.waits {
 		release()
 		s.publish(job.ID)
@@ -213,7 +217,7 @@ func (s *Service) finish(ctx context.Context, job store.Job, runID uuid.UUID, re
 			}
 		}
 		count, err := queries.FinishRun(ctx, store.FinishRunParams{
-			JobID: job.ID, ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(),
+			JobID: job.ID, ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(), WasAway: result.away,
 		})
 		if err != nil {
 			return err

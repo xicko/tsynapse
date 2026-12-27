@@ -123,7 +123,7 @@ WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND run_count = 1;
 
 -- name: FinishRun :execrows
 UPDATE job_runs
-SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz
+SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz, was_away = sqlc.arg('was_away')
 WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running';
 
 -- name: StoreExitCode :exec
@@ -217,7 +217,7 @@ WHERE job_runs.job_id = $1 AND job_runs.status = 'running' AND jobs.kind = 'agen
 SELECT * FROM job_runs WHERE job_id = $1 AND status = 'running' AND waits_in IS NOT NULL AND wait_until IS NOT NULL;
 
 -- name: ListWaitingRuns :many
-SELECT job_runs.job_id, job_runs.id, job_runs.wait_until::timestamptz AS wait_until, job_runs.asked_at,
+SELECT job_runs.job_id, job_runs.id, job_runs.started_at, job_runs.wait_until::timestamptz AS wait_until, job_runs.asked_at,
     (jobs.parameters -> 'command' ->> 'nodeId')::text AS node_id
 FROM job_runs
 JOIN jobs ON jobs.id = job_runs.job_id
@@ -241,7 +241,8 @@ WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running'
 
 -- name: EndWaitingRun :execrows
 UPDATE job_runs
-SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz, wait_until = NULL, asked_at = NULL
+SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz, wait_until = NULL, asked_at = NULL,
+    was_away = sqlc.arg('status') = 'failed' AND asked_at IS NULL
 WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running' AND waits_in IS NOT NULL AND wait_until IS NOT NULL;
 
 -- name: EndWaitsOfAnotherDatabase :many

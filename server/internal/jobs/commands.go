@@ -89,16 +89,20 @@ func (s *Service) pressCommand(ctx context.Context, jobID uuid.UUID, why cause) 
 	return run, err
 }
 
-func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRun, wanted *JobCommand, isBack bool) outcome {
+func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRun, wanted *JobCommand, why cause) outcome {
 	if wanted == nil {
 		return outcome{failed: true, message: "the parameters could not be read"}
 	}
-	if run.Trigger == triggerSchedule || isBack {
+	if run.Trigger == triggerSchedule || why.isReturn() {
 		s.noteCommand(ctx, commandAction, job.ID)
 	}
-	result, told := s.commandOutcome(ctx, commandCall{job: job, run: run, wanted: wanted, isBack: isBack})
-	waitedBefore := result.waits && run.WaitUntil != nil
-	if ctx.Err() != nil || waitedBefore || !result.failed && nobodyWaits(run) {
+	call := commandCall{job: job, run: run, wanted: wanted, waitHours: wanted.WaitHours, isBack: why.isReturn()}
+	if why.waitHours > 0 {
+		call.waitHours = why.waitHours
+	}
+	result, told := s.commandOutcome(ctx, call)
+	isKnown := result.waits && (run.WaitUntil != nil || why.waitHours > 0)
+	if ctx.Err() != nil || isKnown || !result.failed && nobodyWaits(run) {
 		return result
 	}
 	if sent := s.push(ctx, job, run.ID, told, ""); sent.failed {
@@ -146,6 +150,7 @@ func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result 
 		return outcome{waits: true}, whenItRuns(name, wanted)
 	}
 	result, told = failed(reason)
+	result.away = didNotStart(err) && ctx.Err() == nil
 	printed := live.shown()
 	if printed.Text != "" {
 		result.command = &commandEnd{output: printed.Text, leftOut: printed.LeftOut}

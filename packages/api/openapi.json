@@ -8492,6 +8492,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "computerAway": {
+            "description": "Whether a command did not run because its computer was away. A press with waitHours runs it when the computer is back",
+            "type": "boolean"
+          },
           "count": {
             "description": "Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run",
             "format": "int32",
@@ -12032,6 +12036,13 @@
           "confirmed": {
             "description": "The yes of a person, which a command with asksFirst needs",
             "type": "boolean"
+          },
+          "waitHours": {
+            "description": "For a command, how long this one run waits for its computer. Without it, as long as the command says",
+            "format": "int32",
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "type": "object"

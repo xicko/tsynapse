@@ -25,11 +25,16 @@ type RunJobInput struct {
 }
 
 type RunJobBody struct {
-	Confirmed bool `json:"confirmed,omitempty" doc:"The yes of a person, which a command with asksFirst needs"`
+	Confirmed bool  `json:"confirmed,omitempty" doc:"The yes of a person, which a command with asksFirst needs"`
+	WaitHours int32 `json:"waitHours,omitempty" minimum:"1" maximum:"168" doc:"For a command, how long this one run waits for its computer. Without it, as long as the command says"`
 }
 
-func (i *RunJobInput) isConfirmed() bool {
-	return i.Body != nil && i.Body.Confirmed
+func (i *RunJobInput) cause() cause {
+	why := cause{trigger: triggerManual}
+	if i.Body != nil {
+		why.confirmed, why.waitHours = i.Body.Confirmed, i.Body.WaitHours
+	}
+	return why
 }
 
 type OutputInput struct {

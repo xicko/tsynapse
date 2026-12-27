@@ -7837,6 +7837,8 @@ export interface components {
        * @description When the computer of a command with asksFirst was back. The run waits for a press with confirmed
        */
       readonly asksSince?: string;
+      /** @description Whether a command did not run because its computer was away. A press with waitHours runs it when the computer is back */
+      readonly computerAway?: boolean;
       /**
        * Format: int32
        * @description Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run
@@ -9173,6 +9175,11 @@ export interface components {
     readonly RunJobBody: {
       /** @description The yes of a person, which a command with asksFirst needs */
       readonly confirmed?: boolean;
+      /**
+       * Format: int32
+       * @description For a command, how long this one run waits for its computer. Without it, as long as the command says
+       */
+      readonly waitHours?: number;
     };
     readonly RunningProgram: {
       /** @description False when it belongs to another account, or when the computer or its connection needs it */

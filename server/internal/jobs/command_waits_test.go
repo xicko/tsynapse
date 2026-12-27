@@ -302,12 +302,104 @@ func TestWakingStaysTheFirstChoice(t *testing.T) {
 	})
 }
 
+func (h *harness) failsWhileAway(more map[string]any) (jobID, runID string) {
+	h.t.Helper()
+	h.goesAway()
+	job := h.create(command(more, ""))
+	coretest.WantStatus(h.t, h.api.Post("/jobs/"+job.ID+"/runs", map[string]any{"confirmed": true}).Code, http.StatusAccepted)
+	synctest.Wait()
+	run := h.lastRun(job.ID)
+	if run.Status != "failed" || run.Message != "desk is not connected" || !run.ComputerAway {
+		h.t.Fatalf("the run is %+v", run)
+	}
+	h.wantPushes("Restart the shop: Did not run: desk is not connected")
+	h.shell.taken()
+	return job.ID, run.ID
+}
+
+func (h *harness) letWaitOnce(jobID string) JobRun {
+	h.t.Helper()
+	coretest.WantStatus(h.t, h.api.Post("/jobs/"+jobID+"/runs", map[string]any{"confirmed": true, "waitHours": 24}).Code, http.StatusAccepted)
+	synctest.Wait()
+	run := h.lastRun(jobID)
+	if run.Status != "running" || run.WaitUntil == nil || run.WaitUntil.Sub(run.StartedAt) != 24*time.Hour || run.ComputerAway {
+		h.t.Fatalf("the run is %+v", run)
+	}
+	h.shell.taken()
+	return run
+}
+
 func TestACommandWithoutTheWishFailsAtOnce(t *testing.T) {
 	onCommands(t, func(hub *harness) {
+		jobID, _ := hub.failsWhileAway(nil)
+		hub.wantEnded(jobID, "failed", "desk is not connected")
+	})
+}
+
+func TestOneRunCanWaitForACommandThatDoesNot(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		jobID, failed := hub.failsWhileAway(nil)
+		run := hub.letWaitOnce(jobID)
+		if run.ID == failed {
+			t.Fatal("the run that failed began again")
+		}
+		hub.wantPushes()
+		hub.stop()
+		hub.start()
+		hub.comesBack()
+		hub.wantRanOnce(jobID, run.ID)
+		hub.wantPushes("Restart the shop: Done on desk")
 		hub.goesAway()
-		job := hub.create(command(nil, ""))
-		hub.runNow(job.ID)
+		if again := hub.runNow(jobID); again.ID == run.ID {
+			t.Fatal("the next press goes on with the run that ended")
+		}
 		synctest.Wait()
-		hub.wantEnded(job.ID, "failed", "desk is not connected")
+		hub.wantEnded(jobID, "failed", "desk is not connected")
+	})
+}
+
+func TestOneRunThatWaitsEndsAfterItsOwnTime(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		jobID, _ := hub.failsWhileAway(nil)
+		hub.letWaitOnce(jobID)
+		hub.sleep(24*time.Hour + time.Second)
+		if run := hub.lastRun(jobID); !run.ComputerAway {
+			t.Fatalf("the run is %+v", run)
+		}
+		hub.wantEnded(jobID, "failed", "desk did not come back within 24 hours")
+	})
+}
+
+func TestOneRunThatWaitsKeepsItsTimeWhenTheLinkBreaksAgain(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		jobID, _ := hub.failsWhileAway(nil)
+		run := hub.letWaitOnce(jobID)
+		hub.links.mutex.Lock()
+		hub.links.linked = []string{"node-1"}
+		hub.links.mutex.Unlock()
+		hub.service.NodeChanged(t.Context(), "node-1", []nodelink.Capability{nodelink.CapabilityTerminal})
+		hub.sleep(time.Minute)
+		if now := hub.lastRun(jobID); now.ID != run.ID || now.WaitUntil == nil || !now.WaitUntil.Equal(*run.WaitUntil) {
+			t.Fatalf("the run is %+v", now)
+		}
+		hub.shell.taken()
+		hub.comesBack()
+		hub.wantRanOnce(jobID, run.ID)
+	})
+}
+
+func TestOneRunThatWaitsAlsoAsksFirst(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		jobID, _ := hub.failsWhileAway(map[string]any{"asksFirst": true})
+		coretest.WantStatus(t, hub.api.Post("/jobs/"+jobID+"/runs", map[string]any{"waitHours": 24}).Code, http.StatusConflict)
+		run := hub.letWaitOnce(jobID)
+		hub.comesBack()
+		hub.wantNothingRun()
+		hub.wantPushes("Restart the shop: desk is back. Run it now?")
+		hub.sleep(24 * time.Hour)
+		if now := hub.lastRun(jobID); now.ID != run.ID || now.ComputerAway {
+			t.Fatalf("the run is %+v", now)
+		}
+		hub.wantEnded(jobID, "failed", "desk was back, but nobody said yes within 24 hours")
 	})
 }

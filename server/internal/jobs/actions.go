@@ -32,9 +32,10 @@ type outcome struct {
 	healthy *bool
 	command *commandEnd
 	waits   bool
+	away    bool
 }
 
-func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun, isBack bool) outcome {
+func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun, why cause) outcome {
 	parameters, err := parametersOf(job)
 	if err != nil {
 		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
@@ -48,7 +49,7 @@ func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun, 
 	case kindHealthCheck:
 		return s.checkHealth(ctx, job, run.ID, parameters.URL)
 	case kindCommand:
-		return s.runCommand(ctx, job, run, parameters.Command, isBack)
+		return s.runCommand(ctx, job, run, parameters.Command, why)
 	default:
 		return outcome{failed: true, message: "this kind of job is not known"}
 	}

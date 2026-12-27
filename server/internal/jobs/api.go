@@ -37,6 +37,7 @@ type JobRun struct {
 	WokenAt       *time.Time `json:"wokenAt,omitempty" doc:"When the hub woke the computer for this prompt. Absent for several runs in one entry"`
 	WaitUntil     *time.Time `json:"waitUntil,omitempty" doc:"Set while a command waits for its computer. It runs once when the computer is back before this time, and else it failed"`
 	Waited        bool       `json:"waited,omitempty" doc:"Whether it waited for its computer. Absent for several runs in one entry"`
+	ComputerAway  bool       `json:"computerAway,omitempty" doc:"Whether a command did not run because its computer was away. A press with waitHours runs it when the computer is back"`
 	AsksSince     *time.Time `json:"asksSince,omitempty" doc:"When the computer of a command with asksFirst was back. The run waits for a press with confirmed"`
 
 	Delivery *RunDelivery `json:"delivery,omitempty" doc:"Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"`

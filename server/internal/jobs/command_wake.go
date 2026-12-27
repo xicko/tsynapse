@@ -31,11 +31,12 @@ func (e *stillAsleepError) Error() string {
 }
 
 type commandCall struct {
-	job      store.Job
-	run      store.JobRun
-	computer core.Device
-	wanted   *JobCommand
-	isBack   bool
+	job       store.Job
+	run       store.JobRun
+	computer  core.Device
+	wanted    *JobCommand
+	waitHours int32
+	isBack    bool
 }
 
 func (s *Service) callOnce(ctx context.Context, call commandCall, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {

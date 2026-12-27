@@ -54,4 +54,5 @@ type JobRun struct {
 	StartedBy     string
 	AskedAt       *time.Time
 	WaitsIn       *int64
+	WasAway       bool
 }

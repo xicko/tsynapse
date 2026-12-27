@@ -109,6 +109,8 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 		SessionID:  row.SessionID,
 		WokenAt:    row.WokenAt,
 		Delivery:   s.deliveryOf(row),
+
+		ComputerAway: row.WasAway,
 	}
 	if row.WaitsIn != nil {
 		run.Waited, run.WaitUntil, run.AsksSince = row.RunCount <= 1, row.WaitUntil, row.AskedAt

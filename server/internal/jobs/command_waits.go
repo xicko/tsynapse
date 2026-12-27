@@ -104,14 +104,10 @@ func (s *Service) giveUp(ctx context.Context, waited store.ListWaitingRunsRow) {
 	if err != nil {
 		return
 	}
-	wanted, err := parametersOf(job)
-	if err != nil || wanted.Command == nil {
-		return
-	}
-	name := s.nameOf(claimed, waited.NodeID)
-	reason := name + " did not come back within " + hoursInWords(wanted.Command.WaitHours)
+	name, limit := s.nameOf(claimed, waited.NodeID), hoursInWords(waited.WaitUntil.Sub(waited.StartedAt))
+	reason := name + " did not come back within " + limit
 	if waited.AskedAt != nil {
-		reason = name + " was back, but nobody said yes within " + hoursInWords(wanted.Command.WaitHours)
+		reason = name + " was back, but nobody said yes within " + limit
 	}
 	ended, err := s.endWait(claimed, s.queries, waited.JobID, waited.ID, statusFailed, reason)
 	if err != nil {
@@ -133,7 +129,8 @@ func (s *Service) nameOf(ctx context.Context, nodeID string) string {
 	return core.ShortName(computer.Name)
 }
 
-func hoursInWords(hours int32) string {
+func hoursInWords(limit time.Duration) string {
+	hours := limit.Round(time.Hour) / time.Hour
 	switch {
 	case hours == 1:
 		return "1 hour"
@@ -212,11 +209,13 @@ func (s *Service) asksAgain(ctx context.Context, job store.Job, run store.JobRun
 
 func (s *Service) letWait(ctx context.Context, call commandCall, reason string) bool {
 	cause, waitedBefore := context.Cause(ctx), call.run.WaitUntil != nil
-	if call.wanted.WaitHours == 0 || errors.Is(cause, errStoppedByHand) || errors.Is(cause, errWaitsNoLonger) {
+	if call.waitHours == 0 && !waitedBefore || errors.Is(cause, errStoppedByHand) || errors.Is(cause, errWaitsNoLonger) {
 		return false
 	}
-	until := call.run.StartedAt.Add(time.Duration(call.wanted.WaitHours) * time.Hour)
-	if !waitedBefore && !until.After(s.dependencies.Now()) {
+	until := call.run.StartedAt.Add(time.Duration(call.waitHours) * time.Hour)
+	if waitedBefore {
+		until = *call.run.WaitUntil
+	} else if !until.After(s.dependencies.Now()) {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
