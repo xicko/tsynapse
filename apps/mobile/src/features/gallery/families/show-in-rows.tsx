@@ -36,7 +36,7 @@ export const skeleton: SpecimenOfFamily = {
 
 export const skeletonRows: SpecimenOfFamily = {
   name: 'SkeletonRows',
-  also: ['SkeletonGroup', 'SkeletonHeading'],
+  also: ['SkeletonGroup', 'SkeletonHeading', 'SkeletonRow'],
   Shown: () => (
     <YStack gap="$3">
       <SkeletonRows icon label="Loading devices" rows={3} />
@@ -51,6 +51,7 @@ export const skeletonRows: SpecimenOfFamily = {
 
 export const skeletonCard: SpecimenOfFamily = {
   name: 'SkeletonCard',
+  also: ['SkeletonButton'],
   Shown: () => (
     <LoadingShape label="Loading todos">
       <SkeletonCard lines={['$4', '$2', '$2']} buttons={2} />

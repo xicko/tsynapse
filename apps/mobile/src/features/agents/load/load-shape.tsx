@@ -5,10 +5,12 @@ import { SkeletonHeading } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { useContentSize } from '@/navigation/layout-store';
 
 const computers = [0, 1];
 const bars = [0, 1];
 const shares = [0, 1, 2];
+const roomForTheHint = 600;
 
 function BarShape() {
   return (
@@ -44,11 +46,12 @@ function LimitShape() {
 }
 
 export function LoadShape() {
+  const { width } = useContentSize();
   return (
     <PageColumn kind="text" pt="$3" gap="$5">
       <YStack gap="$2">
         <SkeletonButton width="100%" />
-        <SkeletonText size="$2" lines={4} />
+        <SkeletonText size="$2" lines={width < roomForTheHint ? 4 : 2} />
       </YStack>
       {computers.map((computer) => (
         <YStack key={computer} gap="$2">

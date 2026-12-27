@@ -173,7 +173,7 @@ describe('a search', () => {
     await agents.wait(1_000);
     expect(gate.wasReached()).toBe(true);
     expect(screen.queryByText('title cart')).not.toBeOnTheScreen();
-    expect(screen.getByText('Searching…')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Searching…')).toBeOnTheScreen();
     act(gate.open);
   });
 });

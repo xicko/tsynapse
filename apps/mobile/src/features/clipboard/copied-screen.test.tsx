@@ -149,7 +149,7 @@ test('the fields scroll away with the list, and stay while a search is loading',
   fireEvent.changeText(field(), 'not sent yet');
   expect(holdsTypedText()).toBe(true);
   fireEvent.changeText(list.getByLabelText('Search'), 'nowhere');
-  expect(await screen.findByText('Loading what you copied…')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Loading what you copied…')).toBeOnTheScreen();
   expect(field()).toHaveProp('value', 'not sent yet');
   expect(list.getByLabelText('Search')).toHaveProp('value', 'nowhere');
   slow.open();

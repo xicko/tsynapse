@@ -50,7 +50,7 @@ describe('the list', () => {
       expiresAt: new Date(Date.now() + 2.5 * day).toISOString(),
     });
     renderWithHub(hub, <FilesScreen />);
-    expect(screen.getByText('Loading files…')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading files…')).toBeOnTheScreen();
     const summary = 'notes.txt, 2 KB, 3 days ago, Expires in 2 days';
     expect(await screen.findByRole('button', { name: summary })).toBeOnTheScreen();
     expect(screen.getByText('10 GB free of 100 GB')).toBeOnTheScreen();

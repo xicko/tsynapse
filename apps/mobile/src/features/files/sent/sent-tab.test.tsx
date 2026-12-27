@@ -39,7 +39,9 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 async function openHistory() {
   renderWithHub(hub, <FilesScreen />);
   fireEvent.press(await screen.findByRole('tab', { name: /^Sent/ }));
-  await waitFor(() => expect(screen.queryByText('Loading what was sent…')).not.toBeOnTheScreen());
+  await waitFor(() =>
+    expect(screen.queryByLabelText('Loading what was sent…')).not.toBeOnTheScreen(),
+  );
 }
 
 test('the tab has all of them by day', async () => {

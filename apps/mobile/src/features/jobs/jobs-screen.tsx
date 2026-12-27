@@ -45,7 +45,7 @@ function JobsTab() {
       <GroupedList
         query={useJobs()}
         loading="Loading jobs…"
-        shape={<SkeletonGroup heading icon end={48} />}
+        shape={<SkeletonGroup heading icon end={48} detail={2} />}
         failed="Could not load jobs"
         empty={{
           title: 'No jobs yet',
