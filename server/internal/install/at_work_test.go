@@ -22,6 +22,7 @@ type busyNode struct {
 	turns [][]node.Work
 	rests int
 	awake chan struct{}
+	leave func()
 }
 
 func (n *busyNode) now() []node.Work {
@@ -73,8 +74,25 @@ func (m *machine) works(t *testing.T, turns ...[]node.Work) *busyNode {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(remove)
+	busy.leave = sync.OnceFunc(remove)
+	t.Cleanup(busy.leave)
 	return busy
+}
+
+func (m *machine) takesTheSeat(t *testing.T) {
+	t.Helper()
+	ctx, leave := context.WithCancel(t.Context())
+	sitting, gone := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(gone)
+		_ = seat.New(m.folder(), seat.Holder{Kind: seat.KindService}, slog.New(slog.DiscardHandler)).Run(ctx, func(ctx context.Context) error {
+			close(sitting)
+			<-ctx.Done()
+			return nil
+		})
+	}()
+	<-sitting
+	t.Cleanup(func() { leave(); <-gone })
 }
 
 func (m *machine) sits(answers string) {
@@ -171,18 +189,7 @@ func TestANodeThatIsTooOldToSayWhatItDoes(t *testing.T) {
 	for how, goesOn := range map[string]bool{"": false, busyWait: false, busyStop: false, busyEnd: true} {
 		t.Run("when busy "+how, func(t *testing.T) {
 			laptop := newMachine(t, "linux")
-			ctx, leave := context.WithCancel(t.Context())
-			sitting, gone := make(chan struct{}), make(chan struct{})
-			go func() {
-				defer close(gone)
-				_ = seat.New(laptop.folder(), seat.Holder{Kind: seat.KindService}, slog.New(slog.DiscardHandler)).Run(ctx, func(ctx context.Context) error {
-					close(sitting)
-					<-ctx.Done()
-					return nil
-				})
-			}()
-			<-sitting
-			defer func() { leave(); <-gone }()
+			laptop.takesTheSeat(t)
 			options := ourHub
 			options.WhenBusy = how
 			var output bytes.Buffer
@@ -198,6 +205,25 @@ func TestANodeThatIsTooOldToSayWhatItDoes(t *testing.T) {
 				t.Fatalf("the advice is %q", err)
 			}
 		})
+	}
+}
+
+func TestWorkIsNotEndedBecauseTheNodeDoesNotAnswerOnce(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	before := laptop.works(t, atWork)
+	laptop.takesTheSeat(t)
+	var after *busyNode
+	output := &heard{word: "waiting.", then: func() {
+		before.leave()
+		after = laptop.works(t, atWork, oneAct, nil)
+	}}
+	options := ourHub
+	options.WhenBusy = busyWait
+	if err := laptop.Install(t.Context(), options, output); err != nil {
+		t.Fatal(err)
+	}
+	if after.rests != 1 {
+		t.Fatalf("the node rested %d times, want 1. The installation said:\n%s", after.rests, output.said.String())
 	}
 }
 
@@ -222,7 +248,7 @@ func TestWaitingCanBeGivenUp(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	options := ourHub
 	options.WhenBusy = busyWait
-	output := &stopping{on: "waiting.", stop: stop}
+	output := &heard{word: "waiting.", then: stop}
 	laptop.wantUntouched(t, laptop.Install(ctx, options, output))
 	if _, err := os.Stat(filepath.Join(laptop.folder(), settingsName)); err == nil {
 		t.Fatal("the settings were written")
@@ -309,16 +335,17 @@ func TestWorkOfAnotherNodeIsNotAskedAbout(t *testing.T) {
 	}
 }
 
-type stopping struct {
-	on   string
-	stop func()
+type heard struct {
+	word string
+	then func()
+	said bytes.Buffer
 }
 
-func (s *stopping) Write(text []byte) (int, error) {
-	if strings.Contains(string(text), s.on) {
-		s.stop()
+func (h *heard) Write(text []byte) (int, error) {
+	if strings.Contains(string(text), h.word) {
+		h.then()
 	}
-	return len(text), nil
+	return h.said.Write(text)
 }
 
 func TestOnlyKnownWaysAreTaken(t *testing.T) {

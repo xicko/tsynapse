@@ -190,7 +190,7 @@ polkit.addRule(function (action, subject) {
 
 | Option | What it does |
 |---|---|
-| `--when-busy wait` | installs as soon as nothing would end any more. It waits as long as that takes, so give it a limit of your own, such as `timeout 2h` |
+| `--when-busy wait` | installs as soon as nothing would end any more. It waits as long as that takes, also while the node does not answer, so give it a limit of your own, such as `timeout 2h` |
 | `--when-busy end` | ends the work and installs now |
 | `--when-busy stop` | changes nothing when something would end, also when somebody could be asked |
 

@@ -25,6 +25,7 @@ const (
 	busyStop = "stop"
 
 	tooOldToSay = "whatever it does. It is older than this version and cannot say what that is"
+	noAnswer    = "whatever it does. It does not answer right now"
 )
 
 var (
@@ -39,6 +40,7 @@ var (
 )
 
 type visitor struct {
+	folder string
 	bell   *bell.Bell
 	by     node.Asker
 	how    string
@@ -61,7 +63,7 @@ func stayAsleep() {}
 
 func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.Writer) (wake func(), err error) {
 	v := &visitor{
-		by: whoAsks(), how: how, say: reporterTo(output), pause: c.pause, brief: 5 * c.pause,
+		folder: c.folder(), by: whoAsks(), how: how, say: reporterTo(output), pause: c.pause, brief: 5 * c.pause,
 		ends: "the installation starts the node of this computer again. This ends:",
 		asks: func(ctx context.Context, mayWait bool) (string, error) {
 			return c.ask(ctx, output, mayWait, nobodyHere(mayWait))
@@ -157,8 +159,10 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 		switch {
 		case ctx.Err() != nil:
 			return nil, fmt.Errorf("%w: %w", ErrAtWork, ctx.Err())
-		case errors.Is(err, bell.ErrNobody):
+		case errors.Is(err, bell.ErrNobody) && !seat.IsTaken(v.folder):
 			return stayAsleep, nil
+		case errors.Is(err, bell.ErrNobody):
+			work = v.findAgain()
 		case err != nil:
 			return nil, err
 		case len(work) == 0:
@@ -186,6 +190,13 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 		case <-time.After(v.pause):
 		}
 	}
+}
+
+func (v *visitor) findAgain() []node.Work {
+	if found, err := bell.Find(v.folder); err == nil {
+		v.bell = found
+	}
+	return []node.Work{{What: noAnswer}}
 }
 
 func (v *visitor) choose(ctx context.Context, work []node.Work, mayWait bool) (err error) {
