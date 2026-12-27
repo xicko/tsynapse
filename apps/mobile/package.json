@@ -9,6 +9,7 @@
     "build": "pnpm export:web && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs && node scripts/first-bundle.mjs",
     "check:accessibility": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-accessibility.mjs",
     "check:expo": "expo-doctor",
+    "check:hermes": "node scripts/check-hermes.mjs",
     "check:scrolling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "check:states": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-states.mjs",
     "export:web": "expo export --platform web --output-dir dist && node scripts/fetch-screens-early.mjs && node scripts/write-licenses.mjs",

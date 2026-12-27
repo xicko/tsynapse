@@ -32,6 +32,11 @@ export function plan({ base, platform }) {
         cost: 2,
       },
       { name: 'apps-expo', commands: ['pnpm --filter @tsynapse/mobile check:expo'] },
+      {
+        name: 'apps-hermes',
+        commands: ['pnpm --filter @tsynapse/mobile check:hermes'],
+        cost: 3,
+      },
       { name: 'format', commands: ['pnpm format:check'] },
       {
         name: 'apps-test',

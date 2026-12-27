@@ -15,6 +15,9 @@ const onlyInActions = {
   'sudo apt-get ': 'prepares an empty computer',
   'rustup toolchain install ': 'prepares an empty computer',
 };
+const onlyHere = {
+  'pnpm --filter @tsynapse/mobile check:hermes': 'an empty computer builds Hermes each time',
+};
 const preparing = [
   'actions/checkout',
   'actions/setup-go',
@@ -92,7 +95,9 @@ const checksOn = (platform) => plan({ base: 'origin/main', platform }).flat();
 
 for (const [platform, system] of Object.entries(systems)) {
   test(`pnpm verify runs the commands of every workflow on ${system}`, () => {
-    const here = checksOn(platform).flatMap(({ commands }) => commands.flatMap(split));
+    const here = checksOn(platform)
+      .flatMap(({ commands }) => commands.flatMap(split))
+      .filter((command) => !(command in onlyHere));
     const there = commandsInActions(system).filter((command) => !isExcused(command));
     assert.deepEqual(unique(here), unique(there));
   });
@@ -105,6 +110,16 @@ test('an excused command is still in a workflow', () => {
       there.some((command) => command.startsWith(start)),
       start,
     );
+  }
+});
+
+test('a command that is left to own computers is in the plan and in no workflow', () => {
+  for (const [platform, system] of Object.entries(systems)) {
+    const here = checksOn(platform).flatMap(({ commands }) => commands);
+    for (const command of Object.keys(onlyHere)) {
+      assert.ok(here.includes(command), command);
+      assert.ok(!commandsInActions(system).includes(command), command);
+    }
   }
 });
 
