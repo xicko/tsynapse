@@ -2,6 +2,9 @@ import type { AgentAccount, Node } from '@tsynapse/api';
 import { Card } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { lastsForDays } from '../days/day-lines';
+import { DaysFold } from '../days/days-fold';
+import { LimitDays } from '../days/limit-days';
 import { PlainText } from '../text/plain-text-view';
 
 import { LimitBars } from './limit-bars';
@@ -40,6 +43,11 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
         </PlainText>
       </YStack>
       <LimitBars account={account} now={now} />
+      {account.limits.some(lastsForDays) ? (
+        <DaysFold head="Used in the last 7 days">
+          <LimitDays account={account} />
+        </DaysFold>
+      ) : null}
       <YStack gap="$1">
         {lacksShortLimit(account) ? (
           <Text fontSize="$2" color="$textMuted">

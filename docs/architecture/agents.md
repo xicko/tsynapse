@@ -107,7 +107,7 @@ The numbers come from the conversation files on the computer. The stream does no
 
 The short number leaves out what was read from the cache, about 96 % of all tokens: with it the number would tell how long a conversation is, not how much was done. No price is shown, because with a subscription it would look like a bill.
 
-`GET /agent-token-days` and `GET /agent-limit-days` sum both for up to 31 days. The device names its time zone, so a day begins at its own midnight.
+`GET /agent-token-days` and `GET /agent-limit-days` sum both for up to 31 days. The device names its time zone, so a day begins at its own midnight. The app draws them when somebody opens them: the limits in the card of an account, the tokens of all agents with the four largest projects below the cards, and those of one project on its page.
 
 ## What agents take, and their limit
 

@@ -21,6 +21,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
+import { TokenDays, TokenDaysOfProject } from '../days/token-days';
 import { isRunning } from '../overview/arrange-sessions';
 import { PullsLink } from '../pulls/pulls-link';
 import { revealHidden } from '../text/plain-text';
@@ -165,6 +166,9 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           <Section label="Computers">
             <ProjectComputerRows computers={project.computers} />
           </Section>
+          <TokenDays>
+            <TokenDaysOfProject projectId={project.id} />
+          </TokenDays>
           {others.length > 0 ? (
             <FadeIn>
               <Others sessions={others} namesProgram={namesProgram} total={project.others.total} />

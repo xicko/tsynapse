@@ -13,6 +13,7 @@ import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
+import { TokenDays, TokenDaysOfAll } from '../days/token-days';
 import { asSentence, LeftOut } from '../left-out';
 import { providerName } from '../names';
 import { useAppVisible } from '../sessions/use-app-visible';
@@ -94,6 +95,11 @@ export function AccountsScreen() {
               {items.map((account) => (
                 <AccountCard key={account.id} account={account} nodes={nodes} now={now} />
               ))}
+              {items.length > 0 ? (
+                <TokenDays>
+                  <TokenDaysOfAll />
+                </TokenDays>
+              ) : null}
               {isEmpty && !isAsking ? (
                 <EmptyState
                   title="No accounts yet"
