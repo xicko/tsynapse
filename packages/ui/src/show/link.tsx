@@ -3,7 +3,9 @@ import { Linking, Platform } from 'react-native';
 import { styled, Text, View, XStack } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
-import { focusRing, offLook } from '../components/pressable';
+import { offLook } from '../components/pressable';
+import { faded } from '../theme/faded';
+import { focusRingOutside } from '../theme/focus-ring';
 
 import { Waiting } from './waiting';
 
@@ -19,9 +21,9 @@ const LinkText = styled(Text, {
   color: '$infoText',
   cursor: 'pointer',
   textDecorationLine: 'underline',
-  hoverStyle: { opacity: 0.8 },
-  pressStyle: { opacity: 0.6 },
-  focusVisibleStyle: focusRing,
+  hoverStyle: { opacity: faded.hovered },
+  pressStyle: { opacity: faded.pressed },
+  focusVisibleStyle: focusRingOutside,
 });
 
 type PressOnWeb = {
@@ -96,7 +98,7 @@ export function Link({
         <Waiting wordless label={`Opening ${orNoName(children)}`} />
       ) : external ? (
         <View aria-hidden shrink={0}>
-          <ExternalLink size={16} color="$infoText" />
+          <ExternalLink size="$icon.small" color="$infoText" />
         </View>
       ) : null}
     </XStack>

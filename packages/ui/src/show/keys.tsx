@@ -24,13 +24,13 @@ type Together = readonly string[];
 function KeyCap({ children }: { readonly children: string }) {
   return (
     <View
-      minW={24}
+      minW="$5"
       items="center"
       px="$1.5"
       py="$0.5"
       rounded="$2"
-      borderWidth={1}
-      borderBottomWidth={2}
+      borderWidth="$line.hairline"
+      borderBottomWidth="$line.strong"
       borderColor="$borderStrong"
       bg="$control"
     >

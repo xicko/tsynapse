@@ -1,17 +1,21 @@
 import { useRef, type ComponentRef } from 'react';
 import { View as Frame } from 'react-native';
-import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { useDirection } from '@tamagui/use-direction';
 import { View } from 'tamagui';
 
 import { useAwake } from '../motion/awake';
 import { useInView } from '../motion/in-view';
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { faded } from '../theme/faded';
+import { motion } from '../theme/motion';
+import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 
 import { fullnessOf } from './fullness';
 
-const usualHeight = 6;
-const thinHeight = 3;
+const usualHeight = scale.size['1.5'];
+const thinHeight = oneOff(3, 'it is a line below other words');
 const all = 100;
 
 const partOfUnknown = 30;
@@ -28,7 +32,13 @@ const passes = {
   }),
 };
 
-const colorOf = { accent: '$accent', quiet: '$borderStrong', success: '$success' } as const;
+const colorOf = {
+  accent: '$accent',
+  calm: '$textMuted',
+  danger: '$dangerText',
+  quiet: '$borderStrong',
+  success: '$success',
+} as const;
 const colorWhenUsed = { calm: '$textMuted', close: '$warningText', full: '$dangerText' } as const;
 
 type PartProps = {
@@ -44,7 +54,7 @@ function KnownPart({ share, height, bg }: PartProps & { readonly share: number }
         width: `${share}%`,
         transitionProperty: 'width',
         transitionDuration: useReducedMotion() ? 0 : motion.relaxed,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       <View height={height} rounded={height / 2} bg={bg} />
@@ -55,7 +65,7 @@ function KnownPart({ share, height, bg }: PartProps & { readonly share: number }
 function UnknownPart({ height, bg, runs }: PartProps & { readonly runs: boolean }) {
   const isCalm = useReducedMotion();
   const direction = useDirection();
-  if (isCalm) return <View height={height} rounded={height / 2} opacity={0.5} bg={bg} />;
+  if (isCalm) return <View height={height} rounded={height / 2} opacity={faded.waiting} bg={bg} />;
   return (
     <Animated.View
       style={{

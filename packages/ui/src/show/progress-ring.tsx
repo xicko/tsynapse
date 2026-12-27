@@ -1,6 +1,6 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { View as Frame } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme, View } from 'tamagui';
 
@@ -8,10 +8,10 @@ import { useAwake } from '../motion/awake';
 import { useInView } from '../motion/in-view';
 import { openShare } from '../motion/ring-marks';
 import { Turning } from '../motion/turning';
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const curve = cubicBezier(...settle);
 const whole = 100;
 const thinnest = 2;
 const thickness = 0.1;
@@ -69,7 +69,7 @@ export function ProgressRing({
               strokeDasharray: [(around * shown) / whole, around],
               transitionProperty: 'strokeDasharray',
               transitionDuration: isCalm ? 0 : motion.relaxed,
-              transitionTimingFunction: curve,
+              transitionTimingFunction: settleCurve,
             }}
           />
         </Svg>

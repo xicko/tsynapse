@@ -29,13 +29,10 @@
   },
   "src/components/list.tsx": {
     "design/icon": {
-      "count": 2
+      "count": 1
     },
     "design/line": {
-      "count": 4
-    },
-    "design/size": {
-      "count": 1
+      "count": 3
     },
     "design/space": {
       "count": 2
@@ -50,11 +47,6 @@
     },
     "design/space": {
       "count": 2
-    }
-  },
-  "src/components/progress-bar.tsx": {
-    "design/size": {
-      "count": 4
     }
   },
   "src/components/reveal.tsx": {

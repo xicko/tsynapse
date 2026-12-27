@@ -7,7 +7,7 @@ import { shortWait } from '../components/pressable';
 export const Skeleton = styled(View, {
   shrink: 0,
   maxW: '100%',
-  height: 16,
+  height: '$4',
   rounded: '$2',
   bg: '$control',
 });

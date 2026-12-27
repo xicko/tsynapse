@@ -44,6 +44,6 @@ export const LinedRow = styled(XStack, {
   gap: '$3',
   px: '$4',
   py: '$2.5',
-  borderTopWidth: 1,
+  borderTopWidth: '$line.hairline',
   borderColor: '$borderColor',
 });

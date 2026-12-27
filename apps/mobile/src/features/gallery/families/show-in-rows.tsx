@@ -21,7 +21,7 @@ export const skeleton: SpecimenOfFamily = {
     <LoadingShape label="Loading a card">
       <Card>
         <XStack gap="$3" items="center">
-          <Skeleton width={40} height={40} rounded="$round" />
+          <Skeleton width="$7" height="$7" rounded="$round" />
           <YStack flex={1}>
             <SkeletonText size="$4" />
             <SkeletonText size="$2" lines={2} at={1} />
@@ -85,7 +85,7 @@ const partsOf = ({ items, text }: MockData) =>
     value: key,
     title,
     detail,
-    icon: <Folder size={20} color="$textMuted" />,
+    icon: <Folder size="$icon.standard" color="$textMuted" />,
     children: text,
   }));
 

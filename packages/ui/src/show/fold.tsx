@@ -1,14 +1,14 @@
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Button } from '../components/button';
 import { Reveal } from '../components/reveal';
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
-const curve = cubicBezier(...settle);
 const wordsAtTheStart: object = Platform.OS === 'web' ? { style: { textAlign: 'start' } } : {};
 
 type FoldArrowProps = { readonly open: boolean; readonly size?: number };
@@ -23,7 +23,7 @@ export function FoldArrow({ open, size = 18 }: FoldArrowProps) {
         transform: [{ rotate: open ? '180deg' : '0deg' }],
         transitionProperty: 'transform',
         transitionDuration: isCalm ? 0 : motion.standard,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       <ChevronDown size={size} color="$textMuted" />

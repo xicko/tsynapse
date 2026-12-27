@@ -8,19 +8,16 @@ import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
 import { Name } from './name';
-import { offLook, reachable, shortWait } from './pressable';
+import { fromTheStart, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import { rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
+import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
-const insideRow = { items: 'center', gap: '$3', minH: 52, px: '$4', py: '$2.5' } as const;
-
 const RowFrame = styled(XStack, {
-  ...insideRow,
-  tag: 'button',
   ...rowShape,
+  tag: 'button',
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
@@ -166,17 +163,22 @@ function RowText({
 }: RowTextProps) {
   return (
     <YStack flex={1} minW={0} gap={rowGap}>
-      <Name text="left" {...rowTitle} color={danger ? '$dangerText' : '$color'} lines={titleLines}>
+      <Name
+        {...fromTheStart}
+        {...rowTitle}
+        color={danger ? '$dangerText' : '$color'}
+        lines={titleLines}
+      >
         {title}
       </Name>
       <Reveal open={Boolean(problem)} inGap="$0.5">
-        <Problem lasts text="left" numberOfLines={2}>
+        <Problem lasts {...fromTheStart} numberOfLines={2}>
           {problem}
         </Problem>
       </Reveal>
       <Reveal open={Boolean(detail)} inGap="$0.5">
         <Text
-          text="left"
+          {...fromTheStart}
           {...rowDetail}
           color="$textMuted"
           {...(detailLines ? { numberOfLines: detailLines } : {})}

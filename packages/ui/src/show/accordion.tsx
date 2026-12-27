@@ -4,9 +4,10 @@ import { Accordion as Parts, Text, View, YStack } from 'tamagui';
 
 import { Group } from '../components/list';
 import { orNoName } from '../components/name-parts';
-import { focusRing, fromTheStart, offLook, reachable } from '../components/pressable';
+import { fromTheStart, offLook, reachable } from '../components/pressable';
 import { Reveal } from '../components/reveal';
 import { rowDetail, rowGap, rowShape, rowTitle } from '../components/row-shape';
+import { focusRing } from '../theme/focus-ring';
 
 import { FoldArrow } from './fold';
 
@@ -38,7 +39,7 @@ function Part({ title, detail, icon, disabled = false, open, level, children }: 
           cursor="pointer"
           hoverStyle={{ bg: '$surfaceHover' }}
           pressStyle={{ bg: '$surfacePress' }}
-          focusVisibleStyle={{ ...focusRing, outlineOffset: -2 }}
+          focusVisibleStyle={focusRing}
           aria-label={[orNoName(title), detail].filter(Boolean).join(', ')}
           aria-disabled={disabled}
           {...controls}

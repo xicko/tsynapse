@@ -1,4 +1,5 @@
 import { Bell, Laptop } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { Avatar } from '@tsynapse/ui/show/avatar';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { Line, LinedRow } from '@tsynapse/ui/show/line';
@@ -20,7 +21,7 @@ function Avatars({ data }: ShownProps) {
         <Avatar key={key} name={title} />
       ))}
       <Avatar square name="App" label="The app" />
-      <Avatar square name="Laptop" icon={<Laptop size={22} color="$color" />} />
+      <Avatar square name="Laptop" icon={<Laptop size="$icon.large" color="$color" />} />
       <Avatar size="small" name="Small one" />
     </InLine>
   );
@@ -54,7 +55,7 @@ function Lines({ data }: ShownProps) {
       <YStack>
         {data.labels.map((label, index) => (
           <LinedRow key={index}>
-            <Bell size={18} color="$textMuted" />
+            <Bell size="$icon.standard" color="$textMuted" />
             <Text flex={1}>{label}</Text>
           </LinedRow>
         ))}
@@ -86,9 +87,9 @@ function Rings({ data }: ShownProps) {
   const percent = data.share * whole;
   return (
     <InLine>
-      <ProgressRing size={24} percent={percent} label="Small" />
+      <ProgressRing size={scale.icon.large} percent={percent} label="Small" />
       <ProgressRing percent={percent} label="Usual" tone="success" />
-      <ProgressRing size={72} percent={percent} label="With a number">
+      <ProgressRing size={scale.size[9]} percent={percent} label="With a number">
         <Text fontSize="$2" fontWeight="600">
           {`${Math.min(whole, Math.round(percent))} %`}
         </Text>
