@@ -17,7 +17,11 @@ import { explain, offlineSince, toDevices, wayOutOf, type WayOut } from './obsta
 export type PhoneConnection =
   | { readonly kind: 'checking' | 'connecting'; readonly text: string }
   | { readonly kind: 'ready' | 'resting'; readonly text: string }
-  | { readonly kind: 'missing'; readonly text: string; readonly wayOut: WayOut | undefined };
+  | {
+      readonly kind: 'missing' | 'unknown';
+      readonly text: string;
+      readonly wayOut: WayOut | undefined;
+    };
 
 export const resting = t`Connects with the next action`;
 
@@ -122,7 +126,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
     return { kind: 'missing', text, wayOut: retry };
   }
   if (unread && !connections) {
-    return { kind: 'missing', text: explain(unread, device, now), wayOut: retry };
+    return { kind: 'unknown', text: explain(unread, device, now), wayOut: retry };
   }
   if (!connections) return { kind: 'checking', text: t`Checking…` };
   return { kind: 'resting', text: resting };

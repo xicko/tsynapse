@@ -11379,6 +11379,8 @@ msgstr "Мэдэгдэхгүй"
 
 #: apps/mobile/src/features/agents/changes/changed-files.tsx
 #: apps/mobile/src/features/agents/pulls/pulls-link.tsx
+#: apps/mobile/src/features/remote/phone-header.tsx
+#, fuzzy
 msgid "Not known now"
 msgstr "Одоо мэдэгдэхгүй"
 

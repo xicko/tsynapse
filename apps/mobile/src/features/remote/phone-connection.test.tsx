@@ -153,6 +153,8 @@ describe('the connection', () => {
     await openShellTab(hub, 'Actions');
     await act(() => jest.advanceTimersByTimeAsync(10_000));
     expect(screen.getByText(detail)).toBeOnTheScreen();
+    expect(screen.getByText('Not known now')).toBeOnTheScreen();
+    expect(screen.queryByText('Not connected')).toBeNull();
     expect(await tryAgain()).toBeEnabled();
   });
 

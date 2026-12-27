@@ -28,10 +28,12 @@ const tones: Readonly<Record<PhoneConnection['kind'], BadgeTone>> = {
   ready: 'success',
   resting: 'neutral',
   missing: 'danger',
+  unknown: 'neutral',
 };
 
 function shortText(connection: PhoneConnection): string {
-  return connection.kind === 'missing' ? t`Not connected` : connection.text;
+  if (connection.kind === 'missing') return t`Not connected`;
+  return connection.kind === 'unknown' ? t`Not known now` : connection.text;
 }
 
 function useChoice(phones: readonly Device[], chosenId: string | undefined) {
@@ -103,8 +105,8 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
           </View>
         </XStack>
       </Button>
-      <Reveal open={connection.kind === 'missing'}>
-        {connection.kind === 'missing' ? (
+      <Reveal open={'wayOut' in connection}>
+        {'wayOut' in connection ? (
           <View px="$3" pb="$2" width="100%" maxW={columnWidths.controls} self="center">
             <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
           </View>
