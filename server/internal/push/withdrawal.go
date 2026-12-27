@@ -23,7 +23,7 @@ const (
 	longestWithdrawal   = 5 * time.Minute
 	withdrawalsAtOnce   = 10
 	betweenWithdrawals  = 4 * time.Minute
-	withdrawalUsefulFor = rememberWithdrawnFor
+	withdrawalUsefulFor = rememberSentFor
 	withdrawnSeparator  = " "
 )
 

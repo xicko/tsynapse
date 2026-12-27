@@ -243,6 +243,6 @@ func (l *ledger) forgetOld() {
 	maps.DeleteFunc(l.withdrawn, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
 	maps.DeleteFunc(l.gone, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
 	for deviceID, keys := range l.taken {
-		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return now.Sub(one.at) >= rememberWithdrawnFor })
+		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return now.Sub(one.at) >= rememberSentFor })
 	}
 }

@@ -155,6 +155,31 @@ func TestAnOldHubKnowsWhatItNeverSent(t *testing.T) {
 	}
 }
 
+func TestAPhoneThatWasAwayForDaysHearsWhatWasReadOnTheFirstDay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var last message
+		made := newWithdrawals(newLedger(time.Now), defaultPace.withdrawals, time.Now, func(_ string, outgoing message) { last = outgoing })
+		made.from("phone", []string{"first"})
+		until.StillAfter(47 * time.Hour)
+		made.ledger.withdraw([]string{"second"})
+		made.from("phone", []string{"second"})
+		until.StillAfter(longestWithdrawal)
+		if got := last.Data[withdrawnKey]; got != "first second" {
+			t.Errorf("after two days the phone hears of %q", got)
+		}
+		if waits := time.Until(last.ExpiresAt); waits < 6*24*time.Hour {
+			t.Errorf("Google keeps it for a phone that is away for %s", waits)
+		}
+		until.StillAfter(rememberSentFor)
+		made.from("phone", []string{"third"})
+		made.ledger.withdraw([]string{"third"})
+		until.StillAfter(longestWithdrawal)
+		if got := last.Data[withdrawnKey]; got != "third" {
+			t.Errorf("a week later the phone still hears of %q", got)
+		}
+	})
+}
+
 func TestManyWithdrawalsStayBelowTheLimitOfGoogle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		sent := make(chan message, 200)
