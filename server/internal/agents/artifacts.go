@@ -155,9 +155,13 @@ func (c *change) leaveNamed(ctx context.Context, names []nodelink.AgentNamedFile
 	return nil
 }
 
+func nameAtEnd(place string) string {
+	return path.Base(strings.ReplaceAll(place, `\`, "/"))
+}
+
 func (s *Service) noteSent(ctx context.Context, session store.AgentSession, sent nodelink.DeviceSendAsk, recipient nodelink.AgentRecipient) error {
 	place := storable(sent.Path)
-	name := oneLine(path.Base(strings.ReplaceAll(place, `\`, "/")), pageTitleLimit)
+	name := oneLine(nameAtEnd(place), pageTitleLimit)
 	_, err := s.change(ctx, session.ID, func(ctx context.Context, made *change) error {
 		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: oneLine(recipient.Name, pageTitleLimit), sizeBytes: sent.SizeBytes})
 	})

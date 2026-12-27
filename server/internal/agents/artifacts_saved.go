@@ -153,7 +153,7 @@ func (s *Service) projectNameOf(ctx context.Context, session store.AgentSession)
 
 func (s *Service) saveSent(ctx context.Context, session store.AgentSession, left store.AgentArtifact) (SavedArtifact, error) {
 	if left.SizeBytes > 0 {
-		sent := core.SentFile{DeviceID: session.NodeID, Name: path.Base(left.Path), SizeBytes: left.SizeBytes}
+		sent := core.SentFile{DeviceID: session.NodeID, Name: nameAtEnd(left.Path), SizeBytes: left.SizeBytes}
 		found, isThere, err := s.files.FindSent(ctx, sent)
 		if err != nil || isThere {
 			return savedAs(found), err

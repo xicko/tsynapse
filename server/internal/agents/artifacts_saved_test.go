@@ -141,6 +141,18 @@ func TestASentFileIsFoundInFilesOrComesFromItsComputer(t *testing.T) {
 	}
 }
 
+func TestAFileThatWindowsSentIsFoundInFiles(t *testing.T) {
+	t.Parallel()
+	b, _ := newDeviceBench(t)
+	b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: `out\report.pdf`, SizeBytes: 10})
+	left := map[string]any{"id": b.wantLeft(b.manager.ID, "file report.pdf new")[0].ID}
+	file := core.StoredFile{ID: uuid.New(), Name: "report.pdf", WasThere: true}
+	b.fixture.Files.Sent = map[core.SentFile]core.StoredFile{{DeviceID: workshop, Name: "report.pdf", SizeBytes: 10}: file}
+	if saved := b.saves(left, http.StatusOK); saved.State != existingState || saved.FileID != file.ID.String() {
+		t.Fatalf("a file that Files has was saved as %+v", saved)
+	}
+}
+
 func TestANameInFilesIsShortAndHasOneEnding(t *testing.T) {
 	t.Parallel()
 	long := strings.TrimSpace(strings.Repeat("word ", 40))
