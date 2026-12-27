@@ -28,8 +28,8 @@ export function obstacleWords(
 }
 
 export function filesWords({ question, worktree, directory }: AgentSession): string {
-  if (question) return 'The new session gets an empty folder of its own.';
+  if (question) return 'An empty folder of its own.';
   return worktree
-    ? 'The new session gets a worktree of its own, with the files as they are now. Files that Git ignores, such as .env, are not in it.'
-    : `The new session works in the same folder, ${revealHidden(folderName(directory))}, with the files as they are now.`;
+    ? 'A new worktree with the files as they are now, without what Git ignores, such as .env.'
+    : `The same folder, ${revealHidden(folderName(directory))}, with the files as they are now.`;
 }

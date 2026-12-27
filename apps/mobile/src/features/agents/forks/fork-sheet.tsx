@@ -118,7 +118,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
       <SheetScroll>
         <Obstacle found={found} />
         <Text fontSize="$3" color="$textMuted">
-          It knows everything up to this answer and nothing after it. This session stays as it is.
+          It knows everything up to this answer. This session stays as it is.
         </Text>
         <YStack gap="$1">
           <Text fontWeight="600">Files are not taken back</Text>

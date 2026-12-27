@@ -1,7 +1,7 @@
 import { PanelTop } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard, type TileOutcome } from 'tsynapse-native';
 
 const nextSteps: Readonly<Partial<Record<TileOutcome, { title: string; message: string }>>> = {
@@ -31,17 +31,13 @@ function OfferRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
       <YStack pt="$3" gap="$2">
         <Group>
           <Row
-            title="Tile in the quick settings"
-            detail="Sends what you copied, from any app"
+            title="Add a tile to send what I copied"
             icon={PanelTop}
             busy={asking}
             trailing={null}
             onPress={() => void add()}
           />
         </Group>
-        <Text px="$1" fontSize="$2" color="$textMuted">
-          Or mark a text in another app and choose “Copy to other devices” in its menu.
-        </Text>
       </YStack>
     </Reveal>
   );

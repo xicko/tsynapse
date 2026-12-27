@@ -201,7 +201,7 @@ test('a recognizer that stops at a pause does not lose the rest', async () => {
   await openSession();
   await speakFor(minute);
   press(stopButton);
-  expect(await screen.findByText(/stopped listening before the end/)).toBeOnTheScreen();
+  expect(await screen.findByText(/stopped listening too early/)).toBeOnTheScreen();
   expect(field()).toHaveDisplayValue('');
   press('Try again');
   await comesAfterwards('All of it.');

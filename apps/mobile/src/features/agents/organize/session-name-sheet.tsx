@@ -50,11 +50,6 @@ function NameForm({ session }: { readonly session: AgentSession }) {
       <TextField
         label="Name"
         placeholder={automatic}
-        hint={
-          session.question
-            ? 'Without a name it is called after your question.'
-            : `Without a name it is called “${automatic}”.`
-        }
         value={name}
         error={form.problems.title}
         maxLength={longestName}

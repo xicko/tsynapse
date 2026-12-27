@@ -61,18 +61,18 @@ const drag = (from: number, to: number) =>
 test('a slider limits the agents of a computer and gives the choice back to it', async () => {
   await open();
   expect(await screen.findByText('No limit')).toBeOnTheScreen();
-  expect(screen.getByText(/^Automatic: nobody uses this computer now/)).toBeOnTheScreen();
+  expect(screen.getByText('Automatic')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Back to automatic for desk' })).toBeNull();
   fireEvent(await slider(), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 224, height: 44 } },
   });
   drag(212, 112);
   expect(await screen.findByText('50%')).toBeOnTheScreen();
-  expect(screen.getByText(/^For all agents here together/)).toBeOnTheScreen();
+  expect(screen.queryByText('Automatic')).toBeNull();
   await waitFor(() => expect(chosen()).toEqual([{ percent: 50 }]));
   fireEvent.press(await screen.findByRole('button', { name: 'Back to automatic for desk' }));
   expect(await screen.findByText('70%')).toBeOnTheScreen();
-  expect(screen.getByText(/^Automatic: this leaves room/)).toBeOnTheScreen();
+  expect(screen.getByText('Automatic, while you work here')).toBeOnTheScreen();
   expect(chosen()).toEqual([{ percent: 50 }, {}]);
 });
 
@@ -85,20 +85,19 @@ test('the buttons beside it move it by one step, also several times at once', as
   expect(await screen.findByText('5%')).toBeOnTheScreen();
   fireEvent.press(less);
   expect(await screen.findByText('Paused')).toBeOnTheScreen();
-  expect(screen.getByText(/they go on where they were/)).toBeOnTheScreen();
+  expect(screen.queryByText('Automatic')).toBeNull();
   await waitFor(() => expect(chosen()).toEqual([{ percent: 5 }, { percent: 0 }]));
   expect(less).toBeDisabled();
   fireEvent.press(screen.getByRole('button', { name: 'More for the agents of desk' }));
   expect(await screen.findByText('5%')).toBeOnTheScreen();
 });
 
-test('it says where a limit is approximate and why it does not hold', async () => {
-  held = { ...automatic, percent: 30, automatic: false, approximate: true };
+test('it says why a limit does not hold', async () => {
+  held = { ...automatic, percent: 30, automatic: false, approximate: false };
   limits = [{ nodeId: 'desk', percent: 30, changedAt }];
   refusal = 'the system of this computer refused the limit';
   await open();
-  expect(await screen.findByText(/It is approximate/)).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: 'More for the agents of desk' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'More for the agents of desk' }));
   expect(
     await screen.findByText('The system of this computer refused the limit.'),
   ).toBeOnTheScreen();
@@ -115,7 +114,7 @@ test('a choice that the hub does not take goes back and says why', async () => {
 test('a computer without limits has no slider', async () => {
   held = undefined;
   await open();
-  expect(await screen.findByText(/^Agents have no limit here/)).toBeOnTheScreen();
+  expect(await screen.findByText('No agent runs here now.')).toBeOnTheScreen();
   expect(screen.queryByRole('slider')).toBeNull();
 });
 

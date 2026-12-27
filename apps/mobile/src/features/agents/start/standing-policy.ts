@@ -56,7 +56,7 @@ export function cannotBeAuto(
     return wanted === 'auto' ? [`${providerName(chosen.name)} on ${node.displayName}`] : [];
   });
   if (lacking.length === 0) return undefined;
-  return `Not possible yet with ${lacking.join(', ')}. Update it and tsynapse there. Until then it asks first.`;
+  return `Update tsynapse and ${lacking.join(', ')} for this. Until then the agent asks first.`;
 }
 
 export function chosenPolicy(

@@ -53,8 +53,7 @@ test('one press pauses the agents of every computer, and the list says so until 
 
 test('the page names a computer that is away and pauses later', async () => {
   await agents.open('/agents/load');
-  expect(await screen.findByText(/^Nothing is ended\./)).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: 'Pause all agents' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
   expect(
     await screen.findByText(/^Paused since .* laptop pauses as soon as it connects\.$/),
   ).toBeOnTheScreen();

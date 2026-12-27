@@ -44,9 +44,9 @@ const placesOf = (checks: readonly FolderCheck[]) =>
 function whatHappens(names: readonly string[], isHeld: boolean): string {
   const there = `${namesOf(names)} ${names.length === 1 ? 'has' : 'have'} files there already.`;
   const after = isHeld
-    ? 'They come into the folder and go to the other computers, too.'
+    ? 'They go to the other computers, too.'
     : 'Afterwards every computer has all of them.';
-  return `${there} ${after} When two files with the same name differ, both stay, one of them with .sync-conflict- in its name.`;
+  return `${there} ${after} Two different files with the same name both stay.`;
 }
 
 function FolderForm({ folder, folders, nodes }: FormProps) {
@@ -119,13 +119,13 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
         </Reveal>
         <Reveal open={error !== null && joining.length > 0} inGap="$4">
           <Problem lasts>
-            The places could not be looked at. The hub does that again before anything begins.
+            The places could not be looked at. The hub tries again before anything begins.
           </Problem>
         </Reveal>
         <Reveal open={large.length > 0} inGap="$4">
           <Notice
             title="That is a lot of files"
-            message={`Every computer holds all of it, and ${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long. This works best for small folders.`}
+            message={`${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long.`}
           />
         </Reveal>
         <Reveal open={together.length > 0} inGap="$4">
@@ -156,10 +156,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
             </Button>
           )}
         </Reveal>
-        <Text fontSize="$2">
-          This is not a backup: when you delete a file on one computer, it is deleted on all of
-          them.
-        </Text>
+        <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
       </SheetScroll>
       <FormButtons
         submitLabel={folder ? 'Save' : 'Sync folder'}

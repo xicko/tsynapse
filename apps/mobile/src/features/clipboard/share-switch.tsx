@@ -2,6 +2,7 @@ import type { Settings } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
+import { explains } from '@/explained/explained-sheet';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
 
 export function ShareSwitch({ settings }: { readonly settings: Settings }) {
@@ -12,9 +13,8 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
     <Group>
       <SwitchRow
         label="Share what I copy"
-        hint={
-          shared ? 'Turning it off deletes what is not pinned' : 'Off. Nothing leaves this device'
-        }
+        hint={shared ? 'Off deletes what is not pinned' : 'A password of plain words goes along'}
+        onInfo={explains('copied')}
         value={shared}
         {...switchState(unsaved.clipboardShared !== undefined, waits)}
         onChange={(clipboardShared) => save({ clipboardShared })}

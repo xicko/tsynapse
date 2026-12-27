@@ -9,7 +9,7 @@ jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-ph
 
 const hub = installFakeHub();
 const updatedAt = '2026-01-02T03:04:05Z';
-const row = /^Tile in the quick settings/;
+const row = 'Add a tile to send what I copied';
 let shared: boolean | undefined;
 
 const settings = (): Settings => ({

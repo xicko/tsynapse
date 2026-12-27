@@ -153,7 +153,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
               <Sessions sessions={[manager]} namesProgram={namesProgram} />
             ) : (
               <Text px="$1" color="$textMuted">
-                All its conversations are in the archive. Start an agent, and it leads the project.
+                None. The next agent that you start leads the project.
               </Text>
             )}
           </Section>

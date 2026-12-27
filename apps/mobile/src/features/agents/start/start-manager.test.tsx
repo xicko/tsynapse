@@ -33,7 +33,7 @@ test('beside a manager at work the owner chooses who leads the project', async (
   await openStart();
   expect(lead()).toBeNull();
   pick(/^desk/);
-  expect(await screen.findByText(/^shop has a manager already/)).toBeOnTheScreen();
+  expect(await screen.findByText('The one before stays with the project')).toBeOnTheScreen();
   expect(lead()).not.toBeChecked();
   fireEvent.press(screen.getByRole('switch', { name: 'Make it the manager' }));
   fireEvent.press(screen.getByRole('button', { name: 'Start' }));
@@ -44,7 +44,7 @@ test('it works beside the manager when nothing else was chosen', async () => {
   managerIn({ state: 'working' });
   await openStart();
   pick(/^desk/);
-  await screen.findByText(/^shop has a manager already/);
+  await screen.findByText('The one before stays with the project');
   fireEvent.press(screen.getByRole('button', { name: 'Start' }));
   await waitFor(() => expect(started()).toEqual([undefined]));
 });

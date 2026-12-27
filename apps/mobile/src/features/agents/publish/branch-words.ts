@@ -91,12 +91,12 @@ export function pullRequestText(
 
 const helps: Readonly<Partial<Record<Unknown, (computer: string) => Help>>> = {
   signed_out: (computer) => ({
-    text: `To see its pull request and checks here, sign in to GitHub on ${computer} once, with this command in a terminal there:`,
+    text: `To see its pull request here, run this once in a terminal on ${computer}:`,
     command: 'gh auth login',
   }),
   no_program: (computer) => ({
-    text: `To see its pull request and checks here, install the GitHub CLI on ${computer} and sign in with gh auth login.`,
-    link: gitHubProgram,
+    text: `To see its pull request here, install the GitHub CLI on ${computer} and run gh auth login.`,
+    link: 'https://cli.github.com',
   }),
   no_access: (computer) => ({
     text: `The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,

@@ -70,9 +70,9 @@ beforeEach(() => {
 test('says once that a pinned text is kept, and lists it above the others', async () => {
   renderWithHub(hub, <CopiedScreen />);
   await choose(/^Text 2/, 'Pin');
-  expect(await screen.findByText(/in the backups too/)).toBeOnTheScreen();
+  expect(await screen.findByText(/and in its backups/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-  await waitFor(() => expect(screen.queryByText(/in the backups too/)).not.toBeOnTheScreen());
+  await waitFor(() => expect(screen.queryByText(/and in its backups/)).not.toBeOnTheScreen());
   expect(pins).toEqual([]);
 
   await choose(/^Text 2/, 'Pin');

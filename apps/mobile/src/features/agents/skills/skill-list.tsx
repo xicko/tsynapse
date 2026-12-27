@@ -32,7 +32,7 @@ function Summary({ skills }: { readonly skills: ShownSkills }) {
       </Text>
       <Reveal open={!skills.complete} inGap="$1">
         <Text fontSize="$2" color="$textMuted">
-          This computer has more skills. Codex gets only the ones you see here.
+          Codex gets only the skills that you see here.
         </Text>
       </Reveal>
     </YStack>

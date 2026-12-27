@@ -81,7 +81,7 @@ function NewTerminals() {
     <Section label="New terminals on computers">
       <SwitchRow
         label="Go on when tsynapse restarts"
-        hint="In a tmux of their own, where tmux 3.3 or newer is installed"
+        hint="Needs tmux 3.3 or newer there"
         value={outlivesNode}
         onChange={setOutlivesNode}
       />

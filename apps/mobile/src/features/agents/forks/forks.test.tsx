@@ -120,9 +120,7 @@ test('the new session opens and links to the answer, and the old one links to it
   const received = startsForks(source);
   await openSheet(source);
   expect(
-    screen.getByText(
-      'The new session works in the same folder, shop, with the files as they are now.',
-    ),
+    screen.getByText('The same folder, shop, with the files as they are now.'),
   ).toBeOnTheScreen();
   fireEvent.press(button('Start'));
   expect(await screen.findByText('Write what the agent does next.')).toBeOnTheScreen();
@@ -159,7 +157,9 @@ test('a new session that ended before its answer came does not stay at work', as
 
 test('a session with a worktree says that the new one gets its own', async () => {
   await openSheet(twoTurns({ worktree: { from: 'main', directory: '/w/one', branch: 'one' } }));
-  expect(screen.getByText(/^The new session gets a worktree of its own/)).toBeOnTheScreen();
+  expect(
+    screen.getByText(/^A new worktree with the files .* without what Git ignores/),
+  ).toBeOnTheScreen();
 });
 
 test('a conversation that is gone says so and starts nothing', async () => {

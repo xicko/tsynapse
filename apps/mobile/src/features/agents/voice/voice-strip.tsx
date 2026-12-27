@@ -24,7 +24,7 @@ const reasons: Record<Reason, string> = {
   broken: 'The phone ended the recording. What you said until then is still here.',
   taken_back: 'What you said is still here.',
   wordless: 'No words were found. The recording is still here.',
-  cut: 'The phone stopped listening before the end, so no text was taken over. The recording is still here.',
+  cut: 'The phone stopped listening too early. The recording is still here.',
   busy: 'The speech recognition of the phone is busy. The recording is still here.',
   no_english:
     'The speech recognition of the phone has no English yet. The recording is still here.',
@@ -34,10 +34,8 @@ const reasons: Record<Reason, string> = {
 const triesFirst = new Set<Reason>(['away', 'closed', 'broken', 'taken_back']);
 
 const notes: Record<Note, string> = {
-  impossible:
-    'Speaking needs Android 13 or newer with speech recognition on the phone itself. The microphone of your keyboard works here.',
-  needs_english:
-    'Your voice stays on this phone, so it needs English for its speech recognition. It is downloaded once.',
+  impossible: 'The microphone of your keyboard works here.',
+  needs_english: 'Your voice stays on this phone. English is downloaded once.',
   refused: 'tsynapse may not use the microphone. Press the microphone to be asked again.',
   blocked: 'tsynapse may not use the microphone. You can allow it in the settings of this phone.',
 };

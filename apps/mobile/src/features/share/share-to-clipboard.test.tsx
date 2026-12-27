@@ -62,7 +62,7 @@ test('a shared page goes into the clipboard without its title, and the app stays
   const app = await startApp();
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   share({ title: 'A page', text: link });
-  await press(/^Clipboard, For your other devices, without the title/);
+  await press(/^Clipboard, For your other devices, no title/);
   expect(await screen.findByText('Copied for your other devices')).toBeOnTheScreen();
   expect(sent()).toEqual([{ path: '/clips', body: { text: link, sensitive: false } }]);
   expect(app.getPathname()).toBe('/devices');

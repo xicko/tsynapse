@@ -52,7 +52,7 @@ function Without({ places, problems, away, nameOf }: WithoutProps) {
         ...away.map(({ id, displayName }) => ({
           key: id,
           title: displayName,
-          message: 'Not connected. Its accounts are asked for when it is on.',
+          message: 'Not connected. It is asked when it is on.',
         })),
       ]}
     />
@@ -103,7 +103,7 @@ export function AccountsScreen() {
               {isEmpty && !isAsking ? (
                 <EmptyState
                   title="No accounts yet"
-                  message="Log in to Claude Code or Codex on a computer that runs agents, and its limits appear here."
+                  message="Log in to Claude Code or Codex on a computer that runs agents."
                 />
               ) : null}
               <Without places={without} problems={problems} away={away} nameOf={nameOf} />

@@ -113,7 +113,6 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
         <Group>
           <SwitchRow
             label="Only what is still open"
-            hint="Hides what was opened or removed on its device"
             value={onlyOpen}
             onChange={(value) => change({ onlyOpen: value })}
           />

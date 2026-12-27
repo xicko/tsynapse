@@ -6,12 +6,11 @@ type Told = { readonly title: string; readonly message: string };
 const told: Readonly<Record<Obstacle, Told>> = {
   no_git: {
     title: 'Git is not installed there',
-    message: 'The computer compares the folder with the help of Git. Install it and start again.',
+    message: 'Install Git there and start again.',
   },
   no_repository: {
     title: 'The folder has no Git repository',
-    message:
-      'Without one it is not known what changed. The steps of the agent still show its edits.',
+    message: 'Without Git nobody knows what changed. The steps still show the edits.',
   },
   ignored: {
     title: 'Git ignores this folder',
@@ -19,12 +18,11 @@ const told: Readonly<Record<Obstacle, Told>> = {
   },
   slow: {
     title: 'The folder is too large to compare',
-    message:
-      'The computer did not get through it in time. The steps of the agent still show its edits.',
+    message: 'It took too long. The steps still show the edits.',
   },
   not_begun: {
     title: 'The beginning is not known',
-    message: 'The next message that starts the agent begins the comparison.',
+    message: 'It is compared from your next message on.',
   },
   no_folder: {
     title: 'The folder is gone',

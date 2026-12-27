@@ -125,7 +125,7 @@ test('the page says that it is no backup and what is wrong on a computer', async
   folders = [personal];
   renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText('This is not a backup')).toBeOnTheScreen();
-  expect(screen.getByText(/delete a file on one computer, it is deleted on all/)).toBeOnTheScreen();
+  expect(screen.getByText('A deletion on one computer deletes the file on all.')).toBeOnTheScreen();
   expect(screen.getByText('Turned on')).toBeOnTheScreen();
   expect(screen.queryByText(/in sync/i)).toBeNull();
   expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();

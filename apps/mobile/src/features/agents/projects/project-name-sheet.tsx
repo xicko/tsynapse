@@ -33,7 +33,6 @@ function NameForm({ project }: { readonly project: AgentProject }) {
     <>
       <TextField
         label="Name"
-        hint="Without a name it is called like its folder or repository."
         value={name}
         error={form.problems.name}
         maxLength={longestName}

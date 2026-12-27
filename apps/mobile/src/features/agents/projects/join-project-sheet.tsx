@@ -27,7 +27,7 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
     const target = revealHidden(into.name);
     const agreed = await confirm({
       title: `Join ${name} with ${target}?`,
-      message: `All agents of ${name} go to ${target}, which keeps its name and its manager. You can move single agents back, but not split the projects again.`,
+      message: `All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
       confirmLabel: 'Join',
       destroys: true,
     });

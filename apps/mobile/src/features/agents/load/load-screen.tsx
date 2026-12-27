@@ -1,9 +1,10 @@
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, WithInfo } from '@tsynapse/ui';
 import { ScrollView, Text } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
+import { explains } from '@/explained/explained-sheet';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
 import { computerTooOld } from '@/hub/needs-update';
@@ -17,6 +18,7 @@ import { useAgentLoad } from './load-queries';
 import { PauseAll } from './pause-all';
 
 const lookInterval = 3_000;
+const aboutLoad = 'How load and limits work';
 
 function sentenceOf({ message, outdated }: ComputerLoadProblem): string {
   if (outdated) return computerTooOld;
@@ -66,11 +68,11 @@ export function LoadScreen() {
                 ]}
               />
               {items.length > 0 ? (
-                <Text px="$1" fontSize="$2" color="$textMuted">
-                  100% is the whole computer with every processor at work. An agent counts with
-                  everything it started, also builds that run on by themselves. What runs in Docker
-                  counts as everything else.
-                </Text>
+                <WithInfo label={aboutLoad} onInfo={explains('load')}>
+                  <Text px="$1" fontSize="$2" color="$textMuted">
+                    {aboutLoad}
+                  </Text>
+                </WithInfo>
               ) : null}
             </PageColumn>
           </ScrollView>

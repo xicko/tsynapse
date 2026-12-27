@@ -30,15 +30,9 @@ import { useDeviceName } from './use-device-name';
 
 const wholePage = { flex: 1 };
 
-const rules = [
-  'What you copy on a computer with the tsynapse app goes to all your devices by itself, and into the clipboard of an Android phone. From a phone or a browser you send it here, and in a terminal with "tsyn copy". An Android phone can also send a text from the share menu, from the menu of a marked text and with a tile.',
-  'The hub sees the text. It keeps it for a day in its memory, never on its disk and in no backup. A text that you pin is the exception: it stays on the disk until you remove it.',
-  'A password, a key or a one-time code is held back until you send it yourself. A password that is made of ordinary words looks like any other text, so do not copy such a one while this is on.',
-];
-
 const nothingYet = {
   title: 'Nothing here yet',
-  message: 'What you copy on a computer with the app, or send from any device, is here for a day.',
+  message: 'What you copy is here for a day.',
 };
 
 const nothingElse = { ...nothingYet, title: 'No other texts' };
@@ -53,11 +47,9 @@ function NotShared({ settings }: PartProps) {
           <Text role="heading" fontSize="$6" fontWeight="600">
             One clipboard for all your devices
           </Text>
-          {rules.map((rule) => (
-            <Text key={rule} fontSize="$3" color="$textMuted">
-              {rule}
-            </Text>
-          ))}
+          <Text fontSize="$3" color="$textMuted">
+            What you copy on a computer goes to all your devices.
+          </Text>
         </YStack>
         <ShareSwitch settings={settings} />
         <PinnedGroup />

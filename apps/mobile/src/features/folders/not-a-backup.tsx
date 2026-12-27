@@ -1,5 +1,10 @@
 import { TriangleAlert } from '@tamagui/lucide-icons';
+import { WithInfo } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
+
+import { explains } from '@/explained/explained-sheet';
+
+const title = 'This is not a backup';
 
 export function NotABackup() {
   return (
@@ -15,21 +20,12 @@ export function NotABackup() {
         <TriangleAlert size={20} color="$warningText" />
       </View>
       <YStack flex={1} minW={0} gap="$1">
-        <Text role="heading" fontSize="$3" fontWeight="600">
-          This is not a backup
-        </Text>
-        <Text fontSize="$2">
-          When you delete a file on one computer, it is deleted on all of them. A change travels the
-          same way.
-        </Text>
-        <Text fontSize="$2" color="$textMuted">
-          What was deleted or replaced stays on the other computers for 30 days, in .stversions in
-          the same folder.
-        </Text>
-        <Text fontSize="$2" color="$textMuted">
-          Folders like .ssh and .config in it stay on their own computer. Do not keep keys or
-          passwords in a synced folder.
-        </Text>
+        <WithInfo label={title} onInfo={explains('folders')}>
+          <Text role="heading" fontSize="$3" fontWeight="600">
+            {title}
+          </Text>
+        </WithInfo>
+        <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
       </YStack>
     </XStack>
   );

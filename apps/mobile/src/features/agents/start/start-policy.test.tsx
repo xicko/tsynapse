@@ -148,7 +148,7 @@ test('a computer without Auto is named, with what helps', async () => {
   pick(/^desk/);
   expect(
     screen.getByText(
-      'Not possible yet with Claude Code on desk. Update it and tsynapse there. Until then it asks first.',
+      'Update tsynapse and Claude Code on desk for this. Until then the agent asks first.',
     ),
   ).toBeOnTheScreen();
 });

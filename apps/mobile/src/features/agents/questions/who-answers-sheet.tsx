@@ -123,8 +123,7 @@ function WhoForm() {
         </Section>
       ) : null}
       <Text fontSize="$2" color="$textMuted">
-        Your question goes to the company of the agent: Anthropic for Claude Code, OpenAI for Codex.
-        The agent asks you before it changes anything.
+        Your question goes to Anthropic (Claude Code) or OpenAI (Codex).
       </Text>
     </SheetScroll>
   );

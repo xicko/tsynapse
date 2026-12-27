@@ -110,8 +110,7 @@ export function DecisionBar({
       </XStack>
       {approval.repeatable ? (
         <Text fontSize="$2" color="$textMuted">
-          For this session, exactly this command in this folder runs again without a question, until
-          the agent ends or you make its permissions stricter.
+          Exactly this command, in this folder and session, runs again without a question.
         </Text>
       ) : null}
     </YStack>

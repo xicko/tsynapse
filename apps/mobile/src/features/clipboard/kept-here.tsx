@@ -22,7 +22,7 @@ function KeptRow({ shell, kept, now }: KeptRowProps) {
     <Group>
       <XStack items="center" gap="$3" px="$4" py="$2.5">
         <YStack flex={1} minW={0} gap="$1">
-          <Text fontSize="$3">{`Not sent. It looks like ${nameOfSecret(kept.kind)}`}</Text>
+          <Text fontSize="$3">{`Not sent, because it looks like ${nameOfSecret(kept.kind)}`}</Text>
           <Text fontSize="$2" color="$textMuted">
             {`This computer · ${since}`}
           </Text>

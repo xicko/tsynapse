@@ -14,7 +14,7 @@ const notOffered: Obstacle = {
   title: 'Does not offer agents',
   help:
     'Turn on "Agents on this computer" in the app there. ' +
-    'Without the app, run the install command again with agent and the folders for it.',
+    'Without the app, run the install command again with agent and the folders.',
 };
 
 const notInstalled: Obstacle = {

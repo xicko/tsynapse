@@ -10,7 +10,7 @@ import { revealHidden } from '../text/plain-text';
 async function askForMessages(): Promise<void> {
   const agrees = await confirm({
     title: 'Notifications are off',
-    message: 'A bubble is a notification that floats over other apps. Allow notifications first.',
+    message: 'Allow notifications first. A bubble is one that floats.',
     confirmLabel: 'Allow notifications',
   });
   if (agrees) await tsynapseNative.services?.allowNotifications();
@@ -19,8 +19,7 @@ async function askForMessages(): Promise<void> {
 async function askForBubbles(bubbles: SessionBubbles): Promise<void> {
   const agrees = await confirm({
     title: 'Bubbles are off for tsynapse',
-    message:
-      'Android shows them only after you allow it. Choose "All conversations can bubble" and come back, then the bubble opens by itself.',
+    message: 'Choose "All conversations can bubble" and come back.',
     confirmLabel: 'Open the settings',
   });
   if (!agrees || bubbles.openSettings()) return;

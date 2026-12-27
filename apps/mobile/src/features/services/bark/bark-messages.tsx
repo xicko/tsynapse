@@ -81,7 +81,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
             <Group>
               <Row
                 title="Get Bark"
-                detail="Install it, open it once and allow its notifications."
+                detail="Open it once, allow its notifications"
                 icon={Download}
                 onPress={() => void Linking.openURL(appStore)}
               />

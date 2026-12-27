@@ -10,6 +10,7 @@
 - Which kind is it: in the page, menu, question, sheet, form, screen?
 - How does one get there, in how many presses?
 - A setting? Why can the app not decide it by itself?
+- A new line below a row or a switch? What would somebody do wrong, lose or pay without it?
 
 **Change:**
 

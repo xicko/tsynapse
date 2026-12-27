@@ -53,8 +53,8 @@ function MakeRoom({ session }: RoomRequest) {
     <YStack gap="$3">
       <Text fontSize="$2" color="$textMuted">
         {inTurn
-          ? 'You can make room when the agent is done with its turn.'
-          : 'The agent sums up what was said so far and goes on from there. Details can get lost.'}
+          ? 'Possible when the agent is done with its turn.'
+          : 'The agent sums up the conversation. Details can get lost.'}
       </Text>
       <Failure what="Make room" error={message.error} />
       <Button

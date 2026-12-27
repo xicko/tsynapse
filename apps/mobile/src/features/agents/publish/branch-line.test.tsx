@@ -73,7 +73,7 @@ test('a repository without a remote offers only a commit', async () => {
 test('without a login it says what to do, and looks again by itself', async () => {
   agents.known.nodes = [computer('desk', { capabilities: ['agent', 'terminal'] })];
   await openChanges({ name: 'fix', unpushed: 1, uncommitted: 0, pullRequestUnknown: 'signed_out' });
-  expect(await screen.findByText(/sign in to GitHub on desk once/)).toBeOnTheScreen();
+  expect(await screen.findByText(/run this once in a terminal on desk/)).toBeOnTheScreen();
   expect(screen.getByText('gh auth login')).toBeOnTheScreen();
   expect(await button('Open a terminal')).toBeOnTheScreen();
   hub.answer('get', branchPath, open);

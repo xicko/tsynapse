@@ -56,7 +56,7 @@ beforeEach(() => {
 
 test('the owner finds the page in the settings and turns a skill off', async () => {
   await agents.open('/settings/agents');
-  fireEvent.press(await screen.findByRole('button', { name: /^Skills, / }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Skills' }));
   expect(await screen.findByRole('switch', { name: 'tidy' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'laptop' })).toBeChecked();
   expect(screen.getByText('2 of 2 skills are on')).toBeOnTheScreen();
@@ -81,7 +81,7 @@ test('a skill that no session gets says why and has no switch', async () => {
   await agents.open('/settings/skills');
   expect(await screen.findByText('silent')).toBeOnTheScreen();
   expect(screen.getByText('Codex does not get these')).toBeOnTheScreen();
-  expect(screen.getByText(/^It has no description/)).toBeOnTheScreen();
+  expect(screen.getByText(/^No description/)).toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'silent' })).not.toBeOnTheScreen();
 });
 
@@ -98,13 +98,13 @@ test('the search looks at names and descriptions', async () => {
 
 test.each([
   [80, 'Their list takes about 2,000 of the 4,000 tokens that Codex keeps for it.'],
-  [400, /^Their list needs about 10,000 tokens, and Codex keeps 4,000 for it\./],
+  [400, /^Their list needs about 10,000 tokens, but Codex keeps 4,000\./],
 ] as const)('skills of %i tokens each tell the room that they take', async (tokens, words) => {
   const many = Array.from({ length: 25 }, (_, index) => skill(`skill-${index}`, { tokens }));
   holds('laptop', many, { room: 4_000, complete: false });
   await agents.open('/settings/skills');
   expect(await screen.findByText(words)).toBeOnTheScreen();
-  expect(screen.getByText(/^This computer has more skills\./)).toBeOnTheScreen();
+  expect(screen.getByText('Codex gets only the skills that you see here.')).toBeOnTheScreen();
 });
 
 test('without a network a choice shows at once and waits', async () => {

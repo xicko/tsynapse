@@ -100,7 +100,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
           tallest={160}
         />
         <Text fontSize="$2" color="$textMuted">
-          {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'}, by the rules of the repository. What it may do without asking you stays as it is.`}
+          {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'} and asks you as before.`}
         </Text>
         {comments.length > 0 ? (
           <Text fontSize="$2" color="$warningText">

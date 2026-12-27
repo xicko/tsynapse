@@ -5,8 +5,7 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { folderName } from '../names';
-import { revealHidden } from '../text/plain-text';
+import { ChoiceRow } from '../start/choice-row';
 
 import { findBranches, firstBranch, hasMoreBranches, whyNoWorktree } from './branches';
 import { useAgentBranches } from './worktree-queries';
@@ -78,9 +77,9 @@ export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeCho
         {branch !== undefined || first !== undefined ? (
           <Checkbox
             label="In a worktree of its own"
-            explanation={`On a new branch, beside other work in ${folderName(folder)}. Files that are not committed, such as .env, are not in it.`}
-            value={branch !== undefined}
-            onChange={(wanted) => onChange(wanted ? first : undefined)}
+            explanation="On a new branch, without files that are not committed, such as .env."
+            chosen={branch !== undefined}
+            onPress={() => onChange(branch === undefined ? first : undefined)}
           />
         ) : null}
         <Reveal open={branch !== undefined && branches.length > 0}>

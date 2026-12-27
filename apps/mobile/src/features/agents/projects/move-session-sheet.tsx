@@ -47,7 +47,7 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
       <Group>
         <SwitchRow
           label="Make it the manager"
-          hint="The manager is the conversation you see in the list. The one before stays on the page of the project."
+          hint="The one before stays with the project"
           value={leads}
           onChange={setWanted}
         />

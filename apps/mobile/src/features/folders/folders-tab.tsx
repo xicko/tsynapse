@@ -35,14 +35,13 @@ function Nothing({ canBegin }: { readonly canBegin: boolean }) {
         The same files on several computers
       </Text>
       <Text fontSize="$3" color="$textMuted">
-        Choose a small folder and the computers that hold it. A change on one is on the others some
-        seconds later, or as soon as they are on again.
+        Choose a small folder and the computers that hold it.
       </Text>
-      <Text fontSize="$3" color="$textMuted">
-        {canBegin
-          ? 'Begin with one folder, for example "Personal", and use it for a while before you add a second one.'
-          : 'It needs two computers that you allow to do this. They are below.'}
-      </Text>
+      {canBegin ? null : (
+        <Text fontSize="$3" color="$textMuted">
+          It needs two computers that you allow to do this. They are below.
+        </Text>
+      )}
     </Card>
   );
 }

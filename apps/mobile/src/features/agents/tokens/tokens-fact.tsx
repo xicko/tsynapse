@@ -30,9 +30,7 @@ export function TokensFact({ tokens }: { readonly tokens: AgentTokens | undefine
             </Text>
           </XStack>
         ))}
-        <Text {...small}>
-          With its helpers. What it reads from the cache costs little and is not in the sum.
-        </Text>
+        <Text {...small}>With its helpers, without the cache.</Text>
       </YStack>
     </YStack>
   );

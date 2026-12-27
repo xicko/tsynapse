@@ -22,8 +22,7 @@ function problemOf({ targets, hasFiles, asManager }: LaterStart) {
   if (asManager) {
     return {
       title: 'A manager starts now',
-      message:
-        'Turn off "Make it the manager" for a start later. You can choose it in its menu then.',
+      message: 'Turn off "Make it the manager" for a start later.',
     };
   }
   if (targets.length === 1) return undefined;

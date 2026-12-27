@@ -9,7 +9,7 @@ import { useProblem } from '@/queries/use-problem';
 import { asSentence } from '../left-out';
 
 import { useChooseLoadLimit, useLoadLimits } from './limit-queries';
-import { limitMeaning, limitShown, limitStep, paused, unlimited } from './limit-words';
+import { automaticWords, limitShown, limitStep, paused, unlimited } from './limit-words';
 
 type ComputerLimitProps = {
   readonly name: string;
@@ -28,6 +28,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
   const percent = slid ?? settled;
   const isAutomatic = slid === undefined && chosen?.percent === undefined;
   const refused = told?.problem || held.problem;
+  const automatic = automaticWords({ percent, held, isAutomatic });
 
   const lower = (Math.ceil(percent / limitStep) - 1) * limitStep;
   const higher = (Math.floor(percent / limitStep) + 1) * limitStep;
@@ -69,9 +70,11 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
           onPress={() => choose({ percent: Math.min(unlimited, higher) })}
         />
       </XStack>
-      <Text fontSize="$2" color="$textMuted">
-        {limitMeaning({ percent, held, isAutomatic })}
-      </Text>
+      {automatic ? (
+        <Text fontSize="$2" color="$textMuted">
+          {automatic}
+        </Text>
+      ) : null}
       <Reveal open={!isAutomatic} inGap="$2">
         <Button
           look="outline"

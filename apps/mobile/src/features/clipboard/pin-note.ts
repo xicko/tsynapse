@@ -1,7 +1,6 @@
 import { storage, storageKeys } from '@/storage/storage';
 
-export const pinNote =
-  'A pinned text is on all your devices until you remove it. The hub keeps it on its disk, so it is in the backups too.';
+export const pinNote = 'A pinned text stays on the disk of the hub and in its backups.';
 
 export const isPinExplained = () => storage.getBoolean(storageKeys.pinsExplained) ?? false;
 

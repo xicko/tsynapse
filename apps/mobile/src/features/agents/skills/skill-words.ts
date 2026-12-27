@@ -7,9 +7,9 @@ type Words = { readonly title: string; readonly message: string };
 const reasons: Readonly<Record<NonNullable<AgentSkill['leftOut']>, string>> = {
   unreadable: 'Its SKILL.md cannot be read.',
   name: 'Codex takes only names of at most 64 characters, without a slash.',
-  no_description: 'It has no description, so Codex could not tell when to use it.',
-  owner_only: 'Only you may call it, and Codex would call it by itself.',
-  nested: 'It holds more skills inside, and Codex would list each of them.',
+  no_description: 'No description, so Codex cannot tell when to use it.',
+  owner_only: 'Only you may call it. Codex would call it by itself.',
+  nested: 'It holds more skills inside.',
   taken: 'Codex has another skill with this name.',
 };
 
@@ -25,17 +25,17 @@ export function obstacleWords(
     case 'no_codex':
       return {
         title: `${computer} has no Codex`,
-        message: 'Claude Code finds your skills by itself, so there is nothing to choose here.',
+        message: 'Claude Code finds your skills by itself.',
       };
     case 'old_codex':
       return {
         title: `Codex on ${computer} needs an update`,
-        message: 'Its version takes no skills from tsynapse. Its sessions work without them.',
+        message: 'Until then it works without your skills.',
       };
     case 'unreadable':
       return {
         title: `The skills on ${computer} cannot be read`,
-        message: 'Look at the folder .claude/skills there. Codex works without them until then.',
+        message: 'Look at the folder .claude/skills there.',
       };
   }
 }
@@ -56,5 +56,5 @@ export function roomWords({ items, room }: ShownSkills): string {
   if (taken <= room) {
     return `Their list takes about ${roughly(taken)} of the ${roughly(room)} tokens that Codex keeps for it.`;
   }
-  return `Their list needs about ${roughly(taken)} tokens, and Codex keeps ${roughly(room)} for it. So Codex shortens the descriptions, and may leave out some skills.`;
+  return `Their list needs about ${roughly(taken)} tokens, but Codex keeps ${roughly(room)}. It may leave out some skills.`;
 }

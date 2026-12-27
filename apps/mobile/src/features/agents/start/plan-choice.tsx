@@ -54,12 +54,7 @@ export function PlanChoice({ awaited, onChange, ...wish }: PlanChoiceProps) {
   return (
     <Reveal open={open} inGap="$4">
       <Group>
-        <SwitchRow
-          label="Plan first"
-          hint="It shows you a plan, and changes nothing before you approve it."
-          value={planFirst}
-          onChange={onChange}
-        />
+        <SwitchRow label="Plan first" value={planFirst} onChange={onChange} />
       </Group>
       <FieldNote error={planProblem(wish)} />
     </Reveal>

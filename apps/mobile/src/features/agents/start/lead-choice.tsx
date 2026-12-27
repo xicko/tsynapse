@@ -3,7 +3,6 @@ import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 import { hasEnded } from '../overview/arrange-sessions';
 import { useProjects } from '../projects/project-queries';
-import { revealHidden } from '../text/plain-text';
 
 import type { FolderTarget } from './choices';
 
@@ -35,7 +34,7 @@ export function LeadChoice({ project, leads, onChange }: LeadChoiceProps) {
         <Group>
           <SwitchRow
             label="Make it the manager"
-            hint={`${revealHidden(project.name)} has a manager already. Without this the new agent works beside it.`}
+            hint="The one before stays with the project"
             value={leads}
             onChange={onChange}
           />

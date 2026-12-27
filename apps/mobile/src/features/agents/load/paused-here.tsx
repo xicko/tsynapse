@@ -11,7 +11,7 @@ export function PausedHere({ computer }: { readonly computer: string }) {
     <YStack gap="$2">
       <Notice
         title={`Agents on ${computer} are paused`}
-        message="The limit there is 0%. This one goes on where it was when you raise it. What you send meanwhile waits."
+        message="The limit is 0%. Raise it, and this one goes on."
       />
       <Button height={44} onPress={() => router.push(loadHref)}>
         Change the limit

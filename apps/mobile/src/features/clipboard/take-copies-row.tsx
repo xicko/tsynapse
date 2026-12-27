@@ -12,16 +12,7 @@ function TakingSwitch({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   return (
     <View pt="$3">
       <Group>
-        <SwitchRow
-          label="Copy it to this phone, too"
-          hint={
-            takes
-              ? 'What you copy elsewhere is ready to paste here'
-              : 'Off. What you copy elsewhere is only in the list'
-          }
-          value={takes}
-          onChange={change}
-        />
+        <SwitchRow label="Copy it to this phone, too" value={takes} onChange={change} />
       </Group>
     </View>
   );

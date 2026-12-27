@@ -65,13 +65,7 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
           whole={memoryShown(load.memory.total)}
           division={memoryDivision(load)}
         />
-        {load.limit ? (
-          <ComputerLimit name={name} nodeId={load.nodeId} held={load.limit} />
-        ) : (
-          <Text fontSize="$2" color="$textMuted">
-            Agents have no limit here.
-          </Text>
-        )}
+        {load.limit ? <ComputerLimit name={name} nodeId={load.nodeId} held={load.limit} /> : null}
         {load.sessions.length === 0 ? (
           <Text fontSize="$2" color="$textMuted">
             No agent runs here now.

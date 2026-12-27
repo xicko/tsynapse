@@ -29,6 +29,12 @@ const words = [
     'older version of tsynapse|older than this app|^The hub needs an update$',
     'Use NeedsUpdate or the words of @/hub/needs-update. Nobody has to read what the older version cannot do.',
   ),
+  {
+    selector:
+      'JSXOpeningElement[name.name=/^(Row|SwitchRow|DesktopSwitch)$/] > JSXAttribute[name.name=/^(hint|detail|note)$/] :matches(Literal[value=/^.{41}/], TemplateElement[value.raw=/^.{41}/])',
+    message:
+      'The line below a row has at most 40 letters. Leave it out unless somebody would do something wrong, lose something or pay without it. More belongs in the sheet of the info icon, see explained/facts.ts.',
+  },
 ];
 
 const familiesOfComponents = {
