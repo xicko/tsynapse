@@ -141,6 +141,7 @@ export const hubAnswers = {
     wakeEnabled: true,
     clipboardShared: true,
     quietWhileInUse: true,
+    ringsOnPhoneInUse: false,
     agentsGoOn: true,
     agentsReadNotifications: false,
     sumUpNotifications: false,

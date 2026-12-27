@@ -44,7 +44,7 @@ test('switches cannot be used before the settings are known', async () => {
   hub.answer('get', '/settings', () => new Promise<never>(() => undefined));
   renderWithHub(hub, <SettingsScreen />);
   expect(alerts()).toBeDisabled();
-  expect(screen.getAllByText('No data')).toHaveLength(3);
+  expect(screen.getAllByText('No data')).toHaveLength(4);
   await act(() => Promise.resolve());
 });
 
@@ -124,6 +124,22 @@ test('phones ring again at a computer, and an older hub has no such switch', asy
   saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: settings.updatedAt };
   hub.publish({ type: 'settings.updated', data: undefined });
   await waitFor(() => expect(quiet()).not.toBeOnTheScreen());
+});
+
+const oneRings = () => screen.queryByRole('switch', { name: 'Ring only on the phone in use' });
+
+test('one phone rings alone only after a choice', async () => {
+  saved = { ...settings, ringsOnPhoneInUse: false };
+  await open();
+  expect(oneRings()).not.toBeChecked();
+  fireEvent.press(screen.getByRole('switch', { name: 'Ring only on the phone in use' }));
+  await waitFor(() => expect(saved.ringsOnPhoneInUse).toBe(true));
+  await waitFor(() => expect(oneRings()).toBeChecked());
+});
+
+test('an older hub cannot let one phone ring alone', async () => {
+  await open();
+  expect(oneRings()).toBeNull();
 });
 
 test('a change made on another device arrives through its event', async () => {

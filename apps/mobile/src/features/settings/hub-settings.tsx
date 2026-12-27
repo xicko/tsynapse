@@ -39,6 +39,15 @@ export function HubSettings() {
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}
           />
         )}
+        {settings && settings.ringsOnPhoneInUse === undefined ? null : (
+          <SwitchRow
+            label="Ring only on the phone in use"
+            hint="The others show it without a sound. Urgent messages ring everywhere. Each phone has to allow it on its own page"
+            value={settings?.ringsOnPhoneInUse}
+            {...switchState(unsaved.ringsOnPhoneInUse !== undefined, waits)}
+            onChange={(ringsOnPhoneInUse) => save({ ringsOnPhoneInUse })}
+          />
+        )}
       </Group>
       <AgentNotifications settings={settings} unsaved={unsaved} waits={waits} onChange={save} />
     </>
