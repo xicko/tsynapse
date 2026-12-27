@@ -26,7 +26,7 @@ type Return struct {
 	Stays  []Omitted
 }
 
-func (r Return) IsNothing() bool {
+func (r *Return) IsNothing() bool {
 	return r.Now.Tree == r.Wanted.Tree
 }
 
