@@ -20,6 +20,7 @@ var (
 	errComplete      = huma.Error409Conflict("the upload is complete, delete the file instead")
 	errReused        = huma.Error409Conflict("this Idempotency-Key belongs to another upload")
 	errGroupReused   = huma.Error409Conflict("this key belongs to another group of files")
+	errGroupFull     = huma.Error409Conflict("this group has all of its files already")
 	errGroupDeleted  = huma.Error410Gone("this group of files was deleted")
 	errBusy          = huma.Error409Conflict("another chunk of this upload is still arriving")
 	errWrongOffset   = huma.Error409Conflict("the upload continues at another offset")

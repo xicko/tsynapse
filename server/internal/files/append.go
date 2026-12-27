@@ -2,6 +2,7 @@ package files
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding"
@@ -213,7 +214,12 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, root *os
 		ExpiresAt:     keptUntil(now, upload.KeepSeconds, upload.RecipientID, upload.ExpiresAt),
 		Now:           now,
 	}
-	if err := s.completeInGroup(ctx, completed, upload.GroupID); err != nil {
+	err := s.completeInGroup(ctx, completed, upload.GroupID)
+	if errors.Is(err, errGroupFull) {
+		_, problem := s.discard(ctx, upload.ID)
+		return progress{}, cmp.Or(problem, err)
+	}
+	if err != nil {
 		return progress{}, err
 	}
 	s.announce(ctx, sender, upload)

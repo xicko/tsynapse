@@ -285,3 +285,23 @@ func TestAPathIsFreeOnEverySystem(t *testing.T) {
 		t.Fatalf("the paths are %q, want %q", paths, want)
 	}
 }
+
+func TestFilesWithOneNameArePackedAsFastAsOthers(t *testing.T) {
+	const count = 2000
+	same, different := make([]store.File, count), make([]store.File, count)
+	for index := range count {
+		same[index] = store.File{Name: "photo.jpg"}
+		different[index] = store.File{Name: fmt.Sprintf("photo %d.jpg", index)}
+	}
+	usual := testing.AllocsPerRun(1, func() { pack(different) })
+	if needed := testing.AllocsPerRun(1, func() { pack(same) }); needed > 4*usual {
+		t.Fatalf("%d files with one name took %.0f allocations, and others took %.0f", count, needed, usual)
+	}
+	paths := map[string]bool{}
+	for _, content := range pack(same) {
+		paths[content.path] = true
+	}
+	if len(paths) != count || !paths["photo.jpg"] || !paths["photo (2).jpg"] || !paths["photo (2000).jpg"] {
+		t.Fatalf("%d files have %d paths", count, len(paths))
+	}
+}

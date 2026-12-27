@@ -156,6 +156,65 @@ func TestAGroupHoldsTogether(t *testing.T) {
 	}
 }
 
+func TestAGroupHasNoMoreFilesThanItSays(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	trip := membership("trip-0001", "Trip", 2, "")
+	content := pattern(600, 1)
+	late := h.create(map[string]any{"name": "late", "sizeBytes": 600, "group": trip})
+	h.wantAppended(h.append(late.ID, 0, content[:200]), 200, "incomplete")
+	repeated := map[string]any{"name": "a", "sizeBytes": 0, "group": trip}
+	first := h.createWithKey(repeated)
+	second := h.storeIn(trip, "b", []byte("b"))
+
+	h.want(h.propose(map[string]any{"name": "c", "sizeBytes": 1, "group": trip}), http.StatusConflict)
+	h.want(h.propose(map[string]any{"name": "c", "sizeBytes": 0, "group": trip}), http.StatusConflict)
+	h.want(h.append(late.ID, 200, content[200:]), http.StatusConflict)
+	h.wantOnDisk(late.ID, false)
+	h.want(h.append(late.ID, 200, content[200:]), http.StatusNotFound)
+	if again := h.createWithKey(repeated); again.ID != first.ID {
+		t.Fatalf("the repeated request answered %+v", again)
+	}
+	if group := h.group(*second.GroupID); group.Arrived != 2 || group.Count != 2 {
+		t.Fatalf("the group is %+v", group)
+	}
+
+	h.want(h.remove("/files/"+first.ID), http.StatusNoContent)
+	h.storeIn(trip, "a", []byte("a"))
+	if group := h.group(*second.GroupID); group.Arrived != 2 || group.Count != 2 {
+		t.Fatalf("after one was sent again, the group is %+v", group)
+	}
+}
+
+func TestFilesThatArriveAtOnceDoNotOverfillTheirGroup(t *testing.T) {
+	t.Parallel()
+	const count, together = 3, 12
+	h := newHarness(t)
+	uploads := make([]Upload, together)
+	for index := range uploads {
+		uploads[index] = h.create(map[string]any{"name": fmt.Sprint(index), "sizeBytes": 1, "group": membership("trip-0001", "Trip", count, "")})
+	}
+	statuses := make([]int, together)
+	var senders sync.WaitGroup
+	for index, upload := range uploads {
+		senders.Go(func() { statuses[index] = h.append(upload.ID, 0, []byte("x")).status })
+	}
+	senders.Wait()
+	refused := 0
+	for _, status := range statuses {
+		if status == http.StatusConflict {
+			refused++
+		}
+	}
+	if refused != together-count {
+		t.Fatalf("the answers are %v", statuses)
+	}
+	entries := h.entries("").Items
+	if len(entries) != 1 || entries[0].Group.Arrived != count || entries[0].Group.Count != count {
+		t.Fatalf("the entries are %+v", entries)
+	}
+}
+
 func TestManyUploadsAtOnceShareTheirGroup(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

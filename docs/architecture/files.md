@@ -12,7 +12,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 - **Other features keep contents here, too,** through `core.Contents`. Each is a `core.ContentOwner`, so the cleanup and the backups know what belongs to it.
 - **`TSYN_FILES_DIR/.tsynapse` names the database that the folder belongs to.** When it does not match, for example because a disk is not mounted, the hub removes nothing and takes no uploads. **After a change of the disk,** move this file together with the content. If the content is lost for good, delete the files in the app, and the hub takes over the empty folder.
 
-**A group** is a folder, or more than 3 files that were sent in one step. It is one entry in every list and gives one message. The sender makes up its key and sends it with every file, so there is no request that can be missing. A deleted group does not come back piece by piece. Its download is a zip without compression that is written while it is sent, so the hub needs no room for it.
+**A group** is a folder, or more than 3 files that were sent in one step. It is one entry in every list and gives one message. The sender makes up its key and sends it with every file, so there is no request that can be missing. The sender also says how many files the group has, and the hub refuses one more. A deleted group does not come back piece by piece. Its download is a zip without compression that is written while it is sent, so the hub needs no room for it.
 
 ### What an agent made
 

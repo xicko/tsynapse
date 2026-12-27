@@ -1195,6 +1195,31 @@ func (q *Queries) HaveNoThumbnail(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const isGroupFull = `-- name: IsGroupFull :one
+SELECT EXISTS (
+    SELECT 1 FROM file_groups
+    WHERE file_groups.id = $1
+      AND file_groups.expected_count <= (
+          SELECT count(*) FROM files
+          WHERE files.group_id = file_groups.id
+            AND files.completed_at IS NOT NULL
+            AND (files.expires_at IS NULL OR files.expires_at > $2::timestamptz)
+      )
+)
+`
+
+type IsGroupFullParams struct {
+	ID  uuid.UUID
+	Now time.Time
+}
+
+func (q *Queries) IsGroupFull(ctx context.Context, arg IsGroupFullParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isGroupFull, arg.ID, arg.Now)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const joinGroup = `-- name: JoinGroup :one
 INSERT INTO file_groups (id, device_id, recipient_id, key, name, expected_count, created_at)
 VALUES (

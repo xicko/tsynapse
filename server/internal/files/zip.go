@@ -134,7 +134,7 @@ func zipLength(contents []packed) (int64, error) {
 }
 
 func pack(rows []store.File) []packed {
-	taken := map[string]bool{}
+	taken := map[string]int{}
 	folders := make([]string, len(rows))
 	for index, row := range rows {
 		if row.Folder == "" {
@@ -142,7 +142,7 @@ func pack(rows []store.File) []packed {
 		}
 		folders[index] = strings.Join(filename.Folder(row.Folder), "/")
 		for folder := folders[index]; folder != "."; folder = path.Dir(folder) {
-			taken[strings.ToLower(folder)] = true
+			taken[strings.ToLower(folder)] = 1
 		}
 	}
 	contents := make([]packed, 0, len(rows))
@@ -157,11 +157,12 @@ func pack(rows []store.File) []packed {
 	return contents
 }
 
-func freePath(taken map[string]bool, folder, name string) string {
-	for number := 1; ; number++ {
+func freePath(taken map[string]int, folder, name string) string {
+	first := strings.ToLower(path.Join(folder, name))
+	for number := taken[first] + 1; ; number++ {
 		free := path.Join(folder, filename.Numbered(name, number))
-		if lowered := strings.ToLower(free); !taken[lowered] {
-			taken[lowered] = true
+		if lowered := strings.ToLower(free); taken[lowered] == 0 {
+			taken[lowered], taken[first] = 1, number
 			return free
 		}
 	}

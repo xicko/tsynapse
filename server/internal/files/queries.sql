@@ -402,6 +402,18 @@ SET arrived_count = arrived_count + 1,
     arrived_at = sqlc.arg('now')::timestamptz
 WHERE id = sqlc.arg('id');
 
+-- name: IsGroupFull :one
+SELECT EXISTS (
+    SELECT 1 FROM file_groups
+    WHERE file_groups.id = sqlc.arg('id')
+      AND file_groups.expected_count <= (
+          SELECT count(*) FROM files
+          WHERE files.group_id = file_groups.id
+            AND files.completed_at IS NOT NULL
+            AND (files.expires_at IS NULL OR files.expires_at > sqlc.arg('now')::timestamptz)
+      )
+);
+
 -- name: TellCompleteGroup :many
 UPDATE file_groups SET told_count = arrived_count
 WHERE id = sqlc.arg('id')

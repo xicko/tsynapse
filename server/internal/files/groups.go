@@ -57,13 +57,15 @@ func (s *Service) createInGroup(ctx context.Context, parameters store.CreateUplo
 			}
 			parameters.GroupID, parameters.Folder = &joined, group.Folder
 		}
+		if parameters.CompletedAt != nil {
+			if err := arriveInGroup(ctx, queries, parameters.GroupID, parameters.Now); err != nil {
+				return err
+			}
+		}
 		if upload, err = queries.CreateUpload(ctx, parameters); err != nil {
 			return fmt.Errorf("store the upload: %w", err)
 		}
-		if upload.CompletedAt == nil {
-			return nil
-		}
-		return arriveInGroup(ctx, queries, upload.GroupID, parameters.Now)
+		return nil
 	})
 	return upload, err
 }
@@ -91,7 +93,18 @@ func join(ctx context.Context, queries *store.Queries, upload store.CreateUpload
 	if group.Name != wanted.Name || group.ExpectedCount != wanted.Count || !sameText(group.RecipientID, upload.RecipientID) {
 		return uuid.Nil, errGroupReused
 	}
-	return group.ID, nil
+	return group.ID, checkRoom(ctx, queries, group.ID, upload.Now)
+}
+
+func checkRoom(ctx context.Context, queries *store.Queries, groupID uuid.UUID, now time.Time) error {
+	full, err := queries.IsGroupFull(ctx, store.IsGroupFullParams{ID: groupID, Now: now})
+	if err != nil {
+		return fmt.Errorf("count the files of the group: %w", err)
+	}
+	if full {
+		return errGroupFull
+	}
+	return nil
 }
 
 func (s *Service) completeInGroup(ctx context.Context, completed store.CompleteUploadParams, groupID *uuid.UUID) error {
@@ -118,7 +131,7 @@ func arriveInGroup(ctx context.Context, queries *store.Queries, groupID *uuid.UU
 	if err := queries.ArriveInGroup(ctx, store.ArriveInGroupParams{ID: *groupID, Now: now}); err != nil {
 		return fmt.Errorf("count the file in its group: %w", err)
 	}
-	return nil
+	return checkRoom(ctx, queries, *groupID, now)
 }
 
 func (s *Service) summarize(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]FileGroup, error) {
