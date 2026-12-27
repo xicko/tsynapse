@@ -10,6 +10,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+type doing func() string
+
+func (d doing) Holds() string { return d() }
+func (d doing) Rest() string  { return d() }
+
 func TestANewProgramReportsAndLeavesWhenNothingRuns(t *testing.T) {
 	t.Parallel()
 	var said bytes.Buffer

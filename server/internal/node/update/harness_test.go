@@ -235,11 +235,6 @@ func (l *laptop) release(t *testing.T, version string, builtAt int64, behaviour 
 	return content
 }
 
-type doing func() string
-
-func (d doing) Holds() string { return d() }
-func (d doing) Rest() string  { return d() }
-
 type staysOpen struct{ t *testing.T }
 
 func (staysOpen) Holds() string { return "" }
