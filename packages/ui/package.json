@@ -12,6 +12,7 @@
     "./testing": "./src/testing/contrast.ts",
     "./choices/*": "./src/choices/*.tsx",
     "./content/*": "./src/content/*.tsx",
+    "./dates/names": "./src/dates/names.ts",
     "./dates/*": "./src/dates/*.tsx",
     "./fields/*": "./src/fields/*.tsx",
     "./popover/*": "./src/popover/*.tsx",

@@ -1,5 +1,7 @@
 import type { AgentPrompt, Job, JobRun } from '@tsynapse/api';
 
+import { dateWithYear } from '@/time/format-time';
+
 import { folderName, policyInShort, providerName } from '../agents/names';
 
 const overTexts = {
@@ -46,7 +48,5 @@ export function wokenText({ status, message, wokenAt }: JobRun): string | undefi
 export function limitText({ limits, runsMade = 0 }: Pick<Job, 'limits' | 'runsMade'>) {
   const { endsAt, mostRuns } = limits ?? {};
   if (mostRuns) return `Ran ${runsMade} of ${mostRuns} times`;
-  if (endsAt)
-    return `Until ${new Date(endsAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}`;
-  return undefined;
+  return endsAt ? `Until ${dateWithYear(endsAt)}` : undefined;
 }

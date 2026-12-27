@@ -1,3 +1,5 @@
+import { shortMonth, shortWeekday } from '@tsynapse/ui/dates/names';
+
 const second = 1_000;
 const minute = 60 * second;
 const hour = 60 * minute;
@@ -13,22 +15,6 @@ const units = [
   { one: 'min', many: 'min', length: minute },
 ] as const;
 
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
 function twoDigits(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -37,13 +23,21 @@ export function clockOf(time: Date): string {
   return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
 }
 
-function dateOf(time: Date, now: number): string {
-  const date = `${time.getDate()} ${months[time.getMonth()]}`;
-  const year = time.getFullYear();
-  return year === new Date(now).getFullYear() ? date : `${date} ${year}`;
+function dateAndMonth(time: Date): string {
+  return `${time.getDate()} ${shortMonth(time.getMonth())}`;
 }
 
-function daysBetween(time: Date, now: number): number {
+export function dateWithYear(at: string): string {
+  const time = new Date(at);
+  return `${dateAndMonth(time)} ${time.getFullYear()}`;
+}
+
+function dateOf(time: Date, now: number): string {
+  const isThisYear = time.getFullYear() === new Date(now).getFullYear();
+  return isThisYear ? dateAndMonth(time) : `${dateAndMonth(time)} ${time.getFullYear()}`;
+}
+
+export function daysBetween(time: Date, now: number): number {
   const today = new Date(now);
   const from = Date.UTC(time.getFullYear(), time.getMonth(), time.getDate());
   const to = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
@@ -55,7 +49,7 @@ export function dayName(at: string, now: number): string {
   const past = daysBetween(time, now);
   if (past <= 0) return 'Today';
   if (past === 1) return 'Yesterday';
-  return `${weekdays[time.getDay()]} ${dateOf(time, now)}`;
+  return `${shortWeekday(time.getDay())} ${dateOf(time, now)}`;
 }
 
 function timeSpan(length: number): string | undefined {
@@ -82,7 +76,7 @@ export function clockTime(at: string | number, now: number): string {
   const time = new Date(at);
   const past = daysBetween(time, now);
   if (past <= 0) return clockOf(time);
-  return `${past <= daysWithAWeekdayName ? weekdays[time.getDay()] : dateOf(time, now)} ${clockOf(time)}`;
+  return `${past <= daysWithAWeekdayName ? shortWeekday(time.getDay()) : dateOf(time, now)} ${clockOf(time)}`;
 }
 
 export function sinceTime(at: string, now: number): string {
@@ -94,7 +88,7 @@ export function comingTime(at: string, now: number): string {
   const time = new Date(at);
   if (time.getTime() - now < day) return clockOf(time);
   const isNear = -daysBetween(time, now) <= daysWithAWeekdayName;
-  return `${isNear ? weekdays[time.getDay()] : dateOf(time, now)} ${clockOf(time)}`;
+  return `${isNear ? shortWeekday(time.getDay()) : dateOf(time, now)} ${clockOf(time)}`;
 }
 
 export function shortTime(at: string, now: number): string {
@@ -112,7 +106,7 @@ export function timeInDay(at: string, now: number): string {
 
 export function fullTime(at: string, now: number): string {
   const time = new Date(at);
-  return `${weekdays[time.getDay()]} ${dateOf(time, now)}, ${clockOf(time)}`;
+  return `${shortWeekday(time.getDay())} ${dateOf(time, now)}, ${clockOf(time)}`;
 }
 
 export function exactTime(at: string, now: number): string {

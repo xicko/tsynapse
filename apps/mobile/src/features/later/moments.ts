@@ -1,16 +1,14 @@
 import type { AgentProvider, AgentSession, Job } from '@tsynapse/api';
+import { shortWeekday } from '@tsynapse/ui/dates/names';
 
-import { clockOf } from '@/time/format-time';
+import { clockOf, daysBetween } from '@/time/format-time';
 
 import { describeSchedule } from '../jobs/schedule/schedule';
 
-const day = 24 * 60 * 60_000;
 const afterReset = 60_000;
 const daysOffered = 7;
 const smallHours = 5;
 const full = 100;
-
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 export type Moment = 'tonight' | 'morning' | 'reset' | 'pick' | 'repeat';
 
@@ -23,19 +21,14 @@ export function atClock(now: number, daysLater: number, hours: number, minutes: 
   return time;
 }
 
-function daysUntil(time: Date, now: number): number {
-  const today = new Date(now);
-  const from = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const to = Date.UTC(time.getFullYear(), time.getMonth(), time.getDate());
-  return Math.round((to - from) / day);
-}
+const daysUntil = (time: Date, now: number) => -daysBetween(time, now);
 
 function dayWords(time: Date, now: number): string {
   const ahead = daysUntil(time, now);
   if (ahead === 0) return 'Today';
   if (ahead === 1) return 'Tomorrow';
-  const weekday = weekdays[time.getDay()];
-  if (ahead > 0 && ahead < daysOffered) return `${weekday}`;
+  const weekday = shortWeekday(time.getDay());
+  if (ahead > 0 && ahead < daysOffered) return weekday;
   return `${weekday} ${dateText(time)}`;
 }
 

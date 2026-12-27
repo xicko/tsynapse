@@ -1,3 +1,5 @@
+import { shortWeekday } from '@tsynapse/ui/dates/names';
+
 import { formatClock, partsOfClock } from './clock-time';
 
 export const scheduleChoices = [
@@ -10,15 +12,10 @@ export const scheduleChoices = [
   { value: 'custom', label: 'Cron expression' },
 ] as const;
 
-export const weekdays = [
-  { value: 1, label: 'Mon' },
-  { value: 2, label: 'Tue' },
-  { value: 3, label: 'Wed' },
-  { value: 4, label: 'Thu' },
-  { value: 5, label: 'Fri' },
-  { value: 6, label: 'Sat' },
-  { value: 0, label: 'Sun' },
-] as const;
+export const weekdays = [1, 2, 3, 4, 5, 6, 0].map((value) => ({
+  value,
+  label: shortWeekday(value),
+}));
 
 export const hourSteps = [1, 2, 3, 4, 6, 8, 12] as const;
 export const minuteSteps = [1, 5, 10, 15, 20, 30] as const;

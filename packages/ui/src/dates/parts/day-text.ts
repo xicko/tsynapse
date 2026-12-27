@@ -1,29 +1,5 @@
-const monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
+import { monthNames, shortMonth, shortWeekday, weekdayNames } from '../names';
 
-const weekdayNames = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-] as const;
-
-const shortened = 3;
 const yearFirst = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/;
 const dayFirst = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/;
 const monthByNumber = /^(\d{4})[-/.](\d{1,2})$/;
@@ -69,15 +45,15 @@ export function dayInWords(day: string): string {
 }
 
 export function dayAndMonth(day: string): string {
-  const { date, month } = partsOf(day);
-  return `${date} ${month.slice(0, shortened)}`;
+  const time = new Date(`${day}T00:00:00Z`);
+  return `${time.getUTCDate()} ${shortMonth(time.getUTCMonth())}`;
 }
 
 export const yearOf = (day: string): number => partsOf(day).year;
 
 export function shortDay(day: string): string {
-  const { weekday, year } = partsOf(day);
-  return `${weekday.slice(0, shortened)} ${dayAndMonth(day)} ${year}`;
+  const time = new Date(`${day}T00:00:00Z`);
+  return `${shortWeekday(time.getUTCDay())} ${dayAndMonth(day)} ${time.getUTCFullYear()}`;
 }
 
 export function monthText(year: number, month: number): string {
@@ -103,7 +79,7 @@ export function monthInWords(year: number, month: number): string {
   return `${monthNames[month - 1] ?? ''} ${year}`;
 }
 
-export const shortMonths = monthNames.map((name) => name.slice(0, shortened));
+export const shortMonths = monthNames.map((_, month) => shortMonth(month));
 
 const [sunday, ...fromMonday] = weekdayNames;
 

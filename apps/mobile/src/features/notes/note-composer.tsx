@@ -22,7 +22,7 @@ type NoteComposerProps = {
 
 function problemOf(length: number, full: boolean): string | undefined {
   if (length > longestNote) {
-    return `This note has ${length.toLocaleString()} characters. The limit is ${longestNote.toLocaleString()}.`;
+    return `This note has ${length.toLocaleString('en')} characters. The limit is ${longestNote.toLocaleString('en')}.`;
   }
   return full ? `${mostWaiting} notes already wait for the hub.` : undefined;
 }
