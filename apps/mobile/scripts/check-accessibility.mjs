@@ -2,7 +2,11 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
-import { knownSheets, nameOfSheet, openSheet, wayTo } from './accessibility/open-sheet.mjs';
+import {
+  readButtonsWithoutRoom,
+  showsWords,
+  withLongWordsInLargeLetters,
+} from './accessibility/large-letters.mjs';
 import { readByAxe } from './accessibility/read-by-axe.mjs';
 import { readTheOrder, readTheParts } from './accessibility/reading-order.mjs';
 import { onlyOnPhones, sheets } from './accessibility/sheets.mjs';
@@ -66,14 +70,26 @@ const onPage = (name, size) => () =>
     return [...found, ...byKeys.map((problem) => `${where}: ${problem}`)];
   });
 
-const onSheet = (way) => () =>
+const inLargeLetters = (name) => () =>
   visit(
-    way.on,
-    way.size ?? 'phone',
+    name,
+    'phone',
     async (page) => {
-      const where = wayTo(way);
-      const sheet = await openSheet(page, way);
-      openedSheets.add(await nameOfSheet(sheet));
+      const where = `${name} (phone, letters at 200 %, Mongolian)`;
+      return (await readButtonsWithoutRoom(page)).map((problem) => `${where}: ${problem}`);
+    },
+    { waits: showsWords, beforeOpening: withLongWordsInLargeLetters },
+  );
+
+const onSheet =
+  ({ on, button }) =>
+  () =>
+    visit(on, 'phone', async (page) => {
+      const where = `${on}, "${button}"`;
+      await page.getByRole('button', { name: button }).filter({ visible: true }).first().click();
+      const sheet = page.locator(opened).filter({ visible: true }).last();
+      await sheet.waitFor();
+      await settles(page, changes);
       const isNamed = Boolean(await sheet.getAttribute('aria-label'));
       const unnamed = `${where}: this sheet has no name. Open it with BottomSheet from @tsynapse/ui`;
       return [...(await readInBothThemes(page, where)), ...(isNamed ? [] : [unnamed])];
@@ -90,7 +106,10 @@ try {
   const tasks = [
     ...pages
       .filter(({ name }) => isAsked(name))
-      .flatMap(({ name }) => Object.keys(sizes).map((size) => onPage(name, size))),
+      .flatMap(({ name }) => [
+        ...Object.keys(sizes).map((size) => onPage(name, size)),
+        inLargeLetters(name),
+      ]),
     ...sheets.filter(({ on }) => isAsked(on)).map(onSheet),
   ];
   const found = [...(await inTurns(tasks, together)), ...(chosen ? [] : neverOpened())];
