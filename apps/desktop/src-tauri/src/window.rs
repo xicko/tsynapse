@@ -54,6 +54,8 @@ pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Res
         })
         .on_page_load(|window, load| {
             if load.event() == PageLoadEvent::Started {
+                #[cfg(target_os = "macos")]
+                crate::page_ends::note_a_load(window.app_handle(), window.label());
                 stage::forget_files(window.app_handle(), window.label());
             }
         })
@@ -111,14 +113,6 @@ pub fn set_theme(window: &WebviewWindow, theme: Theme) -> Result<()> {
     window.set_theme(fixed(theme))?;
     window.set_background_color(Some(background(window.theme()?)))?;
     Ok(())
-}
-
-#[cfg(target_os = "macos")]
-pub fn load_again(page: &tauri::Webview) {
-    log::warn!("the system ended the page, it is loaded again");
-    if let Err(error) = page.reload() {
-        log::error!("the page could not be loaded again: {error}");
-    }
 }
 
 pub fn fills_a_mac_screen(window: &WebviewWindow) -> bool {

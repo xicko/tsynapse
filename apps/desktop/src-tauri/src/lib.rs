@@ -23,6 +23,8 @@ mod mirror;
 mod node;
 mod notify;
 mod page;
+#[cfg(target_os = "macos")]
+mod page_ends;
 mod panel;
 mod permission;
 mod screen;
@@ -126,7 +128,8 @@ fn run() -> tauri::Result<()> {
     {
         builder = builder
             .plugin(tauri_nspanel::init())
-            .on_web_content_process_terminate(window::load_again);
+            .manage(page_ends::PageEnds::default())
+            .on_web_content_process_terminate(page_ends::load_again);
     }
     builder
         .invoke_handler(tauri::generate_handler![
