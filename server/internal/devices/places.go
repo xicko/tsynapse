@@ -162,31 +162,18 @@ type settledPlace struct {
 func (p *places) settle(spots []spot, now time.Time) (map[string]settledPlace, error) {
 	settled := map[string]settledPlace{}
 	taken := map[uuid.UUID]bool{}
-	disputed := map[uuid.UUID]time.Time{}
+	disputes := disputes{before: p.disputed, still: map[uuid.UUID]time.Time{}, now: now}
 	for _, group := range besideEachOther(spots) {
-		isOnline := slices.ContainsFunc(group, func(member int) bool { return spots[member].online })
-		isSure := slices.ContainsFunc(group, func(member int) bool {
-			return slices.ContainsFunc(spots[member].homes, func(own home) bool { return own.sure })
-		})
-		if !isSure {
+		if !isSure(spots, group) {
 			continue
 		}
+		isOnline := slices.ContainsFunc(group, func(member int) bool { return spots[member].online })
+		claims := claimsOf(spots, group)
+		mayTake := func(claimed uuid.UUID) bool { return !isOnline || !taken[claimed] || disputes.mayShare(claimed) }
 		var chosen uuid.UUID
-		for _, claimed := range claimsOf(spots, group) {
-			if isOnline && taken[claimed] {
-				since, isKnown := p.disputed[claimed]
-				if !isKnown {
-					since = now
-				}
-				if now.Sub(since).Abs() >= placeDispute {
-					continue
-				}
-				disputed[claimed] = since
-			}
-			chosen = claimed
-			break
-		}
-		if chosen == uuid.Nil {
+		if index := slices.IndexFunc(claims, mayTake); index >= 0 {
+			chosen = claims[index]
+		} else {
 			created, err := uuid.NewV7()
 			if err != nil {
 				return nil, err
@@ -200,8 +187,32 @@ func (p *places) settle(spots []spot, now time.Time) (map[string]settledPlace, e
 			}
 		}
 	}
-	p.disputed = disputed
+	p.disputed = disputes.still
 	return settled, nil
+}
+
+func isSure(spots []spot, group []int) bool {
+	return slices.ContainsFunc(group, func(member int) bool {
+		return slices.ContainsFunc(spots[member].homes, func(own home) bool { return own.sure })
+	})
+}
+
+type disputes struct {
+	before map[uuid.UUID]time.Time
+	still  map[uuid.UUID]time.Time
+	now    time.Time
+}
+
+func (d disputes) mayShare(placeID uuid.UUID) bool {
+	since, isKnown := d.before[placeID]
+	if !isKnown {
+		since = d.now
+	}
+	if d.now.Sub(since).Abs() >= placeDispute {
+		return false
+	}
+	d.still[placeID] = since
+	return true
 }
 
 func claimsOf(spots []spot, group []int) []uuid.UUID {

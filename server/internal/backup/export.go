@@ -27,19 +27,31 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 	if err != nil {
 		return summary, err
 	}
-	var contents []Content
+	contents, err := v.exportDatabase(archive, described, exported, withoutMissing, &summary)
+	if err != nil {
+		return summary, err
+	}
+	for _, content := range contents {
+		if err := v.exportContent(ctx, exported, content, &summary); err != nil {
+			return summary, err
+		}
+	}
+	return summary, exported.finish()
+}
+
+func (v *Vault) exportDatabase(archive *archiveReader, described manifest, exported *archiveWriter, withoutMissing bool, summary *Summary) (contents []Content, err error) {
 	for {
 		part, content, err := archive.next()
 		if errors.Is(err, io.EOF) {
-			break
+			return contents, nil
 		}
 		if err != nil {
-			return summary, err
+			return nil, err
 		}
 		switch {
 		case part == contentsName:
 			if contents, err = readContents(described, content); err == nil {
-				contents, err = v.present(ctx, contents, withoutMissing, &summary)
+				err = v.checkPresent(contents, withoutMissing, summary)
 			}
 		case strings.HasPrefix(part, databasePart):
 			err = exported.addStream(part, content)
@@ -47,24 +59,9 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 			err = stray(part)
 		}
 		if err != nil {
-			return summary, err
+			return nil, err
 		}
 	}
-	for _, content := range contents {
-		if content.IsPreview {
-			if preview, isWhole := readPreview(v.folder, contentName(content.SHA256), content); isWhole {
-				if err := exported.addBytes(filesPart+content.ID.String(), preview); err != nil {
-					return summary, err
-				}
-			}
-			continue
-		}
-		if err := v.exportContent(ctx, exported, content); err != nil {
-			return summary, err
-		}
-		summary.Files++
-	}
-	return summary, exported.finish()
 }
 
 func (v *Vault) present(ctx context.Context, contents []Content, withoutMissing bool, summary *Summary) ([]Content, error) {
@@ -90,7 +87,25 @@ func (v *Vault) present(ctx context.Context, contents []Content, withoutMissing 
 	return present, nil
 }
 
-func (v *Vault) exportContent(ctx context.Context, exported *archiveWriter, content Content) error {
+func (v *Vault) exportContent(ctx context.Context, exported *archiveWriter, content Content, summary *Summary) error {
+	if !v.has(content) {
+		return nil
+	}
+	if !content.IsPreview {
+		if err := v.exportFile(ctx, exported, content); err != nil {
+			return err
+		}
+		summary.Files++
+		return nil
+	}
+	preview, isWhole := readPreview(v.folder, contentName(content.SHA256), content)
+	if !isWhole {
+		return nil
+	}
+	return exported.addBytes(filesPart+content.ID.String(), preview)
+}
+
+func (v *Vault) exportFile(ctx context.Context, exported *archiveWriter, content Content) error {
 	file, err := v.OpenContent(content.SHA256)
 	if err != nil {
 		return err
