@@ -8,18 +8,23 @@ import { findShell } from '@/desktop/shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { openScreen } from '@/features/services/open-screen';
 import { useTellMissing } from '@/queries/missing-parts';
-import { ageText, compareReleases } from '@/releases/compare-releases';
+import { ageText, compareReleases, type Age } from '@/releases/compare-releases';
 import { ownRelease } from '@/releases/own-release';
 import { updateText } from '@/releases/update-texts';
 import { useAppUpdate } from '@/releases/use-app-update';
 
 import { VersionLines } from './version-lines';
 
-function Versions({ own }: { readonly own: string | undefined }) {
+const useAge = () => compareReleases(ownRelease(), useHubStatus().data?.version);
+
+type VersionsProps = { readonly own: string | undefined; readonly isCurrent?: boolean };
+
+function Versions({ own, isCurrent = false }: VersionsProps) {
   const status = useHubStatus();
   useTellMissing(status, t`version of the hub`);
   const hub = status.data?.version;
-  const different = ageText(compareReleases(ownRelease(), hub));
+  const age = useAge();
+  const different = isCurrent && age !== 'newer' ? undefined : ageText(age);
   return (
     <VersionLines>
       <Text fontSize="$2" color="$textMuted" select="text">
@@ -42,13 +47,14 @@ function Versions({ own }: { readonly own: string | undefined }) {
 type UpdateActionsProps = {
   readonly updates: AppUpdates;
   readonly state: AppUpdateState;
+  readonly age: Age;
   readonly onChanged: () => void;
 };
 
 const cannotFollow = ['test-build', 'other-key'];
 
-function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
-  const told = updateText(state);
+function UpdateActions({ updates, state, age, onChanged }: UpdateActionsProps) {
+  const told = updateText(state, age);
   const follows = !cannotFollow.includes(state.step);
   return (
     <YStack gap="$2">
@@ -91,14 +97,17 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
 
 function AndroidVersion({ updates }: { readonly updates: AppUpdates }) {
   const { state, refresh } = useAppUpdate(updates);
+  const age = useAge();
   useEffect(() => {
     updates.look();
   }, [updates]);
   return (
     <Section label={t`Version`}>
-      <Versions own={state?.versionName} />
+      <Versions own={state?.versionName} isCurrent={state?.step === 'current'} />
       <Reveal open={state !== undefined} inGap="$2">
-        {state ? <UpdateActions updates={updates} state={state} onChanged={refresh} /> : null}
+        {state ? (
+          <UpdateActions updates={updates} state={state} age={age} onChanged={refresh} />
+        ) : null}
       </Reveal>
     </Section>
   );

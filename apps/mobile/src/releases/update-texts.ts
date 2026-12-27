@@ -1,6 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AppUpdateState } from 'tsynapse-native';
 
+import type { Age } from './compare-releases';
 import { minutesOnScreen } from './minutes-on-screen';
 
 type Tone = '$textMuted' | '$warningText' | '$dangerText';
@@ -83,14 +84,20 @@ function trialText(release: string, { trial }: AppUpdateState): UpdateText {
   );
 }
 
-export function updateText(state: AppUpdateState): UpdateText | undefined {
+function currentText(age: Age): UpdateText | undefined {
+  if (age === 'newer') return undefined;
+  const isSame = age === 'same' || age === 'unknown';
+  return quiet(isSame ? t`Up to date` : t`The hub has no newer app for this system.`);
+}
+
+export function updateText(state: AppUpdateState, age: Age): UpdateText | undefined {
   const release = state.release ?? '…';
   switch (state.step) {
     case 'unknown':
     case 'not-offered':
       return undefined;
     case 'current':
-      return quiet(t`Up to date`);
+      return currentText(age);
     case 'hub-away':
       return quiet(t`The hub did not answer. The app looks again by itself.`, true);
     case 'test-build':

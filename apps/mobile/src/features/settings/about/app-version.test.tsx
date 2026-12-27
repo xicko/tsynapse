@@ -43,11 +43,28 @@ async function open(state: Partial<AppUpdateState> = {}) {
 const button = (title: string) => screen.queryByRole('button', { name: title });
 
 test('both versions are named, and the app says when it is older', async () => {
-  await open();
+  await open({ step: 'switched-off', release: next });
   expect(screen.getByText('This app: 2026-12-22-0123456789ab')).toBeOnTheScreen();
   expect(await screen.findByText(`Hub: ${next}`)).toBeOnTheScreen();
   expect(screen.getByText('This app is older than the hub.')).toBeOnTheScreen();
   expect(phone.updateCalls).toEqual(['look']);
+});
+
+test.each([
+  ['the same version', '2026-12-22-0123456789ab', 'Up to date'],
+  [
+    'another one of the day',
+    '2026-12-22-ba9876543210',
+    'The hub has no newer app for this system.',
+  ],
+  ['a later one', next, 'The hub has no newer app for this system.'],
+  ['an earlier one', '2026-12-21-ba9876543210', 'This app is newer than the hub.'],
+])('beside a hub with %s one sentence says it', async (_, version, said) => {
+  hubRuns(version);
+  await open({ step: 'current' });
+  expect(await screen.findByText(`Hub: ${version}`)).toBeOnTheScreen();
+  const told = screen.queryAllByText(/^Up to date$|^The hub has no|^This app (is|and)/);
+  expect(told.map(({ props }) => String(props.children))).toEqual([said]);
   expect(button('Install now')).toBeNull();
 });
 

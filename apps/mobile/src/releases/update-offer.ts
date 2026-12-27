@@ -40,7 +40,7 @@ function textOnAndroid(phase: OfferPhase, state: AppUpdateState): string {
   if (phase === 'asks') return withLastTime(closesForAMoment, state.tookMillis);
   if (phase === 'installs') return whileAndroidInstalls(state.tookMillis);
   if (phase === 'downloads') return t`It comes from your hub.`;
-  return updateText(state)?.text ?? '';
+  return updateText(state, 'unknown')?.text ?? '';
 }
 
 export function offerOnAndroid(
