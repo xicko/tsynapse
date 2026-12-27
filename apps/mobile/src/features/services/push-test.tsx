@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Reveal, Row, Text } from '@tsynapse/ui';
-import { View } from 'tamagui';
+import { Reveal, Row, Spoken, Text } from '@tsynapse/ui';
 
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -47,9 +46,9 @@ export function PushTestRow({ test, last }: PushTestRowProps) {
 export function PushTestAnswer({ test: { error, isSuccess } }: { readonly test: PushTest }) {
   return (
     <Reveal open={isSuccess || error !== null}>
-      <View role={error ? 'alert' : 'status'}>
+      <Spoken role={error ? 'alert' : 'status'}>
         <Hint>{error ? failureMessage(error) : taken}</Hint>
-      </View>
+      </Spoken>
     </Reveal>
   );
 }

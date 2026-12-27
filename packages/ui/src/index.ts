@@ -36,6 +36,7 @@ export { RollingText } from './components/rolling-text';
 export { HearsFailures } from './components/said-failures';
 export { ScrollingBody } from './components/scrolling-body';
 export { SearchField } from './components/search-field';
+export { useScreenReader } from './components/screen-reader';
 export { Section } from './components/section';
 export {
   EmptyState,
@@ -45,6 +46,7 @@ export {
   StaleNotice,
 } from './components/states';
 export { StateRing } from './components/state-ring';
+export { Spoken } from './components/spoken';
 export { SteadyCaption } from './components/steady-caption';
 export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { Slider } from './components/slider';

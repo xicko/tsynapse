@@ -1,5 +1,14 @@
-import { Check, Nfc } from '@tamagui/lucide-icons';
-import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap, Text } from '@tsynapse/ui';
+import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
+import {
+  Problem,
+  scale,
+  SheetButton,
+  SheetButtons,
+  SmoothHeight,
+  Spoken,
+  Swap,
+  Text,
+} from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View, YStack } from 'tamagui';
 import type { NfcTags } from 'tsynapse-native';
@@ -16,7 +25,7 @@ type SayingProps = {
 
 function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
   return (
-    <YStack items="center" gap="$3" py="$3" role="status">
+    <Spoken role="status" items="center" gap="$3" py="$3">
       <View
         width="$10"
         height="$10"
@@ -38,7 +47,7 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
       <Text text="center" maxW="$width.narrow" color="$textMuted">
         {children}
       </Text>
-    </YStack>
+    </Spoken>
   );
 }
 

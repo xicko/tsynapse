@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Spinner, View, XStack } from 'tamagui';
+import { Spinner, View } from 'tamagui';
 import { Button } from './button';
 import { FadeIn } from './fade-in';
 import { Reveal } from './reveal';
 import { useSaidFailure } from './said-failures';
+import { Spoken } from './spoken';
 import { Text } from './text';
 
 const shortWait = 200;
@@ -60,7 +61,7 @@ type LoadingStateProps = { readonly message: string; readonly note?: string | un
 
 export function LoadingState({ message, note }: LoadingStateProps) {
   return (
-    <View flex={1} justify="center" items="center" aria-busy role="status">
+    <Spoken role="status" flex={1} justify="center" items="center" aria-busy>
       <FadeIn after={shortWait}>
         <Spinner aria-hidden size="large" color="$color" />
         <Text mt="$3" px="$5" text="center" color="$textMuted">
@@ -72,7 +73,7 @@ export function LoadingState({ message, note }: LoadingStateProps) {
           </Text>
         </Reveal>
       </FadeIn>
-    </View>
+    </Spoken>
   );
 }
 
@@ -96,10 +97,10 @@ export function ErrorState({ title, message, onRetry, children }: ErrorStateProp
   useSaidFailure();
   return (
     <Centered>
-      <View role="alert" self="stretch" gap="$2" items="center">
+      <Spoken role="alert" self="stretch" gap="$2" items="center">
         <Title danger>{title}</Title>
         <Message>{message}</Message>
-      </View>
+      </Spoken>
       <RetryButton onRetry={onRetry} />
       {children}
     </Centered>
@@ -112,10 +113,10 @@ export function OfflineState({ title, message, onRetry, children }: OfflineState
   useSaidFailure();
   return (
     <Centered>
-      <View role="alert" self="stretch" gap="$2" items="center">
+      <Spoken role="alert" self="stretch" gap="$2" items="center">
         <Title>{title}</Title>
         <Message>{message}</Message>
-      </View>
+      </Spoken>
       {children}
       <RetryButton onRetry={onRetry} />
     </Centered>
@@ -125,8 +126,9 @@ export function OfflineState({ title, message, onRetry, children }: OfflineState
 export function StaleNotice({ message, onRetry }: { readonly message: string } & RetryProps) {
   useSaidFailure();
   return (
-    <XStack
+    <Spoken
       role="alert"
+      flexDirection="row"
       items="center"
       justify="space-between"
       gap="$3"
@@ -138,6 +140,6 @@ export function StaleNotice({ message, onRetry }: { readonly message: string } &
         {message}
       </Text>
       <RetryButton onRetry={onRetry} />
-    </XStack>
+    </Spoken>
   );
 }

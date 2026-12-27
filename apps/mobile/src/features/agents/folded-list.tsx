@@ -1,4 +1,4 @@
-import { Reveal, Swap, Text } from '@tsynapse/ui';
+import { Reveal, Spoken, Swap, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
 import { View, YStack } from 'tamagui';
@@ -24,7 +24,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
   return (
     <YStack p="$1" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
       {words ? (
-        <View role="status">
+        <Spoken role="status">
           {folds ? (
             <FoldHead
               open={open}
@@ -38,7 +38,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
               {words}
             </View>
           )}
-        </View>
+        </Spoken>
       ) : null}
       <Reveal open={open} follows>
         <YStack gap="$1">{children}</YStack>

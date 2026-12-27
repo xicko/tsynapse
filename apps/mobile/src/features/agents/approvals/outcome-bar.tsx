@@ -1,4 +1,4 @@
-import { Button, StateRing, Text } from '@tsynapse/ui';
+import { Button, Spoken, StateRing, Text } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { XStack, YStack } from 'tamagui';
 
@@ -30,7 +30,7 @@ export function OutcomeBar({ approval, session, tooLate, isNew }: OutcomeBarProp
   return (
     <YStack gap="$2">
       {tooLate ? <Notice title="Your answer did not count" message={tooLate} /> : null}
-      <YStack role="status" gap="$1">
+      <Spoken role="status" gap="$1">
         <XStack items="center" gap="$2">
           <StateRing {...signOfOutcome(approval)} draws={isNew} />
           <Text shrink={1} fontWeight="600">
@@ -47,7 +47,7 @@ export function OutcomeBar({ approval, session, tooLate, isNew }: OutcomeBarProp
             {`At ${clockTime(approval.decidedAt, now)}`}
           </Text>
         ) : null}
-      </YStack>
+      </Spoken>
       {approval.status === 'expired' && stoppedUnanswered(session) === approval.tool ? (
         <AskAgain session={session} onAsked={() => returnToSession(session.id)} />
       ) : null}

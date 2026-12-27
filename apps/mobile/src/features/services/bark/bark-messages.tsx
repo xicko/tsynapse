@@ -1,7 +1,8 @@
 import type { Bark } from '@tsynapse/api';
-import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { BellRing, Download, Unplug } from '@tamagui/lucide-icons';
+import { Group, Reveal, Row, Section, Spoken, SwitchRow } from '@tsynapse/ui';
 import { Linking } from 'react-native';
-import { View, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 
@@ -69,9 +70,9 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
               />
             </Group>
             <Reveal open={test.isSuccess || problem !== null}>
-              <View role={problem ? 'alert' : 'status'}>
+              <Spoken role={problem ? 'alert' : 'status'}>
                 <Hint>{problem ? failureMessage(problem) : taken}</Hint>
-              </View>
+              </Spoken>
             </Reveal>
           </YStack>
         </Section>

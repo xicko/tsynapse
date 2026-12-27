@@ -1,8 +1,16 @@
 import type { Device } from '@tsynapse/api';
 import { Plus, RefreshCw } from '@tamagui/lucide-icons';
-import { endGoesBelow, IconButton, Problem, scale, Text, textBeforeAnEnd } from '@tsynapse/ui';
+import {
+  endGoesBelow,
+  IconButton,
+  Problem,
+  scale,
+  Spoken,
+  Text,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { XStack, YStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { openSheet } from '@/sheets/open-sheet';
@@ -32,7 +40,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
       minH={scale.size.true}
       {...endGoesBelow}
     >
-      <YStack {...textBeforeAnEnd()} role="status" px="$1">
+      <Spoken role="status" {...textBeforeAnEnd()} px="$1">
         <Text fontSize="$2" color="$textMuted">
           {`${online} of ${own.length} online`}
         </Text>
@@ -41,7 +49,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
             {`Not updated since ${clockTime(outdatedSince, now)}. The hub does not hear from Tailscale.`}
           </Problem>
         ) : null}
-      </YStack>
+      </Spoken>
       <XStack ml="auto" items="center">
         <PresenceButton devices={devices} />
         <IconButton

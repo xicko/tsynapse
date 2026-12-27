@@ -1,7 +1,7 @@
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, Text } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, Spoken, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { XStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { pageEdge } from '@/components/page-column';
@@ -21,7 +21,7 @@ type TroubleCardProps = {
 
 function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
   return (
-    <YStack
+    <Spoken
       role="alert"
       mx={pageEdge}
       my="$3"
@@ -45,7 +45,7 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
       <Button look="primary" onPress={onRepair}>
         {trouble.action}
       </Button>
-    </YStack>
+    </Spoken>
   );
 }
 

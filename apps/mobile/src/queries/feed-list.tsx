@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, EmptyState, faded, FadeIn } from '@tsynapse/ui';
+import { Button, EmptyState, faded, FadeIn, Spoken } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
@@ -125,7 +125,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
           />
         )}
       </QueryView>
-      <View
+      <Spoken
         role="status"
         position="absolute"
         l={0}
@@ -146,7 +146,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
             </Button>
           </FadeIn>
         ) : null}
-      </View>
+      </Spoken>
     </View>
   );
 }

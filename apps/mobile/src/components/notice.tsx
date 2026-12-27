@@ -1,6 +1,5 @@
-import { Text } from '@tsynapse/ui';
+import { Spoken, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 
@@ -14,7 +13,7 @@ type NoticeProps = {
 export function Notice({ title, message, tone = 'warning', children }: NoticeProps) {
   const color = tone === 'error' ? '$dangerText' : '$warningText';
   return (
-    <YStack
+    <Spoken
       role="alert"
       gap={children ? '$2' : '$1'}
       p="$3"
@@ -31,6 +30,6 @@ export function Notice({ title, message, tone = 'warning', children }: NoticePro
         </PlainText>
       ) : null}
       {children}
-    </YStack>
+    </Spoken>
   );
 }

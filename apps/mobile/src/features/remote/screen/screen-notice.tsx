@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Card, FadeIn, scale, Text } from '@tsynapse/ui';
+import { Button, Card, FadeIn, scale, Spoken, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -31,7 +31,7 @@ const inFront = { position: 'absolute', t: 0, r: 0, b: 0, l: 0 } as const;
 
 function Notice({ title, message, actions = [] }: NoticeProps) {
   return (
-    <YStack role="status" gap="$2">
+    <Spoken role="status" gap="$2">
       <Text fontWeight="600">{title}</Text>
       {message ? (
         <Text fontSize="$2" color="$textMuted">
@@ -47,7 +47,7 @@ function Notice({ title, message, actions = [] }: NoticeProps) {
           ))}
         </XStack>
       ) : null}
-    </YStack>
+    </Spoken>
   );
 }
 

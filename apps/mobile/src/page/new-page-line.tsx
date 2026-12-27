@@ -1,5 +1,4 @@
-import { Button, Reveal, Text } from '@tsynapse/ui';
-import { XStack } from 'tamagui';
+import { Button, Reveal, Spoken, Text } from '@tsynapse/ui';
 
 import { loadPage } from './load-page';
 import { useNewPageStore } from './new-page-store';
@@ -8,8 +7,9 @@ export function NewPageLine() {
   const isOld = useNewPageStore((state) => state.isOld);
   return (
     <Reveal open={isOld}>
-      <XStack
+      <Spoken
         role="status"
+        flexDirection="row"
         items="center"
         justify="center"
         flexWrap="wrap"
@@ -25,7 +25,7 @@ export function NewPageLine() {
         <Button size="$3" minH="$true" onPress={() => loadPage()}>
           Load again
         </Button>
-      </XStack>
+      </Spoken>
     </Reveal>
   );
 }
