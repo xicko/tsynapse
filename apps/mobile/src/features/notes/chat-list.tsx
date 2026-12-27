@@ -51,7 +51,7 @@ export function ChatRow({ place, ownId, now, shown = false, onPress }: ChatRowPr
 type ChatListProps = {
   readonly places: readonly ChatPlace[];
   readonly ownId: string | undefined;
-  readonly shownId: string;
+  readonly shownId: string | undefined;
   readonly onChoose: (place: ChatPlace) => void;
 };
 

@@ -74,7 +74,7 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
 
 type ChatLineProps = {
   readonly places: readonly ChatPlace[];
-  readonly shownId: string;
+  readonly shownId: string | undefined;
   readonly onChoose: (place: ChatPlace) => void;
 };
 

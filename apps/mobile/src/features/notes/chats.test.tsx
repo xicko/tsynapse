@@ -1,6 +1,7 @@
 import type { DeviceChat, Note } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { hubNeedsUpdate } from '@/hub/needs-update';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -129,12 +130,37 @@ test('the address of a chat opens it, and an unknown one says why nothing can be
   expect(screen.queryByLabelText('Message')).toBeNull();
 });
 
-test('a hub of the release before shows the room alone, as before', async () => {
+test('a hub that does not know chats shows the room alone', async () => {
   hub.fail('get', '/chats', 404);
-  await openApp(hub, '/message?show=desk');
+  await openApp(hub, '/message');
   await screen.findByText('Words 1');
   expect(screen.queryByRole('tab', { name: 'Everyone' })).toBeNull();
   expect(screen.queryByText(/Could not load/)).toBeNull();
+});
+
+test.each([700, 1_400])(
+  'the address of a chat never leads to everyone on such a hub, %i wide',
+  async (width) => {
+    resizeWindow(width);
+    hub.fail('get', '/chats', 404);
+    await openApp(hub, '/message?show=desk');
+    expect(await screen.findByText(hubNeedsUpdate.title)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Message')).toBeNull();
+    expect(screen.queryByText('Words 1')).toBeNull();
+
+    fireEvent.press(
+      await screen.findByRole(width < 1_000 ? 'tab' : 'button', { name: /^Everyone/ }),
+    );
+    expect(await screen.findByLabelText('Message')).toBeOnTheScreen();
+  },
+);
+
+test('the address of a chat with this device itself lets one choose', async () => {
+  await openApp(hub, '/message?show=phone');
+  expect(await screen.findByText('Choose a chat')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Message')).toBeNull();
+  fireEvent.press(await tab('Everyone'));
+  expect(await screen.findByLabelText('Message')).toBeOnTheScreen();
 });
 
 test('says again that a message is here when the hub did not take it', async () => {

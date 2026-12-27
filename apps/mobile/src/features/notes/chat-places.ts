@@ -19,6 +19,7 @@ export type ChatPlace = {
   readonly latest?: Note | undefined;
   readonly takesMessages: boolean;
   readonly isNew: boolean;
+  readonly needsNewerHub?: boolean;
 };
 
 type KnownPlace = Omit<ChatPlace, 'isNew'>;
@@ -58,11 +59,12 @@ export function useChatPlaces() {
     const isAfterMark = (place.latest?.id ?? '') > (marks[index] ?? '');
     return { ...place, isNew: isAfterMark && isFromOther(place, current?.id) };
   });
-  const placeOf = (wanted: string | undefined): ChatPlace => {
+  const placeOf = (wanted: string | undefined): ChatPlace | undefined => {
     const [toEveryone = { ...everyone, isNew: false }] = places;
     const found = places.find(({ id }) => id === wanted);
     if (found) return found;
-    if (!wanted || wanted === current?.id || isMissing(chats.error)) return toEveryone;
+    if (!wanted) return toEveryone;
+    if (wanted === current?.id) return undefined;
     return {
       id: wanted,
       deviceId: wanted,
@@ -70,6 +72,7 @@ export function useChatPlaces() {
       device: deviceWith(wanted),
       takesMessages: chats.data === undefined,
       isNew: false,
+      needsNewerHub: isMissing(chats.error),
     };
   };
   const isFirstLoad = [chats, newest].some(({ isLoading, isFetched }) => isLoading && !isFetched);
