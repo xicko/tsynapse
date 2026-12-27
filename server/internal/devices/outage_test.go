@@ -12,20 +12,19 @@ const homeIsOffline = "Home: offline since 14:05: server, tablet and tv are gone
 
 type farHome struct {
 	*town
-	care  *care.Service
-	heard int
+	care   *care.Service
+	steady habits
+	heard  int
 }
 
 func newFarHome(t *testing.T, always ...string) *farHome {
 	t.Helper()
-	made := &farHome{town: newTown(t, server(), tv(), tablet())}
+	made := &farHome{town: newTown(t, server(), tv(), tablet()), steady: habits{}}
 	made.Settings.Values.TimeZone = "Europe/Berlin"
-	steady := habits{}
 	for _, deviceID := range always {
-		steady[deviceID] = true
+		made.steady[deviceID] = true
 	}
-	made.service.UseHabits(steady)
-	made.care = care.New(made.Dependencies, made.service.Checks())
+	made.restartHub()
 	made.put(laptopAddress, firstPublic)
 	made.put(serverAddress, secondPublic, "192.168.9.40")
 	made.put(tvAddress, secondPublic, "192.168.9.50")
@@ -35,6 +34,12 @@ func newFarHome(t *testing.T, always ...string) *farHome {
 	made.wantHome(serverID, tvID, tabletID)
 	made.wantTold()
 	return made
+}
+
+func (h *farHome) restartHub() {
+	h.start()
+	h.service.UseHabits(h.steady)
+	h.care = care.New(h.Dependencies, h.service.Checks())
 }
 
 func (h *farHome) pass(minutes int) {
@@ -95,11 +100,37 @@ func TestOneDeviceAfterTheOtherIsStillOneMessage(t *testing.T) {
 	home.pass(6)
 	home.wantTold("Home: offline since 14:07: server, tablet and tv are gone. Look if the router there has power and internet.")
 	home.turnOn(tvID)
-	home.pass(3)
-	home.wantTold("Solved: Home is online again.")
+	home.pass(1)
 	home.turnOn(serverID, tabletID)
 	home.pass(20)
+	home.wantTold("Solved: Home is online again.")
+}
+
+func TestARestartOfTheHubLosesNoMessageAndRepeatsNone(t *testing.T) {
+	t.Parallel()
+	home := newFarHome(t, serverID)
+	home.turnOff(tvID)
+	home.pass(1)
+	home.restartHub()
+	home.pass(1)
 	home.wantTold()
+	home.pass(2)
+	home.wantTold("tv: Now offline")
+	home.turnOn(tvID)
+	home.pass(2)
+	home.wantTold("tv: Now online")
+
+	home.turnOff(serverID, tvID, tabletID)
+	home.pass(4)
+	home.restartHub()
+	home.pass(3)
+	home.wantTold("Home: offline since 14:11: server, tablet and tv are gone. Look if the router there has power and internet.")
+	home.restartHub()
+	home.turnOn(tvID, tabletID)
+	home.pass(5)
+	home.restartHub()
+	home.pass(3)
+	home.wantTold("Solved: Home is online again. Still off: server.")
 }
 
 func TestAShortBreakAtHomeIsNoMessage(t *testing.T) {
@@ -112,17 +143,22 @@ func TestAShortBreakAtHomeIsNoMessage(t *testing.T) {
 	home.wantTold()
 }
 
-func TestAComputerThatStaysOffAfterAnOutageIsMissed(t *testing.T) {
+func TestWhoStaysOffAfterAnOutageIsNamed(t *testing.T) {
 	t.Parallel()
 	home := newFarHome(t, serverID)
 	home.turnOff(serverID, tvID, tabletID)
 	home.pass(30)
 	home.wantTold(homeIsOffline)
-	home.turnOn(tvID, tabletID)
-	home.pass(8)
-	home.wantTold("Solved: Home is online again.")
+	home.turnOn(tvID)
+	home.pass(3)
+	home.wantTold()
 	home.pass(4)
+	home.wantTold("Solved: Home is online again. Still off: server and tablet.")
+	home.pass(5)
 	home.wantTold("server should be on and is gone: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
+	home.turnOn(serverID, tabletID)
+	home.pass(3)
+	home.wantTold("tablet: Now online", "Solved: server is on again.")
 }
 
 func TestASingleDeviceIsToldAsBefore(t *testing.T) {

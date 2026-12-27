@@ -66,7 +66,8 @@ func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
 		return nil, fmt.Errorf("read which computers are gone: %w", err)
 	}
 	now := s.dependencies.Now()
-	if _, err := s.outagesAmong(ctx, s.crewsWithoutHub(rows, now), now); err != nil {
+	held, err := s.heldAlerts(ctx)
+	if err != nil {
 		return nil, err
 	}
 	var findings []core.Finding
@@ -86,7 +87,7 @@ func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
 			if err != nil {
 				return nil, err
 			}
-			if isExpected && now.Sub(*device.LastSeenAt) >= goneAfter && !s.outages.wasLately(placeOf(row), now) {
+			if isExpected && now.Sub(*device.LastSeenAt) >= goneAfter && !held.wentWithPlace(device.ID, goneAfter, now) {
 				finding = aboutGone(finding, name)
 			}
 		}
@@ -101,26 +102,6 @@ func aboutGone(finding core.Finding, name string) core.Finding {
 	finding.Detail = "It has been gone for more than 10 minutes, and nobody turned it off with tsynapse."
 	finding.Action = "Look if it has power and a network. If it may be off, say so in its settings under Always on."
 	return finding
-}
-
-func (s *Service) withoutExpected(ctx context.Context, alerts []alert) []alert {
-	var left []alert
-	for _, one := range alerts {
-		switch one.body {
-		case offlineBody:
-			if s.isExpected(ctx, one.deviceID) {
-				s.heldBack[one.deviceID] = true
-				continue
-			}
-		case onlineBody:
-			if s.heldBack[one.deviceID] {
-				delete(s.heldBack, one.deviceID)
-				continue
-			}
-		}
-		left = append(left, one)
-	}
-	return left
 }
 
 func (s *Service) isExpected(ctx context.Context, deviceID string) bool {

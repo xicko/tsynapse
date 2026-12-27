@@ -42,7 +42,8 @@ Two devices are at the same place when they are on the same real network, like t
 
 - **The message comes after 5 minutes,** because a router needs a few to start again.
 - **"Now offline" of a single device waits up to 3 minutes** for others to follow, and only at a place where that can happen. When a node there still answers, the network works, and it is told at once.
-- **Computers get 10 minutes to start** after the place is back, before one is reported as gone.
+- **When it is back, the message names who is still off.** It waits up to 3 minutes for all. Computers get 10 minutes to start before one is reported as gone.
+- **What is held back is stored** (`device_held_alerts`), so a restart of the hub loses no message and repeats none.
 - **The place of the hub is left out.** Without internet there the hub reaches nobody.
 
 **What it cannot tell apart:** two homes of one owner behind one shared public address with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place. A computer and a system inside of it, such as Linux in WSL, are two devices, so when nothing else is on there, its failure looks like that of the place.

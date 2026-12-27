@@ -44,6 +44,13 @@ type DeviceCard struct {
 	LastSeenAt       time.Time
 }
 
+type DeviceHeldAlert struct {
+	DeviceID   string
+	HeldAt     time.Time
+	ExpectedOn bool
+	PlaceOutAt *time.Time
+}
+
 type DevicePlace struct {
 	DeviceID string
 	PlaceID  uuid.UUID

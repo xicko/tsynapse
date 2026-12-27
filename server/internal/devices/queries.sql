@@ -488,3 +488,21 @@ SET is_carried = true,
 DELETE FROM device_presence
 USING devices
 WHERE devices.id = device_presence.device_id AND devices.removed_at IS NOT NULL;
+
+-- name: ListHeldAlerts :many
+SELECT * FROM device_held_alerts ORDER BY held_at, device_id;
+
+-- name: HoldAlert :exec
+INSERT INTO device_held_alerts (device_id, held_at, expected_on)
+VALUES (@device_id, @held_at, @expected_on)
+ON CONFLICT (device_id) DO UPDATE
+SET held_at = excluded.held_at, expected_on = excluded.expected_on, place_out_at = NULL;
+
+-- name: HoldAlertsOfPlace :exec
+INSERT INTO device_held_alerts (device_id, held_at, expected_on, place_out_at)
+SELECT device_id, @seen_at::timestamptz, device_id = ANY(@expected_on::text[]), @seen_at::timestamptz
+FROM unnest(@device_ids::text[]) AS device_id
+ON CONFLICT (device_id) DO UPDATE SET place_out_at = excluded.place_out_at;
+
+-- name: ForgetHeldAlerts :exec
+DELETE FROM device_held_alerts WHERE device_id = ANY(@device_ids::text[]);

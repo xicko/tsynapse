@@ -45,9 +45,6 @@ type Service struct {
 	givers         core.Givers
 	lostLines      lostLines
 	habits         Habits
-	heldBack       map[string]bool
-	waiting        map[string]waitingAlert
-	outages        outages
 	tell           core.TellMoment
 }
 
@@ -63,8 +60,6 @@ func New(dependencies core.Dependencies) *Service {
 		answers:       answersOnPort,
 		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
-		heldBack:      map[string]bool{},
-		waiting:       map[string]waitingAlert{},
 		tell:          func(core.Moment) {},
 		internet:      internet{looked: make(chan struct{})},
 	}

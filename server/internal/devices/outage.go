@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,29 +23,9 @@ const (
 type crew []store.ListDevicesRow
 
 type outage struct {
-	since time.Time
-	crew  crew
-}
-
-type outages struct {
-	mutex  sync.Mutex
-	seenAt map[uuid.UUID]time.Time
-}
-
-func (o *outages) see(placeID uuid.UUID, now time.Time) {
-	o.mutex.Lock()
-	defer o.mutex.Unlock()
-	if o.seenAt == nil {
-		o.seenAt = map[uuid.UUID]time.Time{}
-	}
-	o.seenAt[placeID] = now
-}
-
-func (o *outages) wasLately(placeID uuid.UUID, now time.Time) bool {
-	o.mutex.Lock()
-	defer o.mutex.Unlock()
-	seenAt, isKnown := o.seenAt[placeID]
-	return isKnown && now.Sub(seenAt) < goneAfter
+	since  time.Time
+	crew   crew
+	steady crew
 }
 
 func placeOf(row store.ListDevicesRow) uuid.UUID {
@@ -91,7 +70,7 @@ func (c crew) leftLast() crew {
 	})
 }
 
-func (s *Service) outagesAmong(ctx context.Context, crews map[uuid.UUID]crew, now time.Time) (map[uuid.UUID]outage, error) {
+func (s *Service) outagesAmong(ctx context.Context, crews map[uuid.UUID]crew) (map[uuid.UUID]outage, error) {
 	found := map[uuid.UUID]outage{}
 	for placeID, there := range crews {
 		if there.isOnline() {
@@ -106,8 +85,7 @@ func (s *Service) outagesAmong(ctx context.Context, crews map[uuid.UUID]crew, no
 			return nil, err
 		}
 		if len(steady) > 0 {
-			found[placeID] = outage{since: *steady[0].Device.LastSeenAt, crew: left}
-			s.outages.see(placeID, now)
+			found[placeID] = outage{since: *steady[0].Device.LastSeenAt, crew: left, steady: steady}
 		}
 	}
 	return found, nil
@@ -139,9 +117,13 @@ func (s *Service) lookAtOutages(ctx context.Context) ([]core.Finding, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the time zone of the owner: %w", err)
 	}
+	held, err := s.heldAlerts(ctx)
+	if err != nil {
+		return nil, err
+	}
 	now := s.dependencies.Now()
 	crews := s.crewsWithoutHub(rows, now)
-	found, err := s.outagesAmong(ctx, crews, now)
+	found, err := s.outagesAmong(ctx, crews)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +131,10 @@ func (s *Service) lookAtOutages(ctx context.Context) ([]core.Finding, error) {
 	for placeID, there := range crews {
 		name := there.placeName()
 		finding := core.Finding{Subject: placeID.String(), Over: name + " is online again."}
-		if !there.isOnline() {
+		if stillOff := there.stillOff(held, goneAfter, now); len(stillOff) > 0 {
+			finding.Over += " Still off: " + joinNames(stillOff.names()) + "."
+		}
+		if !there.isOnline() || len(there.stillOff(held, outageDoubt, now)) > 0 {
 			finding.Keeps = 1
 		}
 		if outage, isOut := found[placeID]; isOut && now.Sub(outage.since) >= outageAfter {
@@ -157,11 +142,29 @@ func (s *Service) lookAtOutages(ctx context.Context) ([]core.Finding, error) {
 			if err != nil {
 				return nil, err
 			}
+			together := store.HoldAlertsOfPlaceParams{SeenAt: now, DeviceIds: outage.crew.ids(), ExpectedOn: outage.steady.ids()}
+			if err := s.queries.HoldAlertsOfPlace(ctx, together); err != nil {
+				return nil, fmt.Errorf("hold the alerts of a place that is offline: %w", err)
+			}
 			finding = aboutOutage(finding, name, since, outage.crew.names())
 		}
 		findings = append(findings, finding)
 	}
 	return findings, nil
+}
+
+func (c crew) stillOff(held heldAlerts, within time.Duration, now time.Time) crew {
+	return slices.DeleteFunc(slices.Clone(c), func(row store.ListDevicesRow) bool {
+		return row.Device.Online || !held.wentWithPlace(row.Device.ID, within, now)
+	})
+}
+
+func (c crew) ids() []string {
+	ids := make([]string, 0, len(c))
+	for _, row := range c {
+		ids = append(ids, row.Device.ID)
+	}
+	return ids
 }
 
 func (c crew) placeName() string {
@@ -208,9 +211,11 @@ func sayWhen(at, now time.Time, timeZone string) (string, error) {
 }
 
 func joinNames(names []string) string {
-	last := len(names) - 1
 	if further := len(names) - namedInOutage; further > 0 {
 		return fmt.Sprintf("%s and %d more", strings.Join(names[:namedInOutage], ", "), further)
 	}
-	return strings.Join(names[:last], ", ") + " and " + names[last]
+	if last := len(names) - 1; last > 0 {
+		return strings.Join(names[:last], ", ") + " and " + names[last]
+	}
+	return strings.Join(names, "")
 }

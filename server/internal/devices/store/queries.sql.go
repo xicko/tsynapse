@@ -149,6 +149,15 @@ func (q *Queries) ForgetCards(ctx context.Context, arg ForgetCardsParams) error 
 	return err
 }
 
+const forgetHeldAlerts = `-- name: ForgetHeldAlerts :exec
+DELETE FROM device_held_alerts WHERE device_id = ANY($1::text[])
+`
+
+func (q *Queries) ForgetHeldAlerts(ctx context.Context, deviceIds []string) error {
+	_, err := q.db.Exec(ctx, forgetHeldAlerts, deviceIds)
+	return err
+}
+
 const forgetKeptPlaces = `-- name: ForgetKeptPlaces :exec
 DELETE FROM places
 WHERE empty_since < $1::timestamptz
@@ -439,6 +448,42 @@ type GiveCharacterParams struct {
 
 func (q *Queries) GiveCharacter(ctx context.Context, arg GiveCharacterParams) error {
 	_, err := q.db.Exec(ctx, giveCharacter, arg.DeviceID, arg.Character)
+	return err
+}
+
+const holdAlert = `-- name: HoldAlert :exec
+INSERT INTO device_held_alerts (device_id, held_at, expected_on)
+VALUES ($1, $2, $3)
+ON CONFLICT (device_id) DO UPDATE
+SET held_at = excluded.held_at, expected_on = excluded.expected_on, place_out_at = NULL
+`
+
+type HoldAlertParams struct {
+	DeviceID   string
+	HeldAt     time.Time
+	ExpectedOn bool
+}
+
+func (q *Queries) HoldAlert(ctx context.Context, arg HoldAlertParams) error {
+	_, err := q.db.Exec(ctx, holdAlert, arg.DeviceID, arg.HeldAt, arg.ExpectedOn)
+	return err
+}
+
+const holdAlertsOfPlace = `-- name: HoldAlertsOfPlace :exec
+INSERT INTO device_held_alerts (device_id, held_at, expected_on, place_out_at)
+SELECT device_id, $1::timestamptz, device_id = ANY($2::text[]), $1::timestamptz
+FROM unnest($3::text[]) AS device_id
+ON CONFLICT (device_id) DO UPDATE SET place_out_at = excluded.place_out_at
+`
+
+type HoldAlertsOfPlaceParams struct {
+	SeenAt     time.Time
+	ExpectedOn []string
+	DeviceIds  []string
+}
+
+func (q *Queries) HoldAlertsOfPlace(ctx context.Context, arg HoldAlertsOfPlaceParams) error {
+	_, err := q.db.Exec(ctx, holdAlertsOfPlace, arg.SeenAt, arg.ExpectedOn, arg.DeviceIds)
 	return err
 }
 
@@ -823,6 +868,35 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.PlaceName,
 			&i.PlaceIsHome,
 			&i.PlaceHomeChosen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHeldAlerts = `-- name: ListHeldAlerts :many
+SELECT device_id, held_at, expected_on, place_out_at FROM device_held_alerts ORDER BY held_at, device_id
+`
+
+func (q *Queries) ListHeldAlerts(ctx context.Context) ([]DeviceHeldAlert, error) {
+	rows, err := q.db.Query(ctx, listHeldAlerts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeviceHeldAlert{}
+	for rows.Next() {
+		var i DeviceHeldAlert
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.HeldAt,
+			&i.ExpectedOn,
+			&i.PlaceOutAt,
 		); err != nil {
 			return nil, err
 		}
