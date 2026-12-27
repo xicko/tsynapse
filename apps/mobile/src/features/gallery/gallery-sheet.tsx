@@ -2,6 +2,8 @@ import { BottomSheet, Card } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
+import { openSheet } from '@/sheets/open-sheet';
+
 import type { MockData } from './mock-data';
 
 const sheetId = 'gallery-sheet';

@@ -2,7 +2,6 @@ import { BottomSheet } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { explained, type Topic } from './facts';
@@ -39,13 +38,11 @@ export function ExplainedSheet({ payload }: SheetProps<'explained-sheet'>) {
   if (!payload) return null;
   return (
     <BottomSheet id={sheetId} title={payload.title}>
-      <SheetScroll>
-        <YStack role="list" gap="$3">
-          {explained[payload.topic].map((fact) => (
-            <Fact key={fact}>{fact}</Fact>
-          ))}
-        </YStack>
-      </SheetScroll>
+      <YStack role="list" gap="$3">
+        {explained[payload.topic].map((fact) => (
+          <Fact key={fact}>{fact}</Fact>
+        ))}
+      </YStack>
     </BottomSheet>
   );
 }

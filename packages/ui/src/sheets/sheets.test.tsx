@@ -109,8 +109,21 @@ test('hands its own list to the sheet', () => {
   expect(current).toHaveProperty('scrollToOffset');
 });
 
+test('says the name of a held button inside of itself', () => {
+  open();
+  const currentTarget = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 44, height: 44 }),
+  };
+  const close = screen.getByRole('button', { name: 'Close' });
+  fireEvent(close, 'pressIn', { currentTarget });
+  fireEvent(close, 'longPress', { currentTarget: null });
+  expect(within(sheet()).queryByText('Close', { includeHiddenElements: true })).not.toBeNull();
+});
+
 test('leaves its buttons free when a message comes', () => {
   open();
-  act(() => showToast({ title: 'Not saved' }));
+  act(() => {
+    showToast({ title: 'Not saved' });
+  });
   expect(within(screen.getByTestId('toast-place-top')).getByText('Not saved')).toBeOnTheScreen();
 });

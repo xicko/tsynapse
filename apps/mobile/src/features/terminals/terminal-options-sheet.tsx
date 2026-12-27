@@ -4,6 +4,7 @@ import { BottomSheet, Button, IconButton, Section, SwitchRow } from '@tsynapse/u
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 

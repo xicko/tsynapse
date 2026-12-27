@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import {
@@ -72,34 +71,32 @@ function RuleForm({ rule, app }: RuleFormProps) {
   const fields = { draft, targets, problems: form.problems, onChange: update };
   return (
     <BottomSheet id={sheetId} inWideWindow="wide" title={rule ? 'Edit rule' : 'New rule'}>
-      <SheetScroll>
-        {rule || app ? null : <SayRuleButton />}
-        <TriggerFields {...fields} />
-        <ActionFields {...fields} />
-        <NumberField
-          label="At most, in an hour"
-          value={draft.perHour}
-          least={1}
-          most={mostPerHour}
-          error={form.problems.mostPerHour}
-          onChange={(perHour) => update({ perHour }, 'mostPerHour')}
-        />
-        <TextField
-          label="Name (optional)"
-          placeholder={unnamed || 'Coming home'}
-          value={draft.name}
-          error={form.problems.name}
-          maxLength={longestName}
-          autoCapitalize="sentences"
-          autoComplete="off"
-          onChangeText={(name) => update({ name }, 'name')}
-        />
-        <Reveal open={sentence !== undefined} follows inGap="$4">
-          <Text role="status" color="$textMuted">
-            {sentence}
-          </Text>
-        </Reveal>
-      </SheetScroll>
+      {rule || app ? null : <SayRuleButton />}
+      <TriggerFields {...fields} />
+      <ActionFields {...fields} />
+      <NumberField
+        label="At most, in an hour"
+        value={draft.perHour}
+        least={1}
+        most={mostPerHour}
+        error={form.problems.mostPerHour}
+        onChange={(perHour) => update({ perHour }, 'mostPerHour')}
+      />
+      <TextField
+        label="Name (optional)"
+        placeholder={unnamed || 'Coming home'}
+        value={draft.name}
+        error={form.problems.name}
+        maxLength={longestName}
+        autoCapitalize="sentences"
+        autoComplete="off"
+        onChangeText={(name) => update({ name }, 'name')}
+      />
+      <Reveal open={sentence !== undefined} follows inGap="$4">
+        <Text role="status" color="$textMuted">
+          {sentence}
+        </Text>
+      </Reveal>
       <FormButtons
         submitLabel={rule ? 'Save' : 'Turn on'}
         icon={rule ? Check : Zap}

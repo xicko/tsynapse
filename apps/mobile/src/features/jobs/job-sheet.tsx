@@ -123,31 +123,50 @@ function JobForm({ job, commandOn }: JobFormProps) {
       <Reveal open={!isPrompt} inGap="$4">
         <TextField
           label={fieldLabels.name}
-          placeholder="My reminder"
+          placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
           error={form.problems.name}
           value={draft.name}
           onChangeText={(name) => change({ name }, 'name')}
           maxLength={100}
         />
       </Reveal>
-      {job ? null : (
+      {job || commandOn !== undefined ? null : (
         <ChoiceGroup
           label="What it does"
           choices={jobKinds}
           selected={draft.kind}
           onSelect={(kind) =>
-            change({ kind }, 'parameters.message', 'parameters.since', 'parameters.url')
+            change({ kind }, ...jobFields.filter((field) => field.startsWith('parameters.')))
           }
         />
       )}
       <SmoothHeight>
         <Swap at={draft.kind}>
           <YStack gap="$4">
-            <KindFields draft={draft} problems={form.problems} onChange={change} />
+            <KindFields
+              draft={draft}
+              problems={form.problems}
+              computerIsGiven={commandOn !== undefined}
+              onChange={change}
+            />
           </YStack>
         </Swap>
       </SmoothHeight>
-      <Reveal open={!isPrompt} follows inGap="$4">
+      <Reveal open={isCommand} follows inGap="$4">
+        <ChoiceGroup
+          label="When it runs"
+          choices={starts}
+          selected={draft.pressed ? 'pressed' : 'timed'}
+          onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
+        />
+      </Reveal>
+      <WakeFirst
+        shown={mayWake}
+        hint="When it is off or sleeps"
+        wakes={draft.wakes}
+        onChange={(wakes) => change({ wakes })}
+      />
+      <Reveal open={isTimed} follows inGap="$4">
         <YStack gap="$4">
           <ScheduleFields
             schedule={draft.schedule}

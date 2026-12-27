@@ -2,6 +2,7 @@ import { BottomSheet } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
+import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -13,7 +14,6 @@ import { LetterText } from './letter-text';
 import type { Worker } from './worker-news';
 
 const sheetId = 'letter-sheet';
-
 type LetterRequest = { readonly id: string; readonly at: string; readonly letter: Letter };
 
 declare module '@tsynapse/ui/sheets' {

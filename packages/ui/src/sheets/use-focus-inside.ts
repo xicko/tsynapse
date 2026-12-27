@@ -24,9 +24,10 @@ function useFocusBack() {
 }
 
 export function useFocusInside(isOnTop: boolean) {
-  const card = useRef<HTMLElement>(null);
-  const body = useRef<HTMLElement>(null);
-  const buttons = useRef<HTMLElement>(null);
+  const { element: card, place: placeCard } = usePart();
+  const { element: body, place: placeBody } = usePart();
+  const { element: buttons, place: placeButtons } = usePart();
+  useFocusBack();
   useEffect(() => {
     if (!isOnTop || card.current?.contains(document.activeElement)) return;
     const opensAKeyboard = window.matchMedia('(pointer: coarse)').matches;
@@ -36,6 +37,6 @@ export function useFocusInside(isOnTop: boolean) {
       buttons.current?.querySelector<HTMLElement>(pressable) ??
       card.current?.querySelector<HTMLElement>(pressable);
     first?.focus({ preventScroll: true });
-  }, [isOnTop]);
-  return { card, body, buttons };
+  }, [isOnTop, card, body, buttons]);
+  return { body, placeCard, placeBody, placeButtons };
 }

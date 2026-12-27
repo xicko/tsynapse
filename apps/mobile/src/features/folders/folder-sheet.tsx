@@ -117,13 +117,13 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       </Reveal>
       <Reveal open={error !== null && joining.length > 0} inGap="$4">
         <Problem lasts>
-          The places could not be looked at. The hub does that again before anything begins.
+          The places could not be looked at. The hub tries again before anything begins.
         </Problem>
       </Reveal>
       <Reveal open={large.length > 0} inGap="$4">
         <Notice
           title="That is a lot of files"
-          message={`Every computer holds all of it, and ${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long. This works best for small folders.`}
+          message={`${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long.`}
         />
       </Reveal>
       <Reveal open={together.length > 0} inGap="$4">
@@ -154,9 +154,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
           </Button>
         )}
       </Reveal>
-      <Text fontSize="$2">
-        This is not a backup: when you delete a file on one computer, it is deleted on all of them.
-      </Text>
+      <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
       <FormButtons
         submitLabel={folder ? 'Save' : 'Sync folder'}
         icon={folder ? Check : FolderPlus}

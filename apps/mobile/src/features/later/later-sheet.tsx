@@ -160,7 +160,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
         onSubmit={() => void save()}
         error={form.problems.text}
         maxLength={promptLimit}
-        minH={88}
+        minH={scale.size[11]}
         tallest={200}
       />
       <WhenFields
@@ -174,7 +174,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
       <WakeFirst shown={mayWake} wakes={draft.wakes} onChange={(wakes) => update({ wakes })} />
       <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
         <Text fontSize="$2" color="$textMuted">
-          It stops by itself when 3 runs in a row fail, and tells you once.
+          After 3 failed runs in a row it stops and tells you.
         </Text>
       </Reveal>
       <FormButtons

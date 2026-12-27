@@ -7,7 +7,7 @@ import { closestFirst } from '../../components/closest-first';
 import { FadeIn } from '../../components/fade-in';
 import { Problem } from '../../components/problem';
 import { SearchField } from '../../components/search-field';
-import { FlatList } from '../../sheets';
+import { SheetList } from '../../sheets';
 import { scale } from '../../theme/scale';
 
 import { keysOfList } from './keys-of-list';
@@ -68,7 +68,8 @@ export function ChooseFromList({
   };
 
   const list = (
-    <FlatList
+    <SheetList
+      toTheEdges={false}
       data={shown}
       keyExtractor={({ value }: Listed) => value}
       extraData={[place, chosen]}

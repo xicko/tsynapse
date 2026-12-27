@@ -2,6 +2,9 @@ import type { TmuxSession } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
+import { useStillShown } from '@/components/use-still-shown';
+import { openSheet } from '@/sheets/open-sheet';
+
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useTerminals } from './terminals-queries';
 import { useTmuxSessions } from './tmux/tmux-queries';
@@ -43,7 +46,9 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
         activeId={payload?.activeId}
         onShow={(terminalId) => answer({ kind: 'show', terminalId })}
         onClosed={(terminalId) => {
-          if (terminalId === payload?.activeId) answer({ kind: 'closed', terminalId });
+          if (shown.current && terminalId === payload?.activeId) {
+            answer({ kind: 'closed', terminalId });
+          }
         }}
         onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
         onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}

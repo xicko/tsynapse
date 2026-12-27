@@ -170,3 +170,27 @@ test('inside a frame that moves by itself a height changes once', () => {
   press();
   expect(visible()).toBeOnTheScreen();
 });
+
+function ShownLater() {
+  const [unseen, setUnseen] = useState(true);
+  return (
+    <UnseenWhile unseen={unseen}>
+      <Text onPress={() => setUnseen(false)}>Show</Text>
+      <Note openAtFirst={false} />
+    </UnseenWhile>
+  );
+}
+
+test('what nobody sees does not take the time to move', () => {
+  renderThemed(<ShownLater />);
+  press();
+  expect(present()).toBeOnTheScreen();
+  press();
+  expect(present()).toBeNull();
+  fireEvent.press(screen.getByText('Show'));
+  press();
+  press();
+  expect(present()).toBeOnTheScreen();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(present()).toBeNull();
+});

@@ -78,28 +78,29 @@ function WhoForm() {
 
   return (
     <>
-      <YStack role="radiogroup" aria-label="Who answers" gap="$1">
-        <ChoiceRow
-          kind="radio"
-          label="Whoever has the most room"
-          explanation="tsynapse looks again for each question."
-          chosen={chosen === undefined}
-          onPress={() => choose(hubUrl, undefined)}
-        />
-        {places.map(({ nodeId, provider, name, why }) => (
-          <ChoiceRow
-            key={`${nodeId} ${provider}`}
-            kind="radio"
-            label={name}
-            explanation={why}
-            chosen={chosen !== undefined && isSamePlace({ nodeId, provider }, chosen)}
-            onPress={() => {
-              if (chosen && isSamePlace({ nodeId, provider }, chosen)) return;
-              choose(hubUrl, { nodeId, provider, model: '', effort: '' });
-            }}
-          />
-        ))}
-      </YStack>
+      <ChoiceList
+        label="Who answers"
+        choices={[
+          {
+            value: undefined,
+            label: 'Whoever has the most room',
+            explanation: 'tsynapse looks again for each question.',
+          },
+          ...places.map((place) => ({
+            value: keyOf(place),
+            label: place.name,
+            explanation: place.why,
+          })),
+        ]}
+        selected={chosen && keyOf(chosen)}
+        onSelect={(key) => {
+          const place = places.find((one) => keyOf(one) === key);
+          choose(
+            hubUrl,
+            place && { nodeId: place.nodeId, provider: place.provider, model: '', effort: '' },
+          );
+        }}
+      />
       <Reveal open={chosen !== undefined} inGap="$4">
         {chosen ? (
           <HowItAnswers

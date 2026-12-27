@@ -136,7 +136,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
         onSubmit={save}
         error={form.problems.text}
         maxLength={messageLimit}
-        minH={120}
+        minH={scale.size[12]}
         tallest={280}
       />
       <AttachedStrip

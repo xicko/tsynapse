@@ -52,10 +52,10 @@ test('a toast shows above an open sheet and stays when the sheet closes', () => 
 
 test('a toast over a sheet stands at the top and stays there when the sheet is gone', () => {
   const { rerender } = renderThemed(<ToastHost coversButtons />);
-  act(() => showToast({ title: 'Not saved' }));
+  show({ title: 'Not saved' });
   rerender(inTheme(<ToastHost />));
   expect(within(screen.getByTestId('toast-place-top')).getByText('Not saved')).toBeOnTheScreen();
-  act(() => showToast({ title: 'Saved' }));
+  show({ title: 'Saved' });
   expect(within(screen.getByTestId('toast-place-bottom')).getByText('Saved')).toBeOnTheScreen();
 });
 

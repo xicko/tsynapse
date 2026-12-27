@@ -56,7 +56,7 @@ export function BottomSheet({
       title={title}
       inWideWindow={inWideWindow}
       scrolls={scrolls}
-      header={<SheetHeader title={title} subtitle={subtitle} onClose={close} />}
+      header={<SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />}
       onClose={close}
     >
       {children}

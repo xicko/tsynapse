@@ -76,18 +76,16 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
 
   return (
     <>
-      <YStack role="radiogroup" aria-label="How far the agent goes">
-        {offered.map(({ value, title, explanation }) => (
-          <ChoiceRow
-            key={value}
-            kind="radio"
-            label={title}
-            explanation={explanation}
-            chosen={value === howFar}
-            onPress={() => setHowFar(value)}
-          />
-        ))}
-      </YStack>
+      <ChoiceList
+        label="How far the agent goes"
+        choices={offered.map(({ value, title, explanation }) => ({
+          value,
+          label: title,
+          explanation,
+        }))}
+        selected={howFar}
+        onSelect={setHowFar}
+      />
       <MultilineField
         label="Anything else (optional)"
         placeholder="For example: open it as a draft"
@@ -96,11 +94,11 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         onSubmit={send}
         error={form.problems.text}
         maxLength={wishLimit}
-        minH={64}
+        minH={scale.size[9]}
         tallest={160}
       />
       <Text fontSize="$2" color="$textMuted">
-        {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'}, by the rules of the repository. What it may do without asking you stays as it is.`}
+        {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'} and asks you as before.`}
       </Text>
       {comments.length > 0 ? (
         <Text fontSize="$2" color="$warningText">

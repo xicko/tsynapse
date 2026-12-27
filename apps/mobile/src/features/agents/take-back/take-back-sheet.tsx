@@ -6,7 +6,6 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useStillShown } from '@/components/use-still-shown';
 import { problemOf } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
@@ -145,20 +144,18 @@ function Look({ sessionId, step, look }: LookProps) {
 
   return (
     <>
-      <SheetScroll>
-        {obstacle ? <EmptyState {...whyItStays(obstacle)} /> : null}
-        {isAnother ? (
-          <EmptyState title="Another turn has ended" message="Close this and look at it first." />
-        ) : (
-          <Files look={look} />
-        )}
-        <Stays look={look} />
-        {left.map((line) => (
-          <Text key={line} fontSize="$2" color="$textMuted">
-            {line}
-          </Text>
-        ))}
-      </SheetScroll>
+      {obstacle ? <EmptyState {...whyItStays(obstacle)} /> : null}
+      {isAnother ? (
+        <EmptyState title="Another turn has ended" message="Close this and look at it first." />
+      ) : (
+        <Files look={look} />
+      )}
+      <Stays look={look} />
+      {left.map((line) => (
+        <Text key={line} fontSize="$2" color="$textMuted">
+          {line}
+        </Text>
+      ))}
       <FormButtons
         submitLabel={words.submit}
         icon={Undo2}

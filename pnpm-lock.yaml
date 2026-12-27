@@ -110,7 +110,7 @@ catalogs:
     '@lodev09/react-native-true-sheet':
       specifier: 4.2.3
       version: 4.2.3
-    '@tamagui/animations-moti':
+    '@tamagui/animations-css':
       specifier: 1.127.1
       version: 1.127.1
     '@tamagui/config':
@@ -477,10 +477,13 @@ importers:
 
   packages/ui:
     dependencies:
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
       '@lodev09/react-native-true-sheet':
         specifier: 'catalog:'
         version: 4.2.3(d685e81d1188ed22a0a4de83fb199aa9)
-      '@tamagui/animations-moti':
+      '@tamagui/animations-css':
         specifier: 'catalog:'
         version: 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/config':

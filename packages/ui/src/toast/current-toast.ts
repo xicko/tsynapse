@@ -29,26 +29,18 @@ export function hideToast(): void {
   toasts.show(undefined);
 }
 
+export function keepToastAtTop(): void {
+  const toast = toasts.shown();
+  if (toast && !toast.atTop) toasts.show({ ...toast, atTop: true });
+}
+
 export function showToast(request: ToastRequest): () => void {
   clearTimeout(timer);
   timer = setTimeout(hideToast, request.action ? timeToAct : shownFor[request.tone ?? 'done']);
   shownSoFar += 1;
-  change({ ...request, id: shownSoFar, moved: false, atTop: false });
-}
-
-export function keepToastAtTop(): void {
-  if (current && !current.atTop) change({ ...current, atTop: true });
-}
-
-export function useToastOnTop(): ShownToast | undefined {
-  const host = useId();
-  useEffect(() => {
-    moveTo([...hosts, host]);
-    return () => moveTo(hosts.filter((other) => other !== host));
-  }, [host]);
-  return useSyncExternalStore(
-    subscribe,
-    () => (hosts.at(-1) === host ? current : undefined),
-    () => undefined,
-  );
+  const id = shownSoFar;
+  toasts.show({ ...request, id, moved: false, atTop: false });
+  return () => {
+    if (toasts.shown()?.id === id) hideToast();
+  };
 }

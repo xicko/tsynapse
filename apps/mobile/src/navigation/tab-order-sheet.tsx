@@ -12,7 +12,7 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
 
-import { useTabOrder } from './tab-order-store';
+import { useTabOrderStore } from './tab-order-store';
 import { tabNamed, type Tab } from './tabs';
 
 declare module '@tsynapse/ui/sheets' {

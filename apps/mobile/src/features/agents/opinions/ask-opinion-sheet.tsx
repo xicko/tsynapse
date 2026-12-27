@@ -9,7 +9,6 @@ import { Text, YStack } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';
 import { Notice } from '@/components/notice';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { newId } from '@/features/files/transfers/transfer';
@@ -53,31 +52,29 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
 
   return (
     <>
-      <SheetScroll>
-        {chosen ? (
-          <>
-            <ChoiceList
-              label="Who is asked"
-              choices={items.map((choice) => ({
-                value: choice.provider,
-                label: judgeName(choice),
-                explanation: roomOfJudge(choice, now),
-                disabled: Boolean(choice.obstacle),
-              }))}
-              selected={chosen.provider}
-              onSelect={setPicked}
-            />
-            <YStack gap="$1">
-              <Text fontSize="$3">{whatItTakes(chosen, textTokens)}</Text>
-              <Text fontSize="$3" color="$textMuted">
-                {whoReads(chosen, judged.about.approvalId !== undefined)}
-              </Text>
-            </YStack>
-          </>
-        ) : (
-          <Notice title="Nobody can look at it now" message={whyNobody(items, now)} />
-        )}
-      </SheetScroll>
+      {chosen ? (
+        <>
+          <ChoiceList
+            label="Who is asked"
+            choices={items.map((choice) => ({
+              value: choice.provider,
+              label: judgeName(choice),
+              explanation: roomOfJudge(choice, now),
+              disabled: Boolean(choice.obstacle),
+            }))}
+            selected={chosen.provider}
+            onSelect={setPicked}
+          />
+          <YStack gap="$1">
+            <Text fontSize="$3">{whatItTakes(chosen, textTokens)}</Text>
+            <Text fontSize="$3" color="$textMuted">
+              {whoReads(chosen, judged.about.approvalId !== undefined)}
+            </Text>
+          </YStack>
+        </>
+      ) : (
+        <Notice title="Nobody can look at it now" message={whyNobody(items, now)} />
+      )}
       <FormButtons
         submitLabel="Ask"
         icon={Scale}

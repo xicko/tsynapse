@@ -19,7 +19,7 @@ export const closeCombobox = (): Promise<unknown> => SheetManager.hide(sheetId);
 
 export function ComboboxSheet({ payload }: SheetProps<'combobox-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title={payload?.title ?? ''}>
+    <BottomSheet id={sheetId} title={payload?.title ?? ''} scrolls={false}>
       {payload?.list}
     </BottomSheet>
   );

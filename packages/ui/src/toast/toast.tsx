@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from '@tamagui/lucide-icons';
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@tamagui/lucide-icons';
 import { useLayoutEffect, type ComponentProps } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';

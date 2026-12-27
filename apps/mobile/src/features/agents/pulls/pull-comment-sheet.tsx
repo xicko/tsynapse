@@ -4,7 +4,6 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
 import { openSheet } from '@/sheets/open-sheet';
@@ -50,21 +49,19 @@ function CommentForm(request: CommentRequest) {
 
   return (
     <>
-      <SheetScroll>
-        <MultilineField
-          label="Comment"
-          value={text}
-          onChangeText={setText}
-          onSubmit={send}
-          error={form.problems.text}
-          maxLength={commentLimit}
-          minH={scale.size[9]}
-          tallest={240}
-        />
-        <Text fontSize="$2" color="$textMuted">
-          {`It goes to GitHub under the login of ${nameOf(nodeId)}.${isPublic ? ' Everybody can read it there.' : ''}`}
-        </Text>
-      </SheetScroll>
+      <MultilineField
+        label="Comment"
+        value={text}
+        onChangeText={setText}
+        onSubmit={send}
+        error={form.problems.text}
+        maxLength={commentLimit}
+        minH={scale.size[9]}
+        tallest={240}
+      />
+      <Text fontSize="$2" color="$textMuted">
+        {`It goes to GitHub under the login of ${nameOf(nodeId)}.${isPublic ? ' Everybody can read it there.' : ''}`}
+      </Text>
       <FormButtons
         submitLabel="Send"
         icon={Send}

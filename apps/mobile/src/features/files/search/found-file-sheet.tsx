@@ -5,6 +5,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { Text, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
+import { openSheet } from '@/sheets/open-sheet';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

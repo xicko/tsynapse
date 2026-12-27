@@ -65,16 +65,14 @@ export function ShortcutsSheet() {
   return (
     <BottomSheet id="shortcuts-sheet" title="Keyboard shortcuts">
       <YStack gap="$5">
-        {groupsHere().map(({ title, keys: rows }) => (
+        {groupsHere().map(({ title, actions }) => (
           <Section key={title} label={title}>
-            {rows.map(({ action, keys }) => (
-              <XStack key={action} flexWrap="wrap" columnGap="$4">
+            {actions.map(({ action, ...keys }) => (
+              <XStack key={action} items="center" flexWrap="wrap" columnGap="$4" rowGap="$1">
                 <Text grow={1} shrink={1} flexBasis="50%">
                   {action}
                 </Text>
-                <Text color="$textMuted" maxW="100%">
-                  {keys}
-                </Text>
+                <Keys {...keys} />
               </XStack>
             ))}
           </Section>

@@ -14,7 +14,7 @@ import type { BackupState } from '@tsynapse/api';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
-import { useProblem } from '@/queries/use-problem';
+import { QueryView } from '@/queries/query-view';
 import { deviceTimeZone } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

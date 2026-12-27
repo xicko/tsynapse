@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, View, YStack } from 'tamagui';
 
 import { HeightsAtOnce } from '../components/reveal';
+import { HintHostInside } from '../hint/hint-host';
+import { scale } from '../theme/scale';
 import { ListInside } from './list-inside';
 import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetFrameProps } from './sheet-frame-props';
@@ -15,7 +17,8 @@ const detents: ['auto'] = ['auto'];
 const shareOfScreen = 0.85;
 const buttonsBelow = { px: '$4', pt: '$2', pb: '$4', gap: '$3' } as const;
 const roomBelow = { height: '$4' } as const;
-const wholeField = { keyboardScrollOffset: 24 };
+const wholeField = { keyboardScrollOffset: scale.space[5] };
+const grabber = { width: scale.size[7], height: scale.size[1], topMargin: scale.space[1] };
 
 function useList() {
   const scrollableRef = useRef<List>(null);
@@ -46,11 +49,11 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
         detents={detents}
         initialDetentIndex={0}
         maxContentHeight={height * shareOfScreen}
-        maxContentWidth={640}
-        cornerRadius={24}
+        maxContentWidth={scale.width.wide}
+        cornerRadius={scale.radius[7]}
         backgroundColor={theme.raised.val}
         dimOpacity={0.3}
-        grabberOptions={{ width: 40, height: 4, topMargin: 5, color: theme.borderStrong.val }}
+        grabberOptions={{ ...grabber, color: theme.borderStrong.val }}
         accessibilityOptions={{ paneTitle: title }}
         scrollableRef={scrollableRef}
         scrollableOptions={wholeField}
@@ -75,6 +78,7 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
             )}
           </ListInside>
         </FooterPlace>
+        <HintHostInside />
       </TrueSheet>
     </HeightsAtOnce>
   );

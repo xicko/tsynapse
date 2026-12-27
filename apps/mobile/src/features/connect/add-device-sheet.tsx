@@ -56,7 +56,7 @@ export function AddDeviceSheet() {
     <BottomSheet id="add-device-sheet" title="Connect another device">
       {isLoopback(hubUrl) ? (
         <Text color="$textMuted">
-          {`This app reaches the hub at ${hubUrl}, which only works on this computer. Use the Tailscale name of this computer as the address first, then the code appears here.`}
+          {`${hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears.`}
         </Text>
       ) : (
         <Code hubUrl={hubUrl} />

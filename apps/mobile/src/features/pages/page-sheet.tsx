@@ -3,6 +3,8 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useRef } from 'react';
 import { YStack } from 'tamagui';
 
+import { openSheet } from '@/sheets/open-sheet';
+
 import { usePageOffer } from './offer-page';
 import { PageComputerRows } from './page-computer-rows';
 import { usePageComputers } from './page-computers';

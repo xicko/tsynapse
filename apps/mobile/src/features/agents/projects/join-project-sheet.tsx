@@ -2,6 +2,7 @@ import type { AgentProject } from '@tsynapse/api';
 import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
+import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { revealHidden } from '../text/plain-text';

@@ -6,6 +6,7 @@ import { Text, YStack } from 'tamagui';
 
 import { Meter } from '@/components/meter';
 import { Failure } from '@/components/failure';
+import { openSheet } from '@/sheets/open-sheet';
 import { timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

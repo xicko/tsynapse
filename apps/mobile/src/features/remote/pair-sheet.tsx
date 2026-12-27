@@ -103,40 +103,32 @@ function PairForm({ device, onPaired }: PairFormProps) {
           'Type the code and the number after the colon from that window, not from the page before.',
         ]}
       />
-      <XStack gap="$3" pt="$4">
-        <View {...half}>
-          <TextField
-            label="Code"
-            placeholder="6 digits"
-            inputMode="numeric"
-            maxLength={7}
-            autoComplete="off"
-            autoCorrect={false}
-            value={code}
-            error={form.problems.code}
-            onChangeText={(text) => {
-              setCode(text);
-              form.forget('code');
-            }}
-          />
-        </View>
-        <View {...half}>
-          <TextField
-            label="Port"
-            placeholder="After the colon"
-            inputMode="numeric"
-            autoComplete="off"
-            autoCorrect={false}
-            value={port}
-            error={form.problems.port}
-            onChangeText={(text) => {
-              setPort(text);
-              form.forget('port');
-            }}
-            onSubmitEditing={pair}
-          />
-        </View>
-      </XStack>
+      <YStack gap="$4" pt="$4">
+        <CodeField
+          label="Code"
+          digits={digits}
+          value={code}
+          error={form.problems.code}
+          onChange={(typed) => {
+            setCode(typed);
+            form.forget('code');
+          }}
+        />
+        <TextField
+          label="Port"
+          placeholder="After the colon"
+          inputMode="numeric"
+          autoComplete="off"
+          autoCorrect={false}
+          value={port}
+          error={form.problems.port}
+          onChangeText={(text) => {
+            setPort(text);
+            form.forget('port');
+          }}
+          onSubmitEditing={pair}
+        />
+      </YStack>
       <View pt="$4">
         <PairingComputer choice={choice} busy={form.busy} />
       </View>

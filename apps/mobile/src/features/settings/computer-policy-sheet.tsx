@@ -6,8 +6,7 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { policies, type ApprovalPolicy } from '@/features/agents/names';
-import { ChoiceRow } from '@/features/agents/start/choice-row';
+import { policies, policyAsChoice, type ApprovalPolicy } from '@/features/agents/names';
 import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { openSheet } from '@/sheets/open-sheet';
@@ -68,34 +67,24 @@ function PolicyForm({ nodeId }: PolicyRequest) {
       <YStack gap="$5">
         {nodeId === undefined ? (
           <Section label="Computer">
-            <YStack role="radiogroup" aria-label="Computer">
-              {computers.map(({ id, displayName }) => (
-                <ChoiceRow
-                  key={id}
-                  kind="radio"
-                  label={displayName}
-                  chosen={id === computer}
-                  onPress={() => setPicked(id)}
-                />
-              ))}
-            </YStack>
+            <ChoiceList
+              label="Computer"
+              choices={computers.map(({ id, displayName }) => ({
+                value: id,
+                label: displayName,
+              }))}
+              selected={computer}
+              onSelect={setPicked}
+            />
           </Section>
         ) : null}
         <Section label={`New agent sessions on ${nameOf(computer)}`}>
-          <YStack role="radiogroup" aria-label="What new sessions may do">
-            {[...policies, ...(before ? [likeAllOthers] : [])].map(
-              ({ value, title, explanation }) => (
-                <ChoiceRow
-                  key={value}
-                  kind="radio"
-                  label={title}
-                  explanation={explanation}
-                  chosen={value === policy}
-                  onPress={() => setPolicy(value)}
-                />
-              ),
-            )}
-          </YStack>
+          <ChoiceList
+            label="What new sessions may do"
+            choices={[...policies.map(policyAsChoice), ...(before ? [likeAllOthers] : [])]}
+            selected={policy}
+            onSelect={setPolicy}
+          />
         </Section>
       </YStack>
       <FormButtons submitLabel="Save" icon={Check} busy={false} onCancel={close} onSubmit={save} />

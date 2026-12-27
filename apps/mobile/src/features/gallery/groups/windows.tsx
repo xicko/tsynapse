@@ -95,7 +95,7 @@ function Sheets({ data }: ShownProps) {
 export const windows: SpecimenGroup = {
   title: 'Sheets, menus and messages',
   specimens: [
-    { name: 'BottomSheet', also: ['SheetFooter', 'SheetList'], Shown: Sheets },
+    { name: 'BottomSheet', Shown: Sheets },
     { name: 'confirm', also: ['ConfirmSheet'], Shown: Questions },
     { name: 'showMenu', also: ['menuTrigger', 'MenuHost', 'MenuSheet'], Shown: Menus },
     { name: 'showToast', also: ['ToastHost'], Shown: Toasts },

@@ -76,7 +76,7 @@ type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
 function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: SheetWindowProps) {
   const atTheEdge = form === 'edge';
   const { bottom } = useSafeAreaInsets();
-  const { card, body, buttons } = useFocusInside(isOnTop);
+  const { body, placeCard, placeBody, placeButtons } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
   const pullAway = usePullAway(atTheEdge, onClose);
   const { place, footer } = useFooter();
@@ -120,14 +120,14 @@ function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: 
             </View>
           </GestureDetector>
           <FooterPlace value={place}>
-            <Body ref={body as never} shrink={1} minH={0}>
+            <Body ref={placeBody} shrink={1} minH={0}>
               <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
                 {children}
               </YStack>
             </Body>
           </FooterPlace>
           {hasFooter ? (
-            <YStack ref={buttons as never} shrink={0} gap="$3" px={sides.px} pt="$2" pb={pb}>
+            <YStack ref={placeButtons} shrink={0} gap="$3" px={sides.px} pt="$2" pb={pb}>
               {footer}
             </YStack>
           ) : null}
