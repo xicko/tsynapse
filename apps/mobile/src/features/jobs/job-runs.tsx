@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { Job, JobRun } from '@tsynapse/api';
-import { GroupPart, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import type { ReactElement } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
-import { QueryList } from '@/queries/query-list';
+import { GroupedList } from '@/queries/grouped-list';
 
 import { isCommand } from './commands';
 import { deliveryText } from './delivery-text';
@@ -90,7 +90,7 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
   const { nameOf } = useTailnetDevices();
   const { data } = runs;
   return (
-    <QueryList
+    <GroupedList
       testID="job-runs"
       query={runs}
       headerStays
@@ -104,7 +104,6 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
       }
       loading={t`Loading the history…`}
       shape={<SkeletonGroup />}
-      shapes={1}
       failed={t`Could not load the history`}
       empty={{
         title: t`This job never ran`,
@@ -112,20 +111,16 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
         isPlain: true,
       }}
       renderItem={(run) => (
-        <GroupPart first={run === data?.[0]} last={run === data?.at(-1)}>
-          <RunRow
-            job={job}
-            run={run}
-            newest={run === data?.[0]}
-            now={now}
-            delivery={deliveryText(run, nameOf, now)}
-          />
-        </GroupPart>
+        <RunRow
+          job={job}
+          run={run}
+          newest={run === data?.[0]}
+          now={now}
+          delivery={deliveryText(run, nameOf, now)}
+        />
       )}
       keyOf={keyOf}
       listId={jobId}
-      column="list"
-      gap={0}
     />
   );
 }

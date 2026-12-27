@@ -6,6 +6,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 import { openApp } from '@/testing/open-app';
+import { resizeWindow } from '@/testing/resize-window';
 
 const hub = installFakeHub();
 let job: Job;
@@ -39,6 +40,17 @@ test('opens the history of a job from the list and goes back', async () => {
   expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();
   expect(screen.getByText('no device answered')).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/jobs/job-1');
+});
+
+test('the history is one list under each other, also in a wide window', async () => {
+  resizeWindow(1440);
+  await openApp(hub, '/jobs/job-1');
+  expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();
+  const { data, getItemCount } = list().props as {
+    readonly data: unknown;
+    readonly getItemCount: (data: unknown) => number;
+  };
+  expect(getItemCount(data)).toBe(runs.length);
 });
 
 test('a run that a rule or a tag started names it', async () => {

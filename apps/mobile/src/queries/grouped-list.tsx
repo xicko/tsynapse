@@ -33,6 +33,7 @@ type GroupedListProps<Item> = Pick<
   | 'keyOf'
   | 'listId'
   | 'renderItem'
+  | 'testID'
 > & {
   readonly groupsOf?: (items: readonly Item[]) => readonly ItemGroup<Item>[];
 };
