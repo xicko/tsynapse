@@ -8,7 +8,7 @@ pub use system::{is_closed_to_apps, open};
 use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
     thread,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 use serde::Deserialize;
@@ -16,6 +16,7 @@ use serde::Deserialize;
 const LONGEST_TEXT: usize = 100 * 1024;
 const SETTLING: Duration = Duration::from_millis(50);
 const CLOCKS_DIFFER: Duration = Duration::from_secs(2);
+const LOOK_AT_THE_TIME: Duration = Duration::from_secs(10);
 
 type Refusal = Option<&'static str>;
 
@@ -57,6 +58,7 @@ struct State {
     changed_at: Option<SystemTime>,
     last_put: Option<String>,
     puts: u64,
+    holds_a_secret: bool,
     ignores_next: bool,
 }
 
@@ -161,6 +163,7 @@ impl Clipboard {
         };
         board.put(&text, seconds_left.is_some())?;
         state.puts += 1;
+        state.holds_a_secret = seconds_left.is_some();
         state.last_put = Some(text);
         if let Some(seconds) = seconds_left {
             self.clear_after(Duration::from_secs(seconds), state.puts);
@@ -171,11 +174,20 @@ impl Clipboard {
     fn clear_after(&self, time: Duration, put: u64) {
         let owner = self.this.clone();
         thread::spawn(move || {
-            thread::sleep(time);
+            wait_also_asleep(time);
             if let Some(clipboard) = owner.upgrade() {
                 clipboard.clear(put);
             }
         });
+    }
+
+    pub fn leave_no_secret(&self) {
+        let state = self.lock();
+        let secret = state.holds_a_secret.then_some(state.puts);
+        drop(state);
+        if let Some(put) = secret {
+            self.clear(put);
+        }
     }
 
     fn clear(&self, put: u64) {
@@ -187,6 +199,7 @@ impl Clipboard {
                 log::warn!("a secret was not taken off the clipboard: {error}");
             }
             state.last_put = None;
+            state.holds_a_secret = false;
         }
     }
 
@@ -213,6 +226,18 @@ impl Clipboard {
 
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn wait_also_asleep(time: Duration) {
+    let (awake, clock) = (Instant::now(), SystemTime::now());
+    loop {
+        let gone = clock.elapsed().unwrap_or_default().max(awake.elapsed());
+        let left = time.saturating_sub(gone);
+        if left.is_zero() {
+            return;
+        }
+        thread::sleep(left.min(LOOK_AT_THE_TIME));
     }
 }
 

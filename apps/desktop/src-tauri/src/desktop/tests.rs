@@ -113,6 +113,17 @@ fn the_page_gets_the_state_at_once_and_then_every_change() {
 }
 
 #[test]
+fn an_app_that_ends_leaves_no_secret_on_the_clipboard() {
+    let folder = tempfile::tempdir().unwrap();
+    let clipboard = Fake::default();
+    let desktop = start_beside(&clipboard, folder.path(), |_| {}, |_| {});
+    desktop.take_text("a secret".into(), Some(600)).unwrap();
+    assert_eq!(clipboard.there(), "a secret");
+    block_on(desktop.end_programs());
+    assert_eq!(clipboard.there(), "");
+}
+
+#[test]
 fn a_page_that_loads_again_replaces_the_old_one() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());

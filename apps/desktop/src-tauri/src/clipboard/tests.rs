@@ -119,6 +119,34 @@ fn a_secret_leaves_the_clipboard_after_its_time() {
 }
 
 #[test]
+fn an_app_that_ends_leaves_no_secret_and_takes_nothing_else() {
+    let (fake, clipboard, _told) = start();
+    clipboard.take("a secret".into(), Some(600)).unwrap();
+    clipboard.leave_no_secret();
+    assert_eq!(fake.there(), "");
+    clipboard.put(clip("a secret", 0, Some(600)));
+    fake.copy(&[TEXT], "mine");
+    clipboard.leave_no_secret();
+    assert_eq!(fake.there(), "mine");
+    clipboard.put(clip("a secret", 0, Some(600)));
+    clipboard.put(clip("from the phone", 0, None));
+    clipboard.leave_no_secret();
+    assert_eq!(fake.there(), "from the phone");
+}
+
+#[test]
+fn a_secret_leaves_by_itself() {
+    let (fake, clipboard, _told) = start();
+    clipboard.put(clip("a secret", 0, Some(1)));
+    assert_eq!(fake.there(), "a secret");
+    let end = Instant::now() + Duration::from_secs(10);
+    while !fake.there().is_empty() && Instant::now() < end {
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(fake.there(), "");
+}
+
+#[test]
 fn a_mac_that_refuses_is_not_read_until_it_allows_it() {
     let (fake, clipboard, told) = start();
     fake.with(|content| content.refusal = Some("no"));

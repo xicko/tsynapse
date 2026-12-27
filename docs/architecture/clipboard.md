@@ -17,7 +17,7 @@ A text that is shared on one device can be taken on every other one. It is off u
 | A terminal | `tsyn copy` and `tsyn paste` |
 | Android | A text from elsewhere arrives by itself. One leaves only with a press, because no app may read the clipboard in the background: in the share menu, in the menu of a marked text, on a tile or on the page **Copied** |
 
-A program marks a text that nobody else should keep, with the marks of [nspasteboard.org](https://nspasteboard.org), of Windows or of KDE. Such a text is left alone, and the app sets the same marks for a sensitive text that it puts there.
+A program marks a text that nobody else should keep, with the marks of [nspasteboard.org](https://nspasteboard.org), of Windows or of KDE. Such a text is left alone, and the app sets the same marks for a sensitive text that it puts there. The app takes such a text out again when its 10 minutes are over, or earlier when the app ends.
 
 ## Sending from Android
 

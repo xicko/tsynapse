@@ -354,6 +354,7 @@ impl Desktop {
     }
 
     pub async fn end_programs(&self) {
+        self.clipboard.leave_no_secret();
         tokio::join!(self.node.end(), self.news.end());
     }
 
