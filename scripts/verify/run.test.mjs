@@ -78,6 +78,14 @@ for (const [what, change, reason = /not committed:\n.*(generated|new)\.txt$/m] o
   });
 }
 
+test('pictures from pnpm look do not stop the run', async (t) => {
+  const project = await newProject(t);
+  project.commit('.gitignore', '*.log\n.verify/\n.look/\n');
+  project.write('.look/devices-phone-dark.png', 'a picture');
+  const { passes, output } = await project.verify([install, [good]]);
+  assert.ok(passes, output);
+});
+
 for (const [what, command] of [
   ['rewrites a committed file', `console.log(); writeFileSync('generated.txt', 'newer');`],
   ['writes a file that is missing from the commit', `writeFileSync('generated-too.txt', 'new');`],
