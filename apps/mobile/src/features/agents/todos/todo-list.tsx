@@ -1,4 +1,6 @@
 import type { AgentTodo } from '@tsynapse/api';
+import { Button } from '@tsynapse/ui';
+import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { MovingRowView } from '@/queries/moving-row-view';
@@ -9,6 +11,7 @@ import { TodoCard } from './todo-card';
 import { groupsOf, inOrder } from './todo-words';
 
 const minute = 60_000;
+const atOnce = 40;
 
 type Entry =
   | { readonly key: string; readonly title: string }
@@ -31,7 +34,14 @@ function entriesOf({ todos, grouped = false }: TodoListProps): readonly Entry[] 
 
 export function TodoList(props: TodoListProps) {
   const now = useNow(minute);
-  const { rows, markClosed } = useMovingRows({ rows: entriesOf(props), keyOf: ({ key }) => key });
+  const [shown, setShown] = useState(atOnce);
+  const entries = entriesOf(props);
+  const hidden = entries.slice(shown).filter((entry) => 'todo' in entry).length;
+  const { rows, markClosed } = useMovingRows({
+    rows: entries.slice(0, shown),
+    keyOf: ({ key }) => key,
+    listId: String(shown),
+  });
   return (
     <YStack gap="$3">
       {rows.map(({ key, row, moves }) => (
@@ -45,6 +55,9 @@ export function TodoList(props: TodoListProps) {
           )}
         </MovingRowView>
       ))}
+      {hidden > 0 ? (
+        <Button onPress={() => setShown(shown + atOnce)}>{`Show more (${hidden} left)`}</Button>
+      ) : null}
     </YStack>
   );
 }

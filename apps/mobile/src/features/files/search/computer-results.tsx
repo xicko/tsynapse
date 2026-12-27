@@ -16,7 +16,8 @@ import { useFileSearch } from './search-queries';
 import { countOf, factsOf, howItWasSearched, nameOf } from './search-words';
 import { useFoundFileMenu } from './use-found-file-menu';
 
-const shownAtFirst = 5;
+const atFirst = 5;
+const more = 50;
 
 type Computer = Pick<Node, 'id' | 'displayName' | 'os'>;
 type FoundFileRowProps = {
@@ -43,23 +44,26 @@ function FoundFileRow({ file, node, actions }: FoundFileRowProps) {
 type FoundFilesProps = { readonly files: readonly Answer<FoundFile>[]; readonly node: Computer };
 
 function FoundFiles({ files, node }: FoundFilesProps) {
-  const [all, setAll] = useState(false);
+  const [shown, setShown] = useState(atFirst);
   const menuOf = useFoundFileMenu(node);
-  const shown = all ? files : files.slice(0, shownAtFirst);
+  const hidden = files.length - shown;
   if (files.length === 0) return null;
   return (
     <YStack gap="$2">
       <Group>
-        {shown.map((file) => (
+        {files.slice(0, shown).map((file) => (
           <FoundFileRow key={file.path} file={file} node={node} actions={menuOf(file)} />
         ))}
       </Group>
-      {shown.length < files.length ? (
-        <ShowMore
-          more={files.length - shown.length}
-          of={node.displayName}
-          onPress={() => setAll(true)}
-        />
+      {hidden > 0 ? (
+        <Button
+          look="outline"
+          self="flex-start"
+          aria-label={`Show more on ${node.displayName} (${hidden} left)`}
+          onPress={() => setShown(shown + more)}
+        >
+          {`Show more (${hidden} left)`}
+        </Button>
       ) : null}
     </YStack>
   );

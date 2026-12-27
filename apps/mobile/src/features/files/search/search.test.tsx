@@ -97,12 +97,15 @@ test('a computer that cannot answer says why and can be asked again', async () =
     await screen.findByText('Update tsynapse on this computer to see this.'),
   ).toBeOnTheScreen();
   expect(on('attic').getByText('Not searched')).toBeOnTheScreen();
-  answer({ desk: () => found(many(7)) });
+  answer({ desk: () => found(many(60)) });
   press('Ask desk again');
-  expect(await on('desk').findByText('7 found')).toBeOnTheScreen();
+  expect(await on('desk').findByText('60 found')).toBeOnTheScreen();
   expect(screen.queryByText('plan 6.txt')).toBeNull();
-  press('Show 2 more, desk');
+  press('Show more on desk (55 left)');
   expect(screen.getByText('plan 6.txt')).toBeOnTheScreen();
+  expect(screen.queryByText('plan 59.txt')).toBeNull();
+  press('Show more on desk (5 left)');
+  expect(screen.getByText('plan 59.txt')).toBeOnTheScreen();
 });
 
 test('a result opens a terminal in its folder, and its path can be copied', async () => {

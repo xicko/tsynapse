@@ -185,6 +185,16 @@ test('a project shows its own entries and a quiet number', async () => {
   expect(screen.queryByRole('button', { name: /^Water the beds/ })).toBeNull();
 });
 
+test('a long list is drawn in parts', async () => {
+  const known = shop();
+  for (let count = 0; count < 45; count += 1) left(known, { text: `Look at page ${count}.` });
+  await agents.open('/agents/left');
+  const more = await screen.findByText('Show more (6 left)');
+  expect(screen.getAllByText(/^Look at page/)).toHaveLength(39);
+  fireEvent.press(more);
+  expect(screen.getAllByText(/^Look at page/)).toHaveLength(45);
+});
+
 test('an older hub has no list, and the app shows no line', async () => {
   shop();
   hub.fail('get', '/agent-todos', 404);
