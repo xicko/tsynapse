@@ -18,6 +18,7 @@ export const storageKeys = {
   terminalScreenReader: 'terminal-screen-reader',
   terminalFolders: 'terminal-folders',
   terminalComputer: 'terminal-computer',
+  terminalTabs: 'terminal-tabs',
   terminalOutlivesNode: 'terminal-outlives-node',
   lastTab: 'last-tab',
   opening: 'opening',

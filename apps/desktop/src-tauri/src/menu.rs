@@ -16,6 +16,8 @@ pub const PANEL: &str = "panel";
 pub const COPIED: &str = "copied texts";
 pub const QUIT: &str = "quit";
 const RELOAD: &str = "reload";
+#[cfg(target_os = "macos")]
+const CLOSE: &str = "close";
 
 pub fn item(app: &AppHandle, errand: &Entry, with_keys: bool) -> Result<MenuItem<Wry>> {
     let mut item = MenuItemBuilder::with_id(&errand.id, &errand.title);
@@ -32,6 +34,8 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
         COPIED => panel::toggle(app, Part::Copied),
         QUIT => leaving::quit(app),
         RELOAD => window::reload(app),
+        #[cfg(target_os = "macos")]
+        CLOSE => close(app),
         id => {
             let errands = app.state::<Errands>();
             if errands.knows(id) {
@@ -40,6 +44,26 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
             }
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn close(app: &AppHandle) {
+    use tauri::async_runtime;
+
+    use crate::stage;
+
+    let mut windows = app.webview_windows().into_values();
+    let Some(in_front) = windows.find(|window| window.is_focused().unwrap_or_default()) else {
+        return;
+    };
+    async_runtime::spawn(async move {
+        if in_front.label() == window::LABEL && stage::closed_a_view(&in_front).await {
+            return;
+        }
+        if let Err(error) = in_front.close() {
+            log::error!("the window could not be closed: {error}");
+        }
+    });
 }
 
 #[cfg(target_os = "macos")]
@@ -75,6 +99,9 @@ pub fn create(app: &AppHandle) -> Result<()> {
     for new in &list.new {
         file = file.item(&item(app, new, true)?);
     }
+    let close = MenuItemBuilder::with_id(CLOSE, "Close")
+        .accelerator("CmdOrCtrl+W")
+        .build(app)?;
     let edit = SubmenuBuilder::new(app, "Edit")
         .undo()
         .redo()
@@ -112,7 +139,7 @@ pub fn create(app: &AppHandle) -> Result<()> {
         .build()?;
     let menu = MenuBuilder::new(app)
         .item(&program)
-        .item(&file.separator().close_window().build()?)
+        .item(&file.separator().item(&close).build()?)
         .item(&edit)
         .item(
             &view

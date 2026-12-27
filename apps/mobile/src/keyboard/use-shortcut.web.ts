@@ -77,6 +77,29 @@ export function useArrowShortcut(run: (arrow: ArrowKey) => void, enabled: boolea
   }, [enabled]);
 }
 
+const brackets: Readonly<Record<string, 1 | -1>> = { BracketLeft: -1, BracketRight: 1 };
+
+function tabStep({ key, code, ctrlKey, metaKey, shiftKey }: KeyboardEvent): 1 | -1 | undefined {
+  if (ctrlKey && !metaKey && key === 'Tab') return shiftKey ? -1 : 1;
+  return onApple() && metaKey && shiftKey && !ctrlKey ? brackets[code] : undefined;
+}
+
+export function useTabKeys(go: (step: 1 | -1) => void, enabled: boolean): void {
+  const run = useEffectEvent(go);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const step = event.altKey ? undefined : tabStep(event);
+      if (!step || isCovered()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      run(step);
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [enabled]);
+}
+
 const sizeKeys: Readonly<Record<string, SizeStep>> = {
   '+': 'bigger',
   '=': 'bigger',

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 
 import { fromCharacters, encodeBase64 } from '../connection/bytes';
+import { createOutputWatch } from '../connection/new-output';
 import {
   createTerminalConnection,
   type StreamAddress,
@@ -18,6 +19,7 @@ const encoder = new TextEncoder();
 type SessionOptions = {
   readonly addressOf: StreamAddress;
   readonly stillExists: () => Promise<boolean>;
+  readonly onNews: () => void;
 };
 
 export type TerminalSession = {
@@ -32,20 +34,29 @@ export type TerminalSession = {
   readonly receiveBinary: (characters: string) => void;
 };
 
-export function createTerminalSession({ addressOf, stillExists }: SessionOptions): TerminalSession {
+export function createTerminalSession({
+  addressOf,
+  stillExists,
+  onNews,
+}: SessionOptions): TerminalSession {
   const view: RefObject<EmulatorHandle | null> = { current: null };
   const holds = createHolds();
   let ready = false;
   const run = (command: EmulatorCommand) => {
     if (ready) view.current?.run(command);
   };
+  const watch = createOutputWatch(onNews);
   const connection = createTerminalConnection(addressOf, {
     stillExists,
     onReplay: (stream, replay) => {
+      watch.replay(replay);
       run({ do: 'begin', stream, replay });
       tellOfSkippedOutput(replay);
     },
-    onOutput: (stream, bytes) => run({ do: 'write', stream, base64: encodeBase64(bytes) }),
+    onOutput: (stream, bytes) => {
+      watch.output(bytes);
+      run({ do: 'write', stream, base64: encodeBase64(bytes) });
+    },
   });
   return {
     view,

@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 import { useContentSize } from '@/navigation/layout-store';
 
+import { createOutputWatch } from './connection/new-output';
 import { createTerminalConnection } from './connection/terminal-connection';
 import { useStream, useStreamAddress } from './connection/use-stream';
 import { likelySize } from './terminal-store';
@@ -10,18 +11,23 @@ import { useTerminalExists } from './terminals-queries';
 
 type TerminalKeeperProps = {
   readonly terminalId: Terminal['id'];
+  readonly onNews: () => void;
   readonly onEnd: () => void;
 };
 
-export function TerminalKeeper({ terminalId, onEnd }: TerminalKeeperProps) {
+export function TerminalKeeper({ terminalId, onNews, onEnd }: TerminalKeeperProps) {
   const addressOf = useStreamAddress(terminalId);
   const stillExists = useTerminalExists(terminalId);
   const space = useContentSize();
   const [connection] = useState(() => {
+    const watch = createOutputWatch(onNews);
     const kept = createTerminalConnection(addressOf, {
       stillExists,
-      onReplay: () => undefined,
-      onOutput: (stream, bytes) => kept.acknowledge(stream, bytes.length),
+      onReplay: (_, replay) => watch.replay(replay),
+      onOutput: (stream, bytes) => {
+        watch.output(bytes);
+        kept.acknowledge(stream, bytes.length);
+      },
     });
     return kept;
   });

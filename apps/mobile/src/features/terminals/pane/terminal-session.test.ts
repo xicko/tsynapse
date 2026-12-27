@@ -9,9 +9,14 @@ const addressOf = () => 'ws://hub.test:7420/api/v1/terminals/one/stream';
 const size = { columns: 80, rows: 24 };
 const original = globalThis.WebSocket;
 const run = jest.fn();
+const onNews = jest.fn();
 
 function openSession() {
-  const session = createTerminalSession({ addressOf, stillExists: () => Promise.resolve(true) });
+  const session = createTerminalSession({
+    addressOf,
+    stillExists: () => Promise.resolve(true),
+    onNews,
+  });
   session.view.current = { run };
   return session;
 }

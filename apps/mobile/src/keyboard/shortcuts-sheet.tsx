@@ -65,6 +65,31 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
         { action: 'Open the menu of a row', ways: [['Shift', 'F10']], then: 'or a right click' },
       ],
     },
+    ...(inApp
+      ? [
+          {
+            title: 'In the terminals',
+            actions: [
+              {
+                action: 'Show the next or the previous tab',
+                ways: onApple
+                  ? [
+                      ['⌘', '⇧', ']'],
+                      ['⌘', '⇧', '['],
+                    ]
+                  : [
+                      ['Ctrl', 'Tab'],
+                      ['Ctrl', 'Shift', 'Tab'],
+                    ],
+              },
+              {
+                action: 'Close the tab. Its terminal runs on',
+                ways: onApple ? [['⌘', 'W']] : [['Ctrl', 'Shift', 'W']],
+              },
+            ],
+          },
+        ]
+      : []),
     {
       title: 'In a text',
       actions: [

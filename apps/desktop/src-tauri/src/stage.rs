@@ -21,6 +21,10 @@ use crate::{
 
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
 const ANSWER: Duration = Duration::from_secs(10);
+#[cfg(target_os = "macos")]
+const CLOSE_VIEW: &str = "dispatchEvent(new Event('close-view', { cancelable: true }))";
+#[cfg(target_os = "macos")]
+const QUICK_ANSWER: Duration = Duration::from_secs(1);
 const GONE: Duration = Duration::from_secs(10);
 const NEXT_LOOK: Duration = Duration::from_millis(20);
 
@@ -132,14 +136,19 @@ pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
 }
 
 pub async fn may_leave(window: &WebviewWindow) -> bool {
+    ask(window, MAY_LEAVE, ANSWER).await.unwrap_or_default()
+}
+
+#[cfg(target_os = "macos")]
+pub async fn closed_a_view(window: &WebviewWindow) -> bool {
+    ask(window, CLOSE_VIEW, QUICK_ANSWER).await == Some(false)
+}
+
+async fn ask(window: &WebviewWindow, question: &str, patience: Duration) -> Option<bool> {
     let (sender, mut answers) = mpsc::channel(1);
-    let asked = window.eval_with_callback(MAY_LEAVE, move |answer| {
+    let asked = window.eval_with_callback(question, move |answer| {
         let _ = sender.try_send(answer == "true");
     });
-    asked.is_ok()
-        && timeout(ANSWER, answers.recv())
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default()
+    asked.ok()?;
+    timeout(patience, answers.recv()).await.ok().flatten()
 }

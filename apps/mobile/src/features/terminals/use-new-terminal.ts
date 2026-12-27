@@ -4,6 +4,7 @@ import { showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
+import { terminalInPage } from './shown-terminals';
 import { likelySize } from './terminal-store';
 import { useOpenTerminal } from './terminals-queries';
 
@@ -25,7 +26,9 @@ export function useNewTerminal() {
         ...(typed ? { typed } : {}),
         ...size,
       });
-      openOnTab({ pathname: '/terminal', params: { id } });
+      const showHere = terminalInPage();
+      if (showHere) showHere(id);
+      else openOnTab({ pathname: '/terminal', params: { id } });
     } catch (error) {
       showFailure(`Could not open a terminal on ${displayName}`, error);
     }

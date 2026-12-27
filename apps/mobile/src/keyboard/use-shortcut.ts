@@ -11,6 +11,8 @@ export function shortcutLabel(_letter: string): string | undefined {
 
 export function useSizeKeys(_run: (step: SizeStep) => void, _enabled: boolean): void {}
 
+export function useTabKeys(_go: (step: 1 | -1) => void, _enabled: boolean): void {}
+
 export type ArrowKey = 'left' | 'right' | 'up' | 'down';
 
 export function useArrowShortcut(_run: (arrow: ArrowKey) => void, _enabled: boolean): void {}

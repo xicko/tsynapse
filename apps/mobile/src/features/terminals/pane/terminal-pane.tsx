@@ -50,6 +50,7 @@ type TerminalPaneProps = {
   readonly active: boolean;
   readonly returns: number;
   readonly onTitle: (title: string) => void;
+  readonly onNews?: () => void;
   readonly onEnd: () => void;
   readonly onReplace: (() => void) | undefined;
   readonly onLeave: () => void;
@@ -69,6 +70,7 @@ export function TerminalPane({
   active,
   returns,
   onTitle,
+  onNews,
   onEnd,
   onReplace,
   onLeave,
@@ -77,7 +79,9 @@ export function TerminalPane({
   const { api } = useHub();
   const addressOf = useStreamAddress(terminal.id);
   const stillExists = useTerminalExists(terminal.id);
-  const [session] = useState(() => createTerminalSession({ addressOf, stillExists }));
+  const [session] = useState(() =>
+    createTerminalSession({ addressOf, stillExists, onNews: () => onNews?.() }),
+  );
   const { connection, holds, view, run } = session;
   const state = useStream(connection, onEnd);
   const themeName = useThemeStore(({ theme }) => theme);

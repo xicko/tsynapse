@@ -1,6 +1,6 @@
 import type { Terminal, TmuxSession } from '@tsynapse/api';
 import { Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
 import { View, type TamaguiElement } from 'tamagui';
 
@@ -13,11 +13,25 @@ import { QueryView } from '@/queries/query-view';
 
 import { useLiveArgumentsStore } from './live-arguments';
 import { TerminalPane } from './pane/terminal-pane';
-import { arrangePanes, changePane, dropPane, showPanes, type Pane } from './panes';
+import {
+  arrangePanes,
+  changePane,
+  dropPane,
+  markNews,
+  seePanes,
+  showPanes,
+  type Pane,
+} from './panes';
 import { usePlaceName } from './places';
+import { showInPage } from './shown-terminals';
 import type { Direction } from './split/layout';
 import { SplitView } from './split/split-view';
 import { useSplit } from './split/use-split';
+import { shownTabs } from './tabs/shown-tabs';
+import { tabAfter, tabBeside } from './tabs/tabs';
+import { TerminalTabs } from './tabs/terminal-tabs';
+import { useTerminalTabKeys } from './tabs/use-tab-keys';
+import { useTabs } from './tabs/use-tabs';
 import { TerminalChoices } from './terminal-choices';
 import { askForFolder } from './terminal-folder-sheet';
 import { TerminalActions, TerminalSelector } from './terminal-header';
@@ -28,6 +42,7 @@ import { chooseTerminal } from './terminals-sheet';
 import { useTmuxSessions } from './tmux/tmux-queries';
 import { sessionTitle } from './tmux/tmux-text';
 import { useOpenTmux } from './tmux/use-open-tmux';
+import { useNextTerminal } from './use-next-terminal';
 import {
   useOpenTerminal,
   useRefreshTerminals,
@@ -36,6 +51,8 @@ import {
   type OnPhone,
 } from './terminals-queries';
 import { TerminalsShape } from './terminals-shape';
+
+type NamedPane = Pick<Pane, 'terminal' | 'title'>;
 
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
@@ -62,7 +79,10 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const isKnown = (id: string) =>
     terminals.some((terminal) => terminal.id === id) ||
     panes.some(({ terminal }) => terminal.id === id);
-  const split = useSplit({ activeId, isThere: (id) => id !== leaving && isKnown(id) });
+  const isThere = (id: string) => id !== leaving && isKnown(id);
+  const split = useSplit({ activeId, isThere });
+  const tabs = useTabs({ shown: split.shownIds.filter(isThere), isThere });
+  const openNext = useNextTerminal();
   const latest = useRef(split);
   useEffect(() => {
     latest.current = split;
@@ -71,7 +91,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const wanted = [...split.shownIds.filter((id) => id !== activeId), activeId].flatMap(
     (shownId) => terminals.find(({ id }) => id === shownId && id !== leaving) ?? [],
   );
-  const next = showPanes(panes, wanted);
+  const next = seePanes(showPanes(panes, wanted), split.shownIds);
   if (next !== panes) setPanes(next);
   const active = next.find(({ terminal }) => terminal.id === activeId);
   const { viewed, kept } = arrangePanes(next);
@@ -82,11 +102,23 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     else latest.current.show(id);
   };
 
+  const showHere = useEffectEvent((id: string) => place(id));
+  useEffect(() => (isFocused ? showInPage((id) => showHere(id)) : undefined), [isFocused]);
+
   const leave = (terminalId: string) => {
     setPanes((current) => dropPane(current, terminalId));
-    if (!latest.current.holds(terminalId)) return;
+    tabs.close(terminalId);
+    const { isWide, isDivided, holds, show, leave: hide } = latest.current;
+    if (!holds(terminalId)) return;
     if (terminalId === activeId) setLeaving(terminalId);
-    latest.current.leave(terminalId);
+    const beside = isWide && !isDivided ? tabBeside(tabs.ids, terminalId) : undefined;
+    if (beside) show(beside);
+    else hide(terminalId);
+  };
+
+  const noteNews = (terminalId: string) => {
+    if (latest.current.shownIds.includes(terminalId)) return;
+    setPanes((current) => markNews(current, terminalId));
   };
 
   const markEnded = (terminalId: string) => {
@@ -151,7 +183,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     returnToTerminal();
   };
 
-  const nameOf = ({ terminal, title }: Pane) =>
+  const nameOf = ({ terminal, title }: NamedPane) =>
     [
       nameOfPlace(terminal),
       terminal.tmux ? sessionTitle(terminal.tmux) : '',
@@ -159,11 +191,23 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     ]
       .filter(Boolean)
       .join(' · ');
-  useTitleInPage(active && nameOf(active));
-  const nameBeside = (pane: Pane) =>
+  const nameBeside = (pane: NamedPane) =>
     [nameOf(pane), !pane.title && !pane.terminal.tmux && pane.terminal.directory]
       .filter(Boolean)
       .join(' · ');
+
+  const hasHiddenTab =
+    active !== undefined && split.isWide && tabs.ids.some((id) => !split.shownIds.includes(id));
+  useTerminalTabKeys({
+    enabled: isFocused && split.isWide && active !== undefined,
+    onStep: (step) => {
+      const id = tabAfter(tabs.ids, activeId, step);
+      if (id !== undefined && id !== activeId) place(id);
+    },
+    onClose: () => {
+      if (activeId !== undefined) leave(activeId);
+    },
+  });
 
   return (
     <>
@@ -189,7 +233,6 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
                         name: nameBeside({
                           terminal,
                           title: titles[terminal.id] ?? '',
-                          ended: false,
                         }),
                       }))}
                     keysWork={isFocused}
@@ -222,8 +265,28 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         </ScrollView>
       )}
       {kept.map(({ terminal: { id } }) => (
-        <TerminalKeeper key={id} terminalId={id} onEnd={() => markEnded(id)} />
+        <TerminalKeeper
+          key={id}
+          terminalId={id}
+          onNews={() => noteNews(id)}
+          onEnd={() => markEnded(id)}
+        />
       ))}
+      {hasHiddenTab ? (
+        <TerminalTabs
+          tabs={shownTabs(tabs.ids, { terminals, panes: next, nameOfPlace })}
+          activeId={activeId}
+          onShow={(id) => {
+            place(id);
+            returnToTerminal();
+          }}
+          onClose={(id) => {
+            leave(id);
+            returnToTerminal();
+          }}
+          onNew={() => void openNext()}
+        />
+      ) : null}
       <SplitView split={split} panes={viewed} nameOf={nameBeside}>
         {(pane) => {
           const { id } = pane.terminal;
@@ -237,6 +300,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               active={pane === active}
               returns={returns}
               onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
+              onNews={() => noteNews(id)}
               onEnd={() => markEnded(id)}
               onReplace={again && (() => openAt(again))}
               onLeave={() => leave(id)}
