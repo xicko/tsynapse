@@ -325,7 +325,7 @@ This starts the version before the last update and keeps the data. The computers
 
 ## Backups
 
-**The hub saves its data every night by itself,** at 04:00 UTC until you choose another hour in the app under **Settings > Backup choices**. There you also choose how many backups stay, turn them off, or make one now. The app shows when the last good one was made. If there was none for 36 hours, you get a message with the reason.
+**The hub saves its data every night by itself,** at 04:00 UTC until you choose another hour in the app under **Settings > Hub > Backups**. There you also choose how many backups stay, turn them off, or make one now. The app shows when the last good one was made. If there was none for 36 hours, you get a message with the reason.
 
 Each backup is checked after it was written, and one a week is restored into a database of its own to see that it works. It lies beside the files of the hub and only adds what changed: a compressed copy of the database, and nothing for files that were saved before. When the disk gets full, the oldest ones go first. The last two good ones always stay.
 
@@ -338,7 +338,7 @@ The first command lists the backups, the second one puts one back. It checks eve
 
 **These backups are on the same disk as the hub,** so they are lost when that disk breaks. Let one of your computers keep copies:
 
-1. The app on your phone asks once, under **Settings**, when a computer with `tsyn` is connected. Later you find the same choice under **Settings > Backup choices**.
+1. The app on your phone asks once, under **Settings > Hub**, when a computer with `tsyn` is connected. Later you find the same choice under **Settings > Hub > Backups**.
 2. From then on that computer fetches each new backup by itself, only what it does not have yet, and keeps the last 14. A connection that breaks costs nothing, it goes on where it stopped.
 3. The app shows when the last copy was made. After 7 days without one you get a message.
 
@@ -394,7 +394,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 
 **An app for macOS that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
 
-**Check it** in the app: the page of each computer under **Devices** says that it is connected, and **Settings** shows a new backup after some minutes and a new copy after that.
+**Check it** in the app: the page of each computer under **Devices** says that it is connected, and **Settings > Hub > Backups** shows a new backup after some minutes and a new copy after that.
 
 ## The keys
 

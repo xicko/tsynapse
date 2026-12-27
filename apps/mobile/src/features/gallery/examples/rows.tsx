@@ -112,7 +112,7 @@ function WithPictures({ data }: ShownProps) {
               <BelowRow>
                 <Text>{data.line}</Text>
               </BelowRow>
-              <Row title="Backup choices" icon="choices" onPress={nothingHappens} />
+              <Row title="Backups" icon="choices" onPress={nothingHappens} />
             </Group>
           </View>
         </State>

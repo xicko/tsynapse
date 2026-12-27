@@ -3,13 +3,11 @@ import { Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
 import { SkeletonHeading } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
-
-const sections = [6, 4, 4, 3];
+const sections = [5, 4, 4];
 
 export function HubShape() {
   return (
-    <PageColumn kind="text" pt={pageEdge} gap="$5">
+    <YStack gap="$5">
       {sections.map((facts, section) => (
         <YStack key={section} gap="$2">
           <SkeletonHeading />
@@ -25,6 +23,6 @@ export function HubShape() {
           </Card>
         </YStack>
       ))}
-    </PageColumn>
+    </YStack>
   );
 }

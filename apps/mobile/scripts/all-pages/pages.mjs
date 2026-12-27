@@ -52,6 +52,7 @@ export const pages = [
   { name: 'set-up', path: '/devices/set-up/laptop', shows: 'example-player' },
   { name: 'find', path: '/find?q=words', shows: 'words.txt' },
   { name: 'hub', path: '/hub', shows: '2026.1.1' },
+  { name: 'backups', path: '/hub/backups', shows: 'Back up every day' },
   { name: 'job', path: `/jobs/${job}`, shows: 'The page answered with 503.' },
   { name: 'messages', path: '/message', shows: 'Some words' },
   { name: 'chat', path: '/message?show=laptop', shows: 'Then leave it on' },

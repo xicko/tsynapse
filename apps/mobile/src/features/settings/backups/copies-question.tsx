@@ -1,11 +1,12 @@
 import { plural, t } from '@lingui/core/macro';
 import { BelowRow, Button, Text } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { XStack } from 'tamagui';
 
 import { AllowButton } from '@/features/nodes/trust';
-import { openSheet } from '@/sheets/open-sheet';
 
 import { useChangeBackups } from './backup-queries';
+import { backupsHref } from './backups-href';
 import { useCopyOffers } from './use-copy-offers';
 
 export function CopiesQuestion() {
@@ -26,7 +27,7 @@ export function CopiesQuestion() {
         {offers.length === 1 ? (
           <AllowButton node={first} capability="backup" label={t`Keep copies`} />
         ) : (
-          <Button size="$3" minH="$true" onPress={() => void openSheet('backup-sheet')}>
+          <Button size="$3" minH="$true" onPress={() => router.push(backupsHref)}>
             {t`Choose a computer`}
           </Button>
         )}

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { HubStatus } from '@tsynapse/api';
-import { Card, EmptyState, Section, Text } from '@tsynapse/ui';
+import { Card, Group, Section, Text } from '@tsynapse/ui';
 import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -10,7 +10,8 @@ import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
 import { ProblemMessages } from '@/features/problems/problem-messages';
-import { isMissing } from '@/hub/is-missing';
+import { BackupsRow } from '@/features/settings/backups/backups-row';
+import { ArrivesTogether } from '@/queries/arrives-together';
 import { QueryView } from '@/queries/query-view';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -52,86 +53,75 @@ function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly n
 
 function Report({ status }: { readonly status: HubStatus }) {
   const now = useNow();
-  const { version, startedAt, disk, storage, database, lastBackupAt, push } = status;
-  const { computers, devices } = status;
+  const { version, startedAt, disk, storage, push, computers, devices } = status;
   return (
-    <ScrollView bg="$background">
-      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
-        <ExitNodeNote inGap="$5" px="$1" fontSize="$3" />
-        <OtherAddressNote inGap="$5" px="$1" fontSize="$3" />
-        <FactSection title={t`This hub`}>
-          <FactRow label={t`Version`} icon="version" value={version} />
-          <FactRow label={t`Running since`} icon="since" value={fullTime(startedAt, now)} />
-          <FactRow label={t`Disk`} icon="disk" value={diskText(disk)} />
-          <FactRow
-            label={t`Last backup`}
-            icon="backup"
-            value={lastBackupAt ? fullTime(lastBackupAt, now) : t`None yet`}
-          />
-          {push.map((way) => (
-            <FactRow key={way.name} label={pushOver(way.name)} icon="push" value={wayText(way)} />
+    <YStack gap="$5">
+      <FactSection title={t`This hub`}>
+        <FactRow label={t`Version`} icon="version" value={version} />
+        <FactRow label={t`Running since`} icon="since" value={fullTime(startedAt, now)} />
+        <FactRow label={t`Disk`} icon="disk" value={diskText(disk)} />
+        {push.map((way) => (
+          <FactRow key={way.name} label={pushOver(way.name)} icon="push" value={wayText(way)} />
+        ))}
+      </FactSection>
+      {storage ? (
+        <FactSection title={t`What takes the room`}>
+          {storage.map((stored) => (
+            <FactRow key={stored.kind} {...storeOf(stored)} value={formatBytes(stored.sizeBytes)} />
           ))}
         </FactSection>
-        {storage ? (
-          <FactSection title={t`What takes the room`}>
-            {storage.map((stored) => (
-              <FactRow
-                key={stored.kind}
-                {...storeOf(stored)}
-                value={formatBytes(stored.sizeBytes)}
-              />
-            ))}
-          </FactSection>
-        ) : null}
-        <FactSection title={t`Database`}>
-          <FactRow label={t`Size`} icon="size" value={formatBytes(database.sizeBytes)} />
-          {database.largestTables.map(({ name, sizeBytes }) => (
-            <FactRow key={name} label={name} icon="table" value={formatBytes(sizeBytes)} />
+      ) : null}
+      {computers.length > 0 ? (
+        <FactSection title={t`Computers`}>
+          {computers.map((computer) => (
+            <FactRow
+              key={computer.deviceId}
+              label={computer.name}
+              icon="computer"
+              value={installedText(computer)}
+            />
           ))}
         </FactSection>
-        {computers.length > 0 ? (
-          <FactSection title={t`Computers`}>
-            {computers.map((computer) => (
-              <FactRow
-                key={computer.deviceId}
-                label={computer.name}
-                icon="computer"
-                value={installedText(computer)}
-              />
-            ))}
-          </FactSection>
-        ) : null}
-        <DevicesTold devices={devices} now={now} />
-        <YStack gap="$2">
-          <CopyButton label={t`Copy as text`} text={status.text} />
-          <Text px="$1" fontSize="$2" color="$textMuted">
-            {t`With the names of your devices, without addresses, messages or notifications.`}
-          </Text>
-        </YStack>
-        <ProblemMessages />
-      </PageColumn>
-    </ScrollView>
+      ) : null}
+      <DevicesTold devices={devices} now={now} />
+      <YStack gap="$2">
+        <CopyButton label={t`Copy as text`} text={status.text} />
+        <Text px="$1" fontSize="$2" color="$textMuted">
+          {t`With the names of your devices, without addresses, messages or notifications.`}
+        </Text>
+      </YStack>
+    </YStack>
   );
 }
 
+const older = {
+  title: t`This hub is older than the app`,
+  message: t`Update the hub to see how it is doing.`,
+};
+
 export function HubScreen() {
-  const query = useHubStatus();
-  if (isMissing(query.error)) {
-    return (
-      <EmptyState
-        title={t`This hub is older than the app`}
-        message={t`Update the hub to see how it is doing.`}
-      />
-    );
-  }
   return (
-    <QueryView
-      query={query}
-      loading={t`Asking the hub…`}
-      shape={<HubShape />}
-      failed={t`Could not read how the hub is doing`}
-    >
-      {(status) => <Report status={status} />}
-    </QueryView>
+    <ArrivesTogether loading={t`Asking the hub…`}>
+      <ScrollView bg="$background">
+        <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
+          <ExitNodeNote inGap="$5" px="$1" fontSize="$3" />
+          <OtherAddressNote inGap="$5" px="$1" fontSize="$3" />
+          <Group>
+            <BackupsRow />
+          </Group>
+          <QueryView
+            query={useHubStatus()}
+            loading={t`Asking the hub…`}
+            shape={<HubShape />}
+            failed={t`Could not read how the hub is doing`}
+            gone={older}
+            fits="content"
+          >
+            {(status) => <Report status={status} />}
+          </QueryView>
+          <ProblemMessages />
+        </PageColumn>
+      </ScrollView>
+    </ArrivesTogether>
   );
 }

@@ -181,6 +181,6 @@ What happened to the devices that matters for their security is a short list. It
 
 ## How the hub is doing
 
-`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same: versions, disk, sizes, the last backup, the ways of push and each device. The text for copying is made by the hub and has names of devices, but no address, login, note or notification. `hub.sh status` asks as an ordinary caller, so a hub computer with a tag that is not allowed is refused like any other device.
+`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same: versions, disk, sizes, the ways of push and each device. The page leaves out the largest tables, and leads to the backups. The text for copying is made by the hub and has names of devices, but no address, login, note or notification. `hub.sh status` asks as an ordinary caller, so a hub computer with a tag that is not allowed is refused like any other device.
 
 The log of the hub names the device and the app of each request, or the address when Tailscale does not know the caller. A request of more than 2 seconds is a warning. Docker deletes that log with the hub that wrote it, so `hub.sh` first puts its last 100,000 lines into `~/tsynapse/logs` and keeps two of these files.

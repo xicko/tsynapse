@@ -18,7 +18,6 @@ import { colorChoices, useThemeStore } from '@/theme/theme-store';
 import { AndroidApp } from './android-app';
 import { AppActions } from './app-actions';
 import { AppVersion } from './app-version';
-import { BackupSection } from './backups/backup-section';
 import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
 import { LanguageSetting } from './language-setting';
@@ -100,7 +99,6 @@ function Settings() {
         </Section>
         <NeedsAttention onlyIf="late" />
         <HubSettings />
-        <BackupSection />
         <DesktopSettings />
         <AppVersion />
         {Platform.OS === 'web' && !findShell() ? <AndroidApp /> : null}

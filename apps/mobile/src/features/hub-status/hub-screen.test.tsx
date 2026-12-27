@@ -47,13 +47,20 @@ test('the page leads from the settings and says how the hub is doing', async () 
   fireEvent.press(await screen.findByRole('button', { name: 'Hub' }));
   await waitFor(() => expect(app.getPathname()).toBe('/hub'));
   expect(await screen.findByText('1.4.0')).toBeOnTheScreen();
-  expect(screen.getByText('None yet')).toBeOnTheScreen();
   expect(screen.getByText('Refuses the key of the hub')).toBeOnTheScreen();
   expect(screen.getByText('1.3.0 · not linked')).toBeOnTheScreen();
   expect(screen.getByText('phone · 1.4.0')).toBeOnTheScreen();
   expect(screen.getByText('Battery: 1 h ago')).toBeOnTheScreen();
   expect(screen.queryByText(/^Notifications:/)).toBeNull();
   expect(screen.getByText('Last request: none since the hub started')).toBeOnTheScreen();
+});
+
+test('a hub that does not say how it is doing still leads to its backups', async () => {
+  hub.fail('get', '/hub/status', 500, { detail: 'the database is away' });
+  const app = await openApp(hub, '/hub');
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: /^Backups/ }));
+  await waitFor(() => expect(app.getPathname()).toBe('/hub/backups'));
 });
 
 test('the page says what takes the room, and an older hub leaves that out', async () => {
@@ -74,7 +81,7 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
 
   hub.answer('get', '/hub/status', status);
   await openApp(hub, '/hub');
-  expect(await screen.findByText('Database')).toBeOnTheScreen();
+  expect(await screen.findByText('This hub')).toBeOnTheScreen();
   expect(screen.queryByText('What takes the room')).toBeNull();
 });
 

@@ -78,6 +78,11 @@ export function lastCopy(state: BackupState, now: number): Fact {
   return { detail: copyOf(latest, now), problem: keeperProblem(state) };
 }
 
+export function shortFact(state: BackupState, now: number): Fact {
+  const backup = lastBackup(state, now);
+  return { ...backup, problem: backup.problem ?? keeperProblem(state) };
+}
+
 export const hourOf = (time: string): number => Number(time.slice(0, 2));
 
 export function hourName(hour: number): string {
@@ -87,14 +92,6 @@ export function hourName(hour: number): string {
 export function isInThisZone({ timeZone }: Pick<BackupState, 'timeZone'>, now: number): boolean {
   const at = new Date(now).toISOString();
   return clockInZone(at, timeZone) === clockInZone(at, deviceTimeZone());
-}
-
-export function choicesOf({ enabled, hour, timeZone, kept }: BackupState, now: number): string {
-  if (!enabled) return t`Off`;
-  const time = hourName(hour);
-  return isInThisZone({ timeZone }, now)
-    ? t`Every day at ${time}, keeps ${kept}`
-    : t`Every day at ${time} in ${timeZone}, keeps ${kept}`;
 }
 
 export function withCurrent(choices: readonly number[], current: number): readonly number[] {

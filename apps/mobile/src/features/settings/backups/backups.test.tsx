@@ -5,7 +5,8 @@ import { installFakeHub, json, type FakeRequest } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
-import { BackupSection } from './backup-section';
+import { BackupsRow } from './backups-row';
+import { BackupsScreen } from './backups-screen';
 
 const hub = installFakeHub();
 const now = new Date(2026, 11, 23, 9, 30);
@@ -55,17 +56,22 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function openChoices() {
-  renderWithHub(hub, <BackupSection />);
-  fireEvent.press(await screen.findByRole('button', { name: /^Backup choices, / }));
+async function openPage() {
+  renderWithHub(hub, <BackupsScreen />);
   await screen.findByRole('switch', { name: 'Back up every day' });
 }
 
-test('the last good backup and the schedule are shown', async () => {
-  renderWithHub(hub, <BackupSection />);
-  expect(screen.getAllByText('Reading…')).toHaveLength(2);
+test('one row says when the last good backup was made', async () => {
+  renderWithHub(hub, <BackupsRow />);
+  expect(screen.getByText('Reading…')).toBeOnTheScreen();
   expect(await screen.findByText('Today, 04:00, checked')).toBeOnTheScreen();
-  expect(screen.getByText('Every day at 04:00, keeps 7')).toBeOnTheScreen();
+});
+
+test('one row says that no computer has a new copy', async () => {
+  const keepers = [{ nodeId: 'desk', name: 'desk', connected: false }];
+  state = { ...state, copies: { asked: true, late: true, keepers } };
+  renderWithHub(hub, <BackupsRow />);
+  expect(await screen.findByText(/^There was no copy for more than 7 days/)).toBeOnTheScreen();
 });
 
 test.each<[string, Partial<BackupState>, RegExp]>([
@@ -83,14 +89,14 @@ test.each<[string, Partial<BackupState>, RegExp]>([
   ['files that were damaged', { damagedFiles: 2 }, /^2 saved files were damaged/],
 ])('%s is shown beside the last backup', async (_, change, message) => {
   state = { ...state, ...change };
-  renderWithHub(hub, <BackupSection />);
+  renderWithHub(hub, <BackupsScreen />);
   expect(await screen.findByText(message)).toBeOnTheScreen();
   expect(screen.getByText(/, checked$/)).toBeOnTheScreen();
 });
 
 test('a hub without a backup says when the first one comes', async () => {
   state = withoutBackup;
-  renderWithHub(hub, <BackupSection />);
+  renderWithHub(hub, <BackupsScreen />);
   expect(await screen.findByText('None yet. The first one is made in 6 min')).toBeOnTheScreen();
 });
 
@@ -100,14 +106,14 @@ test('an old backup is no problem while backups are off', async () => {
     enabled: false,
     last: { name: 'a', createdAt: hoursAgo(24 * 30), sizeBytes: 1 },
   };
-  renderWithHub(hub, <BackupSection />);
+  renderWithHub(hub, <BackupsScreen />);
   expect(await screen.findByText(/Automatic backups are off$/)).toBeOnTheScreen();
   expect(screen.queryByText(/36 hours/)).toBeNull();
-  expect(screen.getByText('Off')).toBeOnTheScreen();
+  expect(screen.getByRole('switch', { name: 'Back up every day' })).not.toBeChecked();
 });
 
-test('the hour, the number and off are changed in the sheet', async () => {
-  await openChoices();
+test('the hour, the number and off are changed on the page', async () => {
+  await openPage();
   expect(radio('7')).toBeChecked();
   fireEvent.press(button('Time, 04:00'));
   fireEvent.press(await screen.findByRole('radio', { name: '02:00' }));
@@ -121,7 +127,7 @@ test('the hour, the number and off are changed in the sheet', async () => {
 
 test('fewer backups say how many go, and nothing goes without a yes', async () => {
   state = { ...state, kept: 30, stored: 12 };
-  await openChoices();
+  await openPage();
   fireEvent.press(radio('3'));
   expect(await screen.findByText('Keep only 3 backups?')).toBeOnTheScreen();
   expect(
@@ -139,8 +145,7 @@ test('fewer backups say how many go, and nothing goes without a yes', async () =
 
 test('an hour in another zone says so until one is chosen here', async () => {
   state = { ...state, hour: 4, timeZone: 'UTC', kept: 5 };
-  await openChoices();
-  expect(screen.getByText('Every day at 04:00 in UTC, keeps 5')).toBeOnTheScreen();
+  await openPage();
   expect(screen.getByText('Now at 04:00 in UTC')).toBeOnTheScreen();
   expect(button('Time, No time chosen')).toBeOnTheScreen();
   expect(radio('5')).toBeChecked();
@@ -151,7 +156,7 @@ test('an hour in another zone says so until one is chosen here', async () => {
 });
 
 test('a refused change goes back and says why', async () => {
-  await openChoices();
+  await openPage();
   hub.fail('patch', '/backup-settings', 422, { detail: 'this time zone is not known' });
   fireEvent.press(button('Time, 04:00'));
   fireEvent.press(await screen.findByRole('radio', { name: '01:00' }));
@@ -164,7 +169,7 @@ test('a backup made by hand shows when it is done', async () => {
     state = { ...state, running: true };
     return json(202, state);
   });
-  await openChoices();
+  await openPage();
   fireEvent.press(screen.getByRole('button', { name: 'Back up now' }));
   const busy = await screen.findByRole('button', { name: 'Back up now', busy: true });
   expect(busy).toBeDisabled();
@@ -174,25 +179,23 @@ test('a backup made by hand shows when it is done', async () => {
     last: { name: 'b', createdAt: now.toISOString(), sizeBytes: 1 },
   };
   await act(() => jest.advanceTimersByTimeAsync(6_000));
-  expect(await screen.findByText('Last backup: Today, 09:30, checked')).toBeOnTheScreen();
+  expect(await screen.findByText('Today, 09:30, checked')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Back up now' })).toBeEnabled();
 });
 
-test('a hub that fails says so and the choices wait', async () => {
+test('a hub that fails says so and can be asked again', async () => {
   hub.fail('get', '/backup-state', 500, { detail: 'the database is away' });
-  renderWithHub(hub, <BackupSection />);
-  expect(await screen.findByText('The database is away.')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Backup choices' })).toBeDisabled();
+  renderWithHub(hub, <BackupsScreen />);
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
   hub.answer('get', '/backup-state', () => state);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('Today, 04:00, checked')).toBeOnTheScreen();
 });
 
 test('a change on another device arrives through its event', async () => {
-  renderWithHub(hub, <BackupSection />);
-  await screen.findByText('Today, 04:00, checked');
+  await openPage();
   await hub.connect();
   state = { ...state, kept: 30 };
   hub.publish({ type: 'backups.updated', data: undefined });
-  expect(await screen.findByText('Every day at 04:00, keeps 30')).toBeOnTheScreen();
+  await waitFor(() => expect(radio('30')).toBeChecked());
 });

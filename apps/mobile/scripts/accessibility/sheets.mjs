@@ -41,7 +41,6 @@ export const sheets = [
   { on: 'settings', button: 'Change hub address' },
   { on: 'settings', button: 'Connect another device' },
   { on: 'settings', button: 'Bottom bar' },
-  { on: 'settings', button: /^Backup choices/ },
   { on: 'settings-agents', button: 'Choose for a computer' },
   { on: 'settings-agents', button: /^In the morning, / },
   { on: 'settings-agents', button: /^How Codex works/ },

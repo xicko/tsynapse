@@ -428,7 +428,7 @@ msgstr "{characters, plural, one {Дээд талд нэмж # тэмдэгт х
 msgid "{characters, plural, one {Show # more character} other {Show # more characters}}"
 msgstr "{characters, plural, one {Дахиад # тэмдэгт харуулах} other {Дахиад # тэмдэгт харуулах}}"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "{chosen, plural, one {Keep only # backup?} other {Keep only # backups?}}"
 msgstr "{chosen, plural, one {Зөвхөн # нөөцлөлт үлдээх үү?} other {Зөвхөн # нөөцлөлт үлдээх үү?}}"
@@ -2147,7 +2147,7 @@ msgstr "{open} {old}."
 msgid "{others} and {last}"
 msgstr "{others} болон {last}"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "{over, plural, one {The oldest one goes at the next backup and cannot come back.} other {The # oldest ones go at the next backup and cannot come back.}}"
 msgstr "{over, plural, one {Хамгийн хуучин нь дараагийн нөөцлөлтөөр бүрмөсөн устана.} other {Хамгийн хуучин # нь дараагийн нөөцлөлтөөр бүрмөсөн устана.}}"
@@ -4908,12 +4908,12 @@ msgstr "Төсөл рүү буцах"
 msgid "Back to the pull requests"
 msgstr "Pull request-үүд рүү буцах"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "Back up every day"
 msgstr "Өдөр бүр нөөцлөх"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backups-screen.tsx
 #, fuzzy
 msgid "Back up now"
 msgstr "Одоо нөөцлөх"
@@ -4939,20 +4939,15 @@ msgstr "Урвуу хашилт"
 msgid "Backup"
 msgstr "Нөөцлөлт"
 
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
-#, fuzzy
-msgid "Backup choices"
-msgstr "Нөөцлөлтийн сонголтууд"
-
+#: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/features/problems/problem-topics.ts
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backups-row.tsx
 #, fuzzy
 msgid "Backups"
 msgstr "Нөөцлөлт"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "Backups to keep"
 msgstr "Хадгалах нөөцлөлтийн тоо"
@@ -6948,7 +6943,7 @@ msgstr "Аппуудыг ачаалж чадсангүй"
 msgid "Could not load the archive"
 msgstr "Архивыг ачаалж чадсангүй"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backups-screen.tsx
 #, fuzzy
 msgid "Could not load the backups"
 msgstr "Нөөцлөлтүүдийг ачаалж чадсангүй"
@@ -7482,7 +7477,6 @@ msgstr "Бараан"
 msgid "Data in the background"
 msgstr "Арын горимд дата ашиглах"
 
-#: apps/mobile/src/features/hub-status/hub-screen.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #, fuzzy
 msgid "Database"
@@ -7608,7 +7602,7 @@ msgstr "{name}-г устгах"
 msgid "Delete {name}?"
 msgstr "{name}-г устгах уу?"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "Delete {over}"
 msgstr "{over}-г устгах"
@@ -8479,16 +8473,6 @@ msgstr "Өдөр бүр"
 #, fuzzy
 msgid "Every day at {time}"
 msgstr "Өдөр бүр {time} цагт"
-
-#: apps/mobile/src/features/settings/backups/backup-facts.ts
-#, fuzzy
-msgid "Every day at {time} in {timeZone}, keeps {kept}"
-msgstr "Өдөр бүр {time} цагт ({timeZone}), {kept} хадгална"
-
-#: apps/mobile/src/features/settings/backups/backup-facts.ts
-#, fuzzy
-msgid "Every day at {time}, keeps {kept}"
-msgstr "Өдөр бүр {time} цагт, {kept} хадгална"
 
 #: apps/mobile/src/features/files/send-to.tsx
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
@@ -11143,18 +11127,12 @@ msgstr "Логийн сүүлийн 200 мөр"
 msgid "Last address"
 msgstr "Сүүлийн хаяг"
 
-#: apps/mobile/src/features/hub-status/hub-screen.tsx
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
+#: apps/mobile/src/features/settings/backups/backups-screen.tsx
 #, fuzzy
 msgid "Last backup"
 msgstr "Сүүлийн нөөцлөлт"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
-#, fuzzy
-msgid "Last backup: {detail}"
-msgstr "Сүүлийн нөөцлөлт: {detail}"
-
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
+#: apps/mobile/src/features/settings/backups/backups-screen.tsx
 #, fuzzy
 msgid "Last copy elsewhere"
 msgstr "Өөр газар дахь сүүлийн хуулбар"
@@ -13255,7 +13233,7 @@ msgstr "Одоогоор хуулбар алга"
 msgid "No copy yet. Not connected now"
 msgstr "Одоогоор хуулбар алга. Одоо холболтгүй"
 
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
+#: apps/mobile/src/features/settings/backups/backups-row.tsx
 #: packages/ui/src/components/list.tsx
 #, fuzzy
 msgid "No data"
@@ -13684,7 +13662,6 @@ msgstr "Аль нь ч “{name}”-д хамаарахгүй."
 msgid "None of your devices"
 msgstr "Таны төхөөрөмжөөс нэг нь ч алга"
 
-#: apps/mobile/src/features/hub-status/hub-screen.tsx
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 #, fuzzy
 msgid "None yet"
@@ -14512,7 +14489,7 @@ msgstr "Одоо"
 msgid "Now and the last hour"
 msgstr "Одоо ба сүүлийн нэг цаг"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "Now at {at} in {timeZone}"
 msgstr "{timeZone} дахь {at} цагт тохируулсан"
@@ -14543,7 +14520,6 @@ msgstr "10-р сар"
 #: apps/mobile/src/features/rules/rule-words.ts
 #: apps/mobile/src/features/security/noted-screen.tsx
 #: apps/mobile/src/features/services/permission-sections.tsx
-#: apps/mobile/src/features/settings/backups/backup-facts.ts
 #: apps/mobile/src/features/terminals/start-row.tsx
 #, fuzzy
 msgid "Off"
@@ -16650,7 +16626,7 @@ msgstr "Мэдэгдлүүдийг уншиж байна"
 msgid "Reading notifications of {device}"
 msgstr "{device}-ийн мэдэгдлүүдийг уншиж байна"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backups-screen.tsx
 #, fuzzy
 msgid "Reading the backups…"
 msgstr "Нөөцлөлтүүдийг уншиж байна…"
@@ -16685,7 +16661,7 @@ msgstr "Энэ утасны тохиргоог уншиж байна…"
 msgid "Reading your skills…"
 msgstr "Ур чадваруудыг тань уншиж байна…"
 
-#: apps/mobile/src/features/settings/backups/backup-section.tsx
+#: apps/mobile/src/features/settings/backups/backups-row.tsx
 #, fuzzy
 msgid "Reading…"
 msgstr "Уншиж байна…"
@@ -18585,11 +18561,6 @@ msgstr "Таны харснаас хойш"
 msgid "Single quote"
 msgstr "Дан хашилт"
 
-#: apps/mobile/src/features/hub-status/hub-screen.tsx
-#, fuzzy
-msgid "Size"
-msgstr "Хэмжээ"
-
 #: apps/mobile/src/features/terminals/tmux/size-bar.tsx
 #, fuzzy
 msgid "Size of the tmux window"
@@ -19990,6 +19961,11 @@ msgstr "{hubUrl} энд хариулаагүй тул апп одоохондо�
 msgid "The app was closed. What you said is still here."
 msgstr "Апп хаагдсан. Таны хэлсэн зүйл хэвээрээ байна."
 
+#: apps/mobile/src/features/settings/backups/backups-row.tsx
+#, fuzzy
+msgid "the backups"
+msgstr "нөөцлөлт"
+
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 #, fuzzy
 msgid "The Bark server took the message. If it does not appear within a minute, look whether iOS allows notifications of Bark."
@@ -20585,7 +20561,7 @@ msgstr "Сүүлийн мэдэгдэл хүрээгүй"
 msgid "The last message got through"
 msgstr "Сүүлийн мэдэгдэл хүрсэн"
 
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #, fuzzy
 msgid "The last two good ones always stay."
 msgstr "Сүүлийн хоёр бүрэн нөөцлөлт үргэлж үлдэнэ."
@@ -22061,7 +22037,7 @@ msgstr "Хуулсан текст илгээх хавтан"
 
 #: apps/mobile/src/features/jobs/job-draft.ts
 #: apps/mobile/src/features/jobs/schedule/schedule-fields.tsx
-#: apps/mobile/src/features/settings/backups/backup-sheet.tsx
+#: apps/mobile/src/features/settings/backups/backup-schedule.tsx
 #: packages/ui/src/content/chart/values-table.tsx
 #: packages/ui/src/dates/parts/choose-moment.tsx
 #, fuzzy

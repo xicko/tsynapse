@@ -1,11 +1,14 @@
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { BackupSection } from './backup-section';
+import { BackupsRow } from './backups-row';
+import { BackupsScreen } from './backups-screen';
 
 jest.mock('expo-local-authentication', () => ({
   ...jest.requireActual<object>('expo-local-authentication'),
@@ -90,23 +93,20 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const show = () => renderWithHub(hub, <BackupSection />);
+const show = () => renderWithHub(hub, <BackupsRow />);
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 
-async function openChoices() {
-  show();
-  fireEvent.press(await button(/^Backup choices, /));
+async function openPage() {
+  renderWithHub(hub, <BackupsScreen />);
   await screen.findByRole('heading', { name: 'Copies on other computers' });
 }
 
 test('the one computer that can keep copies is allowed from the question', async () => {
   show();
   expect(await screen.findByText('Shall desk keep a copy of each backup?')).toBeOnTheScreen();
-  expect(screen.getByText(/^None\. One broken disk/)).toBeOnTheScreen();
   fireEvent.press(await button('Allow desk to keep copies of the backups'));
-  expect(await screen.findByText('None yet. desk makes the first one')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText(/^Shall/)).not.toBeOnTheScreen());
   expect(sure.mock.calls[0]?.[0].message).toMatch(/everything on the hub, not encrypted/);
-  expect(screen.queryByText(/^Shall/)).toBeNull();
 });
 
 test('a no is remembered on the hub', async () => {
@@ -117,10 +117,14 @@ test('a no is remembered on the hub', async () => {
   expect(hub.countOf('put', trustPath)).toBe(0);
 });
 
-test('with more computers the question leads to the choices', async () => {
+test('with more computers the question leads to the page', async () => {
   nodes = [computer('desk'), computer('laptop'), computer('away', { connected: false })];
+  const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
   show();
   fireEvent.press(await button('Choose a computer'));
+  expect(push).toHaveBeenCalledWith('/hub/backups');
+  screen.unmount();
+  await openPage();
   expect(await button('Allow laptop to keep copies of the backups')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Allow away/ })).toBeNull();
   fireEvent.press(await button('Allow desk to keep copies of the backups'));
@@ -129,8 +133,8 @@ test('with more computers the question leads to the choices', async () => {
 
 test('computers that did not load are not said to be none', async () => {
   hub.fail('get', '/nodes', 500);
-  await openChoices();
-  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  await openApp(hub, '/hub/backups');
+  expect(await screen.findByText(/^Did not load: .*computers/)).toBeOnTheScreen();
   expect(screen.queryByText('No computer is connected that can keep copies.')).toBeNull();
 });
 
@@ -144,14 +148,14 @@ test.each([
 ])('no question is asked when %s', async (_, prepare) => {
   prepare();
   show();
-  expect(await screen.findByText(/^None\. One broken disk/)).toBeOnTheScreen();
+  expect(await screen.findByText('Today, 04:00, checked')).toBeOnTheScreen();
   await waitFor(() => expect(hub.countOf('get', '/backup-state')).toBe(1));
   expect(screen.queryByText(/^Shall/)).toBeNull();
 });
 
 test('the last copy names the computer and what is wrong with it', async () => {
   copies({ asked: true, keepers: [keeper({ copiedAt: hoursAgo(5.2) })] });
-  show();
+  await openPage();
   expect(await screen.findByText('Today, 04:18 on desk')).toBeOnTheScreen();
   expect(screen.queryByText(/There was no copy/)).toBeNull();
 });
@@ -171,10 +175,10 @@ test.each([
   expect(await screen.findByText(text)).toBeOnTheScreen();
 });
 
-test('a computer stops keeping copies from the choices', async () => {
+test('a computer stops keeping copies from the page', async () => {
   copies({ asked: true, keepers: [keeper({ copiedAt: hoursAgo(5.2) })] });
   nodes = [computer('desk', { offersCopies: false })];
-  await openChoices();
+  await openPage();
   expect(screen.getByText('Last copy: Today, 04:18')).toBeOnTheScreen();
   fireEvent.press(await button('Stop copies of the backups from desk'));
   expect(await button('Allow desk to keep copies of the backups')).toBeOnTheScreen();
@@ -184,13 +188,13 @@ test('a computer stops keeping copies from the choices', async () => {
 test('a computer that the setting of the hub allows has no button', async () => {
   copies({ asked: true, keepers: [keeper({ fromSetting: true, connected: false })] });
   nodes = [];
-  await openChoices();
+  await openPage();
   expect(screen.getByText('No copy yet. Not connected now')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
 });
 
 test('a computer without a connection to the hub is no choice', async () => {
   nodes = [];
-  await openChoices();
-  expect(screen.getByText(/^No computer is connected that can keep/)).toBeOnTheScreen();
+  await openPage();
+  expect(await screen.findByText(/^No computer is connected that can keep/)).toBeOnTheScreen();
 });

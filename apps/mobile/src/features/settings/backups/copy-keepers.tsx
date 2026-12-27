@@ -1,8 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
-import { Group, InfoRow, Text } from '@tsynapse/ui';
-import { YStack } from 'tamagui';
+import { Group, InfoRow, Section, Text } from '@tsynapse/ui';
 
+import { explains } from '@/explained/explained-sheet';
 import { sentence } from '@/features/nodes/capabilities';
 import { AllowButton, TakeBackButton } from '@/features/nodes/trust';
 
@@ -27,10 +27,7 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
   const { keepers } = state.copies;
   const offers = useCopyOffers();
   return (
-    <YStack gap="$2">
-      <Text fontSize="$3" fontWeight="600" role="heading">
-        {t`Copies on other computers`}
-      </Text>
+    <Section label={t`Copies on other computers`} onInfo={explains('backups')}>
       {keepers.length + (offers?.length ?? 0) > 0 ? (
         <Group>
           {keepers.map((keeper) => (
@@ -58,10 +55,10 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
           ))}
         </Group>
       ) : offers ? (
-        <Text fontSize="$2" color="$textMuted">
+        <Text px="$1" fontSize="$2" color="$textMuted">
           {t`No computer is connected that can keep copies.`}
         </Text>
       ) : null}
-    </YStack>
+    </Section>
   );
 }
