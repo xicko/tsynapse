@@ -15,6 +15,7 @@ import { SenderFace, SenderName } from './sender-parts';
 
 const corner = '$5';
 const tight = 6;
+const givesWayFirst = 1_000;
 const onWeb = Platform.OS === 'web';
 
 type NoteBubbleProps = {
@@ -22,7 +23,7 @@ type NoteBubbleProps = {
   readonly own: boolean;
   readonly sender: string;
   readonly device?: Device | undefined;
-  readonly room?: RoomBeside | undefined;
+  readonly room: RoomBeside;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
   readonly foot?: string | undefined;
@@ -62,23 +63,19 @@ export function NoteBubble({
   const long = isLong(body);
   const side = own ? 'flex-end' : 'flex-start';
   const near = own ? 'borderBottomRightRadius' : 'borderBottomLeftRadius';
-  const beside = room ? room.face + besideGap : 0;
+  const beside = own ? 0 : room.face + besideGap;
   return (
-    <YStack px="$3" pt={startsRun ? '$3' : '$1'} items={side} gap="$1" {...watch}>
+    <YStack px={room.edge} pt={startsRun ? '$3' : '$1'} items={side} gap="$1" {...watch}>
       {startsRun && !own ? (
         <View pl={beside} maxW="100%">
           <SenderName name={sender} device={device} />
         </View>
       ) : null}
-      <XStack
-        maxW={room ? beside + room.widest : '88%'}
-        items="center"
-        flexDirection={own ? 'row-reverse' : 'row'}
-        minH="$true"
-      >
-        {room ? <SenderFace device={device} size={room.face} shown={endsRun} /> : null}
+      <XStack width="100%" items="center" flexDirection={own ? 'row-reverse' : 'row'} minH="$true">
+        {own ? null : <SenderFace device={device} size={room.face} shown={endsRun} />}
         <YStack
           shrink={1}
+          maxW={own ? room.widestOwn : room.widest}
           minH="$true"
           justify="center"
           px="$3.5"
@@ -98,8 +95,16 @@ export function NoteBubble({
           </Text>
         </YStack>
         {onWeb && tools ? (
-          <XStack shrink={0} mx="$1" opacity={shown ? 1 : 0}>
-            {tools}
+          <XStack
+            shrink={givesWayFirst}
+            self="flex-end"
+            justify={own ? 'flex-start' : 'flex-end'}
+            opacity={shown ? 1 : 0}
+            pointerEvents={shown ? 'auto' : 'none'}
+          >
+            <XStack shrink={0} rounded={corner} bg="$surface">
+              {tools}
+            </XStack>
           </XStack>
         ) : null}
       </XStack>

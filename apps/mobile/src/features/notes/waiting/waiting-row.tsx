@@ -6,16 +6,18 @@ import { CopyButton } from '@/features/devices/copy-button';
 
 import { NoteBubble } from '../note-bubble';
 import { useNoteMenu } from '../note-menu';
+import type { RoomBeside } from '../room-beside';
 
 import { useWaitingStore, type WaitingNote } from './waiting-store';
 
 type WaitingRowProps = {
   readonly note: WaitingNote;
+  readonly room: RoomBeside;
   readonly endsRun: boolean;
   readonly onEdit: (body: string) => void;
 };
 
-export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
+export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
   const { id, body, problem } = note;
   const away = useWaitingStore((state) => state.away);
   const { remove, bringBack, tryAgain } = useWaitingStore.getState();
@@ -48,6 +50,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       body={body}
       own
       sender="You"
+      room={room}
       startsRun={false}
       endsRun={endsRun || problem !== undefined}
       foot={endsRun && !problem ? (away ? 'Waiting for the hub' : 'Sending…') : undefined}

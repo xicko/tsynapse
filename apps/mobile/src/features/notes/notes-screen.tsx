@@ -2,11 +2,11 @@ import { Text } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
-import { columnStyle } from '@/components/page-column';
+import { PageColumn, pageEdge } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
-import { useContentSize } from '@/navigation/layout-store';
+import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { FeedList } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useToldAsRead } from '@/reading/use-told-as-read';
@@ -19,6 +19,15 @@ import { useNotes, useRemovedNotes } from './notes-queries';
 import { roomBeside } from './room-beside';
 import { WaitingRow } from './waiting/waiting-row';
 import { mostWaiting, useWaitingStore } from './waiting/waiting-store';
+
+const frame = {
+  mx: pageEdge,
+  rounded: '$5',
+  borderWidth: '$line.hairline',
+  borderColor: '$borderColor',
+  overflow: 'hidden',
+  bg: '$surface',
+} as const;
 
 function DayName({ children }: { readonly children: string }) {
   return (
@@ -46,7 +55,8 @@ export function NotesScreen() {
   const { current, devices } = useTailnetDevices();
   const now = useNow();
   useToldAsRead('note', notes.items, current?.id);
-  const room = roomBeside(useContentSize().width, useWindowDimensions().fontScale);
+  const framed = useHasSidebar();
+  const room = roomBeside(useContentSize().width, useWindowDimensions().fontScale, framed);
 
   const send = (body: string) => {
     useWaitingStore.getState().add(hubUrl, body);
@@ -58,7 +68,7 @@ export function NotesScreen() {
   const renderRow = (row: NoteListRow) => {
     if ('day' in row) return <DayName>{row.day}</DayName>;
     if ('waiting' in row) {
-      return <WaitingRow note={row.waiting} endsRun={row.endsRun} onEdit={editAgain} />;
+      return <WaitingRow note={row.waiting} room={room} endsRun={row.endsRun} onEdit={editAgain} />;
     }
     const { note, startsRun, endsRun } = row;
     return (
@@ -77,16 +87,8 @@ export function NotesScreen() {
   return (
     <View flex={1} bg="$background">
       <KeyboardFrame>
-        <View {...columnStyle('list')} flex={1} pb="$3">
-          <View
-            flex={1}
-            mb="$3"
-            rounded="$5"
-            borderWidth="$line.hairline"
-            borderColor="$borderColor"
-            overflow="hidden"
-            bg="$surface"
-          >
+        <PageColumn kind="list" px={0} flex={1} pb="$3">
+          <View flex={1} mb="$3" {...(framed ? frame : {})}>
             <FeedList
               feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
               newestAt="bottom"
@@ -110,13 +112,15 @@ export function NotesScreen() {
               renderRow={renderRow}
             />
           </View>
-          <NoteComposer
-            text={text}
-            full={waiting.length >= mostWaiting}
-            onChange={setText}
-            onSend={send}
-          />
-        </View>
+          <View px={pageEdge}>
+            <NoteComposer
+              text={text}
+              full={waiting.length >= mostWaiting}
+              onChange={setText}
+              onSend={send}
+            />
+          </View>
+        </PageColumn>
       </KeyboardFrame>
     </View>
   );

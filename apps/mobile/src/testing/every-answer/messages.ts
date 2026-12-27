@@ -12,11 +12,21 @@ const writerOf = (index: number) => {
   return { deviceId, deviceName: `${deviceId}.example.test` };
 };
 
+const said = [
+  'Yes, since eight.',
+  'Is the backup done?',
+  words.repeat(3),
+  'Ok',
+  'https://example.com/guides/a-long-read?from=phone',
+  `${words}Can you look at it tonight?`,
+  'The parcel is at the door.',
+];
+
 const noteOf = (index: number): Note => ({
   id: idOf(499 - index),
   ...writerOf(index),
   createdAt: at(-25 * (index + 1)),
-  body: words.repeat(1 + (index % 4)),
+  body: said[index % said.length] ?? words,
 });
 
 const notificationOf = (index: number): Notification => ({

@@ -13,7 +13,7 @@ import { AnswerText } from '@/features/agents/text/answer-text';
 import { FoldableText } from '@/features/agents/text/foldable-text';
 import { NoteBubble } from '@/features/notes/note-bubble';
 import { roomBeside } from '@/features/notes/room-beside';
-import { useContentSize } from '@/navigation/layout-store';
+import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 
 import {
   changeFrom,
@@ -145,15 +145,14 @@ function Cards({ data }: ShownProps) {
 function Notes({ data }: ShownProps) {
   const sender = data.items[0]?.title ?? '';
   const device = deviceWith(sender, 'linux');
-  const shared = { sender, menu: [], startsRun: true, endsRun: true };
-  const room = roomBeside(useContentSize().width, 1);
+  const room = roomBeside(useContentSize().width, 1, useHasSidebar());
+  const shared = { sender, room, menu: [], startsRun: true, endsRun: true };
   return (
     <YStack>
       <NoteBubble
         {...shared}
         own={false}
         device={{ ...device, config: { ...device.config, character: 'owl' } }}
-        room={room}
         body={data.line}
         foot="5 min"
       />
