@@ -13127,6 +13127,11 @@ msgstr "Зураг, файлыг хойшлуулж илгээх боломжг�
 msgid "Pictures go to Pictures/tsynapse, videos to Movies/tsynapse and everything else to Download/tsynapse."
 msgstr "Зураг Pictures/tsynapse руу, видео Movies/tsynapse руу, бусад бүх зүйл Download/tsynapse руу орно."
 
+#: apps/mobile/src/features/clipboard/take-copies-row.tsx
+#, fuzzy
+msgid "Pictures only on Wi-Fi, for an hour"
+msgstr "Зураг зөвхөн Wi-Fi-аар, нэг цаг"
+
 #: apps/mobile/src/features/clipboard/pictures-switch.tsx
 msgid "Pictures, too"
 msgstr "Зургийг ч мөн"

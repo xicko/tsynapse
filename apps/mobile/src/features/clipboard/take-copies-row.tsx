@@ -19,8 +19,9 @@ function TakingSwitch({
     <View pt="$3">
       <Group>
         <SwitchRow
-          label="Copy it to this phone, too"
-          hint={withPictures ? 'Pictures only on Wi-Fi' : undefined}
+          label={t`Copy to this phone`}
+          icon="phone"
+          hint={picturesArrive ? t`Pictures only on Wi-Fi, for an hour` : undefined}
           value={takes}
           onChange={change}
         />
