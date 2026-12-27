@@ -100,7 +100,7 @@ func TestARoleChangesWhileTheAgentRuns(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: sessionID, Run: 1, Text: "crew"}, nil); err != nil {
 		t.Fatal(err)
 	}
-	b.waitForText(sessionID, "message_manager")
+	b.waitForText(sessionID, "message_manager name_work")
 	for _, wrong := range []nodelink.AgentCrewRole{{SessionID: sessionID, Run: 2, Role: nodelink.CrewManager}, {SessionID: "unknown", Run: 1}} {
 		if err := b.call(nodelink.MethodAgentCrewRole, wrong, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
 			t.Fatalf("the role of another run was changed: %v", err)

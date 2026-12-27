@@ -41,12 +41,13 @@ test('a file opens beside the list in a wide window, and in a sheet in a narrow 
 
 test('a file that is deleted leaves the place beside the list free', async () => {
   const file = files.store('film.mp4', contentOf(3_000));
+  files.store('notes.txt', contentOf(10));
   const app = await openApp(hub, `/storage?show=${file.id}`);
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
   await screen.findByText('Delete this file?');
   fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1) ?? screen.root);
   expect(await screen.findByText('File deleted')).toBeOnTheScreen();
   expect(await screen.findByText('Choose a file')).toBeOnTheScreen();
-  expect(files.files.size).toBe(0);
+  expect(files.files.has(file.id)).toBe(false);
   expect(app.getPathname()).toBe('/storage');
 });
