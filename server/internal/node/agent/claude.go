@@ -283,19 +283,26 @@ func (c *claudeConversation) receive(line []byte) {
 
 func (c *claudeConversation) system(event claudeEvent) {
 	switch {
-	case event.Subtype == "init" && event.SessionID != "":
-		c.report.resumeWith(event.SessionID)
+	case event.Subtype == "init" && event.Parent == nil:
+		if event.SessionID != "" {
+			c.report.resumeWith(event.SessionID)
+		}
+		c.works()
 	case event.Subtype == "session_state_changed" && event.State == "running":
-		c.mutex.Lock()
-		defer c.mutex.Unlock()
-		c.sawIdleness = false
-		c.report.working()
+		c.works()
 	case event.Subtype == "session_state_changed" && event.State == "idle":
 		c.mutex.Lock()
 		defer c.mutex.Unlock()
 		c.sawIdleness = true
 		c.settle()
 	}
+}
+
+func (c *claudeConversation) works() {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.sawIdleness = false
+	c.report.working()
 }
 
 func (c *claudeConversation) content(event claudeEvent) {

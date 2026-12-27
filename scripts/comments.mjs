@@ -20,7 +20,7 @@ const directives = [
 
 const kinds = [
   [/\.[cm]?[jt]sx?$/, inScript],
-  [/\.(go|kts?|swift|rs|cpp|gradle|jsonc?|json5)$|^(go|gotestsum)\.(mod|work)$/, inCurly],
+  [/\.(go|kts?|swift|rs|cpp|gradle|jsonc?|json5|jsonl)$|^(go|gotestsum)\.(mod|work)$/, inCurly],
   [/\.css$/, matching(/\/\*[\s\S]*?\*\//g)],
   [/\.(html|svg)$/, inPage],
   [/\.(xml|plist)$/, inMarkup],

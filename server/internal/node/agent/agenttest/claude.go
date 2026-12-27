@@ -42,6 +42,7 @@ type fakeClaude struct {
 
 	answered []string
 	ended    bool
+	holds    bool
 
 	suggests  bool
 	suggested string
@@ -252,11 +253,14 @@ func (c *fakeClaude) invent(kind string) {
 }
 
 func (c *fakeClaude) turn(message claudeUserMessage) {
-	c.answered = []string{message.UUID}
-	c.ended = false
-	c.keep(message.UUID, string(message.Message.Content))
+	isAsked := message.UUID != ""
+	c.answered, c.ended, c.holds = nil, false, false
 	c.turning.begin()
-	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
+	if isAsked {
+		c.answered = []string{message.UUID}
+		c.keep(message.UUID, string(message.Message.Content))
+		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
+	}
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model()})
 	perform(c, string(message.Message.Content))
 	if c.isInterrupted() && !c.ended {
@@ -265,7 +269,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
 	}
-	if len(c.input) == 0 {
+	if len(c.input) == 0 && !c.holds {
 		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "idle"})
 		c.suggest()
 	}
@@ -281,8 +285,12 @@ func (c *fakeClaude) suggest() {
 func (c *fakeClaude) result(details map[string]any) {
 	c.ended = true
 	details["type"] = "result"
-	details["user_message_uuid"] = c.answered[len(c.answered)-1]
-	details["user_message_uuids"] = c.answered
+	if len(c.answered) == 0 {
+		details["origin"] = map[string]any{"kind": "task-notification"}
+	} else {
+		details["user_message_uuid"] = c.answered[len(c.answered)-1]
+		details["user_message_uuids"] = c.answered
+	}
 	details["modelUsage"] = c.dial().use()
 	c.emit(details)
 }

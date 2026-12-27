@@ -2,13 +2,47 @@
 
 package agenttest
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 const backgroundFile = "background-done"
 
 func FinishBackground(t *testing.T, folder string) {
 	t.Helper()
 	give(t, folder, backgroundFile)
+}
+
+type sleeper interface {
+	wakes(script string)
+}
+
+func wake(actor actor, script string) {
+	sleeping, able := actor.(sleeper)
+	if !able {
+		must(errors.New("this agent begins nothing by itself"))
+	}
+	sleeping.wakes(script)
+}
+
+func (c *fakeClaude) wakes(script string) {
+	c.holds = true
+	go func() {
+		awaitSignal(backgroundFile)
+		message := claudeUserMessage{Type: "user"}
+		message.Message.Content = claudeContent(script)
+		c.input <- message
+	}()
+}
+
+func (c *fakeCodex) wakes(script string) {
+	go func() {
+		awaitSignal(backgroundFile)
+		c.mutex.Lock()
+		defer c.mutex.Unlock()
+		c.beginTurn(script)
+	}()
 }
 
 func (c *fakeClaude) background() {

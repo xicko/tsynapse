@@ -237,7 +237,7 @@ func TestClaudeOutputBecomesEvents(t *testing.T) {
 	} {
 		talk.receive([]byte(line))
 	}
-	wantNoted(t, report, "resume abc", "message Hello", "tool Bash command: ls", "helper t1 working", "helper t1 says from a helper",
+	wantNoted(t, report, "resume abc", "working", "message Hello", "tool Bash command: ls", "helper t1 working", "helper t1 says from a helper",
 		"tool Read file_path: a", "result Read one\n[image]", "helper t1 failed reason=no such file", "result Bash no such file failed")
 }
 

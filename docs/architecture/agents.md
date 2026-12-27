@@ -19,6 +19,7 @@ A session is one conversation with an agent in one folder of one computer. The h
 - **It waits** for a computer that is away, or on wish for the end of the turn. The queue goes on only after a turn that ended as it should. Otherwise somebody has to look first, and nothing is dropped.
 - **A start without an answer stays open** until the computer is back and names its runs. Nobody guesses whether the agent has the message.
 - **A prompt for later** is a job (`jobs` knows when, `agents` knows how). It goes out once, can wait for its computer, a turn or a folder, and can wake the computer.
+- **A turn can begin without a message,** when work in the background ends. Claude Code says `init` at the start of each turn, Codex `turn/started`, and the node goes by that. When such a turn ends within 2 minutes after a "Finished", the next one waits until they are over, and comes only when nobody read the answer and the agent still rests.
 - **Pictures and files go ahead of the prompt.** The hub finds their type in the content, and the node fetches them before the agent hears anything.
 
 ### The suggested message
