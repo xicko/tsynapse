@@ -35,15 +35,15 @@ function newsFrom([first, ...others]: readonly Worker[]): Letter['title'] {
   };
 }
 
-function newsOfWorkers(text: string): Letter {
-  const workers = workersIn(text) ?? [];
+function newsOfWorkers(event: AgentEvent): Letter {
+  const workers = workersIn(event);
   return {
     from: 'workers',
     title: newsFrom(workers),
     failed: failedText(workers),
     workers,
     said: undefined,
-    text,
+    text: event.text ?? '',
   };
 }
 
@@ -63,9 +63,10 @@ function wordsOfManager(text: string): Letter {
   };
 }
 
-export function letterOf({ kind, detail, text = '' }: AgentEvent): Letter | undefined {
+export function letterOf(event: AgentEvent): Letter | undefined {
+  const { kind, detail, text = '' } = event;
   if (kind !== 'prompt') return undefined;
-  if (detail === 'crew') return newsOfWorkers(text);
+  if (detail === 'crew') return newsOfWorkers(event);
   return detail === 'manager' ? wordsOfManager(text) : undefined;
 }
 

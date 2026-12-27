@@ -1550,6 +1550,10 @@ msgstr "{late, plural, one {Хуучин # мэдэгдэл ирсэн} other {�
 msgid "{left, plural, one {# more is off} other {# more are off}}"
 msgstr "{left, plural, one {дахиад # нь унтраалттай} other {дахиад # нь унтраалттай}}"
 
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+msgid "{left, plural, one {It left # entry for you.} other {It left # entries for you.}}"
+msgstr "{left, plural, one {Танд # зүйл үлдээсэн.} other {Танд # зүйл үлдээсэн.}}"
+
 #: packages/ui/src/show/show-more.tsx
 #, fuzzy
 msgid "{left, plural, other {(# left)}}"
@@ -10824,6 +10828,10 @@ msgstr "Branch болон файлууд нь өмнөх шигээ байна."
 #, fuzzy
 msgid "Its branch has to take in the newest changes first."
 msgstr "Branch нь эхлээд хамгийн сүүлийн өөрчлөлтийг авах ёстой."
+
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+msgid "Its branch is {branch}."
+msgstr "Branch нь {branch}."
 
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 #, fuzzy

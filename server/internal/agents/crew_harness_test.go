@@ -183,6 +183,9 @@ func (b *crewBench) sentTo(session AgentSession) []string {
 	var texts []string
 	for _, sent := range b.node.sent {
 		if sent.SessionID == session.ID {
+			if strings.HasPrefix(sent.Text, newsOpening) && len(newsIn(sent.Text)) == 0 {
+				b.t.Errorf("the app cannot show these news by worker: %q", sent.Text)
+			}
 			texts = append(texts, sent.Text)
 		}
 	}

@@ -1407,6 +1407,13 @@
             ],
             "type": "string"
           },
+          "news": {
+            "description": "What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart",
+            "items": {
+              "$ref": "#/components/schemas/AgentWorkerNews"
+            },
+            "type": "array"
+          },
           "sequence": {
             "format": "int64",
             "type": "integer"
@@ -4770,6 +4777,58 @@
           "conflicts",
           "base",
           "checks"
+        ],
+        "type": "object"
+      },
+      "AgentWorkerNews": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "computer": {
+            "type": "string"
+          },
+          "handle": {
+            "description": "The last characters of the id of its session",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What happened to the worker. Message means that it wrote to the manager",
+            "enum": [
+              "message",
+              "failed",
+              "stopped",
+              "paused",
+              "limit",
+              "unanswered",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "left": {
+            "description": "How many entries for the owner were open",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Why it failed, or what it does after it reached its usage limit",
+            "type": "string"
+          },
+          "said": {
+            "description": "The message, or the last answer of the worker",
+            "type": "string"
+          },
+          "worker": {
+            "description": "What the worker is called",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "worker",
+          "handle",
+          "computer"
         ],
         "type": "object"
       },

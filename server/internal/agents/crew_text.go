@@ -104,27 +104,27 @@ func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string
 	case isUnlaunched(worker):
 		return "waits until its computer is ready"
 	case worker.Continues == continuesLimit && worker.ContinueAt != nil:
-		return "waits for its usage limit, and goes on by itself in about " + roughly(worker.ContinueAt.Sub(s.now())).String()
+		return fmt.Sprintf("waits for its usage limit, and goes on by itself in about %s", roughly(worker.ContinueAt.Sub(s.now())))
 	case worker.Continues == continuesRestart:
 		return "was interrupted by a restart of its computer, and goes on by itself"
 	case worker.State == stateStarting:
 		return "starts"
 	case worker.State == stateWorking && worker.LastTool != "":
-		return "works, and used " + worker.LastTool + " last"
+		return fmt.Sprintf("works, and used %s last", worker.LastTool)
 	case worker.State == stateWorking:
 		return "works"
 	case worker.State == stateWaiting:
 		return "waits for an answer of the owner"
 	case worker.State == stateIdle && worker.Unanswered != "":
-		return "stopped its turn " + since + " ago, because the owner did not answer a request"
+		return fmt.Sprintf("stopped its turn %s ago, because the owner did not answer a request", since)
 	case worker.State == stateIdle:
-		return "ended its turn " + since + " ago"
+		return fmt.Sprintf("ended its turn %s ago", since)
 	case worker.State == stateFailed:
-		return "failed " + since + " ago: " + oneLine(worker.Failure, detailLimit)
+		return fmt.Sprintf("failed %s ago: %s", since, oneLine(worker.Failure, detailLimit))
 	case stoppedByManager:
 		return "was stopped by you " + since + " ago"
 	default:
-		return "was stopped by the owner " + since + " ago"
+		return fmt.Sprintf("was stopped by the owner %s ago", since)
 	}
 }
 

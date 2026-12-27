@@ -1,6 +1,9 @@
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
+import type { AgentEvent } from '@tsynapse/api';
 
-import { withoutMarks } from '../../text/marked-text';
+import { newsFromText } from './news-from-text';
+
+type Told = NonNullable<AgentEvent['news']>[number];
 
 type News = {
   readonly state: string;
@@ -18,57 +21,47 @@ export type Worker = {
 
 type OpenWorker = Omit<Worker, 'news'> & { readonly news: News[] };
 
-const states: Readonly<Record<string, string>> = {
-  'writes to you:': t`Wrote`,
-  'failed:': t`Failed`,
-  'was stopped by the owner.': t`You stopped it`,
-  'reached its usage limit and': t`Reached its usage limit`,
-  'stopped its turn, because the owner did not answer its request.': t`Stopped its turn, because you did not answer`,
-  'ended its turn.': t`Ended its turn`,
+const states: Readonly<Record<Told['kind'], string>> = {
+  message: t`Wrote`,
+  failed: t`Failed`,
+  stopped: t`You stopped it`,
+  paused: t`You stopped its turn`,
+  limit: t`Reached its usage limit`,
+  unanswered: t`Stopped its turn, because you did not answer`,
+  ended: t`Ended its turn`,
 };
-const who = String.raw`(?<name>.+?) \((?<handle>[0-9a-f]{6})\) on (?<computer>.+?)`;
-const what = Object.keys(states)
-  .map((state) => state.replace('.', String.raw`\.`))
-  .join('|');
-const lineOfNews = new RegExp(`^${who} (?<state>${what})(?: (?<note>.*))?$`);
-const stoppedTurn = new RegExp(String.raw`^The owner stopped the turn of ${who}\. It rests\.$`);
-const beforeText = /(?:^| )Its last message:$/;
 
 function asSentence(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?…]$/.test(text) ? '' : '.'}`;
 }
 
-function readLine(line: string) {
-  const found = lineOfNews.exec(line)?.groups ?? stoppedTurn.exec(line)?.groups;
-  if (!found) return undefined;
-  const { name = '', handle = '', computer = '', state = '', note = '' } = found;
-  return {
-    worker: { name, handle, computer },
-    news: {
-      state: states[state] ?? t`You stopped its turn`,
-      failed: state === 'failed:',
-      note: asSentence(note.replace(beforeText, '')),
-    },
-  };
+function noteOf({ reason, branch, left }: Told): string {
+  return [
+    reason ? asSentence(reason) : '',
+    branch ? t`Its branch is ${branch}.` : '',
+    left
+      ? plural(left, { one: 'It left # entry for you.', other: 'It left # entries for you.' })
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
-export function workersIn(text: string): readonly Worker[] | undefined {
+export function workersIn({
+  news,
+  text = '',
+}: Pick<AgentEvent, 'news' | 'text'>): readonly Worker[] {
   const workers = new Map<string, OpenWorker>();
-  let current: OpenWorker | undefined;
-  for (const part of text.split('\n\n').slice(1)) {
-    const last = current?.news.at(-1);
-    const said = withoutMarks(part);
-    if (said !== undefined) {
-      if (!last || last.said !== undefined) return undefined;
-      current?.news.splice(-1, 1, { ...last, said });
-      continue;
-    }
-    const read = readLine(part);
-    if (!read) return undefined;
-    const { handle } = read.worker;
-    current = workers.get(handle) ?? { ...read.worker, news: [] };
-    current.news.push(read.news);
-    workers.set(handle, current);
+  for (const told of news ?? newsFromText(text)) {
+    const { handle, worker: name, computer, kind, said } = told;
+    const worker = workers.get(handle) ?? { handle, name, computer, news: [] };
+    worker.news.push({
+      state: states[kind],
+      failed: kind === 'failed',
+      note: noteOf(told),
+      ...(said ? { said } : {}),
+    });
+    workers.set(handle, worker);
   }
-  return workers.size > 0 ? [...workers.values()] : undefined;
+  return [...workers.values()];
 }

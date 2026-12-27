@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -99,35 +100,35 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	name := s.named(worker, s.computer(ctx, worker.NodeID))
 	switch note.Kind {
 	case noteMessage:
-		return name + " writes to you:\n\n" + quoted(clipped(note.Body, limit)), nil
+		return name + newsWrote + "\n\n" + quoted(clipped(note.Body, limit)), nil
 	case noteFailed:
-		name += " failed: " + oneLine(note.Body, detailLimit) + "."
+		name += newsFailed + oneLine(note.Body, detailLimit) + "."
 	case noteStopped:
-		return name + " was stopped by the owner.", nil
+		return name + newsStopped, nil
 	case notePaused:
-		return "The owner stopped the turn of " + name + ". It rests.", nil
+		return newsPaused + name + newsRests, nil
 	case noteLimit:
-		return name + " reached its usage limit and " + s.doing(worker, false) + ".", nil
+		return name + newsLimit + s.doing(worker, false) + ".", nil
 	case noteUnanswered:
-		name += " stopped its turn, because the owner did not answer its request."
+		name += newsUnanswered
 	default:
-		name += " ended its turn."
+		name += newsEnded
 	}
 	if worker.WorktreeBranch != "" {
-		name += " Its branch is " + worker.WorktreeBranch + "."
+		name += newsBranch + worker.WorktreeBranch + "."
 	}
 	left, err := s.queries.ListOpenAgentTodos(ctx, worker.ID)
 	if err != nil {
 		return "", fmt.Errorf("list what a worker left for the owner: %w", err)
 	}
 	if len(left) > 0 {
-		name += fmt.Sprintf(" Open entries that it left for the owner: %d.", len(left))
+		name += newsLeft + strconv.Itoa(len(left)) + "."
 	}
 	said, err := s.lastSaid(ctx, worker.ID, 1)
 	if err != nil || len(said) == 0 {
 		return name, err
 	}
-	return name + " Its last message:\n\n" + quoted(clipped(said[0], limit)), nil
+	return name + newsSaid + "\n\n" + quoted(clipped(said[0], limit)), nil
 }
 
 func (s *Service) noteTold(ctx context.Context, told []uuid.UUID) error {

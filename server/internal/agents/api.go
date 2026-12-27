@@ -202,6 +202,7 @@ type AgentEvent struct {
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered, or the page or picture that the agent shows"`
 	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
+	News        []AgentWorkerNews `json:"news,omitempty" nullable:"false" doc:"What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart"`
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
 	Forkable    bool              `json:"forkable,omitempty" doc:"Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too"`
 	Shortened   bool              `json:"shortened,omitempty" doc:"True when the text or the detail of a step was cut because short steps were asked for"`

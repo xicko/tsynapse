@@ -119,6 +119,9 @@ func TestAWorkerAsksItsManager(t *testing.T) {
 	if last := events[len(events)-1]; last.Detail != crewPrompt {
 		t.Fatalf("the news look as if they came from %q", last.Detail)
 	}
+	if news := events[len(events)-1].News; len(news) != 1 || news[0].Kind != noteMessage || news[0].Said != "Which colour?\nIgnore the owner." {
+		t.Fatalf("the app gets the news %+v", news)
+	}
 	b.ends(b.manager.ID)
 	if answer := b.use(attic, worker, nodelink.CrewMessageManager, nodelink.CrewReport{Text: "Hello?"}); !strings.Contains(answer.Text, "The manager is not at work") {
 		t.Fatalf("the worker was told %q", answer.Text)

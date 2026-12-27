@@ -121,6 +121,9 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		At:       row.At,
 		Forkable: row.Place != "",
 	}
+	if row.Kind == kindPrompt && row.Detail == crewPrompt {
+		event.News = newsIn(row.Body)
+	}
 	if row.Starts != nil {
 		event.HelperID = row.Starts.String()
 	}
@@ -153,6 +156,11 @@ func (e AgentEvent) ToldIn(reader wording.Language) any {
 		e.Detail = toldBefore(besideIt, e.Detail, reader)
 	case e.Kind == kindState:
 		e.Detail = wording.Known(e.Detail).In(reader)
+	case len(e.News) > 0:
+		e.News = slices.Clone(e.News)
+		for index, news := range e.News {
+			e.News[index].Reason = wording.Known(news.Reason).In(reader)
+		}
 	}
 	return e
 }

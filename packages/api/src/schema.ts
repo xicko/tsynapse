@@ -4857,6 +4857,8 @@ export interface components {
        */
       readonly kind:
         'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error' | 'page' | 'picture';
+      /** @description What a manager was told about its workers. The text says the same. Missing when the hub cannot take the text apart */
+      readonly news?: readonly components['schemas']['AgentWorkerNews'][];
       /** Format: int64 */
       readonly sequence: number;
       /** @description True when the text or the detail of a step was cut because short steps were asked for */
@@ -6414,6 +6416,28 @@ export interface components {
       readonly state: 'open' | 'closed' | 'merged';
       readonly title: string;
       readonly url: string;
+    };
+    readonly AgentWorkerNews: {
+      readonly branch?: string;
+      readonly computer: string;
+      /** @description The last characters of the id of its session */
+      readonly handle: string;
+      /**
+       * @description What happened to the worker. Message means that it wrote to the manager
+       * @enum {string}
+       */
+      readonly kind: 'message' | 'failed' | 'stopped' | 'paused' | 'limit' | 'unanswered' | 'ended';
+      /**
+       * Format: int64
+       * @description How many entries for the owner were open
+       */
+      readonly left?: number;
+      /** @description Why it failed, or what it does after it reached its usage limit */
+      readonly reason?: string;
+      /** @description The message, or the last answer of the worker */
+      readonly said?: string;
+      /** @description What the worker is called */
+      readonly worker: string;
     };
     readonly AgentWorktree: {
       /** @description The new branch in it */
@@ -10364,6 +10388,7 @@ export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWatch = components['schemas']['AgentWatch'];
 export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest'];
+export type AgentWorkerNews = components['schemas']['AgentWorkerNews'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
