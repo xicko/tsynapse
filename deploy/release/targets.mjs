@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { arch, homedir, platform } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { cachesFolder } from '../../scripts/caches.mjs';
+
 const targets = [
   { triple: 'aarch64-apple-darwin', hosts: ['darwin'], os: 'darwin', arch: 'arm64' },
   { triple: 'x86_64-apple-darwin', hosts: ['darwin'], os: 'darwin', arch: 'amd64' },
@@ -54,10 +56,7 @@ export function microsoftFiles({
   home = homedir(),
   environment = process.env,
 } = {}) {
-  const caches =
-    system === 'darwin'
-      ? join(home, 'Library', 'Caches')
-      : environment.XDG_CACHE_HOME || join(home, '.cache');
+  const caches = cachesFolder({ system, home, environment });
   return join(environment.XWIN_CACHE_DIR || join(caches, 'cargo-xwin'), 'xwin', 'DONE');
 }
 
