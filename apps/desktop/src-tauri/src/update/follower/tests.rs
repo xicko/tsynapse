@@ -5,7 +5,8 @@ use std::sync::{
 };
 
 use super::*;
-use crate::error::Error;
+
+mod away;
 
 const SOON: Duration = Duration::from_secs(20);
 const A_WHILE: Duration = Duration::from_millis(300);
@@ -23,6 +24,7 @@ struct Hub {
     is_away: AtomicBool,
     release: Mutex<Option<&'static str>>,
     refuses_the_file: AtomicBool,
+    leaves_with_the_file: AtomicBool,
     refuses_the_install: AtomicBool,
     is_switched_off: AtomicBool,
     obstacle: Mutex<Option<&'static str>>,
@@ -61,6 +63,9 @@ impl Source for Shop {
         self.hub.downloads.fetch_add(1, SeqCst);
         if self.hub.work_begins_with_the_file.swap(false, SeqCst) {
             *self.hub.obstacle.lock().unwrap() = Some("an agent works");
+        }
+        if self.hub.leaves_with_the_file.swap(false, SeqCst) {
+            return Err(Error::HubSilent);
         }
         if self.hub.refuses_the_file.load(SeqCst) {
             return Err(Error::Untrusted);
@@ -257,6 +262,7 @@ fn of_many_versions_a_busy_computer_loads_only_the_last() {
     }
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("four"));
+    bench.nothing_more();
     assert_eq!(bench.installs(), [("four".to_owned(), false)]);
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
 }
@@ -278,6 +284,7 @@ fn work_that_begins_with_the_download_goes_on() {
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
+    bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), false)]);
     assert!(bench.hub.refuses_new_work.load(SeqCst));
 }
@@ -316,6 +323,7 @@ fn a_no_lets_the_work_go_on_and_the_update_comes_after_it() {
     assert!(bench.installs().is_empty());
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
+    bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), false)]);
     assert_eq!(bench.hub.asked.load(SeqCst), 1);
 }

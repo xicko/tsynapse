@@ -7,7 +7,10 @@ use tokio::{
     time::{Instant, sleep},
 };
 
-use crate::{error::Result, leaving::Consent};
+use crate::{
+    error::{Error, Result},
+    leaving::Consent,
+};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(tag = "step", rename_all = "kebab-case")]
@@ -80,6 +83,13 @@ pub trait Source: Send + Sync + 'static {
         is_pressed: bool,
     ) -> impl Future<Output = Result<()>> + Send;
     fn tell(&self, step: Step);
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum News {
+    Fresh,
+    Old,
+    Missing,
 }
 
 #[derive(Clone, Copy)]
@@ -194,57 +204,69 @@ impl<S: Source> Round<S> {
             return;
         }
         let is_pressed = wish == Some(Wish::Install);
-        if self.must_look(wish) && !self.look().await {
-            self.waits_for_rest = false;
-            return;
-        }
+        let news = if self.must_look(wish) {
+            self.look().await
+        } else {
+            News::Old
+        };
         self.waits_for_rest = false;
         if let Some(found) = self.found.take() {
-            self.found = self.bring(found, is_pressed).await;
+            self.found = self.bring(found, is_pressed, news).await;
         }
     }
 
     fn must_look(&self, wish: Option<Wish>) -> bool {
         let looked_within = |time| self.looked_at.is_some_and(|at| at.elapsed() < time);
         match wish {
-            Some(Wish::Install) => !self.waits_for_rest,
-            Some(Wish::Look | Wish::Later) => true,
+            Some(Wish::Install | Wish::Look | Wish::Later) => true,
             Some(Wish::Linked) => !looked_within(self.pace.between_looks),
             None => !self.waits_for_rest || !looked_within(self.pace.next_look),
         }
     }
 
-    async fn look(&mut self) -> bool {
+    async fn look(&mut self) -> News {
         self.looked_at = Some(Instant::now());
         match self.source.look().await {
             Ok(Some(update)) => {
                 let release = S::name(&update);
                 self.found = Some(Found { update, release });
-                true
+                News::Fresh
             }
             Ok(None) => {
                 self.found = None;
                 self.source.tell(Step::NothingNewer);
-                false
+                News::Fresh
             }
             Err(error) => {
                 log::warn!("the hub was not asked for a new version: {error}");
                 self.source.tell(Step::HubAway {
                     reason: error.to_string(),
                 });
-                self.found.is_some()
+                News::Missing
             }
         }
+    }
+
+    fn may_load(&mut self, news: News) -> bool {
+        if news == News::Old {
+            self.looked_at = None;
+            self.waits_for_rest = true;
+        }
+        news == News::Fresh
     }
 
     async fn bring(
         &mut self,
         found: Found<S::Update>,
         is_pressed: bool,
+        news: News,
     ) -> Option<Found<S::Update>> {
         let release = found.release.clone();
         let mut consent = Consent::Unneeded;
         if is_pressed {
+            if !self.may_load(news) {
+                return Some(found);
+            }
             consent = self.source.consent().await;
             if consent == Consent::Refused {
                 return Some(self.let_it_run(found));
@@ -266,13 +288,15 @@ impl<S: Source> Round<S> {
                 return Some(found);
             }
         }
-        if !is_pressed && self.must_wait(&release, Moment::BeforeTheFile).await {
+        if !is_pressed
+            && (self.must_wait(&release, Moment::BeforeTheFile).await || !self.may_load(news))
+        {
             return Some(found);
         }
         let content = match self.source.download(&found.update).await {
             Ok(content) => content,
             Err(error) => {
-                self.fails(release, &error.to_string());
+                self.fails(release, &error);
                 return Some(found);
             }
         };
@@ -290,7 +314,7 @@ impl<S: Source> Round<S> {
         });
         let installed = self.source.install(&found.update, content, is_pressed);
         if let Err(error) = installed.await {
-            self.fails(release, &error.to_string());
+            self.fails(release, &error);
         }
         Some(found)
     }
@@ -362,17 +386,17 @@ impl<S: Source> Round<S> {
             .cloned()
     }
 
-    fn fails(&mut self, release: String, reason: &str) {
-        log::error!("version {release} was not installed: {reason}");
-        let failure = Failure {
-            release: release.clone(),
-            reason: reason.into(),
-        };
-        self.failed = Some((failure, Instant::now()));
-        self.source.tell(Step::Failed {
-            release,
-            reason: reason.into(),
-        });
+    fn fails(&mut self, release: String, error: &Error) {
+        log::error!("version {release} was not installed: {error}");
+        let reason = error.to_string();
+        if !matches!(error, Error::HubSilent) {
+            let failure = Failure {
+                release: release.clone(),
+                reason: reason.clone(),
+            };
+            self.failed = Some((failure, Instant::now()));
+        }
+        self.source.tell(Step::Failed { release, reason });
     }
 }
 
