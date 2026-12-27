@@ -178,6 +178,7 @@ export function ArtifactRows({
         title: 'Take the star away?',
         message: `Only the star still keeps "${revealHidden(title)}", because the output of its session is gone. Without it, it is deleted from the hub.`,
         confirmLabel: 'Take it away',
+        icon: 'takeBack',
         destroys: true,
       }));
     if (isSure) star({ id, starred: !starred });

@@ -63,6 +63,7 @@ export function useRepairByItself(place: PullPlace, most: number) {
         title: `Repair #${number} by itself?`,
         message: repairText({ provider, policy }, nameOf(nodeId), most),
         confirmLabel: 'Turn on',
+        icon: 'agents',
       }));
     if (sure) mutate(on);
   };

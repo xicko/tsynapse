@@ -1,5 +1,4 @@
-import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
@@ -47,10 +46,12 @@ export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-she
         />
       ) : null}
       <SheetButtons>
-        <Button onPress={() => setFilter({})}>Reset</Button>
+        <SheetButton icon="takeBack" onPress={() => setFilter({})}>
+          Reset
+        </SheetButton>
         <SheetButton
           look="primary"
-          icon={Check}
+          icon="agree"
           onPress={() => void SheetManager.hide(sheetId, { payload: { kind, project } })}
         >
           Apply
