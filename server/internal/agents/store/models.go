@@ -225,7 +225,9 @@ type AgentPullMerge struct {
 	DeviceID   string
 	TurnedOnBy string
 	TurnedOnAt time.Time
+	Checks     int64
 	AtGithub   bool
+	ToldGithub bool
 	Refusals   int32
 	LookAt     time.Time
 	SeenAt     time.Time

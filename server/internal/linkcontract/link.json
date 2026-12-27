@@ -2011,6 +2011,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "changesWanted": {
+            "format": "int64",
+            "type": "integer"
+          },
           "command": {
             "$ref": "#/components/schemas/AgentMergeCommand"
           },

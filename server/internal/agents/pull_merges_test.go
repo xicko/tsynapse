@@ -28,7 +28,7 @@ func newMerging(t *testing.T) *merging {
 	none := int64(0)
 	m := &merging{bench: b, path: path, pull: &nodelink.AgentWholePullRequest{
 		AgentOpenPullRequest: nodelink.AgentOpenPullRequest{
-			AgentPullRequest: nodelink.AgentPullRequest{Number: 12, Title: "Fix the cart", URL: "https://github.com/team/app/pull/12", State: "open", Base: "main", Running: 1},
+			AgentPullRequest: nodelink.AgentPullRequest{Number: 12, Title: "Fix the cart", URL: "https://github.com/team/app/pull/12", State: "open", Base: "main", Passed: 1, Running: 1},
 			Branch:           "fix/cart", ChangedAt: b.clock.read().Add(-time.Hour),
 		},
 		Head: "abc", Merge: nodelink.AgentMerge{Method: "squash", OpenDiscussions: &none},
@@ -104,7 +104,7 @@ func TestAPullRequestIsMergedOnceItIsReady(t *testing.T) {
 	if shown == nil || !shown.On || shown.By != "phone" || shown.Since == nil || shown.AtGitHub {
 		t.Fatalf("the page shows %+v", shown)
 	}
-	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 1, "def", m.clock.read()
+	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 2, "def", m.clock.read()
 	m.after(looksSoon - time.Second)
 	if len(m.merges()) > 0 {
 		t.Fatal("it was merged right after a push")
@@ -127,13 +127,8 @@ func TestAMergeWaitsWhileSomethingIsMissing(t *testing.T) {
 	t.Parallel()
 	one := int64(1)
 	at := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
-	remark := func(author, review string) nodelink.AgentPullRequestRemark {
-		return nodelink.AgentPullRequestRemark{Author: author, Review: review}
-	}
 	for wanted, changes := range map[string][]func(found *nodelink.AgentWholePullRequest){
-		"": {func(*nodelink.AgentWholePullRequest) {}, func(found *nodelink.AgentWholePullRequest) { found.Passed = 0 }, func(found *nodelink.AgentWholePullRequest) {
-			found.Remarks = []nodelink.AgentPullRequestRemark{remark("a", "changes_wanted"), remark("a", "commented"), remark("a", "approved")}
-		}},
+		"":               {func(*nodelink.AgentWholePullRequest) {}, func(found *nodelink.AgentWholePullRequest) { found.ChangedAt = at.Add(-time.Minute) }},
 		"draft":          {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "draft" }},
 		"conflicts":      {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance, found.Failed = "conflicts", 1 }},
 		"checks_failed":  {func(found *nodelink.AgentWholePullRequest) { found.Failed, found.Running = 1, 1 }},
@@ -146,13 +141,12 @@ func TestAMergeWaitsWhileSomethingIsMissing(t *testing.T) {
 		"blocked":     {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "blocked" }},
 		"unknown":     {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "of tomorrow" }},
 		"quiet": {func(found *nodelink.AgentWholePullRequest) { found.ChangedAt = at.Add(-30 * time.Second) }, func(found *nodelink.AgentWholePullRequest) {
-			found.Passed, found.ChangedAt = 0, at.Add(-4*time.Minute)
+			found.Passed, found.ChangedAt = 0, at.Add(-30*time.Second)
 		}},
+		"checks_missing": {func(found *nodelink.AgentWholePullRequest) { found.Passed, found.Merge.AskedReviews = 0, 1 }},
 		"changes_wanted": {
 			func(found *nodelink.AgentWholePullRequest) { found.Review = "changes_wanted" },
-			func(found *nodelink.AgentWholePullRequest) {
-				found.Remarks = []nodelink.AgentPullRequestRemark{remark("a", "changes_wanted"), remark("b", "approved")}
-			},
+			func(found *nodelink.AgentWholePullRequest) { found.Merge.ChangesWanted = 1 },
 		},
 	} {
 		for index, change := range changes {
@@ -162,10 +156,87 @@ func TestAMergeWaitsWhileSomethingIsMissing(t *testing.T) {
 				Merge:                nodelink.AgentMerge{OpenDiscussions: &none},
 			}
 			change(found)
-			if got := waitsFor(found, at); got != wanted {
+			if got := waitsFor(found, 1, at); got != wanted {
 				t.Errorf("%q, case %d, waits for %q", wanted, index, got)
 			}
 		}
+	}
+}
+
+func TestAHeadWhoseChecksDoNotBeginIsNotMerged(t *testing.T) {
+	t.Parallel()
+	m := newMerging(t)
+	m.turnOn()
+	m.pull.Running, m.pull.Passed, m.pull.Head, m.pull.ChangedAt = 0, 1, "def", m.clock.read()
+	m.after(4 * time.Minute)
+	if shown := m.shown(); len(m.merges()) > 0 || shown.WaitsFor != waitsForQuiet {
+		t.Fatalf("one of two checks came, and the page shows %+v", shown)
+	}
+	m.pull.Passed, m.pull.ChangedAt = 0, m.clock.read()
+	m.after(checksGivenUp - time.Minute)
+	if shown := m.shown(); len(m.merges()) > 0 || shown.WaitsFor != waitsForFirstCheck {
+		t.Fatalf("no check came, and the page shows %+v", shown)
+	}
+	m.after(looksLater)
+	m.wantEnd("No longer merged by itself: no check began within 30 minutes after the last push")
+	if len(m.merges()) > 0 {
+		t.Fatalf("the computer was asked %+v", m.merges())
+	}
+}
+
+func TestARepositoryWithoutChecksIsMergedAfterFiveMinutes(t *testing.T) {
+	t.Parallel()
+	m := newMerging(t)
+	m.pull.Running, m.pull.Passed, m.pull.ChangedAt = 0, 0, m.clock.read()
+	m.turnOn()
+	m.after(4 * time.Minute)
+	if len(m.merges()) > 0 {
+		t.Fatal("it was merged before a check could begin")
+	}
+	m.after(looksSoon)
+	m.wantEnd("Merged into main")
+}
+
+func TestAMergeThatGitHubMayHaveIsTakenBack(t *testing.T) {
+	t.Parallel()
+	m := newMerging(t)
+	m.pull.Merge.Hindrance, m.pull.Merge.MayLater = "blocked", true
+	m.gitHubSays(nodelink.MethodAgentMergeLater, nodelink.AgentPullRequestDone{}, nodelink.ErrDisconnected)
+	m.turnOn()
+	m.after(time.Second)
+	coretest.WantStatus(t, m.phone.Delete(m.path+"/merge-when-ready").Code, http.StatusNoContent)
+	if taken := *m.asked[nodelink.MethodAgentMergeNever]; len(taken) != 1 {
+		t.Fatalf("the answer of GitHub was lost, and it was told %+v", taken)
+	}
+	m.gitHubSays(nodelink.MethodAgentMergeLater, nodelink.AgentPullRequestDone{Hindrance: "refused"}, nil)
+	m.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{}, nodelink.ErrDisconnected)
+	m.turnOn()
+	m.after(time.Second)
+	coretest.WantStatus(t, m.phone.Delete(m.path+"/merge-when-ready").Code, http.StatusNoContent)
+}
+
+func TestAFailedCheckTakesTheMergeBackFromGitHub(t *testing.T) {
+	t.Parallel()
+	m := newMerging(t)
+	m.pull.Merge.Hindrance, m.pull.Merge.MayLater = "blocked", true
+	m.turnOn()
+	m.after(time.Second)
+	m.pull.Merge.Later = true
+	m.after(looksLater)
+	if taken := *m.asked[nodelink.MethodAgentMergeNever]; len(taken) > 0 {
+		t.Fatalf("while nothing failed GitHub was told %+v", taken)
+	}
+	m.pull.Failed, m.pull.Running = 1, 0
+	m.after(looksLater)
+	if shown := m.shown(); !shown.On || shown.AtGitHub || shown.WaitsFor != waitsForFailed || len(*m.asked[nodelink.MethodAgentMergeNever]) != 1 {
+		t.Fatalf("a check failed, and the page shows %+v", shown)
+	}
+	m.pull.Merge.Later = false
+	m.after(looksLater)
+	m.pull.Failed, m.pull.Running = 0, 1
+	m.after(looksLater)
+	if asked := *m.asked[nodelink.MethodAgentMergeLater]; len(asked) != 2 {
+		t.Fatalf("the check runs again, and GitHub was asked %d times", len(asked))
 	}
 }
 

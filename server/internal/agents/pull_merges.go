@@ -28,6 +28,7 @@ const (
 	waitsForReview      = "review"
 	waitsForDiscussions = "discussions"
 	waitsForQuiet       = "quiet"
+	waitsForFirstCheck  = "checks_missing"
 
 	settlesFor       = time.Minute
 	checksComeWithin = 5 * time.Minute
@@ -35,7 +36,6 @@ const (
 
 var (
 	notByItself = []string{"ended", "queue", "no_right"}
-	verdicts    = []string{nodelink.ReviewApproved, nodelink.ReviewChangesWanted, nodelink.ReviewDismissed}
 
 	errOlderMerge = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot tell when a pull request is ready. Update it.")
 )
@@ -45,7 +45,7 @@ type AgentMergeWhenReady struct {
 	By       string     `json:"by,omitempty" doc:"The name of the device that turned it on"`
 	Since    *time.Time `json:"since,omitempty"`
 	AtGitHub bool       `json:"atGitHub,omitempty" doc:"GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would"`
-	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet" doc:"What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
+	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,checks_missing" doc:"What is missing for the merge. blocked is a rule of the repository, checks_missing means that no check began since the last push, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
 }
 
 func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentMergeWhenReady, error) {
@@ -54,7 +54,7 @@ func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, foun
 		return nil, err
 	}
 	row, isOn, err := s.findMerge(ctx, projectID, input.Number)
-	switch waits := waitsFor(found, s.now()); {
+	switch waits := waitsFor(found, row.Checks, s.now()); {
 	case err != nil:
 		return nil, err
 	case found.State == nodelink.PullRequestOpen && isOn:
@@ -80,8 +80,8 @@ func mayMergeByItself(found *nodelink.AgentWholePullRequest) bool {
 	return found.State == nodelink.PullRequestOpen && found.Merge.Command == nil && found.Merge.OpenDiscussions != nil && !slices.Contains(notByItself, found.Merge.Hindrance)
 }
 
-func waitsFor(found *nodelink.AgentWholePullRequest, now time.Time) string {
-	merge := found.Merge
+func waitsFor(found *nodelink.AgentWholePullRequest, checksBefore int64, now time.Time) string {
+	merge, checks, quiet := found.Merge, checksOf(found), now.Sub(found.ChangedAt)
 	switch {
 	case merge.Hindrance == "draft" || merge.Hindrance == "conflicts":
 		return merge.Hindrance
@@ -89,7 +89,11 @@ func waitsFor(found *nodelink.AgentWholePullRequest, now time.Time) string {
 		return waitsForFailed
 	case found.Running > 0:
 		return waitsForChecks
-	case isChangeWanted(found):
+	case checks == 0 && checksBefore > 0 && quiet >= settlesFor:
+		return waitsForFirstCheck
+	case checks == 0 && checksBefore > 0:
+		return waitsForQuiet
+	case found.Review == nodelink.ReviewChangesWanted || merge.ChangesWanted > 0:
 		return waitsForChange
 	case found.Review == nodelink.ReviewRequired || merge.AskedReviews > 0:
 		return waitsForReview
@@ -97,30 +101,15 @@ func waitsFor(found *nodelink.AgentWholePullRequest, now time.Time) string {
 		return waitsForDiscussions
 	case merge.Hindrance != "":
 		return known(merge.Hindrance, []string{nodelink.MergeBlocked, nodelink.MergeBehind}, nodelink.MergeUnknown)
-	case now.Sub(found.ChangedAt) < settlesFor, !hasChecks(found) && now.Sub(found.ChangedAt) < checksComeWithin:
+	case quiet < settlesFor, checks < max(checksBefore, 1) && quiet < checksComeWithin:
 		return waitsForQuiet
 	default:
 		return ""
 	}
 }
 
-func hasChecks(found *nodelink.AgentWholePullRequest) bool {
-	return found.Passed+found.Failed+found.Running > 0
-}
-
-func isChangeWanted(found *nodelink.AgentWholePullRequest) bool {
-	last := map[string]string{}
-	for _, remark := range found.Remarks {
-		if slices.Contains(verdicts, remark.Review) {
-			last[remark.Author] = remark.Review
-		}
-	}
-	for _, verdict := range last {
-		if verdict == nodelink.ReviewChangesWanted {
-			return true
-		}
-	}
-	return found.Review == nodelink.ReviewChangesWanted
+func checksOf(found *nodelink.AgentWholePullRequest) int64 {
+	return found.Passed + found.Failed + found.Running
 }
 
 func (s *Service) mergeWhenReady(ctx context.Context, input *MergePullRequestInput) (*core.Output[AgentPullRequestDone], error) {
@@ -170,7 +159,7 @@ func (s *Service) mergeWhenReady(ctx context.Context, input *MergePullRequestInp
 	err = s.queries.MergeAgentPullWhenReady(ctx, store.MergeAgentPullWhenReadyParams{
 		ProjectID: projectID, Number: input.Number, Title: shortened(storable(found.PullRequest.Title), pullRequestTitleMax),
 		NodeID: asked.NodeID, Directory: asked.Directory, Head: asked.Head, Base: found.PullRequest.Base, Method: asked.Method,
-		Login: caller.Login, DeviceID: caller.DeviceID, TurnedOnBy: core.CallerName(ctx, s.devices, caller), Now: s.now(),
+		Login: caller.Login, DeviceID: caller.DeviceID, TurnedOnBy: core.CallerName(ctx, s.devices, caller), Checks: checksOf(found.PullRequest), Now: s.now(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("note that a pull request is merged by itself: %w", err)
@@ -198,7 +187,7 @@ func (s *Service) mergeByHand(ctx context.Context, input *PullRequestPathInput) 
 		return &core.Empty{}, err
 	}
 	target := pullTarget(row.NodeID, projectID, row.Number)
-	if row.AtGithub {
+	if row.ToldGithub {
 		if err := s.takeFromGitHub(ctx, row); err != nil {
 			s.record(ctx, mergeByHandAction, target, core.Failed)
 			return nil, huma.Error503ServiceUnavailable("GitHub may still merge it, because it could not be told through this computer. Try again, or turn it off on GitHub")

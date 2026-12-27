@@ -2021,7 +2021,7 @@ func (q *Queries) GetAgentProjectFolder(ctx context.Context, arg GetAgentProject
 }
 
 const getAgentPullMerge = `-- name: GetAgentPullMerge :one
-SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, at_github, refusals, look_at, seen_at FROM agent_pull_merges WHERE project_id = $1 AND number = $2
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, at_github, told_github, refusals, look_at, seen_at FROM agent_pull_merges WHERE project_id = $1 AND number = $2
 `
 
 type GetAgentPullMergeParams struct {
@@ -2045,7 +2045,9 @@ func (q *Queries) GetAgentPullMerge(ctx context.Context, arg GetAgentPullMergePa
 		&i.DeviceID,
 		&i.TurnedOnBy,
 		&i.TurnedOnAt,
+		&i.Checks,
 		&i.AtGithub,
+		&i.ToldGithub,
 		&i.Refusals,
 		&i.LookAt,
 		&i.SeenAt,
@@ -4129,7 +4131,7 @@ func (q *Queries) ListAgentProjects(ctx context.Context, arg ListAgentProjectsPa
 }
 
 const listAgentPullMerges = `-- name: ListAgentPullMerges :many
-SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, at_github, refusals, look_at, seen_at FROM agent_pull_merges ORDER BY look_at
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, at_github, told_github, refusals, look_at, seen_at FROM agent_pull_merges ORDER BY look_at
 `
 
 func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, error) {
@@ -4154,7 +4156,9 @@ func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, er
 			&i.DeviceID,
 			&i.TurnedOnBy,
 			&i.TurnedOnAt,
+			&i.Checks,
 			&i.AtGithub,
+			&i.ToldGithub,
 			&i.Refusals,
 			&i.LookAt,
 			&i.SeenAt,
@@ -6893,10 +6897,10 @@ func (q *Queries) MeasureShownPictures(ctx context.Context, sessionID uuid.UUID)
 }
 
 const mergeAgentPullWhenReady = `-- name: MergeAgentPullWhenReady :exec
-INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, look_at, seen_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $12)
+INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, checks, turned_on_at, look_at, seen_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $13)
 ON CONFLICT (project_id, number) DO UPDATE
-SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method,
+SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method, checks = excluded.checks,
     login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0
 `
 
@@ -6912,6 +6916,7 @@ type MergeAgentPullWhenReadyParams struct {
 	Login      string
 	DeviceID   string
 	TurnedOnBy string
+	Checks     int64
 	Now        time.Time
 }
 
@@ -6928,6 +6933,7 @@ func (q *Queries) MergeAgentPullWhenReady(ctx context.Context, arg MergeAgentPul
 		arg.Login,
 		arg.DeviceID,
 		arg.TurnedOnBy,
+		arg.Checks,
 		arg.Now,
 	)
 	return err
@@ -7060,6 +7066,21 @@ type NoteAgentHeirAtWorkParams struct {
 
 func (q *Queries) NoteAgentHeirAtWork(ctx context.Context, arg NoteAgentHeirAtWorkParams) error {
 	_, err := q.db.Exec(ctx, noteAgentHeirAtWork, arg.SessionID, arg.At)
+	return err
+}
+
+const noteAgentPullToldGitHub = `-- name: NoteAgentPullToldGitHub :exec
+UPDATE agent_pull_merges SET told_github = $3 WHERE project_id = $1 AND number = $2
+`
+
+type NoteAgentPullToldGitHubParams struct {
+	ProjectID  uuid.UUID
+	Number     int64
+	ToldGithub bool
+}
+
+func (q *Queries) NoteAgentPullToldGitHub(ctx context.Context, arg NoteAgentPullToldGitHubParams) error {
+	_, err := q.db.Exec(ctx, noteAgentPullToldGitHub, arg.ProjectID, arg.Number, arg.ToldGithub)
 	return err
 }
 
@@ -7399,7 +7420,9 @@ func (q *Queries) PlaceAgentSessions(ctx context.Context, arg PlaceAgentSessions
 }
 
 const planAgentPullMerge = `-- name: PlanAgentPullMerge :exec
-UPDATE agent_pull_merges SET look_at = $3, at_github = $4, refusals = $5, seen_at = $6 WHERE project_id = $1 AND number = $2
+UPDATE agent_pull_merges
+SET look_at = $3, at_github = $4, told_github = told_github OR $4, refusals = $5, seen_at = $6, checks = greatest(checks, $7)
+WHERE project_id = $1 AND number = $2
 `
 
 type PlanAgentPullMergeParams struct {
@@ -7409,6 +7432,7 @@ type PlanAgentPullMergeParams struct {
 	AtGithub  bool
 	Refusals  int32
 	SeenAt    time.Time
+	Checks    int64
 }
 
 func (q *Queries) PlanAgentPullMerge(ctx context.Context, arg PlanAgentPullMergeParams) error {
@@ -7419,6 +7443,7 @@ func (q *Queries) PlanAgentPullMerge(ctx context.Context, arg PlanAgentPullMerge
 		arg.AtGithub,
 		arg.Refusals,
 		arg.SeenAt,
+		arg.Checks,
 	)
 	return err
 }

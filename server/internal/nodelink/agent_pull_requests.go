@@ -91,6 +91,7 @@ type AgentMerge struct {
 	MayLater        bool   `json:"mayLater,omitempty"`
 	Later           bool   `json:"later,omitempty"`
 	AskedReviews    int64  `json:"askedReviews,omitempty"`
+	ChangesWanted   int64  `json:"changesWanted,omitempty"`
 	OpenDiscussions *int64 `json:"openDiscussions,omitempty"`
 }
 

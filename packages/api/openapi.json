@@ -2250,7 +2250,7 @@
             "type": "string"
           },
           "waitsFor": {
-            "description": "What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is",
+            "description": "What is missing for the merge. blocked is a rule of the repository, checks_missing means that no check began since the last push, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is",
             "enum": [
               "draft",
               "conflicts",
@@ -2262,7 +2262,8 @@
               "behind",
               "blocked",
               "unknown",
-              "quiet"
+              "quiet",
+              "checks_missing"
             ],
             "type": "string"
           }

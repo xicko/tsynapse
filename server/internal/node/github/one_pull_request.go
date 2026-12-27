@@ -45,6 +45,7 @@ type Whole struct {
 	MayMergeLater   bool
 	MergesLater     bool
 	AskedReviews    int64
+	ChangesWanted   int64
 	OpenDiscussions int64
 }
 
@@ -99,6 +100,7 @@ type wholeNode struct {
 	ViewerCanEnableAutoMerge bool           `json:"viewerCanEnableAutoMerge"`
 	AutoMergeRequest         *struct{}      `json:"autoMergeRequest"`
 	ReviewRequests           listed[any]    `json:"reviewRequests"`
+	LatestVerdicts           listed[review] `json:"latestOpinionatedReviews"`
 	ReviewThreads            listed[thread] `json:"reviewThreads"`
 }
 
@@ -205,6 +207,11 @@ func (n *wholeNode) whole() Whole {
 		CommitsInAll: n.Commits.TotalCount, RemarksInAll: n.Comments.TotalCount + n.Reviews.TotalCount,
 
 		MayMergeLater: n.ViewerCanEnableAutoMerge, MergesLater: n.AutoMergeRequest != nil, AskedReviews: n.ReviewRequests.TotalCount,
+	}
+	for _, one := range n.LatestVerdicts.Nodes {
+		if one.State == ChangesWanted {
+			whole.ChangesWanted++
+		}
 	}
 	for _, one := range n.ReviewThreads.Nodes {
 		if !one.IsResolved {

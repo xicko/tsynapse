@@ -19,6 +19,7 @@ const wholeOnGitHub = `{"data":{"repository":{"isPrivate":true,"viewerPermission
 "nodes":[{"name":"test","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://github.com/run/1","checkSuite":{"workflowRun":{"workflow":{"name":"Server"}}}},
 {"name":"build","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"","checkSuite":{"workflowRun":null}},{"name":"deploy","status":"COMPLETED","conclusion":"SKIPPED","checkSuite":null},
 {"context":"ci/other","state":"PENDING","targetUrl":"https://ci.example.com"}]}}}}]},
+"latestOpinionatedReviews":{"nodes":[{"state":"APPROVED"},{"state":"CHANGES_REQUESTED"}]},
 "comments":{"totalCount":1,"nodes":[{"author":{"login":"later"},"body":"Thanks","createdAt":"2026-05-03T10:00:00Z","url":"https://github.com/c"}]},
 "reviews":{"totalCount":2,"nodes":[{"author":{"login":"first"},"body":"","state":"CHANGES_REQUESTED","submittedAt":"2026-05-02T10:00:00Z","url":"https://github.com/r","comments":{"totalCount":2}},
 {"author":{"login":"first"},"body":"not sent yet","state":"PENDING","submittedAt":null,"url":"","comments":{"totalCount":0}}]}}}}}`
@@ -45,7 +46,7 @@ func TestAPullRequestIsReadWhole(t *testing.T) {
 			{Author: "first", Review: ChangesWanted, Lines: 2, URL: "https://github.com/r", At: day(2, 10)},
 			{Author: "later", Body: "Thanks", URL: "https://github.com/c", At: day(3, 10)},
 		},
-		CommitsInAll: 140, RemarksInAll: 3, MergesBy: BySquash,
+		CommitsInAll: 140, RemarksInAll: 3, MergesBy: BySquash, ChangesWanted: 1,
 	}
 	if !reflect.DeepEqual(found, wanted) {
 		t.Fatalf("GitHub told\n%+v, want\n%+v", found, wanted)

@@ -98,7 +98,7 @@ func toWholePullRequest(found github.Whole) nodelink.AgentWholePullRequest {
 		CommitsInAll: found.CommitsInAll, RemarksInAll: found.RemarksInAll,
 		Public: found.IsPublic, Merge: nodelink.AgentMerge{
 			Method: mergeMethods[found.MergesBy], Hindrance: string(found.Hindrance),
-			MayLater: found.MayMergeLater, Later: found.MergesLater, AskedReviews: found.AskedReviews, OpenDiscussions: &found.OpenDiscussions,
+			MayLater: found.MayMergeLater, Later: found.MergesLater, AskedReviews: found.AskedReviews, ChangesWanted: found.ChangesWanted, OpenDiscussions: &found.OpenDiscussions,
 		},
 	}
 	for _, run := range found.Runs {

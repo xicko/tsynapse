@@ -22,6 +22,11 @@ query ($owner: String!, $name: String!, $number: Int!) {
       reviewRequests {
         totalCount
       }
+      latestOpinionatedReviews(first: 100, writersOnly: true) {
+        nodes {
+          state
+        }
+      }
       reviewThreads(last: 100) {
         nodes {
           isResolved
