@@ -14,7 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-var home = core.ActionSource{Kind: core.SourceRule, Name: "Coming home"}
+var home = core.ActionSource{Kind: core.SourceRule, Name: wording.Say("When a message comes, %s", wording.Say("pause all agents"))}
 
 func TestOtherFeaturesStartAJob(t *testing.T) {
 	onPrompts(t, func(hub *harness) {
@@ -39,8 +39,15 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 			if computer, err := hub.service.Start(hub.t.Context(), want.jobID, home); err != nil || computer != want.computer {
 				t.Fatalf("Start(%s) = %q, %v, want %q", want.target.Name, computer, err, want.computer)
 			}
-			if run := hub.read(want.jobID.String()).LastRun; run.Trigger != "rule" || run.StartedBy != "Coming home" {
+			if run := hub.read(want.jobID.String()).LastRun; run.Trigger != "rule" || run.StartedBy != "When a message comes, pause all agents" {
 				t.Fatalf("the run of %s says that %q %q started it", want.target.Name, run.Trigger, run.StartedBy)
+			}
+			shown, err := hub.service.get(hub.t.Context(), &PathInput{JobID: want.jobID.String()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if run, _ := shown.Body.LastRun.ToldIn(wording.Mongolian).(JobRun); run.StartedBy != "мэдэгдэл ирэхэд бүх агентыг түр зогсоох" {
+				t.Fatalf("in Mongolian the run of %s says that %q started it", want.target.Name, run.StartedBy)
 			}
 		}
 		hub.sleep(followPause)
@@ -89,7 +96,7 @@ func TestOtherFeaturesHearWhyACommandWillNotStart(t *testing.T) {
 		if computer, err := hub.service.Start(person, free, home); err != nil || computer != "node-1" {
 			t.Fatalf("a command that may start gave %q, %v", computer, err)
 		}
-		if run := hub.lastRun(free.String()); run.Trigger != "rule" || run.StartedBy != "Coming home" {
+		if run := hub.lastRun(free.String()); run.Trigger != "rule" || run.StartedBy != "When a message comes, pause all agents" {
 			t.Fatalf("the run of the command says that %q %q started it", run.Trigger, run.StartedBy)
 		}
 		if err := hub.service.MayStart(person, uuid.New()); !errors.Is(err, core.ErrNotFound) {

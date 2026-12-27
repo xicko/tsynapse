@@ -125,8 +125,9 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if by.isEcho {
 		return result{state: stateSkipped, told: wording.Say("What a rule sent starts none, and this came from %s", by.links[len(by.links)-1].nameFor(row.Login))}
 	}
-	if reason, title := by.refusal(row); !reason.IsEmpty() {
-		s.tellRefusal(ctx, row, by.with(row), title)
+	own := s.linkTo(ctx, row, trigger, actions)
+	if reason, title := by.refusal(own); !reason.IsEmpty() {
+		s.tellRefusal(ctx, own, by.with(own), title)
 		return result{state: stateSkipped, told: reason}
 	}
 	refusal, err := s.lockRefusal(ctx, by, actions)
@@ -139,8 +140,8 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if refusal != "" {
 		return result{state: stateSkipped, told: wording.Known(refusal)}
 	}
-	ended := s.act(ctx, row, actions, by.with(row), core.ActionSource{
-		Kind: core.SourceRule, Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()},
+	ended := s.act(ctx, row, actions, by.with(own), core.ActionSource{
+		Kind: core.SourceRule, Key: "rule:" + row.ID.String(), Name: own.name, Data: map[string]string{"ruleId": row.ID.String()},
 		DeviceID: moment.DeviceID, Happened: s.whatHappened(ctx, trigger, moment),
 	})
 	outcome := core.Succeeded
@@ -189,27 +190,22 @@ func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action
 	return ended
 }
 
-func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain, title wording.Text) {
+func (s *Service) tellRefusal(ctx context.Context, last link, stopped chain, title wording.Text) {
 	now := s.dependencies.Now()
-	if now.Sub(s.toldAt[row.ID]) < tellAgainAfter {
+	if now.Sub(s.toldAt[last.id]) < tellAgainAfter {
 		return
 	}
-	body := wording.Say("%s. The last one did not run. Press to change it.", stopped.inOrderFor(row.Login))
+	body := wording.Say("%s. The last one did not run. Press to change it.", stopped.inOrderFor(last.login))
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title: title, Body: body, Category: core.CategoryRules, Key: "circle:" + row.ID.String(),
-		Data: map[string]string{"ruleId": row.ID.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
+		Title: title, Body: body, Category: core.CategoryRules, Key: "circle:" + last.id.String(),
+		Data: map[string]string{"ruleId": last.id.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
 	})
 	if err != nil {
-		s.dependencies.Logger.Error("tell that rules go in a circle", "rule", row.ID, "error", err)
+		s.dependencies.Logger.Error("tell that rules go in a circle", "rule", last.id, "error", err)
 		return
 	}
-	s.toldAt[row.ID] = now
-	echoes := make([]core.Effect, 0, len(wording.Languages))
-	for _, spoken := range wording.Languages {
-		echo := core.Moment{Kind: core.MomentMessage, Texts: []string{title.In(spoken), body.In(spoken)}}
-		echoes = append(echoes, core.Effect{Moment: echo, For: tellAgainAfter, IsEcho: true})
-	}
-	s.chains.await(stopped, echoes, now)
+	s.toldAt[last.id] = now
+	s.chains.await(stopped, core.EchoesOf(title, body, tellAgainAfter), now)
 }
 
 func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment core.Moment) string {

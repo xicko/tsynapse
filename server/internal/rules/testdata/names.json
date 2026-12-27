@@ -1,0 +1,362 @@
+[
+  {
+    "trigger": {
+      "kind": "home"
+    },
+    "triggerName": {
+      "en": "phone",
+      "mn": "phone"
+    },
+    "actions": [
+      {
+        "kind": "wake",
+        "targetName": {
+          "en": "desk",
+          "mn": "desk"
+        }
+      }
+    ],
+    "name": {
+      "en": "When phone comes home, wake desk",
+      "mn": "phone гэртээ ирэхэд desk-г асаах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "away"
+    },
+    "triggerName": {
+      "en": "phone",
+      "mn": "phone"
+    },
+    "actions": [
+      {
+        "kind": "pause-agents",
+        "targetName": {
+          "en": "all agents",
+          "mn": "бүх агент"
+        }
+      },
+      {
+        "kind": "run-job",
+        "targetName": {
+          "en": "Report",
+          "mn": "Report"
+        }
+      },
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When phone leaves home, pause all agents, run Report and ring phone",
+      "mn": "phone гэрээс гарахад бүх агентыг түр зогсоох, Report-г эхлүүлэх болон phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "device-on"
+    },
+    "triggerName": {
+      "en": "desk",
+      "mn": "desk"
+    },
+    "actions": [
+      {
+        "kind": "start-agent",
+        "targetName": {
+          "en": "on desk “Look”",
+          "mn": "desk дээр “Look”"
+        }
+      }
+    ],
+    "name": {
+      "en": "When desk goes on, ask an agent on desk “Look”",
+      "mn": "desk асахад агентаас асуух: desk дээр “Look”"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "device-off"
+    },
+    "triggerName": {
+      "en": "desk",
+      "mn": "desk"
+    },
+    "actions": [
+      {
+        "kind": "resume-agents",
+        "targetName": {
+          "en": "all agents",
+          "mn": "бүх агент"
+        }
+      }
+    ],
+    "name": {
+      "en": "When desk goes off, let all agents go on",
+      "mn": "desk унтрахад бүх агентын ажлыг үргэлжлүүлэх"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "message"
+    },
+    "actions": [
+      {
+        "kind": "send-page",
+        "targetName": {
+          "en": "example.com to desk",
+          "mn": "desk руу example.com"
+        }
+      }
+    ],
+    "name": {
+      "en": "When a message comes, send example.com to desk",
+      "mn": "мэдэгдэл ирэхэд desk руу example.com-г илгээх"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "message",
+      "words": "urgent"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      },
+      {
+        "kind": "message",
+        "targetName": {
+          "en": "Hello",
+          "mn": "Hello"
+        }
+      }
+    ],
+    "name": {
+      "en": "When a message with “urgent” comes, ring phone and send “Hello”",
+      "mn": "“urgent” гэсэн мэдэгдэл ирэхэд phone-г дуугаргах болон “Hello” гэж илгээх"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "message"
+    },
+    "triggerName": {
+      "en": "Chat",
+      "mn": "Chat"
+    },
+    "actions": [
+      {
+        "kind": "message",
+        "targetName": {
+          "en": "Hello",
+          "mn": "Hello"
+        }
+      }
+    ],
+    "name": {
+      "en": "When a message of Chat comes, send “Hello”",
+      "mn": "Chat аппаас мэдэгдэл ирэхэд “Hello” гэж илгээх"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "message",
+      "words": "urgent"
+    },
+    "triggerName": {
+      "en": "Chat",
+      "mn": "Chat"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When a message of Chat with “urgent” comes, ring phone",
+      "mn": "Chat аппаас “urgent” гэсэн мэдэгдэл ирэхэд phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "problem"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When there is a problem, ring phone",
+      "mn": "асуудал гарахад phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "problem",
+      "problem": "computer-heat"
+    },
+    "triggerName": {
+      "en": "A computer is too hot",
+      "mn": "Компьютер хэт халсан"
+    },
+    "actions": [
+      {
+        "kind": "pause-agents",
+        "targetName": {
+          "en": "all agents",
+          "mn": "бүх агент"
+        }
+      }
+    ],
+    "name": {
+      "en": "When a computer is too hot, pause all agents",
+      "mn": "“компьютер хэт халсан” гэсэн асуудал гарахад бүх агентыг түр зогсоох"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "job-done"
+    },
+    "triggerName": {
+      "en": "Report",
+      "mn": "Report"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When Report is done, ring phone",
+      "mn": "Report дуусахад phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "job-failed"
+    },
+    "triggerName": {
+      "en": "Report",
+      "mn": "Report"
+    },
+    "actions": [
+      {
+        "kind": "run-job",
+        "targetName": {
+          "en": "Report",
+          "mn": "Report"
+        }
+      }
+    ],
+    "name": {
+      "en": "When Report fails, run Report",
+      "mn": "Report амжилтгүй болоход Report-г эхлүүлэх"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "agent-done"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When an agent is done, ring phone",
+      "mn": "агент ажлаа дуусгахад phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "agent-done"
+    },
+    "triggerName": {
+      "en": "desk",
+      "mn": "desk"
+    },
+    "actions": [
+      {
+        "kind": "ring",
+        "targetName": {
+          "en": "phone",
+          "mn": "phone"
+        }
+      }
+    ],
+    "name": {
+      "en": "When an agent on desk is done, ring phone",
+      "mn": "desk дээрх агент ажлаа дуусгахад phone-г дуугаргах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "tag"
+    },
+    "triggerName": {
+      "en": "Door",
+      "mn": "Door"
+    },
+    "actions": [
+      {
+        "kind": "wake",
+        "targetName": {
+          "en": "desk",
+          "mn": "desk"
+        }
+      }
+    ],
+    "name": {
+      "en": "When Door is tapped, wake desk",
+      "mn": "Door тагийг уншуулахад desk-г асаах"
+    }
+  },
+  {
+    "trigger": {
+      "kind": "job-done"
+    },
+    "triggerName": {
+      "en": "Laundry",
+      "mn": "Laundry"
+    },
+    "actions": [
+      {
+        "kind": "message",
+        "targetName": {
+          "en": "The washing machine in the cellar is done, so please take the clothes out before they begin to smell",
+          "mn": "The washing machine in the cellar is done, so please take the clothes out before they begin to smell"
+        }
+      }
+    ],
+    "name": {
+      "en": "When Laundry is done, send “The washing machine in the cellar is done, so please take the clothes o…",
+      "mn": "Laundry дуусахад “The washing machine in the cellar is done, so please take the clothes out before …"
+    }
+  }
+]

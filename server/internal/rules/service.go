@@ -249,7 +249,6 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 	}
 	rule := Rule{
 		ID:          row.ID.String(),
-		Name:        row.Name,
 		Trigger:     trigger,
 		Actions:     make([]RuleAction, 0, len(actions)),
 		MostPerHour: row.MostPerHour,
@@ -257,18 +256,14 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 		LastRanAt:   row.LastRanAt,
 		CreatedAt:   row.CreatedAt,
 	}
-	reader := wording.OfReader(ctx)
-	name, err := s.nameOf(ctx, trigger)
-	if err != nil && !errors.Is(err, core.ErrNotFound) {
+	names, err := s.namesOfParts(ctx, trigger, actions)
+	if err != nil {
 		return Rule{}, err
 	}
-	rule.TriggerName = name.In(reader)
-	for _, action := range actions {
-		target, err := s.actions.Target(ctx, action)
-		if err != nil && !errors.Is(err, core.ErrNotFound) {
-			return Rule{}, fmt.Errorf("read what a rule does: %w", err)
-		}
-		rule.Actions = append(rule.Actions, RuleAction{Action: action, TargetName: target.Name.In(reader)})
+	reader := wording.OfReader(ctx)
+	rule.Name, rule.TriggerName = names.nameFor(row, trigger, actions).In(reader), names.trigger.In(reader)
+	for place, action := range actions {
+		rule.Actions = append(rule.Actions, RuleAction{Action: action, TargetName: names.targets[place].In(reader)})
 	}
 	return rule, nil
 }

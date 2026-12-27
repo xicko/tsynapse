@@ -88,7 +88,7 @@ func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (rul
 		return "", nil, err
 	}
 	var wanted CreateRuleInput
-	wanted.Body.Name = cmp.Or(suggested.Name, shortened(sentence.String()))
+	wanted.Body.Name = cmp.Or(suggested.Name, asName(sentence).String())
 	wanted.Body.Trigger, wanted.Body.Actions = suggested.Trigger, suggested.Actions
 	wanted.Body.MostPerHour, wanted.Body.Enabled = cmp.Or(suggested.MostPerHour, core.UsualRunsPerHour), true
 	made, err := s.create(ctx, &wanted)

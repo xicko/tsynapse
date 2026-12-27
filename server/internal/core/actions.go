@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,7 +45,7 @@ const (
 type ActionSource struct {
 	Kind     SourceKind
 	Key      string
-	Name     string
+	Name     wording.Text
 	Data     map[string]string
 	DeviceID string
 	Happened string
@@ -61,6 +62,18 @@ type Effect struct {
 	JobID      string
 	Afterwards time.Duration
 	IsEcho     bool
+}
+
+func EchoesOf(title, body wording.Text, lasting time.Duration) []Effect {
+	var echoes []Effect
+	for _, spoken := range wording.Languages {
+		shown := []string{title.In(spoken), body.In(spoken)}
+		if slices.ContainsFunc(echoes, func(one Effect) bool { return slices.Equal(one.Moment.Texts, shown) }) {
+			continue
+		}
+		echoes = append(echoes, Effect{Moment: Moment{Kind: MomentMessage, Texts: shown}, For: lasting, IsEcho: true})
+	}
+	return echoes
 }
 
 type Deed struct {
@@ -105,7 +118,7 @@ type AgentStarter interface {
 type PageSender interface {
 	PageAt(address string) (string, error)
 	TakesPages(ctx context.Context, deviceID string) error
-	SendPage(ctx context.Context, deviceID, page, from string) error
+	SendPage(ctx context.Context, deviceID, page string, from wording.Text) error
 }
 
 type Ringer interface {

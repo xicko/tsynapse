@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -44,7 +45,7 @@ type startResult struct {
 
 type cause struct {
 	trigger   string
-	by        string
+	by        wording.Text
 	confirmed bool
 	waitHours int32
 }
@@ -179,7 +180,7 @@ func (s *Service) begin(ctx context.Context, request startRequest) (job store.Jo
 		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &request.jobID, Message: lostMessage, At: now}); err != nil {
 			return fmt.Errorf("close a lost job run: %w", err)
 		}
-		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, StartedBy: request.by, At: now}); err != nil {
+		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, StartedBy: request.by.String(), StartedByTexts: request.by, At: now}); err != nil {
 			return fmt.Errorf("store a job run: %w", err)
 		}
 		if err := queries.FoldRuns(ctx, store.FoldRunsParams{JobID: request.jobID, Newest: newestRuns}); err != nil {

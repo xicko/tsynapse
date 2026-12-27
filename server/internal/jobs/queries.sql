@@ -82,8 +82,8 @@ WHERE job_id = ANY(sqlc.arg('job_ids')::uuid[])
 ORDER BY job_id DESC, id DESC;
 
 -- name: StartRun :one
-INSERT INTO job_runs (job_id, trigger, started_by, status, started_at)
-VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), 'running', sqlc.arg('at'))
+INSERT INTO job_runs (job_id, trigger, started_by, started_by_texts, status, started_at)
+VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), sqlc.arg('started_by_texts'), 'running', sqlc.arg('at'))
 RETURNING *;
 
 -- name: FoldRuns :exec
@@ -175,8 +175,8 @@ ORDER BY job_runs.id;
 SELECT * FROM job_runs WHERE job_id = $1 AND status = 'running';
 
 -- name: StartPromptRun :one
-INSERT INTO job_runs (job_id, trigger, started_by, status, started_at, wait_until)
-VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), 'running', sqlc.arg('at'), sqlc.arg('wait_until')::timestamptz)
+INSERT INTO job_runs (job_id, trigger, started_by, started_by_texts, status, started_at, wait_until)
+VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), sqlc.arg('started_by_texts'), 'running', sqlc.arg('at'), sqlc.arg('wait_until')::timestamptz)
 RETURNING *;
 
 -- name: NoteRunProgress :execrows

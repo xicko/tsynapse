@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type shellStandIn struct {
@@ -185,7 +186,7 @@ func TestACommandOfARuleTellsOnlyWhenItFailedAndOneOfATagAlways(t *testing.T) {
 		start := func(kind core.SourceKind, result nodelink.TerminalRan) {
 			hub.shell.will(result, nil)
 			person := identity.WithCaller(hub.t.Context(), coretest.Caller)
-			if _, err := hub.service.Start(person, uuid.MustParse(job.ID), core.ActionSource{Kind: kind, Name: "Door"}); err != nil {
+			if _, err := hub.service.Start(person, uuid.MustParse(job.ID), core.ActionSource{Kind: kind, Name: wording.AsIs("Door")}); err != nil {
 				t.Fatal(err)
 			}
 			hub.lastRun(job.ID)
@@ -252,7 +253,7 @@ func TestACommandThatAsksFirstNeedsTheYesOfThePress(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		job := hub.create(command(map[string]any{"asksFirst": true}, "0 9 * * *"))
 		hub.wantRunRefused(job.ID, http.StatusConflict)
-		if _, err := hub.service.Start(identity.WithCaller(hub.t.Context(), coretest.Caller), uuid.MustParse(job.ID), core.ActionSource{Kind: core.SourceTag, Name: "Door"}); err == nil || !strings.Contains(err.Error(), "asks first") {
+		if _, err := hub.service.Start(identity.WithCaller(hub.t.Context(), coretest.Caller), uuid.MustParse(job.ID), core.ActionSource{Kind: core.SourceTag, Name: wording.AsIs("Door")}); err == nil || !strings.Contains(err.Error(), "asks first") {
 			t.Fatalf("a tag started it: %v", err)
 		}
 		hub.wantNothingRun()

@@ -49,7 +49,7 @@ func (d *doer) MayStart(context.Context, uuid.UUID) error {
 }
 
 func (d *doer) Start(_ context.Context, jobID uuid.UUID, source core.ActionSource) (string, error) {
-	d.did = append(d.did, "start "+jobID.String()+" for "+source.Name)
+	d.did = append(d.did, "start "+jobID.String()+" for "+source.Name.String())
 	return d.worksOn, d.err
 }
 
@@ -83,8 +83,8 @@ func (d *doer) TakesPages(context.Context, string) error {
 	return d.err
 }
 
-func (d *doer) SendPage(_ context.Context, deviceID, page, from string) error {
-	d.did = append(d.did, "send "+page+" to "+deviceID+" from "+from)
+func (d *doer) SendPage(_ context.Context, deviceID, page string, from wording.Text) error {
+	d.did = append(d.did, "send "+page+" to "+deviceID+" from "+from.String())
 	return d.err
 }
 
@@ -97,7 +97,7 @@ func (d *doer) StartAgent(_ context.Context, task core.AgentTask) (wording.Text,
 	return wording.AsIs("Codex on attic"), d.err
 }
 
-var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}, DeviceID: "n5", Happened: "the disk is full"}
+var source = core.ActionSource{Key: "tag:1", Name: wording.AsIs("Door"), Data: map[string]string{"ruleId": "1"}, DeviceID: "n5", Happened: "the disk is full"}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
@@ -158,7 +158,7 @@ func TestAnActionNamesWhatItCauses(t *testing.T) {
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, "", ends},
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, "n1", slices.Concat(ends, onOrOff("n1"))},
 		{core.Action{Kind: core.ActionMessage, Text: "Hello"}, "", []string{"message Door Hello, an echo"}},
-		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, "", []string{"message Door https://example.com/, an echo"}},
+		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, "", []string{"message A page from Door https://example.com/, an echo", "message Door хуудас илгээлээ https://example.com/, an echo"}},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, "", nil},
 		{core.Action{Kind: core.ActionPauseAgents}, "", nil},
 	} {

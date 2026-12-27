@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -104,7 +105,7 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 	run := JobRun{
 		ID:         row.ID.String(),
 		Trigger:    row.Trigger,
-		StartedBy:  row.StartedBy,
+		StartedBy:  cmp.Or(row.StartedByTexts.String(), row.StartedBy),
 		Status:     row.Status,
 		Message:    row.Message,
 		StartedAt:  row.StartedAt,
@@ -115,6 +116,7 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 		Delivery:   s.deliveryOf(row),
 
 		ComputerAway: row.WasAway,
+		starter:      row.StartedByTexts,
 	}
 	if row.WaitsIn != nil {
 		run.Waited, run.WaitUntil, run.AsksSince = row.RunCount <= 1, row.WaitUntil, row.AskedAt
@@ -130,5 +132,6 @@ func (r JobRun) ToldIn(reader wording.Language) any {
 	if !isPrinted {
 		r.Message = wording.Known(r.Message).In(reader)
 	}
+	r.StartedBy = cmp.Or(r.starter.In(reader), r.StartedBy)
 	return r
 }

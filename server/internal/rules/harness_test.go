@@ -91,8 +91,7 @@ func (a *actionsStandIn) effectsOf(source core.ActionSource, action core.Action)
 		}
 		return effects
 	case core.ActionMessage, core.ActionSendPage:
-		shown := core.Moment{Kind: core.MomentMessage, Texts: []string{source.Name + " " + action.Text + action.URL}}
-		return []core.Effect{{Moment: shown, For: workingFor, IsEcho: true}}
+		return core.EchoesOf(source.Name, wording.AsIs(action.Text+action.URL), workingFor)
 	default:
 		return nil
 	}

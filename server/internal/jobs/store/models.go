@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type Job struct {
@@ -37,22 +38,23 @@ type Job struct {
 }
 
 type JobRun struct {
-	ID            uuid.UUID
-	JobID         uuid.UUID
-	Trigger       string
-	Status        string
-	Message       string
-	StartedAt     time.Time
-	FinishedAt    *time.Time
-	RunCount      int32
-	LastStartedAt *time.Time
-	WokenAt       *time.Time
-	SessionID     string
-	WaitUntil     *time.Time
-	Deliveries    []byte
-	ExitCode      *int64
-	StartedBy     string
-	AskedAt       *time.Time
-	WaitsIn       *int64
-	WasAway       bool
+	ID             uuid.UUID
+	JobID          uuid.UUID
+	Trigger        string
+	Status         string
+	Message        string
+	StartedAt      time.Time
+	FinishedAt     *time.Time
+	RunCount       int32
+	LastStartedAt  *time.Time
+	WokenAt        *time.Time
+	SessionID      string
+	WaitUntil      *time.Time
+	Deliveries     []byte
+	ExitCode       *int64
+	StartedBy      string
+	AskedAt        *time.Time
+	WaitsIn        *int64
+	WasAway        bool
+	StartedByTexts wording.Text
 }

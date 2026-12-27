@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/rules/store"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -20,7 +19,7 @@ const (
 
 type link struct {
 	id    uuid.UUID
-	name  string
+	name  wording.Text
 	login string
 }
 
@@ -28,7 +27,7 @@ func (l link) nameFor(login string) wording.Text {
 	if l.login != login {
 		return wording.Say("a rule of somebody else")
 	}
-	return wording.AsIs("“" + l.name + "”")
+	return l.name.Changed(func(_ wording.Language, text string) string { return "“" + text + "”" })
 }
 
 type chain struct {
@@ -37,8 +36,8 @@ type chain struct {
 	isEcho   bool
 }
 
-func (c chain) with(row store.Rule) chain {
-	return chain{links: append(slices.Clone(c.links), link{id: row.ID, name: row.Name, login: row.Login}), isLocked: c.isLocked}
+func (c chain) with(next link) chain {
+	return chain{links: append(slices.Clone(c.links), next), isLocked: c.isLocked}
 }
 
 func (c chain) inOrderFor(login string) wording.Text {
@@ -53,10 +52,10 @@ func (c chain) inOrderFor(login string) wording.Text {
 	return order
 }
 
-func (c chain) refusal(row store.Rule) (reason, title wording.Text) {
-	order := c.with(row).inOrderFor(row.Login)
+func (c chain) refusal(next link) (reason, title wording.Text) {
+	order := c.with(next).inOrderFor(next.login)
 	switch {
-	case slices.ContainsFunc(c.links, func(one link) bool { return one.id == row.ID }):
+	case slices.ContainsFunc(c.links, func(one link) bool { return one.id == next.id }):
 		return wording.Say("It ends here, or it would go in a circle: %s", order), wording.Say("Rules go in a circle")
 	case len(c.links) >= longestChain:
 		return wording.Say("It ends here, because %d rules started one another: %s", len(c.links), order), wording.Say("Many rules started one another")

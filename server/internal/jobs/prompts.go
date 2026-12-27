@@ -156,7 +156,7 @@ func (s *Service) takeDue(ctx context.Context, jobID uuid.UUID, now time.Time) e
 }
 
 func (s *Service) openRun(ctx context.Context, queries *store.Queries, jobID uuid.UUID, why cause, until, now time.Time) error {
-	if _, err := queries.StartPromptRun(ctx, store.StartPromptRunParams{JobID: jobID, Trigger: why.trigger, StartedBy: why.by, At: now, WaitUntil: until}); err != nil {
+	if _, err := queries.StartPromptRun(ctx, store.StartPromptRunParams{JobID: jobID, Trigger: why.trigger, StartedBy: why.by.String(), StartedByTexts: why.by, At: now, WaitUntil: until}); err != nil {
 		return fmt.Errorf("store a job run: %w", err)
 	}
 	if err := queries.FoldRuns(ctx, store.FoldRunsParams{JobID: jobID, Newest: newestRuns}); err != nil {

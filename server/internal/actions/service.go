@@ -172,9 +172,9 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		computerID, err := s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID), source)
 		return core.Deed{Said: wording.Say("Started %s", target.Name), Effects: worksOn(action.JobID, computerID)}, err
 	case core.ActionRing:
-		return core.Deed{Said: wording.Say("Rang %s", target.Name)}, s.hands.Ringer.Ring(ctx, action.DeviceID, wording.AsIs(source.Name))
+		return core.Deed{Said: wording.Say("Rang %s", target.Name)}, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
 	case core.ActionSendPage:
-		return core.Deed{Said: wording.Say("Sent %s", target.Name), Effects: isShown(source.Name + " " + action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
+		return core.Deed{Said: wording.Say("Sent %s", target.Name), Effects: isShown(wording.Say("A page from %s", source.Name), action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
 	case core.ActionStartAgent:
 		said, err := s.startAgent(ctx, source, action)
 		return core.Deed{Said: said}, err
@@ -183,8 +183,8 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	case core.ActionResumeAgents:
 		return core.Deed{Said: wording.Say("Let all agents go on")}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
-		return core.Deed{Said: wording.Say("Sent a message"), Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
-			Title:      wording.AsIs(source.Name),
+		return core.Deed{Said: wording.Say("Sent a message"), Effects: isShown(source.Name, action.Text)}, s.push.Send(ctx, core.Message{
+			Title:      source.Name,
 			Body:       wording.AsIs(action.Text),
 			Category:   core.CategoryRules,
 			Key:        source.Key,

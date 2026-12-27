@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -15,8 +16,8 @@ func comesOn(deviceID string) []core.Effect {
 	return []core.Effect{{Moment: core.Moment{Kind: core.MomentDeviceOn, DeviceID: deviceID}, For: comingFor}}
 }
 
-func isShown(text string) []core.Effect {
-	return []core.Effect{{Moment: core.Moment{Kind: core.MomentMessage, Texts: []string{text}}, For: messageUsefulFor, IsEcho: true}}
+func isShown(title wording.Text, body string) []core.Effect {
+	return core.EchoesOf(title, wording.AsIs(body), messageUsefulFor)
 }
 
 func worksOn(jobID, computerID string) []core.Effect {

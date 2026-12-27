@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const tag = "jobs"
@@ -41,6 +42,8 @@ type JobRun struct {
 	AsksSince     *time.Time `json:"asksSince,omitempty" doc:"When the computer of a command with asksFirst was back. The run waits for a press with confirmed"`
 
 	Delivery *RunDelivery `json:"delivery,omitempty" doc:"Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"`
+
+	starter wording.Text
 }
 
 type RunDelivery struct {

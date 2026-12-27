@@ -93,7 +93,7 @@ func (s *Service) ShowMessages(ctx context.Context) ([]string, error) {
 
 func (s *Service) openPage(ctx context.Context, input *OpenPageInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
-	return nil, s.SendPage(ctx, input.DeviceID, input.Body.URL, core.CallerName(ctx, s.dependencies.Devices, caller))
+	return nil, s.SendPage(ctx, input.DeviceID, input.Body.URL, wording.AsIs(core.CallerName(ctx, s.dependencies.Devices, caller)))
 }
 
 func (s *Service) PageAt(address string) (string, error) {
@@ -111,7 +111,7 @@ func (s *Service) TakesPages(ctx context.Context, deviceID string) error {
 	return nil
 }
 
-func (s *Service) SendPage(ctx context.Context, deviceID, address, from string) error {
+func (s *Service) SendPage(ctx context.Context, deviceID, address string, from wording.Text) error {
 	page, err := pageAt(address)
 	if err != nil {
 		return huma.Error422UnprocessableEntity(err.Error())
