@@ -85,6 +85,17 @@ test.each([
   expect(screen.queryByText(/^No worktree/)).toBeNull();
 });
 
+test('says that the branches did not load, and offers a worktree after another try', async () => {
+  hub.fail('get', '/agent-branches', 500);
+  await openStart();
+  pickComputer();
+  expect(await screen.findByText('Did not load: branches')).toBeOnTheScreen();
+  hub.answer('get', '/agent-branches', { items: [branch('main', true)] });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('checkbox', { name: apart })).toBeOnTheScreen();
+  expect(screen.queryByText(/^Did not load/)).toBeNull();
+});
+
 test('starting again keeps the branch, and says when it is gone', async () => {
   hub.answer('get', '/agent-branches', { items: [branch('main', true)] });
   const session = agents.session({ directory: folder, worktree: { from: 'feat/old' } });

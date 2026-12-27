@@ -4,16 +4,14 @@ import { useMissingParts, type PageParts } from './missing-parts';
 
 export function MissingLine({ parts }: { readonly parts: PageParts }) {
   const missing = useMissingParts(parts);
+  const names = [...new Set(missing.map(({ what }) => what))];
   const askAgain = () => {
-    for (const retry of missing.values()) retry();
+    for (const { retry } of missing) retry();
   };
   return (
     <HearsFailures onSaid={undefined}>
-      <Reveal open={missing.size > 0}>
-        <StaleNotice
-          message={`Did not load: ${[...missing.keys()].join(', ')}`}
-          onRetry={askAgain}
-        />
+      <Reveal open={missing.length > 0}>
+        <StaleNotice message={`Did not load: ${names.join(', ')}`} onRetry={askAgain} />
       </Reveal>
     </HearsFailures>
   );

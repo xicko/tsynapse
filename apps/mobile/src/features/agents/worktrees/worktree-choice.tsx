@@ -5,6 +5,9 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
+import { whoIsOlder } from '../changes/change-queries';
 import { revealHidden } from '../text/plain-text';
 
 import { findBranches, firstBranch, hasMoreBranches, whyNoWorktree } from './branches';
@@ -63,7 +66,9 @@ type WorktreeChoiceProps = {
 };
 
 export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeChoiceProps) {
-  const { data } = useAgentBranches(nodeId, folder);
+  const query = useAgentBranches(nodeId, folder);
+  const { data } = query;
+  useTellMissing(query, 'branches', !whoIsOlder(query.error));
   const branches = data?.items ?? [];
   const first = firstBranch(branches);
   return (

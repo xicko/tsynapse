@@ -1,4 +1,4 @@
-import type { AgentWholePullRequest, StartAgentsInputBody } from '@tsynapse/api';
+import type { AgentProject, AgentWholePullRequest, StartAgentsInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
@@ -35,11 +35,15 @@ function shop(fields: Partial<AgentWholePullRequest> = {}) {
   });
 }
 
-async function startOn(fields: Partial<AgentWholePullRequest> = {}) {
+async function openStart(project: AgentProject) {
   hub.answer('post', '/agent-sessions', () => ({ items: [agents.session({ title: 'Cart' })] }));
-  const app = await agents.open(`/agents/pulls/${shop(fields).id}/12`);
+  const app = await agents.open(`/agents/pulls/${project.id}/12`);
   fireEvent.press(await screen.findByRole('button', { name: 'Work on this' }));
   await waitFor(() => expect(app.getPathname()).toBe('/agents/start'));
+  return app;
+}
+
+async function pressStart(app: Awaited<ReturnType<typeof openStart>>) {
   expect(await screen.findByLabelText('What should it do?')).toHaveProp('value', pullTask(pull));
   fireEvent.press(await screen.findByRole('button', { name: 'Start' }));
   await waitFor(() => expect(app.getPathname()).toMatch(/^\/agents\/0197a000/));
@@ -49,6 +53,9 @@ async function startOn(fields: Partial<AgentWholePullRequest> = {}) {
   return started?.body as StartAgentsInputBody;
 }
 
+const startOn = async (fields: Partial<AgentWholePullRequest> = {}) =>
+  pressStart(await openStart(shop(fields)));
+
 test('an agent goes on with a pull request in a worktree from its branch', async () => {
   const { prompt, targets } = await startOn();
   expect(prompt).toBe(pullTask(pull));
@@ -56,6 +63,18 @@ test('an agent goes on with a pull request in a worktree from its branch', async
     { nodeId: 'desk', provider: 'claude', directory: folder, worktreeFrom: branches[1]?.name },
   ]);
   expect(savedStarts()).toEqual({});
+});
+
+test('no agent begins in the folder itself while nobody knows the branches', async () => {
+  const project = shop();
+  hub.fail('get', '/agent-branches', 500);
+  const app = await openStart(project);
+  expect(await screen.findByText('Could not look for its branch')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  hub.answer('get', '/agent-branches', { items: branches });
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  const { targets } = await pressStart(app);
+  expect(targets?.[0]?.worktreeFrom).toBe(branches[1]?.name);
 });
 
 test.each([

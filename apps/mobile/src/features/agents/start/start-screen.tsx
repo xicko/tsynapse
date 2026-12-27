@@ -1,5 +1,5 @@
 import type { AgentSession, AgentWholePullRequest } from '@tsynapse/api';
-import { EmptyState, LoadingState } from '@tsynapse/ui';
+import { EmptyState } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'tamagui';
@@ -10,6 +10,7 @@ import { QueryView } from '@/queries/query-view';
 
 import { sequenceOf } from '../agent-routes';
 import { attachedFrom, type Attached } from '../attachments/attachment';
+import { whoIsOlder } from '../changes/change-queries';
 import { markOf } from '../policies-for-new';
 import { usePull } from '../pulls/pull-queries';
 import { PullsObstacle } from '../pulls/pulls-obstacle';
@@ -121,10 +122,8 @@ type StartInWorktreeProps = {
 function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
   const settings = useSettingsForNew();
   const [prompt] = useState(() => pullTask(pull));
-  const { data, isPending } = useAgentBranches(place.nodeId, place.directory);
-  if (isPending) return <LoadingState message="Looking for its branch…" />;
-  const branch = branchForPull(pull, data?.items ?? []);
-  return (
+  const query = useAgentBranches(place.nodeId, place.directory);
+  const startFrom = (branch?: string) => (
     <Start
       once
       draftName={draftName}
@@ -132,6 +131,16 @@ function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
       settings={pull.fork ? askingFirst(settings) : settings}
       place={{ ...place, branch }}
     />
+  );
+  if (whoIsOlder(query.error)) return startFrom();
+  return (
+    <QueryView
+      query={query}
+      loading="Looking for its branch…"
+      failed="Could not look for its branch"
+    >
+      {({ items }) => startFrom(branchForPull(pull, items))}
+    </QueryView>
   );
 }
 
