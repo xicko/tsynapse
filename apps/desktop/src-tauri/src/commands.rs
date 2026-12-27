@@ -20,7 +20,7 @@ use crate::{
     panel::{self, Part},
     permission::{self, Questions},
     screen::{self, System},
-    settings::{Settings, Theme},
+    settings::{Color, Settings, Theme},
     to_send::{Chosen, Limits, ToSend},
     tray,
     update::Updates,
@@ -64,6 +64,15 @@ pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Resul
     if before.theme != theme {
         panel::set_theme(window.app_handle(), theme)?;
     }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_color(desktop: App<'_>, color: Color) -> Result<()> {
+    desktop.change(|settings| {
+        settings.color = color;
+        Ok(())
+    })?;
     Ok(())
 }
 

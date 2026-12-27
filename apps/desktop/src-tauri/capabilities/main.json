@@ -10,6 +10,7 @@
     "allow-find-hubs",
     "allow-set-hub",
     "allow-set-theme",
+    "allow-set-color",
     "allow-set-size",
     "allow-set-language",
     "allow-set-node",

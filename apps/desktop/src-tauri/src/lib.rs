@@ -143,6 +143,7 @@ fn run() -> tauri::Result<()> {
             commands::find_hubs,
             commands::set_hub,
             commands::set_theme,
+            commands::set_color,
             commands::set_size,
             commands::set_language,
             commands::set_node,

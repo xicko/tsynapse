@@ -39,6 +39,20 @@ pub enum Theme {
     Light,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Color {
+    #[default]
+    Indigo,
+    Blue,
+    Teal,
+    Green,
+    Orange,
+    Pink,
+    Violet,
+    Graphite,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PutOff {
     release: String,
@@ -169,6 +183,7 @@ pub struct Settings {
     pub other_addresses: Vec<String>,
     pub hub_device: Option<String>,
     pub theme: Theme,
+    pub color: Color,
     pub size_percent: u16,
     pub language: Language,
     pub node: bool,
@@ -195,6 +210,7 @@ impl Default for Settings {
             other_addresses: Vec::new(),
             hub_device: None,
             theme: Theme::default(),
+            color: Color::default(),
             size_percent: USUAL_SIZE,
             language: Language::default(),
             node: true,
