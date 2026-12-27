@@ -39,6 +39,12 @@ overrides:
 allowBuilds:
   '@parcel/watcher': false
 
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - '@vvo/tzdb@6.212.0'
+  - eslint-import-resolver-typescript@3.10.1
+
 patchedDependencies:
   '@expo/cli': patches/@expo__cli.patch
   '@tamagui/core@1.127.1': patches/@tamagui__core@1.127.1.patch
