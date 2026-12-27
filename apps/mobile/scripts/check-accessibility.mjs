@@ -14,6 +14,7 @@ const root = resolve(process.argv[2] ?? 'dist');
 const chosen = process.argv[3]?.split(',');
 const together = 4;
 const settled = 1_200;
+const longest = 15_000;
 const changes = 500;
 const opened = '[role="dialog"], [role="alertdialog"], [role="menu"]';
 const isAsked = (name) => !chosen || chosen.includes(name);
@@ -24,11 +25,17 @@ const browser = await chromium.launch({ channel: 'chrome' });
 async function visit(name, size, look) {
   const one = pages.find((page) => page.name === name);
   const { page } = await openPage(browser, origin, one, { size: sizes[size] });
-  await isShown(page, one);
-  await page.waitForTimeout(settled);
-  const found = await look(page);
-  await page.close();
-  return found;
+  page.setDefaultTimeout(longest);
+  try {
+    await isShown(page, one);
+    await page.waitForTimeout(settled);
+    return await look(page);
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    return [`${name} (${size}): ${error.message.replaceAll(/\s*\n\s*/g, ' ')}`];
+  } finally {
+    await page.close();
+  }
 }
 
 async function readInBothThemes(page, where) {
