@@ -64,6 +64,7 @@ export type OpenedMessage = {
   readonly fileId?: string;
   readonly groupId?: string;
   readonly jobId?: string;
+  readonly ruleId?: string;
   readonly noteId?: string;
   readonly notificationId?: string;
   readonly sessionId?: string;

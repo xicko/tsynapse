@@ -61,7 +61,7 @@ func (d *doer) ResumeAgents(context.Context) error {
 	return d.err
 }
 
-var source = core.ActionSource{Key: "tag:1", Name: "Door"}
+var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
@@ -154,7 +154,7 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 		t.Fatalf("Run = %q, %v", done, err)
 	}
 	sent := fixture.Push.Sent()
-	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].ExpiresAt.IsZero() {
+	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].Data["ruleId"] != "1" || sent[0].ExpiresAt.IsZero() {
 		t.Fatalf("sent %+v", sent)
 	}
 }

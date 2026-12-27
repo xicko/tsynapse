@@ -148,7 +148,7 @@ func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigg
 
 func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action) result {
 	ended := result{state: stateDone}
-	source := core.ActionSource{Key: "rule:" + row.ID.String(), Name: row.Name}
+	source := core.ActionSource{Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()}}
 	var told []string
 	for _, action := range actions {
 		done, err := s.actions.Run(ctx, source, action)

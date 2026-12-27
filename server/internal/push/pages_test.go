@@ -34,6 +34,7 @@ func TestEveryMessageLeadsToItsPage(t *testing.T) {
 		{"files", map[string]string{"fileId": "f1"}, "/storage?open=f1"},
 		{"jobs", map[string]string{"jobId": "j1"}, "/jobs/j1"},
 		{"jobs", nil, "/crons"},
+		{"rules", map[string]string{"ruleId": "r1"}, "/rules/r1"},
 		{"note", map[string]string{"noteId": "n1", "deviceId": "d1"}, "/message"},
 		{"notification", map[string]string{"notificationId": "n1/../x"}, "/notifications?open=n1%2F..%2Fx"},
 		{"broadcast", nil, ""},

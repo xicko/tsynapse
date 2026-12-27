@@ -16,5 +16,6 @@ A rule says: when this happens, do that. The code is in `server/internal/rules`.
 - **An agent counts when its turn ended** and nothing waits for it, as with the message "Finished". One whose task came from a job counts through that job, also after a restart, a limit or a hand-over, so a rule cannot start itself through an agent.
 - **A tag starts its rules besides what it does itself,** or only them. While the app lock is closed, a rule that starts an agent is skipped, and a tag that only starts rules asks for the lock.
 - **What a rule sent is no message.** The hub remembers it for 12 hours in memory, because a computer can show what a phone got.
+- **A message of a rule opens the rule,** and shares its kind of notification with reminders.
 - **A run is done, failed or skipped,** with the reason in words. The same reason again only counts up.
 - **A trial** checks everything that a run checks, asks each action what it would do, and does nothing.

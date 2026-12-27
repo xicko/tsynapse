@@ -69,6 +69,7 @@ test.each([
   ['notification', '/notifications'],
   ['note', '/message'],
   ['jobs', '/crons'],
+  ['rules', '/crons'],
   ['problems', '/settings'],
   ['computers', '/devices'],
   ['test', '/services'],
@@ -179,6 +180,7 @@ test.each<[string, OpenedMessage, string, string]>([
   ],
   ['group of files', { category: 'files', groupId: itemId }, '/storage', itemId],
   ['schedule', { category: 'jobs', jobId: itemId }, `/jobs/${itemId}`, itemId],
+  ['rule', { category: 'rules', ruleId: itemId }, `/rules/${itemId}`, itemId],
   [
     'device',
     { category: 'devices', deviceId: 'nPhone1CNTRL' },
@@ -202,6 +204,7 @@ test.each<[OpenedMessage, string]>([
   [{ category: 'files', fileId: '../settings', shows: 'page' }, '/storage'],
   [{ category: 'files', groupId: '../settings' }, '/storage'],
   [{ category: 'jobs', jobId: '../../settings' }, '/crons'],
+  [{ category: 'rules', ruleId: '../../settings' }, '/crons'],
   [{ category: 'devices', deviceId: '../settings' }, '/devices'],
 ])('a message with an id that is a path leads to the list: %j', async (message, path) => {
   useSavedHub();

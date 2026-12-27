@@ -12,7 +12,7 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 }
 
 export function screenFor(message: OpenedMessage): Href | undefined {
-  const { deviceId, fileId, groupId, jobId, notificationId } = message;
+  const { deviceId, fileId, groupId, jobId, notificationId, ruleId } = message;
   switch (message.category) {
     case 'computers':
     case 'devices':
@@ -35,6 +35,9 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return openedIn('/notifications', notificationId);
     case 'problems':
       return '/settings';
+    case 'rules':
+      if (!isUuid(ruleId)) return { pathname: '/crons', params: { tab: 'rules' } };
+      return { pathname: '/rules/[ruleId]', params: { ruleId } };
     case 'test':
       return '/services';
     default:

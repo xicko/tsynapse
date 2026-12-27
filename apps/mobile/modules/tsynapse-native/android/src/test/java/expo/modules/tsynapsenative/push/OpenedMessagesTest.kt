@@ -91,8 +91,8 @@ class OpenedMessagesTest {
       Channels.forMessage("urgent", listOfNotNull(category?.let { "category" to it }, *more).toMap())
     assertEquals("approvals", channel("agents", "approvalId" to "a1"))
     assertEquals(
-      listOf("agents", "agents", "notes", "files", "jobs", "devices", "devices", "mirrored", "problems"),
-      listOf("agents", "morning", "note", "files", "jobs", "devices", "computers", "notification", "problems")
+      listOf("agents", "agents", "notes", "files", "jobs", "jobs", "devices", "devices", "mirrored", "problems"),
+      listOf("agents", "morning", "note", "files", "jobs", "rules", "devices", "computers", "notification", "problems")
         .map { channel(it) },
     )
     assertEquals(listOf("default", "default"), listOf("something new", null).map { channel(it) })

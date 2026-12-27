@@ -89,6 +89,8 @@ func pageOf(about core.Message) string {
 		return "/message"
 	case "notification":
 		return cmp.Or(one("/notifications?open=", "notificationId"), "/notifications")
+	case "rules":
+		return cmp.Or(one("/rules/", "ruleId"), "/crons?tab=rules")
 	default:
 		return ""
 	}

@@ -31,6 +31,7 @@ type Action struct {
 type ActionSource struct {
 	Key  string
 	Name string
+	Data map[string]string
 }
 
 type ActionTarget struct {

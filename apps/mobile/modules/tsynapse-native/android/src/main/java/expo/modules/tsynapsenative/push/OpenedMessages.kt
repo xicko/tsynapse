@@ -8,7 +8,7 @@ private const val CATEGORY = "category"
 private const val MESSAGE_ID = "google.message_id"
 private const val LONGEST_VALUE = 200
 private val messageKeys =
-  setOf(CATEGORY, "approvalId", "deviceId", "fileId", "groupId", "jobId", "noteId", "notificationId", "sessionId", "shows")
+  setOf(CATEGORY, "approvalId", "deviceId", "fileId", "groupId", "jobId", "noteId", "notificationId", "ruleId", "sessionId", "shows")
 
 internal fun openAppIntent(
   context: Context,

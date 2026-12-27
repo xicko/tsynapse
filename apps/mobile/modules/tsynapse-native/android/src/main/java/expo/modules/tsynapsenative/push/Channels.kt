@@ -43,7 +43,7 @@ internal object Channels {
     "agents", "morning" -> AGENTS
     "computers", "devices" -> DEVICES
     "files" -> FILES
-    "jobs" -> JOBS
+    "jobs", "rules" -> JOBS
     "note" -> NOTES
     "notification" -> MIRRORED
     "problems" -> PROBLEMS

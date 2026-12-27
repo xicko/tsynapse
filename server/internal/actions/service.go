@@ -131,6 +131,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 			Body:      action.Text,
 			Category:  messageCategory,
 			Key:       source.Key,
+			Data:      source.Data,
 			Urgent:    true,
 			ExpiresAt: s.now().Add(messageUsefulFor),
 		})

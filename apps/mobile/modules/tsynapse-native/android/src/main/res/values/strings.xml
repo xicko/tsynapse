@@ -7,7 +7,7 @@
   <string name="tsynapse_channel_at_work">Agents at work now</string>
   <string name="tsynapse_channel_notes">Notes</string>
   <string name="tsynapse_channel_files">Files</string>
-  <string name="tsynapse_channel_jobs">Reminders and health checks</string>
+  <string name="tsynapse_channel_jobs">Reminders, health checks and rules</string>
   <string name="tsynapse_channel_devices">Devices</string>
   <string name="tsynapse_channel_mirrored">Notifications of your other devices</string>
   <string name="tsynapse_channel_problems">Problems and updates of tsynapse</string>
