@@ -2,7 +2,9 @@ package httpx
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -71,6 +74,56 @@ func TestTheLogNamesWhoCalled(t *testing.T) {
 		if line["path"] != "/api/v1/probe" || len(line["app"].(string)) != longestAppName {
 			t.Errorf("%s: logged %v", name, line)
 		}
+	}
+}
+
+type slowComputer struct {
+	probe
+	asked chan struct{}
+}
+
+func (s slowComputer) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("ask", http.MethodGet, "/ask", "test", "Ask", http.StatusOK),
+		func(ctx context.Context, _ *core.Empty) (*core.Empty, error) {
+			close(s.asked)
+			<-ctx.Done()
+			return nil, core.NodeError(ctx.Err())
+		})
+}
+
+func TestWhoeverLeavesBeforeTheAnswerMakesNoServerError(t *testing.T) {
+	computer := slowComputer{asked: make(chan struct{})}
+	lines, logs := io.Pipe()
+	handler, _ := NewRouter(Options{
+		Version:      "test",
+		Logger:       slog.New(slog.NewJSONHandler(logs, nil)),
+		Resolver:     identity.Fixed{Caller: identity.Caller{Login: "me@example.com"}},
+		Policy:       identity.Policy{Logins: []string{"me@example.com"}},
+		AllowedHosts: []string{"127.0.0.1"},
+		Modules:      []core.Module{computer},
+	})
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { _ = lines.Close() })
+	ctx, leave := context.WithCancel(t.Context())
+	go func() {
+		<-computer.asked
+		leave()
+	}()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+BasePath+"/ask", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response, err := server.Client().Do(request); err == nil {
+		_ = response.Body.Close()
+		t.Fatal("the asker did not leave")
+	}
+	var line map[string]any
+	if err := json.NewDecoder(lines).Decode(&line); err != nil {
+		t.Fatal(err)
+	}
+	if line["msg"] != "request" || line["status"] != float64(statusOfALeaver) {
+		t.Errorf("logged %v", line)
 	}
 }
 

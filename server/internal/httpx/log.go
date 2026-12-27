@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ const (
 	livenessPath    = "/livez"
 	readinessPath   = "/readyz"
 	statusOfASocket = 0
+	statusOfALeaver = 499
 )
 
 type visitor struct {
@@ -54,7 +56,7 @@ func logRequests(logger *slog.Logger) handlerFunc {
 				"id", middleware.GetReqID(request.Context()),
 				"method", request.Method,
 				"path", request.URL.Path,
-				"status", wrapped.Status(),
+				"status", statusFor(request, wrapped),
 				"bytes", wrapped.BytesWritten(),
 				"duration", took,
 				"app", shortened(request.UserAgent()),
@@ -67,6 +69,13 @@ func logRequests(logger *slog.Logger) handlerFunc {
 			logger.Log(ctx, level, "request", fields...)
 		})
 	}
+}
+
+func statusFor(request *http.Request, response middleware.WrapResponseWriter) int {
+	if response.Status() >= http.StatusInternalServerError && errors.Is(request.Context().Err(), context.Canceled) {
+		return statusOfALeaver
+	}
+	return response.Status()
 }
 
 func isHealthCheck(request *http.Request) bool {

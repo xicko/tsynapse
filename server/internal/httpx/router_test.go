@@ -75,9 +75,10 @@ func TestOnlyACallerThatStillWaitsMakesAnError(t *testing.T) {
 	for name, testCase := range map[string]struct {
 		ctx    context.Context
 		logged bool
+		status string
 	}{
-		"waits": {t.Context(), true},
-		"left":  {gone, false},
+		"waits": {t.Context(), true, "status=503"},
+		"left":  {gone, false, "status=499"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var logs bytes.Buffer
@@ -97,6 +98,9 @@ func TestOnlyACallerThatStillWaitsMakesAnError(t *testing.T) {
 			}
 			if logged := strings.Contains(logs.String(), "level=ERROR"); logged != testCase.logged {
 				t.Fatalf("logged an error = %v: %s", logged, logs.String())
+			}
+			if !strings.Contains(logs.String(), testCase.status) {
+				t.Fatalf("logged %s, want %s", logs.String(), testCase.status)
 			}
 		})
 	}
