@@ -23,8 +23,7 @@ const (
 	restFor       = 10 * time.Minute
 	tidyInterval  = 15 * time.Second
 
-	phoneSystem  = "android"
-	pushCategory = "computers"
+	phoneSystem = "android"
 )
 
 type pace struct {
@@ -199,7 +198,7 @@ func (s *Service) allow(ctx context.Context, input *PathInput) (*core.Empty, err
 	err = s.dependencies.Push.Send(ctx, core.Message{
 		Title:           wording.AsIs(device.DisplayName()),
 		Body:            wording.Say("Agents may use this phone for tests now, allowed by %s", by),
-		Category:        pushCategory,
+		Category:        core.CategoryComputers,
 		Key:             "test-phone:" + device.ID,
 		Data:            map[string]string{"deviceId": device.ID},
 		ExcludeDeviceID: caller.DeviceID,

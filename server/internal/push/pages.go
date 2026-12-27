@@ -75,26 +75,63 @@ func pageOf(about core.Message) string {
 		return page + url.PathEscape(id)
 	}
 	switch about.Category {
-	case "agents":
-		if project, number := one("/agents/pulls/", "projectId"), one("/", "pullRequest"); project != "" && number != "" {
-			return project + number
+	case core.CategoryAgents:
+		return cmp.Or(pageOfAgent(about.Data, one), "/agents")
+	case core.CategoryComputers:
+		if about.Data["deviceId"] == "" {
+			return "/devices"
 		}
-		return cmp.Or(one("/agents/approvals/", "approvalId"), one("/agents/", "sessionId"), "/agents")
-	case "devices":
+		return one("/devices/", "deviceId") + "?tab=settings"
+	case core.CategoryDevices:
+		if about.Data["shows"] == core.ShowsSecurity {
+			return "/settings/security"
+		}
 		return cmp.Or(one("/devices/", "deviceId"), "/devices")
-	case "files":
-		return cmp.Or(one("/storage?open=", "fileId"), "/storage")
-	case "jobs":
+	case core.CategoryFiles:
+		return cmp.Or(one("/storage?open=group-", "groupId"), one("/storage?open=", "fileId"), "/storage")
+	case core.CategoryHubBack, core.CategoryProblems:
+		return "/settings"
+	case core.CategoryJobs:
 		return cmp.Or(one("/jobs/", "jobId"), "/crons")
-	case "morning":
+	case core.CategoryMorning:
 		return "/agents/away"
-	case "note":
-		return cmp.Or(one("/message/", "chatWith"), "/message")
-	case "notification":
+	case core.CategoryNote:
+		return cmp.Or(one("/message?show=", "chatWith"), "/message")
+	case core.CategoryNotification:
 		return cmp.Or(one("/notifications?open=", "notificationId"), "/notifications")
-	case "rules":
+	case core.CategoryRules:
 		return cmp.Or(one("/rules/", "ruleId"), "/crons?tab=rules")
-	default:
+	case core.CategoryTest:
+		return "/services"
+	case core.CategoryAgentsAtWork, core.CategoryBeforeUnlock, core.CategoryBroadcast, core.CategoryCommands, core.CategoryNudge, core.CategoryPage, core.CategoryRing, core.CategoryWithdrawal:
 		return ""
 	}
+	return ""
+}
+
+func pageOfAgent(about map[string]string, one func(page, key string) string) string {
+	if approval := one("/agents/approvals/", "approvalId"); approval != "" {
+		return approval
+	}
+	if session := one("/agents/", "sessionId"); session != "" {
+		if about["shows"] == core.ShowsArtifacts {
+			return session + "?view=artifacts"
+		}
+		return session
+	}
+	if project, number := one("/agents/pulls/", "projectId"), one("/", "pullRequest"); project != "" && number != "" {
+		return project + number
+	}
+	if about["shows"] == core.ShowsReview {
+		return "/agents?tab=artifacts"
+	}
+	session, window, isInTmux := strings.Cut(about["tmux"], "/")
+	if about["deviceId"] == "" || !isInTmux {
+		return ""
+	}
+	place := url.Values{"nodeId": {about["deviceId"]}, "sessionId": {session}}
+	if window != "" {
+		place.Set("windowId", window)
+	}
+	return "/agents/in-tmux?" + place.Encode()
 }

@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	category  = "devices"
 	keyPrefix = "security"
 	usefulFor = 3 * 24 * time.Hour
 	mostLines = 10
@@ -86,12 +85,12 @@ func (m matter) source() string {
 }
 
 func messageAbout(matters []matter) core.Message {
-	message := core.Message{Category: category, Key: keyPrefix, Urgent: true, OnlyPushed: true}
+	message := core.Message{Category: core.CategoryDevices, Key: keyPrefix, Urgent: true, OnlyPushed: true, Data: map[string]string{"shows": core.ShowsSecurity}}
 	if len(matters) == 1 {
 		only := matters[0]
 		message.Title, message.Body = only.say()
 		message.Key = only.key()
-		message.Data = map[string]string{"deviceId": only.events[0].DeviceID}
+		message.Data["deviceId"] = only.events[0].DeviceID
 		message.ExcludeDeviceID = only.source()
 		return message
 	}

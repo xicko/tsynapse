@@ -10,8 +10,7 @@ import (
 )
 
 const (
-	nudgeCategory = "nudge"
-	nudgeKey      = "nudge"
+	nudgeKey = "nudge"
 )
 
 type nudgeKind struct {
@@ -70,8 +69,8 @@ func (n *nudges) compose() (message, bool) {
 	}
 	kind := nudgeKinds[n.about]
 	return message{id: id.String(), Message: core.Message{
-		Category:  nudgeCategory,
-		Key:       nudgeCategory + ":" + string(n.about),
+		Category:  core.CategoryNudge,
+		Key:       string(core.CategoryNudge) + ":" + string(n.about),
 		Urgent:    kind.urgent,
 		GivesWay:  kind.givesWay,
 		ExpiresAt: n.now().Add(kind.usefulFor),
@@ -80,7 +79,7 @@ func (n *nudges) compose() (message, bool) {
 }
 
 func isAbout(outgoing message, about core.NudgeAbout) bool {
-	return outgoing.Category == nudgeCategory && outgoing.Data[nudgeKey] == string(about)
+	return outgoing.Category == core.CategoryNudge && outgoing.Data[nudgeKey] == string(about)
 }
 
 func (s *Service) Nudge(deviceID string, about core.NudgeAbout) {

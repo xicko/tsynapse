@@ -48,7 +48,7 @@ func (m message) body() string {
 }
 
 func (m message) isShown() bool {
-	return !slices.Contains([]string{withdrawalCategory, nudgeCategory, workCategory, beforeUnlockCategory}, m.Category)
+	return !slices.Contains([]core.Category{core.CategoryWithdrawal, core.CategoryNudge, core.CategoryAgentsAtWork, core.CategoryBeforeUnlock}, m.Category)
 }
 
 type Service struct {

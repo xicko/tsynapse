@@ -16,13 +16,12 @@ import (
 )
 
 const (
-	ringAction   = "device.ring"
-	ringCategory = "ring"
-	ringKey      = "ring:"
-	ringData     = "ring"
-	ringSound    = "sound"
-	ringLight    = "light"
-	ringsFor     = 2 * time.Minute
+	ringAction = "device.ring"
+	ringKey    = "ring:"
+	ringData   = "ring"
+	ringSound  = "sound"
+	ringLight  = "light"
+	ringsFor   = 2 * time.Minute
 )
 
 type RingDeviceInput struct {
@@ -80,7 +79,7 @@ func (s *Service) sendRing(ctx context.Context, deviceID string, title wording.T
 	err := s.Send(ctx, core.Message{
 		Title:        title,
 		Body:         body,
-		Category:     ringCategory,
+		Category:     core.CategoryRing,
 		Key:          ringKey + deviceID,
 		Urgent:       true,
 		EndsAt:       s.dependencies.Now().Add(ringsFor),

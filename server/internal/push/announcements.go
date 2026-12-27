@@ -52,7 +52,7 @@ func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing c
 		return fmt.Errorf("write what a message says: %w", err)
 	}
 	err = s.queries.SaveAnnouncement(ctx, store.SaveAnnouncementParams{
-		Key: outgoing.Key, ID: id, Title: outgoing.Title.String(), Body: outgoing.Body.String(), Texts: texts, Category: outgoing.Category, Data: about,
+		Key: outgoing.Key, ID: id, Title: outgoing.Title.String(), Body: outgoing.Body.String(), Texts: texts, Category: string(outgoing.Category), Data: about,
 		ExceptDevice: outgoing.ExcludeDeviceID, OnlyDevice: outgoing.OnlyDeviceID, AnnouncedAt: now, ExpiresAt: outgoing.ExpiresAt,
 	})
 	if err != nil {

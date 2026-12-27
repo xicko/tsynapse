@@ -84,7 +84,7 @@ func newFCMMessage(token string, outgoing message, now time.Time) fcmMessage {
 	if made.Data == nil {
 		made.Data = map[string]string{}
 	}
-	made.Data[categoryKey] = outgoing.Category
+	made.Data[categoryKey] = string(outgoing.Category)
 	made.Android.Notification = &fcmAndroidNotification{ChannelID: channelOf(outgoing), Tag: outgoing.Key}
 	if !outgoing.HappenedAt.IsZero() {
 		made.Android.Notification.EventTime = outgoing.HappenedAt.UTC().Format(time.RFC3339Nano)
@@ -100,7 +100,7 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 	data := map[string]string{}
 	maps.Copy(data, outgoing.Data)
 	maps.Copy(data, map[string]string{
-		categoryKey: outgoing.Category,
+		categoryKey: string(outgoing.Category),
 		keyKey:      outgoing.Key,
 		idKey:       outgoing.id,
 		titleKey:    outgoing.title(),
@@ -124,15 +124,15 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 
 func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
 	made := fcmMessage{Token: token, Data: outgoing.Data, Android: newFCMAndroid(outgoing, now)}
-	if outgoing.Category == workCategory {
+	if outgoing.Category == core.CategoryAgentsAtWork {
 		made.Data = maps.Clone(outgoing.Data)
 		made.Data[endsInKey] = endsIn(outgoing, now)
 		return made
 	}
-	if outgoing.Category != nudgeCategory || isAbout(outgoing, core.NudgeFiles) {
-		made.Android.CollapseKey = outgoing.Category
+	if outgoing.Category != core.CategoryNudge || isAbout(outgoing, core.NudgeFiles) {
+		made.Android.CollapseKey = string(outgoing.Category)
 	}
-	made.Android.DirectBootOK = outgoing.Category == beforeUnlockCategory
+	made.Android.DirectBootOK = outgoing.Category == core.CategoryBeforeUnlock
 	return made
 }
 

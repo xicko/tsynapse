@@ -105,7 +105,7 @@ func groupOf(outgoing message, title string) string {
 	_, isForOne := outgoing.Data["chatWith"]
 	switch {
 	case outgoing.Bundle == "":
-		return outgoing.Category
+		return string(outgoing.Category)
 	case outgoing.Category == "note" && !isForOne:
 		return everyoneGroup
 	default:
@@ -179,7 +179,7 @@ func (c *courier) takeOffBark(holder target, keys []string) {
 			continue
 		}
 		c.enqueue(holder, message{id: id.String(), Message: core.Message{
-			Category:  withdrawalCategory,
+			Category:  core.CategoryWithdrawal,
 			Key:       key,
 			GivesWay:  true,
 			ExpiresAt: c.now().Add(withdrawalUsefulFor),

@@ -44,7 +44,7 @@ func TestAPageIsOfferedOnOneComputer(t *testing.T) {
 	coretest.WantStatus(t, phone.Post("/devices/n2/opened-pages", page).Code, http.StatusAccepted)
 	wantAnnounced(t, laptop)
 	found := announcedOn(t, desk)
-	if len(found) != 1 || found[0].Title != "A page from Pixel" || found[0].Body != page["url"] || found[0].Data["url"] != page["url"] || found[0].Category != pageCategory {
+	if len(found) != 1 || found[0].Title != "A page from Pixel" || found[0].Body != page["url"] || found[0].Data["url"] != page["url"] || found[0].Category != string(core.CategoryPage) {
 		t.Fatalf("the computer finds %+v", found)
 	}
 	running.finish(t)

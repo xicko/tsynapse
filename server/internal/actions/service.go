@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	messageCategory  = "rules"
 	messageUsefulFor = 12 * time.Hour
 	allAgents        = "all agents"
 	longestMessage   = 500
@@ -188,7 +187,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return core.Deed{Said: "Sent a message", Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
 			Title:      wording.AsIs(source.Name),
 			Body:       wording.AsIs(action.Text),
-			Category:   messageCategory,
+			Category:   core.CategoryRules,
 			Key:        source.Key,
 			Data:       source.Data,
 			Urgent:     true,

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestAMessageSaysWhatItIsAbout(t *testing.T) {
@@ -39,6 +40,19 @@ func TestAMessageSaysWhatItIsAbout(t *testing.T) {
 		if !slices.Contains(got, want) {
 			t.Errorf("no message is about %+v, only %+v", want, got)
 		}
+	}
+}
+
+func TestAFolderOpensItselfAndNoFile(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.hub.answers["/file-entries"], d.hub.unknown = empty, nil
+	d.reads()
+	now := time.Now().UTC().Format(time.RFC3339)
+	d.hub.answers["/file-entries"] = `{"items":[{"group":{"id":"g1","deviceId":"phone","name":"Trip","count":40,"arrived":40,"arrivedAt":"` + now + `"}}]}`
+	pieces, failed := d.reader.read(t.Context(), topics)
+	if len(failed) != 0 || len(pieces) != 1 || pieces[0].About != (About{Category: "files", GroupID: "g1"}) {
+		t.Fatalf("the folder is told as %+v, not read: %v", pieces, failed)
 	}
 }
 

@@ -128,7 +128,7 @@ func (s *Service) sendExpired(recipientID string, tally *undeliveredFiles) {
 func (s *Service) sendUndelivered(recipientID string, tally *undeliveredFiles, message core.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), tellTimeout)
 	defer cancel()
-	message.Category = pushCategory
+	message.Category = core.CategoryFiles
 	message.OnlyPushed = true
 	message.Quiet = tally.told
 	tally.told = true

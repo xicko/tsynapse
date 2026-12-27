@@ -17,9 +17,8 @@ import (
 )
 
 const (
-	tag               = "push"
-	broadcastCategory = "broadcast"
-	approvalData      = "approvalId"
+	tag          = "push"
+	approvalData = "approvalId"
 
 	acceptsNotification = "notification"
 	acceptsData         = "data"
@@ -146,7 +145,7 @@ func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.E
 	err := s.Send(ctx, core.Message{
 		Title:      wording.AsIs(input.Body.Title),
 		Body:       wording.AsIs(input.Body.Body),
-		Category:   broadcastCategory,
+		Category:   core.CategoryBroadcast,
 		Urgent:     input.Body.Urgent,
 		OnlyPushed: true,
 	})

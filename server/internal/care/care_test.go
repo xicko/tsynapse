@@ -40,7 +40,7 @@ func TestAProblemIsToldOnceAndOnceWhenItIsOver(t *testing.T) {
 	bench.wantTold()
 
 	sent := bench.Push.Sent()
-	if sent[0].Key != sent[1].Key || sent[0].Category != category {
+	if sent[0].Key != sent[1].Key || sent[0].Category != core.CategoryProblems {
 		t.Errorf("the messages %+v and %+v do not replace each other", sent[0], sent[1])
 	}
 	want := []events.Type{events.ProblemUpdated, events.ProblemUpdated}
@@ -198,7 +198,7 @@ func TestMessagesAboutWhatIsOverLeaveThePhones(t *testing.T) {
 	bench.find("key")
 	bench.look(3)
 	bench.wantTold()
-	wantWithdrawn("problem:disk:b", "problem:disk:c", "problem:key:d", category)
+	wantWithdrawn("problem:disk:b", "problem:disk:c", "problem:key:d", allKey)
 }
 
 func TestACheckThatFailsChangesNothing(t *testing.T) {

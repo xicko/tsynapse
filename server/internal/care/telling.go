@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	category   = "problems"
 	usefulFor  = 3 * 24 * time.Hour
 	remindings = 7 * 24 * time.Hour
+	allKey     = "problems"
 )
 
 type story struct {
@@ -99,7 +99,7 @@ func (s *Service) tell(ctx context.Context, after outcome) error {
 func (s *Service) takeBack(after outcome, replacedBy string) {
 	outdated := slices.DeleteFunc(after.ended, func(key string) bool { return key == replacedBy })
 	if len(after.ended) > 0 && after.open == 0 {
-		outdated = append(outdated, category)
+		outdated = append(outdated, allKey)
 	}
 	if len(outdated) > 0 {
 		s.dependencies.Push.Withdraw(outdated...)
@@ -110,7 +110,7 @@ func (s *Service) send(ctx context.Context, message core.Message, about ...store
 	if len(about) == 0 {
 		return nil
 	}
-	message.Category = category
+	message.Category = core.CategoryProblems
 	message.OnlyPushed = true
 	message.ExpiresAt = s.dependencies.Now().Add(usefulFor)
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
@@ -156,7 +156,7 @@ func messageAbout(problems ...store.Problem) core.Message {
 	return core.Message{
 		Title: wording.Say("%d things need attention", len(problems)),
 		Body:  wording.Join(titles, "\n"),
-		Key:   category,
+		Key:   allKey,
 	}
 }
 
@@ -168,7 +168,7 @@ func messageAfter(problems ...store.Problem) core.Message {
 	for _, problem := range problems {
 		lines = append(lines, textsOf(problem).Over)
 	}
-	message := core.Message{Title: wording.Say("Solved"), Body: wording.Join(lines, "\n"), Key: category + ":over"}
+	message := core.Message{Title: wording.Say("Solved"), Body: wording.Join(lines, "\n"), Key: allKey + ":over"}
 	if len(problems) == 1 {
 		message.Key, message.Data = keyOf(problems[0]), dataOf(problems[0])
 	}

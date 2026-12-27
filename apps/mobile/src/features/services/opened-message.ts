@@ -12,10 +12,11 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 }
 
 export function screenFor(message: OpenedMessage): Href | undefined {
-  const { chatWith, deviceId, fileId, groupId, jobId, notificationId, ruleId } = message;
+  const { chatWith, deviceId, fileId, groupId, jobId, notificationId, ruleId, shows } = message;
   switch (message.category) {
     case 'computers':
     case 'devices': {
+      if (shows === 'security') return '/settings/security';
       if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
       const tab = message.category === 'computers' ? { tab: 'settings' } : {};
       return { pathname: '/devices/[deviceId]', params: { deviceId, ...tab } };
@@ -24,7 +25,7 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return '/copied';
     case 'files':
       if (isUuid(groupId)) return { pathname: '/storage', params: { open: `group-${groupId}` } };
-      if (message.shows === 'page' && isUuid(fileId)) return filePageHref(fileId);
+      if (shows === 'page' && isUuid(fileId)) return filePageHref(fileId);
       return openedIn('/storage', fileId);
     case 'jobs':
       if (!isUuid(jobId)) return '/crons';

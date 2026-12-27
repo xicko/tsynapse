@@ -75,7 +75,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 		Providers:         c.providers(),
 		OnlyDeviceID:      outgoing.OnlyDeviceID,
 		ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...),
-		OnlyShowingWork:   outgoing.Category == workCategory,
+		OnlyShowingWork:   outgoing.Category == core.CategoryAgentsAtWork,
 	}
 	registered, err := c.listTokens(ctx, wanted)
 	if err != nil {
@@ -245,7 +245,7 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	token := known.Token
 	drawsItself := known.Accepts == acceptsData
 	switch {
-	case outgoing.Category == beforeUnlockCategory && drawsItself:
+	case outgoing.Category == core.CategoryBeforeUnlock && drawsItself:
 		err = c.tellBeforeUnlock(ctx, known, outgoing)
 	case !outgoing.isShown() && drawsItself:
 		err = c.sendSignal(ctx, known, outgoing)

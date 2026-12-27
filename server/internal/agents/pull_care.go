@@ -122,7 +122,7 @@ func (s *Service) pushPull(ctx context.Context, kept pullKept, body wording.Text
 	err = s.push.Send(ctx, core.Message{
 		Title:       wording.AsIs(oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit)),
 		Body:        inOneMessage(body),
-		Category:    pushCategory,
+		Category:    core.CategoryAgents,
 		Key:         "pull:" + kept.projectID.String() + "#" + number,
 		OnComputers: true,
 		OnlyPushed:  true,

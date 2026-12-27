@@ -9,8 +9,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-const workCategory = "agents-at-work"
-
 func (s *Service) ShowWork(data map[string]string, until time.Time) {
 	id, err := uuid.NewV7()
 	if err != nil || s.dependencies.Config.FCMCredentialsFile == "" {
@@ -22,8 +20,8 @@ func (s *Service) ShowWork(data map[string]string, until time.Time) {
 		return
 	}
 	pushedOut, _ := s.waiting.add(message{id: id.String(), Message: core.Message{
-		Category:  workCategory,
-		Key:       workCategory,
+		Category:  core.CategoryAgentsAtWork,
+		Key:       string(core.CategoryAgentsAtWork),
 		GivesWay:  true,
 		ExpiresAt: until,
 		EndsAt:    until,

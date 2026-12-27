@@ -17,10 +17,9 @@ import (
 )
 
 const (
-	agentCategory = "agents"
-	agentKey      = "terminal-agent:"
-	agentCounts   = 12 * time.Hour
-	mostAgents    = 100
+	agentKey    = "terminal-agent:"
+	agentCounts = 12 * time.Hour
+	mostAgents  = 100
 
 	watchAction  = "terminal.watch_agents"
 	watchTimeout = 15 * time.Second
@@ -137,7 +136,7 @@ func knownAgents(names []string) []string {
 
 func messageOf(input *AgentStateInput, computer string) core.Message {
 	told, name := input.Body, agentNames[input.Body.Program]
-	message := core.Message{Title: wording.AsIs(told.Title), Category: agentCategory, OnComputers: true, OnlyPushed: true, Data: map[string]string{}}
+	message := core.Message{Title: wording.AsIs(told.Title), Category: core.CategoryAgents, OnComputers: true, OnlyPushed: true, Data: map[string]string{}}
 	switch told.State {
 	case agentWaits:
 		message.Body, message.Urgent = wording.Say("%s on %s waits for your answer", name, computer), true

@@ -53,7 +53,7 @@ func TestTheMessageOfAFinishedAgentSaysWhatItLeft(t *testing.T) {
 	b.deliver(session.ID, state(1, 1, stateWorking), naming(2, named(notesPath, "The plan", "first"), named("/home/me/b.md", "Notes", "b")), state(3, 1, stateIdle))
 	sent := b.fixture.Push.Sent()
 	told := sent[len(sent)-1]
-	if told.Body.String() != "Finished on workshop, 2 documents to review" || told.Data["shows"] != showsArtifacts || told.Data["sessionId"] != session.ID {
+	if told.Body.String() != "Finished on workshop, 2 documents to review" || told.Data["shows"] != core.ShowsArtifacts || told.Data["sessionId"] != session.ID {
 		t.Fatalf("the owner hears %+v", told)
 	}
 	coretest.WantStatus(t, b.phone.Post("/agent-sessions/"+session.ID+"/messages", map[string]any{"text": "go on"}).Code, http.StatusAccepted)
@@ -81,7 +81,7 @@ func TestWhatNobodyOpenedIsNamedOnceMoreByDay(t *testing.T) {
 	}
 	b.until(9, 30)
 	told := b.reminders()
-	if len(told) != 1 || told[0].Title.String() != "4 things to review" || told[0].Body.String() != "Four, Three, Two, 1 more" || told[0].Data["shows"] != showsReview {
+	if len(told) != 1 || told[0].Title.String() != "4 things to review" || told[0].Body.String() != "Four, Three, Two, 1 more" || told[0].Data["shows"] != core.ShowsReview {
 		t.Fatalf("the owner hears %+v", told)
 	}
 	b.clock.advance(5 * time.Hour)

@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	withdrawalCategory = "withdrawal"
-	withdrawnKey       = "withdrawn"
+	withdrawnKey = "withdrawn"
 
 	longestWithdrawal   = 5 * time.Minute
 	withdrawalsAtOnce   = 10
@@ -65,8 +64,8 @@ func (w *withdrawals) compose(deviceID string) (message, bool) {
 		return message{}, false
 	}
 	return message{id: id.String(), Message: core.Message{
-		Category:  withdrawalCategory,
-		Key:       withdrawalCategory,
+		Category:  core.CategoryWithdrawal,
+		Key:       string(core.CategoryWithdrawal),
 		GivesWay:  true,
 		ExpiresAt: w.now().Add(withdrawalUsefulFor),
 		Data:      map[string]string{withdrawnKey: strings.Join(keys, withdrawnSeparator)},

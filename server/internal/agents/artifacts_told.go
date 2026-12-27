@@ -20,7 +20,6 @@ const (
 	dayBegins       = 9
 	dayEnds         = 21
 	namedInReminder = 3
-	showsArtifacts  = "artifacts"
 	showsReview     = "review"
 	showsStarred    = "starred"
 )
@@ -88,8 +87,8 @@ func (s *Service) remindOfArtifacts(ctx context.Context) error {
 		titles = append(titles, wording.Say("%d more", more))
 	}
 	err = s.push.Send(ctx, core.Message{
-		Title: toReviewWords(kinds), Body: inOneMessage(wording.Join(titles, ", ")), Category: pushCategory, Key: reviewKey,
-		Data: map[string]string{"shows": showsReview}, OnlyPushed: true, Quiet: true,
+		Title: toReviewWords(kinds), Body: inOneMessage(wording.Join(titles, ", ")), Category: core.CategoryAgents, Key: reviewKey,
+		Data: map[string]string{"shows": core.ShowsReview}, OnlyPushed: true, Quiet: true,
 	})
 	if err != nil {
 		return fmt.Errorf("remind of what nobody has opened: %w", err)

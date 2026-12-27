@@ -50,7 +50,7 @@ func TestAnAgentInATerminalIsTold(t *testing.T) {
 	} {
 		r.agentTells(1, step.state, step.more, http.StatusNoContent)
 		sent := r.lastTold()
-		if sent.Title.String() != step.title || sent.Body.String() != step.body || sent.Urgent != step.urgent || sent.Category != agentCategory || sent.Data["deviceId"] != "desk" || sent.EndsAt.IsZero() {
+		if sent.Title.String() != step.title || sent.Body.String() != step.body || sent.Urgent != step.urgent || sent.Category != core.CategoryAgents || sent.Data["deviceId"] != "desk" || sent.EndsAt.IsZero() {
 			t.Errorf("%s gives %+v", step.state, sent)
 		}
 		if hasPlace := sent.Data["tmux"] == "1-2-3/4"; hasPlace != (step.state == agentWaits) {

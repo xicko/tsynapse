@@ -29,8 +29,7 @@ const (
 	keptRuns     = 20
 	keptHomeRuns = 1
 
-	messageCategory = "rules"
-	tellAgainAfter  = 24 * time.Hour
+	tellAgainAfter = 24 * time.Hour
 )
 
 type result struct {
@@ -198,7 +197,7 @@ func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain
 	}
 	body := wording.Say("%s. The last one did not run. Press to change it.", stopped.inOrderFor(row.Login))
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title: title, Body: body, Category: messageCategory, Key: "circle:" + row.ID.String(),
+		Title: title, Body: body, Category: core.CategoryRules, Key: "circle:" + row.ID.String(),
 		Data: map[string]string{"ruleId": row.ID.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
 	})
 	if err != nil {

@@ -96,7 +96,7 @@ func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
 	if only.Title.String() != "New device: tablet" || !strings.Contains(only.Body.String(), "remove it") || !only.Urgent || !only.OnlyPushed {
 		t.Errorf("message = %+v", only)
 	}
-	if only.Category != "devices" || only.Data["deviceId"] != "n4" || only.ExcludeDeviceID != "n4" || only.Key != "security:new-device:n4" {
+	if only.Category != core.CategoryDevices || only.Data["deviceId"] != "n4" || only.Data["shows"] != core.ShowsSecurity || only.ExcludeDeviceID != "n4" || only.Key != "security:new-device:n4" {
 		t.Errorf("message = %+v", only)
 	}
 	if left := only.ExpiresAt.Sub(bench.now); left != usefulFor {
@@ -111,7 +111,7 @@ func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
 		t.Errorf("the key is %q", key)
 	}
 	several := bench.Push.Sent()[1]
-	if several.Title.String() != "2 security events" || several.Body.String() != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
+	if several.Title.String() != "2 security events" || several.Body.String() != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" || several.Data["shows"] != core.ShowsSecurity {
 		t.Errorf("message about several = %+v", several)
 	}
 	for _, item := range bench.page("").Items {

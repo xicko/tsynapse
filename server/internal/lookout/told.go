@@ -12,8 +12,7 @@ import (
 )
 
 const (
-	backCategory = "hub-back"
-	backKey      = "hub-back"
+	backKey = "hub-back"
 
 	longestReport = 16 << 10
 	mostPhones    = 50
@@ -49,7 +48,7 @@ func (s *Service) wasAway(ctx context.Context, nodeID string, body json.RawMessa
 		err := s.dependencies.Push.Send(ctx, core.Message{
 			Title:        wording.Say("The hub is back"),
 			Body:         wording.Say("It did not answer for %s.", inWords(away)),
-			Category:     backCategory,
+			Category:     core.CategoryHubBack,
 			Key:          backKey,
 			OnlyDeviceID: deviceID,
 		})

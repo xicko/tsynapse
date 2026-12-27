@@ -39,7 +39,7 @@ func (s *Service) askAbout(ctx context.Context, nodeID string, withheld []Withhe
 	err = s.dependencies.Push.Send(ctx, core.Message{
 		Title:           wording.Say("%s asks for your permission", s.nameOf(ctx, row)),
 		Body:            wording.Say("It wants to %s.", wording.Listed(wishes)),
-		Category:        pushCategory,
+		Category:        core.CategoryComputers,
 		Key:             questionKey(nodeID),
 		Data:            map[string]string{"deviceId": nodeID},
 		ExcludeDeviceID: nodeID,

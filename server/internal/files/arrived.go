@@ -18,7 +18,6 @@ import (
 )
 
 const (
-	pushCategory  = "files"
 	namedInPush   = 3
 	mostItems     = 500
 	settleFiles   = 5 * time.Second
@@ -156,14 +155,14 @@ func (a *arrivedFiles) message() core.Message {
 		return core.Message{
 			Title:    a.only.title(a.sender),
 			Body:     wording.AsIs(a.only.name),
-			Category: pushCategory,
+			Category: core.CategoryFiles,
 			Data:     a.only.data,
 		}
 	}
 	return core.Message{
 		Title:    wording.Say("%d new files from %s", a.files, a.sender),
 		Body:     listed(a.names, a.entries),
-		Category: pushCategory,
+		Category: core.CategoryFiles,
 		Quiet:    true,
 	}
 }

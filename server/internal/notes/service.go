@@ -22,7 +22,6 @@ import (
 const (
 	finishTimeout = 10 * time.Second
 	pushTextLimit = 200
-	pushCategory  = "note"
 	pushBundle    = "chat"
 )
 
@@ -117,7 +116,7 @@ func pushMessage(note store.Note, sender string) core.Message {
 	return core.Message{
 		Title:           wording.AsIs(sender),
 		Body:            wording.AsIs(shortened(strings.TrimSpace(note.Body), pushTextLimit)),
-		Category:        pushCategory,
+		Category:        core.CategoryNote,
 		Key:             pushKey(note.ID),
 		Bundle:          pushBundle,
 		Urgent:          true,

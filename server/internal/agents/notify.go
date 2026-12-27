@@ -9,8 +9,7 @@ import (
 )
 
 const (
-	pushCategory = "agents"
-	pushLimit    = 200
+	pushLimit = 200
 
 	finishedOutcome    = "Finished"
 	stoppedOutcome     = "Stopped"
@@ -157,7 +156,7 @@ func (s *Service) pushDropped(ctx context.Context, session store.AgentSession, a
 		return core.Message{
 			Body:       body,
 			Key:        "answer:" + asked.ID.String(),
-			Data:       map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
+			Data:       map[string]string{"sessionId": session.ID.String()},
 			OnlyPushed: true,
 		}
 	})
@@ -182,7 +181,7 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	s.tellDone(ctx, session, ended)
 	data, left := map[string]string{"sessionId": session.ID.String()}, s.leftWords(ctx, session)
 	if !left.IsEmpty() {
-		data["shows"] = showsArtifacts
+		data["shows"] = core.ShowsArtifacts
 	}
 	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
 		return core.Message{
@@ -232,7 +231,7 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 		return
 	}
 	message.Title = wording.AsIs(oneLine(s.pushTitle(ctx, session), pushLimit))
-	message.Category = pushCategory
+	message.Category = core.CategoryAgents
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
 	}

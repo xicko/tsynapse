@@ -15,8 +15,7 @@ import (
 )
 
 const (
-	beforeUnlockCategory = "before-unlock"
-	beforeUnlockKey      = "beforeUnlock"
+	beforeUnlockKey = "beforeUnlock"
 
 	waitsAloud   = "aloud"
 	waitsQuietly = "quietly"
@@ -47,8 +46,8 @@ func newBeforeUnlock(pace pace, now func() time.Time, send func(deviceID string,
 	made.gatherer = gathering.New(gathering.Pace{Longest: pace.untilAway}, func(deviceID string, _ *struct{}) {
 		if id, err := uuid.NewV7(); err == nil {
 			send(deviceID, message{id: id.String(), Message: core.Message{
-				Category:  beforeUnlockCategory,
-				Key:       beforeUnlockCategory,
+				Category:  core.CategoryBeforeUnlock,
+				Key:       string(core.CategoryBeforeUnlock),
 				GivesWay:  true,
 				ExpiresAt: made.now().Add(usefulFor),
 			}})
@@ -58,7 +57,7 @@ func newBeforeUnlock(pace pace, now func() time.Time, send func(deviceID string,
 }
 
 func (b *beforeUnlock) sent(deviceID string, outgoing message) {
-	if outgoing.Category == ringCategory {
+	if outgoing.Category == core.CategoryRing {
 		return
 	}
 	b.mutex.Lock()

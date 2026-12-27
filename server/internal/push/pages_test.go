@@ -2,6 +2,7 @@ package push
 
 import (
 	"net/netip"
+	"os"
 	"testing"
 
 	"tailscale.com/ipn/ipnstate"
@@ -22,29 +23,22 @@ func thisHub(withNames bool) *ipnstate.Status {
 
 func TestEveryMessageLeadsToItsPage(t *testing.T) {
 	t.Parallel()
-	for _, test := range []struct {
-		category string
-		data     map[string]string
-		want     string
-	}{
-		{"agents", map[string]string{"sessionId": "s1", "approvalId": "a1"}, "/agents/approvals/a1"},
-		{"agents", map[string]string{"sessionId": "s1"}, "/agents/s1"},
-		{"agents", map[string]string{"projectId": "p1", "pullRequest": "12"}, "/agents/pulls/p1/12"},
-		{"agents", map[string]string{"pullRequest": "12"}, "/agents"},
-		{"devices", map[string]string{"deviceId": "nPHONE1CNTRL"}, "/devices/nPHONE1CNTRL"},
-		{"devices", nil, "/devices"},
-		{"files", map[string]string{"fileId": "f1"}, "/storage?open=f1"},
-		{"jobs", map[string]string{"jobId": "j1"}, "/jobs/j1"},
-		{"jobs", nil, "/crons"},
-		{"rules", map[string]string{"ruleId": "r1"}, "/rules/r1"},
-		{"note", map[string]string{"noteId": "n1", "deviceId": "d1"}, "/message"},
-		{"note", map[string]string{"noteId": "n1", "deviceId": "d1", "chatWith": "d1"}, "/message/d1"},
-		{"notification", map[string]string{"notificationId": "n1/../x"}, "/notifications?open=n1%2F..%2Fx"},
-		{"broadcast", nil, ""},
-	} {
-		if got := pageOf(core.Message{Category: test.category, Data: test.data}); got != test.want {
-			t.Errorf("%s with %v leads to %q, want %q", test.category, test.data, got, test.want)
+	source, err := os.ReadFile("testdata/pages.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range coretest.Decode[[]struct {
+		Category core.Category
+		Data     map[string]string
+		Page     string
+	}](t, source) {
+		if got := pageOf(core.Message{Category: test.Category, Data: test.Data}); got != test.Page {
+			t.Errorf("%s with %v leads to %q, want %q", test.Category, test.Data, got, test.Page)
 		}
+	}
+	strange := core.Message{Category: core.CategoryNotification, Data: map[string]string{"notificationId": "n1/../x"}}
+	if got := pageOf(strange); got != "/notifications?open=n1%2F..%2Fx" {
+		t.Errorf("a strange id leads to %q", got)
 	}
 }
 

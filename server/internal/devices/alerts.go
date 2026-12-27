@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	alertCategory  = "devices"
 	alertUsefulFor = time.Hour
 )
 
@@ -132,7 +131,7 @@ func alertMessage(told []toldAlert) core.Message {
 		return core.Message{
 			Title:           wording.AsIs(only.name),
 			Body:            only.body,
-			Category:        alertCategory,
+			Category:        core.CategoryDevices,
 			Key:             "device:" + only.deviceID,
 			Urgent:          true,
 			Data:            only.data(),
@@ -156,7 +155,7 @@ func alertMessage(told []toldAlert) core.Message {
 	return core.Message{
 		Title:      wording.Say("%d devices", len(told)),
 		Body:       wording.Join(parts, "\n"),
-		Category:   alertCategory,
+		Category:   core.CategoryDevices,
 		Key:        "devices",
 		Urgent:     true,
 		OnlyPushed: true,

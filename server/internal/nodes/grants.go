@@ -23,7 +23,6 @@ import (
 const (
 	allowAction    = "node.allow"
 	withdrawAction = "node.withdraw"
-	pushCategory   = "computers"
 	selfRefusal    = "a computer cannot allow itself, use another device"
 
 	sourceSetting = "setting"
@@ -273,7 +272,7 @@ func (s *Service) refuse(ctx context.Context, action string, input *TrustInput, 
 func (s *Service) announce(ctx context.Context, action string, input *TrustInput, message core.Message) {
 	s.record(ctx, action, input, core.Succeeded)
 	caller, _ := identity.FromContext(ctx)
-	message.Category = pushCategory
+	message.Category = core.CategoryComputers
 	message.Key = "trust:" + input.target()
 	message.Urgent = true
 	message.OnlyPushed = true

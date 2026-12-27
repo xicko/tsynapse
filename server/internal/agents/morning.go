@@ -17,7 +17,6 @@ import (
 
 const (
 	morningKey      = "morning"
-	morningCategory = "morning"
 	morningInterval = 30 * time.Second
 	morningLateness = 3 * time.Hour
 	morningUseful   = 12 * time.Hour
@@ -210,7 +209,7 @@ func (s *Service) tellMorning(ctx context.Context) error {
 	}
 	if body := past.words(); past.hasNews && !body.IsEmpty() {
 		err = s.push.Send(ctx, core.Message{
-			Title: wording.Say("While you were away"), Body: body, Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
+			Title: wording.Say("While you were away"), Body: body, Category: core.CategoryMorning, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
 		})
 	}
 	if err != nil {

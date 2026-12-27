@@ -259,8 +259,8 @@ func (r *reader) files() source {
 			}
 			return each(foreign, func(item file) piece {
 				source := cmp.Or(names[item.DeviceID], say(ctx, wording.Say("New files")))
-				about := About{Category: "files"}
-				if item.count == 0 {
+				about := About{Category: "files", GroupID: item.groupID}
+				if item.groupID == "" {
 					about.FileID = item.ID
 				}
 				message := Message{Title: cmp.Or(say(ctx, item.title), say(ctx, wording.Say("New file"))), Body: item.Name, About: about}

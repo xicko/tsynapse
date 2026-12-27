@@ -13,8 +13,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-const pushCategory = "jobs"
-
 var usefulFor = map[string]time.Duration{
 	kindReminder:    12 * time.Hour,
 	kindDayCount:    12 * time.Hour,
@@ -66,7 +64,7 @@ func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body
 	err := s.dependencies.Push.Send(sending, core.Message{
 		Title:      wording.AsIs(job.Name),
 		Body:       body,
-		Category:   pushCategory,
+		Category:   core.CategoryJobs,
 		Key:        endKey(job.ID),
 		Reference:  referenceTo(job.ID, runID),
 		Urgent:     true,

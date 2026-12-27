@@ -104,7 +104,7 @@ func TestAnOnlinePhoneHearsNothingAndIsForgotten(t *testing.T) {
 		t.Fatalf("still watches %v", left)
 	}
 	watch.tookBack("n1")
-	watch.sent("n1", message{Message: core.Message{Category: ringCategory}})
+	watch.sent("n1", message{Message: core.Message{Category: core.CategoryRing}})
 	if word := watch.wordFor("n1", true); word != "" {
 		t.Fatalf("says %q about a phone that somebody looks for", word)
 	}

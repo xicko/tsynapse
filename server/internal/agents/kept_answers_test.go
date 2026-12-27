@@ -47,6 +47,9 @@ func (b *bench) toldOfDropped() []string {
 	var bodies []string
 	for _, message := range b.fixture.Push.Sent() {
 		if strings.HasPrefix(message.Key, "answer:") {
+			if message.Data["approvalId"] != "" || message.Data["sessionId"] == "" {
+				b.t.Errorf("a word about an answer passes for a request: %v", message.Data)
+			}
 			bodies = append(bodies, message.Body.String())
 		}
 	}

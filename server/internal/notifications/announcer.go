@@ -18,7 +18,6 @@ import (
 )
 
 const (
-	pushCategory  = "notification"
 	pushTextLimit = 500
 
 	tooLateToRing   = 10 * time.Minute
@@ -203,7 +202,7 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 	a.send(ctx, core.Message{
 		Title:           tally.title(core.CallerName(ctx, a.devices, tally.sender)),
 		Body:            tally.text(),
-		Category:        pushCategory,
+		Category:        core.CategoryNotification,
 		Key:             "catch-up:" + deviceID,
 		Quiet:           !rings,
 		GivesWay:        true,
@@ -224,7 +223,7 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 	return core.Message{
 		Title:           wording.AsIs(core.CallerName(ctx, a.devices, sender) + ": " + app),
 		Body:            wording.AsIs(text),
-		Category:        pushCategory,
+		Category:        core.CategoryNotification,
 		Key:             key,
 		Bundle:          sender.DeviceID + "/" + a.aliases.keyOf(item.content.Platform, item.content.AppID),
 		GivesWay:        true,

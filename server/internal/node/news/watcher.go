@@ -35,6 +35,7 @@ type About struct {
 	ApprovalID     string `json:"approvalId,omitempty"`
 	DeviceID       string `json:"deviceId,omitempty"`
 	FileID         string `json:"fileId,omitempty"`
+	GroupID        string `json:"groupId,omitempty"`
 	JobID          string `json:"jobId,omitempty"`
 	NoteID         string `json:"noteId,omitempty"`
 	NotificationID string `json:"notificationId,omitempty"`

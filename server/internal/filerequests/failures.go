@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	pushCategory  = "files"
 	keyPrefix     = "not-sent:"
 	usefulFor     = 24 * time.Hour
 	longestName   = 255
@@ -41,7 +40,7 @@ func (s *Service) tellNotSent(ctx context.Context, nodeID string, body json.RawM
 	return s.dependencies.Push.Send(ctx, core.Message{
 		Title:      wording.Say("%s did not send a file", s.nameOf(ctx, nodeID, wording.Say("A computer"))),
 		Body:       wording.Say("%s did not reach %s: %s.", report.Name, recipient, report.Reason),
-		Category:   pushCategory,
+		Category:   core.CategoryFiles,
 		Key:        keyPrefix + uuid.NewString(),
 		OnlyPushed: true,
 		ExpiresAt:  s.dependencies.Now().Add(usefulFor),

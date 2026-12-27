@@ -13,9 +13,8 @@ import (
 )
 
 const (
-	commandCategory = "commands"
-	commandKey      = "command:"
-	shownOfCommand  = 80
+	commandKey     = "command:"
+	shownOfCommand = 80
 )
 
 type FinishedCommandInput struct {
@@ -43,7 +42,7 @@ func (s *Service) tellFinished(ctx context.Context, input *FinishedCommandInput)
 	err := s.Send(ctx, core.Message{
 		Title:       title,
 		Body:        body,
-		Category:    commandCategory,
+		Category:    core.CategoryCommands,
 		Key:         commandKey + input.IdempotencyKey,
 		OnComputers: true,
 		OnlyPushed:  true,

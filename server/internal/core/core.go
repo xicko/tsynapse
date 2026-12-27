@@ -176,7 +176,7 @@ type AppNames interface {
 type Message struct {
 	Title           wording.Text      `json:"title"`
 	Body            wording.Text      `json:"body"`
-	Category        string            `json:"category"`
+	Category        Category          `json:"category"`
 	Key             string            `json:"key"`
 	Bundle          string            `json:"bundle"`
 	Reference       string            `json:"reference"`

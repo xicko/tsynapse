@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	trialCategory = "test"
 	trialKey      = "test"
 	trialFor      = 5 * time.Minute
 	trialPatience = 20 * time.Second
@@ -66,7 +65,7 @@ func newTrial(now time.Time) (message, error) {
 	return message{id: id.String(), Message: core.Message{
 		Title:     wording.Say("Test message"),
 		Body:      wording.Say("Messages of the hub reach this device."),
-		Category:  trialCategory,
+		Category:  core.CategoryTest,
 		Key:       trialKey,
 		Urgent:    true,
 		ExpiresAt: now.Add(trialFor),

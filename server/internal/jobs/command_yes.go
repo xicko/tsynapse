@@ -103,7 +103,7 @@ func (s *Service) settleYes(ctx context.Context, job store.Job, before *time.Tim
 	err := s.dependencies.Push.Send(ctx, core.Message{
 		Title:           wording.AsIs(job.Name),
 		Body:            wording.Say("%s made or changed this command. It runs after you allow it.", core.CallerName(ctx, s.dependencies.Devices, caller)),
-		Category:        pushCategory,
+		Category:        core.CategoryJobs,
 		Key:             yesKey(job.ID),
 		Urgent:          true,
 		OnlyPushed:      true,

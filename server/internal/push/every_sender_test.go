@@ -31,6 +31,9 @@ func TestEveryMessageSaysHowComputersShowIt(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		for _, at := range strangeCategories(file) {
+			t.Errorf("%s: give the message a category of core/categories.go, there the linter asks which page it opens", files.Position(at))
+		}
 		named, unnamed := messagesIn(file)
 		checked += named + len(unnamed)
 		if readFromAList[filepath.ToSlash(path)] != "" && len(unnamed) == 1 {
@@ -67,8 +70,7 @@ func messagesIn(file *ast.File) (named int, unnamed []token.Pos) {
 			if isNamed(found.Type, "message") {
 				return false
 			}
-			made, isSelected := found.Type.(*ast.SelectorExpr)
-			if !isSelected || made.Sel.Name != "Message" || !isNamed(made.X, "core") || len(found.Elts) == 0 {
+			if !isMessage(found.Type) || len(found.Elts) == 0 {
 				return true
 			}
 			switch {
@@ -87,6 +89,32 @@ func messagesIn(file *ast.File) (named int, unnamed []token.Pos) {
 		return named + len(open), unnamed
 	}
 	return named, append(unnamed, open...)
+}
+
+func strangeCategories(file *ast.File) []token.Pos {
+	var found []token.Pos
+	ast.Inspect(file, func(node ast.Node) bool {
+		made, isLiteral := node.(*ast.CompositeLit)
+		if !isLiteral || !isMessage(made.Type) {
+			return true
+		}
+		for _, element := range made.Elts {
+			pair, isPair := element.(*ast.KeyValueExpr)
+			if !isPair || !isNamed(pair.Key, "Category") {
+				continue
+			}
+			if chosen, isSelected := pair.Value.(*ast.SelectorExpr); !isSelected || !strings.HasPrefix(chosen.Sel.Name, "Category") {
+				found = append(found, pair.Value.Pos())
+			}
+		}
+		return true
+	})
+	return found
+}
+
+func isMessage(expression ast.Expr) bool {
+	made, isSelected := expression.(*ast.SelectorExpr)
+	return isSelected && made.Sel.Name == "Message" && isNamed(made.X, "core")
 }
 
 func isNamed(expression ast.Expr, name string) bool {

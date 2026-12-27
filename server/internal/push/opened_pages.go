@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	pageCategory   = "page"
 	pageKey        = "page:"
 	noteAgainAfter = 24 * time.Hour
 	forgottenAfter = 90 * 24 * time.Hour
@@ -123,7 +122,7 @@ func (s *Service) SendPage(ctx context.Context, deviceID, address, from string) 
 	err = s.Send(ctx, core.Message{
 		Title:        wording.Say("A page from %s", from),
 		Body:         wording.AsIs(page),
-		Category:     pageCategory,
+		Category:     core.CategoryPage,
 		Key:          pageKey + uuid.NewString(),
 		Data:         map[string]string{"url": page},
 		OnlyDeviceID: deviceID,

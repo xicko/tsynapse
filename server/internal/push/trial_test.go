@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/until"
-
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestATestMessageGoesOnlyToTheCaller(t *testing.T) {
@@ -26,7 +26,7 @@ func TestATestMessageGoesOnlyToTheCaller(t *testing.T) {
 	running.finish(t)
 
 	wantTokens(t, running.fcm.tokens(), "mine")
-	if sent := running.fcm.sent()[0]; sent.Data[categoryKey] != trialCategory || sent.Android.Priority != "HIGH" {
+	if sent := running.fcm.sent()[0]; sent.Data[categoryKey] != string(core.CategoryTest) || sent.Android.Priority != "HIGH" {
 		t.Fatalf("sent %+v", sent)
 	}
 	if len(running.ntfy.received) != 0 {

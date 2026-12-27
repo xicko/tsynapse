@@ -26,8 +26,7 @@ const (
 	tellInterval       = time.Minute
 	rememberLeftOutFor = 14 * 24 * time.Hour
 
-	deviceCategory = "devices"
-	mirrorKey      = "mirror:"
+	mirrorKey = "mirror:"
 )
 
 var problemTexts = map[string]wording.Text{
@@ -185,7 +184,7 @@ func (s *Service) tellAbout(ctx context.Context, sender store.NotificationSender
 		message := core.Message{
 			Title:      wording.AsIs(device.DisplayName()),
 			Body:       problemTexts[sender.State],
-			Category:   deviceCategory,
+			Category:   core.CategoryDevices,
 			Key:        mirrorKey + device.ID,
 			OnlyPushed: true,
 			Data:       map[string]string{"deviceId": device.ID},
