@@ -106,13 +106,17 @@ func prefaceFor(request nodelink.AgentStart, directory string) string {
 	if request.Recap != "" {
 		return request.Recap
 	}
-	if request.Fork == nil || strings.HasPrefix(strings.TrimSpace(request.Prompt), "/") {
+	if request.Fork == nil || isCommand(request.Prompt) {
 		return ""
 	}
 	if request.Worktree == nil {
 		return forkPreface
 	}
 	return forkPreface + " " + ownFolderPreface + directory + oldFolderPreface
+}
+
+func isCommand(text string) bool {
+	return strings.HasPrefix(strings.TrimSpace(text), "/")
 }
 
 func (s *session) answered(place *nodelink.AgentAnswerPlace) {

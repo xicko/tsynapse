@@ -15,6 +15,10 @@ import (
 const (
 	returnPatience = 2 * time.Minute
 	staysListed    = 50
+
+	takenBackPreface = "The owner took back what your last turn changed, so the files in this folder are as they were before it. " +
+		"Commits stayed, and so did files that something changed again afterwards. " +
+		"Read a file again before you rely on it, and make these changes again only when you are asked to."
 )
 
 var (
@@ -118,6 +122,25 @@ func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeB
 	}
 	answer.Done = true
 	return answer, n.putBack(ctx, plan)
+}
+
+func (t *tracker) tellsOfTakenBack(sessionID string) string {
+	kept, err := t.turnsOf(sessionID)
+	if err != nil {
+		t.logger.Warn("an agent may not know that its files went back", "session", sessionID, "error", withoutPath(err))
+	}
+	if !kept.isTakenBack() {
+		return ""
+	}
+	return takenBackPreface
+}
+
+func (r turnRecord) isTakenBack() bool {
+	lastOwn := len(r.Turns) - 1
+	for lastOwn >= 0 && r.Turns[lastOwn].TakesBack != 0 {
+		lastOwn--
+	}
+	return (len(r.Turns)-1-lastOwn)%2 == 1
 }
 
 func (n *notes) putBack(ctx context.Context, plan git.Return) error {

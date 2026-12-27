@@ -187,3 +187,65 @@ func TestATurnIsTakenBackAfterItsAgentEnded(t *testing.T) {
 		t.Fatalf("the turns are %+v", turns)
 	}
 }
+
+func TestTheAgentHearsOnceThatItsFilesWentBack(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{claudeName, codexName} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			request := b.request(name, b.computer.Repository("app", map[string]string{"a.txt": "one\n"}), "run echo two > a.txt")
+			b.apart(request)
+			id := request.SessionID
+			toggle := func() {
+				t.Helper()
+				if done := b.takeBack(id, b.takeBack(id, "").State); !done.Done {
+					t.Fatalf("the taking back gives %+v", done)
+				}
+			}
+			heard := func(text string, turns int) int {
+				t.Helper()
+				b.say(id, text)
+				b.turnsEnd(id, turns)
+				events := b.hub.received(id)
+				if !slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.Kind == "prompt" && event.Text == text }) {
+					t.Fatalf("the owner does not see %q as it was written", text)
+				}
+				return strings.Count(said(events, "message"), takenBackPreface)
+			}
+			b.turnsEnd(id, 1)
+			toggle()
+			toggle()
+			if times := heard("recall", 4); times != 0 {
+				t.Fatalf("after the changes came again the agent heard %d times that they are gone", times)
+			}
+			b.say(id, "run echo three > a.txt")
+			b.turnsEnd(id, 5)
+			toggle()
+			b.say(id, "say one")
+			b.turnsEnd(id, 7)
+			if times := heard("recall", 8); times != 1 {
+				t.Fatalf("the agent heard %d times that its files went back", times)
+			}
+		})
+	}
+}
+
+func TestALaterRunHearsThatItsFilesWentBack(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	request := b.request(claudeName, b.computer.Repository("app", map[string]string{"a.txt": "one\n"}), "run echo two > a.txt")
+	b.apart(request)
+	id := request.SessionID
+	b.turnsEnd(id, 1)
+	b.end(id)
+	if done := b.takeBack(id, b.takeBack(id, "").State); !done.Done {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	request.Run, request.Prompt, request.LastEvent = 2, "recall", 100
+	b.start(request)
+	b.turnsEnd(id, 3)
+	if answers := said(b.hub.received(id), "message"); !strings.Contains(answers, takenBackPreface) {
+		t.Fatalf("the agent recalls %q", answers)
+	}
+}

@@ -98,6 +98,9 @@ func (s *session) isAtRest() bool {
 }
 
 func (s *session) send(said prompt) error {
+	if !isCommand(said.text) {
+		said.preface = joined(said.preface, s.tracker.tellsOfTakenBack(s.id))
+	}
 	s.beginTurn(said.text)
 	err := s.hand(said)
 	s.mutex.Lock()
