@@ -18,7 +18,7 @@ import { useOpenPulls } from './pull-queries';
 import { openText, pullDetail } from './pull-words';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
-import { useTimeOfOld } from './read-before';
+import { useAge } from './read-before';
 import { PullsShape } from './pulls-shape';
 
 type PullRowProps = {
@@ -43,13 +43,12 @@ function PullRow({ projectId, pull, now }: PullRowProps) {
 
 type AboutProps = {
   readonly list: AgentPullRequestList;
-  readonly updatedAt: number;
-  readonly looking: boolean;
+  readonly query: ReturnType<typeof useOpenPulls>;
 };
 
-function About({ list, updatedAt, looking }: AboutProps) {
+function About({ list, query }: AboutProps) {
   const { nameOf } = useComputers();
-  const old = useTimeOfOld(updatedAt);
+  const { old, looking } = useAge(query);
   const computer = nameOf(list.nodeId ?? '');
   return (
     <YStack pb="$3" px="$1">
@@ -91,9 +90,7 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
           }}
           {...(data && data.total > 0
             ? {
-                header: (
-                  <About list={data} updatedAt={query.dataUpdatedAt} looking={query.isFetching} />
-                ),
+                header: <About list={data} query={query} />,
               }
             : {})}
           keyOf={({ number }) => String(number)}

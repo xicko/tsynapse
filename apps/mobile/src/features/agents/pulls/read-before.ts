@@ -1,12 +1,21 @@
-import { useState } from 'react';
-
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 export const stillNew = 30_000;
+const longAgo = 2 * 60_000;
 
-export function useTimeOfOld(updatedAt: number): string | undefined {
+type Asked = {
+  readonly dataUpdatedAt: number;
+  readonly isFetching: boolean;
+  readonly isPaused: boolean;
+  readonly isError: boolean;
+};
+
+export type Age = { readonly old: string | undefined; readonly looking: boolean };
+
+export function useAge({ dataUpdatedAt, isFetching, isPaused, isError }: Asked): Age {
   const now = useNow();
-  const [openedAt] = useState(() => Date.now());
-  return updatedAt < openedAt - stillNew ? `as of ${clockTime(updatedAt, now)}` : undefined;
+  const isUnsure = isFetching || isPaused || isError;
+  const isOld = isUnsure && now - dataUpdatedAt > longAgo;
+  return { old: isOld ? `as of ${clockTime(dataUpdatedAt, now)}` : undefined, looking: isFetching };
 }

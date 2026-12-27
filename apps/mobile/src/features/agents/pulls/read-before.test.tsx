@@ -74,6 +74,37 @@ test('without an answer the old page stays and does not merge until a repeat suc
   expect(screen.queryByText(/as of/)).not.toBeOnTheScreen();
 });
 
+test('an app that comes back after an hour says the age of its page until the new look is there', async () => {
+  hub.answer('get', onePath, named('Keep the cart'));
+  await agents.open(`/agents/pulls/${shop()}/12`);
+  expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Merge…' })).toBeEnabled());
+  app.change('background');
+  await agents.wait(12 * fiveMinutes);
+  const look = later<AgentPullRequestAnswer>();
+  hub.answer('get', onePath, look.answer);
+  app.change('active');
+  expect(await screen.findByText(/ · as of .+, asking again…$/)).toBeOnTheScreen();
+  expect(await button('Merge…')).toBeDisabled();
+  look.arrive(named('Keep it longer'));
+  expect(await screen.findByText('Keep it longer')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Merge…' })).toBeEnabled());
+});
+
+test('the way back from a pull request asks for the list again', async () => {
+  hub.answer('get', listPath, { nodeId: 'desk', total: 1, items: [pull(12)] });
+  hub.answer('get', onePath, named('Keep the cart'));
+  await agents.open(`/agents/pulls/${shop()}`);
+  fireEvent.press(await button(/^#12 Change 12/));
+  expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
+  await agents.wait(fiveMinutes);
+  expect(hub.countOf('get', listPath)).toBe(1);
+  hub.answer('get', listPath, { nodeId: 'desk', total: 1, items: [pull(13)] });
+  fireEvent.press(await button('Back'));
+  expect(await button(/^#13 Change 13/)).toBeOnTheScreen();
+  expect(hub.countOf('get', listPath)).toBe(2);
+});
+
 test('the list read before is there at once, and the new one takes its place', async () => {
   const listOf = (number: number): AgentPullRequestList => ({
     nodeId: 'desk',

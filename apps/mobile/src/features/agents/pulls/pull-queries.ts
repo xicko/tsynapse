@@ -41,7 +41,7 @@ const isAnyRunning = (pages: readonly AgentPullRequestList[] = []): boolean =>
 
 type Wish = { readonly enabled?: boolean; readonly follows?: boolean };
 
-export function useOpenPulls(projectId: string, { enabled = true, follows = false }: Wish = {}) {
+export function useOpenPulls(projectId: string, { enabled = true, follows }: Wish = {}) {
   const { api } = useHub();
   const before = () => savedAnswer(listKey(projectId));
   return useInfiniteQuery({
@@ -64,13 +64,14 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
     enabled,
     staleTime: stillNew,
     gcTime: aDay,
+    subscribed: follows ?? true,
     refetchInterval: ({ state: { data } }) =>
       follows && isAnyRunning(data?.pages) ? whileChecksRun : false,
     retry: false,
   });
 }
 
-export function usePull({ projectId, number }: OnePull, { follows = false }: Wish = {}) {
+export function usePull({ projectId, number }: OnePull, { follows }: Wish = {}) {
   const { api } = useHub();
   const before = () => savedAnswer(pullKey({ projectId, number }));
   return useQuery({
@@ -88,6 +89,7 @@ export function usePull({ projectId, number }: OnePull, { follows = false }: Wis
     initialDataUpdatedAt: () => before()?.updatedAt,
     staleTime: stillNew,
     gcTime: aDay,
+    subscribed: follows ?? true,
     refetchInterval: ({ state: { data } }) =>
       follows && (data?.pullRequest?.checks.running ?? 0) > 0 ? whileChecksRun : false,
     retry: false,

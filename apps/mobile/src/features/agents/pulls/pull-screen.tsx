@@ -30,7 +30,7 @@ import { useOpenPulls, usePull, usePullFiles } from './pull-queries';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
 import { PullShape } from './pulls-shape';
-import { useTimeOfOld } from './read-before';
+import { useAge, type Age } from './read-before';
 
 const none: ReadonlySet<string> = new Set();
 const noFiles: readonly AgentPullRequestFile[] = [];
@@ -40,7 +40,7 @@ type PageProps = { readonly projectId: string; readonly number: number };
 type SummaryProps = {
   readonly pull: LoadedPullRequest;
   readonly place: PullPlace;
-  readonly age: { readonly old: string | undefined; readonly looking: boolean };
+  readonly age: Age;
 };
 
 function Summary({ pull, place, age }: SummaryProps) {
@@ -111,7 +111,7 @@ type LoadedPullProps = Omit<SummaryProps, 'age'> & {
 };
 
 function LoadedPull({ place, pull, query }: LoadedPullProps) {
-  const old = useTimeOfOld(query.dataUpdatedAt);
+  const age = useAge(query);
   const { projectId, number } = place;
   const files = usePullFiles({ projectId, number }, pull.files > 0 ? pull.head : undefined);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
@@ -144,9 +144,7 @@ function LoadedPull({ place, pull, query }: LoadedPullProps) {
         paddingBottom: spaceBelow,
       }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={
-        <Head pull={pull} place={place} age={{ old, looking: query.isFetching }} />
-      }
+      ListHeaderComponent={<Head pull={pull} place={place} age={age} />}
       ListFooterComponent={
         unlisted > 0 ? (
           <Text pt="$3" fontSize="$2" color="$textMuted">
