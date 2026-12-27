@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"net/http"
 	"slices"
@@ -245,6 +246,23 @@ func TestEveryChangeFromAComputerNeedsANewYesExceptAPause(t *testing.T) {
 			if changed := hub.change(job.ID, change); !changed.WaitsForYes {
 				t.Errorf("a computer changed %v without a new yes", change)
 			}
+		}
+	})
+}
+
+func TestARefusedPressDoesNotStandInTheWayOfTheNext(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		job := hub.create(command(map[string]any{"asksFirst": true}, ""))
+		refused := make(chan startResult)
+		go hub.service.execute(hub.t.Context(), startRequest{cause: cause{trigger: triggerManual}, jobID: uuid.MustParse(job.ID), started: refused})
+		synctest.Wait()
+		if _, release, err := hub.service.active.claim(hub.t.Context(), uuid.MustParse(job.ID)); err != nil {
+			t.Errorf("the next press hears %q before the first one has its answer", err)
+		} else {
+			release()
+		}
+		if result := <-refused; !errors.Is(result.err, errAsksFirst) {
+			t.Errorf("the first press hears %v", result.err)
 		}
 	})
 }

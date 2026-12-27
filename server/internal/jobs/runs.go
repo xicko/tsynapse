@@ -87,11 +87,12 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 	if err != nil && ctx.Err() != nil {
 		err = context.Cause(ctx)
 	}
-	s.reportStart(request, run, err)
 	if err != nil {
 		release()
+		s.reportStart(request, run, err)
 		return
 	}
+	s.reportStart(request, run, nil)
 	if request.isReturn() && s.asksAgain(ctx, job, run) {
 		release()
 		return
