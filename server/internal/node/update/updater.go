@@ -349,7 +349,7 @@ func (u *Updater) mayTry(next record) error {
 		return refusal{nodelink.UpdateFailed, fmt.Sprintf("this computer stopped %d times while it changed to the new version", next.Attempts)}
 	case next.Attempts >= mostAttempts:
 		return refusal{nodelink.UpdateFailed, next.Problem}
-	case u.setback.release == next.To.Release && time.Now().Before(u.setback.until):
+	case u.setback.release == next.To.Release && clock.Until(u.setback.until) > 0:
 		return delay{until: u.setback.until, reason: u.setback.reason}
 	default:
 		return nil
