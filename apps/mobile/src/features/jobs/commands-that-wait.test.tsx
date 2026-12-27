@@ -1,6 +1,6 @@
 import type { Job, JobRun } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
@@ -44,6 +44,8 @@ beforeEach(() => {
   hub.answer('post', '/jobs/{jobId}/runs', () => createRun({ status: 'running' }));
   hub.answer('post', '/jobs', ({ body }) => createJob(body as Partial<Job>));
 });
+
+afterEach(() => jest.useRealTimers());
 
 const isLinked = (connected: boolean) =>
   hub.answer('get', '/nodes', {
@@ -116,6 +118,18 @@ test('one that asks first is pressed again once its computer is back', async () 
   await waitFor(() => expect(posted()).toHaveLength(1));
   expect(sure).toHaveBeenCalledTimes(1);
   expect(posted()[0]?.body).toEqual({ confirmed: true });
+});
+
+test('the commands stay when the computers fail, and nothing asks for them on and on', async () => {
+  jest.useFakeTimers();
+  job = saved(false, {});
+  hub.fail('get', '/nodes', 503);
+  showComputer();
+  await act(() => jest.advanceTimersByTimeAsync(10_000));
+  const asked = hub.countOf('get', '/nodes');
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
+  expect(screen.getByText('Restart the shop')).toBeOnTheScreen();
+  expect(hub.countOf('get', '/nodes')).toBe(asked);
 });
 
 const missed = (asksFirst: boolean, waitHours?: number): Job => {

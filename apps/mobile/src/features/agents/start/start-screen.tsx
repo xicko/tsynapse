@@ -127,6 +127,8 @@ function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
   const settings = useSettingsForNew();
   const [prompt] = useState(() => pullTask(pull));
   const query = useAgentBranches(place.nodeId, place.directory);
+  const [isOlder, setOlder] = useState(false);
+  if (!isOlder && whoIsOlder(query.error)) setOlder(true);
   const startFrom = (branch?: string) => (
     <Start
       once
@@ -136,7 +138,7 @@ function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
       place={{ ...place, branch }}
     />
   );
-  if (whoIsOlder(query.error)) return startFrom();
+  if (isOlder) return startFrom();
   return (
     <QueryView
       query={query}

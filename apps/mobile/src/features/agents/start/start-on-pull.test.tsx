@@ -1,5 +1,8 @@
 import type { AgentProject, AgentWholePullRequest, StartAgentsInputBody } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { json } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 import { answered, wholePull } from '../testing/fake-pull';
@@ -75,6 +78,22 @@ test('no agent begins in the folder itself while nobody knows the branches', asy
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   const { targets } = await pressStart(app);
   expect(targets?.[0]?.worktreeFrom).toBe(branches[1]?.name);
+});
+
+test('an older computer, which does not know its branches, does not take the form away', async () => {
+  const project = shop();
+  const second = createGate();
+  hub.respond('get', '/agent-branches', async () => {
+    if (hub.countOf('get', '/agent-branches') > 1) await second.pass();
+    return json(404, { status: 404, title: 'Not Found' });
+  });
+  await openStart(project);
+  await waitFor(() => expect(hub.countOf('get', '/agent-branches')).toBe(2));
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  expect(screen.getByLabelText('What should it do?')).toBeOnTheScreen();
+  second.open();
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  expect(hub.countOf('get', '/agent-branches')).toBe(2);
 });
 
 test.each([

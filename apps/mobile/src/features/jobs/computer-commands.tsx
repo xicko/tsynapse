@@ -24,8 +24,8 @@ export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProp
   const node = nodes.data?.find(({ id }) => id === deviceId);
   const mayHaveOne = node?.capabilities.includes('terminal') === true;
   const commands = commandsOn(jobs.data ?? [], deviceId);
-  const isKnown = !jobs.isLoading && !nodes.isLoading;
-  const belongsHere = useBelongsHere(isKnown && (mayHaveOne || commands.length > 0), onlyIf);
+  const isFirstLoad = [jobs, nodes].some(({ isLoading, isFetched }) => isLoading && !isFetched);
+  const belongsHere = useBelongsHere(!isFirstLoad && (mayHaveOne || commands.length > 0), onlyIf);
   return (
     <Reveal open={belongsHere} inGap="$4" follows>
       <Section label={t`Commands`}>
