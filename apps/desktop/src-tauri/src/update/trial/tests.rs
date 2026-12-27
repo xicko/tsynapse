@@ -1,4 +1,4 @@
-use std::{cell::RefCell, thread};
+use std::{cell::RefCell, os::unix::fs::PermissionsExt, process::Command, thread};
 
 use tempfile::TempDir;
 
@@ -11,6 +11,22 @@ const QUICK: Pace = Pace {
 };
 
 const GOES_BACK: [&str; 3] = ["open new", "end new", "open old"];
+
+fn version_of(bundle: &Path) -> String {
+    fs::read_to_string(bundle.join("Contents/version")).unwrap()
+}
+
+fn allow(path: &Path, mode: u32) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+fn lock(bundle: &Path, flag: &str) {
+    let done = Command::new("/usr/bin/chflags")
+        .arg(flag)
+        .arg(bundle)
+        .status();
+    assert!(done.unwrap().success());
+}
 
 struct Bench {
     folder: TempDir,
@@ -32,7 +48,11 @@ impl Bench {
     }
 
     fn installed(&self) -> String {
-        fs::read_to_string(self.bundle.join("Contents/version")).unwrap()
+        version_of(&self.bundle)
+    }
+
+    fn kept(&self) -> PathBuf {
+        self.app().folder().join("previous/tsynapse.app")
     }
 
     fn app(&self) -> Trial {
@@ -56,10 +76,9 @@ impl Bench {
     ) -> (Vec<String>, io::Result<()>) {
         let steps = RefCell::new(Vec::new());
         let step = |step: &str, bundle: &Path| {
-            assert_eq!(bundle, self.bundle);
             steps
                 .borrow_mut()
-                .push(format!("{step} {}", self.installed()));
+                .push(format!("{step} {}", version_of(bundle)));
         };
         let trial = self.app();
         let ended = accompany(
@@ -150,6 +169,43 @@ fn an_app_is_opened_also_when_the_old_one_cannot_come_back() {
     let (steps, ended) = bench.try_to_accompany(|_| Ok(()));
     assert_eq!(steps, ["open new", "end new", "open new"]);
     assert!(ended.is_err());
+}
+
+#[test]
+fn the_old_version_opens_where_it_is_kept_when_it_cannot_be_put_back() {
+    let bench = Bench::new();
+    bench.update();
+    let applications = bench.bundle.parent().unwrap();
+    allow(applications, 0o555);
+    let (steps, ended) = bench.try_to_accompany(|_| Ok(()));
+    allow(applications, 0o755);
+    assert_eq!(steps, GOES_BACK);
+    assert!(ended.is_err());
+    assert_eq!(bench.installed(), "new");
+    let told = bench.app().arrive("1.0.0").unwrap();
+    assert_eq!(told.release, "two");
+    assert_eq!(version_of(&bench.kept()), "old");
+}
+
+#[test]
+fn the_old_version_survives_each_try_to_put_it_back() {
+    for can_be_copied in [true, false] {
+        let bench = Bench::new();
+        bench.update();
+        let kept = bench.kept();
+        let part = kept.join("Contents/part");
+        fs::write(&part, "").unwrap();
+        allow(&part, if can_be_copied { 0o644 } else { 0 });
+        lock(&bench.bundle, "uchg");
+        for _ in 0..2 {
+            assert!(put_back(&kept, &bench.bundle).is_err());
+            assert_eq!(version_of(&kept), "old");
+            assert_eq!(bench.installed(), "new");
+        }
+        lock(&bench.bundle, "nouchg");
+        put_back(&kept, &bench.bundle).unwrap();
+        assert_eq!(bench.installed(), "old");
+    }
 }
 
 #[test]

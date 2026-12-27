@@ -176,21 +176,23 @@ pub fn accompany(
         return Ok(());
     };
     end(&attempt.bundle);
-    let went_back = go_back(&folder, &attempt, reason);
-    open(&attempt.bundle).and(went_back)
-}
-
-fn go_back(folder: &Folder, attempt: &Attempt, reason: Reason) -> io::Result<()> {
-    put_back(&folder.kept(&attempt.bundle), &attempt.bundle)?;
+    let kept = folder.kept(&attempt.bundle);
+    let went_back = put_back(&kept, &attempt.bundle);
     let told = write(
         &folder.returned(),
         &Return {
-            release: attempt.release.clone(),
+            release: attempt.release,
             reason: (attempt.language.words().reason)(reason).into(),
         },
     );
-    folder.forget();
-    told
+    let opened = if went_back.is_ok() {
+        folder.forget();
+        open(&attempt.bundle)
+    } else {
+        let stays = fs::remove_file(folder.attempt()).is_ok() && kept.exists();
+        open(if stays { &kept } else { &attempt.bundle })
+    };
+    opened.and(went_back).and(told)
 }
 
 fn watch(folder: &Folder, pace: Pace) -> Option<Reason> {
@@ -220,28 +222,41 @@ fn still_runs(running: &Path) -> bool {
 fn put_back(kept: &Path, bundle: &Path) -> io::Result<()> {
     let beside = |name| bundle.with_file_name(format!(".tsynapse-{name}.app"));
     let (fresh, broken) = (beside("before"), beside("broken"));
-    for leftover in [&fresh, &broken] {
-        if leftover.exists() {
-            fs::remove_dir_all(leftover)?;
+    if kept.exists() {
+        clear(&fresh)?;
+        if copy(kept, &fresh).is_err() {
+            clear(&fresh)?;
+            fs::rename(kept, &fresh)?;
         }
     }
-    if fs::rename(kept, &fresh).is_err() {
-        copy(kept, &fresh)?;
+    let swapped = swap(&fresh, bundle, &broken);
+    if swapped.is_err() && !kept.exists() {
+        fs::rename(&fresh, kept)?;
     }
+    swapped
+}
+
+fn swap(fresh: &Path, bundle: &Path, broken: &Path) -> io::Result<()> {
+    clear(broken)?;
     let was_there = bundle.exists();
     if was_there {
-        fs::rename(bundle, &broken)?;
+        fs::rename(bundle, broken)?;
     }
-    if let Err(error) = fs::rename(&fresh, bundle) {
+    if let Err(error) = fs::rename(fresh, bundle) {
         if was_there {
-            fs::rename(&broken, bundle)?;
+            fs::rename(broken, bundle)?;
         }
         return Err(error);
     }
-    if was_there {
-        fs::remove_dir_all(broken)?;
-    }
+    let _ = clear(broken);
     Ok(())
+}
+
+fn clear(folder: &Path) -> io::Result<()> {
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {

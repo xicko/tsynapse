@@ -104,7 +104,9 @@ pub async fn replace(
             .begin(&bundle, &update.version, &release)
             .map_err(UpdaterError::Io)?;
         if let Err(error) = update.install(content) {
-            trial.forget();
+            if bundle.exists() {
+                trial.forget();
+            }
             return Err(error.into());
         }
         let inside = program.strip_prefix(&bundle).unwrap_or(&program);

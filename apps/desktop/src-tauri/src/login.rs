@@ -9,7 +9,7 @@ use tauri_plugin_autostart::{AutoLaunchManager, Error, ManagerExt};
 
 use crate::{notify, words::words};
 
-const PASSING_PLACES: [&str; 2] = ["/Volumes/", "/AppTranslocation/"];
+const PASSING_PLACES: [&str; 3] = ["/Volumes/", "/AppTranslocation/", "/update/previous/"];
 
 pub struct Choice {
     path: PathBuf,
@@ -100,6 +100,9 @@ mod tests {
         ));
         assert!(!stays(
             "/private/var/folders/x/T/AppTranslocation/1/d/tsynapse.app/Contents/MacOS/tsynapse"
+        ));
+        assert!(!stays(
+            "/config/update/previous/tsynapse.app/Contents/MacOS/tsynapse"
         ));
     }
 }
