@@ -113,7 +113,7 @@ internal class QuickAnswer(private val longestWait: Long = LONGEST_WAIT) : Broad
     val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
     val sending = if (isLocked) null else answers.send(place)
     val state = sending?.let { withTimeoutOrNull(longestWait) { it.await() } }
-    val tellTaken = { taken: AnswerState ->
+    val tellTaken: (AnswerState) -> Unit = { taken ->
       val isLast = answers.draft(place).isEmpty()
       if (isLast) shade.follow(place.messageKey, context.getString(textOf(taken)), again = null)
       tellAsRead()
