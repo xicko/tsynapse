@@ -133,11 +133,18 @@ func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.
 		reason = whyStopped(ctx)
 	}
 	result, told = failed(reason)
-	if printed := live.shown(); printed.Text != "" {
+	printed := live.shown()
+	if printed.Text != "" {
 		result.command = &commandEnd{output: printed.Text, leftOut: printed.LeftOut}
+	}
+	if printed.Text != "" || mayHaveRun(err) {
 		told = "Broke off on " + name
 	}
 	return result, told
+}
+
+func mayHaveRun(err error) bool {
+	return errors.Is(err, errBroke) || errors.Is(err, context.DeadlineExceeded)
 }
 
 func whyStopped(ctx context.Context) string {

@@ -312,6 +312,26 @@ func TestACommandShowsWhatItPrintsWhileItRunsAndCanBeStopped(t *testing.T) {
 	})
 }
 
+func TestACommandWithoutAnEndNeverSaysThatItDidNotRun(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		job := hub.create(command(nil, ""))
+		for _, without := range []struct {
+			end     error
+			message string
+		}{
+			{errBroke, "the connection to desk broke, and with it the command ended"},
+			{context.DeadlineExceeded, "desk did not answer"},
+		} {
+			hub.shell.will(nodelink.TerminalRan{}, without.end)
+			hub.runNow(job.ID)
+			if ended := hub.lastRun(job.ID); ended.Status != "failed" || ended.Message != without.message || ended.HasOutput {
+				t.Fatalf("the run is %+v", ended)
+			}
+			hub.wantPushes("Restart the shop: Broke off on desk")
+		}
+	})
+}
+
 func TestACommandWhoseConnectionBrokeKeepsWhatWasSeen(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		hub.shell.work("half done", time.Minute)
