@@ -33,6 +33,7 @@ impl Launch {
         let hub = settings.hub.clone().filter(|_| is_wanted)?;
         let device = agreed_device(settings);
         let receive_folder = settings
+            .allowed
             .receive_folder
             .clone()
             .filter(|_| settings.node && device.is_some());
@@ -122,11 +123,7 @@ impl Launch {
 }
 
 fn agreed_device(settings: &Settings) -> Option<String> {
-    let is_agreed = settings.terminal
-        || settings.agent
-        || settings.folders
-        || settings.mirror
-        || settings.receive_folder.is_some();
+    let is_agreed = settings.allowed.needs_a_known_hub();
     settings.hub_device.clone().filter(|_| is_agreed)
 }
 

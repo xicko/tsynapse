@@ -44,12 +44,7 @@ pub fn set_hub(desktop: App<'_>, address: Option<String>, others: Vec<String>) -
     let hub = address.as_deref().map(hub_address).transpose()?;
     let others = others.iter().map(|other| hub_address(other));
     let others = others.collect::<std::result::Result<_, _>>()?;
-    desktop.change(|settings| {
-        settings.use_hub(hub);
-        settings.other_addresses = others;
-        Ok(())
-    })?;
-    Ok(())
+    desktop.use_hub(hub, others)
 }
 
 #[tauri::command]
@@ -83,7 +78,7 @@ pub async fn set_power(
     on: bool,
 ) -> Result<()> {
     let switch = |settings: &mut Settings| {
-        settings.power = on;
+        settings.allowed.power = on;
         Ok(())
     };
     if on {
@@ -102,7 +97,7 @@ pub async fn set_terminal(
     on: bool,
 ) -> Result<()> {
     let switch = |settings: &mut Settings| {
-        settings.terminal = on;
+        settings.allowed.terminal = on;
         Ok(())
     };
     if on {
@@ -127,7 +122,7 @@ pub async fn set_agent(
         if on && settings.agent_folders.is_empty() {
             return Err(Error::NoAgentFolder);
         }
-        settings.agent = on;
+        settings.allowed.agent = on;
         Ok(())
     };
     if on {
@@ -146,7 +141,7 @@ pub async fn set_folders(
     on: bool,
 ) -> Result<()> {
     let switch = |settings: &mut Settings| {
-        settings.folders = on;
+        settings.allowed.folders = on;
         Ok(())
     };
     if on {
@@ -166,7 +161,7 @@ pub async fn set_mirror(
     on: bool,
 ) -> Result<()> {
     let switch = |settings: &mut Settings| {
-        settings.mirror = on;
+        settings.allowed.mirror = on;
         Ok(())
     };
     if on {
@@ -226,7 +221,7 @@ pub async fn set_receive(
     on: bool,
 ) -> Result<()> {
     let receive_into = |settings: &mut Settings, folder| {
-        settings.receive_folder = folder;
+        settings.allowed.receive_folder = folder;
         Ok(())
     };
     if on {

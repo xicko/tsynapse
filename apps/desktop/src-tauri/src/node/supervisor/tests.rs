@@ -6,7 +6,10 @@ use std::{
 use tauri::async_runtime::block_on;
 
 use super::*;
-use crate::{node::Message, settings::Settings};
+use crate::{
+    node::Message,
+    settings::{Allowed, Settings},
+};
 
 #[cfg(unix)]
 mod scripts;
@@ -114,7 +117,10 @@ fn a_real_node_takes_a_change_while_it_runs() {
     let folder = tempfile::tempdir().unwrap();
     let away = folder.path().join("away").join("files");
     let after = Settings {
-        receive_folder: Some(away.to_string_lossy().into_owned()),
+        allowed: Allowed {
+            receive_folder: Some(away.to_string_lossy().into_owned()),
+            ..Allowed::default()
+        },
         ..before.clone()
     };
     let at_home =

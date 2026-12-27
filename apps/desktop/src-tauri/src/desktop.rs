@@ -18,10 +18,11 @@ use crate::{
     },
     panel::{Opening, Part, shortcut::Problems},
     screen::System,
-    settings::{PanelChoices, Settings, SettingsFile},
+    settings::{Allowed, PanelChoices, Settings, SettingsFile},
     update::Step,
 };
 
+const ANOTHER_HUB: &str = "The hub of this computer changed";
 const SHARED_FROM_NOW_ON: &str = "What you copy on this computer now goes to your other devices, and what you copy there comes here. What looks like a password stays here. You can turn it off in the settings of this app.";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -187,6 +188,7 @@ impl Desktop {
 
     pub fn receive_folder(&self) -> Result<String> {
         self.settings()
+            .allowed
             .receive_folder
             .filter(|folder| Path::new(folder).is_dir())
             .ok_or(Error::NoReceiveFolder)
@@ -222,6 +224,24 @@ impl Desktop {
             (self.keys_changed)();
         }
         Ok(settings)
+    }
+
+    pub fn use_hub(&self, hub: Option<String>, others: Vec<String>) -> Result<()> {
+        let mut taken = Allowed::default();
+        self.change(|settings| {
+            taken = settings.use_hub(hub);
+            settings.other_addresses = others;
+            Ok(())
+        })?;
+        if let Some(body) = no_longer_offers(&taken.names()) {
+            (self.show_message)(Message {
+                name: Some("hub".into()),
+                title: ANOTHER_HUB.into(),
+                body,
+                about: None,
+            });
+        }
+        Ok(())
     }
 
     pub fn set_start_at_login(&self, on: bool) {
@@ -436,6 +456,18 @@ fn named_by(status: &Status, settings: &Settings) -> Result<LinkedHub> {
         }),
         _ => Err(Error::NotLinked),
     }
+}
+
+fn no_longer_offers(names: &[&str]) -> Option<String> {
+    let (last, others) = names.split_last()?;
+    let list = if others.is_empty() {
+        (*last).to_owned()
+    } else {
+        format!("{} and {last}", others.join(", "))
+    };
+    Some(format!(
+        "It no longer offers {list}, until you allow that again in the settings of this app."
+    ))
 }
 
 fn tell(state: &State) {

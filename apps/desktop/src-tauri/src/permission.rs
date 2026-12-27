@@ -254,7 +254,7 @@ mod tests {
     use super::*;
 
     fn allow(settings: &mut Settings) -> Result<()> {
-        settings.terminal = true;
+        settings.allowed.terminal = true;
         Ok(())
     }
 
@@ -270,10 +270,10 @@ mod tests {
         };
         let refused = turn_on_for(hub.clone(), &mut settings, allow);
         assert!(matches!(refused, Err(Error::AnotherHub)));
-        assert!(!settings.terminal);
+        assert!(!settings.allowed.terminal);
         settings.hub = Some("http://hub.test".into());
         turn_on_for(hub, &mut settings, allow).unwrap();
-        assert!(settings.terminal);
+        assert!(settings.allowed.terminal);
         assert_eq!(settings.hub_device.as_deref(), Some("nHUB1CNTRL"));
     }
 

@@ -153,18 +153,18 @@ fn a_change_that_is_refused_or_cannot_be_saved_changes_nothing() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
     let refused = desktop.change(|settings| {
-        settings.terminal = true;
+        settings.allowed.terminal = true;
         Err(Error::NoAgentFolder)
     });
     assert!(refused.is_err());
-    assert!(!desktop.settings().terminal);
+    assert!(!desktop.settings().allowed.terminal);
     fs::write(folder.path().join("config"), "in the way").unwrap();
     let unsaved = desktop.change(|settings| {
-        settings.terminal = true;
+        settings.allowed.terminal = true;
         Ok(())
     });
     assert!(matches!(unsaved, Err(Error::Settings(_))));
-    assert!(!desktop.settings().terminal);
+    assert!(!desktop.settings().allowed.terminal);
 }
 
 #[test]
@@ -287,6 +287,42 @@ fn the_node_starts_again_with_the_app() {
 }
 
 #[test]
+fn the_app_says_once_what_another_hub_may_not_do() {
+    let folder = tempfile::tempdir().unwrap();
+    let (sender, shown) = channel();
+    let show = move |message: Message| drop(sender.send(message.body));
+    let desktop = start_with(folder.path(), show, |_| {});
+    let use_hub = |hub: &str| desktop.use_hub(Some(hub.into()), Vec::new()).unwrap();
+    use_hub("http://hub.test");
+    assert!(shown.try_recv().is_err(), "the first hub takes nothing");
+    let allow = |terminal| {
+        desktop
+            .change(|settings| {
+                settings.allowed.terminal = terminal;
+                Ok(())
+            })
+            .unwrap();
+    };
+    allow(true);
+    use_hub("http://hub.test");
+    assert!(shown.try_recv().is_err(), "it is the same hub");
+    use_hub("http://another.test");
+    assert_eq!(
+        shown.try_recv().unwrap(),
+        "It no longer offers a shell, sleep and shutdown, until you allow that again in the settings of this app."
+    );
+    allow(true);
+    desktop.use_hub(None, Vec::new()).unwrap();
+    assert_eq!(
+        shown.try_recv().unwrap(),
+        "It no longer offers a shell, until you allow that again in the settings of this app."
+    );
+    use_hub("http://hub.test");
+    assert!(shown.try_recv().is_err(), "nothing was left to take");
+    block_on(desktop.end_programs());
+}
+
+#[test]
 fn only_a_folder_for_files_that_is_there_can_be_opened() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
@@ -294,7 +330,7 @@ fn only_a_folder_for_files_that_is_there_can_be_opened() {
         let chosen = path.map(|path| path.to_string_lossy().into_owned());
         desktop
             .change(|settings| {
-                settings.receive_folder = chosen;
+                settings.allowed.receive_folder = chosen;
                 Ok(())
             })
             .unwrap();

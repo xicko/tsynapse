@@ -42,7 +42,9 @@ fn the_keys_of_the_copied_texts_are_taken_only_while_the_hub_shares() {
     choose(|settings| settings.panel.now_shortcut = Some("Ctrl+Alt+KeyN".into()));
     assert_eq!(keys(), None, "there is no hub");
     assert_eq!(desktop.keys_of_the_panel().now_shortcut, None);
-    choose(|settings| settings.use_hub(Some("http://hub.test".into())));
+    choose(|settings| {
+        settings.use_hub(Some("http://hub.test".into()));
+    });
     assert_eq!(keys(), None, "nobody turned it on");
     let of_now = desktop.keys_of_the_panel().now_shortcut;
     assert_eq!(of_now.as_deref(), Some("Ctrl+Alt+KeyN"));
@@ -58,7 +60,9 @@ fn the_keys_of_the_copied_texts_are_taken_only_while_the_hub_shares() {
     share(false);
     assert_eq!(keys(), None);
     share(true);
-    choose(|settings| settings.use_hub(Some("http://another.test".into())));
+    choose(|settings| {
+        settings.use_hub(Some("http://another.test".into()));
+    });
     assert_eq!(keys(), None, "the other hub has to say so first");
     block_on(desktop.end_programs());
 }

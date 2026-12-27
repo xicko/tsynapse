@@ -2,7 +2,7 @@ use std::{ffi::OsString, path::Path};
 
 use serde::Serialize;
 
-use crate::settings::Settings;
+use crate::settings::{Allowed, Settings};
 
 const NOTIFICATIONS: &str = "notifications";
 
@@ -27,33 +27,41 @@ struct Change<'a> {
 
 impl Rights {
     pub fn of(settings: &Settings, is_agreed: bool) -> Self {
+        let Allowed {
+            power,
+            terminal,
+            agent,
+            folders,
+            receive_folder,
+            mirror,
+        } = &settings.allowed;
         let mut rights = Self {
             capabilities: vec!["battery", "wake", "adb"],
             agent_folders: Vec::new(),
             receive_folder: None,
             stay_awake: settings.stay_awake,
         };
-        if settings.power {
+        if *power {
             rights.capabilities.push("power");
         }
         if !is_agreed {
             return rights;
         }
-        if settings.receive_folder.is_some() {
+        if receive_folder.is_some() {
             rights.capabilities.push("files");
-            rights.receive_folder.clone_from(&settings.receive_folder);
+            rights.receive_folder.clone_from(receive_folder);
         }
-        if settings.terminal {
+        if *terminal {
             rights.capabilities.push("terminal");
         }
-        if settings.agent && !settings.agent_folders.is_empty() {
+        if *agent && !settings.agent_folders.is_empty() {
             rights.capabilities.push("agent");
             rights.agent_folders.clone_from(&settings.agent_folders);
         }
-        if settings.folders {
+        if *folders {
             rights.capabilities.push("folders");
         }
-        if settings.mirror {
+        if *mirror {
             rights.capabilities.push(NOTIFICATIONS);
         }
         rights

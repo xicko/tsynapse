@@ -1,4 +1,5 @@
 use super::*;
+use crate::settings::Allowed;
 
 fn settings() -> Settings {
     Settings {
@@ -89,7 +90,10 @@ fn the_news_leave_files_to_a_node_that_receives_them() {
     let on = Settings {
         node: true,
         hub_device: Some("nHUB1CNTRL".into()),
-        receive_folder: Some("/work/received".into()),
+        allowed: Allowed {
+            receive_folder: Some("/work/received".into()),
+            ..Allowed::default()
+        },
         ..settings()
     };
     assert!(receives(&on));
@@ -103,7 +107,7 @@ fn the_news_leave_files_to_a_node_that_receives_them() {
             ..on.clone()
         },
         Settings {
-            receive_folder: None,
+            allowed: Allowed::default(),
             ..on.clone()
         },
     ] {
@@ -114,11 +118,17 @@ fn the_news_leave_files_to_a_node_that_receives_them() {
 #[test]
 fn a_second_right_for_the_same_hub_does_not_start_the_news_again() {
     let one = Settings {
-        terminal: true,
+        allowed: Allowed {
+            terminal: true,
+            ..Allowed::default()
+        },
         ..settings()
     };
     let two = Settings {
-        mirror: true,
+        allowed: Allowed {
+            mirror: true,
+            ..one.allowed.clone()
+        },
         ..one.clone()
     };
     assert_eq!(Launch::news(&one), Launch::news(&two));
@@ -142,14 +152,20 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
     assert_eq!(
         capabilities(Settings {
             agent_folders: folders.clone(),
-            terminal: true,
+            allowed: Allowed {
+                terminal: true,
+                ..Allowed::default()
+            },
             ..settings()
         }),
         ("battery,wake,adb,terminal".into(), None)
     );
     assert_eq!(
         capabilities(Settings {
-            agent: true,
+            allowed: Allowed {
+                agent: true,
+                ..Allowed::default()
+            },
             agent_folders: folders,
             ..settings()
         }),
@@ -160,7 +176,10 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
     );
     assert_eq!(
         capabilities(Settings {
-            agent: true,
+            allowed: Allowed {
+                agent: true,
+                ..Allowed::default()
+            },
             ..settings()
         }),
         ("battery,wake,adb".into(), None),
@@ -168,9 +187,12 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
     );
     assert_eq!(
         capabilities(Settings {
-            agent: true,
+            allowed: Allowed {
+                agent: true,
+                terminal: true,
+                ..Allowed::default()
+            },
             agent_folders: vec!["/work/one".into()],
-            terminal: true,
             hub_device: None,
             ..settings()
         }),
@@ -183,7 +205,10 @@ fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
 fn a_computer_is_only_turned_off_from_elsewhere_when_that_is_on() {
     let capabilities = |power| {
         let launch = Launch::node(&Settings {
-            power,
+            allowed: Allowed {
+                power,
+                ..Allowed::default()
+            },
             ..settings()
         });
         value(
@@ -205,7 +230,10 @@ fn folders_are_only_synced_when_that_is_on_and_agreed_to() {
         value(&environment, "TSYN_NODE_CAPABILITIES").unwrap()
     };
     let on = Settings {
-        folders: true,
+        allowed: Allowed {
+            folders: true,
+            ..Allowed::default()
+        },
         ..settings()
     };
     assert_eq!(capabilities(settings()), "battery,wake,adb");
@@ -246,7 +274,10 @@ fn files_are_only_received_into_a_chosen_folder() {
         )
     };
     let on = Settings {
-        receive_folder: Some("/work/in, out".into()),
+        allowed: Allowed {
+            receive_folder: Some("/work/in, out".into()),
+            ..Allowed::default()
+        },
         ..settings()
     };
     assert_eq!(folder(settings()), ("battery,wake,adb".into(), None));
@@ -276,23 +307,38 @@ fn a_right_is_only_for_the_hub_that_was_agreed_to() {
     let off = settings();
     for settings in [
         Settings {
-            terminal: true,
+            allowed: Allowed {
+                terminal: true,
+                ..Allowed::default()
+            },
             ..off.clone()
         },
         Settings {
-            agent: true,
+            allowed: Allowed {
+                agent: true,
+                ..Allowed::default()
+            },
             ..off.clone()
         },
         Settings {
-            folders: true,
+            allowed: Allowed {
+                folders: true,
+                ..Allowed::default()
+            },
             ..off.clone()
         },
         Settings {
-            mirror: true,
+            allowed: Allowed {
+                mirror: true,
+                ..Allowed::default()
+            },
             ..off.clone()
         },
         Settings {
-            receive_folder: Some("/work/received".into()),
+            allowed: Allowed {
+                receive_folder: Some("/work/received".into()),
+                ..Allowed::default()
+            },
             ..off.clone()
         },
     ] {
@@ -315,7 +361,10 @@ fn notifications_are_only_read_when_that_is_on() {
         )
     };
     let on = Settings {
-        mirror: true,
+        allowed: Allowed {
+            mirror: true,
+            ..Allowed::default()
+        },
         ..settings()
     };
     assert_eq!(read(settings()), ("battery,wake,adb".into(), None));
@@ -340,11 +389,14 @@ fn notifications_are_only_read_when_that_is_on() {
 fn a_running_node_hears_everything_that_can_change() {
     let running = Launch::node(&settings()).unwrap();
     let next = Launch::node(&Settings {
-        agent: true,
+        allowed: Allowed {
+            agent: true,
+            folders: true,
+            mirror: true,
+            receive_folder: Some("/work/in".into()),
+            ..Allowed::default()
+        },
         agent_folders: vec!["/work/one, two".into()],
-        folders: true,
-        mirror: true,
-        receive_folder: Some("/work/in".into()),
         stay_awake: false,
         ..settings()
     })
@@ -370,7 +422,10 @@ fn a_running_node_hears_everything_that_can_change() {
 #[test]
 fn another_hub_needs_another_node() {
     let on = Settings {
-        terminal: true,
+        allowed: Allowed {
+            terminal: true,
+            ..Allowed::default()
+        },
         ..settings()
     };
     let running = Launch::node(&on).unwrap();

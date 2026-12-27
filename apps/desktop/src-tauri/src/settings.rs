@@ -1,6 +1,7 @@
 use std::{
     fs,
     io::{self, Write},
+    mem,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -89,6 +90,50 @@ impl PanelChoices {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Allowed {
+    pub power: bool,
+    pub terminal: bool,
+    pub agent: bool,
+    pub folders: bool,
+    pub receive_folder: Option<String>,
+    pub mirror: bool,
+}
+
+impl Allowed {
+    pub fn needs_a_known_hub(&self) -> bool {
+        let only_power = Self {
+            power: self.power,
+            ..Self::default()
+        };
+        *self != only_power
+    }
+
+    pub fn names(&self) -> Vec<&'static str> {
+        let Self {
+            power,
+            terminal,
+            agent,
+            folders,
+            receive_folder,
+            mirror,
+        } = self;
+        [
+            (receive_folder.is_some(), "receiving files"),
+            (*terminal, "a shell"),
+            (*agent, "agents"),
+            (*folders, "synced folders"),
+            (*mirror, "its notifications"),
+            (*power, "sleep"),
+            (*power, "shutdown"),
+        ]
+        .into_iter()
+        .filter_map(|(is_on, name)| is_on.then_some(name))
+        .collect()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -100,13 +145,9 @@ pub struct Settings {
     pub hub_device: Option<String>,
     pub theme: Theme,
     pub node: bool,
-    pub power: bool,
-    pub terminal: bool,
-    pub agent: bool,
+    #[serde(flatten)]
+    pub allowed: Allowed,
     pub agent_folders: Vec<String>,
-    pub folders: bool,
-    pub receive_folder: Option<String>,
-    pub mirror: bool,
     pub stay_awake: bool,
     pub tray: bool,
     pub notifications: bool,
@@ -126,13 +167,8 @@ impl Default for Settings {
             hub_device: None,
             theme: Theme::default(),
             node: true,
-            power: false,
-            terminal: false,
-            agent: false,
+            allowed: Allowed::default(),
             agent_folders: Vec::new(),
-            folders: false,
-            receive_folder: None,
-            mirror: false,
             stay_awake: true,
             tray: true,
             notifications: true,
@@ -146,23 +182,28 @@ impl Default for Settings {
 
 impl Settings {
     fn of_a_new_computer() -> Self {
-        Self {
+        let allowed = Allowed {
             power: true,
+            ..Allowed::default()
+        };
+        Self {
+            allowed,
             ..Self::default()
         }
     }
 
-    pub fn use_hub(&mut self, hub: Option<String>) {
-        if self.hub != hub {
-            self.terminal = false;
-            self.agent = false;
-            self.folders = false;
-            self.receive_folder = None;
-            self.mirror = false;
-            self.hub_device = None;
-            self.other_addresses.clear();
-            self.hub = hub;
+    pub fn use_hub(&mut self, hub: Option<String>) -> Allowed {
+        if self.hub == hub {
+            return Allowed::default();
         }
+        let mut taken = mem::take(&mut self.allowed);
+        if self.hub.is_none() {
+            self.allowed.power = mem::take(&mut taken.power);
+        }
+        self.hub_device = None;
+        self.other_addresses.clear();
+        self.hub = hub;
+        taken
     }
 
     pub fn shows_page_of_agent(&self, url: &Url) -> bool {
@@ -181,7 +222,7 @@ impl Settings {
     pub fn remove_agent_folder(&mut self, folder: &str) {
         self.agent_folders.retain(|known| known != folder);
         if self.agent_folders.is_empty() {
-            self.agent = false;
+            self.allowed.agent = false;
         }
     }
 }
@@ -250,12 +291,15 @@ mod tests {
             hub: Some("http://hub.test:7420".into()),
             other_addresses: vec!["http://[fd7a:115c:a1e0::1]:7420".into()],
             hub_device: Some("nHUB1CNTRL".into()),
-            terminal: true,
-            agent: true,
+            allowed: Allowed {
+                power: true,
+                terminal: true,
+                agent: true,
+                folders: true,
+                receive_folder: Some("/work/received".into()),
+                mirror: true,
+            },
             agent_folders: vec!["/work/one".into()],
-            folders: true,
-            receive_folder: Some("/work/received".into()),
-            mirror: true,
             stay_awake: false,
             tray: false,
             ..Settings::default()
@@ -267,9 +311,9 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::of_a_new_computer());
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
-        assert!(!settings.folders);
-        assert_eq!(settings.receive_folder, None);
+        assert!(!settings.allowed.terminal && !settings.allowed.agent && !settings.allowed.mirror);
+        assert!(!settings.allowed.folders);
+        assert_eq!(settings.allowed.receive_folder, None);
     }
 
     #[test]
@@ -298,14 +342,14 @@ mod tests {
     #[test]
     fn settings_of_an_older_version_keep_what_they_have() {
         let folder = tempfile::tempdir().unwrap();
-        let text = r#"{"hub":"http://hub.test:7420","removed":1}"#;
+        let text = r#"{"hub":"http://hub.test:7420","terminal":true,"removed":1}"#;
         fs::write(folder.path().join("settings.json"), text).unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
-        assert!(settings.node && settings.tray && settings.stay_awake && !settings.mirror);
-        assert!(settings.update_by_itself);
+        assert!(settings.node && settings.tray && settings.stay_awake && !settings.allowed.mirror);
+        assert!(settings.update_by_itself && settings.allowed.terminal);
         assert!(
-            !settings.power,
+            !settings.allowed.power,
             "an update let others turn this computer off"
         );
     }
@@ -329,14 +373,14 @@ mod tests {
     #[test]
     fn another_hub_does_not_inherit_a_right() {
         let mut settings = chosen();
-        settings.use_hub(Some("http://hub.test:7420".into()));
+        let taken = settings.use_hub(Some("http://hub.test:7420".into()));
+        assert_eq!(taken, Allowed::default());
         assert_eq!(settings, chosen());
-        settings.use_hub(Some("http://other.test:7420".into()));
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
-        assert!(!settings.folders);
+        let taken = settings.use_hub(Some("http://other.test:7420".into()));
+        assert_eq!(taken, chosen().allowed);
+        assert_eq!(settings.allowed, Allowed::default());
         assert_eq!(settings.hub_device, None);
         assert!(settings.other_addresses.is_empty());
-        assert_eq!(settings.receive_folder, None);
         assert_eq!(settings.agent_folders, ["/work/one"]);
         assert_eq!(settings.hub.as_deref(), Some("http://other.test:7420"));
     }
@@ -346,7 +390,25 @@ mod tests {
         let mut settings = chosen();
         settings.use_hub(None);
         settings.use_hub(Some("http://hub.test:7420".into()));
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert_eq!(settings.allowed, Allowed::default());
+    }
+
+    #[test]
+    fn a_new_computer_can_be_turned_off_by_its_first_hub_and_by_no_other() {
+        let mut settings = Settings::of_a_new_computer();
+        let taken = settings.use_hub(Some("http://hub.test:7420".into()));
+        assert!(taken.names().is_empty() && settings.allowed.power);
+        let taken = settings.use_hub(Some("http://other.test:7420".into()));
+        assert_eq!(taken.names(), ["sleep", "shutdown"]);
+        assert!(!settings.allowed.power);
+    }
+
+    #[test]
+    fn only_sleep_and_shutdown_work_before_the_hub_is_known() {
+        let mut allowed = Settings::of_a_new_computer().allowed;
+        assert!(!allowed.needs_a_known_hub());
+        allowed.mirror = true;
+        assert!(allowed.needs_a_known_hub());
     }
 
     #[test]
@@ -356,8 +418,8 @@ mod tests {
         settings.add_agent_folder("/work/two".into());
         assert_eq!(settings.agent_folders, ["/work/one", "/work/two"]);
         settings.remove_agent_folder("/work/one");
-        assert!(settings.agent);
+        assert!(settings.allowed.agent);
         settings.remove_agent_folder("/work/two");
-        assert!(!settings.agent);
+        assert!(!settings.allowed.agent);
     }
 }
