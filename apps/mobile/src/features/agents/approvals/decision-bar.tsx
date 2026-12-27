@@ -1,4 +1,4 @@
-import { Button, oneOff, scale, Text, useTypedText } from '@tsynapse/ui';
+import { Button, scale, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -6,12 +6,10 @@ import { XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 
+import { AnswerRow } from './answer-row';
 import type { useDecide } from './approval-queries';
 import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
-import { TimeLeft } from './time-left';
-
-const buttonWidth = oneOff(112, 'three fit beside each other on a phone');
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
@@ -67,30 +65,32 @@ export function DecisionBar({
           {blocked}
         </Text>
       ) : null}
-      <XStack items="center" justify="space-between" gap="$3">
-        <Button
-          key={ready ? 'deny' : 'deny later'}
-          width={buttonWidth}
-          icon={X}
-          disabled={isPending || !ready}
-          busy={sending === 'deny'}
-          onPress={deny}
-        >
-          Deny
-        </Button>
-        <TimeLeft until={approval.expiresAt} flex={1} text="center" />
-        <Button
-          key={blocked === undefined ? 'allow' : 'allow later'}
-          look="primary"
-          width={buttonWidth}
-          icon={Check}
-          disabled={isPending || blocked !== undefined}
-          busy={sending === 'allow'}
-          onPress={allow}
-        >
-          Allow
-        </Button>
-      </XStack>
+      <AnswerRow
+        until={approval.expiresAt}
+        first={
+          <Button
+            key={ready ? 'deny' : 'deny later'}
+            icon={X}
+            disabled={isPending || !ready}
+            busy={sending === 'deny'}
+            onPress={deny}
+          >
+            Deny
+          </Button>
+        }
+        second={
+          <Button
+            key={blocked === undefined ? 'allow' : 'allow later'}
+            look="primary"
+            icon={Check}
+            disabled={isPending || blocked !== undefined}
+            busy={sending === 'allow'}
+            onPress={allow}
+          >
+            Allow
+          </Button>
+        }
+      />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (
           <Button look="outline" onPress={() => setExplaining(true)}>

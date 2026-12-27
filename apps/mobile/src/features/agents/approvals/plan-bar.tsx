@@ -1,17 +1,15 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp, Check } from '@tamagui/lucide-icons';
-import { Button, oneOff, scale, Text, useTypedText } from '@tsynapse/ui';
+import { Button, scale, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 
+import { AnswerRow } from './answer-row';
 import type { useDecide } from './approval-queries';
 import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
-import { TimeLeft } from './time-left';
-
-const buttonWidth = oneOff(112, 'three fit beside each other on a phone');
 
 type PlanBarProps = {
   readonly approval: AgentApproval;
@@ -66,43 +64,40 @@ export function PlanBar({
           {blocked ?? afterwards}
         </Text>
       )}
-      <XStack items="center" justify="space-between" gap="$3">
-        <Button
-          width={buttonWidth}
-          px="$2"
-          disabled={isPending}
-          onPress={() => setChanging(!changing)}
-        >
-          {changing ? 'Back' : 'Change it…'}
-        </Button>
-        <TimeLeft until={approval.expiresAt} flex={1} text="center" />
-        {changing ? (
-          <Button
-            key="send"
-            look="primary"
-            width={buttonWidth}
-            icon={ArrowUp}
-            disabled={isPending || !reason}
-            busy={sending?.reason !== undefined}
-            onPress={sendChange}
-          >
-            Send
+      <AnswerRow
+        until={approval.expiresAt}
+        first={
+          <Button px="$2" disabled={isPending} onPress={() => setChanging(!changing)}>
+            {changing ? 'Back' : 'Change it…'}
           </Button>
-        ) : (
-          <Button
-            key={blocked === undefined ? 'approve' : 'approve later'}
-            look="primary"
-            width={buttonWidth}
-            px="$2"
-            icon={Check}
-            disabled={isPending || blocked !== undefined}
-            busy={sending?.decision === 'allow'}
-            onPress={approve}
-          >
-            Approve
-          </Button>
-        )}
-      </XStack>
+        }
+        second={
+          changing ? (
+            <Button
+              key="send"
+              look="primary"
+              icon={ArrowUp}
+              disabled={isPending || !reason}
+              busy={sending?.reason !== undefined}
+              onPress={sendChange}
+            >
+              Send
+            </Button>
+          ) : (
+            <Button
+              key={blocked === undefined ? 'approve' : 'approve later'}
+              look="primary"
+              px="$2"
+              icon={Check}
+              disabled={isPending || blocked !== undefined}
+              busy={sending?.decision === 'allow'}
+              onPress={approve}
+            >
+              Approve
+            </Button>
+          )
+        }
+      />
       <XStack>
         <Button
           look="outline"

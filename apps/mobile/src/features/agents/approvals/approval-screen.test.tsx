@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useLockStore } from '@/lock/lock-store';
 import { createDevice } from '@/testing/device-fixture';
 import { createGate } from '@/testing/gate';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { agentPushHref } from '../agent-routes';
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
@@ -53,6 +54,8 @@ function scrollTo(offset: number) {
     },
   });
 }
+
+afterEach(restoreWindow);
 
 describe('what is asked', () => {
   test('shows where, who and the complete request, with hidden characters visible', async () => {
@@ -113,6 +116,18 @@ describe('allowing', () => {
     fireEvent.press(button('Allow'));
     expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
     expect(answers()).toEqual([{ decision: 'allow' }]);
+  });
+
+  test('with large text the time stands above the answers, which take the room they need', async () => {
+    resizeWindow(360, 2);
+    await openApproval(ask().approval);
+    const order = screen
+      .getAllByText(/^(Deny|Allow|\d+:\d\d left)$/)
+      .map(({ props }) => String(props['children']));
+    expect(order).toEqual([expect.stringMatching(/left$/), 'Deny', 'Allow']);
+    layOut(300);
+    fireEvent.press(button('Allow'));
+    expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
   });
 
   test('needs no scrolling when the whole request fits, and counts two taps as one', async () => {
