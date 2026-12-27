@@ -18,7 +18,7 @@ export function LoadFact({ session: { id, nodeId, state } }: { readonly session:
     .find(({ sessionId }) => sessionId === id);
   if (!load) return null;
   return (
-    <Fact label="Takes">
+    <Fact label="Takes" icon="load">
       {`${percentShown(load.processor)} of the processor, ${memoryShown(load.memory)} of memory`}
     </Fact>
   );

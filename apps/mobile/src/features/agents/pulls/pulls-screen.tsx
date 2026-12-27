@@ -1,5 +1,4 @@
 import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
-import { GitPullRequest } from '@tamagui/lucide-icons';
 import { Row, Text } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { View, YStack } from 'tamagui';
@@ -31,7 +30,7 @@ function PullRow({ projectId, pull, now }: PullRowProps) {
   const { number, title } = pull;
   return (
     <Row
-      icon={GitPullRequest}
+      icon="pullRequest"
       title={`#${number} ${revealHidden(title)}`}
       titleLines={2}
       problem={pullRequestProblem(pull)}

@@ -55,6 +55,7 @@ function FollowSwitch({ node, automatic }: { readonly node: Node; readonly autom
     <Group>
       <SwitchRow
         label="Update by itself"
+        icon="refresh"
         value={automatic}
         saving={isPending}
         disabled={isPending}

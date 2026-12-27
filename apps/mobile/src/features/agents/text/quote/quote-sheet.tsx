@@ -1,4 +1,4 @@
-import { BottomSheet, Group, Row, Text } from '@tsynapse/ui';
+import { BottomSheet, Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useMemo } from 'react';
 
@@ -40,6 +40,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
             key={key}
             title={revealHidden(shown.slice(0, longestShown))}
             titleLines={3}
+            icon={withoutPicture('a part of the answer itself')}
             onPress={() => {
               addToDraft(hubUrl, draftName, asQuote(source));
               void SheetManager.hide(sheetId);

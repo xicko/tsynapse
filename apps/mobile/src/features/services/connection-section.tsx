@@ -9,7 +9,8 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
   return (
     <Group>
       <SwitchRow
-        label="Keep this phone connected"
+        label="Stay connected"
+        icon="connect"
         value={connectionService}
         onInfo={explains('connection')}
         onChange={(on) => {
@@ -19,7 +20,8 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
       />
       {connectionService ? (
         <SwitchRow
-          label="Tell me when the hub is lost"
+          label="Tell when it is lost"
+          icon="notConnected"
           value={connectionNotices}
           onChange={(on) => {
             services.setConnectionNotices(on);

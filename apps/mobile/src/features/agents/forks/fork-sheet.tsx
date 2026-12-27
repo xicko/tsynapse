@@ -125,8 +125,12 @@ function ForkForm({ session, answer }: ForkFormProps) {
         </Text>
       </YStack>
       <Facts>
-        <Fact label="Computer">{found.name}</Fact>
-        <Fact label="Agent">{agentWords(session, provider)}</Fact>
+        <Fact label="Computer" icon="computer">
+          {found.name}
+        </Fact>
+        <Fact label="Agent" icon="agents">
+          {agentWords(session, provider)}
+        </Fact>
       </Facts>
       <MultilineField
         label="First message"

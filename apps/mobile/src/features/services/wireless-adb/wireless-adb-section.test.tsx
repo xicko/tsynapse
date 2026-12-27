@@ -17,7 +17,7 @@ import { ServicesScreen } from '../services-screen';
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
-const openSwitch = { name: 'Open port 5555 to your tailnet' };
+const openSwitch = { name: 'Open to your tailnet' };
 const foundAdbPort: FoundAdbPort = {
   port: 5555,
   source: 'device',
@@ -256,7 +256,7 @@ describe('a port that something else opened to every network', () => {
     expect(question).toHaveTextContent(/After a restart it can be open to every network/);
     expect(phone.rootCalls).toEqual([]);
     await answer('Limit the port', 'Limit ADB to your tailnet?');
-    const limited = await screen.findByRole('switch', { name: 'Open port 5556 to your tailnet' });
+    const limited = await screen.findByRole('switch', { name: 'Open to your tailnet' });
     expect(limited).toBeChecked();
     expect(phone.rootCalls).toEqual(['open 5556']);
     expect(changes()).toEqual([]);

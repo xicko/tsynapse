@@ -86,7 +86,7 @@ describe('wake', () => {
     hub.answer('get', '/install-commands', { unix: 'fetch | sh', windows: 'fetch { run }' });
     await openControls({ ...desk, os, online: true });
     expect(screen.queryByText('Wake on LAN')).not.toBeOnTheScreen();
-    fireEvent.press(button('Shut down, restart, sleep or lock'));
+    fireEvent.press(button('Sleep or shut down'));
     expect(await screen.findByText(command)).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: chosen })).toBeChecked();
   });
@@ -96,14 +96,14 @@ describe('wake', () => {
     hub.answer('get', '/devices', () => ({ items: [own, device] }));
     await openControls({ ...desk, online: true, ownerLogin: 'two@example.com' });
     expect(screen.queryByText('Wake on LAN')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Shut down, restart, sleep or lock')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Sleep or shut down')).not.toBeOnTheScreen();
   });
 
   test.each([{ current: true }, { hostsHub: true }])(
     'neither this computer nor the one of the hub is asked for it: %j',
     async (place) => {
       await openControls({ ...desk, online: true, ...place });
-      expect(screen.queryByText('Shut down, restart, sleep or lock')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Sleep or shut down')).not.toBeOnTheScreen();
     },
   );
 
@@ -167,7 +167,7 @@ describe('wake', () => {
     expect(button('Wake on LAN')).toBeEnabled();
     fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
     expect(
-      await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }),
+      await screen.findByRole('button', { name: 'MAC address, 00:00:5e:00:53:07' }),
     ).toBeOnTheScreen();
   });
 

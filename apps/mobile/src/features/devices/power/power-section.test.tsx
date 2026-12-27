@@ -263,7 +263,7 @@ test('a computer without it shows how to turn it on in its settings, and Now onl
     },
   ];
   await open({ ...on, power: undefined }, 'settings');
-  fireEvent.press(button('Turn on sleep and shutdown'));
+  fireEvent.press(button('Allow sleep and shutdown'));
   expect(
     await screen.findByText(/tsyn\.exe" install --capabilities battery,terminal,power$/),
   ).toBeOnTheScreen();

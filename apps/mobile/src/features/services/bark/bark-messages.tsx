@@ -1,5 +1,4 @@
 import type { Bark } from '@tsynapse/api';
-import { BellRing, Download, Unplug } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 import { View, YStack } from 'tamagui';
@@ -44,16 +43,17 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
           <YStack gap="$2">
             <Group>
               <Row
-                title="Send a test message"
+                title="Send a test"
                 detail={isBroken ? undefined : `${server}. ${words[state]}`}
                 problem={isBroken ? `${server}. ${words[state]}` : undefined}
-                icon={BellRing}
+                icon="send"
                 busy={test.isPending}
                 trailing={null}
                 onPress={() => test.mutate()}
               />
               <SwitchRow
-                label="Copies from my other devices"
+                label="Copies from others"
+                icon="devices"
                 hint="It can be a lot."
                 value={mirror.isPending ? mirror.variables : mirrored}
                 saving={mirror.isPending}
@@ -61,7 +61,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
               />
               <Row
                 title="Disconnect"
-                icon={Unplug}
+                icon="disconnect"
                 danger
                 busy={disconnect.isPending}
                 trailing={null}
@@ -82,7 +82,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
               <Row
                 title="Get Bark"
                 detail="Open it once, allow its notifications"
-                icon={Download}
+                icon="download"
                 onPress={() => void Linking.openURL(appStore)}
               />
             </Group>

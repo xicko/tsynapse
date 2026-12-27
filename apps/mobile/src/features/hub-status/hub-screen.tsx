@@ -1,5 +1,5 @@
 import type { HubStatus } from '@tsynapse/api';
-import { Card, EmptyState, Section, Text } from '@tsynapse/ui';
+import { Card, EmptyState, Section, Text, withoutPicture } from '@tsynapse/ui';
 import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -50,10 +50,11 @@ function Report({ status }: { readonly status: HubStatus }) {
         <ExitNodeNote inGap="$5" px="$1" fontSize="$3" />
         <OtherAddressNote inGap="$5" px="$1" fontSize="$3" />
         <FactSection title="This hub">
-          <FactRow label="Version" value={version} />
-          <FactRow label="Running since" value={fullTime(startedAt, now)} />
+          <FactRow label="Version" icon="version" value={version} />
+          <FactRow label="Running since" icon="since" value={fullTime(startedAt, now)} />
           <FactRow
             label="Disk"
+            icon="disk"
             value={
               disk
                 ? `${formatBytes(disk.freeBytes)} free of ${formatBytes(disk.totalBytes)}`
@@ -62,10 +63,16 @@ function Report({ status }: { readonly status: HubStatus }) {
           />
           <FactRow
             label="Last backup"
+            icon="backup"
             value={lastBackupAt ? fullTime(lastBackupAt, now) : 'None yet'}
           />
           {push.map((way) => (
-            <FactRow key={way.name} label={`Push over ${way.name}`} value={wayText(way)} />
+            <FactRow
+              key={way.name}
+              label={`Push over ${way.name}`}
+              icon="push"
+              value={wayText(way)}
+            />
           ))}
         </FactSection>
         {storage ? (
@@ -74,15 +81,16 @@ function Report({ status }: { readonly status: HubStatus }) {
               <FactRow
                 key={stored.kind}
                 label={storedText(stored)}
+                icon={withoutPicture('a list of amounts, all the same')}
                 value={formatBytes(stored.sizeBytes)}
               />
             ))}
           </FactSection>
         ) : null}
         <FactSection title="Database">
-          <FactRow label="Size" value={formatBytes(database.sizeBytes)} />
+          <FactRow label="Size" icon="size" value={formatBytes(database.sizeBytes)} />
           {database.largestTables.map(({ name, sizeBytes }) => (
-            <FactRow key={name} label={name} value={formatBytes(sizeBytes)} />
+            <FactRow key={name} label={name} icon="table" value={formatBytes(sizeBytes)} />
           ))}
         </FactSection>
         {computers.length > 0 ? (
@@ -91,6 +99,7 @@ function Report({ status }: { readonly status: HubStatus }) {
               <FactRow
                 key={computer.deviceId}
                 label={computer.name}
+                icon="computer"
                 value={installedText(computer)}
               />
             ))}

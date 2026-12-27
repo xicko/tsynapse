@@ -18,7 +18,7 @@ async function openControls(device: Device) {
   hub.answer('get', '/devices', { items: [device] });
   hub.answer('get', '/devices/{deviceId}', device);
   await openApp(hub, `/devices/${device.id}?tab=settings`);
-  await screen.findByRole('switch', { name: 'Online and offline alerts' });
+  await screen.findByRole('switch', { name: 'Alerts' });
 }
 
 beforeEach(() => {

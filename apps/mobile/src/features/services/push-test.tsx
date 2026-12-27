@@ -28,8 +28,9 @@ type PushTestRowProps = { readonly test: PushTest; readonly last: string | undef
 export function PushTestRow({ test, last }: PushTestRowProps) {
   return (
     <Row
-      title="Send a test message"
-      label={['Send a test message', last && `last message ${last}`].filter(Boolean).join(', ')}
+      title="Send a test"
+      icon="send"
+      label={['Send a test', last && `last message ${last}`].filter(Boolean).join(', ')}
       busy={test.isPending}
       trailing={
         last ? (

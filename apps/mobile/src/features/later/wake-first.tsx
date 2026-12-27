@@ -13,7 +13,13 @@ export function WakeFirst({ shown, hint = atItsTime, wakes, onChange }: WakeFirs
   return (
     <Reveal open={shown} follows inGap="$4">
       <Group>
-        <SwitchRow label="Wake the computer first" hint={hint} value={wakes} onChange={onChange} />
+        <SwitchRow
+          label="Wake it first"
+          icon="power"
+          hint={hint}
+          value={wakes}
+          onChange={onChange}
+        />
       </Group>
     </Reveal>
   );

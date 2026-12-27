@@ -41,8 +41,8 @@ function Computer({ node, now }: ComputerProps) {
           <SmoothHeight>
             <YStack px="$4" py="$2" gap="$3">
               <View gap="$1">
-                <FactRow label="State" value={linkOf(node, now)} />
-                <FactRow label="Version" value={node.version} />
+                <FactRow label="State" icon="state" value={linkOf(node, now)} />
+                <FactRow label="Version" icon="version" value={node.version} />
               </View>
               {node.problem ? <Problem lasts>{node.problem}</Problem> : null}
               <UpdateNote node={node} />

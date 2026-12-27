@@ -25,7 +25,7 @@ jest.mock('@tsynapse/ui', () => ({
 }));
 
 const hub = installFakeHub();
-const together = 'Bring the files together';
+const together = 'Join the files';
 let folders: Folder[] = [];
 let filesOn: Record<string, Partial<FolderCheck>> = {};
 let states: Record<string, Partial<FolderState>> = {};

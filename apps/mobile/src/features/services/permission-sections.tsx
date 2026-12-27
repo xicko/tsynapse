@@ -1,4 +1,3 @@
-import { Info } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -38,11 +37,11 @@ function MirrorSection(props: ServiceSectionProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <StatusRow label="Send notifications to the hub" on={mirrorAllowed} onPress={change}>
+        <StatusRow label="Send to the hub" icon="hub" on={mirrorAllowed} onPress={change}>
           {mirrorAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
         {mayBeRestricted ? (
-          <Row title="App info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
+          <Row title="App info" icon="info" onPress={() => openScreen(services.openAppInfo)} />
         ) : null}
       </Group>
       {mayBeRestricted ? (
@@ -72,12 +71,18 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <StatusRow label="Show notifications here" on={notificationsAllowed} onPress={change}>
+        <StatusRow
+          label="Show them here"
+          icon="notifications"
+          on={notificationsAllowed}
+          onPress={change}
+        >
           {notificationsAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
         {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
           <StatusRow
-            label="Approvals during Do Not Disturb"
+            label="Approvals always"
+            icon="quiet"
             on={approvalsPassDoNotDisturb}
             optional
             onPress={() => openScreen(services.openApprovalSettings)}
@@ -88,6 +93,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         {notificationsAllowed && pushSetUp ? (
           <StatusRow
             label="Agents at work"
+            icon="agents"
             on={showsAgentsAtWork}
             optional
             onPress={() => openScreen(services.openAtWorkSettings)}
@@ -116,7 +122,7 @@ function BatterySection({ services, state, onChanged }: ServiceSectionProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <StatusRow label="Battery use" on={batteryUnrestricted} onPress={change}>
+        <StatusRow label="Battery use" icon="battery" on={batteryUnrestricted} onPress={change}>
           {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
         </StatusRow>
       </Group>

@@ -35,7 +35,12 @@ function Watchers() {
         <Text fontSize="$3">Only computers with Linux notice logins so far.</Text>
       ) : null}
       {watchers.map((watcher) => (
-        <FactRow key={watcher.deviceId} label={nameOf(watcher.deviceId)} value={seenBy(watcher)} />
+        <FactRow
+          key={watcher.deviceId}
+          label={nameOf(watcher.deviceId)}
+          icon="computer"
+          value={seenBy(watcher)}
+        />
       ))}
     </FactSection>
   );

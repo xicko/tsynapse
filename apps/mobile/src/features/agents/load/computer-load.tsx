@@ -1,5 +1,5 @@
 import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
-import { Card, Group, Row, Section, Text } from '@tsynapse/ui';
+import { Card, Group, Row, Section, Text, withoutPicture } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
@@ -28,6 +28,7 @@ function SessionRow({ sessionId, processor, memory }: SessionLoad) {
       title={title}
       titleLines={1}
       detail={detail}
+      icon={withoutPicture('a list of sessions, all the same')}
       label={[title, detail, `${share} of the processor`, `${held} of memory`]
         .filter(Boolean)
         .join(', ')}

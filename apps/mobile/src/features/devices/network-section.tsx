@@ -23,6 +23,7 @@ function Place({ device, now }: NetworkProps) {
       {name ? (
         <FactRow
           label={online ? 'Place' : 'Last place'}
+          icon="place"
           value={name}
           onChange={() => void openSheet('place-sheet', { deviceId })}
         />
@@ -30,12 +31,16 @@ function Place({ device, now }: NetworkProps) {
       <FactRow
         canCopy
         label={online ? 'Local address' : 'Last local address'}
+        icon="localAddress"
         value={place.address}
       />
-      {online ? null : <FactRow canCopy label="Last there" value={fullTime(place.seenAt, now)} />}
+      {online ? null : (
+        <FactRow canCopy label="Last there" icon="wasThere" value={fullTime(place.seenAt, now)} />
+      )}
       <FactRow
         canCopy={Boolean(beside)}
         label="On the same network"
+        icon="nearby"
         value={beside === '' ? 'None of your devices' : beside}
       />
     </>
@@ -50,9 +55,10 @@ function MacAddress({ device }: DeviceProps) {
       <FactRow
         canCopy={address !== undefined}
         label="MAC address"
+        icon="macAddress"
         value={address ?? 'Not known yet'}
       />
-      {origin ? <FactRow label="MAC address from" value={origin} /> : null}
+      {origin ? <FactRow label="MAC address from" icon="origin" value={origin} /> : null}
     </>
   );
 }
@@ -62,14 +68,17 @@ export function NetworkSection({ device, now }: NetworkProps) {
   const way = wayTo(device);
   return (
     <FactSection title="Network">
-      {address ? <FactRow canCopy label="Tailscale address" value={address} /> : null}
-      <FactRow canCopy label="Short name" value={tailnetNameOf(device)} />
+      {address ? (
+        <FactRow canCopy label="Tailscale address" icon="address" value={address} />
+      ) : null}
+      <FactRow canCopy label="Short name" icon="rename" value={tailnetNameOf(device)} />
       <Place device={device} now={now} />
-      {way ? <FactRow canCopy label="Connection" value={way} /> : null}
+      {way ? <FactRow canCopy label="Connection" icon="connection" value={way} /> : null}
       {isAndroid(device) ? (
         <FactRow
           canCopy={adbAddress(device) !== undefined}
           label="ADB"
+          icon="adb"
           value={adbAddress(device) ?? 'Not set'}
         />
       ) : null}

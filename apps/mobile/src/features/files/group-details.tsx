@@ -100,13 +100,22 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         )}
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
-      <Fact label="Missing">
+      <Fact label="Missing" icon="missing">
         {missing > 0 ? `${countOf(missing)} did not arrive yet` : undefined}
       </Fact>
-      <Fact label="From">{from}</Fact>
-      <Fact label="Delivery">{delivery}</Fact>
-      <Fact label="Added">{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
-      <Fact label="Expires">{expires}</Fact>
+      <Fact label="From" icon="devices">
+        {from}
+      </Fact>
+      <Fact label="Delivery" icon="delivery">
+        {delivery}
+      </Fact>
+      <Fact
+        label="Added"
+        icon="added"
+      >{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
+      <Fact label="Expires" icon="expires">
+        {expires}
+      </Fact>
       {contents.data ? null : (
         <QueryView
           query={contents}

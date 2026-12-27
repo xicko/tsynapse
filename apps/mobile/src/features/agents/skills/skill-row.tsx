@@ -1,5 +1,5 @@
 import type { AgentSkill } from '@tsynapse/api';
-import { Badge, SwitchRow, Text } from '@tsynapse/ui';
+import { Badge, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { memo } from 'react';
 import { XStack } from 'tamagui';
@@ -52,6 +52,7 @@ export const SkillRow = memo(function SkillRow({ skill, onChoose }: SkillRowProp
   return (
     <SwitchRow
       label={skill.name}
+      icon={withoutPicture('a list of skills, all the same')}
       hint={[hint, skill.about].filter(Boolean).join('. ')}
       hintLines={mostLines}
       value={skill.enabled}

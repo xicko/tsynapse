@@ -1,4 +1,4 @@
-import { Folder, Inbox, Laptop, Send, Trash2 } from '@tamagui/lucide-icons';
+import { Folder, Inbox, Send } from '@tamagui/lucide-icons';
 import {
   Badge,
   BelowRow,
@@ -37,18 +37,18 @@ function Rows({ data }: ShownProps) {
       <State name="title, detail and picture">
         <Group>
           {data.items.map(({ key, title, detail }) => (
-            <Row key={key} title={title} detail={detail} icon={Laptop} onPress={nothingHappens} />
+            <Row key={key} title={title} detail={detail} icon="computer" onPress={nothingHappens} />
           ))}
         </Group>
       </State>
       <State name="one line, busy, disabled, with a problem, dangerous, with a mark">
         <Group>
-          <Row {...shared} titleLines={1} icon={Laptop} />
-          <Row {...shared} busy icon={Laptop} />
-          <Row {...shared} disabled icon={Laptop} />
-          <Row {...shared} problem={data.problem} icon={Laptop} />
-          <Row {...shared} danger icon={Trash2} />
-          <Row {...shared} trailing={<Badge tone="success">{data.line}</Badge>} />
+          <Row {...shared} titleLines={1} icon="computer" />
+          <Row {...shared} busy icon="refresh" />
+          <Row {...shared} disabled icon="lock" />
+          <Row {...shared} problem={data.problem} icon="problem" />
+          <Row {...shared} danger icon="delete" />
+          <Row {...shared} icon="info" trailing={<Badge tone="success">{data.line}</Badge>} />
         </Group>
       </State>
     </YStack>
@@ -129,7 +129,7 @@ function Parts({ data }: ShownProps) {
     <YStack>
       {items.map(({ key, title, detail }, index) => (
         <GroupPart key={key} first={index === 0} last={index === items.length - 1}>
-          <Row title={title} detail={detail} onPress={nothingHappens} />
+          <Row title={title} detail={detail} icon="computer" onPress={nothingHappens} />
         </GroupPart>
       ))}
     </YStack>
@@ -225,7 +225,12 @@ function Swiped({ data }: ShownProps) {
   return (
     <Group>
       <SwipeAway label="Delete" onAway={nothingHappens}>
-        <Row title={first?.title ?? ''} detail="Swipe on a phone" onPress={nothingHappens} />
+        <Row
+          title={first?.title ?? ''}
+          detail="Swipe on a phone"
+          icon="phone"
+          onPress={nothingHappens}
+        />
       </SwipeAway>
     </Group>
   );

@@ -6,12 +6,11 @@ import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
-import type { PictureName } from '../theme/pictures';
 import { FadeIn } from './fade-in';
 import { offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import { RowPicture, type RowIcon } from './row-picture';
+import { RowPicture, type PictureOrLeading, type RowIcon } from './row-picture';
 import { endGoesBelow, insideRow, rowShape } from './row-shape';
 import { RowText, type RowTextProps } from './row-text';
 import { Text } from './text';
@@ -133,20 +132,19 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'hasPicture' | 'children'> & {
-  readonly label?: string | undefined;
-  readonly icon?: RowIcon | undefined;
-  readonly leading?: ReactNode;
-  readonly trailing?: ReactNode;
-  readonly busy?: boolean;
-  readonly disabled?: boolean;
-  readonly shown?: boolean | undefined;
-  readonly chosen?: boolean | undefined;
-  readonly expanded?: boolean;
-  readonly actions?: readonly MenuItem[];
-  readonly onPress: (event: GestureResponderEvent) => void;
-  readonly onLongPress?: () => void;
-};
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'children'> &
+  PictureOrLeading & {
+    readonly label?: string | undefined;
+    readonly trailing?: ReactNode;
+    readonly busy?: boolean;
+    readonly disabled?: boolean;
+    readonly shown?: boolean | undefined;
+    readonly chosen?: boolean | undefined;
+    readonly expanded?: boolean;
+    readonly actions?: readonly MenuItem[];
+    readonly onPress: (event: GestureResponderEvent) => void;
+    readonly onLongPress?: () => void;
+  };
 
 export function Row({
   title,
@@ -194,7 +192,7 @@ export function Row({
         detailLines={detailLines}
         problem={problem}
         danger={danger}
-        hasPicture={icon !== undefined}
+        icon={icon}
         beforeAnEnd
       />
       <RowEnd busy={busy}>{trailing}</RowEnd>
@@ -204,7 +202,7 @@ export function Row({
 
 type SwitchRowProps = {
   readonly label: string;
-  readonly icon?: PictureName;
+  readonly icon: RowIcon;
   readonly hint?: string | undefined;
   readonly hintLines?: number;
   readonly value: boolean | undefined;
@@ -218,11 +216,11 @@ type SwitchRowProps = {
 
 type TextOfSwitch = Pick<
   RowTextProps,
-  'title' | 'detail' | 'detailLines' | 'problem' | 'hasPicture' | 'children'
+  'title' | 'icon' | 'detail' | 'detailLines' | 'problem' | 'children'
 >;
 
 type OverSwitchProps = TextOfSwitch & {
-  readonly icon: PictureName | undefined;
+  readonly icon: RowIcon;
   readonly onInfo: OnInfo;
   readonly track: ReactNode;
 };
@@ -233,7 +231,6 @@ function OverSwitch({
   detailId,
   detailLines,
   problem,
-  hasPicture,
   icon,
   onInfo,
   track,
@@ -245,7 +242,7 @@ function OverSwitch({
       <YStack flex={1} minW={0} pointerEvents="box-none">
         <WithInfo label={title} onInfo={onInfo}>
           <View aria-hidden>
-            <RowText title={title} hasPicture={hasPicture} />
+            <RowText title={title} icon={icon} />
           </View>
         </WithInfo>
         <View pointerEvents="none">
@@ -289,7 +286,7 @@ export function SwitchRow({
     detailId,
     detailLines: hintLines,
     problem,
-    hasPicture: icon !== undefined,
+    icon,
     children,
   };
   const track = <ToggleTrack on={value ?? false} busy={saving} />;
@@ -319,7 +316,7 @@ export function SwitchRow({
   return (
     <View animation="standard" animateOnly={['opacity']} opacity={opacity}>
       <RowFrame {...button} position="absolute" t={0} b={0} />
-      <OverSwitch {...text} icon={icon} onInfo={onInfo} track={track} />
+      <OverSwitch {...text} onInfo={onInfo} track={track} />
     </View>
   );
 }

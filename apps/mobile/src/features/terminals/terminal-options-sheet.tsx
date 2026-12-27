@@ -1,6 +1,6 @@
 import type { Terminal } from '@tsynapse/api';
 import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, IconButton, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { BottomSheet, Button, Group, IconButton, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
 
@@ -67,12 +67,15 @@ function ScreenReader() {
   const screenReader = useTerminalStore((state) => state.screenReader);
   const setScreenReader = useTerminalStore((state) => state.setScreenReader);
   return (
-    <Section label="Read the output to a screen reader">
-      <SwitchRow
-        label="Read the output to a screen reader"
-        value={screenReader}
-        onChange={setScreenReader}
-      />
+    <Section label="Screen reader">
+      <Group>
+        <SwitchRow
+          label="Read the output"
+          icon="screenReader"
+          value={screenReader}
+          onChange={setScreenReader}
+        />
+      </Group>
     </Section>
   );
 }
@@ -82,12 +85,15 @@ function NewTerminals() {
   const setOutlivesNode = useTerminalStore((state) => state.setOutlivesNode);
   return (
     <Section label="New terminals on computers">
-      <SwitchRow
-        label="Go on when tsynapse restarts"
-        hint="Needs tmux 3.3 or newer there"
-        value={outlivesNode}
-        onChange={setOutlivesNode}
-      />
+      <Group>
+        <SwitchRow
+          label="Go on after a restart"
+          icon="goOn"
+          hint="Needs tmux 3.3 or newer there"
+          value={outlivesNode}
+          onChange={setOutlivesNode}
+        />
+      </Group>
     </Section>
   );
 }

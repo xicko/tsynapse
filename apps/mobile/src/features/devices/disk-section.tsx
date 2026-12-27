@@ -1,4 +1,3 @@
-import { FolderGit2 } from '@tamagui/lucide-icons';
 import type { Device, NodeDisk } from '@tsynapse/api';
 import { Group, Row, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -21,7 +20,7 @@ type DiskRowProps = {
 };
 
 function DiskRow({ device, disk, name }: DiskRowProps) {
-  const row = <FactRow label={name} value={roomOn(disk)} />;
+  const row = <FactRow label={name} icon="disk" value={roomOn(disk)} />;
   if (!useIsOwn(device)) return row;
   return (
     <FactFold name={`${name}, ${roomOn(disk)}`} head={row}>
@@ -45,12 +44,12 @@ export function DiskSection({ device, now }: DiskSectionProps) {
           return (
             <Fragment key={disk.name ?? ''}>
               <DiskRow device={device} disk={disk} name={nameOfDisk(disk, disks.length === 1)} />
-              {soon ? <FactRow label="Full at this pace" value={soon} /> : null}
+              {soon ? <FactRow label="Full at this pace" icon="fullSoon" value={soon} /> : null}
             </Fragment>
           );
         })}
         {disksAt && isOld(node, now) ? (
-          <FactRow label="Measured" value={timeAgo(disksAt, now)} />
+          <FactRow label="Measured" icon="measured" value={timeAgo(disksAt, now)} />
         ) : null}
         {below ? (
           <Text fontSize="$2" color="$textMuted">
@@ -62,7 +61,7 @@ export function DiskSection({ device, now }: DiskSectionProps) {
         <Group>
           <Row
             title={leftByAgents}
-            icon={FolderGit2}
+            icon="worktrees"
             onPress={() =>
               router.push({ pathname: '/devices/left/[deviceId]', params: { deviceId: device.id } })
             }

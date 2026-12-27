@@ -68,9 +68,9 @@ export function powerRowOf(device: Device): PowerRow {
   if (powerChange && (isLeaving(device) || isRestarting(device))) {
     return { title: leavingNames[powerChange.action], busy: true };
   }
-  const detail = online && !power ? 'Asking what it can do' : undefined;
+  const detail = online && !power ? 'Asking what it can do' : 'Or restart or lock it';
   const disabled = !online || !power;
-  return { title: 'Sleep, shut down, restart or lock', detail, disabled };
+  return { title: 'Sleep or shut down', detail, disabled };
 }
 
 export function noticeOf(device: Device): Notice | undefined {

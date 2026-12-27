@@ -77,7 +77,7 @@ test('says what it does and asks for nothing until it is turned on', async () =>
   renderWithHub(hub, <CopiedScreen />);
   expect(await screen.findByText('One clipboard for all your devices')).toBeOnTheScreen();
   expect(hub.countOf('get', '/clips')).toBe(0);
-  fireEvent.press(screen.getByRole('switch', { name: 'Share what I copy' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Share clipboard' }));
   expect(await screen.findByText('Nothing here yet')).toBeOnTheScreen();
   expect(settings.clipboardShared).toBe(true);
 });
@@ -139,7 +139,7 @@ test('the fields scroll away with the list, and stay while a search is loading',
   await screen.findByText('Text 1');
   const list = within(screen.getByTestId('query-list'));
   expect(list.getByLabelText('Text for your devices')).toBeOnTheScreen();
-  expect(list.getByRole('switch', { name: 'Share what I copy' })).toBeOnTheScreen();
+  expect(list.getByRole('switch', { name: 'Share clipboard' })).toBeOnTheScreen();
   const slow = createGate();
   hub.answer('get', '/clips', async () => {
     await slow.pass();

@@ -1,12 +1,4 @@
 import type { AgentSession } from '@tsynapse/api';
-import {
-  Bot,
-  ClipboardCopy,
-  Folder,
-  MessageCircle,
-  MessageCircleQuestion,
-  Plus,
-} from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
@@ -89,13 +81,13 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
         <Row
           title="Ask"
           detail="Whoever has room answers"
-          icon={MessageCircleQuestion}
+          icon="question"
           onPress={() => onChoose(() => askAbout(hub, given))}
         />
         <Row
           title="New agent"
           detail="In its first prompt"
-          icon={Plus}
+          icon="add"
           onPress={() => onChoose(() => giveToAgent(hub, given))}
         />
         {sessions.map((session) => {
@@ -110,7 +102,7 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
                 workplaceName(session),
                 stateLabel({ session, standstill, now }),
               ].join(' · ')}
-              icon={Bot}
+              icon="agents"
               onPress={() => onChoose(() => giveToAgent(hub, given, session.id))}
             />
           );
@@ -131,7 +123,7 @@ function ClipboardChoice({ given, onChoose }: ChoicesProps) {
       detail={
         given.words === given.text ? 'For your other devices' : 'For your other devices, no title'
       }
-      icon={ClipboardCopy}
+      icon="clipboard"
       onPress={() => onChoose(() => void copy())}
     />
   );
@@ -145,9 +137,9 @@ function DeviceChoices({ given, withClipboard, onChoose }: DeviceChoicesProps) {
   return (
     <Group>
       {given.files.length > 0 ? (
-        <Row title="Files" detail="For your devices" icon={Folder} onPress={toDevices} />
+        <Row title="Files" detail="For your devices" icon="folder" onPress={toDevices} />
       ) : (
-        <Row title="Chat" detail="In your next message" icon={MessageCircle} onPress={toDevices} />
+        <Row title="Notes" detail="In your next note" icon="messages" onPress={toDevices} />
       )}
       {withClipboard ? <ClipboardChoice given={given} onChoose={onChoose} /> : null}
     </Group>

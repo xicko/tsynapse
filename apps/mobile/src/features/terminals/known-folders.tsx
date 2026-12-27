@@ -1,5 +1,4 @@
 import type { Node } from '@tsynapse/api';
-import { Folder, SquareTerminal } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
@@ -64,7 +63,7 @@ function Known({ label, folders, busy, onOpen }: KnownProps) {
             title={revealHidden(lastPart(folder) || folder)}
             detail={revealHidden(folder)}
             label={`Open in ${folder}`}
-            icon={SquareTerminal}
+            icon="shell"
             trailing={null}
             disabled={busy}
             onPress={() => onOpen(folder)}
@@ -91,7 +90,7 @@ export function FolderCompletion({ nodeId, typed, onPick }: CompletionProps) {
           key={folder}
           title={folder}
           label={`Use ${folder}`}
-          icon={Folder}
+          icon="folder"
           trailing={null}
           onPress={() => onPick(folder)}
         />

@@ -4,14 +4,7 @@ import type {
   AgentPullRequestRemark,
   AgentWholePullRequest,
 } from '@tsynapse/api';
-import {
-  Check,
-  CircleDashed,
-  GitCommitHorizontal,
-  MessageSquarePlus,
-  Minus,
-  X,
-} from '@tamagui/lucide-icons';
+import { Check, CircleDashed, MessageSquarePlus, Minus, X } from '@tamagui/lucide-icons';
 import { Button, Card, Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { View, XStack, YStack } from 'tamagui';
@@ -81,7 +74,7 @@ type CommitRowProps = {
 function CommitRow({ commit: { id, title, author, at }, now, url }: CommitRowProps) {
   return (
     <Row
-      icon={GitCommitHorizontal}
+      icon="commit"
       title={revealHidden(title)}
       titleLines={2}
       detail={[author, shortTime(at, now), id]
@@ -169,8 +162,9 @@ function WriteComment({ place, pull }: PullCommentsProps) {
       <Reveal open={mayChange}>
         <Group>
           <SwitchRow
-            label={`Comment and merge through ${nameOf(nodeId)}`}
-            hint="With its GitHub login, only when asked"
+            label="Comment and merge"
+            icon="write"
+            hint={`Through ${nameOf(nodeId)}, with its GitHub login`}
             value={mayChange}
             saving={isPending}
             onChange={takeBack}

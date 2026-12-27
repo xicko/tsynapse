@@ -36,7 +36,7 @@ test('a closed port says how to open it, and goes on after that', async () => {
   expect(await screen.findByText(text)).toBeOnTheScreen();
   fireEvent.press(await button('How to open it'));
   const sheet = await help();
-  expect(sheet.getByText('Turn on "Open port 5555 to your tailnet".')).toBeOnTheScreen();
+  expect(sheet.getByText('Turn on "Open to your tailnet" for port 5555.')).toBeOnTheScreen();
   expect(sheet.getByText('adb tcpip 5555')).toBeOnTheScreen();
   hub.answer('post', connectPath, () => {
     hub.answer('get', connections, { items: [connected] });

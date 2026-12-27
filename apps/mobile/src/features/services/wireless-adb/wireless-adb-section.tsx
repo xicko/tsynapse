@@ -81,7 +81,9 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
       ) : (
         <Group>
           <SwitchRow
-            label={`Open port ${port} to your tailnet`}
+            label="Open to your tailnet"
+            icon="adb"
+            hint={`Port ${port}`}
             value={access === 'tailnet' || keptOpen}
             disabled={isOff}
             onChange={(on) => change(on ? 'open' : 'close')}

@@ -3,6 +3,7 @@ import { Group, Section, SwitchRow } from '@tsynapse/ui';
 import { switchState } from '@/changes/switch-state';
 import { useTellMissing } from '@/queries/missing-parts';
 
+import { pictureOf } from './problem-pictures';
 import { useMute, useProblems } from './problems-queries';
 
 export function ProblemMessages() {
@@ -17,6 +18,7 @@ export function ProblemMessages() {
           <SwitchRow
             key={kind}
             label={label}
+            icon={pictureOf(kind)}
             value={!muted}
             {...switchState(unsaved.has(kind), waits)}
             onChange={(told) => mute({ kind, label, muted: !told })}

@@ -29,7 +29,7 @@ const open = () => renderWithHub(hub, <ServicesScreen />);
 test('a test message goes to this phone, and the answer is below the row', async () => {
   hub.answer('post', testPath, undefined);
   open();
-  fireEvent.press(await screen.findByRole('button', { name: 'Send a test message' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Send a test' }));
   expect(await screen.findByText(/Firebase took the message/)).toBeOnTheScreen();
   expect(hub.requests.at(-1)).toMatchObject({ path: '/devices/n1/push-tests' });
 });
@@ -37,10 +37,10 @@ test('a test message goes to this phone, and the answer is below the row', async
 test('a failed test says what to do, and a second one can work', async () => {
   hub.fail('post', testPath, 409, { detail: 'The hub has no Firebase key yet.' });
   open();
-  fireEvent.press(await screen.findByRole('button', { name: 'Send a test message' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Send a test' }));
   expect(await screen.findByText('The hub has no Firebase key yet.')).toBeOnTheScreen();
   hub.answer('post', testPath, undefined);
-  fireEvent.press(screen.getByRole('button', { name: 'Send a test message' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Send a test' }));
   expect(await screen.findByText(/Firebase took the message/)).toBeOnTheScreen();
 });
 
@@ -48,5 +48,5 @@ test('there is nothing to test while Android shows no messages', async () => {
   phone.state = { ...phone.state, notificationsAllowed: false };
   open();
   await screen.findByRole('button', { name: 'Show notifications here: Not allowed' });
-  expect(screen.queryByRole('button', { name: 'Send a test message' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Send a test' })).toBeNull();
 });

@@ -39,14 +39,18 @@ export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: nu
   return (
     <YStack gap="$5">
       <FactSection title="Device">
-        {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
-        <FactRow label="System" value={systemOf(device)} />
-        {facts?.chosenName ? <FactRow label="Calls itself" value={facts.chosenName} /> : null}
-        {facts?.appVersion && !hasOwnSection ? (
-          <FactRow label="tsynapse" value={facts.appVersion} />
+        {facts?.model ? <FactRow canCopy label="Model" icon="model" value={facts.model} /> : null}
+        <FactRow label="System" icon="system" value={systemOf(device)} />
+        {facts?.chosenName ? (
+          <FactRow label="Calls itself" icon="rename" value={facts.chosenName} />
         ) : null}
-        <FactRow label="Last seen" value={lastSeen(device, now)} />
-        {inUseSince ? <FactRow label="In use since" value={sinceTime(inUseSince, now)} /> : null}
+        {facts?.appVersion && !hasOwnSection ? (
+          <FactRow label="tsynapse" icon="version" value={facts.appVersion} />
+        ) : null}
+        <FactRow label="Last seen" icon="lastSeen" value={lastSeen(device, now)} />
+        {inUseSince ? (
+          <FactRow label="In use since" icon="inUse" value={sinceTime(inUseSince, now)} />
+        ) : null}
       </FactSection>
       <NetworkSection device={device} now={now} />
       <ReadinessSection device={device} now={now} />

@@ -1,5 +1,4 @@
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown } from '@tamagui/lucide-icons';
 import { Badge, Group, Reveal, Row, RowButton, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { View, XStack } from 'tamagui';
@@ -95,7 +94,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
         {hasNextPage ? (
           <Row
             title="Show earlier questions"
-            icon={ChevronDown}
+            icon="earlier"
             trailing={null}
             busy={isFetchingNextPage}
             onPress={() => void fetchNextPage()}

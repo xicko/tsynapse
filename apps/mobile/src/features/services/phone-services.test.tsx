@@ -167,7 +167,7 @@ test('a locked app offers nothing that needs root', async () => {
   expect(screen.getByRole('button', { name: 'Unlock' })).toBeOnTheScreen();
   expect(screen.queryByRole('switch')).toBeNull();
   act(() => useLockStore.setState({ unlocked: true }));
-  expect(await screen.findByRole('switch', { name: /^Open port 5555/ })).toBeOnTheScreen();
+  expect(await screen.findByRole('switch', { name: 'Open to your tailnet' })).toBeOnTheScreen();
   expect(phone.rootCalls).toEqual([]);
 });
 

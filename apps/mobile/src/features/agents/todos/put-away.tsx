@@ -1,6 +1,6 @@
 import type { AgentTodo } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
-import { Reveal, Row } from '@tsynapse/ui';
+import { Reveal, Row, withoutPicture } from '@tsynapse/ui';
 
 import { momentWords } from '@/features/later/moments';
 import { useNow } from '@/time/use-now';
@@ -21,6 +21,7 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
     <Row
       title={text}
       detail={until}
+      icon={withoutPicture('a list of questions, all the same')}
       label={`Bring back now: ${text} It comes back ${until}`}
       trailing={<Undo2 size="$icon.standard" color="$textFaint" />}
       busy={isPending}

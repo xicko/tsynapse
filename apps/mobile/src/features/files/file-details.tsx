@@ -70,7 +70,12 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
   const { data } = useFileGroup(groupId);
   if (!data) return null;
   const place = [data.name, folder].filter(Boolean).join('/');
-  if (!inRow) return <Fact label="Sent in">{place}</Fact>;
+  if (!inRow)
+    return (
+      <Fact label="Sent in" icon="folder">
+        {place}
+      </Fact>
+    );
   return (
     <Button
       self="flex-start"
@@ -107,12 +112,23 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
       {groupId ? <SentIn groupId={groupId} folder={folder} inRow={inRow} /> : null}
-      <Fact label="Type">{mediaType}</Fact>
-      <Fact label="From">{deviceName}</Fact>
-      <Fact label="Delivery">{delivery}</Fact>
-      <Fact label="Added">{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
-      <Fact label="Expires">{expires}</Fact>
-      <Fact label="SHA-256" code>
+      <Fact label="Type" icon="fileKind">
+        {mediaType}
+      </Fact>
+      <Fact label="From" icon="devices">
+        {deviceName}
+      </Fact>
+      <Fact label="Delivery" icon="delivery">
+        {delivery}
+      </Fact>
+      <Fact
+        label="Added"
+        icon="added"
+      >{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
+      <Fact label="Expires" icon="expires">
+        {expires}
+      </Fact>
+      <Fact label="SHA-256" icon="hash" code>
         {sha256}
       </Fact>
     </YStack>

@@ -1,4 +1,3 @@
-import { Plus } from '@tamagui/lucide-icons';
 import { GroupPart, Reveal, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -37,7 +36,7 @@ export function ComputerCommands({ deviceId, now }: ComputerCommandsProps) {
                 detail={
                   commands.length > 0 ? undefined : 'Save it once, then run it with one press'
                 }
-                icon={Plus}
+                icon="add"
                 trailing={null}
                 onPress={() => void openSheet('job-sheet', { commandOn: deviceId })}
               />

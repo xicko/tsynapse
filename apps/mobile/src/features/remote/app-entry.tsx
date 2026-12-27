@@ -1,5 +1,5 @@
 import type { DeviceApp } from '@tsynapse/api';
-import { Button, Reveal, Row, Text } from '@tsynapse/ui';
+import { Button, Reveal, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { XStack, YStack } from 'tamagui';
 
@@ -55,6 +55,7 @@ export function AppEntry({ app, expanded, running, onToggle, onAct }: AppEntryPr
       <Row
         title={nameOf(app)}
         titleLines={2}
+        icon={withoutPicture('a list of apps, all the same')}
         detail={app.name ? app.package : undefined}
         shown={expanded}
         expanded={expanded}

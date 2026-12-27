@@ -14,7 +14,8 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
   return (
     <Group>
       <SwitchRow
-        label="Share what I copy"
+        label="Share clipboard"
+        icon="clipboard"
         hint={shared ? 'Off deletes what is not pinned' : 'A password of plain words goes along'}
         onInfo={explains('copied')}
         value={shared}

@@ -12,7 +12,7 @@ function TakingSwitch({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   return (
     <View pt="$3">
       <Group>
-        <SwitchRow label="Copy it to this phone, too" value={takes} onChange={change} />
+        <SwitchRow label="Copy to this phone" icon="phone" value={takes} onChange={change} />
       </Group>
     </View>
   );

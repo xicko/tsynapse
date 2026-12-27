@@ -1,5 +1,4 @@
 import type { AgentSession } from '@tsynapse/api';
-import { FolderSync } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, showToast, SwitchRow } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -48,6 +47,7 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
       <Group>
         <SwitchRow
           label="Make it the manager"
+          icon="manager"
           hint="The one before stays with the project"
           value={leads}
           onChange={setWanted}
@@ -63,9 +63,9 @@ function MoveForm({ session }: { readonly session: AgentSession }) {
       {session.moved ? (
         <Group>
           <Row
-            title="Back to the project of its folder"
+            title="Back to its own project"
             detail={session.directory}
-            icon={FolderSync}
+            icon="takeBack"
             busy={isPending && variables.projectId === ''}
             onPress={() => move('', 'It belongs to the project of its folder again.')}
           />

@@ -137,7 +137,8 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       <Reveal open={together.length > 0} inGap="$4">
         <Group>
           <SwitchRow
-            label="Bring the files together"
+            label="Join the files"
+            icon="join"
             hint={whatHappens(
               together.map(({ nodeId }) => nameOf(nodeId)),
               staying.length > 0,

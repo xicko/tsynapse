@@ -78,7 +78,7 @@ test('a failed test says why', async () => {
   bark = { state: 'new', server: 'bark.example.com', mirrored: false };
   hub.fail('post', testPath, 409, { detail: 'The Bark server asks for a password.' });
   open();
-  fireEvent.press(await screen.findByRole('button', { name: /Send a test message/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /Send a test/ }));
   expect(await screen.findByText('The Bark server asks for a password.')).toBeOnTheScreen();
 });
 
@@ -90,7 +90,7 @@ test('copies are off until the switch says otherwise, and disconnecting starts o
   });
   hub.answer('delete', path, undefined);
   open();
-  const copies = await screen.findByRole('switch', { name: 'Copies from my other devices' });
+  const copies = await screen.findByRole('switch', { name: 'Copies from others' });
   expect(copies).not.toBeChecked();
   fireEvent.press(copies);
   await waitFor(() => expect(hub.requests.at(-1)).toMatchObject({ body: { mirrored: true } }));

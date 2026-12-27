@@ -1,4 +1,4 @@
-import { Group, Reveal, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row, type RowIcon } from '@tsynapse/ui';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
@@ -10,7 +10,7 @@ type LatePartProps = {
   readonly onlyIf?: WhenItComes;
   readonly label: string;
   readonly detail: string;
-  readonly icon: ComponentProps<typeof Row>['icon'];
+  readonly icon: RowIcon;
   readonly inGap?: ComponentProps<typeof Reveal>['inGap'];
   readonly pb?: '$4';
   readonly children: ReactNode;

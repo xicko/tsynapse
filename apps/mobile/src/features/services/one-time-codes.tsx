@@ -16,6 +16,7 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
       <Group>
         <StatusRow
           label="One-time codes"
+          icon="codes"
           on={false}
           shown={showsCommand}
           onPress={() => setShowsCommand(!showsCommand)}
@@ -48,6 +49,7 @@ function CodesSwitch({ root, sends }: CodesSwitchProps) {
       <Group>
         <SwitchRow
           label="Send one-time codes"
+          icon="codes"
           value={sends}
           saving={isPending}
           disabled={isPending}

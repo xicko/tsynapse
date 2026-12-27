@@ -1,4 +1,3 @@
-import { Link2, Link2Off, SquareArrowOutUpRight } from '@tamagui/lucide-icons';
 import { Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { ServiceState, Tailscale } from 'tsynapse-native';
 
@@ -24,18 +23,14 @@ export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
   return (
     <Section label="Tailscale">
       <Group>
-        <Row
-          title="Open Tailscale"
-          icon={SquareArrowOutUpRight}
-          onPress={() => openScreen(tailscale.open)}
-        />
+        <Row title="Open Tailscale" icon="open" onPress={() => openScreen(tailscale.open)} />
         <Row
           title="Connect"
-          icon={Link2}
+          icon="connect"
           trailing={null}
           onPress={() => connectTailscale(tailscale)}
         />
-        <Row title="Disconnect" icon={Link2Off} trailing={null} onPress={disconnect} />
+        <Row title="Disconnect" icon="disconnect" trailing={null} onPress={disconnect} />
       </Group>
       <ExitNodeNote inGap="$2" px="$4" fontSize="$2" />
     </Section>

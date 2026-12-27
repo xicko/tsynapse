@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { IdCard, PawPrint, Pencil } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -29,8 +28,9 @@ function ComputerRows({ device }: DeviceProps) {
       <TileRow device={device} />
       {device.hostsHub ? null : (
         <Row
-          title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
-          icon={IdCard}
+          title="MAC address"
+          detail={macAddress ?? 'Not set, Wake on LAN needs it'}
+          icon="macAddress"
           onPress={() => void openSheet('mac-address-sheet', { deviceId: device.id })}
         />
       )}
@@ -46,21 +46,22 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
       <Group>
         <Row
           title="Rename"
-          icon={Pencil}
+          icon="rename"
           onPress={() => void openSheet('device-name-sheet', { deviceId })}
         />
         {config.character ? (
           <Row
             title="Character"
             detail={characterOf(config.character)?.label ?? 'None'}
-            icon={PawPrint}
+            icon="character"
             onPress={() => openCharacters(deviceId)}
           />
         ) : null}
         {isAndroid(device) ? (
           <Row
-            title={adbAddress(device) ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
-            icon={IdCard}
+            title="ADB port"
+            detail={adbAddress(device) ? String(adbPortOf(device)) : 'Not set'}
+            icon="adb"
             onPress={() => void openSheet('adb-port-sheet', { deviceId })}
           />
         ) : null}

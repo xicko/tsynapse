@@ -20,7 +20,7 @@ export { Group, GroupPart } from './components/group';
 export { InfoRow } from './components/info-row';
 export { Row, RowButton, SwitchRow } from './components/list';
 export { RoomForPictures } from './components/room-for-pictures';
-export { RowPicture, type RowIcon } from './components/row-picture';
+export { RowPicture, useLinesInRoom, withoutPicture, type RowIcon } from './components/row-picture';
 export { endGoesBelow, textBeforeAnEnd } from './components/row-shape';
 export { Name } from './components/name';
 export { fullnessOf } from './components/fullness';

@@ -133,6 +133,7 @@ export function CommandFields({
         <IconRow draft={draft} onChange={onChange} />
         <SwitchRow
           label="Ask before it runs"
+          icon="question"
           hint={isGuess ? 'It may end or delete something' : undefined}
           value={asksFirst ?? isGuess}
           onChange={(wanted) => onChange({ asksFirst: wanted })}

@@ -53,11 +53,11 @@ beforeEach(async () => {
   calls.length = 0;
   remove = await drawInBrowser(
     <>
-      <Row title="laptop" actions={actions} onPress={() => calls.push('press')} />
-      <Row title="plain" onPress={() => undefined} />
-      <Row title="opens" onPress={(event) => showMenu('opens', actions, event)} />
-      <Row title="parts" onPress={(event) => showMenu('parts', inParts, event)} />
-      <Row title="picks" onPress={(event) => showMenu('picks', picks, event)} />
+      <Row title="laptop" icon="open" actions={actions} onPress={() => calls.push('press')} />
+      <Row title="plain" icon="open" onPress={() => undefined} />
+      <Row title="opens" icon="open" onPress={(event) => showMenu('opens', actions, event)} />
+      <Row title="parts" icon="open" onPress={(event) => showMenu('parts', inParts, event)} />
+      <Row title="picks" icon="open" onPress={(event) => showMenu('picks', picks, event)} />
       <input aria-label="field" />
       <MenuHost />
     </>,

@@ -24,13 +24,16 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
         {hasBattery(device) ? (
           <SwitchRow
             label="Battery sync"
+            icon="battery"
             value={batterySyncEnabled}
             {...stateOf('batterySyncEnabled')}
             onChange={(value) => change({ batterySyncEnabled: value })}
           />
         ) : null}
         <SwitchRow
-          label="Online and offline alerts"
+          label="Alerts"
+          icon="notifications"
+          hint="When it comes or goes"
           value={alertsEnabled}
           {...stateOf('alertsEnabled')}
           onChange={(value) => change({ alertsEnabled: value })}

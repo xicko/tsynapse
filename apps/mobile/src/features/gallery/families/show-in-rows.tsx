@@ -159,7 +159,7 @@ export const firstRows: SpecimenOfFamily = {
   Shown: ({ data }) => (
     <FirstRows items={data.items} few={rowsAtFirst}>
       {({ key, title, detail }) => (
-        <Row key={key} title={title} detail={detail} onPress={nothingHappens} />
+        <Row key={key} title={title} detail={detail} icon="folder" onPress={nothingHappens} />
       )}
     </FirstRows>
   ),

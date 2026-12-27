@@ -9,7 +9,7 @@ import { openApp } from '@/testing/open-app';
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
-const name = 'Say when this phone is in use';
+const name = 'Show when in use';
 
 async function openPage(current: boolean) {
   const device = createDevice({ current });
@@ -18,7 +18,7 @@ async function openPage(current: boolean) {
   hub.answer('get', '/adb/connections', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
   await openApp(hub, '/devices/phone?tab=settings');
-  await screen.findByRole('switch', { name: 'Online and offline alerts' });
+  await screen.findByRole('switch', { name: 'Alerts' });
 }
 
 beforeEach(resetPhone);

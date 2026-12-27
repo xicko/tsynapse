@@ -1,5 +1,5 @@
 import { EyeOff } from '@tamagui/lucide-icons';
-import { Group, Row, Section } from '@tsynapse/ui';
+import { Group, Row, Section, withoutPicture } from '@tsynapse/ui';
 
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -28,6 +28,7 @@ export function HiddenProjects() {
             <Row
               key={id}
               title={revealHidden(name)}
+              icon={withoutPicture('a list of projects, all the same')}
               detail={countOf(workers.total + others.total + (manager ? 1 : 0), 'conversation')}
               onPress={() => openProject(id)}
             />

@@ -1,5 +1,4 @@
 import type { AgentProject } from '@tsynapse/api';
-import { GitPullRequest } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 
 import { useTellMissing } from '@/queries/missing-parts';
@@ -27,7 +26,7 @@ export function PullsLink({ project }: { readonly project: AgentProject }) {
   return (
     <Group>
       <Row
-        icon={GitPullRequest}
+        icon="pullRequest"
         title="Pull requests"
         detail={about()}
         onPress={() => openPulls(project.id)}

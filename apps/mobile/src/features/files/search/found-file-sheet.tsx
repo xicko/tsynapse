@@ -65,11 +65,13 @@ function FoundFileDetails({ file, node }: Found) {
           </YStack>
         ))}
       </YStack>
-      <Fact label="On">{node.displayName}</Fact>
-      <Fact label="Path" code>
+      <Fact label="On" icon="computer">
+        {node.displayName}
+      </Fact>
+      <Fact label="Path" icon="folder" code>
         {path}
       </Fact>
-      <Fact label="Changed">
+      <Fact label="Changed" icon="changed">
         {changedAt && `${fullTime(changedAt, now)} (${timeAgo(changedAt, now)})`}
       </Fact>
     </YStack>

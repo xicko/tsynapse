@@ -6,10 +6,14 @@ import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
+import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
 
 const typescriptFiles = ['**/*.{ts,tsx}'];
 const values = new URL('packages/ui/src/theme/values.json', import.meta.url);
-const designRules = noBareValues(JSON.parse(readFileSync(values, 'utf8')));
+const designRules = {
+  ...noBareValues(JSON.parse(readFileSync(values, 'utf8'))),
+  ...picturesInRows,
+};
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];
 

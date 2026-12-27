@@ -1,5 +1,5 @@
 import type { BatteryHistory, Device } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { Text, withoutPicture } from '@tsynapse/ui';
 import { useMemo, useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -39,6 +39,7 @@ function Falls({ falls, workIn }: FallsProps) {
           <FactRow
             key={from}
             label={`${clockTime(from, now)} – ${clockTime(until, until)}`}
+            icon={withoutPicture('a list of times, all the same')}
             value={work === undefined ? fell : `${fell}, processor ${percentShown(work)}`}
           />
         );

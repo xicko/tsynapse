@@ -1,4 +1,4 @@
-import { Group, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, Section, SwitchRow, Text, withoutPicture } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
@@ -28,6 +28,7 @@ function AppChoices({ apps }: { readonly apps: readonly ShownSummaryApp[] }) {
         <SwitchRow
           key={app.key}
           label={nameOf(app)}
+          icon={withoutPicture('a list of apps, all the same')}
           hint={hintOf(app)}
           value={app.sent}
           {...switchState(app.unsaved, app.waits)}

@@ -15,7 +15,7 @@ const items = ['Play', 'Restart'].map((label) => ({
 function NameSheet() {
   return (
     <BottomSheet id="device-name-sheet" title="New command">
-      <Row title="Icon" onPress={(event) => showMenu('Icon', items, event)} />
+      <Row title="Icon" icon="open" onPress={(event) => showMenu('Icon', items, event)} />
     </BottomSheet>
   );
 }

@@ -1,4 +1,3 @@
-import { Globe, Link2, RefreshCw, SquareArrowOutUpRight } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { tsynapseNative } from 'tsynapse-native';
@@ -80,28 +79,24 @@ export function ConnectionSheet() {
         {tailscale && reach === 'no-tailnet' && canConnect ? (
           <Row
             title="Connect Tailscale"
-            icon={Link2}
+            icon="connect"
             trailing={null}
             onPress={() => connectTailscale(tailscale)}
           />
         ) : null}
         <Row
           title="Try again now"
-          icon={RefreshCw}
+          icon="again"
           trailing={null}
           disabled={connected}
           onPress={events.reconnect}
         />
         {tailscale ? (
-          <Row
-            title="Open Tailscale"
-            icon={SquareArrowOutUpRight}
-            onPress={() => openScreen(tailscale.open)}
-          />
+          <Row title="Open Tailscale" icon="open" onPress={() => openScreen(tailscale.open)} />
         ) : null}
         <Row
           title="Change hub address"
-          icon={Globe}
+          icon="address"
           onPress={() => void openSheet('hub-address-sheet')}
         />
       </Group>

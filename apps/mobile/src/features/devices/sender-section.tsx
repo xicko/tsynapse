@@ -16,9 +16,9 @@ export function SenderSection({ device, now }: SenderSectionProps) {
   const { state, waiting, leftOut } = senderFacts(sender, device.online, now);
   return (
     <FactSection title="Notifications">
-      <FactRow label="State" value={state} />
-      {waiting ? <FactRow label="Waiting" value={waiting} /> : null}
-      {leftOut ? <FactRow label="Left out" value={leftOut} /> : null}
+      <FactRow label="State" icon="state" value={state} />
+      {waiting ? <FactRow label="Waiting" icon="waiting" value={waiting} /> : null}
+      {leftOut ? <FactRow label="Left out" icon="leftOut" value={leftOut} /> : null}
     </FactSection>
   );
 }

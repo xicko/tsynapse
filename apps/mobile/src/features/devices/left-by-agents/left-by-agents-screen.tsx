@@ -1,5 +1,4 @@
 import type { AgentLeftoverList, Node } from '@tsynapse/api';
-import { Folder } from '@tamagui/lucide-icons';
 import { EmptyState, Row, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { useLocalSearchParams } from 'expo-router';
@@ -61,7 +60,7 @@ function Worktrees({ node, list }: WorktreesProps) {
         return (
           <Row
             key={left.folder}
-            icon={Folder}
+            icon="folder"
             title={name}
             titleLines={2}
             detail={detailOf(left, now)}

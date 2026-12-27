@@ -1,4 +1,3 @@
-import { Power } from '@tamagui/lucide-icons';
 import { Problem, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -19,7 +18,7 @@ export function WakeButton({ device }: { readonly device: Sleeper }) {
       <Row
         title={waking ? 'Waking…' : 'Wake on LAN'}
         detail={sending ? undefined : waking ? result?.text : before}
-        icon={Power}
+        icon="power"
         busy={waking}
         disabled={!waking && whyNobodyWakes(device) !== undefined}
         trailing={null}

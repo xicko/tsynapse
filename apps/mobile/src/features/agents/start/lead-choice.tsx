@@ -34,6 +34,7 @@ export function LeadChoice({ project, leads, onChange }: LeadChoiceProps) {
         <Group>
           <SwitchRow
             label="Make it the manager"
+            icon="manager"
             hint="The one before stays with the project"
             value={leads}
             onChange={onChange}

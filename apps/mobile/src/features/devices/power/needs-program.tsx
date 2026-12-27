@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { Power } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 
 import { openSheet } from '@/sheets/open-sheet';
@@ -12,9 +11,9 @@ export function NeedsProgram({ device }: { readonly device: Device }) {
   const needs = `It is on. To do this from here, ${displayName} needs tsynapse, which takes one command there.`;
   return (
     <Row
-      title="Shut down, restart, sleep or lock"
+      title="Sleep or shut down"
       detail={[wakeResultOf(device)?.text, needs].filter(Boolean).join(' ')}
-      icon={Power}
+      icon="power"
       onPress={() => void openSheet('add-computer-sheet', { system, displayName })}
     />
   );

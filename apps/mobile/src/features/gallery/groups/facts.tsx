@@ -26,9 +26,9 @@ const holds = ['off', 'once', 'locked'] as const;
 function DeviceFacts({ data }: ShownProps) {
   return (
     <FactSection title={data.labels[0] ?? ''}>
-      <FactRow label="Name" value={data.items[0]?.title} canCopy />
-      <FactRow label="Address" value={data.address} onChange={nothingHappens} />
-      <FactRow label="Nothing known" value={undefined} />
+      <FactRow label="Name" icon="rename" value={data.items[0]?.title} canCopy />
+      <FactRow label="Address" icon="address" value={data.address} onChange={nothingHappens} />
+      <FactRow label="Nothing known" icon="info" value={undefined} />
     </FactSection>
   );
 }

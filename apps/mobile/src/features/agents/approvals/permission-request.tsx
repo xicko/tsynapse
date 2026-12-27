@@ -85,13 +85,25 @@ export function PermissionRequest({ approval, session }: RequestProps) {
       }
     >
       <Facts>
-        <Fact label="Computer">{asker.name}</Fact>
+        <Fact label="Computer" icon="computer">
+          {asker.name}
+        </Fact>
         <FolderFact session={session} />
         <WorktreeFacts session={session} />
-        <Fact label="Agent">{providerName(session.provider)}</Fact>
-        {approval.helper ? <Fact label="Helper">{nameOfAsker(approval.helper)}</Fact> : null}
-        <Fact label="Session">{session.title}</Fact>
-        <Fact label="Tool">{approval.tool}</Fact>
+        <Fact label="Agent" icon="agents">
+          {providerName(session.provider)}
+        </Fact>
+        {approval.helper ? (
+          <Fact label="Helper" icon="helper">
+            {nameOfAsker(approval.helper)}
+          </Fact>
+        ) : null}
+        <Fact label="Session" icon="session">
+          {session.title}
+        </Fact>
+        <Fact label="Tool" icon="tool">
+          {approval.tool}
+        </Fact>
       </Facts>
       {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
       <Request summary={approval.summary} />

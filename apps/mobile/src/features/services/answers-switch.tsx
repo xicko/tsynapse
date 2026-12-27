@@ -9,7 +9,8 @@ export function AnswersSwitch({ services, state, onChanged }: ServiceSectionProp
     <>
       <Group>
         <SwitchRow
-          label="Answer from other devices"
+          label="Answer elsewhere"
+          icon="answers"
           value={takesAnswersFromElsewhere}
           onChange={(on) => {
             services.takeAnswersFromElsewhere(on);

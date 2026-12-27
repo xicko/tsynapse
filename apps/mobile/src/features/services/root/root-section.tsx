@@ -1,4 +1,3 @@
-import { History, RotateCcw } from '@tamagui/lucide-icons';
 import { confirm, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -40,7 +39,7 @@ function LeftAlone({ phoneRoot, root, onChanged }: RootSectionProps) {
       <Hint>Android refused these, or you took them away.</Hint>
       <Group>
         {[...root.leftAlone, ...root.failed].map((step) => (
-          <Row key={step} title={nameOf(step)} icon={RotateCcw} onPress={() => setUp(step)} />
+          <Row key={step} title={nameOf(step)} icon="again" onPress={() => setUp(step)} />
         ))}
       </Group>
     </YStack>
@@ -80,6 +79,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
       <Group>
         <SwitchRow
           label="Use root"
+          icon="root"
           value={use === 'on' || use === 'gone'}
           saving={isPending}
           disabled={isPending}
@@ -88,8 +88,8 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
         />
         {done.length > 0 ? (
           <Row
-            title="What tsynapse did with root"
-            icon={History}
+            title="Done with root"
+            icon="history"
             shown={showsDone}
             onPress={() => setShowsDone(!showsDone)}
           />

@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { CircleHelp } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View, YStack } from 'tamagui';
@@ -19,11 +18,7 @@ export function TurnOnPower({ device }: { readonly device: Device }) {
   return (
     <View>
       <Group>
-        <Row
-          title="Turn on sleep and shutdown"
-          icon={CircleHelp}
-          onPress={() => setHelps(!helps)}
-        />
+        <Row title="Allow sleep and shutdown" icon="help" onPress={() => setHelps(!helps)} />
       </Group>
       <Reveal open={helps} inGap="$2">
         <YStack gap="$2" pt="$2">

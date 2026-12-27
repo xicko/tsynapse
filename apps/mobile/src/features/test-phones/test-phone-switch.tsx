@@ -48,6 +48,7 @@ export function TestPhoneSwitch({ device }: { readonly device: Device }) {
         <Group>
           <SwitchRow
             label="For tests by agents"
+            icon="tests"
             hint={hintOf(phone, now)}
             value={phone !== undefined}
             saving={isPending}

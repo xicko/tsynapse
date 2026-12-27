@@ -1,5 +1,5 @@
 import type { HeavyWork } from '@tsynapse/api';
-import { Group, Row, Text } from '@tsynapse/ui';
+import { Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { YStack } from 'tamagui';
 
@@ -21,6 +21,7 @@ function SessionWork({ work, now, sessionId }: WorkRowProps & { readonly session
     <Row
       title={revealHidden(work.command)}
       titleLines={2}
+      icon={withoutPicture('a list of commands, all the same')}
       detail={detail.filter(Boolean).join(' · ')}
       onPress={() => openSession(sessionId)}
     />

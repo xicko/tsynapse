@@ -10,6 +10,7 @@ function renderRow() {
   renderThemed(
     <WithSheets>
       <Row
+        icon="hub"
         title="laptop"
         onPress={() => undefined}
         actions={[

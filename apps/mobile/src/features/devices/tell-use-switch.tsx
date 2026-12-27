@@ -21,7 +21,8 @@ function TellingSwitch({ use, services }: TellingProps) {
   return (
     <Group>
       <SwitchRow
-        label="Say when this phone is in use"
+        label="Show when in use"
+        icon="inUse"
         hint={tells ? `“${inUseNow}” shows while ${counts}` : undefined}
         value={tells}
         onChange={change}

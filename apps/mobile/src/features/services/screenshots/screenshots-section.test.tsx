@@ -47,9 +47,9 @@ beforeEach(() => {
 
 afterEach(() => act(() => focusManager.setFocused(undefined)));
 
-const to = (computer: string) => ({ name: `Send new screenshots to ${computer}` });
-const theSwitch = (computer = 'mini') => screen.getByRole('switch', to(computer));
-const findSwitch = () => screen.findByRole('switch', to('mini'));
+const newOnes = { name: 'Send new screenshots' };
+const theSwitch = () => screen.getByRole('switch', newOnes);
+const findSwitch = () => screen.findByRole('switch', newOnes);
 
 function open(obstacle: ScreenshotObstacle) {
   phone.screenshots = {
@@ -76,8 +76,10 @@ test('one press sends them to the computer that is always on, and another can be
   fireEvent.press(screen.getByRole('radio', { name: 'laptop' }));
   await waitFor(() => expect(screen.getByRole('radio', { name: 'laptop' })).toBeChecked());
   expect(phone.calls).toEqual(['screenshots to mini', 'screenshots to laptop']);
-  fireEvent.press(theSwitch('laptop'));
+  expect(screen.getByText('To laptop')).toBeOnTheScreen();
+  fireEvent.press(theSwitch());
   await waitFor(() => expect(theSwitch()).not.toBeChecked());
+  expect(screen.getByText('To mini')).toBeOnTheScreen();
 });
 
 test('another folder is not taken', async () => {

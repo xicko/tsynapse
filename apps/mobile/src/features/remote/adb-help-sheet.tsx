@@ -48,7 +48,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
           title: 'With root',
           steps: [
             ...inTheApp,
-            `Turn on "Open port ${port} to your tailnet".`,
+            `Turn on "Open to your tailnet" for port ${port}.`,
             'Turn on "Open it again after a restart", and this does not happen again.',
           ],
         },
@@ -60,7 +60,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
           title: 'With root',
           steps: [
             ...inTheApp,
-            `Turn "Open port ${port} to your tailnet" off and on again. This lets in the Tailscale address that the phone has now.`,
+            `Turn "Open to your tailnet" off and on again. This lets in the Tailscale address that the phone has now.`,
           ],
         },
         {

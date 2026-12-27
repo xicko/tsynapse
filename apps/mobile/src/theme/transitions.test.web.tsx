@@ -15,7 +15,9 @@ afterEach(async () => {
 });
 
 async function movementOfSwitch() {
-  remove = await drawInBrowser(<SwitchRow label="Alerts" value onChange={jest.fn()} />);
+  remove = await drawInBrowser(
+    <SwitchRow label="Alerts" icon="notifications" value onChange={jest.fn()} />,
+  );
   const parts = [...document.querySelectorAll<HTMLElement>('[style*="transition"]')];
   return parts.map((part) => part.style.transition).filter(Boolean);
 }

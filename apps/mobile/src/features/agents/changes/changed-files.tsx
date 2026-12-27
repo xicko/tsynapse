@@ -16,5 +16,9 @@ export function ChangedFiles({ session }: { readonly session: AgentSession }) {
     const lines = `+${data.added.toLocaleString('en')} −${data.removed.toLocaleString('en')}`;
     return `${filesText(count)}, ${lines}`;
   };
-  return <Fact label="Changed">{text()}</Fact>;
+  return (
+    <Fact label="Changed" icon="changed">
+      {text()}
+    </Fact>
+  );
 }

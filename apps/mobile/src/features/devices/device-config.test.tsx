@@ -14,7 +14,7 @@ const hub = installFakeHub();
 let phone: Device;
 
 const batterySync = () => screen.getByRole('switch', { name: 'Battery sync' });
-const alerts = () => screen.getByRole('switch', { name: 'Online and offline alerts' });
+const alerts = () => screen.getByRole('switch', { name: 'Alerts' });
 const syncIsOff = () => screen.queryByText(/ · Battery sync off$/) !== null;
 
 const changes = () =>
@@ -48,7 +48,7 @@ async function openControls() {
   await openApp(hub, '/devices');
   fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
   fireEvent.press(await screen.findByRole('tab', { name: 'Settings' }));
-  await screen.findByRole('switch', { name: 'Online and offline alerts' });
+  await screen.findByRole('switch', { name: 'Alerts' });
 }
 
 test('a change shows at once on the page and in the list, and sends only that field', async () => {
@@ -196,7 +196,7 @@ test('a change made elsewhere reaches the open page', async () => {
 });
 
 describe('the ADB port', () => {
-  async function openPort(current = 'Set ADB port') {
+  async function openPort(current = 'ADB port, Not set') {
     await openControls();
     fireEvent.press(screen.getByRole('button', { name: current }));
     return screen.findByLabelText('ADB port');
@@ -217,7 +217,7 @@ describe('the ADB port', () => {
     expect(changes()).toEqual([{ adbPort: 5555 }]);
     await wantPhoneControl(true);
 
-    fireEvent.press(screen.getByRole('button', { name: 'ADB port: 5555' }));
+    fireEvent.press(screen.getByRole('button', { name: 'ADB port, 5555' }));
     expect(await screen.findByDisplayValue('5555')).toBeOnTheScreen();
     hub.answer('patch', '/devices/{deviceId}/config', () => {
       phone = createDevice();
@@ -258,7 +258,7 @@ describe('the ADB port', () => {
     hub.answer('get', '/devices/{deviceId}', () => tablet);
     fireEvent.press(screen.getByRole('button', { name: /^tablet, / }));
     fireEvent.press(await screen.findByRole('tab', { name: 'Settings', selected: false }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Set ADB port' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'ADB port, Not set' }));
     fireEvent.changeText(await screen.findByLabelText('ADB port'), '41');
     saving.open();
     expect(await screen.findByText('ADB port saved')).toBeOnTheScreen();
@@ -275,7 +275,7 @@ describe('the ADB port', () => {
       foundAt: '2026-01-02T03:04:05Z',
     };
     phone = createDevice({ foundAdbPort, config: { adbPort: 5555 } });
-    await openPort('ADB port: 5555');
+    await openPort('ADB port, 5555');
     expect(screen.getByText(/Automatic: 40123. Reported by the phone./)).toBeOnTheScreen();
     hub.answer('patch', '/devices/{deviceId}/config', () => {
       phone = createDevice({ foundAdbPort });
@@ -283,7 +283,7 @@ describe('the ADB port', () => {
     });
     fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
     expect(await screen.findByText('ADB port is automatic again')).toBeOnTheScreen();
-    expect(await screen.findByRole('button', { name: 'ADB port: 40123' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'ADB port, 40123' })).toBeOnTheScreen();
     await wantPhoneControl(true);
   });
 
@@ -306,7 +306,9 @@ describe('the ADB port', () => {
 test('a MAC address is saved in one form, however it was typed', async () => {
   phone = createDevice({ os: 'windows' });
   await openControls();
-  fireEvent.press(screen.getByRole('button', { name: 'Set MAC address for Wake on LAN' }));
+  fireEvent.press(
+    screen.getByRole('button', { name: 'MAC address, Not set, Wake on LAN needs it' }),
+  );
   const field = await screen.findByLabelText('MAC address');
   fireEvent.changeText(field, '00-00-5E');
   fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -329,7 +331,7 @@ describe('a MAC address that was found', () => {
   test('is used until another one is typed, and is used again after that', async () => {
     phone = createDevice({ os: 'windows', networkCards: [found] });
     await openControls();
-    fireEvent.press(screen.getByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }));
+    fireEvent.press(screen.getByRole('button', { name: 'MAC address, 00:00:5e:00:53:07' }));
     const field = await screen.findByLabelText('MAC address');
     expect(field.props.value).toBe('');
     expect(
@@ -342,7 +344,7 @@ describe('a MAC address that was found', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('MAC address saved')).toBeOnTheScreen();
 
-    fireEvent.press(await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:01' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'MAC address, 00:00:5e:00:53:01' }));
     expect(
       await screen.findByText(/It is not used, because another one is typed here/),
     ).toBeOnTheScreen();
@@ -354,7 +356,7 @@ describe('a MAC address that was found', () => {
     expect(await screen.findByText('MAC address is automatic again')).toBeOnTheScreen();
     expect(changes().at(-1)).toEqual({ macAddress: '' });
     expect(
-      await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }),
+      await screen.findByRole('button', { name: 'MAC address, 00:00:5e:00:53:07' }),
     ).toBeOnTheScreen();
   });
 

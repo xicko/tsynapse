@@ -9,7 +9,7 @@ jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-ph
 
 const hub = installFakeHub();
 const updatedAt = '2026-01-02T03:04:05Z';
-const row = 'Add a tile to send what I copied';
+const row = 'Tile to send copied texts';
 let shared: boolean | undefined;
 
 const settings = (): Settings => ({
@@ -34,7 +34,7 @@ beforeEach(() => {
 test('the ways to send on the phone follow the switch of the hub', async () => {
   shared = false;
   await openApp(hub, '/copied');
-  const share = await screen.findByRole('switch', { name: 'Share what I copy' });
+  const share = await screen.findByRole('switch', { name: 'Share clipboard' });
   await waitFor(() => expect(phone.offersSending).toBe(false));
   expect(screen.queryByRole('button', { name: row })).toBeNull();
   fireEvent.press(share);

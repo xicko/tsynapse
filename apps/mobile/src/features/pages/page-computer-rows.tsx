@@ -1,4 +1,3 @@
-import { Monitor } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 
 import type { PageComputer } from './page-computers';
@@ -16,7 +15,7 @@ export function PageComputerRows({ computers, onChoose }: PageComputerRowsProps)
           key={computer.id}
           title={computer.name}
           detail={computer.online ? 'A message there opens it' : 'Off now, the message waits a day'}
-          icon={Monitor}
+          icon="computer"
           onPress={() => onChoose(computer)}
         />
       ))}

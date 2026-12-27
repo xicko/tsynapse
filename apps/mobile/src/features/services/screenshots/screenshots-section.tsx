@@ -1,4 +1,3 @@
-import { FolderOpen } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 import type { Screenshots, ScreenshotState } from 'tsynapse-native';
@@ -47,7 +46,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
         <Group>
           <Row
             title="Choose the folder again"
-            icon={FolderOpen}
+            icon="folder"
             onPress={() => onChoose({ id, name })}
           />
         </Group>
@@ -71,7 +70,9 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
       {target ? (
         <Group>
           <SwitchRow
-            label={`Send new screenshots to ${target.name}`}
+            label="Send new screenshots"
+            icon="screenshots"
+            hint={`To ${target.name}`}
             value={state !== null}
             saving={isPending}
             disabled={isPending}

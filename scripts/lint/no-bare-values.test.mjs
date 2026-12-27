@@ -131,9 +131,13 @@ check('color', {
 });
 
 check('one-off', {
-  right: ["oneOff(232, 'a camera reads it from an arm away');"],
+  right: [
+    "oneOff(232, 'a camera reads it from an arm away');",
+    "withoutPicture('an answer is only words');",
+  ],
   wrong: [
-    ['oneOff(232);', 'Say in a few words why this value has to be what it is.'],
-    ["oneOff(232, 'needed');", 'Say in a few words why this value has to be what it is.'],
+    ['oneOff(232);', 'Say in a few words why oneOff is needed here.'],
+    ["oneOff(232, 'needed');", 'Say in a few words why oneOff is needed here.'],
+    ["withoutPicture('none');", 'Say in a few words why withoutPicture is needed here.'],
   ],
 });

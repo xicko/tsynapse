@@ -19,7 +19,7 @@ export function TokensFact({ tokens }: { readonly tokens: AgentTokens | undefine
   if (!tokens) return null;
   return (
     <YStack gap="$1">
-      <Fact label="Tokens">{`${exactly(usedOf(tokens))} used so far`}</Fact>
+      <Fact label="Tokens" icon="tokens">{`${exactly(usedOf(tokens))} used so far`}</Fact>
       <YStack pl="$11" gap="$1" maxW="$width.narrow">
         {parts.map(({ key, name }) => (
           <XStack key={key} justify="space-between" gap="$3">

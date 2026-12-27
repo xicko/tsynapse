@@ -18,13 +18,18 @@ type SessionProps = { readonly session: AgentSession };
 export function WorktreeFacts({ session: { worktree } }: SessionProps) {
   if (!worktree) return null;
   const { directory, branch, from, removed } = worktree;
-  if (!directory) return <Fact label="Worktree">Not made</Fact>;
+  if (!directory)
+    return (
+      <Fact label="Worktree" icon="worktrees">
+        Not made
+      </Fact>
+    );
   return (
     <>
-      <Fact label="Worktree" code={!removed}>
+      <Fact label="Worktree" icon="worktrees" code={!removed}>
         {removed ? 'Removed' : directory}
       </Fact>
-      <Fact label="Branch" code>{`${branch ?? '?'} from ${from}`}</Fact>
+      <Fact label="Branch" icon="branch" code>{`${branch ?? '?'} from ${from}`}</Fact>
     </>
   );
 }

@@ -52,7 +52,9 @@ function AtWork({ running, waiting, showAll }: AtWorkProps) {
           {shown.map((session) => (
             <SessionLine key={session.id} session={session} namesProgram />
           ))}
-          {left > 0 ? <Row title={`${left} more are working`} onPress={showAll} /> : null}
+          {left > 0 ? (
+            <Row title={`${left} more are working`} icon="more" onPress={showAll} />
+          ) : null}
         </Group>
       ) : (
         <QuietLine>No agent works right now.</QuietLine>

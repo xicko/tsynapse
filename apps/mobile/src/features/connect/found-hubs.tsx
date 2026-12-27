@@ -1,4 +1,3 @@
-import { Server } from '@tamagui/lucide-icons';
 import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useEffect, useState } from 'react';
@@ -58,7 +57,7 @@ export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: stri
                 key={address}
                 title={`Connect to ${name}`}
                 detail={address}
-                icon={Server}
+                icon="hub"
                 disabled={checking}
                 onPress={() => void connect(address)}
               />

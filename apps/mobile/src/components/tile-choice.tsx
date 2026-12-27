@@ -1,4 +1,3 @@
-import { PanelTop } from '@tamagui/lucide-icons';
 import { Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { TileOutcome } from 'tsynapse-native';
@@ -35,7 +34,7 @@ export function TileChoice({ tiles, tileName, id, name, does, offers }: TileChoi
     <Row
       title="Tile in the quick settings"
       detail={chosen === id ? does : offers}
-      icon={PanelTop}
+      icon="systemBar"
       busy={asking}
       trailing={null}
       onPress={() => void choose()}

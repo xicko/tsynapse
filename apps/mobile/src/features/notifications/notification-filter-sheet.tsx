@@ -1,4 +1,3 @@
-import { Ban } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   type Choice,
@@ -98,12 +97,13 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
       <Group>
         <SwitchRow
           label="Only what is still open"
+          icon="stillOpen"
           value={onlyOpen}
           onChange={(value) => change({ onlyOpen: value })}
         />
       </Group>
       <Group>
-        <Row title="Blocked apps and words" icon={Ban} onPress={() => void showBlocked()} />
+        <Row title="Blocked apps and words" icon="blocked" onPress={() => void showBlocked()} />
       </Group>
       <SheetButtons>
         <SheetButton icon="takeBack" onPress={() => change({ ...noFilter, search: filter.search })}>

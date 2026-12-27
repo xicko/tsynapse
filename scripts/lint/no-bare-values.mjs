@@ -172,13 +172,16 @@ function neverRaw(rule) {
   return { ...rule, create };
 }
 
-const oneOffWithAReason = problem(
-  { reason: 'Say in a few words why this value has to be what it is.' },
+const reasonsAt = { oneOff: 1, withoutPicture: 0 };
+
+const withAReason = problem(
+  { reason: 'Say in a few words why {{name}} is needed here.' },
   (context) => ({
-    "CallExpression[callee.name='oneOff']"(node) {
-      const [, reason] = node.arguments;
+    'CallExpression[callee.name=/^(oneOff|withoutPicture)$/]'(node) {
+      const { name } = node.callee;
+      const reason = node.arguments[reasonsAt[name]];
       const words = typeof reason?.value === 'string' ? reason.value.trim().split(/\s+/) : [];
-      if (words.length < fewestWords) context.report({ node, messageId: 'reason' });
+      if (words.length < fewestWords) context.report({ node, messageId: 'reason', data: { name } });
     },
   }),
 );
@@ -196,6 +199,6 @@ export function noBareValues({ scale, faded, shadow }) {
     ...mapped(onAScale, (kind) => takeFromScale(kind, scale)),
     ...meanings,
     color: neverRaw(meanings.color),
-    'one-off': oneOffWithAReason,
+    'one-off': withAReason,
   };
 }

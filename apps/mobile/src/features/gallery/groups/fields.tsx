@@ -82,24 +82,32 @@ function Switches({ data }: ShownProps) {
         <SwitchRow
           key={key}
           label={title}
+          icon="notifications"
           hint={detail}
           value={isOn}
           onInfo={index < 2 ? explains('connection') : undefined}
           onChange={setOn}
         />
       ))}
-      <SwitchRow label="Off" value={false} onChange={setOn} />
-      <SwitchRow label="Saving" value={isOn} saving onChange={setOn} />
-      <SwitchRow label="Disabled" value={isOn} disabled onChange={setOn} />
-      <SwitchRow label="Wrong" problem={data.problem} value={isOn} onChange={setOn} />
+      <SwitchRow label="Off" icon="power" value={false} onChange={setOn} />
+      <SwitchRow label="Saving" icon="refresh" value={isOn} saving onChange={setOn} />
+      <SwitchRow label="Disabled" icon="lock" value={isOn} disabled onChange={setOn} />
+      <SwitchRow
+        label="Wrong"
+        icon="problem"
+        problem={data.problem}
+        value={isOn}
+        onChange={setOn}
+      />
       <SwitchRow
         label="Wrong, with more to read"
+        icon="info"
         problem={data.problem}
         value={isOn}
         onInfo={explains('connection')}
         onChange={setOn}
       />
-      <SwitchRow label="Not known" value={undefined} onChange={setOn} />
+      <SwitchRow label="Not known" icon="question" value={undefined} onChange={setOn} />
     </Group>
   );
 }

@@ -1,4 +1,3 @@
-import { PanelTop } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -31,8 +30,8 @@ function OfferRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
       <YStack pt="$3" gap="$2">
         <Group>
           <Row
-            title="Add a tile to send what I copied"
-            icon={PanelTop}
+            title="Tile to send copied texts"
+            icon="systemBar"
             busy={asking}
             trailing={null}
             onPress={() => void add()}

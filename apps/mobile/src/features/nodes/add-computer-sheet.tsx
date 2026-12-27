@@ -71,6 +71,7 @@ function Command({ commands, known }: CommandProps) {
       <Group>
         <SwitchRow
           label="Offer its shell"
+          icon="shell"
           hint="Then press Allow in its settings"
           value={allowsShell}
           onChange={setAllowsShell}

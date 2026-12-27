@@ -10,7 +10,8 @@ export function TransfersSection({ services, state, onChanged }: ServiceSectionP
     <Group>
       {savesIntoFolders ? (
         <SwitchRow
-          label="Fetch files sent to this phone"
+          label="Fetch sent files"
+          icon="download"
           value={fetchesFiles}
           onInfo={explains('files')}
           onChange={(on) => {
@@ -20,7 +21,9 @@ export function TransfersSection({ services, state, onChanged }: ServiceSectionP
         />
       ) : null}
       <SwitchRow
-        label="Files over 100 MB on mobile data"
+        label="Large files anywhere"
+        icon="mobileData"
+        hint="Over 100 MB on mobile data, too"
         value={largeFilesOverMobileData}
         onChange={(on) => {
           services.letLargeFilesUseMobileData(on);

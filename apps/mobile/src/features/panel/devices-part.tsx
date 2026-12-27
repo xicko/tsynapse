@@ -42,7 +42,11 @@ export function DevicesPart({ devices, now, showAll }: DevicesPartProps) {
             />
           ))}
           {left > 0 ? (
-            <Row title={`${left} more ${left === 1 ? 'is' : 'are'} off`} onPress={showAll} />
+            <Row
+              title={`${left} more ${left === 1 ? 'is' : 'are'} off`}
+              icon="more"
+              onPress={showAll}
+            />
           ) : null}
         </Group>
       ) : (

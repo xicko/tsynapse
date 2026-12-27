@@ -55,15 +55,25 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
   return (
     <YStack px="$4" pb="$3">
       <Facts>
-        <Fact label="Computer">{computer}</Fact>
+        <Fact label="Computer" icon="computer">
+          {computer}
+        </Fact>
         <FolderFact session={session} />
         <WorktreeFacts session={session} />
-        <Fact label="Agent">{agent}</Fact>
-        {instead ? <Fact label="Now">{instead}</Fact> : null}
-        {session.planning ? (
-          <Fact label="Plan">Changes nothing before you approve its plan</Fact>
+        <Fact label="Agent" icon="agents">
+          {agent}
+        </Fact>
+        {instead ? (
+          <Fact label="Now" icon="rights">
+            {instead}
+          </Fact>
         ) : null}
-        <Fact label="Started">
+        {session.planning ? (
+          <Fact label="Plan" icon="plan">
+            Changes nothing before you approve its plan
+          </Fact>
+        ) : null}
+        <Fact label="Started" icon="since">
           {`${fullTime(session.createdAt, now)} ${beginningOf(session, device)}`}
         </Fact>
         <LoadFact session={session} />

@@ -1,6 +1,5 @@
 import type { Device } from '@tsynapse/api';
 import { useMutation } from '@tanstack/react-query';
-import { BellOff, BellRing, Flashlight, FlashlightOff } from '@tamagui/lucide-icons';
 import { Row, showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 
@@ -64,7 +63,7 @@ export function RingRows({ device }: { readonly device: Device }) {
       <Row
         title={rings ? 'Stop ringing' : 'Ring to find it'}
         detail={rings ? 'It ends by itself after 2 minutes' : 'At alarm volume, also when silent'}
-        icon={rings ? BellOff : BellRing}
+        icon={rings ? 'quiet' : 'ring'}
         busy={asked === 'sound' || (rings && stop.isPending)}
         disabled={asked === 'light' || blinks}
         trailing={null}
@@ -72,7 +71,7 @@ export function RingRows({ device }: { readonly device: Device }) {
       />
       <Row
         title={blinks ? 'Stop blinking' : 'Blink without a sound'}
-        icon={blinks ? FlashlightOff : Flashlight}
+        icon={blinks ? 'blinkStop' : 'blink'}
         busy={asked === 'light' || (blinks && stop.isPending)}
         disabled={asked === 'sound' || rings}
         trailing={null}

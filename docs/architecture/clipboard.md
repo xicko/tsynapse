@@ -1,6 +1,6 @@
 # One clipboard
 
-A text that is shared on one device can be taken on every other one. It is off until somebody turns on **Share what I copy** on the page **Copied**. The reasons are in [clipboard.md](../decisions/clipboard.md) of the decisions, and the promises in [security.md](../security.md#what-is-stored).
+A text that is shared on one device can be taken on every other one. It is off until somebody turns on **Share clipboard** on the page **Copied**. The reasons are in [clipboard.md](../decisions/clipboard.md) of the decisions, and the promises in [security.md](../security.md#what-is-stored).
 
 - **The hub keeps a text in memory only,** for a day. A restart empties the list, and so does turning the setting off. A pinned text is in the database until somebody removes the pin.
 - **A clipboard belongs to one login.** The event `clipboard.updated` has no data, and devices read the text after it.

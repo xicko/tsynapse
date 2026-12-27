@@ -21,7 +21,7 @@ export function InfoRow({ icon, title, detail, problem, isLive = false, children
       aria-live={isLive ? 'polite' : 'off'}
     >
       <RowPicture icon={icon} isWrong={Boolean(problem)} />
-      <RowText title={title} detail={detail} problem={problem} hasPicture beforeAnEnd />
+      <RowText title={title} detail={detail} problem={problem} icon={icon} beforeAnEnd />
       {children ? (
         <XStack shrink={0} ml="auto" items="center">
           {children}

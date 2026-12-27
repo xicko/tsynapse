@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { Package, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
@@ -53,8 +52,8 @@ function PhoneRows({ device }: DeviceProps) {
       {device.current ? null : <RingRows device={device} />}
       {address || isOnCable ? (
         <>
-          <Row title="Phone control" icon={Smartphone} onPress={() => openShell(device.id)} />
-          <Row title="See the screen" icon={ScreenShare} onPress={() => openScreen(device.id)} />
+          <Row title="Phone control" icon="phone" onPress={() => openShell(device.id)} />
+          <Row title="See the screen" icon="screen" onPress={() => openScreen(device.id)} />
         </>
       ) : null}
     </>
@@ -79,7 +78,7 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
       {hasTsyn ? (
         <Row
           title="Installed programs"
-          icon={Package}
+          icon="programs"
           onPress={() =>
             router.push({
               pathname: '/devices/programs/[deviceId]',
@@ -100,7 +99,7 @@ function BatterySection({ device, now }: NowProps) {
       {battery ? (
         <BatteryBar battery={battery} now={now} />
       ) : (
-        <FactRow label="Level" value="Not reported" />
+        <FactRow label="Level" icon="battery" value="Not reported" />
       )}
       {battery && isOwn ? (
         <FactFold head="The last 7 days">

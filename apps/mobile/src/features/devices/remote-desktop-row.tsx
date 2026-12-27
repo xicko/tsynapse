@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { ScreenShare } from '@tamagui/lucide-icons';
 import { Reveal, Row } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 import { YStack } from 'tamagui';
@@ -45,12 +44,9 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
   return (
     <YStack>
       <Row
-        title={
-          sleeps
-            ? captionOf(waking, 'Wake and open Remote Desktop', `${title} when it is on`)
-            : title
-        }
-        icon={ScreenShare}
+        title={title}
+        detail={sleeps ? captionOf(waking, 'Wakes it first', 'As soon as it is on') : undefined}
+        icon="screen"
         busy={waking.waiting}
         onPress={sleeps ? waking.begin : open}
       />

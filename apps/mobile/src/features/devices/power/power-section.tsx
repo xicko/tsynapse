@@ -1,6 +1,5 @@
 import type { Device, Node } from '@tsynapse/api';
 import { useIsMutating } from '@tanstack/react-query';
-import { Moon, Power } from '@tamagui/lucide-icons';
 import { Button, Group, Reveal, Row, showMenu, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -65,7 +64,7 @@ export function PowerSection({ device, node }: PowerSectionProps) {
         <Row
           title={wake.title}
           detail={wake.detail}
-          icon={Power}
+          icon="power"
           busy={wake.busy ?? false}
           disabled={wake.disabled ?? false}
           trailing={null}
@@ -75,7 +74,7 @@ export function PowerSection({ device, node }: PowerSectionProps) {
           <Row
             title={power.title}
             detail={power.detail}
-            icon={Moon}
+            icon="sleep"
             busy={power.busy === true || asking}
             disabled={power.disabled ?? false}
             onPress={(event) => showMenu(device.displayName, powerMenu(device, change), event)}

@@ -45,7 +45,7 @@ test('buttons and switches have no style that runs in every frame', () => {
   const parts = (
     <>
       <Button>Save</Button>
-      <SwitchRow label="Alerts" value onChange={jest.fn()} />
+      <SwitchRow icon="notifications" label="Alerts" value onChange={jest.fn()} />
     </>
   );
   renderThemed(parts).rerender(inTheme(parts));

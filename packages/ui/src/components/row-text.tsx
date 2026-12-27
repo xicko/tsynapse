@@ -5,7 +5,7 @@ import { Name } from './name';
 import { fromTheStart } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import { useTitleInRoom } from './row-picture';
+import { useLinesInRoom, type RowIcon } from './row-picture';
 import { rowDetail, rowGap, rowTitle, textBeforeAnEnd } from './row-shape';
 import { Text } from './text';
 
@@ -17,7 +17,7 @@ export type RowTextProps = {
   readonly problem?: string | undefined;
   readonly danger?: boolean;
   readonly beforeAnEnd?: boolean;
-  readonly hasPicture?: boolean;
+  readonly icon?: RowIcon | undefined;
   readonly children?: ReactNode;
 };
 
@@ -29,10 +29,10 @@ export function RowText({
   problem,
   danger = false,
   beforeAnEnd = false,
-  hasPicture = false,
+  icon,
   children,
 }: RowTextProps) {
-  const place = useTitleInRoom(title, hasPicture);
+  const place = useLinesInRoom(title, icon);
   return (
     <YStack {...(beforeAnEnd ? textBeforeAnEnd() : { flex: 1, minW: 0 })} gap={rowGap}>
       <View ref={place}>

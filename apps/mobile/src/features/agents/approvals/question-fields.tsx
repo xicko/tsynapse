@@ -1,5 +1,5 @@
 import type { AgentQuestion } from '@tsynapse/api';
-import { Group, Reveal, Row, scale, Text } from '@tsynapse/ui';
+import { Group, Reveal, Row, scale, Text, withoutPicture } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
@@ -70,6 +70,7 @@ export function OneTapChoices({ sending, disabled, onTake, ...fields }: OneTapPr
             key={choice}
             title={revealHidden(label)}
             detail={revealHidden(description)}
+            icon={withoutPicture('an answer is only its words')}
             busy={sending === choice}
             disabled={disabled && sending !== choice}
             onPress={() => onTake(choice)}
@@ -77,6 +78,7 @@ export function OneTapChoices({ sending, disabled, onTake, ...fields }: OneTapPr
         ))}
         <Row
           title={ownWords}
+          icon={withoutPicture('an answer is only its words')}
           expanded={given.usesWords}
           trailing={<FoldArrow open={given.usesWords} />}
           disabled={disabled}

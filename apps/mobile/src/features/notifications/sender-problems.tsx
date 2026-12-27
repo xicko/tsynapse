@@ -1,4 +1,3 @@
-import { BellOff } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
@@ -17,22 +16,20 @@ export function SenderProblems({ now }: { readonly now: number }) {
     return text ? [{ device, text }] : [];
   });
   return (
-    <Reveal open={problems.length > 0} keeps="bottom" inGap="$2">
-      <PageColumn kind="list" pb="$2">
-        <Group>
-          {problems.map(({ device, text }) => (
-            <Row
-              key={device.id}
-              icon={BellOff}
-              title={device.displayName}
-              detail={text}
-              onPress={() =>
-                router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
-              }
-            />
-          ))}
-        </Group>
-      </PageColumn>
+    <Reveal open={problems.length > 0} inGap="$2">
+      <Group>
+        {problems.map(({ device, text }) => (
+          <Row
+            key={device.id}
+            icon="quiet"
+            title={device.displayName}
+            detail={text}
+            onPress={() =>
+              router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
+            }
+          />
+        ))}
+      </Group>
     </Reveal>
   );
 }

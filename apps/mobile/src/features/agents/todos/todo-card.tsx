@@ -19,6 +19,7 @@ import {
   scale,
   showMenu,
   Text,
+  withoutPicture,
 } from '@tsynapse/ui';
 import { pickMoment } from '@tsynapse/ui/dates/moment-field';
 import { useState } from 'react';
@@ -81,6 +82,7 @@ function LongChoices({ todo, settling }: PartProps) {
     <Row
       key={choice}
       title={revealHidden(choice)}
+      icon={withoutPicture('an answer is only its words')}
       label={`Answer: ${revealHidden(choice)}`}
       trailing={null}
       busy={settling.taking === index}
