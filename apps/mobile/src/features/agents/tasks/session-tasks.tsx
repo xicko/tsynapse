@@ -76,7 +76,7 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
             />
           </View>
           <View flex={1} minW={0}>
-            <RollingText by="phrases" text="left" fontSize="$2" color="$textMuted" parts={doing} />
+            <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={doing} />
           </View>
         </XStack>
       </FoldHead>

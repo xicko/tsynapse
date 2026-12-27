@@ -32,10 +32,10 @@ function Chosen({ policy, onPress }: ChosenProps) {
       name={`What it may do: ${title}. ${explanation} Choose another`}
       onToggle={onPress}
     >
-      <Text text="left" fontSize="$4" color="$color">
+      <Text fontSize="$4" color="$color">
         {title}
       </Text>
-      <Text text="left" fontSize="$2" color="$textMuted">
+      <Text fontSize="$2" color="$textMuted">
         {explanation}
       </Text>
     </FoldHead>

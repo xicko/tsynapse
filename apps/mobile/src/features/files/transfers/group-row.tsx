@@ -88,7 +88,7 @@ export function GroupRow({
       </Reveal>
       <Reveal open={foldable} inGap="$3">
         <FoldHead dense open={open} onToggle={onToggle}>
-          <Text text="left" fontSize="$3" color={problems ? '$dangerText' : '$color'}>
+          <Text fontSize="$3" color={problems ? '$dangerText' : '$color'}>
             {problems ?? `The ${transfers.length} files`}
           </Text>
         </FoldHead>

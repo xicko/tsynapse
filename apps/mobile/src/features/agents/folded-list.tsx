@@ -16,12 +16,7 @@ export function FoldedList({ title, count, urgent = false, children }: FoldedLis
   const open = !folds || (wanted ?? urgent);
   const words = title ? (
     <Swap at={title}>
-      <Text
-        text="left"
-        fontSize="$2"
-        fontWeight="600"
-        color={urgent ? '$warningText' : '$textMuted'}
-      >
+      <Text fontSize="$2" fontWeight="600" color={urgent ? '$warningText' : '$textMuted'}>
         {title}
       </Text>
     </Swap>

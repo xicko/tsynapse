@@ -48,11 +48,11 @@ export const LibraryRow = memo(function LibraryRow({ library, open, onToggle }: 
         name={[name, terms].filter(Boolean).join(', ')}
         onToggle={() => onToggle(library)}
       >
-        <Text fontSize="$3" color="$color" text="left">
+        <Text fontSize="$3" color="$color">
           {name}
         </Text>
         {terms ? (
-          <Text fontSize="$2" color="$textMuted" text="left">
+          <Text fontSize="$2" color="$textMuted">
             {terms}
           </Text>
         ) : null}

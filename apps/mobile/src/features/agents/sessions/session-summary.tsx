@@ -120,14 +120,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             >
               <XStack items="center" gap="$3">
                 <SessionState session={session} standstill={standstill} now={now} />
-                <Text
-                  flex={1}
-                  minW={0}
-                  text="left"
-                  fontSize="$2"
-                  color="$textMuted"
-                  numberOfLines={1}
-                >
+                <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
                   {place}
                 </Text>
               </XStack>
