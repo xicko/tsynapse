@@ -42,6 +42,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
           <IconButton
             look="secondary"
             mr="auto"
+            self="center"
             label={instead.label}
             icon={instead.icon}
             onPress={chooseInstead}
