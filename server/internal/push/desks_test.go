@@ -49,6 +49,19 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	if problem, found := running.next(); !found || problem.Quiet {
 		t.Errorf("a problem is not heard: %+v", problem)
 	}
+	if _, err := running.dependencies.Database.Exec(t.Context(), "ALTER TABLE push_announced RENAME TO push_announced_away"); err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range []core.Message{
+		{Title: wording.AsIs("Dinner"), Category: core.CategoryBroadcast, OnlyPushed: true},
+		{Title: wording.AsIs("make is done"), Category: core.CategoryCommands, OnlyPushed: true},
+	} {
+		running.push(t, one)
+		if sent, found := running.next(); !found || sent.Quiet {
+			t.Errorf("no computer got the announcement, and the phones stay quiet: %+v", sent)
+		}
+	}
+	wantRings(false, "that computer finds it in a list", nil)
 	settings.Values.QuietWhileInUse = false
 	wantRings(true, "it is switched off", nil)
 }

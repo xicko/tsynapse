@@ -7,9 +7,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-func (s *Service) isSeenAtADesk(ctx context.Context, outgoing core.Message) bool {
+func (s *Service) isSeenAtADesk(ctx context.Context, outgoing core.Message, isAnnounced bool) bool {
+	isOnComputers := canWaitAtADesk(outgoing) && (isAnnounced || !outgoing.OnlyPushed)
 	shows := func(deviceID string) bool {
-		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || canWaitAtADesk(outgoing) && deviceID != outgoing.ExcludeDeviceID
+		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || isOnComputers && deviceID != outgoing.ExcludeDeviceID
 	}
 	if !slices.ContainsFunc(s.dependencies.Devices.QuietingPhones(), shows) {
 		return false

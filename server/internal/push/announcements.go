@@ -30,12 +30,14 @@ type spokenTexts struct {
 	Body  wording.Text `json:"body"`
 }
 
-func (s *Service) announce(ctx context.Context, id uuid.UUID, outgoing core.Message) {
+func (s *Service) announce(ctx context.Context, id uuid.UUID, outgoing core.Message) (isSaved bool) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.pace.storeLimit)
 	defer cancel()
 	if err := s.saveAnnouncement(ctx, id, outgoing); err != nil {
 		s.dependencies.Logger.Warn("the computers do not show a message", "category", outgoing.Category, "error", err)
+		return false
 	}
+	return true
 }
 
 func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing core.Message) error {

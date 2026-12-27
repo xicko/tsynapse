@@ -107,9 +107,6 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 		return shortened(body, textLimit-encodedLength(outgoing.Title.In(spoken)))
 	})
 	outgoing.Data = maps.Clone(outgoing.Data)
-	if s.isSeenAtADesk(ctx, outgoing) {
-		outgoing.Quiet, outgoing.Urgent = true, false
-	}
 	if outgoing.Key == "" {
 		outgoing.Key = id.String()
 	}
@@ -119,8 +116,9 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 			outgoing.ExpiresAt = outgoing.EndsAt
 		}
 	}
-	if outgoing.OnlyPushed || (outgoing.OnComputers && !outgoing.GivesWay) {
-		s.announce(ctx, id, outgoing)
+	isAnnounced := (outgoing.OnlyPushed || outgoing.OnComputers && !outgoing.GivesWay) && s.announce(ctx, id, outgoing)
+	if s.isSeenAtADesk(ctx, outgoing, isAnnounced) {
+		outgoing.Quiet, outgoing.Urgent = true, false
 	}
 
 	s.mutex.Lock()
