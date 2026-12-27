@@ -14,6 +14,7 @@ export function useUnpushed(nodeId: string) {
     queryFn: ({ signal }) =>
       unwrap(api.GET('/unfinished-code', { params: { query: { nodeId } }, signal })),
     staleTime: freshFor,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 }

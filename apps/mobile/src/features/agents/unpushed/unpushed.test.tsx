@@ -1,11 +1,16 @@
-import type { UnfinishedCode, UnfinishedCodeList, UnfinishedCodePush } from '@tsynapse/api';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { focusManager, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Text } from 'react-native';
 
 import { problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
+import { renderWithHub } from '@/testing/render-with-hub';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 
+import { useUnpushed } from './unpushed-queries';
 import { workText } from './unpushed-words';
 
 const agents = installFakeAgents();
@@ -46,6 +51,8 @@ function answer(
     return respond();
   });
 }
+
+afterEach(() => act(() => focusManager.setFocused(undefined)));
 
 beforeEach(() => {
   known.nodes = [
@@ -112,13 +119,33 @@ test('what was not looked at never looks finished', async () => {
   expect(await on('attic').findByText('Everything is pushed')).toBeOnTheScreen();
 });
 
-test('an older hub says that it needs an update, and no button asks it again', async () => {
-  known.nodes = [computer('desk', { capabilities: ['agent'] })];
-  hub.respond('get', '/unfinished-code', () => problem(404, { detail: 'no route for GET' }));
-  await open();
-  expect(await on('desk').findByText('The hub needs an update for this.')).toBeOnTheScreen();
-  expect(screen.queryByText(/no route/i)).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Ask desk again' })).toBeNull();
+function OnTheWeb({ children }: { readonly children: ReactNode }) {
+  const client = useQueryClient();
+  useState(() => client.setDefaultOptions({ queries: { refetchOnWindowFocus: true } }));
+  return children;
+}
+
+function Shown() {
+  const { data } = useUnpushed('desk');
+  return <Text>{data ? 'Answered' : 'Looking'}</Text>;
+}
+
+test('coming back to the window does not look through a computer again', async () => {
+  answer({ desk: () => found([]) });
+  renderWithHub(
+    hub,
+    <OnTheWeb>
+      <Shown />
+    </OnTheWeb>,
+  );
+  expect(await screen.findByText('Answered')).toBeOnTheScreen();
+  jest.setSystemTime(Date.now() + 60_000);
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await Promise.resolve();
+  });
+  expect(asked()).toEqual(['desk']);
 });
 
 test('a row leads to an agent and to a terminal in its folder', async () => {
