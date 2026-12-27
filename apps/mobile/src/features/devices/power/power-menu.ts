@@ -14,6 +14,7 @@ function powerItem(device: Device, action: PowerAction, change: ChangePower): Me
     name: action,
     label: actionNames[action],
     icon: pictures[action],
+    part: 'Power',
     blocked: device.power && reasonAgainst(device.power, action),
     run: () => change(device, action),
   };

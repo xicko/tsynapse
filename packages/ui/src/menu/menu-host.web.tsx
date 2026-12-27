@@ -7,9 +7,16 @@ import { focusRing } from '../theme/focus-ring';
 import { shadow } from '../theme/shadows';
 
 import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
+import { partsOf } from './parts';
 
 const edge = 8;
 const tallest = 560;
+const apart = {
+  mt: '$1',
+  pt: '$1',
+  borderTopWidth: '$line.hairline',
+  borderColor: '$borderColor',
+} as const;
 
 const Entry = styled(XStack, {
   tag: 'button',
@@ -174,8 +181,17 @@ function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
         onPress={(event) => event.stopPropagation()}
         {...keys}
       >
-        {items.map((item) => (
-          <MenuEntry key={item.name} {...item} />
+        {partsOf(items).map((part, index) => (
+          <YStack
+            key={part.items[0]?.name}
+            {...(part.name ? { role: 'group', 'aria-label': part.name } : {})}
+            {...(index > 0 ? apart : {})}
+            position="static"
+          >
+            {part.items.map((item) => (
+              <MenuEntry key={item.name} {...item} />
+            ))}
+          </YStack>
         ))}
       </YStack>
     </View>

@@ -63,16 +63,17 @@ export function deviceMenu(
     const blocked = whyNotWaked(device, waking);
     items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
   }
+  const part = 'Name and address';
   if (address) {
     const run = () => void copyText(address, 'IP');
-    items.push({ name: 'copy-ip', label: 'Copy IP', icon: Copy, run });
+    items.push({ name: 'copy-ip', label: 'Copy IP', icon: Copy, part, run });
   }
   const copyName = () => void copyText(displayName, 'Name');
   const rename = () => void openSheet('device-name-sheet', { deviceId: id });
   return [
     ...items,
-    { name: 'copy-name', label: 'Copy name', icon: Copy, run: copyName },
-    { name: 'rename', label: 'Rename', icon: Pencil, run: rename },
+    { name: 'copy-name', label: 'Copy name', icon: Copy, part, run: copyName },
+    { name: 'rename', label: 'Rename', icon: Pencil, part, run: rename },
     ...(takesPower ? possiblePower(device, changePower) : []),
   ];
 }

@@ -21,11 +21,19 @@ const picks = [
   item('two', 'Turn 2', { chosen: true, detail: '1 file' }),
 ];
 
+const inParts = [
+  item('details', 'Details'),
+  item('lock', 'Lock', { part: 'Power' }),
+  item('sleep', 'Sleep', { part: 'Power' }),
+  item('delete', 'Delete', { danger: true }),
+];
+
 let remove: () => Promise<void>;
 
 const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
 const entries = () => [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
 const row = () => document.querySelector<HTMLElement>('button[aria-label^="laptop"]');
+const partOf = (part: Element) => [part.getAttribute('aria-label'), part.textContent];
 const focused = () => document.activeElement?.textContent;
 
 async function rightClick(target: Element | null = row(), at = { clientX: 40, clientY: 50 }) {
@@ -46,6 +54,7 @@ beforeEach(async () => {
       <Row title="laptop" actions={actions} onPress={() => calls.push('press')} />
       <Row title="plain" onPress={() => undefined} />
       <Row title="opens" onPress={(event) => showMenu('opens', actions, event)} />
+      <Row title="parts" onPress={(event) => showMenu('parts', inParts, event)} />
       <Row title="picks" onPress={(event) => showMenu('picks', picks, event)} />
       <input aria-label="field" />
       <MenuHost />
@@ -80,6 +89,18 @@ test('a click presses the row, and a right click opens its menu', async () => {
   expect(calls).toEqual(['press', 'copy']);
   expect(menu()).toBeNull();
   expect(document.activeElement).toBe(row());
+});
+
+test('what belongs together has a name, and what takes something away stands alone', async () => {
+  await doing(() => document.querySelector<HTMLElement>('button[aria-label="parts"]')?.click());
+  expect([...(menu()?.children ?? [])].map(partOf)).toEqual([
+    [null, 'Details'],
+    ['Power', 'LockSleep'],
+    [null, 'Delete'],
+  ]);
+  await press('End');
+  await press('ArrowUp');
+  expect(focused()).toBe('Sleep');
 });
 
 test('what is not possible now says why and does nothing', async () => {

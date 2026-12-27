@@ -37,11 +37,12 @@ type Placing = Pick<ReturnType<typeof useOrganizing>, 'move' | 'lead'>;
 
 export function projectItems(session: AgentSession, { move, lead }: Placing): readonly MenuItem[] {
   if (session.projectId === undefined) return [];
+  const part = 'Project';
   return [
     ...(session.role === 'manager'
       ? []
-      : [{ name: 'lead', label: 'Make it the manager', icon: UserCheck, run: lead }]),
-    { name: 'move', label: 'Move to a project', icon: FolderInput, run: move },
+      : [{ name: 'lead', label: 'Make it the manager', icon: UserCheck, part, run: lead }]),
+    { name: 'move', label: 'Move to a project', icon: FolderInput, part, run: move },
   ];
 }
 

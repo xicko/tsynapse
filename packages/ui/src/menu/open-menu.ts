@@ -9,6 +9,7 @@ export type MenuItem = {
   readonly danger?: boolean;
   readonly blocked?: string | undefined;
   readonly chosen?: boolean;
+  readonly part?: string | undefined;
   readonly run: () => void;
 };
 
