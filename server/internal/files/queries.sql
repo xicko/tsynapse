@@ -223,8 +223,8 @@ SELECT * FROM file_offers
 WHERE id = sqlc.arg('id')
   AND (sender_id = sqlc.arg('device_id')::text OR recipient_id = sqlc.arg('device_id')::text);
 
--- name: FindOfferID :one
-SELECT id FROM file_offers
+-- name: FindOffer :one
+SELECT * FROM file_offers
 WHERE sender_id = sqlc.arg('sender_id') AND transfer_key = sqlc.arg('transfer_key');
 
 -- name: CloseOffer :exec

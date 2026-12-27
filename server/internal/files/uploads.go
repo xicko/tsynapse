@@ -28,9 +28,24 @@ type description struct {
 	group          *GroupMembership
 }
 
+type sending struct {
+	recipientID *string
+	size        int64
+	sha256      []byte
+}
+
+func uploadedAs(upload store.File) sending {
+	return sending{recipientID: upload.RecipientID, size: upload.SizeBytes, sha256: upload.Sha256}
+}
+
+func (s sending) isRepeatedBy(wanted sending) bool {
+	sameHash := wanted.sha256 == nil || bytes.Equal(s.sha256, wanted.sha256)
+	return s.size == wanted.size && sameHash && sameText(s.recipientID, wanted.recipientID)
+}
+
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
 	now := s.dependencies.Now()
-	id, err := s.uploadID(ctx, caller.DeviceID, described.idempotencyKey)
+	id, err := s.uploadID(ctx, caller.DeviceID, described)
 	if err != nil {
 		return store.File{}, err
 	}
@@ -84,8 +99,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 	if err != nil {
 		return store.File{}, fmt.Errorf("look for an upload with the same idempotency key: %w", err)
 	}
-	sameHash := parameters.Sha256 == nil || bytes.Equal(upload.Sha256, parameters.Sha256)
-	if upload.SizeBytes != parameters.SizeBytes || !sameHash || !sameText(upload.RecipientID, parameters.RecipientID) {
+	if !uploadedAs(upload).isRepeatedBy(sending{recipientID: parameters.RecipientID, size: parameters.SizeBytes, sha256: parameters.Sha256}) {
 		return store.File{}, errReused
 	}
 	return upload, nil

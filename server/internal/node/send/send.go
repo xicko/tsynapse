@@ -85,7 +85,9 @@ func New(options Options) (*Sender, error) {
 	if err != nil {
 		return nil, err
 	}
-	options.Report = oneAtATime(options.Report)
+	var telling sync.Mutex
+	options.Report = oneAtATime(&telling, options.Report)
+	options.Wait = oneAtATime(&telling, options.Wait)
 	logger := options.Logger
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
@@ -103,12 +105,11 @@ func New(options Options) (*Sender, error) {
 	}, nil
 }
 
-func oneAtATime(report func(Progress)) func(Progress) {
-	var mutex sync.Mutex
-	return func(progress Progress) {
-		mutex.Lock()
-		defer mutex.Unlock()
-		report(progress)
+func oneAtATime[News any](telling *sync.Mutex, tell func(News)) func(News) {
+	return func(news News) {
+		telling.Lock()
+		defer telling.Unlock()
+		tell(news)
 	}
 }
 

@@ -8,8 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 func TestAFileArrivesWhole(t *testing.T) {
@@ -166,6 +169,29 @@ func TestPatienceEnds(t *testing.T) {
 	}
 	if len(told) != 1 {
 		t.Fatalf("the owner was told %d times", len(told))
+	}
+}
+
+func TestOneThingIsToldAtATime(t *testing.T) {
+	t.Parallel()
+	told := 0
+	sender, err := New(Options{
+		Settings: config.Node{HubURL: "http://hub.test"},
+		Report:   func(Progress) { told++ },
+		Wait:     func(error) { told++ },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const times = 100
+	var telling sync.WaitGroup
+	for range times {
+		telling.Go(func() { sender.options.Report(Progress{}) })
+		telling.Go(func() { sender.options.Wait(ErrChanged) })
+	}
+	telling.Wait()
+	if told != 2*times {
+		t.Fatalf("told %d times, want %d", told, 2*times)
 	}
 }
 

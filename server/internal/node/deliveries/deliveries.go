@@ -27,9 +27,10 @@ type desk struct {
 	spoken *spoken
 	logger *slog.Logger
 
-	mutex sync.Mutex
-	stops map[string]context.CancelFunc
-	open  sync.WaitGroup
+	mutex    sync.Mutex
+	stops    map[string]context.CancelFunc
+	isClosed bool
+	open     sync.WaitGroup
 }
 
 func Run(ctx context.Context, sender sender, input io.Reader, output io.Writer, logger *slog.Logger) {
@@ -46,6 +47,13 @@ func Run(ctx context.Context, sender sender, input io.Reader, output io.Writer, 
 		listen(input, logger, func(line said) { d.hear(ctx, line) })
 	}()
 	<-ctx.Done()
+	d.close()
+}
+
+func (d *desk) close() {
+	d.mutex.Lock()
+	d.isClosed = true
+	d.mutex.Unlock()
 	d.open.Wait()
 }
 
@@ -55,7 +63,7 @@ func (d *desk) hear(ctx context.Context, line said) {
 	if stop, isOpen := d.stops[line.Stop]; isOpen {
 		stop()
 	}
-	if line.Begin == nil || ctx.Err() != nil {
+	if line.Begin == nil || d.isClosed {
 		return
 	}
 	wish := *line.Begin

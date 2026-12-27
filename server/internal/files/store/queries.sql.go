@@ -796,21 +796,42 @@ func (q *Queries) FindKeptContent(ctx context.Context, arg FindKeptContentParams
 	return i, err
 }
 
-const findOfferID = `-- name: FindOfferID :one
-SELECT id FROM file_offers
+const findOffer = `-- name: FindOffer :one
+SELECT id, sender_id, recipient_id, transfer_key, name, media_type, size_bytes, sha256, group_key, group_name, group_count, folder, port, fetch_key, proof_key, open_until, taken_at, problem, created_at, updated_at FROM file_offers
 WHERE sender_id = $1 AND transfer_key = $2
 `
 
-type FindOfferIDParams struct {
+type FindOfferParams struct {
 	SenderID    string
 	TransferKey string
 }
 
-func (q *Queries) FindOfferID(ctx context.Context, arg FindOfferIDParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, findOfferID, arg.SenderID, arg.TransferKey)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+func (q *Queries) FindOffer(ctx context.Context, arg FindOfferParams) (FileOffer, error) {
+	row := q.db.QueryRow(ctx, findOffer, arg.SenderID, arg.TransferKey)
+	var i FileOffer
+	err := row.Scan(
+		&i.ID,
+		&i.SenderID,
+		&i.RecipientID,
+		&i.TransferKey,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.GroupKey,
+		&i.GroupName,
+		&i.GroupCount,
+		&i.Folder,
+		&i.Port,
+		&i.FetchKey,
+		&i.ProofKey,
+		&i.OpenUntil,
+		&i.TakenAt,
+		&i.Problem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const findPreviewIDs = `-- name: FindPreviewIDs :many

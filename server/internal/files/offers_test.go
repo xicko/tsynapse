@@ -175,6 +175,37 @@ func TestTheHubTakesOverAnOffer(t *testing.T) {
 	}
 }
 
+func TestAKeyStaysWithItsFileForUploadsAndOffers(t *testing.T) {
+	t.Parallel()
+	content := pattern(1000, 1)
+	fields := map[string]any{"name": "film.mp4", "sizeBytes": len(content), "sha256": hashOf(content), "recipientId": straightPhone}
+	for name, change := range map[string]map[string]any{
+		"another size":   {"sizeBytes": 999},
+		"another hash":   {"sha256": hashOf(pattern(1000, 2))},
+		"another device": {"recipientId": receivingPhone},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			other := maps.Clone(fields)
+			maps.Copy(other, change)
+			h := newHarnessWithStraightPhone(t)
+			h.callAs(coretest.Caller.DeviceID)
+			begun := coretest.Decode[Upload](t, h.proposeWith(requestKey, other).body)
+			h.want(h.tryToOffer(requestKey, forPhone(content, nil)), http.StatusConflict)
+			if kept := h.received(begun.ID); kept != 0 {
+				t.Fatalf("the upload stands at %d", kept)
+			}
+
+			h = newHarnessWithStraightPhone(t)
+			made := h.offer(forPhone(content, nil))
+			h.want(h.proposeWith(requestKey, other), http.StatusConflict)
+			if again := h.proposeWith(requestKey, fields); coretest.Decode[Upload](t, again.body).ID != made.ID {
+				t.Fatalf("the file of the offer is refused: %s", again.body)
+			}
+		})
+	}
+}
+
 func TestAPhoneThatWakesLateEndsTheUpload(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithStraightPhone(t)

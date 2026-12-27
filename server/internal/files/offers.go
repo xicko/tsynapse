@@ -1,7 +1,6 @@
 package files
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -108,7 +107,7 @@ func (s *Service) openOffer(ctx context.Context, wanted store.CreateOfferParams)
 		if err != nil {
 			return fmt.Errorf("look for the offer: %w", err)
 		}
-		if offer.RecipientID != wanted.RecipientID || offer.SizeBytes != wanted.SizeBytes || !bytes.Equal(offer.Sha256, wanted.Sha256) {
+		if !offeredAs(offer).isRepeatedBy(wantedAs(wanted)) {
 			return errReused
 		}
 		if offer.TakenAt != nil {
@@ -129,6 +128,14 @@ func (s *Service) openOffer(ctx context.Context, wanted store.CreateOfferParams)
 	return offer, err
 }
 
+func wantedAs(wanted store.CreateOfferParams) sending {
+	return sending{recipientID: &wanted.RecipientID, size: wanted.SizeBytes, sha256: wanted.Sha256}
+}
+
+func offeredAs(offer store.FileOffer) sending {
+	return sending{recipientID: &offer.RecipientID, size: offer.SizeBytes, sha256: offer.Sha256}
+}
+
 func idForOffer(ctx context.Context, queries *store.Queries, wanted store.CreateOfferParams) (uuid.UUID, error) {
 	begun, err := queries.GetRepeatedUpload(ctx, store.GetRepeatedUploadParams{
 		DeviceID:       wanted.SenderID,
@@ -137,6 +144,8 @@ func idForOffer(ctx context.Context, queries *store.Queries, wanted store.Create
 		Now:            wanted.Now,
 	})
 	switch {
+	case err == nil && !uploadedAs(begun).isRepeatedBy(wantedAs(wanted)):
+		return uuid.Nil, errReused
 	case err == nil && begun.CompletedAt != nil:
 		return uuid.Nil, errOnHub
 	case err == nil:
@@ -362,11 +371,14 @@ func (s *Service) wasAnswered(ctx context.Context, report store.ReportDeliveryPa
 	return err == nil && offer.RecipientID == report.RecipientID, err
 }
 
-func (s *Service) uploadID(ctx context.Context, senderID string, key *string) (uuid.UUID, error) {
-	if key != nil {
-		offered, err := s.queries.FindOfferID(ctx, store.FindOfferIDParams{SenderID: senderID, TransferKey: *key})
+func (s *Service) uploadID(ctx context.Context, senderID string, described description) (uuid.UUID, error) {
+	if key := described.idempotencyKey; key != nil {
+		offered, err := s.queries.FindOffer(ctx, store.FindOfferParams{SenderID: senderID, TransferKey: *key})
+		if err == nil && !offeredAs(offered).isRepeatedBy(sending{recipientID: described.recipientID, size: described.size, sha256: described.sha256}) {
+			return uuid.Nil, errReused
+		}
 		if err == nil {
-			return offered, nil
+			return offered.ID, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil, fmt.Errorf("look for an offer of the same file: %w", err)

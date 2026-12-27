@@ -183,6 +183,31 @@ func TestTheAppLeavesAndNothingStaysBehind(t *testing.T) {
 	}
 }
 
+func TestNothingIsLeftWhenTheProgramEndsAsAFileBegins(t *testing.T) {
+	t.Parallel()
+	for range 200 {
+		ctx, end := context.WithCancel(t.Context())
+		input, said := io.Pipe()
+		left := 0
+		sender := fakeSender(func(ctx context.Context, _ send.Parcel, _ func(send.Progress)) (send.Way, error) {
+			left++
+			<-ctx.Done()
+			left--
+			return "", ctx.Err()
+		})
+		go func() {
+			_, _ = io.WriteString(said, `{"begin":{"id":"one"}}`+"\n")
+			_ = said.Close()
+		}()
+		go end()
+		Run(ctx, sender, input, io.Discard, slog.New(slog.DiscardHandler))
+		if left != 0 {
+			t.Fatal("a file is still on its way")
+		}
+		_ = input.Close()
+	}
+}
+
 func TestQuickProgressIsToldAFewTimesASecond(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
