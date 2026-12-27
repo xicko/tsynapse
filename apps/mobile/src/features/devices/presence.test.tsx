@@ -1,10 +1,13 @@
 import type { Presence } from '@tsynapse/api';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
+import { Text } from 'tamagui';
 
+import { openSheet } from '@/sheets/open-sheet';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
+import { renderWithHub } from '@/testing/render-with-hub';
 
 import { phonesOf, presenceSentence } from './presence';
 
@@ -60,6 +63,15 @@ test('the list says whether the owner is at home, live, and lets the owner choos
     expect(screen.getByRole('radio', { name: 'Spare', checked: true })).toBeOnTheScreen(),
   );
   expect(await screen.findByText(/^Spare has been at home/)).toBeOnTheScreen();
+});
+
+test('without the devices no id stands for the name of the phone', async () => {
+  hub.answer('get', '/presence', { state: 'home', since, deviceId: 'phone' });
+  hub.fail('get', '/devices', 500);
+  renderWithHub(hub, <Text>The page behind</Text>);
+  act(() => void openSheet('presence-sheet'));
+  expect(await screen.findByText('Did not load: devices')).toBeOnTheScreen();
+  expect(screen.queryByText(/^phone has been/)).toBeNull();
 });
 
 test('an older hub shows nothing about it', async () => {

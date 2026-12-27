@@ -30,7 +30,7 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
       <Text fontSize="$3" fontWeight="600" role="heading">
         Copies on other computers
       </Text>
-      {keepers.length + offers.length > 0 ? (
+      {keepers.length + (offers?.length ?? 0) > 0 ? (
         <Group>
           {keepers.map((keeper) => (
             <InfoRow
@@ -50,17 +50,17 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
               )}
             </InfoRow>
           ))}
-          {offers.map((node) => (
+          {offers?.map((node) => (
             <InfoRow key={node.id} title={node.displayName} icon="computer" detail={offerOf(node)}>
               {node.trust?.mayAllow ? <AllowButton node={node} capability="backup" /> : null}
             </InfoRow>
           ))}
         </Group>
-      ) : (
+      ) : offers ? (
         <Text fontSize="$2" color="$textMuted">
           No computer is connected that can keep copies.
         </Text>
-      )}
+      ) : null}
     </YStack>
   );
 }

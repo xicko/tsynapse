@@ -11,7 +11,7 @@ import { openAddress } from '@/features/notes/open-address';
 import { openChat } from '@/features/notes/open-chat';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
-import { useAwaited } from '@/queries/awaited-parts';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
@@ -72,9 +72,9 @@ function PowerWithoutProgram({ device }: DeviceProps) {
 }
 
 function ChatRow({ device }: DeviceProps) {
-  const { data: chats = [], isLoading } = useChats();
-  useAwaited(isLoading);
-  if (!chats.some(({ deviceId }) => deviceId === device.id)) return null;
+  const query = useChats();
+  useTellMissing(query, 'chat');
+  if (!query.data?.some(({ deviceId }) => deviceId === device.id)) return null;
   return <Row title="Chat" icon="messages" onPress={() => openChat(device.id)} />;
 }
 

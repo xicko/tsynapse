@@ -3,6 +3,7 @@ import { BottomSheet, ChoiceGroup, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 
 import { failureMessage } from '@/hub/failure';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -46,7 +47,9 @@ function PresenceFacts({ presence, devices }: FactsProps) {
 }
 
 function Content() {
-  const { data: devices = [] } = useDevices();
+  const query = useDevices();
+  const { data: devices } = query;
+  useTellMissing(query, 'devices');
   return (
     <QueryView
       query={usePresence()}
@@ -54,7 +57,7 @@ function Content() {
       failed="Could not load where you are"
       fits="content"
     >
-      {(presence) => <PresenceFacts presence={presence} devices={devices} />}
+      {(presence) => (devices ? <PresenceFacts presence={presence} devices={devices} /> : null)}
     </QueryView>
   );
 }

@@ -3,6 +3,7 @@ import { Undo2 } from '@tamagui/lucide-icons';
 import { Reveal, Row, withoutPicture } from '@tsynapse/ui';
 
 import { momentWords } from '@/features/later/moments';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { FoldedList } from '../folded-list';
@@ -32,8 +33,9 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
 
 export function PutAway() {
   const now = useNow(minute);
-  const { data } = useLaterTodos(true);
-  const todos = data ?? [];
+  const query = useLaterTodos(true);
+  useTellMissing(query, 'what is put away');
+  const todos = query.data ?? [];
   return (
     <Reveal open={todos.length > 0}>
       <FoldedList title={`Put away until later: ${todos.length}`} count={todos.length}>

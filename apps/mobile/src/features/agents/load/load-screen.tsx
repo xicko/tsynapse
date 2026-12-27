@@ -30,7 +30,7 @@ const isAway = ({ connected, capabilities }: Node) => !connected && capabilities
 
 export function LoadScreen() {
   const query = useAgentLoad({ every: lookInterval });
-  const { data: nodes = [] } = useNodes();
+  const { data: nodes } = useNodes();
   const { nameOf } = useComputers();
 
   if (query.data === undefined && isMissing(query.error)) {
@@ -44,7 +44,7 @@ export function LoadScreen() {
       failed="Could not measure"
     >
       {({ items, problems }) => {
-        const away = nodes.filter(isAway);
+        const away = nodes?.filter(isAway) ?? [];
         const isEmpty = items.length + problems.length + away.length === 0;
         return (
           <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
@@ -53,7 +53,7 @@ export function LoadScreen() {
               {items.map((load) => (
                 <ComputerLoad key={load.nodeId} name={nameOf(load.nodeId)} load={load} />
               ))}
-              {isEmpty ? (
+              {isEmpty && nodes ? (
                 <EmptyState
                   title="No computer to measure"
                   message="A computer that runs Claude Code or Codex appears here."

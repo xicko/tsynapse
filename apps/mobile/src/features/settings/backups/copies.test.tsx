@@ -127,6 +127,13 @@ test('with more computers the question leads to the choices', async () => {
   expect(await button('Stop copies of the backups from desk')).toBeOnTheScreen();
 });
 
+test('computers that did not load are not said to be none', async () => {
+  hub.fail('get', '/nodes', 500);
+  await openChoices();
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  expect(screen.queryByText('No computer is connected that can keep copies.')).toBeNull();
+});
+
 test.each([
   ['nobody can keep copies', () => (nodes = [])],
   [

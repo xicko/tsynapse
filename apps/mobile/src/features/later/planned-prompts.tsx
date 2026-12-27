@@ -3,6 +3,7 @@ import { CalendarClock, X } from '@tamagui/lucide-icons';
 import { Button, confirm, FadeIn, IconButton, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { FoldedList } from '../agents/folded-list';
@@ -67,9 +68,10 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
 }
 
 export function PlannedPrompts({ session }: { readonly session: AgentSession }) {
-  const { data = [] } = useJobs();
+  const query = useJobs();
+  useTellMissing(query, 'planned messages');
   const now = useNow();
-  const planned = data
+  const planned = (query.data ?? [])
     .filter(
       ({ enabled, nextRunAt, parameters }) =>
         enabled && nextRunAt && parameters.agent?.sessionId === session.id,

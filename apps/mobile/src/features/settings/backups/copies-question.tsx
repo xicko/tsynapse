@@ -9,7 +9,7 @@ import { useChangeBackups } from './backup-queries';
 import { useCopyOffers } from './use-copy-offers';
 
 export function CopiesQuestion() {
-  const offers = useCopyOffers().filter(({ trust }) => trust?.mayAllow);
+  const offers = useCopyOffers()?.filter(({ trust }) => trust?.mayAllow) ?? [];
   const { mutate, isPending } = useChangeBackups();
   const [first] = offers;
   if (!first) return null;

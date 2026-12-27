@@ -1,6 +1,8 @@
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
 export function useCopyOffers() {
-  const { data: nodes = [] } = useNodes();
-  return nodes.filter(({ offersCopies, connected }) => offersCopies && connected);
+  const query = useNodes();
+  useTellMissing(query, 'computers');
+  return query.data?.filter(({ offersCopies, connected }) => offersCopies && connected);
 }
