@@ -69,7 +69,7 @@ test('leads to the switch of the lasting notification for agents', async () => {
 test('says when a build cannot receive messages and what waits', async () => {
   phone.state = { ...phone.state, pushSetUp: false, waitingNotifications: 3 };
   open();
-  expect(await screen.findByText(/no Firebase settings/)).toBeOnTheScreen();
+  expect(await screen.findByText(/this build lacks Firebase/)).toBeOnTheScreen();
   expect(screen.getByText('3 notifications wait for the hub.')).toBeOnTheScreen();
 });
 
