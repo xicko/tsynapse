@@ -30,6 +30,7 @@ const senders: Readonly<Record<string, string>> = {
   scheduled: 'Sent at its time, as you planned',
   hand_over: 'Sent by the hub at the usage limit',
   manager: 'From the manager, another agent',
+  opinion: 'Sent by the hub, as you asked',
 };
 
 function Prompt({ id, event, now }: EventProps) {

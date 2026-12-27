@@ -1,3 +1,4 @@
+import { PlanOpinions } from '../opinions/plan-opinions';
 import { AnswerText } from '../text/answer-text';
 import { useOpenFor } from '../use-open-for';
 
@@ -55,6 +56,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
       <RequestPlace approval={approval} session={session} computer={asker.name} />
       {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
       <AnswerText whole>{approval.summary}</AnswerText>
+      <PlanOpinions approval={approval} session={session} />
     </RequestPage>
   );
 }

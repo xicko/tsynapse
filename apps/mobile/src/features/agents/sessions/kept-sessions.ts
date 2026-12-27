@@ -155,14 +155,17 @@ function changeLists(queryClient: QueryClient, id: string, change: Change): read
   return changePagedLists(queryClient, id, change);
 }
 
-export function keepSession(queryClient: QueryClient, session: AgentSession): readonly QueryKey[] {
+export function keepOpenSession(queryClient: QueryClient, session: AgentSession): void {
   const { id } = session;
-  if (queryClient.getQueryState(agentKeys.session(id))) {
-    queryClient.setQueryData<AgentSession>(agentKeys.session(id), (known) =>
-      known && isBefore(session.updatedAt, known.updatedAt) ? known : session,
-    );
-  }
-  return changeLists(queryClient, id, (known) => {
+  if (!queryClient.getQueryState(agentKeys.session(id))) return;
+  queryClient.setQueryData<AgentSession>(agentKeys.session(id), (known) =>
+    known && isBefore(session.updatedAt, known.updatedAt) ? known : session,
+  );
+}
+
+export function keepSession(queryClient: QueryClient, session: AgentSession): readonly QueryKey[] {
+  keepOpenSession(queryClient, session);
+  return changeLists(queryClient, session.id, (known) => {
     if (!known) return session;
     if (isBefore(session.updatedAt, known.updatedAt)) return known;
     return { ...session, prompt: known.prompt };

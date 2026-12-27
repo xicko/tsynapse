@@ -9,6 +9,8 @@ import { revealHidden } from '../text/plain-text';
 
 const originWords = ({ title }: AgentForkLink) => `Goes on from “${revealHidden(title)}”`;
 
+const judgedWords = ({ title }: AgentForkLink) => `Second opinion on “${revealHidden(title)}”`;
+
 const madeWords = ({ title }: AgentForkLink) => `Went on in “${revealHidden(title)}”`;
 
 type OutlinedLinkProps = {
@@ -47,27 +49,34 @@ export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] })
 
 type SessionProps = { readonly session: AgentSession };
 
-export function ForkOrigin({ session: { forkedFrom } }: SessionProps) {
-  if (!forkedFrom) return null;
-  const { sessionId, sequence } = forkedFrom;
+function originOf({ forkedFrom, opinionOf }: AgentSession) {
+  if (forkedFrom) {
+    const { sessionId, sequence } = forkedFrom;
+    return { sessionId, sequence, label: originWords(forkedFrom) };
+  }
+  if (!opinionOf) return undefined;
+  const { sessionId, sequence } = opinionOf;
+  return { sessionId, label: judgedWords(opinionOf), ...(sequence > 0 ? { sequence } : {}) };
+}
+
+export function ForkOrigin({ session }: SessionProps) {
+  const origin = originOf(session);
+  if (!origin) return null;
+  const { label, ...place } = origin;
   return (
-    <OutlinedLink icon={ArrowUpLeft} sessionId={sessionId} sequence={sequence}>
-      {originWords(forkedFrom)}
+    <OutlinedLink icon={ArrowUpLeft} {...place}>
+      {label}
     </OutlinedLink>
   );
 }
 
-export function LinkedSessions({ session: { forkedFrom, forks = [] } }: SessionProps) {
-  if (!forkedFrom && forks.length === 0) return null;
+export function LinkedSessions({ session }: SessionProps) {
+  const { forks = [] } = session;
+  const origin = originOf(session);
+  if (!origin && forks.length === 0) return null;
   return (
     <YStack mx="$-2">
-      {forkedFrom ? (
-        <SessionLink
-          label={originWords(forkedFrom)}
-          sessionId={forkedFrom.sessionId}
-          sequence={forkedFrom.sequence}
-        />
-      ) : null}
+      {origin ? <SessionLink {...origin} /> : null}
       {forks.map((link) => (
         <SessionLink key={link.sessionId} label={madeWords(link)} sessionId={link.sessionId} />
       ))}

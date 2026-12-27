@@ -12,6 +12,7 @@ import { useHelpers } from '../helpers/helper-queries';
 import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
 import { useLive } from '../live/use-live';
+import { AnswerOpinionsOf } from '../opinions/answer-opinions';
 
 import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
@@ -161,13 +162,15 @@ export function SessionTimeline({ session, standsStill, from }: SessionTimelineP
       {() => (
         <StepsFrom value={source}>
           <AnswerForksOf session={session} events={timeline.events}>
-            <Output
-              session={session}
-              standsStill={standsStill}
-              from={from}
-              timeline={timeline}
-              end={end}
-            />
+            <AnswerOpinionsOf session={session}>
+              <Output
+                session={session}
+                standsStill={standsStill}
+                from={from}
+                timeline={timeline}
+                end={end}
+              />
+            </AnswerOpinionsOf>
           </AnswerForksOf>
         </StepsFrom>
       )}

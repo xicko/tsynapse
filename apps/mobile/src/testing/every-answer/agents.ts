@@ -38,6 +38,7 @@ const sessionOf = (id: string, title: string, more: Partial<AgentSession> = {}):
 
 export const session = sessionOf(ids.session, 'Fix the checkout', {
   role: 'manager',
+  opinions: 1,
   helpers: 1,
   tasks: {
     total: 3,

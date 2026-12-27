@@ -7,9 +7,9 @@ import { unwrap } from '@/hub/unwrap';
 import type { Turns } from '@/queries/turns';
 
 import { agentKeys } from '../keys';
-import { isPinned } from '../overview/arrange-sessions';
+import { isOpinion, isPinned } from '../overview/arrange-sessions';
 
-import { currentCopies, keepNumbers, keepSession } from './kept-sessions';
+import { currentCopies, keepNumbers, keepOpenSession, keepSession } from './kept-sessions';
 
 type SessionNews = Extract<HubEvent, { type: 'agent.session.updated' }>['data'];
 
@@ -76,12 +76,16 @@ export function createSessionNews({ api, queryClient, refresher, turns }: NewsRe
       refresher.refresh(stale);
       return;
     }
+    refresher.refresh([agentKeys.waitingMessages(sessionId), agentKeys.opinions(sessionId)], rest);
+    if (isOpinion(session)) {
+      keepOpenSession(queryClient, session);
+      return;
+    }
     const copies = currentCopies(queryClient, sessionId);
     if (hasFinished(session, copies)) hopOn(session.nodeId);
     const isNews = (differs: Differs) =>
       copies.length === 0 || copies.some((copy) => differs(session, copy));
     refresher.refresh([...keepSession(queryClient, session), ...listsThatFailed()], rest);
-    refresher.refresh([agentKeys.waitingMessages(sessionId)], rest);
     if (isNews(countsAnew)) refresher.refresh(countedByProjects, rest);
     else if (session.role === 'manager' && isNews(wentOn))
       turns.take('sayings', { work: readSayings, rest: restOfSayings });

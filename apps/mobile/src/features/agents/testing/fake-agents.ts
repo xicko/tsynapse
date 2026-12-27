@@ -371,7 +371,8 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-sessions', ({ query }) => {
       const states = query['state'] === 'at_work' ? atWork : [query['state']];
       const sessions = known.sessions.filter(
-        ({ state, archived, projectId, question = false }) =>
+        ({ state, archived, projectId, begunBy, question = false }) =>
+          begunBy !== 'opinion' &&
           (!query['state'] || states.includes(state)) &&
           (!query['projectId'] || projectId === query['projectId']) &&
           (!query['question'] || String(question) === query['question']) &&

@@ -29,6 +29,7 @@ import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { AdbPairSheet } from '@/features/remote/pair-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { ForkSheet } from '@/features/agents/forks/fork-sheet';
+import { AskOpinionSheet } from '@/features/agents/opinions/ask-opinion-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
@@ -60,6 +61,7 @@ export const sheets = {
   'adb-port-sheet': AdbPortSheet,
   'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,
+  'ask-opinion-sheet': AskOpinionSheet,
   'backup-sheet': BackupSheet,
   'character-sheet': CharacterSheet,
   'command-history-sheet': CommandHistorySheet,
