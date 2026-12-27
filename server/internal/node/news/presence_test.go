@@ -14,21 +14,37 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/idle"
 )
 
 var errAway = errors.New("the hub is away")
 
+var (
+	atWork  = idle.State{}
+	resting = idle.State{Unused: awayAfter}
+	locked  = idle.State{IsAway: true}
+)
+
+func untilTheEnd(ctx context.Context, _ func()) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 func nobodyIsHere() *presence {
-	return &presence{idleTime: func(context.Context) (time.Duration, error) { return awayAfter, nil }}
+	return &presence{look: func(context.Context) (idle.State, error) { return resting, nil }, follow: untilTheEnd}
 }
 
 type watched struct {
 	mutex   sync.Mutex
 	started time.Time
-	idleFor time.Duration
-	idleErr error
+	seen    idle.State
+	lastUse time.Time
+	lookErr error
 	tellErr error
+	deaf    error
+	looks   int
 	told    []string
+	changed func()
 	ended   chan error
 }
 
@@ -36,10 +52,24 @@ func watchPresence(t *testing.T, w *watched) {
 	t.Helper()
 	w.started, w.ended = time.Now(), make(chan error, 1)
 	made := &presence{
-		idleTime: func(context.Context) (time.Duration, error) {
+		look: func(context.Context) (idle.State, error) {
 			w.mutex.Lock()
 			defer w.mutex.Unlock()
-			return w.idleFor, w.idleErr
+			w.looks++
+			seen := w.seen
+			if !w.lastUse.IsZero() {
+				seen.Unused = time.Since(w.lastUse)
+			}
+			return seen, w.lookErr
+		},
+		follow: func(ctx context.Context, changed func()) error {
+			if w.deaf != nil {
+				return w.deaf
+			}
+			w.mutex.Lock()
+			w.changed = changed
+			w.mutex.Unlock()
+			return untilTheEnd(ctx, changed)
 		},
 		tell: func(_ context.Context, inUse bool) error {
 			w.mutex.Lock()
@@ -56,10 +86,27 @@ func watchPresence(t *testing.T, w *watched) {
 	go func() { w.ended <- made.run(t.Context()) }()
 }
 
-func (w *watched) change(idleFor time.Duration, tellErr error) {
+func (w *watched) change(seen idle.State, tellErr error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	w.idleFor, w.tellErr = idleFor, tellErr
+	w.seen, w.lastUse, w.tellErr = seen, time.Time{}, tellErr
+}
+
+func (w *watched) signal(seen idle.State) {
+	w.change(seen, nil)
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	w.changed()
+}
+
+func (w *watched) wantLooks(t *testing.T, atMost int) {
+	t.Helper()
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	if w.looks > atMost {
+		t.Fatalf("%d looks, want at most %d", w.looks, atMost)
+	}
+	w.looks = 0
 }
 
 func (w *watched) want(t *testing.T, passed time.Duration, want ...string) {
@@ -76,36 +123,86 @@ func (w *watched) want(t *testing.T, passed time.Duration, want ...string) {
 func TestTheHubHearsWhileTheComputerIsInUse(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		w := &watched{idleFor: awayAfter}
+		w := &watched{seen: resting}
 		watchPresence(t, w)
 		w.want(t, 5*time.Minute-time.Second)
-		w.change(0, nil)
-		w.want(t, 2*time.Minute, "5m0s in use", "6m0s in use")
-		w.change(awayAfter, nil)
-		w.want(t, 5*time.Minute, "7m0s away")
+		w.change(atWork, nil)
+		w.want(t, 4*time.Minute, "5m0s in use", "7m0s in use")
+		w.wantLooks(t, 32)
+		w.change(resting, nil)
+		w.want(t, 5*time.Minute, "9m0s away")
+	})
+}
+
+func TestTheEndOfUseIsSaidAtItsMoment(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{lastUse: time.Now().Add(-time.Minute)}
+		watchPresence(t, w)
+		w.want(t, 3*time.Minute, "0s in use", "1m0s away")
+	})
+}
+
+func TestTheHubNeverForgetsAComputerInUse(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{lastUse: time.Now().Add(-90 * time.Second)}
+		watchPresence(t, w)
+		w.want(t, time.Second, "0s in use")
+		w.change(atWork, nil)
+		w.want(t, 5*time.Minute, "2m0s in use", "4m0s in use")
+	})
+}
+
+func TestALockIsSaidAtOnceAndLooksRest(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{seen: atWork}
+		watchPresence(t, w)
+		w.want(t, 10*time.Second, "0s in use")
+		w.signal(locked)
+		w.want(t, 2*time.Second, "11s away")
+		w.wantLooks(t, 2)
+		w.want(t, time.Hour)
+		w.wantLooks(t, 60)
+		w.signal(atWork)
+		w.want(t, 2*time.Second, "1h0m13s in use")
+	})
+}
+
+func TestALockIsNoticedLaterWithoutItsSignal(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{seen: atWork, deaf: errAway}
+		watchPresence(t, w)
+		w.want(t, time.Second, "0s in use")
+		w.change(locked, nil)
+		w.want(t, 2*time.Minute, "2m0s away")
+		w.change(atWork, nil)
+		w.want(t, time.Minute, "3m0s in use")
 	})
 }
 
 func TestALostWordIsSaidAgain(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		w := &watched{tellErr: errAway}
+		w := &watched{seen: atWork, tellErr: errAway}
 		watchPresence(t, w)
 		w.want(t, time.Second, "0s in use")
-		w.change(0, nil)
-		w.want(t, time.Minute, "30s in use")
-		w.change(awayAfter, errAway)
-		w.want(t, 30*time.Second, "1m30s away")
-		w.change(awayAfter, nil)
-		w.want(t, 5*time.Minute, "2m0s away")
+		w.change(atWork, nil)
+		w.want(t, time.Minute, "10s in use")
+		w.change(resting, errAway)
+		w.want(t, 70*time.Second, "2m10s away")
+		w.change(resting, nil)
+		w.want(t, 5*time.Minute, "2m20s away")
 	})
 }
 
 func TestNothingIsSaidWhenItCannotBeKnownOrHeard(t *testing.T) {
 	t.Parallel()
 	for name, w := range map[string]*watched{
-		"an old hub":            {tellErr: node.ErrUnknownPath},
-		"a system that is mute": {idleErr: errAway},
+		"an old hub":            {seen: atWork, tellErr: node.ErrUnknownPath},
+		"a system that is mute": {seen: atWork, lookErr: errAway},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

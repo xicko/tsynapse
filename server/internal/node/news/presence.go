@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
@@ -13,9 +14,11 @@ import (
 )
 
 const (
-	lookForHands  = 30 * time.Second
-	tellAgain     = time.Minute
+	lookForHands  = 10 * time.Second
+	lookAtTheLock = time.Minute
+	lockSettles   = time.Second
 	awayAfter     = 2 * time.Minute
+	tellAgain     = awayAfter
 	activityRoute = "/devices/%s/activity"
 )
 
@@ -24,9 +27,10 @@ type activity struct {
 }
 
 type presence struct {
-	idleTime func(ctx context.Context) (time.Duration, error)
-	tell     func(ctx context.Context, inUse bool) error
-	logger   *slog.Logger
+	look   func(ctx context.Context) (idle.State, error)
+	follow func(ctx context.Context, changed func()) error
+	tell   func(ctx context.Context, inUse bool) error
+	logger *slog.Logger
 }
 
 func newPresence(hub *node.HubClient, logger *slog.Logger) *presence {
@@ -38,7 +42,7 @@ func newPresence(hub *node.HubClient, logger *slog.Logger) *presence {
 		}
 		return hub.Put(ctx, fmt.Sprintf(activityRoute, id), activity{InUse: inUse})
 	}
-	return &presence{idleTime: idle.Time, tell: tell, logger: logger}
+	return &presence{look: idle.Look, follow: idle.Follow, tell: tell, logger: logger}
 }
 
 func whoAmI(hub hub) func(ctx context.Context) (string, error) {
@@ -57,34 +61,73 @@ func whoAmI(hub hub) func(ctx context.Context) (string, error) {
 }
 
 func (p *presence) run(ctx context.Context) error {
-	ticker := time.NewTicker(lookForHands)
-	defer ticker.Stop()
+	var following sync.WaitGroup
+	defer following.Wait()
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	changed := make(chan struct{}, 1)
+	following.Go(func() { p.followLock(ctx, changed) })
 	var toldAt time.Time
 	for {
-		idleFor, err := p.idleTime(ctx)
+		seen, err := p.look(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if err != nil {
-			p.logger.Info("the phones ring although this computer is in use", "reason", err)
+			p.logger.Info("the hub does not hear whether this computer is in use", "reason", err)
 			return nil
 		}
-		inUse := idleFor < awayAfter
-		isDue := clock.Since(toldAt) >= tellAgain
-		if inUse != !toldAt.IsZero() || inUse && isDue {
+		inUse := !seen.IsAway && seen.Unused < awayAfter
+		if inUse != !toldAt.IsZero() || inUse && clock.Since(toldAt) >= tellAgain {
 			switch err := p.tell(ctx, inUse); {
 			case errors.Is(err, node.ErrUnknownPath):
 				return nil
 			case err != nil:
 				p.logger.Debug("the hub does not know whether this computer is in use", "error", err)
 			case inUse:
-				toldAt = time.Now()
+				toldAt = clock.Now()
 			default:
 				toldAt = time.Time{}
 			}
 		}
-		if err := wait(ctx, ticker.C); err != nil {
+		if err := waitForChange(ctx, changed, untilNextLook(seen, inUse, toldAt)); err != nil {
 			return err
 		}
+	}
+}
+
+func (p *presence) followLock(ctx context.Context, changed chan<- struct{}) {
+	err := p.follow(ctx, func() {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	})
+	if err != nil && ctx.Err() == nil {
+		p.logger.Info("a lock of the screen is noticed later", "reason", err)
+	}
+}
+
+func untilNextLook(seen idle.State, inUse bool, toldAt time.Time) time.Duration {
+	switch isTold := !toldAt.IsZero(); {
+	case inUse != isTold:
+		return lookForHands
+	case inUse:
+		return max(time.Second, min(awayAfter-seen.Unused, tellAgain-clock.Since(toldAt)))
+	case seen.IsAway:
+		return lookAtTheLock
+	default:
+		return lookForHands
+	}
+}
+
+func waitForChange(ctx context.Context, changed <-chan struct{}, atMost time.Duration) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-changed:
+		return wait(ctx, time.After(lockSettles))
+	case <-time.After(atMost):
+		return nil
 	}
 }

@@ -2,28 +2,33 @@ package idle
 
 import (
 	"context"
-	"fmt"
-	"regexp"
-	"strconv"
+	"errors"
 	"time"
 )
 
 const readTimeout = 5 * time.Second
 
-func Time(ctx context.Context) (time.Duration, error) {
-	ctx, cancel := context.WithTimeout(ctx, readTimeout)
-	defer cancel()
-	return read(ctx)
+var errSilent = errors.New("the system does not say when the computer was last used")
+
+type State struct {
+	Unused time.Duration
+	IsAway bool
 }
 
-func find(output string, answer *regexp.Regexp, unit time.Duration) (time.Duration, error) {
-	found := answer.FindStringSubmatch(output)
-	if found == nil {
-		return 0, fmt.Errorf("the system does not say when the computer was last used")
+func Look(ctx context.Context) (State, error) {
+	ctx, cancel := context.WithTimeout(ctx, readTimeout)
+	defer cancel()
+	return look(ctx)
+}
+
+func Time(ctx context.Context) (time.Duration, error) {
+	state, err := Look(ctx)
+	if err == nil && state.IsAway && state.Unused == 0 {
+		err = errSilent
 	}
-	count, err := strconv.ParseInt(found[1], 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("read when the computer was last used: %w", err)
-	}
-	return time.Duration(count) * unit, nil
+	return state.Unused, err
+}
+
+func Follow(ctx context.Context, changed func()) error {
+	return follow(ctx, changed)
 }

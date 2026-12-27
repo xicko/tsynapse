@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/idle"
 )
 
 const patience = time.Minute
@@ -120,7 +121,7 @@ func watch(t *testing.T, settings config.Node) *running {
 	if err != nil {
 		t.Fatal(err)
 	}
-	watcher.presence.idleTime = func(context.Context) (time.Duration, error) { return 0, nil }
+	watcher.presence.look = func(context.Context) (idle.State, error) { return idle.State{}, nil }
 	ctx, stop := context.WithCancel(t.Context())
 	r.stop = stop
 	go func() {
