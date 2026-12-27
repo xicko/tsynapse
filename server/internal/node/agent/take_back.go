@@ -17,7 +17,7 @@ const (
 	staysListed    = 50
 
 	takenBackPreface = "The owner took back what your last turn changed, so the files in this folder are as they were before it. " +
-		"Commits stayed, and so did files that something changed again afterwards. " +
+		"Commits stayed, and so did files that something changed again afterwards, or that came with commits made elsewhere, for example from the main branch. " +
 		"Read a file again before you rely on it, and make these changes again only when you are asked to."
 )
 
