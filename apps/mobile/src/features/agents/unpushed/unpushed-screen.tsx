@@ -6,7 +6,7 @@ import { RefreshControl } from 'react-native';
 import { ScrollView } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
-import { obstacleTo } from '@/features/nodes/capabilities';
+import { isForAgents, obstacleTo } from '@/features/nodes/capabilities';
 import { InOrderOfAnswers } from '@/features/nodes/in-order-of-answers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
@@ -20,10 +20,6 @@ import { ComputerWork } from './computer-work';
 const noAgents = { title: t`No agents`, help: '' };
 
 const itself = (node: Node) => node;
-
-const isForAgents = ({ capabilities, withheldCapabilities }: Node) =>
-  capabilities.includes('agent') ||
-  withheldCapabilities.some(({ capability }) => capability === 'agent');
 
 function sorted(nodes: readonly Node[]) {
   const asked = nodes

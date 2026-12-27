@@ -85,6 +85,13 @@ export function usefulFirst<Kind extends Offer>(
   return [...offers].sort((one, other) => placeOf(one) - placeOf(other));
 }
 
+export function isForAgents({ capabilities, withheldCapabilities }: Node): boolean {
+  return (
+    capabilities.includes('agent') ||
+    withheldCapabilities.some(({ capability }) => capability === 'agent')
+  );
+}
+
 export function offersOnceOn(
   { connected, capabilities, withheldCapabilities }: Node,
   capability: WithheldCapability['capability'],

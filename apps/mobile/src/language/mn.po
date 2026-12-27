@@ -5737,11 +5737,6 @@ msgstr "Файл сонгох эсвэл энд чирэх"
 msgid "Choose folder"
 msgstr "Фолдер сонгох"
 
-#: apps/mobile/src/features/settings/new-agents.tsx
-#, fuzzy
-msgid "Choose for a computer"
-msgstr "Компьютерт сонгох"
-
 #: apps/mobile/src/features/agents/start/start-computer.tsx
 #, fuzzy
 msgid "Choose it when it is on"
@@ -6295,7 +6290,6 @@ msgstr "Бүрэлдэхүүн хэсгүүд"
 #: apps/mobile/src/features/remote/pairing-computer.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #: apps/mobile/src/features/services/screenshots/screenshots-section.tsx
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 #: apps/mobile/src/palette/entry-row.web.tsx
 #, fuzzy
@@ -7212,7 +7206,6 @@ msgstr "Clipboard-ыг тань ачаалж чадсангүй"
 #: apps/mobile/src/features/agents/start/start-screen.tsx
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
 #: apps/mobile/src/features/files/search/search-screen.tsx
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #: apps/mobile/src/features/terminals/terminal-choices.tsx
 #, fuzzy
 msgid "Could not load your computers"
@@ -9058,6 +9051,11 @@ msgstr "Арилгах"
 #, fuzzy
 msgid "Forget {text}"
 msgstr "Мартах: {text}"
+
+#: apps/mobile/src/features/settings/new-agents-by-computer.tsx
+#, fuzzy
+msgid "Forget the choice for {name}"
+msgstr "{name}-ийн сонголтыг арилгах"
 
 #: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
 #, fuzzy
@@ -11498,7 +11496,8 @@ msgctxt "a lamp"
 msgid "Light"
 msgstr "Гэрэл"
 
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
+#: apps/mobile/src/features/devices/new-sessions-choice.tsx
+#: apps/mobile/src/features/settings/new-agents-by-computer.tsx
 #, fuzzy
 msgid "Like all others"
 msgstr "Бусадтай адил"
@@ -12215,7 +12214,6 @@ msgstr "Worktree-үүдийг хайж байна…"
 
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 #: apps/mobile/src/features/remote/pairing-computer.tsx
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #: apps/mobile/src/features/terminals/terminal-choices.tsx
 #, fuzzy
 msgid "Looking for your computers…"
@@ -12939,10 +12937,10 @@ msgstr "Шинэ агент"
 msgid "New agent sessions"
 msgstr "Агентын шинэ session-үүд"
 
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
+#: apps/mobile/src/features/devices/new-sessions-choice.tsx
 #, fuzzy
-msgid "New agent sessions on {name}"
-msgstr "{name} дээрх агентын шинэ session-үүд"
+msgid "New agent sessions here"
+msgstr "Энд эхлэх шинэ session"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
@@ -12997,11 +12995,6 @@ msgstr "Шинэ зургийг ч мөн"
 #, fuzzy
 msgid "New rule"
 msgstr "Шинэ дүрэм"
-
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
-#, fuzzy
-msgid "New sessions on one computer"
-msgstr "Нэг компьютерийн шинэ session"
 
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 #: apps/mobile/src/features/tags/tags-screen.tsx
@@ -13507,11 +13500,6 @@ msgstr "Үүнийг асааж чадах өөр асаалттай компь�
 #, fuzzy
 msgid "No other computer of this folder is on."
 msgstr "Энэ фолдерыг синк хийдэг бусад компьютер бүгд унтраалттай байна."
-
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
-#, fuzzy
-msgid "No other computer offers agents."
-msgstr "Агент ажиллуулж болох өөр компьютер алга."
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
@@ -17510,7 +17498,6 @@ msgstr "Бямба"
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/rules/rule-sheet.tsx
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Save"
@@ -21090,6 +21077,7 @@ msgstr "{phone}-ийн дэлгэц"
 msgid "The session was not deleted"
 msgstr "Session-ийг устгаж чадсангүй"
 
+#: apps/mobile/src/features/devices/new-sessions-choice.tsx
 #: apps/mobile/src/features/hub-status/wake-switch.tsx
 #, fuzzy
 msgid "the settings"
@@ -23788,6 +23776,7 @@ msgstr "хяналт хүлээж байна"
 
 #: apps/mobile/src/changes/switch-state.ts
 #: apps/mobile/src/features/devices/config-choice.tsx
+#: apps/mobile/src/features/devices/new-sessions-choice.tsx
 #: apps/mobile/src/features/security/noted-screen.tsx
 #: apps/mobile/src/features/settings/answer-time.tsx
 #: apps/mobile/src/features/settings/history-time.tsx
@@ -24608,11 +24597,6 @@ msgstr "Нууц үг эсвэл код шиг харагдах зүйл тан�
 #, fuzzy
 msgid "what needs attention"
 msgstr "юунд анхаарах хэрэгтэй"
-
-#: apps/mobile/src/features/settings/computer-policy-sheet.tsx
-#, fuzzy
-msgid "What new sessions may do"
-msgstr "Шинэ session юу хийж болох вэ"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy

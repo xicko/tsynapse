@@ -46,7 +46,6 @@ import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet'
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { TakeBackSheet } from '@/features/agents/take-back/take-back-sheet';
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
-import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
 import { GallerySheet } from '@/features/gallery/gallery-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { RuleSheet } from '@/features/rules/rule-sheet';
@@ -73,7 +72,6 @@ export const sheets = {
   'character-sheet': CharacterSheet,
   'combobox-sheet': ComboboxSheet,
   'command-history-sheet': CommandHistorySheet,
-  'computer-policy-sheet': ComputerPolicySheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-name-sheet': DeviceNameSheet,

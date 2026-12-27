@@ -16,6 +16,7 @@ import { ConfigChoice } from './config-choice';
 import { ConfigSwitches } from './config-switches';
 import { adbAddress, adbPortOf, isAndroid, isComputer } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { NewSessionsChoice } from './new-sessions-choice';
 import { TurnOnPower } from './power/turn-on-power';
 import { TellUseSwitch } from './tell-use-switch';
 import { TileRow } from './waking/tile-row';
@@ -76,6 +77,7 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
       {config.agentUse && !belongsToOther ? (
         <ConfigChoice device={device} question={agentUse} selected={config.agentUse} />
       ) : null}
+      {isComputer(device) ? <NewSessionsChoice device={device} /> : null}
       {isComputer(device) ? <AgentWatchSwitch device={device} /> : null}
       <TestPhoneSwitch device={device} />
       <TurnOnPower device={device} />
