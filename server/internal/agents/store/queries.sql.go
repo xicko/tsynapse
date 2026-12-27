@@ -2201,6 +2201,21 @@ func (q *Queries) IsAddressInAnswer(ctx context.Context, arg IsAddressInAnswerPa
 	return is_named, err
 }
 
+const isAgentArtifactOverdue = `-- name: IsAgentArtifactOverdue :one
+SELECT (EXISTS (
+    SELECT 1 FROM agent_artifacts AS artifact
+    JOIN agent_sessions AS session ON session.id = artifact.session_id
+    WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.reminded_at IS NULL AND artifact.left_at < $1
+) AND NOT EXISTS (SELECT 1 FROM agent_artifacts WHERE reminded_at > $1))::boolean AS is_overdue
+`
+
+func (q *Queries) IsAgentArtifactOverdue(ctx context.Context, leftBefore time.Time) (bool, error) {
+	row := q.db.QueryRow(ctx, isAgentArtifactOverdue, leftBefore)
+	var is_overdue bool
+	err := row.Scan(&is_overdue)
+	return is_overdue, err
+}
+
 const isAnyAgentArtifactToReview = `-- name: IsAnyAgentArtifactToReview :one
 SELECT EXISTS (
     SELECT 1 FROM agent_artifacts AS artifact
@@ -2835,6 +2850,40 @@ func (q *Queries) ListAgentArtifactsToReview(ctx context.Context, arg ListAgentA
 			&i.AgentArtifact.RemindedAt,
 			&i.SessionTitle,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentArtifactsWaiting = `-- name: ListAgentArtifactsWaiting :many
+SELECT artifact.id, artifact.kind, artifact.title
+FROM agent_artifacts AS artifact
+JOIN agent_sessions AS session ON session.id = artifact.session_id
+WHERE artifact.reviewed_at IS NULL AND NOT session.archived
+ORDER BY artifact.id DESC
+`
+
+type ListAgentArtifactsWaitingRow struct {
+	ID    uuid.UUID
+	Kind  string
+	Title string
+}
+
+func (q *Queries) ListAgentArtifactsWaiting(ctx context.Context) ([]ListAgentArtifactsWaitingRow, error) {
+	rows, err := q.db.Query(ctx, listAgentArtifactsWaiting)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentArtifactsWaitingRow{}
+	for rows.Next() {
+		var i ListAgentArtifactsWaitingRow
+		if err := rows.Scan(&i.ID, &i.Kind, &i.Title); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -6794,6 +6843,20 @@ func (q *Queries) NoteArrivedAgentMessage(ctx context.Context, arg NoteArrivedAg
 	return result.RowsAffected(), nil
 }
 
+const noteReminderOfAgentArtifacts = `-- name: NoteReminderOfAgentArtifacts :exec
+UPDATE agent_artifacts SET reminded_at = $1 WHERE id = ANY($2::uuid[])
+`
+
+type NoteReminderOfAgentArtifactsParams struct {
+	Now *time.Time
+	Ids []uuid.UUID
+}
+
+func (q *Queries) NoteReminderOfAgentArtifacts(ctx context.Context, arg NoteReminderOfAgentArtifactsParams) error {
+	_, err := q.db.Exec(ctx, noteReminderOfAgentArtifacts, arg.Now, arg.Ids)
+	return err
+}
+
 const noteRemovedAgentEvents = `-- name: NoteRemovedAgentEvents :exec
 UPDATE agent_sessions SET removed_through = $2 WHERE id = $1
 `
@@ -7066,45 +7129,6 @@ func (q *Queries) RemindOfAgentApproval(ctx context.Context, arg RemindOfAgentAp
 		&i.KeptAnswer,
 	)
 	return i, err
-}
-
-const remindOfAgentArtifacts = `-- name: RemindOfAgentArtifacts :many
-UPDATE agent_artifacts AS artifact SET reminded_at = $1
-FROM agent_sessions AS session
-WHERE session.id = artifact.session_id AND NOT session.archived
-    AND artifact.reviewed_at IS NULL AND artifact.reminded_at IS NULL AND artifact.left_at < $2
-RETURNING artifact.id, artifact.kind, artifact.title
-`
-
-type RemindOfAgentArtifactsParams struct {
-	Now        *time.Time
-	LeftBefore time.Time
-}
-
-type RemindOfAgentArtifactsRow struct {
-	ID    uuid.UUID
-	Kind  string
-	Title string
-}
-
-func (q *Queries) RemindOfAgentArtifacts(ctx context.Context, arg RemindOfAgentArtifactsParams) ([]RemindOfAgentArtifactsRow, error) {
-	rows, err := q.db.Query(ctx, remindOfAgentArtifacts, arg.Now, arg.LeftBefore)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []RemindOfAgentArtifactsRow{}
-	for rows.Next() {
-		var i RemindOfAgentArtifactsRow
-		if err := rows.Scan(&i.ID, &i.Kind, &i.Title); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const removeAgentApprovals = `-- name: RemoveAgentApprovals :exec

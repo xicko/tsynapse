@@ -1515,9 +1515,19 @@ UPDATE agent_artifacts SET told_at = sqlc.arg('now')
 WHERE session_id = sqlc.arg('session_id') AND reviewed_at IS NULL AND told_at IS NULL
 RETURNING kind;
 
--- name: RemindOfAgentArtifacts :many
-UPDATE agent_artifacts AS artifact SET reminded_at = sqlc.arg('now')
-FROM agent_sessions AS session
-WHERE session.id = artifact.session_id AND NOT session.archived
-    AND artifact.reviewed_at IS NULL AND artifact.reminded_at IS NULL AND artifact.left_at < sqlc.arg('left_before')
-RETURNING artifact.id, artifact.kind, artifact.title;
+-- name: IsAgentArtifactOverdue :one
+SELECT (EXISTS (
+    SELECT 1 FROM agent_artifacts AS artifact
+    JOIN agent_sessions AS session ON session.id = artifact.session_id
+    WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.reminded_at IS NULL AND artifact.left_at < sqlc.arg('left_before')
+) AND NOT EXISTS (SELECT 1 FROM agent_artifacts WHERE reminded_at > sqlc.arg('left_before')))::boolean AS is_overdue;
+
+-- name: ListAgentArtifactsWaiting :many
+SELECT artifact.id, artifact.kind, artifact.title
+FROM agent_artifacts AS artifact
+JOIN agent_sessions AS session ON session.id = artifact.session_id
+WHERE artifact.reviewed_at IS NULL AND NOT session.archived
+ORDER BY artifact.id DESC;
+
+-- name: NoteReminderOfAgentArtifacts :exec
+UPDATE agent_artifacts SET reminded_at = sqlc.arg('now') WHERE id = ANY(sqlc.arg('ids')::uuid[]);

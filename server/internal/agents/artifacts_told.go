@@ -57,24 +57,25 @@ func (s *Service) remindOfArtifacts(ctx context.Context) error {
 	if hour := now.In(zone).Hour(); hour < dayBegins || hour >= dayEnds {
 		return nil
 	}
-	left, err := s.queries.RemindOfAgentArtifacts(ctx, store.RemindOfAgentArtifactsParams{Now: &now, LeftBefore: now.Add(-remindAfter)})
+	isOverdue, err := s.queries.IsAgentArtifactOverdue(ctx, now.Add(-remindAfter))
+	if err != nil {
+		return fmt.Errorf("look whether something waits for long: %w", err)
+	}
+	if !isOverdue {
+		return nil
+	}
+	waiting, err := s.queries.ListAgentArtifactsWaiting(ctx)
 	if err != nil {
 		return fmt.Errorf("find what nobody has opened: %w", err)
 	}
-	if len(left) == 0 {
-		return nil
-	}
-	slices.SortFunc(left, func(one, other store.RemindOfAgentArtifactsRow) int {
-		return strings.Compare(other.ID.String(), one.ID.String())
-	})
-	kinds, titles := make([]string, 0, len(left)), make([]string, 0, namedInReminder+1)
-	for index, one := range left {
-		kinds = append(kinds, one.Kind)
+	ids, kinds, titles := make([]uuid.UUID, 0, len(waiting)), make([]string, 0, len(waiting)), make([]string, 0, namedInReminder+1)
+	for index, one := range waiting {
+		ids, kinds = append(ids, one.ID), append(kinds, one.Kind)
 		if index < namedInReminder {
 			titles = append(titles, one.Title)
 		}
 	}
-	if more := len(left) - namedInReminder; more > 0 {
+	if more := len(waiting) - namedInReminder; more > 0 {
 		titles = append(titles, fmt.Sprintf("%d more", more))
 	}
 	err = s.push.Send(ctx, core.Message{
@@ -83,6 +84,9 @@ func (s *Service) remindOfArtifacts(ctx context.Context) error {
 	})
 	if err != nil {
 		return fmt.Errorf("remind of what nobody has opened: %w", err)
+	}
+	if err := s.queries.NoteReminderOfAgentArtifacts(ctx, store.NoteReminderOfAgentArtifactsParams{Now: &now, Ids: ids}); err != nil {
+		return fmt.Errorf("note a reminder of what nobody has opened: %w", err)
 	}
 	return nil
 }
