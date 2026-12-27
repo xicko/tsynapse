@@ -113,8 +113,8 @@ function BatterySection({ device, now }: NowProps) {
 export function DeviceNow({ device, now }: NowProps) {
   const address = mainAddress(device);
   const node = useNode(device.id);
-  const isOfOurs = isComputer(device) && !device.hostsHub;
-  const hasPower = isOfOurs && (node !== undefined || device.power !== undefined);
+  const hasTsyn = node !== undefined || device.power !== undefined;
+  const hasPower = isComputer(device) && !device.hostsHub && hasTsyn;
   return (
     <YStack gap="$4">
       <KeyWarning device={device} now={now} />
@@ -125,7 +125,7 @@ export function DeviceNow({ device, now }: NowProps) {
       <Group>
         {isAndroid(device) ? <PhoneRows device={device} /> : null}
         {isComputer(device) ? (
-          <ComputerRows device={device} hasPower={hasPower} hasTsyn={node !== undefined} />
+          <ComputerRows device={device} hasPower={hasPower} hasTsyn={hasTsyn} />
         ) : null}
         {address ? <CopyRow label="Copy IP" text={address} /> : null}
       </Group>

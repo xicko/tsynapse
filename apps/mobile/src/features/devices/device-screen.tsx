@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView } from '@/queries/query-view';
@@ -13,6 +14,7 @@ type DevicePageProps = { readonly deviceId: string; readonly leave: () => void }
 
 export function DevicePage({ deviceId, leave }: DevicePageProps) {
   const query = useDevice(deviceId);
+  useNodes();
   if (isMissing(query.error)) {
     return <GoneDevice deviceId={deviceId} leave={leave} />;
   }
