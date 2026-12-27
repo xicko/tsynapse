@@ -17,7 +17,7 @@ type MessageProps = {
 
 function Centered({ children }: { readonly children: ReactNode }) {
   return (
-    <View flex={1} justify="center" items="center" p="$5" gap="$3" bg="$background">
+    <View flex={1} justify="center" items="center" p="$5" gap="$3">
       {children}
     </View>
   );
@@ -56,7 +56,7 @@ function RetryButton({ onRetry }: RetryProps) {
 
 export function LoadingState({ message }: { readonly message: string }) {
   return (
-    <View flex={1} justify="center" items="center" bg="$background" aria-busy role="status">
+    <View flex={1} justify="center" items="center" aria-busy role="status">
       <FadeIn after={shortWait}>
         <Spinner size="large" color="$color" />
         <Text mt="$3" px="$5" text="center" color="$textMuted">
