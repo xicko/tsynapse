@@ -4,14 +4,20 @@ import { ExpoRoot, router, Tabs } from 'expo-router';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { inPageFrame } from './page-frame';
+import { useTabScenes } from './use-tab-scenes';
 
 jest.mock('@/events/connection-line', () => ({ ConnectionLine: () => null }));
 jest.mock('@/page/new-page-line', () => ({ NewPageLine: () => null }));
 jest.mock('@/features/agents/approvals/request-line', () => ({ RequestLine: () => null }));
 
 function TwoTabs() {
+  const { hearTabs, sceneOf } = useTabScenes();
   return (
-    <Tabs screenLayout={inPageFrame}>
+    <Tabs
+      screenLayout={inPageFrame}
+      screenListeners={hearTabs}
+      screenOptions={(tab) => ({ sceneStyle: sceneOf(tab) })}
+    >
       <Tabs.Screen name="devices" />
       <Tabs.Screen name="storage" />
     </Tabs>
@@ -42,6 +48,11 @@ function isDrawn(text: string): boolean | undefined {
   return page && getComputedStyle(page).visibility !== 'hidden';
 }
 
+const drawnHeaders = () =>
+  [...document.querySelectorAll('h1')]
+    .filter((title) => getComputedStyle(title).visibility !== 'hidden')
+    .map(({ textContent }) => textContent);
+
 const isAwake = (text: string) => pageOf(text)?.dataset['awake'] === 'true';
 
 test('a tab that is not shown is not drawn and rests, but stays as it was', async () => {
@@ -51,6 +62,7 @@ test('a tab that is not shown is not drawn and rests, but stays as it was', asyn
   await doing(() => router.navigate('/storage'));
   expect(isDrawn('All files')).toBe(true);
   expect(isDrawn('All devices')).toBe(false);
+  expect(drawnHeaders()).toEqual(['storage']);
   expect([isAwake('All files'), isAwake('All devices')]).toEqual([true, false]);
 
   await doing(() => router.navigate('/devices'));

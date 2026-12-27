@@ -1,7 +1,7 @@
 import { RestsWhen } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import type { ReactElement } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PageIsShown } from '@/events/shown-age';
 import { RequestLine } from '@/features/agents/approvals/request-line';
@@ -14,13 +14,6 @@ import { AboveSystemBar } from './above-system-bar';
 
 const shownPage = { flex: 1 };
 const lines = { overflow: 'hidden' } as const;
-const hiddenAfterFading = {
-  flex: 1,
-  visibility: 'hidden',
-  transitionProperty: 'visibility',
-  transitionDelay: '200ms',
-} as object;
-const hiddenPage = Platform.OS === 'web' ? hiddenAfterFading : shownPage;
 
 type PageProps = { readonly children: ReactElement };
 
@@ -37,7 +30,7 @@ export function PageFrame({ children }: PageProps) {
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
-      <View style={focused ? shownPage : hiddenPage}>
+      <View style={shownPage}>
         <View style={lines}>
           <NewPageLine />
           <RequestLine />

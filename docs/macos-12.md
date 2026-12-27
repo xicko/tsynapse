@@ -58,7 +58,7 @@ Tailscale itself matters most: from version 1.104 it needs macOS 13. A Mac on ma
 An old Mac has 8 GB for everything, so the page may not keep what nobody looks at.
 
 - **Long lists** mount only the rows near the window: the output of an agent, notes and notifications. They use `VirtualList` in `apps/mobile/src/virtual-list`. Phones use `LegendList` for the output of an agent and `FlatList` for the others.
-- **A tab that is not shown** stays mounted, so it opens where it was, but it is not drawn. `PageFrame` hides it after the fade.
+- **A tab that is not shown** stays mounted, so it opens where it was, but it is not drawn. `useTabScenes` hides it after the fade. On macOS 12 the page still keeps its pictures: only Safari 18 and newer know `content-visibility`.
 - **Earlier events of a session** go 5 minutes after the reader left the page or went back to its end. They load again on the way up.
 - **An animation in a row** takes its frames from `css.keyframes`, once for all rows. Frames written in the style insert a rule into the style sheet for each row that is mounted.
 

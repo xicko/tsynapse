@@ -8,6 +8,7 @@ import { useHasSidebar } from '@/navigation/layout-store';
 import { inPageFrame } from '@/navigation/page-frame';
 import { SettingsButton } from '@/navigation/settings-button';
 import { tabs } from '@/navigation/tabs';
+import { useTabScenes } from '@/navigation/use-tab-scenes';
 import { useTitlePlace } from '@/navigation/use-title-place';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -17,17 +18,19 @@ export default function TabsLayout() {
   const isCalm = useReducedMotion();
   const titlePlace = useTitlePlace();
   const connectionTitle = useConnectionTitle();
+  const { hearTabs, sceneOf } = useTabScenes();
   return (
     <Tabs
       tabBar={(props) => <BottomBar {...props} />}
-      screenOptions={{
+      screenListeners={hearTabs}
+      screenOptions={(tab) => ({
         ...headerOptions,
         ...titlePlace,
         ...connectionTitle,
         headerLeft: wide ? undefined : () => <SettingsButton />,
         animation: isCalm ? 'none' : 'fade',
-        sceneStyle: { paddingBottom: wide ? bottom : 0 },
-      }}
+        sceneStyle: sceneOf(tab, wide ? bottom : 0),
+      })}
       screenLayout={inPageFrame}
     >
       {tabs.map(({ name, title }) => (
