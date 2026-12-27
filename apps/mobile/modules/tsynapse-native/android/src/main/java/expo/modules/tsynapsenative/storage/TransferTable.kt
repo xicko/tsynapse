@@ -104,10 +104,12 @@ internal class TransferTable(
     put("source_modified_at", source?.modifiedAt)
     put("recipient_id", recipient?.id)
     put("recipient_name", recipient?.name)
+    put("recipient_is_phone", recipient?.isPhone == true)
     put("keep_seconds", keepSeconds)
     put("upload_id", uploadId)
     put("idempotency_key", idempotencyKey)
     put("direct_key", directKey)
+    put("offer_id", offerId)
     put("way", way?.value)
     put("discarded_at", discardedAt)
     put("is_unchecked", isUnchecked)
@@ -139,11 +141,12 @@ internal class TransferTable(
     detail = text("detail"),
     changedAt = number("changed_at") ?: 0,
     source = text("source_uri")?.let { Source(it, number("source_size") ?: 0, number("source_modified_at")) },
-    recipient = text("recipient_id")?.let { Recipient(it, text("recipient_name").orEmpty()) },
+    recipient = text("recipient_id")?.let { Recipient(it, text("recipient_name").orEmpty(), number("recipient_is_phone") == 1L) },
     keepSeconds = number("keep_seconds"),
     uploadId = text("upload_id"),
     idempotencyKey = text("idempotency_key"),
     directKey = text("direct_key"),
+    offerId = text("offer_id"),
     way = text("way")?.let { saved -> Way.entries.find { it.value == saved } },
     discardedAt = text("discarded_at"),
     isUnchecked = number("is_unchecked") == 1L,

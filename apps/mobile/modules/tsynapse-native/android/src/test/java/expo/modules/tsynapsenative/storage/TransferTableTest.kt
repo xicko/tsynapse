@@ -40,11 +40,12 @@ class TransferTableTest {
     detail = "full",
     changedAt = 450,
     source = Source("content://documents.test/1", 10_000_000_000, 300),
-    recipient = Recipient("computer-1", "Desk"),
+    recipient = Recipient("phone-2", "Pocket", isPhone = true),
     keepSeconds = 3_600,
     uploadId = "u",
     idempotencyKey = "i",
     directKey = "d",
+    offerId = "o",
     way = Way.HUB,
     discardedAt = "2026-01-02T03:04:05Z",
     isUnchecked = true,
@@ -56,7 +57,8 @@ class TransferTableTest {
     group = SentGroup("trip-0001", "Trip", 40, 90_000_000_000, isFolder = true),
     folder = "day one/sea",
   )
-  private val before = full.copy(savedUri = null, savedIn = null, group = null, folder = null)
+  private val beforeNine = full.copy(recipient = Recipient("phone-2", "Pocket"), offerId = null)
+  private val before = beforeNine.copy(savedUri = null, savedIn = null, group = null, folder = null)
 
   @After
   fun close() = database.close()
@@ -117,6 +119,15 @@ class TransferTableTest {
 
   @Test
   fun `an update from the last version keeps the transfers, too`() {
+    table.add(full)
+    database.goBackTo(version = 8)
+    ServiceDatabase(context).use { updated ->
+      assertEquals(listOf(beforeNine), TransferTable(updated).all())
+    }
+  }
+
+  @Test
+  fun `an update from a version without groups keeps the transfers, too`() {
     table.add(full)
     database.goBackTo(version = 5)
     ServiceDatabase(context).use { updated ->

@@ -58,7 +58,7 @@ internal class UploadOptions : Record {
 
   @Field val recipientName: String? = null
 
-  @Field val throughHub: Boolean = false
+  @Field val toPhone: Boolean = false
 
   @Field val group: GroupOfFiles? = null
 
@@ -66,8 +66,7 @@ internal class UploadOptions : Record {
 
   fun toDelivery() = Delivery(
     keepSeconds = keepSeconds,
-    recipient = recipientId?.let { Recipient(it, recipientName.orEmpty()) },
-    way = if (throughHub) Way.HUB else null,
+    recipient = recipientId?.let { Recipient(it, recipientName.orEmpty(), isPhone = toPhone) },
     group = group?.toGroup(),
     folder = folder,
   )

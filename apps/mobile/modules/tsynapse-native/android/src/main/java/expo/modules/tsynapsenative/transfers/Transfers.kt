@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.InetAddress
 
 private const val MOST_ENDINGS = 1_024
 private const val COPYING = 3_600_000L
@@ -42,12 +43,16 @@ internal data class Chosen(
 internal data class Delivery(
   val keepSeconds: Long? = null,
   val recipient: Recipient? = null,
-  val way: Way? = null,
   val group: SentGroup? = null,
   val folder: String? = null,
 )
 
-internal data class Timing(val limits: Limits = Limits(), val firstDelay: Long = 1_000, val lookEvery: Long = 5_000)
+internal data class Timing(
+  val limits: Limits = Limits(),
+  val firstDelay: Long = 1_000,
+  val lookEvery: Long = 5_000,
+  val offers: OfferWaits = OfferWaits(),
+)
 
 internal class Transfers(
   context: Context,
@@ -61,6 +66,7 @@ internal class Transfers(
   timing: Timing = Timing(),
   private val folders: PhoneFolders = PhoneFolders(context),
   artist: Artist = PhoneArtist(context.contentResolver),
+  tailnetAddress: () -> InetAddress? = { null },
   tellLater: () -> Unit = {},
   isReadElsewhere: (String) -> Boolean = { false },
 ) {
@@ -89,8 +95,10 @@ internal class Transfers(
     artist = artist,
     alarm = alarm,
     wifi = wifi,
+    ready = ReadyFiles(tailnetAddress),
     meetHub = ::meetHub,
     firstDelay = timing.firstDelay,
+    offerWaits = timing.offers,
     ended = { transfer, outcome -> ends.tryEmit(Ending(transfer, outcome)) },
   )
 
@@ -141,7 +149,6 @@ internal class Transfers(
       source = keep(chosen),
       keepSeconds = delivery.keepSeconds,
       recipient = delivery.recipient,
-      way = delivery.way,
       group = delivery.group,
       folder = delivery.folder,
     )

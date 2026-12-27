@@ -5,20 +5,27 @@ import expo.modules.tsynapsenative.logFailure
 internal class UploadRun(
   private val api: FileApi,
   private val direct: DirectRun,
+  private val offers: OfferRun,
   private val chunks: ChunkSender,
   private val artist: Artist,
 ) {
   suspend fun send(record: Record, content: Content, patience: Patience) {
     if (record.current.isUnchecked) content.checkIsSame()
-    if (record.current.recipient != null && record.current.way != Way.HUB) {
-      if (direct.arrives(record, content, patience)) return
+    val recipient = record.current.recipient
+    if (recipient != null && record.current.way != Way.HUB) {
+      val isThere = if (recipient.isPhone) {
+        offers.arrives(record, content, patience) { sendToHub(record, content, patience) }
+      } else {
+        direct.arrives(record, content, patience)
+      }
+      if (isThere) return
       record.save { copy(way = Way.HUB, done = 0) }
     }
     sendToHub(record, content, patience)
   }
 
   suspend fun received(transfer: Transfer): Long? {
-    if (transfer.way == Way.DIRECT) return direct.received(transfer)
+    if (transfer.way == Way.DIRECT) return if (transfer.recipient?.isPhone == true) transfer.done else direct.received(transfer)
     return transfer.uploadId?.let { api.find(Peer(transfer.hubUrl), it).received }
   }
 

@@ -36,7 +36,7 @@ internal enum class Problem(val value: String) {
 
 internal data class Source(val uri: String, val size: Long, val modifiedAt: Long? = null)
 
-internal data class Recipient(val id: String, val name: String)
+internal data class Recipient(val id: String, val name: String, val isPhone: Boolean = false)
 
 internal data class SentGroup(
   val key: String,
@@ -67,6 +67,7 @@ internal data class Transfer(
   val uploadId: String? = null,
   val idempotencyKey: String? = null,
   val directKey: String? = null,
+  val offerId: String? = null,
   val way: Way? = null,
   val discardedAt: String? = null,
   val isUnchecked: Boolean = false,
@@ -105,6 +106,7 @@ internal data class Transfer(
     uploadId = null,
     idempotencyKey = null,
     directKey = directKey,
+    offerId = null,
     way = null,
     discardedAt = null,
     done = 0,

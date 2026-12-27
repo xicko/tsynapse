@@ -26,13 +26,15 @@ internal class TransferWork(
   artist: Artist,
   private val alarm: Alarm,
   private val wifi: WifiRule,
+  ready: ReadyFiles,
   private val meetHub: suspend () -> Unit = {},
   private val firstDelay: Long = 1_000,
+  offerWaits: OfferWaits = OfferWaits(),
   private val ended: (Transfer, Outcome) -> Unit,
 ) {
   private val chunks = ChunkSender(api)
   private val direct = DirectRun(api, chunks, alarm, firstDelay)
-  private val uploads = UploadRun(api, direct, chunks, artist)
+  private val uploads = UploadRun(api, direct, OfferRun(api, ready, offerWaits), chunks, artist)
   private val downloads = DownloadRun(api, files, folders)
   private val discards = DiscardRun(api, direct)
 

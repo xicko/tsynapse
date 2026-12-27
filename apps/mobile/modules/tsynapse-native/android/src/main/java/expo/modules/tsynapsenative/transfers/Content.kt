@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.transfers
 
+import expo.modules.tsynapsenative.documents.ContentReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -24,6 +25,8 @@ internal class Content(
   private val lazyReader = lazy { files.read(source ?: throw FileNeededException()) }
 
   val reader by lazyReader
+
+  fun another(): ContentReader = files.read(source ?: throw FileNeededException())
 
   suspend fun checkIsSame() {
     val expected = record.current.sha256

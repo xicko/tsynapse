@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 8
+private const val VERSION = 9
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -48,7 +48,9 @@ private const val TRANSFERS = """
     group_count INTEGER,
     group_size INTEGER,
     group_is_folder INTEGER,
-    folder TEXT
+    folder TEXT,
+    recipient_is_phone INTEGER NOT NULL DEFAULT 0,
+    offer_id TEXT
   )
 """
 
@@ -70,6 +72,11 @@ private val sinceVersionSix = listOf(
   "group_is_folder INTEGER",
   "folder TEXT",
 ).map { "ALTER TABLE transfers ADD COLUMN $it" }
+
+private val sinceVersionNine = listOf(
+  "ALTER TABLE transfers ADD COLUMN recipient_is_phone INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE transfers ADD COLUMN offer_id TEXT",
+)
 
 private const val REMOVALS = """
   CREATE TABLE removals (
@@ -143,6 +150,7 @@ internal class ServiceDatabase(private val context: Context) :
     if (oldVersion in 3..5) sinceVersionSix.forEach(database::execSQL)
     if (oldVersion < 7) database.execSQL(SENT_SCREENSHOTS.trimIndent())
     if (oldVersion < 8) createKeptMessages(database)
+    if (oldVersion in 3..8) sinceVersionNine.forEach(database::execSQL)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

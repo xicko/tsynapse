@@ -20,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -42,7 +43,10 @@ internal class FakeCompany : Company {
   }
 }
 
-internal class TransfersFixture(private val savesIntoFolders: Boolean = false) : AutoCloseable {
+internal class TransfersFixture(
+  private val savesIntoFolders: Boolean = false,
+  private val offers: OfferWaits = OfferWaits(),
+) : AutoCloseable {
   val hub = FakeFileHub()
   val provider = FakeDocuments.install()
   val folders = FakeMediaStore.install()
@@ -58,6 +62,9 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
   val lateNews = AtomicInteger()
 
   @Volatile
+  var tailnetAddress: InetAddress? = InetAddress.getLoopbackAddress()
+
+  @Volatile
   var isMetered = false
     set(metered) {
       field = metered
@@ -65,6 +72,9 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
     }
 
   lateinit var link: HubLink
+    private set
+
+  lateinit var guard: TailnetGuard
     private set
 
   lateinit var scope: CoroutineScope
@@ -79,7 +89,7 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
 
   private fun startProcess(): Transfers {
     scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val guard = TailnetGuard({ false }, settings::hubIsOnTailnet)
+    guard = TailnetGuard({ false }, settings::hubIsOnTailnet)
     link = HubLink(HubApi(guard, 2_000), settings)
     val wifi = WifiRule({ isMetered }, settings::largeFilesOverMobileData, most = 2_000)
     val folders = PhoneFolders(context, savesIntoFolders)
@@ -92,9 +102,10 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
       scope = scope,
       wifi = wifi,
       company = company,
-      timing = quick,
+      timing = quick.copy(offers = offers),
       folders = folders,
       artist = { _, _ -> drawn },
+      tailnetAddress = { tailnetAddress },
       tellLater = { lateNews.incrementAndGet() },
     ).also { started ->
       scope.launch { started.endings.collect(endings::add) }

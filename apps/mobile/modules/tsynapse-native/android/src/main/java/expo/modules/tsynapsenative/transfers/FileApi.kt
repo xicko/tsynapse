@@ -21,9 +21,12 @@ import java.util.concurrent.TimeUnit
 private const val LONGEST_ANSWER = 64L * 1024
 private const val ANY_MEDIA_TYPE = "application/octet-stream"
 private const val OFFSET = "Upload-Offset"
-private const val RECEIVER = "Upload-Receiver"
+private const val TAKEN = "taken"
+private const val CLOSED = "closed"
 private const val GROUP = "body.group"
 private const val SHELF = "body.shelf"
+
+internal const val RECEIVER = "Upload-Receiver"
 
 private val jsonType = "application/json".toMediaType()
 private val pictureType = "image/jpeg".toMediaType()
@@ -43,6 +46,18 @@ internal data class Peer(val url: String, val senderKey: String? = null, val rec
 internal data class Upload(val id: String, val received: Long, val mostPerChunk: Long, val expiresAt: String?)
 
 internal data class Introduction(val computer: Peer, val uploadId: String, val isShelved: Boolean = false)
+
+internal data class OfferTerms(val recipientAddress: String, val fetchKey: String, val proofKey: String) {
+  override fun toString() = "OfferTerms($recipientAddress)"
+}
+
+internal data class Offer(
+  val id: String,
+  val isTaken: Boolean = false,
+  val isRefused: Boolean = false,
+  val isClosed: Boolean = false,
+  val terms: OfferTerms? = null,
+)
 
 internal data class Shelf(val kind: String, val takenAt: Long)
 
@@ -71,7 +86,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     val body = JSONObject()
       .put("name", transfer.name)
       .put("sizeBytes", transfer.size)
-      .put("mediaType", transfer.mediaType?.takeIf(mediaTypeShape::matches) ?: ANY_MEDIA_TYPE)
+      .put("mediaType", mediaTypeOf(transfer))
       .putOpt("sha256", transfer.sha256)
       .putOpt("keepSeconds", transfer.keepSeconds)
       .putOpt("recipientId", transfer.recipient?.id)
@@ -129,6 +144,30 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       val computer = Peer(getString("computerUrl"), getString("senderKey"), getString("receiverKey"))
       Introduction(computer, getString("uploadId"), isShelved = optBoolean("shelved"))
     }
+  }
+
+  suspend fun offer(transfer: Transfer, port: Int): Offer =
+    withGroup(transfer) { group ->
+      val body = JSONObject()
+        .putOpt("recipientId", transfer.recipient?.id)
+        .put("name", transfer.name)
+        .put("mediaType", mediaTypeOf(transfer))
+        .put("sizeBytes", transfer.size)
+        .putOpt("sha256", transfer.sha256)
+        .put("port", port)
+        .putOpt("group", group)
+      client.ask(Peer(transfer.hubUrl), "file-offers") {
+        transfer.directKey?.let { header("Idempotency-Key", it) }
+        post(body.toString().toRequestBody(jsonType))
+      }.let(::readOffer)
+    }
+
+  suspend fun renewOffer(hubUrl: String, offerId: String): Offer =
+    client.ask(Peer(hubUrl), "file-offers", offerId, "renewals") { post(ByteArray(0).toRequestBody()) }.let(::readOffer)
+
+  suspend fun withdrawOffer(hubUrl: String, offerId: String) {
+    val hub = Peer(hubUrl)
+    client.newCall(request(hub, "file-offers", offerId) { delete() }).answer(hub) { }
   }
 
   suspend fun <T> download(from: Peer, fileId: String, offset: Long, read: (Response) -> T): T =
@@ -232,6 +271,20 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       isAboutTheRequest = places.isNotEmpty(),
       isAboutGroups = GROUP in places,
       isAboutShelves = SHELF in places,
+    )
+  }
+
+  private fun mediaTypeOf(transfer: Transfer): String =
+    transfer.mediaType?.takeIf(mediaTypeShape::matches) ?: ANY_MEDIA_TYPE
+
+  private fun readOffer(answer: JSONObject): Offer = answer.reading {
+    val address = optString("recipientAddress").ifBlank { null }
+    Offer(
+      id = getString("id"),
+      isTaken = getString("state") == TAKEN,
+      isRefused = has("problem"),
+      isClosed = getString("state") == CLOSED && !has("problem"),
+      terms = address?.let { OfferTerms(it, getString("fetchKey"), getString("proofKey")) },
     )
   }
 

@@ -129,6 +129,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
+import java.net.InetAddress
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_TO_PAIR = 60_000L
@@ -248,6 +249,7 @@ internal class Services(
     hub = hub,
     scope = scope,
     wifi = wifi,
+    tailnetAddress = { tunnel.address()?.let(InetAddress::getByName) },
     tellLater = schedule::tellAboutGroupsLater,
     isReadElsewhere = screenshotMemory::reads,
   )

@@ -149,7 +149,7 @@ private fun Transfer.toMap(): Map<String, Any?> = mapOf(
   "recipientId" to recipient?.id,
   "recipientName" to recipient?.name,
   "way" to way?.value,
-  "triedDirectly" to (directKey != null),
+  "triedDirectly" to (if (recipient?.isPhone == true) offerId != null else directKey != null),
   "discardedAt" to discardedAt,
   "fileId" to fileId,
   "savedUri" to savedUri,

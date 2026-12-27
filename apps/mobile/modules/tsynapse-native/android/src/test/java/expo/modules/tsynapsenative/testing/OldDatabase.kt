@@ -15,11 +15,14 @@ private val newInSix = listOf(
   "folder",
 )
 
+private val newInNine = listOf("recipient_is_phone", "offer_id")
+
 internal fun ServiceDatabase.goBackTo(version: Int, change: (SQLiteDatabase) -> Unit = {}) {
   close()
   val file = File(context.noBackupFilesDir, "tsynapse-services.db")
   SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
-    newInSix.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
+    newInNine.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
+    if (version < 6) newInSix.forEach { old.execSQL("ALTER TABLE transfers DROP COLUMN $it") }
     if (version < 5) {
       old.execSQL("DROP TABLE removals")
       old.execSQL("ALTER TABLE waiting DROP COLUMN is_silent")

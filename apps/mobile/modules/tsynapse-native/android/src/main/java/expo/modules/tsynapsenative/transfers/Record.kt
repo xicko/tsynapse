@@ -9,6 +9,7 @@ internal class Record(
   private val board: TransferBoard,
   private val wifi: WifiRule,
 ) {
+  @Volatile
   var current: Transfer = found(table.find(id))
     private set
 
@@ -18,8 +19,11 @@ internal class Record(
     return current
   }
 
+  val waitsForWifi: Boolean
+    get() = wifi.holdsBack(current)
+
   fun mustNotWaitForWifi() {
-    if (wifi.holdsBack(current)) throw WifiNeededException()
+    if (waitsForWifi) throw WifiNeededException()
   }
 
   fun show(phase: Phase, bytes: Long = current.done) = board.show(id, phase, bytes)

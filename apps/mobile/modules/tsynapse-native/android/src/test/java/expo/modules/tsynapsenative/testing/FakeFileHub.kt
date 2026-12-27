@@ -27,6 +27,17 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       get() = received.size().toLong() == size
   }
 
+  class Made(val id: String, val port: Int) {
+    val fetchKey = "fetch-$id-$port"
+    val proofKey = "proof-$id-$port"
+
+    @Volatile
+    var state = "open"
+
+    @Volatile
+    var problem: String? = null
+  }
+
   private val server = MockWebServer()
   private val byKey = ConcurrentHashMap<String, Stored>()
 
@@ -39,6 +50,10 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   val waiting = CopyOnWriteArrayList<JSONObject>()
   val deliveries = CopyOnWriteArrayList<Pair<String, String?>>()
   val offers = ConcurrentHashMap<String, JSONObject>()
+  val made = ConcurrentHashMap<String, Made>()
+
+  @Volatile
+  var recipientAddress: String? = "127.0.0.1"
 
   val computers = CopyOnWriteArrayList<JSONObject>()
   val shelves = CopyOnWriteArrayList<JSONObject>()
@@ -144,6 +159,8 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       "PATCH uploads" -> uploads[path[1]]?.let { append(it, request) } ?: problem(404)
       "DELETE uploads" -> discard(path[1])
       "GET waiting-files" -> json(JSONObject().put("items", JSONArray(waiting.toList())).toString())
+      "POST file-offers" -> if (path.size == 1) offer(request) else made[path[1]]?.let(::describe) ?: problem(404)
+      "DELETE file-offers" -> noContent().also { made[path[1]]?.let { if (it.state == "open") it.state = "closed" } }
       "GET file-offers" -> offers[path[1]]?.let { json(JSONObject().put("source", it).toString()) } ?: problem(404)
       "PUT files" -> if (path[2] == "thumbnail") picture(path[1], request) else deliver(path[1], request)
       "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
@@ -176,6 +193,22 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
     val sha256 = body.optString("sha256").ifBlank { null }
     body.optJSONObject("shelf")?.let(shelves::add)
     return create(key, body.getString("name"), body.getLong("sizeBytes"), sha256, body.optJSONObject("group"))
+  }
+
+  @Synchronized
+  private fun offer(request: RecordedRequest): MockResponse {
+    val id = "offer-${checkNotNull(request.getHeader("Idempotency-Key"))}"
+    val port = JSONObject(request.body.readUtf8()).getInt("port")
+    val known = made[id]?.takeIf { it.state == "taken" || (it.state == "open" && it.port == port) }
+    return describe(known ?: Made(id, port).also { made[id] = it })
+  }
+
+  private fun describe(offer: Made): MockResponse {
+    val answer = JSONObject().put("id", offer.id).put("state", offer.state).putOpt("problem", offer.problem)
+    if (offer.state == "open") {
+      answer.put("fetchKey", offer.fetchKey).put("proofKey", offer.proofKey).putOpt("recipientAddress", recipientAddress)
+    }
+    return json(answer.toString())
   }
 
   private fun introduce(request: RecordedRequest): MockResponse {
