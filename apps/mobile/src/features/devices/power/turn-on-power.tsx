@@ -1,8 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { CircleHelp } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { useNode } from '@/features/nodes/nodes-queries';
 

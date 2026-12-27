@@ -18,9 +18,11 @@ export function ToolCard({ title, icon: Icon, description, children }: ToolCardP
           <Icon size={scale.icon.large} />
           <H4 size="$5">{title}</H4>
         </XStack>
-        <Text fontSize="$2" color="$textMuted">
-          {description}
-        </Text>
+        {description ? (
+          <Text fontSize="$2" color="$textMuted">
+            {description}
+          </Text>
+        ) : null}
         {children}
       </YStack>
     </Card>

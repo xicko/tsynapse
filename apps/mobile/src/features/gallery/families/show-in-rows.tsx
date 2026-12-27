@@ -1,5 +1,5 @@
 import { Folder } from '@tamagui/lucide-icons';
-import { Card, Text } from '@tsynapse/ui';
+import { Card, Row, Text } from '@tsynapse/ui';
 import { Accordion } from '@tsynapse/ui/show/accordion';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { Fold, FoldArrow, FoldHead } from '@tsynapse/ui/show/fold';

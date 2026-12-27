@@ -1,5 +1,5 @@
 import { TriangleAlert } from '@tamagui/lucide-icons';
-import { Text } from '@tsynapse/ui';
+import { Text, WithInfo } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';

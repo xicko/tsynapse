@@ -1,12 +1,6 @@
 import type { X } from '@tamagui/lucide-icons';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import {
-  ScrollView,
-  View as Box,
-  type LayoutChangeEvent,
-  type ScrollViewInstance,
-} from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import type { ReactNode } from 'react';
+import { ScrollView, View as Box } from 'react-native';
 import { Tabs, View } from 'tamagui';
 
 import { scale } from '../theme/scale';
@@ -16,7 +10,8 @@ import { oneOff } from '../theme/one-off';
 
 import { reachable } from './pressable';
 import { Swap } from './swap';
-import { TabLine, type TabPlace } from './tab-line';
+import { TabLine } from './tab-line';
+import { useChosenInView } from './chosen-in-view';
 import { Text } from './text';
 
 const rowHeight = scale.size.true;

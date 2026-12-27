@@ -1,7 +1,8 @@
 import { Button, EmptyState, FadeIn, Text } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Spinner, View, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';

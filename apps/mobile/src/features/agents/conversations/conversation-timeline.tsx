@@ -1,6 +1,7 @@
 import type { AgentConversationPart } from '@tsynapse/api';
 import { Button, Problem, Text } from '@tsynapse/ui';
-import { Spinner, View, YStack } from 'tamagui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
+import { View, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
 import { useNow } from '@/time/use-now';

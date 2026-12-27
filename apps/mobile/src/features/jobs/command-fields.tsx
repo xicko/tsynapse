@@ -1,8 +1,7 @@
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Group, Row, scale, Section, showMenu, SwitchRow, TextField } from '@tsynapse/ui';
+import { Group, Row, scale, Section, showMenu, SwitchRow, Text, TextField } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
-import { Text } from 'tamagui';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';

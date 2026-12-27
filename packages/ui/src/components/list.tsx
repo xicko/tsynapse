@@ -12,7 +12,16 @@ import { Name } from './name';
 import { fromTheStart, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
+import {
+  endGoesBelow,
+  insideRow,
+  rowDetail,
+  rowGap,
+  rowIcon,
+  rowShape,
+  rowTitle,
+  textBeforeAnEnd,
+} from './row-shape';
 import { Text } from './text';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';

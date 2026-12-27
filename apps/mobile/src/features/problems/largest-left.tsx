@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useLeftByAgents } from '@/features/devices/left-by-agents/left-by-agents-queries';
 import { largestOf, leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';

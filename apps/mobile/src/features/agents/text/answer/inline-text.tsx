@@ -1,6 +1,6 @@
-import { focusRingOutside, Text, TextPart } from '@tsynapse/ui';
-import { memo, useMemo, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Text, TextPart } from '@tsynapse/ui';
+import { memo, useMemo, useState } from 'react';
+import { Link } from '@tsynapse/ui/show/link';
 
 import { openDevice } from '@/features/devices/open-device';
 
@@ -52,29 +52,6 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
       {...(isCode ? { style: codeStyle, fontSize: sizes[size].code, bg: '$field' } : {})}
     >
       {shown}
-    </TextPart>
-  );
-}
-
-type LinkProps = { readonly open: () => void; readonly children: ReactNode };
-
-function LinkText({ open, children }: LinkProps) {
-  const keys = {
-    tabIndex: 0,
-    onKeyDown: ({ key }: { readonly key: string }) => {
-      if (key === 'Enter') open();
-    },
-  } as const;
-  return (
-    <TextPart
-      role="link"
-      color="$infoText"
-      cursor="pointer"
-      focusVisibleStyle={focusRingOutside}
-      onPress={open}
-      {...(Platform.OS === 'web' ? keys : {})}
-    >
-      {children}
     </TextPart>
   );
 }

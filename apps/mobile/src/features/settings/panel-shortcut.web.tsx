@@ -1,4 +1,4 @@
-import { Group, Row, Text } from '@tsynapse/ui';
+import { Row, Text } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { PanelChoices, PanelPart } from '@/desktop/desktop-shell';

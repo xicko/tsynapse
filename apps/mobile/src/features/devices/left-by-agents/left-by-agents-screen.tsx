@@ -1,10 +1,10 @@
 import type { AgentLeftoverList, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { EmptyState, Row, showMenu } from '@tsynapse/ui';
+import { EmptyState, Row, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text, View } from 'tamagui';
+import { ScrollView, View } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';

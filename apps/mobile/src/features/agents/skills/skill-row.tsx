@@ -1,7 +1,8 @@
 import type { AgentSkill } from '@tsynapse/api';
 import { Badge, SwitchRow, Text } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { memo } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { formatBytes } from '@/features/files/file-facts';

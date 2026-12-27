@@ -1,6 +1,6 @@
 import type { Settings } from '@tsynapse/api';
 import { MonitorCog, Plus } from '@tamagui/lucide-icons';
-import { ChoiceGroup, Group, Row, Section, Text } from '@tsynapse/ui';
+import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';

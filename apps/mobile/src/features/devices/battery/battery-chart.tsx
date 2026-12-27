@@ -1,6 +1,7 @@
 import type { BatteryHistory, Device } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { useMemo, useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { percentShown } from '@/features/agents/load/load-words';
 import { useNode } from '@/features/nodes/nodes-queries';

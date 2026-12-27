@@ -1,7 +1,7 @@
 import type { Job } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, confirm, showToast } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Button, confirm, showToast, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';

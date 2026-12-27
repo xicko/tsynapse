@@ -1,5 +1,6 @@
 import type { Settings } from '@tsynapse/api';
 import { Reveal, Swap, Text } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { useState } from 'react';
 import { ScrollView, View, YStack } from 'tamagui';
 

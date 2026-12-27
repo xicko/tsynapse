@@ -1,7 +1,6 @@
 import { Send } from '@tamagui/lucide-icons';
-import { BottomSheet, scale } from '@tsynapse/ui';
+import { BottomSheet, scale, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
-import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';

@@ -1,5 +1,5 @@
 import type { ComputerLoadProblem, Node } from '@tsynapse/api';
-import { EmptyState, Text } from '@tsynapse/ui';
+import { EmptyState, Text, WithInfo } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';

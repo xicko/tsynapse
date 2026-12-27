@@ -1,8 +1,7 @@
 import type { Node, RemovedWorktree } from '@tsynapse/api';
 import { Copy, FolderX, Undo2 } from '@tamagui/lucide-icons';
-import { Row, Section, showMenu, type MenuItem } from '@tsynapse/ui';
+import { type MenuItem, Row, Section, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
-import { Text } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 import { formatBytes } from '@/features/files/file-facts';

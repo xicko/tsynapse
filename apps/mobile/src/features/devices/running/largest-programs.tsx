@@ -1,6 +1,7 @@
 import type { RunningProgram } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { DataTable, type Column } from '@tsynapse/ui/content/data-table';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { percentShown } from '@/features/agents/load/load-words';
 import { formatBytes } from '@/features/files/file-facts';

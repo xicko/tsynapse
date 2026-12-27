@@ -1,5 +1,6 @@
-import { styled, Text, View } from 'tamagui';
+import { styled, View } from 'tamagui';
 
+import { Text } from '../components/text';
 import { scale } from '../theme/scale';
 import { shadow } from '../theme/shadows';
 

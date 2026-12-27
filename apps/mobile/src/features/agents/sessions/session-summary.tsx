@@ -1,4 +1,5 @@
-import { IconButton, Reveal, scale, Text } from '@tsynapse/ui';
+import { IconButton, Reveal, Text } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';

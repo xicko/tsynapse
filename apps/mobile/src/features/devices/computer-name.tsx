@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { PlatformIcon } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { PlatformIcon, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
 

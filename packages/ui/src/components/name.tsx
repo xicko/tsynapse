@@ -1,4 +1,6 @@
-import { isBlank, noName } from './name-parts';
+import { Platform } from 'react-native';
+
+import { breakingAtHyphens, isBlank, noName } from './name-parts';
 import type { NameProps } from './name-props';
 import { Text } from './text';
 

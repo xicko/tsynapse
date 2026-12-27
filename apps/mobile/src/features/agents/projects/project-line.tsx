@@ -1,7 +1,8 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale, Text } from '@tsynapse/ui';
-import { View, XStack } from 'tamagui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
+import { XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { useTellMissing } from '@/queries/missing-parts';

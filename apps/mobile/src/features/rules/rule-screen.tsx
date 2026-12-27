@@ -1,6 +1,7 @@
 import { ApiError, type RuleRun } from '@tsynapse/api';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
 import { JobShape } from '@/features/jobs/job-shape';

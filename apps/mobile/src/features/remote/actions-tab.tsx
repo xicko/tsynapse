@@ -1,7 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { Button, scale, Text } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { H4, Spinner, View, XStack, YStack } from 'tamagui';
+import { H4, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 

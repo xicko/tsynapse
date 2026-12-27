@@ -1,6 +1,7 @@
 import { Square, SquareCheck } from '@tamagui/lucide-icons';
 import { scale, Text } from '@tsynapse/ui';
 import { memo } from 'react';
+import { Line } from '@tsynapse/ui/show/line';
 import { View, XStack, YStack } from 'tamagui';
 
 import type { Block, Heading, List, ListItem } from '../markdown/blocks';

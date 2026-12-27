@@ -1,5 +1,5 @@
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Section, Text } from '@tsynapse/ui';
+import { Button, Group, Section, Text } from '@tsynapse/ui';
 
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';

@@ -8,7 +8,7 @@ import { FadeIn } from '../../components/fade-in';
 import { Problem } from '../../components/problem';
 import { SearchField } from '../../components/search-field';
 import { Text } from '../../components/text';
-import { FlatList } from '../../sheets';
+import { SheetList } from '../../sheets';
 import { scale } from '../../theme/scale';
 
 import { keysOfList } from './keys-of-list';

@@ -1,6 +1,6 @@
 import type { AgentLoadLimit } from '@tsynapse/api';
 import { Pause, Play } from '@tamagui/lucide-icons';
-import { Button, Text } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { inOneLine } from '@/features/devices/names';

@@ -1,5 +1,7 @@
-import type { JobRun } from '@tsynapse/api';
+import type { Job, JobRun } from '@tsynapse/api';
 import { GroupPart, Text } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import type { ReactElement } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 

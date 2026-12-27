@@ -1,4 +1,4 @@
-import { FieldNote, Reveal, Section, Text } from '@tsynapse/ui';
+import { FieldNote, type OnInfo, Reveal, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';

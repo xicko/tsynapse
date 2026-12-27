@@ -8,6 +8,7 @@ import { boxOf } from '../components/measured';
 import { placeBeside, type Box } from '../components/place-beside';
 import { reachable } from '../components/pressable';
 import { Text } from '../components/text';
+import { HintHostInside } from '../hint/hint-host';
 import { scale } from '../theme/scale';
 import { shadow } from '../theme/shadows';
 

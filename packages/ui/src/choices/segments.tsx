@@ -1,5 +1,4 @@
-import { useDirection } from '@tamagui/use-direction';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { ScrollView } from 'react-native';
 import { styled, View, XStack } from 'tamagui';
 
 import type { Choice } from '../components/choice-group';
@@ -14,7 +13,6 @@ import {
 } from '../components/radio-group';
 import { RingOver } from '../components/ring-over';
 import { Text } from '../components/text';
-import { settleCurve } from '../theme/curves';
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 import { oneOff } from '../theme/one-off';

@@ -1,6 +1,7 @@
 import type { Device } from '@tsynapse/api';
+import { Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useNode } from '@/features/nodes/nodes-queries';
 import { fullTime, sinceTime, timeAgo } from '@/time/format-time';

@@ -1,6 +1,6 @@
-import type { Job } from '@tsynapse/api';
+import type { Job, JobCommand } from '@tsynapse/api';
 import { Button, Card, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 

@@ -1,4 +1,4 @@
-import { Section, Text } from '@tsynapse/ui';
+import { SwitchRow } from '@tsynapse/ui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 

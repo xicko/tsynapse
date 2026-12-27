@@ -5,8 +5,8 @@ import { Spinner, styled, View, XStack } from 'tamagui';
 import { FadeIn } from '../../components/fade-in';
 import { FieldFrame, useFieldWords, type FieldWords } from '../../components/field-frame';
 import { reachable } from '../../components/pressable';
+import { pressedLook } from '../../components/pressed-look';
 import { Text } from '../../components/text';
-import { focusRing } from '../../theme/focus-ring';
 import { scale } from '../../theme/scale';
 
 const Pressed = styled(XStack, {

@@ -1,5 +1,7 @@
 import type { AgentTodo } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
+import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { MovingRowView } from '@/queries/moving-row-view';

@@ -338,9 +338,9 @@ export default defineConfig([
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, bareText, casts, drawnByHand, foldedByHand, ...movement),
+    rules: forbid(words, bareText, code, drawnByHand, foldedByHand, ...movement),
   },
-  { files: opensNoFold, rules: forbid(words, bareText, casts, drawnByHand, ...movement) },
+  { files: opensNoFold, rules: forbid(words, bareText, code, drawnByHand, ...movement) },
   {
     files: [
       'packages/ui/src/{choices,components,show}/**/*.tsx',
@@ -348,14 +348,14 @@ export default defineConfig([
       'packages/ui/src/fields/parts/listed-line.tsx',
     ],
     ignores: tests,
-    rules: forbid(words, bareText, casts, ...movement),
+    rules: forbid(words, bareText, code, ...movement),
   },
   {
     files: movesWhatIsBeside,
     rules: forbid(
       words,
       bareText,
-      casts,
+      code,
       drawnByHand,
       foldedByHand,
       outsideOfJavaScript,
@@ -365,9 +365,9 @@ export default defineConfig([
   },
   {
     files: isAskedAbove,
-    rules: forbid(words, bareText, casts, outsideOfJavaScript, underTheFinger, withoutLayout),
+    rules: forbid(words, bareText, code, outsideOfJavaScript, underTheFinger, withoutLayout),
   },
-  { files: waitsForRepair, rules: forbid(words, bareText, casts, outsideOfJavaScript, lessMotion) },
+  { files: waitsForRepair, rules: forbid(words, bareText, code, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
@@ -407,7 +407,7 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, bareText, casts, foldedByHand, ...movement, {
+    rules: forbid(words, bareText, code, foldedByHand, ...movement, {
       selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
       message:
         'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
@@ -441,6 +441,6 @@ export default defineConfig([
   },
   {
     files: ['packages/ui/src/components/text.tsx'],
-    rules: forbid(words, casts, drawnByHand, foldedByHand, ...movement),
+    rules: forbid(words, code, drawnByHand, foldedByHand, ...movement),
   },
 ]);

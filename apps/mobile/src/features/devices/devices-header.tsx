@@ -1,8 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { Plus, RefreshCw } from '@tamagui/lucide-icons';
-import { IconButton, Problem, scale, Text } from '@tsynapse/ui';
+import { endGoesBelow, IconButton, Problem, scale, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { openSheet } from '@/sheets/open-sheet';

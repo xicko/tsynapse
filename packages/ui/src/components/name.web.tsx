@@ -1,10 +1,12 @@
 import { useDirection } from '@tamagui/use-direction';
-import { XStack } from 'tamagui';
+import { useRef } from 'react';
+import { XStack, type TamaguiTextElement } from 'tamagui';
 
 import { cutHintName } from '../hint/watch-hints';
 
 import { inTwoParts, isBlank, noName } from './name-parts';
 import type { NameProps } from './name-props';
+import { useClosedCut } from './rest-of-a-cut';
 import { Text } from './text';
 
 const exact = { whiteSpace: 'pre' } as const;

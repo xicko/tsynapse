@@ -4,8 +4,16 @@ import type {
   AgentPullRequestRemark,
   AgentWholePullRequest,
 } from '@tsynapse/api';
-import { Check, CircleDashed, GitCommitHorizontal, Minus, X } from '@tamagui/lucide-icons';
-import { Button, Card, Row, Section, Text } from '@tsynapse/ui';
+import {
+  Check,
+  CircleDashed,
+  GitCommitHorizontal,
+  MessageSquarePlus,
+  Minus,
+  X,
+} from '@tamagui/lucide-icons';
+import { Button, Card, Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
+import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';

@@ -14,7 +14,7 @@ import {
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
-import { Spinner, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { useTellAnswer } from '@/features/nodes/in-order-of-answers';

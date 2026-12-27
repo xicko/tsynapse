@@ -1,9 +1,9 @@
 import type { JobRun } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { Square } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
 import { CopyButton } from '@/features/devices/copy-button';

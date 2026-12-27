@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { View as Frame } from 'react-native';
 import { styled, View, YStack, type FontSizeTokens } from 'tamagui';
 
 import { FadeIn } from '../components/fade-in';

@@ -1,7 +1,6 @@
-import type { VitalHistory } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { ThinLine } from '@tsynapse/ui/content/thin-line';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { FactFold } from '../fact-section';
