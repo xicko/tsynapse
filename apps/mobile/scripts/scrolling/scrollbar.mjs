@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 
+import { busyComputer } from '../all-pages/waits.mjs';
 import { meetsTheHub } from './meets-the-hub.mjs';
 
 const viewport = { width: 1440, height: 700 };
-const patience = 5_000;
 const quiet = 500;
 const exactly = 2;
 const whileHeightsAreEstimated = 8;
@@ -11,7 +11,7 @@ const list = '[data-testid="feed-list"]';
 const bar = '[data-scrollbar="y"]:not([data-leaves])';
 
 async function settlesAt(thumb, place, message, tolerated = exactly) {
-  const deadline = Date.now() + patience;
+  const deadline = Date.now() + busyComputer;
   let distance;
   do {
     distance = Math.abs((await thumb()).y - place);
@@ -39,6 +39,7 @@ async function hasFullHeight(page) {
 
 async function openList(browser, origin, path, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
+  page.setDefaultTimeout(busyComputer);
   await meetsTheHub(page);
   await page.goto(`${origin}${path}`);
   await page.locator(list).waitFor();

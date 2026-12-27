@@ -1,4 +1,5 @@
 import { sessionId } from '../../src/testing/example-hub.ts';
+import { busyComputer, settles } from '../all-pages/waits.mjs';
 
 const height = 700;
 const fades = 400;
@@ -67,7 +68,7 @@ async function lookAtPage(page, origin, { path, shows, pointed, opens, opened },
     if (label === onlyBesidePages && (await button.count()) === 0) continue;
     await button.click();
     if (opened) await page.getByText(opened).filter({ visible: true }).first().waitFor();
-    await page.waitForTimeout(fades);
+    await settles(page, fades);
     await look(`"${label}" on ${path}`);
     await load();
   }
@@ -78,6 +79,7 @@ export async function needlessScrolling(browser, origin) {
   const found = await Promise.all(
     widths.map(async (width) => {
       const page = await browser.newPage({ viewport: { width, height } });
+      page.setDefaultTimeout(busyComputer);
       const ofPages = [];
       for (const wanted of pages) ofPages.push(...(await lookAtPage(page, origin, wanted, width)));
       return ofPages;

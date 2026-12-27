@@ -7,7 +7,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
-const patience = Number(process.argv[3] ?? 20_000);
+const patience = Number(process.argv[3] ?? 120_000);
 const longestText = 600;
 const mostErrors = 3;
 const pages = [

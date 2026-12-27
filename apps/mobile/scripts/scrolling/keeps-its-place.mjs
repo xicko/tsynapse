@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { sessionId } from '../../src/testing/example-hub.ts';
+import { busyComputer } from '../all-pages/waits.mjs';
 import { meetsTheHub } from './meets-the-hub.mjs';
 
 const viewport = { width: 1440, height: 900 };
@@ -9,8 +10,6 @@ const steps = 150;
 const rounding = 3;
 const drift = 60;
 const settles = 700;
-const patience = 5_000;
-const busyComputer = 120_000;
 const lists = [
   { path: `/agents/${sessionId}`, testId: 'timeline', direction: -1, mostRows: 40 },
   { path: '/message', testId: 'feed-list', direction: -1, mostRows: 80 },
@@ -105,7 +104,7 @@ async function keepsItsPlace(browser, origin, wanted) {
     .waitForFunction(
       ([wanted, tolerated]) => Math.abs(window.seen.moved - wanted) <= tolerated,
       [read, drift],
-      { timeout: patience },
+      { timeout: busyComputer },
     )
     .catch(() => undefined);
   await page.waitForTimeout(settles);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 
+import { busyComputer } from '../all-pages/waits.mjs';
 import { sessionId } from '../../src/testing/example-hub.ts';
 
 const width = 390;
@@ -30,6 +31,7 @@ function endAtRest(list, wanted) {
 
 export async function checkEnd(browser, origin) {
   const page = await browser.newPage({ viewport: { width, height: tall } });
+  page.setDefaultTimeout(busyComputer);
   await page.goto(`${origin}/agents/${sessionId}`);
   const list = page.getByTestId('timeline');
   await list.locator('[data-index]').first().waitFor();

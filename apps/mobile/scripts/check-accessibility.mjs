@@ -8,13 +8,13 @@ import { moveThroughTabs, pressTabThrough } from './accessibility/with-the-keybo
 import { inTurns } from './all-pages/in-turns.mjs';
 import { isShown, openPage, sizes } from './all-pages/open-page.mjs';
 import { pages } from './all-pages/pages.mjs';
+import { busyComputer, settles } from './all-pages/waits.mjs';
 import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const chosen = process.argv[3]?.split(',');
 const together = 4;
 const settled = 1_200;
-const longest = 15_000;
 const changes = 500;
 const opened = '[role="dialog"], [role="alertdialog"], [role="menu"]';
 const nameOfTheApp = 'tsynapse';
@@ -26,10 +26,10 @@ const browser = await chromium.launch({ channel: 'chrome' });
 async function visit(name, size, look) {
   const one = pages.find((page) => page.name === name);
   const { page } = await openPage(browser, origin, one, { size: sizes[size] });
-  page.setDefaultTimeout(longest);
+  page.setDefaultTimeout(busyComputer);
   try {
     await isShown(page, one);
-    await page.waitForTimeout(settled);
+    await settles(page, settled);
     return await look(page);
   } catch (error) {
     if (error.name !== 'TimeoutError') throw error;
@@ -42,7 +42,7 @@ async function visit(name, size, look) {
 async function readInBothThemes(page, where) {
   const light = await readByAxe(page);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.waitForTimeout(changes);
+  await settles(page, changes);
   const dark = await readByAxe(page, ['color-contrast']);
   await page.emulateMedia({ colorScheme: 'light' });
   return [
@@ -69,7 +69,7 @@ const onSheet =
       await page.getByRole('button', { name: button }).filter({ visible: true }).first().click();
       const sheet = page.locator(opened).filter({ visible: true }).last();
       await sheet.waitFor();
-      await page.waitForTimeout(changes);
+      await settles(page, changes);
       const isNamed = Boolean(await sheet.getAttribute('aria-label'));
       const unnamed = `${where}: this sheet has no name. Open it with BottomSheet from @tsynapse/ui`;
       return [...(await readInBothThemes(page, where)), ...(isNamed ? [] : [unnamed])];

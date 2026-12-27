@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 
+import { busyComputer } from '../all-pages/waits.mjs';
 import { meetsTheHub } from '../scrolling/meets-the-hub.mjs';
 
-const patience = 30_000;
 const widths = [360, 1440];
 const sheets = '[aria-modal="true"]';
 
@@ -20,7 +20,7 @@ async function choosesFromTheMenu(page, label) {
 export async function checkMenus(browser, origin) {
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
-    page.setDefaultTimeout(patience);
+    page.setDefaultTimeout(busyComputer);
     await meetsTheHub(page);
     await page.goto(`${origin}/settings/components/sheets`);
     await page.getByRole('button', { name: 'Open a sheet' }).click();

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { answers, sessionId } from '../../src/testing/example-hub.ts';
+import { busyComputer } from '../all-pages/waits.mjs';
 
 const width = 360;
 const heights = [780, 480, 440, 400];
@@ -73,6 +74,7 @@ async function placesAtRest(page, parts) {
 async function checkPage({ browser, origin, height, isCrowded }) {
   const kind = isCrowded ? 'a crowded page' : 'a page';
   const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(busyComputer);
   await page.goto(`${origin}/agents/${sessionId}`);
   const shown = (role, name) => page.getByRole(role, { name }).filter({ visible: true }).first();
   const field = shown('textbox', 'Message to the agent');

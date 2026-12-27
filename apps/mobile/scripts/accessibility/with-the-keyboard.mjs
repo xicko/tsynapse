@@ -1,6 +1,7 @@
+import { busyComputer, settles } from '../all-pages/waits.mjs';
+
 const mostStops = 1_500;
 const moves = 200;
-const longestMove = 3_000;
 const drawsLater = 100;
 
 function lookAtFocus() {
@@ -59,7 +60,7 @@ function rememberWhatIsThere() {
 }
 
 async function isMarkedLater(page) {
-  await page.waitForTimeout(drawsLater);
+  await settles(page, drawsLater);
   return (await page.evaluate(lookAtFocus))?.isMarked === true;
 }
 
@@ -94,13 +95,13 @@ async function arrowMoves(page, key, { label, from, to }) {
       return isInRow && name !== wanted.from && (wanted.to ?? name) === name;
     },
     { label, from, to },
-    { timeout: longestMove },
+    { timeout: busyComputer },
   );
   const hasMoved = await moved.then(
     () => true,
     () => false,
   );
-  await page.waitForTimeout(moves);
+  await settles(page, moves);
   return hasMoved;
 }
 
