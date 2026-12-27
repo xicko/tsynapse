@@ -15,8 +15,8 @@ const (
 	LargestBuild   = 500 << 20
 	LongestInstall = LongestCrewCall - 30*time.Second
 
-	buildWindow = 8
-	buildPart   = 256 << 10
+	buildWindow = 64
+	buildPart   = 32 << 10
 
 	UnknownInstallProblem = "UNKNOWN"
 )
