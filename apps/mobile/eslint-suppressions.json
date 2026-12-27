@@ -68,9 +68,6 @@
     }
   },
   "src/features/agents/approvals/question-fields.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }
@@ -137,6 +134,11 @@
       "count": 3
     }
   },
+  "src/features/agents/changes/changed-file.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
   "src/features/agents/changes/changes-screen.tsx": {
     "design/line": {
       "count": 1
@@ -149,7 +151,7 @@
   },
   "src/features/agents/changes/comment-strip.tsx": {
     "design/icon": {
-      "count": 2
+      "count": 1
     },
     "design/size": {
       "count": 1
@@ -161,13 +163,7 @@
     }
   },
   "src/features/agents/folded-list.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/line": {
-      "count": 1
-    },
-    "design/size": {
       "count": 1
     }
   },
@@ -349,9 +345,6 @@
     }
   },
   "src/features/agents/questions/questions-card.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }
@@ -422,10 +415,10 @@
   },
   "src/features/agents/sessions/session-summary.tsx": {
     "design/icon": {
-      "count": 2
+      "count": 1
     },
     "design/size": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/agents/sessions/steps/diff-view.tsx": {
@@ -486,14 +479,6 @@
       "count": 1
     }
   },
-  "src/features/agents/start/policy-choice.tsx": {
-    "design/icon": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/features/agents/start/policy-for-all.tsx": {
     "design/size": {
       "count": 1
@@ -538,12 +523,6 @@
     }
   },
   "src/features/agents/tasks/session-tasks.tsx": {
-    "design/icon": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 1
-    },
     "design/space": {
       "count": 1
     }
@@ -1001,9 +980,6 @@
     }
   },
   "src/features/remote/app-entry.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/size": {
       "count": 1
     }
@@ -1141,13 +1117,7 @@
     }
   },
   "src/features/settings/licenses/library-row.tsx": {
-    "design/icon": {
-      "count": 1
-    },
     "design/line": {
-      "count": 1
-    },
-    "design/size": {
       "count": 1
     }
   },
