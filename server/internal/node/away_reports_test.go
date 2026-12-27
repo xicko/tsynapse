@@ -2,6 +2,8 @@ package node
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -43,12 +45,17 @@ func TestTheNodeAsksWhetherTheHubIsThere(t *testing.T) {
 func TestTheNodeTakesTheOrdersForTheLookout(t *testing.T) {
 	t.Parallel()
 	answers := make(chan error, 3)
+	greets := map[string]nodelink.Handler{
+		nodelink.MethodHello: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
+			return nodelink.Welcome{}, nil
+		},
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)
 		if err != nil {
 			return
 		}
-		peer := nodelink.NewPeer(connection, "h", nil, slog.New(slog.DiscardHandler))
+		peer := nodelink.NewPeer(connection, "h", greets, slog.New(slog.DiscardHandler))
 		go func() {
 			answers <- peer.Call(request.Context(), nodelink.MethodLookout, nodelink.Lookout{}, nil)
 			answers <- peer.Call(request.Context(), nodelink.MethodHubLeaves, struct{}{}, nil)
