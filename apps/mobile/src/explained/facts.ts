@@ -76,6 +76,17 @@ export const explained = {
     'A limit is for all agents on a computer together. Projects that work at the same time share it evenly.',
     'Some systems have no exact limit, so there it is approximate. Without a slider, tsynapse there cannot limit agents.',
   ],
+  worktrees: [
+    'Once a day, each computer removes the Git worktrees of agents that are surely done. Not on Windows.',
+    'All work in it is merged, nothing changed for a day, and no session goes on in it.',
+    'You can bring one back for 30 days, on the page of the computer.',
+    'One that you made by hand stays.',
+  ],
+  ringing: [
+    'The other phones show the message without a sound.',
+    'Urgent messages ring on every phone.',
+    'Each phone has to allow it on its own page under Devices.',
+  ],
 } as const satisfies Readonly<Record<string, Facts>>;
 
 export type Topic = keyof typeof explained;

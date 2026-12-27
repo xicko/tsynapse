@@ -66,8 +66,7 @@ func (p Program) RemoveCleanWorktree(ctx context.Context, worktree Worktree) err
 
 func (p Program) RemoveBranchAt(ctx context.Context, repository, branch, commit string) (isGone bool, err error) {
 	err = p.write(ctx, repository, "update-ref", "-d", localBranches+branch, commit)
-	var failed *failure
-	if errors.As(err, &failed) {
+	if _, ok := errors.AsType[*failure](err); ok {
 		return false, nil
 	}
 	if err != nil {

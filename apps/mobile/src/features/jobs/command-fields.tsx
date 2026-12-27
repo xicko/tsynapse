@@ -126,7 +126,7 @@ export function CommandFields({ draft, problems, computerIsGiven, onChange }: Co
         <IconRow draft={draft} onChange={onChange} />
         <SwitchRow
           label="Ask before it runs"
-          hint={isGuess ? 'On, because it may end or delete something' : undefined}
+          hint={isGuess ? 'It may end or delete something' : undefined}
           value={asksFirst ?? isGuess}
           onChange={(wanted) => onChange({ asksFirst: wanted })}
         />

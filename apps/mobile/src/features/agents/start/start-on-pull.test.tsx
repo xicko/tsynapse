@@ -1,4 +1,4 @@
-import type { StartAgentsInputBody } from '@tsynapse/api';
+import type { AgentWholePullRequest, StartAgentsInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';

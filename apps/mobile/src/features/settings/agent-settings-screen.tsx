@@ -8,6 +8,7 @@ import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { limitsHref, loadHref } from '@/features/agents/agent-routes';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
+import { explains } from '@/explained/explained-sheet';
 import { QueryView } from '@/queries/query-view';
 import { withData } from '@/queries/with-data';
 
@@ -72,7 +73,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
         <Group>
           <SwitchRow
             label="Remove finished worktrees"
-            hint="Once a day, a computer removes the Git worktrees where all work is merged, nothing changed for a day and no session goes on. You can bring them back for 30 days. Not on Windows."
+            onInfo={explains('worktrees')}
             value={settings.removeDoneWorktrees}
             {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
             onChange={(removeDoneWorktrees) => save({ removeDoneWorktrees })}

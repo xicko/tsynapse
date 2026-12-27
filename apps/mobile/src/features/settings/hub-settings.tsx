@@ -1,6 +1,7 @@
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
+import { explains } from '@/explained/explained-sheet';
 import { SavedDataNotes } from '@/queries/query-view';
 
 import { AgentNotifications } from './agent-notifications';
@@ -39,7 +40,7 @@ export function HubSettings() {
         {settings && settings.ringsOnPhoneInUse === undefined ? null : (
           <SwitchRow
             label="Ring only on the phone in use"
-            hint="The others show it without a sound. Urgent messages ring everywhere. Each phone has to allow it on its own page"
+            onInfo={explains('ringing')}
             value={settings?.ringsOnPhoneInUse}
             {...switchState(unsaved.ringsOnPhoneInUse !== undefined, waits)}
             onChange={(ringsOnPhoneInUse) => save({ ringsOnPhoneInUse })}

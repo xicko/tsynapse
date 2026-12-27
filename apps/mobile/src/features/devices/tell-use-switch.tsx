@@ -22,11 +22,7 @@ function TellingSwitch({ use, services }: TellingProps) {
     <Group>
       <SwitchRow
         label="Say when this phone is in use"
-        hint={
-          tells
-            ? `Your devices show “${inUseNow}” here while ${counts}`
-            : 'Off. Your devices do not know whether you use it'
-        }
+        hint={tells ? `“${inUseNow}” shows while ${counts}` : undefined}
         value={tells}
         onChange={change}
       />

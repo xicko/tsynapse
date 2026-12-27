@@ -60,7 +60,7 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
     const sure = await confirm({
       title: `Comment and merge through ${nameOf(nodeId)}?`,
       message:
-        'It uses the GitHub login of that computer, and only when you press for it here. You can turn it off again below the comments.',
+        'It uses the GitHub login of that computer, and only when you press. A switch below the comments turns it off.',
       confirmLabel: 'Allow',
     });
     return sure && allow(true);

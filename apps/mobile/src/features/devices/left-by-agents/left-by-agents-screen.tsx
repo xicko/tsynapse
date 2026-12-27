@@ -26,7 +26,7 @@ const noAgents: Obstacle = {
 };
 
 const goesByItself =
-  'A finished worktree goes by itself when nothing in it changed for a day and no session goes on in it. Everything else stays.';
+  'A finished worktree of an agent goes by itself after a quiet day. Everything else stays.';
 
 type WorktreesProps = { readonly node: Node; readonly list: AgentLeftoverList };
 

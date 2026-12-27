@@ -1,6 +1,7 @@
 import type { AgentConversation } from '@tsynapse/api';
+import { Line } from '@tsynapse/ui/show/line';
 import { useLocalSearchParams } from 'expo-router';
-import { Separator, Text, View } from 'tamagui';
+import { Text, View } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { BesideList } from '@/navigation/details/beside-list';
@@ -36,7 +37,7 @@ function About({ nodeId, conversation }: AboutProps) {
           {revealHidden(directory)}
         </Text>
       </PageColumn>
-      <Separator />
+      <Line />
     </>
   );
 }
