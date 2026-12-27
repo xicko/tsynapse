@@ -50,12 +50,12 @@ func TestEveryMethodBelongsToACapability(t *testing.T) {
 		CapabilityFiles:    {MethodFilesExpect, MethodFilesLook, MethodFilesWaiting, MethodFilesDelivered},
 	} {
 		link := NewRegistry().Add("n1", []Capability{capability}, nil)
-		for _, method := range methods {
+		for _, method := range append(methods, MethodVitals, MethodLogins) {
 			if !link.Covers(method) {
 				t.Errorf("a link with %s does not cover %s", capability, method)
 			}
 		}
-		for _, method := range []string{MethodHello, "", string(capability) + "x.run", "x." + string(capability)} {
+		for _, method := range []string{"", string(capability) + "x.run", "x." + string(capability)} {
 			if link.Covers(method) {
 				t.Errorf("a link with %s covers %q", capability, method)
 			}

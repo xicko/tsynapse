@@ -292,6 +292,7 @@ func (m recordingModule) LinkHandlers(nodeID string) map[string]nodelink.Handler
 	return map[string]nodelink.Handler{
 		nodelink.MethodAgentApproval: hear(nodelink.MethodAgentApproval),
 		nodelink.MethodBatteryReport: hear(nodelink.MethodBatteryReport),
+		nodelink.MethodLogins:        hear(nodelink.MethodLogins),
 	}
 }
 
@@ -310,6 +311,7 @@ func TestTheHubDoesNotListenToWhatItDoesNotUse(t *testing.T) {
 	early := h.dial(laptop)
 	refused(early, nodelink.MethodAgentApproval)
 	refused(early, nodelink.MethodBatteryReport)
+	refused(early, nodelink.MethodLogins)
 	if err := early.greet(nodelink.CapabilityAgent); err != nil {
 		t.Fatal(err)
 	}
@@ -327,5 +329,10 @@ func TestTheHubDoesNotListenToWhatItDoesNotUse(t *testing.T) {
 	}
 	if len(module.heard) != 2 {
 		t.Fatalf("the hub heard %d calls, want 2", len(module.heard))
+	}
+	for _, node := range []*testNode{early, untrusted} {
+		if err := node.peer.Call(t.Context(), nodelink.MethodLogins, struct{}{}, nil); err != nil {
+			t.Errorf("what every computer tells is refused: %v", err)
+		}
 	}
 }

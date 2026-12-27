@@ -50,7 +50,8 @@ func (l *Link) Uses(capability Capability) bool {
 }
 
 func (l *Link) Covers(method string) bool {
-	return l.Uses(capabilityOf(method))
+	capability := capabilityOf(method)
+	return capability == everyNode || l.Uses(capability)
 }
 
 func capabilityOf(method string) Capability {
@@ -142,7 +143,7 @@ func (r *Registry) find(nodeID, method string) (*Link, error) {
 	if !found {
 		return nil, ErrDisconnected
 	}
-	if capabilityOf(method) != everyNode && !link.Covers(method) {
+	if !link.Covers(method) {
 		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this node", capabilityOf(method))
 	}
 	return link, nil
