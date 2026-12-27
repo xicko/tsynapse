@@ -155,7 +155,7 @@
         "additionalProperties": false,
         "properties": {
           "deviceId": {
-            "description": "Only for wake: the computer that is woken",
+            "description": "For wake: the computer that is woken. For ring: the phone that rings",
             "maxLength": 200,
             "type": "string"
           },
@@ -168,7 +168,8 @@
             "enum": [
               "wake",
               "run-job",
-              "message"
+              "message",
+              "ring"
             ],
             "type": "string"
           },
@@ -10329,7 +10330,7 @@
             "$ref": "#/components/schemas/RuleTrigger"
           },
           "triggerName": {
-            "description": "The name of the device. Absent when it is gone, and then the rule never runs",
+            "description": "The name of the device or the app. Absent for messages of every app, and for a device that is gone, and then the rule never runs",
             "type": "string"
           }
         },
@@ -10348,7 +10349,7 @@
         "additionalProperties": false,
         "properties": {
           "deviceId": {
-            "description": "Only for wake: the computer that is woken",
+            "description": "For wake: the computer that is woken. For ring: the phone that rings",
             "maxLength": 200,
             "type": "string"
           },
@@ -10361,7 +10362,8 @@
             "enum": [
               "wake",
               "run-job",
-              "message"
+              "message",
+              "ring"
             ],
             "type": "string"
           },
@@ -10463,19 +10465,30 @@
       "RuleTrigger": {
         "additionalProperties": false,
         "properties": {
+          "appId": {
+            "description": "Only for message: the app that it is from. Absent for every app, and then words are needed",
+            "maxLength": 200,
+            "type": "string"
+          },
           "deviceId": {
-            "description": "The device that it happens to",
+            "description": "The device that it happens to. Absent for message, which may come from any device",
             "maxLength": 200,
             "type": "string"
           },
           "kind": {
-            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them",
+            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old",
             "enum": [
               "device-on",
               "device-off",
               "home",
-              "away"
+              "away",
+              "message"
             ],
+            "type": "string"
+          },
+          "words": {
+            "description": "Only for message: what its title, its text or its conversation contains, from the start of a word. Case, accents and punctuation do not matter",
+            "maxLength": 200,
             "type": "string"
           }
         },

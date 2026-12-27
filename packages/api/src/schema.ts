@@ -3724,7 +3724,7 @@ export interface components {
       readonly action: 'open' | 'stop' | 'info' | 'uninstall';
     };
     readonly Action: {
-      /** @description Only for wake: the computer that is woken */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -3732,7 +3732,7 @@ export interface components {
        */
       readonly jobId?: string;
       /** @enum {string} */
-      readonly kind: 'wake' | 'run-job' | 'message';
+      readonly kind: 'wake' | 'run-job' | 'message' | 'ring';
       /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
     };
@@ -7897,11 +7897,11 @@ export interface components {
       readonly mostPerHour: number;
       readonly name: string;
       readonly trigger: components['schemas']['RuleTrigger'];
-      /** @description The name of the device. Absent when it is gone, and then the rule never runs */
+      /** @description The name of the device or the app. Absent for messages of every app, and for a device that is gone, and then the rule never runs */
       readonly triggerName?: string;
     };
     readonly RuleAction: {
-      /** @description Only for wake: the computer that is woken */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -7909,7 +7909,7 @@ export interface components {
        */
       readonly jobId?: string;
       /** @enum {string} */
-      readonly kind: 'wake' | 'run-job' | 'message';
+      readonly kind: 'wake' | 'run-job' | 'message' | 'ring';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
       /** @description Only for message: what the devices of the owner show */
@@ -7950,13 +7950,17 @@ export interface components {
       readonly text: string;
     };
     readonly RuleTrigger: {
-      /** @description The device that it happens to */
+      /** @description Only for message: the app that it is from. Absent for every app, and then words are needed */
+      readonly appId?: string;
+      /** @description The device that it happens to. Absent for message, which may come from any device */
       readonly deviceId?: string;
       /**
-       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them
+       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old
        * @enum {string}
        */
-      readonly kind: 'device-on' | 'device-off' | 'home' | 'away';
+      readonly kind: 'device-on' | 'device-off' | 'home' | 'away' | 'message';
+      /** @description Only for message: what its title, its text or its conversation contains, from the start of a word. Case, accents and punctuation do not matter */
+      readonly words?: string;
     };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
