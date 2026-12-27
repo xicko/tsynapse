@@ -25,6 +25,14 @@ What this does not protect from:
 
 Worth doing: a second factor for the login of your tailnet, the app lock on phones, encrypted disks, and only the capabilities that you use. With several people on one hub, read [who may allow](#trust-from-the-app) first: each of them can run commands on your devices.
 
+### For a first installation
+
+- **Allow only your own login.**
+- **Begin with a computer that holds nothing sensitive.**
+- **Turn on only what you need.** The [table of the capabilities](#nodes) says what each of them may do.
+- **Leave notifications, terminals and agents off** until you know what they reach. Notifications can hold codes and private messages, and a terminal is a shell.
+- **A command that you allow an agent runs as your own account.** It can read and delete everything that you can.
+
 The rest of this page lists the promises, for whoever changes the code or wants to know them exactly. Those about coding agents are in [security-of-agents.md](security-of-agents.md).
 
 ## Who may call
