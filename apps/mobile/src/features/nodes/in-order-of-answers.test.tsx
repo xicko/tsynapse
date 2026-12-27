@@ -1,4 +1,5 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 
 import { renderInApp } from '@/testing/render-in-app';
@@ -12,6 +13,17 @@ function Answer({ name, answer }: Computer) {
   return isHeard ? <Text testID="computer">{name}</Text> : null;
 }
 
+const asked = jest.fn<undefined, [string]>();
+const cancelled = jest.fn<undefined, [string]>();
+
+function Question({ name }: Pick<Computer, 'name'>) {
+  useEffect(() => {
+    asked(name);
+    return () => cancelled(name);
+  }, [name]);
+  return null;
+}
+
 const page = (computers: readonly Computer[], words?: string) => (
   <InOrderOfAnswers
     looking="Searching"
@@ -20,7 +32,8 @@ const page = (computers: readonly Computer[], words?: string) => (
     items={computers}
     computerOf={({ name }) => ({ id: name, displayName: name })}
     isAsked={({ away }) => !away}
-    renderItem={(computer) => <Answer {...computer} />}
+    renderQuestion={({ name }) => <Question name={name} />}
+    renderItem={(computer) => <Answer key={computer.name} {...computer} />}
     after={<Text>the rest</Text>}
   />
 );
@@ -30,7 +43,11 @@ const order = () =>
 const rest = () => screen.queryByText('the rest');
 const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  asked.mockClear();
+  cancelled.mockClear();
+});
 afterEach(() => jest.useRealTimers());
 
 test('an answer stands below those before it, and one line says who still looks', () => {
@@ -70,4 +87,29 @@ test('what stands below comes with the last answer, or after a while, and hides 
   expect(rest()).not.toBeVisible();
   act(() => jest.advanceTimersByTime(200));
   expect(rest()).toBeVisible();
+});
+
+test('an answer that comes after what stands below opens under it and pushes nothing', () => {
+  const all = () =>
+    screen
+      .getAllByText(/^(desk|attic|cellar|the rest)$/)
+      .map(({ props }) => props.children as string);
+  const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
+  render(page([desk, { ...attic, answer: '1' }, cellar]));
+  act(() => jest.advanceTimersByTime(3_100));
+  expect(all()).toEqual(['attic', 'the rest', 'desk', 'cellar']);
+  screen.rerender(page([desk, { ...attic, answer: '1' }, { ...cellar, answer: '2' }]));
+  expect(all()).toEqual(['attic', 'the rest', 'cellar', 'desk']);
+});
+
+test('who still looks is drawn anew at its new place, but keeps its question', () => {
+  const [desk, attic] = [{ name: 'desk' }, { name: 'attic' }];
+  render(page([desk, attic]));
+  const [atFirst, answering] = screen.getAllByTestId('computer');
+  screen.rerender(page([desk, { ...attic, answer: '1' }]));
+  const [answered, looking] = screen.getAllByTestId('computer');
+  expect(answered).toBe(answering);
+  expect(looking).not.toBe(atFirst);
+  expect(asked).toHaveBeenCalledTimes(2);
+  expect(cancelled).not.toHaveBeenCalled();
 });

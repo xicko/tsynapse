@@ -12,7 +12,7 @@ import { SearchedComputers } from '@/features/nodes/searched-computers';
 import { hostsOf, type Host } from '@/features/terminals/hosts';
 import { QueryView } from '@/queries/query-view';
 
-import { ComputerResults } from './computer-results';
+import { ComputerResults, FileQuestion } from './computer-results';
 import { shortestSearch } from './search-queries';
 
 const pauseBeforeAsking = 400;
@@ -26,6 +26,7 @@ function Results({ hosts, words }: HostsProps) {
         <SearchedComputers
           hosts={hosts}
           words={words}
+          renderQuestion={(node) => <FileQuestion node={node} words={words} />}
           renderAnswer={(node) => <ComputerResults node={node} words={words} />}
         />
       </PageColumn>

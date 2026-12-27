@@ -79,6 +79,11 @@ function ConversationsOn({ node, words, ...shown }: ConversationsOnProps) {
   );
 }
 
+function ConversationQuestion({ node, words }: Pick<ConversationsOnProps, 'node' | 'words'>) {
+  useConversationsOn(node.id, words);
+  return null;
+}
+
 type OnComputersProps = ShownProps & { readonly hosts: readonly Host[]; readonly words: string };
 
 export function OnComputers({ hosts, ...props }: OnComputersProps) {
@@ -95,6 +100,7 @@ export function OnComputers({ hosts, ...props }: OnComputersProps) {
       <SearchedComputers
         hosts={hosts}
         words={props.words}
+        renderQuestion={(node) => <ConversationQuestion node={node} words={props.words} />}
         renderAnswer={(node) => <ConversationsOn {...props} node={node} />}
       />
     </YStack>

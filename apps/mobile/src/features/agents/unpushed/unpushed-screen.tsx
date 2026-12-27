@@ -14,7 +14,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { agentKeys } from '../keys';
 import { LeftOut } from '../left-out';
 
-import { ComputerWork } from './computer-work';
+import { ComputerWork, WorkQuestion } from './computer-work';
 
 const noAgents = { title: 'No agents', help: '' };
 
@@ -71,8 +71,9 @@ export function UnpushedScreen() {
                 looking="Looking at"
                 looked="Looked at"
                 items={here}
-                computerOf={itself}
-                renderItem={(node) => <ComputerWork node={node} />}
+                idOf={idOf}
+                renderQuestion={(node) => <WorkQuestion node={node} />}
+                renderItem={(node) => <ComputerWork key={node.id} node={node} />}
                 after={
                   <>
                     <LeftOut rows={away} />

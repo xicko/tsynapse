@@ -3,6 +3,7 @@ import { Reveal, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import {
   createContext,
+  Fragment,
   use,
   useEffect,
   useLayoutEffect,
@@ -14,20 +15,42 @@ import {
 } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { inOneLine } from '@/features/devices/names';
-
-type Answers = { readonly round: string; readonly answered: readonly string[] };
-type Told = { readonly round: string; readonly id: string };
-type Computer = Pick<Node, 'id' | 'displayName'>;
+type Answers = {
+  readonly round: string;
+  readonly order: readonly string[];
+  readonly answered: readonly string[];
+  readonly inTime: number | undefined;
+  readonly timesLowered: Readonly<Record<string, number>>;
+};
+type Told = { readonly round: string; readonly id?: string };
 
 const patience = 10_000;
 const nobody: readonly string[] = [];
 
 const Answering = createContext<(Answers & { tell: (told: Told) => void }) | undefined>(undefined);
 
+function lowered({ order, timesLowered }: Answers, answered: readonly string[]) {
+  const below = order.filter((id) => !answered.includes(id));
+  return {
+    order: [...answered, ...below],
+    timesLowered: {
+      ...timesLowered,
+      ...Object.fromEntries(below.map((id) => [id, (timesLowered[id] ?? 0) + 1])),
+    },
+  };
+}
+
 function heard(before: Answers, { round, id }: Told): Answers {
-  const answered = before.round === round ? before.answered : [];
-  return answered.includes(id) ? before : { round, answered: [...answered, id] };
+  const isSameRound = before.round === round;
+  const answered = isSameRound ? before.answered : [];
+  const inTime = isSameRound ? before.inTime : undefined;
+  if (id === undefined) {
+    if (answered.length === 0) return before;
+    return { round, answered, inTime: answered.length, ...lowered(before, answered) };
+  }
+  if (answered.includes(id)) return before;
+  const now = [...answered, id];
+  return { round, answered: now, inTime, ...lowered(before, now) };
 }
 
 export function useTellAnswer(id: string, hasAnswered: boolean): boolean {
@@ -64,6 +87,7 @@ type InOrderOfAnswersProps<Item> = Pick<LooksProps, 'looking' | 'looked'> & {
   readonly items: readonly Item[];
   readonly computerOf: (item: Item) => Computer;
   readonly isAsked?: (item: Item) => boolean;
+  readonly renderQuestion: (item: Item) => ReactElement;
   readonly renderItem: (item: Item) => ReactElement;
   readonly after: ReactNode;
 };
@@ -75,23 +99,45 @@ export function InOrderOfAnswers<Item>({
   items,
   computerOf,
   isAsked = () => true,
+  renderQuestion,
   renderItem,
   after,
 }: InOrderOfAnswersProps<Item>) {
-  const idOf = (item: Item) => computerOf(item).id;
-  const computers = items.filter(isAsked).map(computerOf);
-  const [askedAtFirst] = useState(() => computers.map(({ id }) => id));
-  const [answers, tell] = useReducer(heard, { round, answered: [] });
-  const [afterShownIn, setAfterShownIn] = useState<string>();
-  const answered = answers.round === round ? answers.answered : nobody;
-  const answering = useMemo(() => ({ round, answered, tell }), [round, answered]);
-  const awaited = computers.filter(({ id }) => !answered.includes(id));
-  if (awaited.length === 0 && afterShownIn !== round) setAfterShownIn(round);
+  const ids = items.map(idOf);
+  const [answers, tell] = useReducer(heard, {
+    round,
+    order: ids,
+    answered: [],
+    inTime: undefined,
+    timesLowered: {},
+  });
+  const [isAfterShown, setAfterShown] = useState(false);
+  const answering = useMemo(() => ({ round, tell }), [round]);
+  const { order, timesLowered } = answers;
+  const isThisRound = answers.round === round;
+  const answered = isThisRound ? answers.answered : [];
+  const inTime = isThisRound ? answers.inTime : undefined;
+  const inOrder = [...order, ...ids.filter((id) => !order.includes(id))];
+  const isComplete = items.every((item) => !isAsked(item) || answered.includes(idOf(item)));
+  if (isComplete && !isAfterShown) setAfterShown(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => setAfterShownIn(round), patience);
+    if (isAfterShown) return undefined;
+    const timer = setTimeout(() => {
+      tell({ round });
+      setAfterShown(true);
+    }, patience);
     return () => clearTimeout(timer);
-  }, [round]);
+  }, [round, isAfterShown]);
+
+  const drawn = (part: readonly string[]) =>
+    part
+      .flatMap((id) => items.find((item) => idOf(item) === id) ?? [])
+      .map((item) => (
+        <Fragment key={`${idOf(item)} ${timesLowered[idOf(item)] ?? 0}`}>
+          {renderItem(item)}
+        </Fragment>
+      ));
 
   const inOrder = [
     ...answered.flatMap((id) => items.find((item) => idOf(item) === id) ?? []),
@@ -99,23 +145,14 @@ export function InOrderOfAnswers<Item>({
   ];
   return (
     <Answering value={answering}>
-      <YStack>
-        {computers.length > 0 ? (
-          <WhoStillLooks {...{ looking, looked, computers, awaited }} />
-        ) : null}
-        {inOrder.map((item) => (
-          <View key={idOf(item)} display={answered.includes(idOf(item)) ? 'flex' : 'none'}>
-            <Reveal open={isAsked(item)} appears={!askedAtFirst.includes(idOf(item))}>
-              <View pt="$4">{renderItem(item)}</View>
-            </Reveal>
-          </View>
-        ))}
-        {afterShownIn === undefined ? null : (
-          <YStack display={afterShownIn === round ? 'flex' : 'none'} pt="$5" gap="$5">
-            {after}
-          </YStack>
-        )}
-      </YStack>
+      {items.filter(isAsked).map((item) => (
+        <Fragment key={idOf(item)}>{renderQuestion(item)}</Fragment>
+      ))}
+      {[
+        ...drawn(inOrder.slice(0, inTime)),
+        isAfterShown ? <Fragment key="after">{after}</Fragment> : null,
+        ...drawn(inOrder.slice(inTime ?? inOrder.length)),
+      ]}
     </Answering>
   );
 }

@@ -69,6 +69,11 @@ function FoundFiles({ files, node }: FoundFilesProps) {
 
 type ComputerResultsProps = { readonly node: Computer; readonly words: string };
 
+export function FileQuestion({ node, words }: ComputerResultsProps) {
+  useFileSearch(node.id, words);
+  return null;
+}
+
 export function ComputerResults({ node, words }: ComputerResultsProps) {
   return (
     <ComputerAnswer
