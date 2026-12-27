@@ -1,7 +1,5 @@
-import { ChoiceGroup, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
-import { DateField } from '@tsynapse/ui/dates/date-field';
-import { TimeField } from '@tsynapse/ui/dates/time-field';
-import { useState } from 'react';
+import { ChoiceGroup, SmoothHeight, Swap } from '@tsynapse/ui';
+import { MomentField } from '@tsynapse/ui/dates/moment-field';
 import { YStack } from 'tamagui';
 
 import { ScheduleFields } from '../jobs/schedule/schedule-fields';
@@ -9,9 +7,7 @@ import { TimeZoneField } from '../jobs/time-zone-field';
 
 import { EndFields } from './end-fields';
 import type { LaterDraft, LaterField, LaterProblems } from './later-draft';
-import { coming, quickTimes, type Moment } from './moments';
-
-const other = 'other';
+import { momentText, quickTimes, type Moment } from './moments';
 
 type WhenFieldsProps = {
   readonly draft: LaterDraft;
@@ -22,38 +18,17 @@ type WhenFieldsProps = {
 };
 
 function PickedTime({ draft, now, problems, onChange }: Omit<WhenFieldsProps, 'reset'>) {
-  const days = coming(now);
-  const isListed = days.some(({ value }) => value === draft.day);
-  const [choosesOther, setChoosesOther] = useState(!isListed);
-  const isOther = choosesOther || !isListed;
+  const { day, clock } = draft;
   return (
-    <YStack gap="$4">
-      <YStack gap="$3">
-        <ChoiceGroup
-          label="Day"
-          choices={[...days, { value: other, label: 'Another day' }]}
-          selected={isOther ? other : draft.day}
-          onSelect={(day) => {
-            setChoosesOther(day === other);
-            if (day !== other) onChange({ day }, 'clock');
-          }}
-        />
-        <Reveal open={isOther} inGap="$3">
-          <DateField
-            label="Which day"
-            earliest={days[0]?.value}
-            value={draft.day || undefined}
-            onChange={(day = '') => onChange({ day }, 'clock')}
-          />
-        </Reveal>
-      </YStack>
-      <TimeField
-        label="Time"
-        error={problems.clock}
-        value={draft.clock || undefined}
-        onChange={(clock = '') => onChange({ clock }, 'clock')}
-      />
-    </YStack>
+    <MomentField
+      label="Day and time"
+      earliest={momentText(now)}
+      error={problems.clock}
+      value={day && clock ? `${day}T${clock}` : undefined}
+      onChange={(moment = '') =>
+        onChange({ day: moment.slice(0, 10), clock: moment.slice(11) }, 'clock')
+      }
+    />
   );
 }
 

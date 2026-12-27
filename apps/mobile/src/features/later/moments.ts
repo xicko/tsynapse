@@ -43,11 +43,9 @@ export function dateText(time: Date): string {
   return parts.map((part) => String(part).padStart(2, '0')).join('-');
 }
 
-export function coming(now: number): readonly { readonly value: string; readonly label: string }[] {
-  return Array.from({ length: daysOffered }, (_, ahead) => {
-    const time = atClock(now, ahead, 12, 0);
-    return { value: dateText(time), label: dayWords(time, now) };
-  });
+export function momentText(at: number): string {
+  const time = new Date(at);
+  return `${dateText(time)}T${clockOf(time)}`;
 }
 
 export function resetOf(

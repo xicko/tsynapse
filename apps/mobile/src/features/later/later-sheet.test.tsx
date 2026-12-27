@@ -9,6 +9,8 @@ import { createJob, createRun } from '@/testing/job-fixture';
 
 import { installFakeAgents } from '../agents/testing/fake-agents';
 
+import { dateText } from './moments';
+
 const agents = installFakeAgents();
 const { hub } = agents;
 
@@ -65,13 +67,15 @@ test('a message for a session that works can go out later, and shows on its page
   const form = within(await sheet());
   expect(form.getByLabelText('What should it do?').props['value']).toBe('then write the notes');
   fireEvent.press(radio('Pick a time'));
-  fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
-  await chooseInPicker('Time', '23:51');
+  await screen.findByRole('button', { name: /^Day and time, / });
   fireEvent.press(button('Plan it'));
-  await waitFor(() => expect(created()).toHaveLength(1));
+  expect(await screen.findByText('Choose a day and a time.')).toBeOnTheScreen();
   const at = new Date();
   at.setDate(at.getDate() + 1);
   at.setHours(23, 51, 0, 0);
+  await chooseInPicker('Day and time', `${dateText(at)} 23:51`);
+  fireEvent.press(button('Plan it'));
+  await waitFor(() => expect(created()).toHaveLength(1));
   expect(created()[0]).toMatchObject({
     kind: 'agent_prompt',
     enabled: true,

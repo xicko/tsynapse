@@ -116,7 +116,7 @@ export function laterOf(job: Job, now: number): LaterDraft {
 
 function pickedTime({ day, clock }: LaterDraft, now: number, problems: LaterProblems) {
   if (!day || !clock) {
-    problems.clock = day ? 'Choose a time.' : 'Choose a day.';
+    problems.clock = 'Choose a day and a time.';
     return undefined;
   }
   const at = new Date(`${day}T${clock}:00`);

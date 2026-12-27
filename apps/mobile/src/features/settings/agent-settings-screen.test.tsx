@@ -132,12 +132,11 @@ test('a shorter time deletes older output only after a yes', async () => {
 test('the owner sets when the morning message comes', async () => {
   saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
   await open();
-  expect(await screen.findByRole('radio', { name: '07:30' })).toBeChecked();
-  fireEvent.press(screen.getByRole('radio', { name: 'Another time' }));
-  await screen.findByRole('button', { name: 'Time in the morning, 07:30' });
-  expect(changes()).toEqual([]);
-  await chooseInPicker('Time in the morning', '645');
+  const field = 'In the morning, tell me what agents did';
+  await screen.findByRole('button', { name: `${field}, 07:30` });
+  await chooseInPicker(field, '645');
   await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }]));
-  fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
+  fireEvent.press(await screen.findByRole('button', { name: `${field}, 06:45` }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Clear' }));
   await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }, { morningAt: '' }]));
 });
