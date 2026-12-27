@@ -201,8 +201,8 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 		return
 	}
 	a.send(ctx, core.Message{
-		Title:           wording.AsIs(tally.title(core.CallerName(ctx, a.devices, tally.sender))),
-		Body:            wording.AsIs(tally.text()),
+		Title:           tally.title(core.CallerName(ctx, a.devices, tally.sender)),
+		Body:            tally.text(),
 		Category:        pushCategory,
 		Key:             "catch-up:" + deviceID,
 		Quiet:           !rings,

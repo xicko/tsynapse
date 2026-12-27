@@ -3,9 +3,9 @@ package notifications
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
-	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type tallySummary struct {
@@ -43,17 +43,17 @@ func (a *announcer) sumUp(deviceID string, tally *catchUp) {
 	})
 }
 
-func (s tallySummary) shown(tally *catchUp) string {
-	lines := []string{s.text, fmt.Sprintf("%s read %d of %d.", s.agent, s.texts, s.total)}
-	var newer []string
+func (s tallySummary) shown(tally *catchUp) wording.Text {
+	lines := []wording.Text{wording.AsIs(s.text), wording.Say("%s read %d of %d.", s.agent, s.texts, s.total)}
+	var newer []wording.Text
 	for _, app := range tally.apps {
 		if count := app.count - s.counts[app.appID]; count > 0 {
-			newer = append(newer, fmt.Sprintf("%s %d", app.label, count))
+			newer = append(newer, countOf(app.label, count))
 		}
 	}
 	if len(newer) > 0 {
 		named := newer[:min(len(newer), mostNamedApps)]
-		lines = append(lines, "Since then: "+countsOf(named, len(newer)-len(named)))
+		lines = append(lines, wording.Say("Since then: %s", countsOf(named, len(newer)-len(named))))
 	}
-	return strings.Join(lines, "\n")
+	return wording.Join(lines, "\n")
 }

@@ -125,7 +125,7 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 		return result{state: stateFailed, message: httperror.BeginLarge(s.inWords(row, err))}
 	}
 	if by.isEcho {
-		return result{state: stateSkipped, message: "What a rule sent starts none, and this came from " + by.links[len(by.links)-1].nameFor(row.Login)}
+		return result{state: stateSkipped, message: "What a rule sent starts none, and this came from " + by.links[len(by.links)-1].nameFor(row.Login).String()}
 	}
 	if reason, title := by.refusal(row); reason != "" {
 		s.tellRefusal(ctx, row, by.with(row), title)
@@ -191,14 +191,14 @@ func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action
 	return ended
 }
 
-func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain, title string) {
+func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain, title wording.Text) {
 	now := s.dependencies.Now()
 	if now.Sub(s.toldAt[row.ID]) < tellAgainAfter {
 		return
 	}
-	body := stopped.inOrderFor(row.Login) + ". The last one did not run. Press to change it."
+	body := wording.Say("%s. The last one did not run. Press to change it.", stopped.inOrderFor(row.Login))
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title: wording.AsIs(title), Body: wording.AsIs(body), Category: messageCategory, Key: "circle:" + row.ID.String(),
+		Title: title, Body: body, Category: messageCategory, Key: "circle:" + row.ID.String(),
 		Data: map[string]string{"ruleId": row.ID.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
 	})
 	if err != nil {
@@ -206,8 +206,12 @@ func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain
 		return
 	}
 	s.toldAt[row.ID] = now
-	echo := core.Moment{Kind: core.MomentMessage, Texts: []string{title, body}}
-	s.chains.await(stopped, []core.Effect{{Moment: echo, For: tellAgainAfter, IsEcho: true}}, now)
+	echoes := make([]core.Effect, 0, len(wording.Languages))
+	for _, spoken := range wording.Languages {
+		echo := core.Moment{Kind: core.MomentMessage, Texts: []string{title.In(spoken), body.In(spoken)}}
+		echoes = append(echoes, core.Effect{Moment: echo, For: tellAgainAfter, IsEcho: true})
+	}
+	s.chains.await(stopped, echoes, now)
 }
 
 func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment core.Moment) string {

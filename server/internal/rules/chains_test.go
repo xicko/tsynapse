@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var jobFailed = core.Moment{Kind: core.MomentJobFailed, JobID: jobID}
@@ -73,6 +74,24 @@ func TestARuleDoesNotStartItselfThroughItsJob(t *testing.T) {
 	bench.now = bench.now.Add(time.Second)
 	bench.happen(deskOn)
 	bench.wantRan(runReport)
+}
+
+func TestTheNewsOfACircleStartsNoRuleInAnyLanguage(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.actions.worksOn = deskID
+	bench.create("Update", deskOn, runReport)
+	named := bench.create("Named", RuleTrigger{Kind: core.MomentMessage, Words: "update"}, wakeDesk)
+	bench.happen(deskOn)
+	bench.happen(deskOn)
+	bench.wantRan(runReport)
+	told := bench.Push.Sent()[0]
+	for _, spoken := range wording.Languages {
+		bench.arrive("com.example.push", told.Title.In(spoken), told.Body.In(spoken))
+	}
+	bench.wantRan()
+	echo := "skipped: What a rule sent starts none, and this came from “Update”"
+	bench.wantRuns(named, echo)
 }
 
 func TestAFailedJobIsRunAgainOnce(t *testing.T) {

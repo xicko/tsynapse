@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -37,12 +38,15 @@ func (c *appCount) addTitle(title string) {
 	c.titles = c.titles[:min(len(c.titles), mostTitlesOfApp)]
 }
 
-func (c *appCount) names() string {
-	named := c.titles[:min(len(c.titles), mostNamedTitles)]
-	if others := len(c.titles) - len(named); others > 0 {
-		return fmt.Sprintf("%s and %d more", strings.Join(named, ", "), others)
+func (c *appCount) names() wording.Text {
+	named := make([]wording.Text, 0, mostNamedTitles)
+	for _, title := range c.titles[:min(len(c.titles), mostNamedTitles)] {
+		named = append(named, wording.AsIs(title))
 	}
-	return joinedWords(named)
+	if others := len(c.titles) - len(named); others > 0 {
+		return wording.Say("%s and %d more", wording.Join(named, ", "), others)
+	}
+	return wording.Listed(named)
 }
 
 type catchUp struct {
@@ -110,55 +114,44 @@ func (c *catchUp) takeRing() bool {
 	return taken
 }
 
-func (c *catchUp) title(sender string) string {
-	kind, noun := "more", "notifications"
+func (c *catchUp) title(sender string) wording.Text {
 	if c.late {
-		kind = "earlier"
+		return wording.Counted(c.total, wording.Say("%s: 1 earlier notification", sender), wording.Say("%s: %d earlier notifications", sender, c.total))
 	}
-	if c.total == 1 {
-		noun = "notification"
-	}
-	return fmt.Sprintf("%s: %d %s %s", sender, c.total, kind, noun)
+	return wording.Counted(c.total, wording.Say("%s: 1 more notification", sender), wording.Say("%s: %d more notifications", sender, c.total))
 }
 
-func (c *catchUp) text() string {
+func (c *catchUp) text() wording.Text {
 	if c.summary.text != "" {
 		return c.summary.shown(c)
 	}
 	apps := slices.Clone(c.apps)
 	slices.SortStableFunc(apps, func(one, other appCount) int { return cmp.Compare(other.count, one.count) })
-	var named []string
+	var named []wording.Text
 	for _, app := range apps[:min(len(apps), mostNamedApps)] {
-		named = append(named, fmt.Sprintf("%s %d", app.label, app.count))
+		named = append(named, countOf(app.label, app.count))
 	}
-	return strings.Join(append([]string{countsOf(named, len(apps)-len(named))}, titlesOf(apps[:len(named)])...), "\n")
+	return wording.Join(append([]wording.Text{countsOf(named, len(apps)-len(named))}, titlesOf(apps[:len(named)])...), "\n")
 }
 
-func countsOf(named []string, others int) string {
-	switch others {
-	case 0:
-		return joinedWords(named)
-	case 1:
-		return strings.Join(named, ", ") + " and 1 more app"
-	default:
-		return fmt.Sprintf("%s and %d more apps", strings.Join(named, ", "), others)
-	}
+func countOf(label string, count int) wording.Text {
+	return wording.AsIs(fmt.Sprintf("%s %d", label, count))
 }
 
-func titlesOf(apps []appCount) []string {
-	var lines []string
+func countsOf(named []wording.Text, others int) wording.Text {
+	if others == 0 {
+		return wording.Listed(named)
+	}
+	first := wording.Join(named, ", ")
+	return wording.Counted(others, wording.Say("%s and 1 more app", first), wording.Say("%s and %d more apps", first, others))
+}
+
+func titlesOf(apps []appCount) []wording.Text {
+	var lines []wording.Text
 	for _, app := range apps {
-		if names := app.names(); names != "" {
-			lines = append(lines, shortened(app.label+": "+names, appLineLimit))
+		if names := app.names(); !names.IsEmpty() {
+			lines = append(lines, names.Changed(func(_ wording.Language, names string) string { return shortened(app.label+": "+names, appLineLimit) }))
 		}
 	}
 	return lines
-}
-
-func joinedWords(words []string) string {
-	last := len(words) - 1
-	if last < 1 {
-		return strings.Join(words, "")
-	}
-	return strings.Join(words[:last], ", ") + " and " + words[last]
 }

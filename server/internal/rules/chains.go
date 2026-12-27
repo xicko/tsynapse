@@ -11,12 +11,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
 	longestChain = 5
 	mostAwaited  = 500
-	somebodys    = "a rule of somebody else"
 )
 
 type link struct {
@@ -25,11 +25,11 @@ type link struct {
 	login string
 }
 
-func (l link) nameFor(login string) string {
+func (l link) nameFor(login string) wording.Text {
 	if l.login != login {
-		return somebodys
+		return wording.Say("a rule of somebody else")
 	}
-	return "“" + l.name + "”"
+	return wording.AsIs("“" + l.name + "”")
 }
 
 type chain struct {
@@ -42,23 +42,27 @@ func (c chain) with(row store.Rule) chain {
 	return chain{links: append(slices.Clone(c.links), link{id: row.ID, name: row.Name, login: row.Login}), isLocked: c.isLocked}
 }
 
-func (c chain) inOrderFor(login string) string {
-	names := make([]string, 0, len(c.links))
-	for _, one := range c.links {
-		names = append(names, one.nameFor(login))
+func (c chain) inOrderFor(login string) wording.Text {
+	var order wording.Text
+	for index, one := range c.links {
+		if index == 0 {
+			order = one.nameFor(login)
+			continue
+		}
+		order = wording.Say("%s, then %s", order, one.nameFor(login))
 	}
-	return strings.Join(names, ", then ")
+	return order
 }
 
-func (c chain) refusal(row store.Rule) (reason, title string) {
+func (c chain) refusal(row store.Rule) (reason string, title wording.Text) {
 	order := c.with(row).inOrderFor(row.Login)
 	switch {
 	case slices.ContainsFunc(c.links, func(one link) bool { return one.id == row.ID }):
-		return "It ends here, or it would go in a circle: " + order, "Rules go in a circle"
+		return "It ends here, or it would go in a circle: " + order.String(), wording.Say("Rules go in a circle")
 	case len(c.links) >= longestChain:
-		return fmt.Sprintf("It ends here, because %d rules started one another: %s", len(c.links), order), "Many rules started one another"
+		return fmt.Sprintf("It ends here, because %d rules started one another: %s", len(c.links), order), wording.Say("Many rules started one another")
 	default:
-		return "", ""
+		return "", wording.Text{}
 	}
 }
 

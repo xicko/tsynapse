@@ -19,9 +19,13 @@ const (
 )
 
 type echo struct {
-	title  string
-	body   string
+	in     []spoken
 	sentAt time.Time
+}
+
+type spoken struct {
+	title string
+	body  string
 }
 
 type echoes struct {
@@ -41,18 +45,20 @@ func newEchoes(ntfyURL string, now func() time.Time) *echoes {
 }
 
 func (e *echoes) remember(message core.Message) {
-	var said []echo
-	now := e.now()
-	for _, spoken := range wording.Languages {
-		sent := echo{title: onlyWords(message.Title.In(spoken)), body: onlyWords(message.Body.In(spoken)), sentAt: now}
-		if sent.title != "" && sent.body != "" && !slices.Contains(said, sent) {
-			said = append(said, sent)
+	sent := echo{sentAt: e.now()}
+	for _, language := range wording.Languages {
+		said := spoken{title: onlyWords(message.Title.In(language)), body: onlyWords(message.Body.In(language))}
+		if said.title != "" && said.body != "" && !slices.Contains(sent.in, said) {
+			sent.in = append(sent.in, said)
 		}
+	}
+	if len(sent.in) == 0 {
+		return
 	}
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	e.dropOld()
-	e.sent = append(e.sent, said...)
+	e.sent = append(e.sent, sent)
 	if len(e.sent) > mostEchoes {
 		e.sent = slices.Delete(e.sent, 0, len(e.sent)-mostEchoes)
 	}
@@ -66,7 +72,9 @@ func (e *echoes) contains(content NotificationContent) bool {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	e.dropOld()
-	return slices.ContainsFunc(e.sent, func(sent echo) bool { return sent.fills(text) })
+	return slices.ContainsFunc(e.sent, func(sent echo) bool {
+		return slices.ContainsFunc(sent.in, func(said spoken) bool { return said.fills(text) })
+	})
 }
 
 func (e *echoes) dropOld() {
@@ -74,25 +82,25 @@ func (e *echoes) dropOld() {
 	e.sent = slices.DeleteFunc(e.sent, func(sent echo) bool { return sent.sentAt.Before(oldest) })
 }
 
-func (e echo) fills(text string) bool {
-	start := strings.Index(text, e.title)
+func (s spoken) fills(text string) bool {
+	start := strings.Index(text, s.title)
 	if start < 0 {
 		return false
 	}
-	repeated := len(e.title) + e.repeatedBody(text[start+len(e.title)-1:])
-	return repeated > len(e.title) && repeated >= len(text)/2
+	repeated := len(s.title) + s.repeatedBody(text[start+len(s.title)-1:])
+	return repeated > len(s.title) && repeated >= len(text)/2
 }
 
-func (e echo) repeatedBody(text string) int {
-	if strings.Contains(text, e.body) {
-		return len(e.body)
+func (s spoken) repeatedBody(text string) int {
+	if strings.Contains(text, s.body) {
+		return len(s.body)
 	}
 	text = strings.TrimSuffix(text, " ")
 	for start := range text {
 		if len(text)-start < shortestCut {
 			break
 		}
-		if text[start] == ' ' && strings.HasPrefix(e.body, text[start:]) {
+		if text[start] == ' ' && strings.HasPrefix(s.body, text[start:]) {
 			return len(text) - start
 		}
 	}
