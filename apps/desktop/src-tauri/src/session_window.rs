@@ -1,3 +1,6 @@
+#[cfg(target_os = "macos")]
+mod cascade;
+
 use std::{sync::Arc, time::Duration};
 
 use tauri::{
@@ -31,7 +34,10 @@ pub fn open(app: &AppHandle, session: &str) -> Result<()> {
             url: WebviewUrl::External(address),
             ..window::config(app, KIND)?
         };
-        window::build(app, &config, &app.state::<Arc<Desktop>>().settings())?
+        let window = window::build(app, &config, &app.state::<Arc<Desktop>>().settings())?;
+        #[cfg(target_os = "macos")]
+        cascade::step_aside(&window)?;
+        window
     };
     Ok(window::bring_forward(&window)?)
 }

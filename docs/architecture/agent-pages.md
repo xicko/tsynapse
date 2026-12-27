@@ -36,6 +36,7 @@ A second session opens beside the shown one, from its menu, by dragging it from 
 "Open in a new window" is in the menu of a session and in its details, in the desktop app and in a browser with a mouse. The window is the whole app in a small size, and it begins at the session. The code is in `features/agents/window`, and `session_window.rs` in the desktop app.
 
 - **Each session has at most one.** Opened again, it comes to the front as it is. Its title begins with the name of the session.
+- **A new one covers no other.** On a Mac every window would open in the middle of the screen, so it steps aside the way AppKit does it (`session_window/cascade.rs`). Windows and Linux do that themselves.
 - **The windows share what is stored.** A draft and the theme change in all of them at once (`storage/other-windows.web.ts`). So a message that was sent in one does not stand unsent in another.
 - **The main window of the desktop app keeps its tasks:** it alone names the hub and takes files from the file manager. The menu speaks to it too, but the size and **Back** belong to the window in front. The size counts for all of them. Whatever only one window may do asks `isOwnWindow()`.
 - **A closed window is gone, with its memory.** The desktop app hides it at once and ends it when no file and no note is on its way any more. Opened before that, the same window comes back.
