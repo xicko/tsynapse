@@ -39,17 +39,20 @@ func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.S
 			continue
 		}
 		if err := e.sendInto(ctx, target, packets); err != nil {
-			e.logger.Warn("send wake-on-LAN packets", "interface", target.name, "error", err)
 			failures = append(failures, err)
 			continue
 		}
 		sent = true
 	}
+	failed := errors.Join(failures...)
 	switch {
 	case sent:
+		if failed != nil {
+			e.logger.Warn("send wake-on-LAN packets into every network", "error", failed)
+		}
 		return nodelink.WakeSent{}, nil
-	case len(failures) > 0:
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s", e.explain(errors.Join(failures...)))
+	case failed != nil:
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s", e.explain(failed))
 	case len(request.Networks) > 0:
 		return nodelink.WakeSent{Absent: true}, nil
 	default:

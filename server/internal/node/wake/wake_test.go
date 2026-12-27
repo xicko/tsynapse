@@ -206,12 +206,29 @@ func TestOneWorkingNetworkIsEnough(t *testing.T) {
 	t.Parallel()
 	networks := newNetworks(t, "wired")
 	networks.broken["wireless"] = syscall.ENETDOWN
+	var log strings.Builder
 	executor := networks.executor("linux", outletOf("wireless", "192.0.2.18/24", ""), outletOf("wired", "192.0.2.17/24", ""))
+	executor.logger = slog.New(slog.NewTextHandler(&log, nil))
 	if _, err := send(t, executor, wakeOn()); err != nil {
 		t.Fatal(err)
 	}
 	if networks.received("wired") == nil {
 		t.Fatal("the working network got nothing")
+	}
+	if !strings.Contains(log.String(), "open wireless") {
+		t.Errorf("log = %q", log.String())
+	}
+}
+
+func TestAFailureThatIsReturnedIsNotLogged(t *testing.T) {
+	t.Parallel()
+	networks := newNetworks(t)
+	networks.broken["wired"] = syscall.ENETDOWN
+	var log strings.Builder
+	executor := networks.executor("linux", outletOf("wired", "192.0.2.17/24", ""))
+	executor.logger = slog.New(slog.NewTextHandler(&log, nil))
+	if _, err := send(t, executor, wakeOn()); err == nil || log.Len() > 0 {
+		t.Errorf("error = %v, log = %q", err, log.String())
 	}
 }
 
