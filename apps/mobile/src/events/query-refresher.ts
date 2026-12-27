@@ -40,6 +40,7 @@ export function createQueryRefresher(queryClient: QueryClient, turns: Turns): Qu
         void invalidate({ queryKey });
         continue;
       }
+      if (!queryClient.getQueryCache().find({ queryKey, exact: false })) continue;
       turns.take(hashKey(queryKey), {
         before: () => letRunningFetchesFinish(queryClient, queryKey),
         work: () => invalidate({ queryKey }),

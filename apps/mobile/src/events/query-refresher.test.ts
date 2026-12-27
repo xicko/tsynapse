@@ -48,6 +48,16 @@ test('a burst of events costs one more fetch, and the last one is never lost', a
   queryClient.clear();
 });
 
+test('news about what no page ever asked for costs one look', () => {
+  const { queryClient, stop } = watchQuery();
+  const turns = { take: jest.fn(), end: jest.fn() };
+  const { refresh } = createQueryRefresher(queryClient, turns);
+  refresh([['sessions', 'another'], ['nodes']]);
+  expect(turns.take.mock.calls.map(([name]: [string]) => name)).toEqual(['["nodes"]']);
+  stop();
+  queryClient.clear();
+});
+
 test('a slow query does not hold back another', async () => {
   const { answer, queryClient, refresher, stop } = watchQuery();
   await answer(0, 'first');

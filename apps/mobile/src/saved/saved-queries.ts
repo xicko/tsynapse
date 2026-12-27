@@ -8,7 +8,7 @@ import { isOpenedOne, keptQueries, type SavedAnswer } from './kept-queries';
 import { ownContract } from './own-contract';
 
 const keptFor = 7 * 24 * 60 * 60 * 1_000;
-const pauseBeforeWriting = 1_000;
+const pauseBeforeWriting = 15_000;
 const hubKey = 'hub';
 const openedKey = 'opened';
 const mostOpened = 20;
