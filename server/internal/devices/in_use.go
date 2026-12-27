@@ -1,50 +1,91 @@
 package devices
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-const inUseFor = 150 * time.Second
+const (
+	inUseFor        = 150 * time.Second
+	afterControlled = time.Minute
+)
 
 type ActivityInput struct {
 	PathInput
 	Body struct {
-		InUse bool `json:"inUse" doc:"Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every two minutes"`
+		InUse      bool `json:"inUse" doc:"Somebody uses the calling device now. Holds for the time in seconds, so say it again before that"`
+		Seconds    int  `json:"seconds,omitempty" minimum:"60" maximum:"900" default:"150" doc:"How long it holds without another word"`
+		PhonesRing bool `json:"phonesRing,omitempty" doc:"Phones ring as always while the device is in use. A phone says so, and a computer that shows no messages. Without it a message that the device shows reaches the phones without a sound"`
 	}
 }
 
 type use struct {
-	since time.Time
+	since      time.Time
+	until      time.Time
+	phonesRing bool
+}
+
+type control struct {
+	hands int
 	until time.Time
 }
 
 type uses struct {
-	mutex    sync.Mutex
-	byDevice map[string]use
+	mutex      sync.Mutex
+	byDevice   map[string]use
+	controlled map[string]control
 }
 
-func (u *uses) note(deviceID string, inUse bool, now time.Time) (hasChanged bool) {
+func (u *uses) begin(deviceID string, lasts time.Duration, phonesRing bool, now time.Time) (hasChanged bool) {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	last, isKnown := u.byDevice[deviceID]
-	if !inUse {
-		delete(u.byDevice, deviceID)
-		return isKnown
+	if from := u.controlled[deviceID]; from.hands > 0 || now.Before(from.until) {
+		return false
 	}
 	if u.byDevice == nil {
 		u.byDevice = map[string]use{}
 	}
+	last, isKnown := u.byDevice[deviceID]
 	goesOn := isKnown && now.Before(last.until)
 	if !goesOn {
 		last.since = now
 	}
-	last.until = now.Add(inUseFor)
+	last.until, last.phonesRing = now.Add(lasts), phonesRing
 	u.byDevice[deviceID] = last
 	return !goesOn
+}
+
+func (u *uses) end(deviceID string) (hasChanged bool) {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	_, isKnown := u.byDevice[deviceID]
+	delete(u.byDevice, deviceID)
+	return isKnown
+}
+
+func (u *uses) take(deviceID string) {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	if u.controlled == nil {
+		u.controlled = map[string]control{}
+	}
+	held := u.controlled[deviceID]
+	held.hands++
+	u.controlled[deviceID] = held
+}
+
+func (u *uses) letGo(deviceID string, now time.Time) {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	held := u.controlled[deviceID]
+	held.hands--
+	held.until = now.Add(afterControlled)
+	u.controlled[deviceID] = held
 }
 
 func (u *uses) since(deviceID string, now time.Time) *time.Time {
@@ -57,16 +98,16 @@ func (u *uses) since(deviceID string, now time.Time) *time.Time {
 	return &last.since
 }
 
-func (u *uses) all(now time.Time) []string {
+func (u *uses) quietingPhones(now time.Time) []string {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	var inUse []string
+	var quieting []string
 	for deviceID, last := range u.byDevice {
-		if now.Before(last.until) {
-			inUse = append(inUse, deviceID)
+		if now.Before(last.until) && !last.phonesRing {
+			quieting = append(quieting, deviceID)
 		}
 	}
-	return inUse
+	return quieting
 }
 
 func (u *uses) forgetSilent(now time.Time) []string {
@@ -79,6 +120,7 @@ func (u *uses) forgetSilent(now time.Time) []string {
 			silent = append(silent, deviceID)
 		}
 	}
+	maps.DeleteFunc(u.controlled, func(_ string, held control) bool { return held.hands == 0 && !now.Before(held.until) })
 	return silent
 }
 
@@ -86,14 +128,29 @@ func (s *Service) putActivity(ctx context.Context, input *ActivityInput) (*core.
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	if s.uses.note(input.DeviceID, input.Body.InUse, s.dependencies.Now()) {
+	hasChanged := false
+	if said := input.Body; said.InUse {
+		lasts := cmp.Or(time.Duration(said.Seconds)*time.Second, inUseFor)
+		hasChanged = s.uses.begin(input.DeviceID, lasts, said.PhonesRing, s.dependencies.Now())
+	} else {
+		hasChanged = s.uses.end(input.DeviceID)
+	}
+	if hasChanged {
 		s.publishUpdate(input.DeviceID)
 	}
 	return nil, nil
 }
 
-func (s *Service) InUse() []string {
-	return s.uses.all(s.dependencies.Now())
+func (s *Service) QuietingPhones() []string {
+	return s.uses.quietingPhones(s.dependencies.Now())
+}
+
+func (s *Service) Control(deviceID string) (letGo func()) {
+	s.uses.take(deviceID)
+	if s.uses.end(deviceID) {
+		s.publishUpdate(deviceID)
+	}
+	return sync.OnceFunc(func() { s.uses.letGo(deviceID, s.dependencies.Now()) })
 }
 
 func (s *Service) endSilentUses() {

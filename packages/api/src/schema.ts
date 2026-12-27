@@ -1594,7 +1594,7 @@ export interface paths {
       readonly cookie?: never;
     };
     readonly get?: never;
-    /** Say whether somebody works at the calling computer, so that the phones need not ring for what it shows */
+    /** Say whether somebody uses the calling device now */
     readonly put: operations['put-activity'];
     readonly post?: never;
     readonly delete?: never;
@@ -3809,8 +3809,16 @@ export interface components {
       readonly text?: string;
     };
     readonly ActivityInputBody: {
-      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every two minutes */
+      /** @description Somebody uses the calling device now. Holds for the time in seconds, so say it again before that */
       readonly inUse: boolean;
+      /** @description Phones ring as always while the device is in use. A phone says so, and a computer that shows no messages. Without it a message that the device shows reaches the phones without a sound */
+      readonly phonesRing?: boolean;
+      /**
+       * Format: int64
+       * @description How long it holds without another word
+       * @default 150
+       */
+      readonly seconds: number;
     };
     readonly AgentAccount: {
       /** @description What can be used beyond the limits. Missing when it is off or not told */

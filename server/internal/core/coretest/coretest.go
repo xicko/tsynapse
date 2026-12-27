@@ -299,6 +299,8 @@ type Devices struct {
 	machines  map[string]ReportedMachine
 	batteries []ReportedBattery
 	used      []string
+
+	controlled map[string]int
 }
 
 type ReportedBattery struct {
@@ -324,7 +326,7 @@ func (d *Devices) List(context.Context) ([]core.Device, error) {
 	return d.Items, nil
 }
 
-func (d *Devices) InUse() []string {
+func (d *Devices) QuietingPhones() []string {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	return slices.Clone(d.used)
@@ -334,6 +336,27 @@ func (d *Devices) Use(deviceIDs ...string) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	d.used = deviceIDs
+}
+
+func (d *Devices) Control(deviceID string) (letGo func()) {
+	d.addHands(deviceID, 1)
+	return sync.OnceFunc(func() { d.addHands(deviceID, -1) })
+}
+
+func (d *Devices) addHands(deviceID string, more int) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	if d.controlled == nil {
+		d.controlled = map[string]int{}
+	}
+	d.controlled[deviceID] += more
+}
+
+func (d *Devices) Hands(deviceID string) (count int, wasEver bool) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	count, wasEver = d.controlled[deviceID]
+	return count, wasEver
 }
 
 func (d *Devices) ReportBattery(_ context.Context, deviceID string, report nodelink.BatteryReport) error {

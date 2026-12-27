@@ -11,7 +11,7 @@ func (s *Service) isSeenAtADesk(ctx context.Context, outgoing core.Message) bool
 	shows := func(deviceID string) bool {
 		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || outgoing.OnComputers && deviceID != outgoing.ExcludeDeviceID
 	}
-	if !slices.ContainsFunc(s.dependencies.Devices.InUse(), shows) {
+	if !slices.ContainsFunc(s.dependencies.Devices.QuietingPhones(), shows) {
 		return false
 	}
 	settings, err := s.dependencies.Settings.Current(ctx)

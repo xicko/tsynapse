@@ -134,7 +134,8 @@ type Device struct {
 type Devices interface {
 	Find(ctx context.Context, deviceID string) (Device, error)
 	List(ctx context.Context) ([]Device, error)
-	InUse() []string
+	QuietingPhones() []string
+	Control(deviceID string) (letGo func())
 	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
 	ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error
 }

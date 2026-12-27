@@ -192,8 +192,20 @@
         "additionalProperties": false,
         "properties": {
           "inUse": {
-            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every two minutes",
+            "description": "Somebody uses the calling device now. Holds for the time in seconds, so say it again before that",
             "type": "boolean"
+          },
+          "phonesRing": {
+            "description": "Phones ring as always while the device is in use. A phone says so, and a computer that shows no messages. Without it a message that the device shows reaches the phones without a sound",
+            "type": "boolean"
+          },
+          "seconds": {
+            "default": 150,
+            "description": "How long it holds without another word",
+            "format": "int64",
+            "maximum": 900,
+            "minimum": 60,
+            "type": "integer"
           }
         },
         "required": [
@@ -18380,7 +18392,7 @@
             "description": "Error"
           }
         },
-        "summary": "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows",
+        "summary": "Say whether somebody uses the calling device now",
         "tags": [
           "devices"
         ]

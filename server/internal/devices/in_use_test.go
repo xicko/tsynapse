@@ -23,8 +23,8 @@ func (b *bench) wantUse(since *time.Time) {
 	if (got == nil) != (since == nil) || got != nil && !got.Equal(*since) {
 		b.t.Fatalf("in use since %v, want %v", got, since)
 	}
-	if isListed := slices.Contains(b.service.InUse(), id); isListed != (since != nil) {
-		b.t.Fatalf("among the devices in use = %v", isListed)
+	if isListed := slices.Contains(b.service.QuietingPhones(), id); isListed != (since != nil) {
+		b.t.Fatalf("among the devices that quiet the phones = %v", isListed)
 	}
 }
 
@@ -94,7 +94,7 @@ func TestOnlyItsOwnerSeesThatADeviceIsInUse(t *testing.T) {
 func TestADeviceThatIsOffIsNotInUse(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, laptop(), phone())
-	bench.service.uses.note(phoneID, true, bench.clock.read())
+	bench.service.uses.begin(phoneID, inUseFor, true, bench.clock.read())
 	if got := bench.device(phoneID); got.InUseSince == nil {
 		t.Fatal("nobody uses the phone")
 	}
@@ -102,4 +102,59 @@ func TestADeviceThatIsOffIsNotInUse(t *testing.T) {
 	if got := bench.device(phoneID); got.InUseSince != nil {
 		t.Fatalf("it is off and in use since %v", got.InUseSince)
 	}
+}
+
+func (b *bench) phoneSays(body map[string]any) {
+	b.t.Helper()
+	api := coretest.Serve(b.t, b.service, identity.Caller{Login: "me@example.com", DeviceID: phoneID})
+	coretest.WantStatus(b.t, api.Put("/devices/"+phoneID+"/activity", body).Code, http.StatusNoContent)
+}
+
+func TestAPhoneInUseHoldsLongerAndLetsPhonesRing(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, laptop(), phone())
+	bench.phoneSays(map[string]any{"inUse": true, "seconds": 600, "phonesRing": true})
+	if quieting := bench.service.QuietingPhones(); len(quieting) != 0 {
+		t.Fatalf("%q quiet the phones", quieting)
+	}
+	bench.clock.advance(10*time.Minute - time.Second)
+	if bench.device(phoneID).InUseSince == nil {
+		t.Fatal("the phone is forgotten too early")
+	}
+	bench.clock.advance(time.Second)
+	if since := bench.device(phoneID).InUseSince; since != nil {
+		t.Fatalf("the phone is silent and in use since %v", since)
+	}
+}
+
+func TestAPhoneThatIsControlledIsNotInUse(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, laptop(), phone())
+	inUse := map[string]any{"inUse": true, "seconds": 600, "phonesRing": true}
+	wantUsed := func(when string, want bool) {
+		t.Helper()
+		if since := bench.device(phoneID).InUseSince; (since != nil) != want {
+			t.Fatalf("%s: in use since %v", when, since)
+		}
+	}
+	bench.phoneSays(inUse)
+	bench.events.take()
+	screen := bench.service.Control(phoneID)
+	bench.wantEvents(updated(phoneID))
+	wantUsed("somebody else took it", false)
+
+	bench.service.Control(phoneID)()
+	bench.clock.advance(afterControlled)
+	bench.service.endSilentUses()
+	bench.phoneSays(inUse)
+	wantUsed("its screen is open elsewhere", false)
+
+	screen()
+	screen()
+	bench.phoneSays(inUse)
+	wantUsed("its screen was closed just now", false)
+	bench.clock.advance(afterControlled)
+	bench.service.endSilentUses()
+	bench.phoneSays(inUse)
+	wantUsed("nobody controls it any more", true)
 }

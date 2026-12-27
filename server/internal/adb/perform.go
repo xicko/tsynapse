@@ -50,6 +50,7 @@ func (s *Service) performOnce(ctx context.Context, device target, wanted order) 
 	}
 	if wanted.isUse {
 		s.dependencies.Security.NoteUse(ctx, core.PhoneControlled, device.deviceID)
+		defer s.dependencies.Devices.Control(device.deviceID)()
 	}
 	result, err := s.execute(ctx, nodeID, device.serial, wanted.input, wanted.arguments)
 	return nodeID, result, err

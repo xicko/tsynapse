@@ -126,6 +126,7 @@ func (s *Service) performForAgent(ctx context.Context, deviceID, script, input, 
 		return "", core.NodeError(err)
 	}
 	defer release()
+	defer s.dependencies.Devices.Control(device.deviceID)()
 	_, result, err := s.perform(ctx, device, order{arguments: []string{"shell", script}, input: input})
 	if err != nil {
 		return "", err

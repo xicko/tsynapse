@@ -25,6 +25,9 @@ func TestACommandIsNotedWhenItsCallerHangsUp(t *testing.T) {
 		t.Fatalf("calls = %q", calls)
 	}
 	fixture.Security.WantNoted(t, controlled)
+	if hands, wasEver := fixture.Devices.Hands("phone"); hands != 0 || !wasEver {
+		t.Errorf("%d still control the phone, ever = %v", hands, wasEver)
+	}
 }
 
 func TestAWrongPINIsNoted(t *testing.T) {

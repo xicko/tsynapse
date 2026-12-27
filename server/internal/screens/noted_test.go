@@ -24,6 +24,9 @@ func TestADeviceThatJoinsAScreenOfAnotherOneIsNoted(t *testing.T) {
 	opened, phone := rig.open()
 	touch(opened, phone, "one")
 	rig.fixture.Security.WantNoted(t, from("laptop"))
+	if hands, _ := rig.fixture.Devices.Hands(phoneID); hands != 1 {
+		t.Errorf("%d control the phone while its screen is open", hands)
+	}
 
 	rig.device = "stolen-phone"
 	touch(opened, phone, "two")

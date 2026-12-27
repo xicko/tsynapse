@@ -180,7 +180,9 @@ func (s *Service) add(opened *session) bool {
 }
 
 func (s *Service) follow(opened *session) {
+	letGo := s.dependencies.Devices.Control(opened.screen.DeviceID)
 	err := opened.run()
+	letGo()
 	<-opened.announced
 	outcome := core.Succeeded
 	if !errors.Is(err, errClosed) && !errors.Is(err, errLeft) && !errors.Is(err, errStopping) {
