@@ -1,7 +1,7 @@
 import type { AgentPullRequestFile, AgentWholePullRequest } from '@tsynapse/api';
-import { ExternalLink } from '@tamagui/lucide-icons';
+import { Bot, ExternalLink } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Problem } from '@tsynapse/ui';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -15,6 +15,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { startOnPullHref } from '../agent-routes';
 import { filesText } from '../changes/counts';
 import { openPulls } from '../open-agent';
 import { pullRequestProblem } from '../publish/branch-words';
@@ -36,9 +37,11 @@ const noFiles: readonly AgentPullRequestFile[] = [];
 
 type PullPlace = { readonly projectId: string; readonly number: number };
 
-function Summary({ pull }: { readonly pull: AgentWholePullRequest }) {
+type SummaryProps = { readonly pull: AgentWholePullRequest; readonly projectId: string };
+
+function Summary({ pull, projectId }: SummaryProps) {
   const now = useNow();
-  const { title, url, author, branch, base, fork, changedAt } = pull;
+  const { number, title, url, state, author, branch, base, fork, changedAt } = pull;
   const problem = pullRequestProblem(pull);
   const standing = standingText(pull);
   return (
@@ -55,6 +58,15 @@ function Summary({ pull }: { readonly pull: AgentWholePullRequest }) {
         {`${fork ? 'a copy: ' : ''}${branch} → ${base}`}
       </PlainText>
       <XStack mt="$2" gap="$2" flexWrap="wrap">
+        {state === 'open' ? (
+          <Button
+            look="outline"
+            icon={Bot}
+            onPress={() => router.push(startOnPullHref(projectId, number))}
+          >
+            Work on this
+          </Button>
+        ) : null}
         <Button look="outline" icon={ExternalLink} onPress={() => void askToOpen(url)}>
           Open on GitHub
         </Button>
@@ -74,10 +86,10 @@ function FilesHead({ pull }: { readonly pull: AgentWholePullRequest }) {
   );
 }
 
-function Head({ pull }: { readonly pull: AgentWholePullRequest }) {
+function Head({ pull, projectId }: SummaryProps) {
   return (
     <YStack gap="$5" pb="$2">
-      <Summary pull={pull} />
+      <Summary pull={pull} projectId={projectId} />
       {pull.body ? <MarkedBody>{pull.body}</MarkedBody> : null}
       <PullChecks runs={pull.runs} />
       <PullCommits {...pull} />
@@ -124,7 +136,7 @@ function LoadedPull({ projectId, number, pull, look }: LoadedPullProps) {
         paddingBottom: spaceBelow,
       }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={<Head pull={pull} />}
+      ListHeaderComponent={<Head pull={pull} projectId={projectId} />}
       ListFooterComponent={
         unlisted > 0 ? (
           <Text pt="$3" fontSize="$2" color="$textMuted">

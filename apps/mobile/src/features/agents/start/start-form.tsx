@@ -68,6 +68,7 @@ type StartFormProps = {
   readonly prompt: string;
   readonly attached: readonly Attached[];
   readonly initial: LastStart;
+  readonly once?: boolean | undefined;
 };
 
 function targetProblem(count: number): string | undefined {
@@ -95,7 +96,14 @@ function StartFailure({ error }: { readonly error: unknown }) {
   );
 }
 
-export function StartForm({ options, draftName, prompt, attached, initial }: StartFormProps) {
+export function StartForm({
+  options,
+  draftName,
+  prompt,
+  attached,
+  initial,
+  once = false,
+}: StartFormProps) {
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
   const sessions = useRecentSessions().data ?? [];
@@ -166,8 +174,10 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     ...(policy ? { approvalPolicy: policy } : {}),
     ...(planFirst ? { planFirst } : {}),
   };
-  const rememberIt = () =>
+  const rememberIt = () => {
+    if (once) return;
     remember(hubUrl, { ...policyToRemember(policy, standing), planFirst: wantsPlan, choices });
+  };
 
   const launch = () => {
     if (waking.needed) {

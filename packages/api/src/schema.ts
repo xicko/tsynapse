@@ -4619,6 +4619,8 @@ export interface components {
       readonly url: string;
     };
     readonly AgentPullRequestAnswer: {
+      /** @description The folder of the project there, where an agent can go on with the pull request */
+      readonly directory?: string;
       /** @description The computer that asked GitHub, or the one with the obstacle */
       readonly nodeId?: string;
       /**

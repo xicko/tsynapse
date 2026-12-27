@@ -33,7 +33,7 @@ func TestOnePullRequestIsReadThroughAComputer(t *testing.T) {
 	asked := b.answerWith(nodelink.MethodAgentPullRequest, found, nil)
 	response := b.phone.Get(path)
 	coretest.WantStatus(t, response.Code, http.StatusOK)
-	wanted := AgentPullRequestAnswer{NodeID: "laptop", PullRequest: &AgentWholePullRequest{
+	wanted := AgentPullRequestAnswer{NodeID: "laptop", Directory: "/laptop/app", PullRequest: &AgentWholePullRequest{
 		AgentOpenPullRequest: AgentOpenPullRequest{
 			AgentPullRequest: AgentPullRequest{Number: 12, Title: "Fix the cart", URL: "https://github.com/team/app/pull/12", State: "open", Base: "main"},
 			Branch:           "fix/cart", ChangedAt: at,

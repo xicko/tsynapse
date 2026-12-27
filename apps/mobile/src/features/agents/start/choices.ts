@@ -33,10 +33,14 @@ export function firstChoice({ agents }: StartOption): ComputerChoice {
   };
 }
 
-export type FolderOn = { readonly nodeId: string; readonly directory: string };
+export type FolderOn = {
+  readonly nodeId: string;
+  readonly directory: string;
+  readonly branch?: string | undefined;
+};
 
 export function choiceIn(
-  { nodeId, directory }: FolderOn,
+  { nodeId, directory, branch }: FolderOn,
   remembered: Choices,
   options: readonly StartOption[],
 ): Choices {
@@ -44,7 +48,7 @@ export function choiceIn(
   if (!option) return {};
   const { branches: _, ...last } =
     stillPossible(remembered, options)[nodeId] ?? firstChoice(option);
-  return { [nodeId]: { ...last, directories: [directory] } };
+  return { [nodeId]: withBranch({ ...last, directories: [directory] }, directory, branch) };
 }
 
 export function choicesOf(sessions: readonly Started[]): Choices {

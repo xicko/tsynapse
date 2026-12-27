@@ -1,18 +1,25 @@
-import type { AgentSession } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
+import type { AgentSession, AgentWholePullRequest } from '@tsynapse/api';
+import { EmptyState, LoadingState } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'tamagui';
 
+import { isUuid } from '@/components/is-uuid';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
+import { sequenceOf } from '../agent-routes';
 import { attachedFrom, type Attached } from '../attachments/attachment';
 import { markOf } from '../policies-for-new';
+import { usePull } from '../pulls/pull-queries';
+import { PullsObstacle } from '../pulls/pulls-obstacle';
 import { useSession } from '../sessions/session-queries';
+import { useAgentBranches } from '../worktrees/worktree-queries';
 
 import { choiceIn, choicesOf, type FolderOn } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
-import { startDraft } from './start-draft';
+import { branchForPull, pullTask } from './pull-task';
+import { startDraft, startOnPullDraft } from './start-draft';
 import { StartForm } from './start-form';
 import { useStartOptions } from './start-queries';
 
@@ -22,6 +29,7 @@ type StartProps = {
   readonly attached?: readonly Attached[];
   readonly settings: LastStart;
   readonly place?: FolderOn | undefined;
+  readonly once?: boolean;
 };
 
 const nothingChosen: LastStart = { choices: {} };
@@ -34,6 +42,7 @@ function Start({
   attached = nothingAttached,
   settings,
   place,
+  once,
 }: StartProps) {
   return (
     <QueryView
@@ -50,6 +59,7 @@ function Start({
             draftName={draftName}
             prompt={prompt}
             attached={attached}
+            once={once}
             initial={
               place
                 ? { ...settings, choices: choiceIn(place, settings.choices, options) }
@@ -86,21 +96,84 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
   );
 }
 
-function StartNew({ place }: { readonly place?: FolderOn | undefined }) {
+function useSettingsForNew(): LastStart {
   const { hubUrl } = useHub();
   const settings = useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen;
+  return { ...beforeAnySetting, ...settings };
+}
+
+function StartNew({ place }: { readonly place?: FolderOn | undefined }) {
+  return <Start draftName={startDraft()} settings={useSettingsForNew()} place={place} />;
+}
+
+type StartInWorktreeProps = {
+  readonly draftName: string;
+  readonly pull: AgentWholePullRequest;
+  readonly place: FolderOn;
+};
+
+function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
+  const settings = useSettingsForNew();
+  const [prompt] = useState(() => pullTask(pull));
+  const { data, isPending } = useAgentBranches(place.nodeId, place.directory);
+  if (isPending) return <LoadingState message="Looking for its branch…" />;
+  const branch = branchForPull(pull, data?.items ?? []);
   return (
-    <Start draftName={startDraft()} settings={{ ...beforeAnySetting, ...settings }} place={place} />
+    <Start
+      once
+      draftName={draftName}
+      prompt={prompt}
+      settings={settings}
+      place={{ ...place, branch }}
+    />
   );
 }
 
+type PullPlace = { readonly projectId: string; readonly number: number };
+
+function StartOnPull({ projectId, number }: PullPlace) {
+  const query = usePull({ projectId, number });
+  return (
+    <QueryView query={query} loading="Asking GitHub…" failed="Could not load the pull request">
+      {({ pullRequest, obstacle = 'unreachable', nodeId, directory }) =>
+        pullRequest && nodeId && directory ? (
+          <StartInWorktree
+            draftName={startOnPullDraft(projectId, number)}
+            pull={pullRequest}
+            place={{ nodeId, directory }}
+          />
+        ) : (
+          <PullsObstacle
+            projectId={projectId}
+            obstacle={obstacle}
+            nodeId={nodeId}
+            look={query.refetch}
+          />
+        )
+      }
+    </QueryView>
+  );
+}
+
+type Address = {
+  readonly from?: string;
+  readonly on?: string;
+  readonly in?: string;
+  readonly project?: string;
+  readonly pull?: string;
+};
+
+function StartFor({ from, on: nodeId, in: directory, project, pull }: Address) {
+  const number = sequenceOf(pull);
+  if (from) return <StartAgain sessionId={from} />;
+  if (isUuid(project) && number) return <StartOnPull projectId={project} number={number} />;
+  return <StartNew place={nodeId && directory ? { nodeId, directory } : undefined} />;
+}
+
 export function StartScreen() {
-  const { from, ...address } = useLocalSearchParams<{ from?: string; on?: string; in?: string }>();
-  const { on: nodeId, in: directory } = address;
-  const place = nodeId && directory ? { nodeId, directory } : undefined;
   return (
     <View flex={1} bg="$background">
-      {from ? <StartAgain sessionId={from} /> : <StartNew place={place} />}
+      <StartFor {...useLocalSearchParams<Address>()} />
     </View>
   );
 }

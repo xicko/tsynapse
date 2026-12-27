@@ -28,6 +28,7 @@ type PullRequestPathInput struct {
 type AgentPullRequestAnswer struct {
 	Obstacle    string                 `json:"obstacle,omitempty" enum:"signed_out,no_program,older_computer,no_access,unreachable,no_git,slow,unreadable,above,no_folder,no_repository,no_remote,other_host,no_computer" doc:"Why it is not known, as in the list"`
 	NodeID      string                 `json:"nodeId,omitempty" doc:"The computer that asked GitHub, or the one with the obstacle"`
+	Directory   string                 `json:"directory,omitempty" doc:"The folder of the project there, where an agent can go on with the pull request"`
 	PullRequest *AgentWholePullRequest `json:"pullRequest,omitempty"`
 }
 
@@ -81,11 +82,11 @@ type AgentPullRequestFile struct {
 }
 
 func (s *Service) readPullRequest(ctx context.Context, input *PullRequestPathInput) (*PrivateOutput[AgentPullRequestAnswer], error) {
-	found, nodeID, obstacle, err := askForOne[nodelink.AgentPullRequestRead](ctx, s, input, nodelink.MethodAgentPullRequest)
+	found, at, obstacle, err := askForOne[nodelink.AgentPullRequestRead](ctx, s, input, nodelink.MethodAgentPullRequest)
 	if err != nil {
 		return nil, err
 	}
-	answer := AgentPullRequestAnswer{Obstacle: obstacle, NodeID: nodeID}
+	answer := AgentPullRequestAnswer{Obstacle: obstacle, NodeID: at.nodeID, Directory: at.folder}
 	if found.PullRequest != nil {
 		answer.PullRequest = toWholePullRequest(*found.PullRequest)
 	}
@@ -93,11 +94,11 @@ func (s *Service) readPullRequest(ctx context.Context, input *PullRequestPathInp
 }
 
 func (s *Service) listPullRequestFiles(ctx context.Context, input *PullRequestPathInput) (*PrivateOutput[AgentPullRequestFiles], error) {
-	found, nodeID, obstacle, err := askForOne[nodelink.AgentPullRequestFiles](ctx, s, input, nodelink.MethodAgentPullRequestFiles)
+	found, at, obstacle, err := askForOne[nodelink.AgentPullRequestFiles](ctx, s, input, nodelink.MethodAgentPullRequestFiles)
 	if err != nil {
 		return nil, err
 	}
-	files := AgentPullRequestFiles{Obstacle: obstacle, NodeID: nodeID, Items: []AgentPullRequestFile{}}
+	files := AgentPullRequestFiles{Obstacle: obstacle, NodeID: at.nodeID, Items: []AgentPullRequestFile{}}
 	for _, file := range found.Items[:min(len(found.Items), pullRequestListMax)] {
 		files.Items = append(files.Items, AgentPullRequestFile{
 			AgentChange: toChange(file.AgentChange, fileDiffMax), Hidden: known(file.Hidden, hiddenReasons, nodelink.HiddenLarge),
@@ -106,13 +107,13 @@ func (s *Service) listPullRequestFiles(ctx context.Context, input *PullRequestPa
 	return &PrivateOutput[AgentPullRequestFiles]{CacheControl: privateAnswer, Body: files}, nil
 }
 
-func askForOne[T interface{ Met() string }](ctx context.Context, s *Service, input *PullRequestPathInput, method string) (found T, nodeID, obstacle string, err error) {
+func askForOne[T interface{ Met() string }](ctx context.Context, s *Service, input *PullRequestPathInput, method string) (found T, from projectFolder, obstacle string, err error) {
 	if _, err := callerOf(ctx); err != nil {
-		return found, "", "", err
+		return found, projectFolder{}, "", err
 	}
 	projectID, err := projectIDFrom(input.ProjectID)
 	if err != nil {
-		return found, "", "", err
+		return found, projectFolder{}, "", err
 	}
 	return askProject[T](ctx, s, projectID, method, func(folder string) any {
 		return nodelink.AgentPullRequestAsk{Directory: folder, Number: input.Number}

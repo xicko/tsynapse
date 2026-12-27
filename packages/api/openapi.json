@@ -2420,6 +2420,10 @@
       "AgentPullRequestAnswer": {
         "additionalProperties": false,
         "properties": {
+          "directory": {
+            "description": "The folder of the project there, where an agent can go on with the pull request",
+            "type": "string"
+          },
           "nodeId": {
             "description": "The computer that asked GitHub, or the one with the obstacle",
             "type": "string"

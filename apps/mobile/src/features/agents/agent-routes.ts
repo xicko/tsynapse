@@ -62,6 +62,10 @@ export function startInHref(nodeId: string, folder: string): Href {
   return { pathname: '/agents/start', params: { on: nodeId, in: folder } };
 }
 
+export function startOnPullHref(projectId: string, number: number): Href {
+  return { pathname: '/agents/start', params: { project: projectId, pull: String(number) } };
+}
+
 export const allRequestsHref: Href = { pathname: '/agents', params: { q: '' } };
 export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';

@@ -72,13 +72,13 @@ func (s *Service) listPullRequests(ctx context.Context, input *ProjectPullReques
 	if err != nil {
 		return nil, err
 	}
-	found, nodeID, obstacle, err := askProject[nodelink.AgentPullRequests](ctx, s, projectID, nodelink.MethodAgentPullRequests, func(folder string) any {
+	found, at, obstacle, err := askProject[nodelink.AgentPullRequests](ctx, s, projectID, nodelink.MethodAgentPullRequests, func(folder string) any {
 		return nodelink.AgentPullRequestsAsk{Directory: folder, Limit: input.Limit, After: input.Cursor}
 	})
 	if err != nil {
 		return nil, err
 	}
-	list := AgentPullRequestList{Obstacle: obstacle, NodeID: nodeID, Items: []AgentOpenPullRequest{}}
+	list := AgentPullRequestList{Obstacle: obstacle, NodeID: at.nodeID, Items: []AgentOpenPullRequest{}}
 	if obstacle == "" {
 		list.fill(found, input.Limit)
 	}
@@ -105,11 +105,11 @@ func toOpenPullRequest(one nodelink.AgentOpenPullRequest) AgentOpenPullRequest {
 	}
 }
 
-func askProject[T interface{ Met() string }](ctx context.Context, s *Service, projectID uuid.UUID, method string, askAt func(folder string) any) (found T, nodeID, obstacle string, err error) {
+func askProject[T interface{ Met() string }](ctx context.Context, s *Service, projectID uuid.UUID, method string, askAt func(folder string) any) (found T, from projectFolder, obstacle string, err error) {
 	var none T
 	places, err := s.placesOfProject(ctx, projectID)
 	if err != nil {
-		return none, "", "", err
+		return none, projectFolder{}, "", err
 	}
 	ctx, cancel := context.WithTimeout(ctx, allComputersTimeout)
 	defer cancel()
@@ -122,24 +122,24 @@ func askProject[T interface{ Met() string }](ctx context.Context, s *Service, pr
 		var answer T
 		err := s.call(ctx, pullRequestsTimeout, at.nodeID, method, askAt(at.folder), &answer)
 		if nodelink.HasCode(err, nodelink.CodeNotFound) {
-			return none, at.nodeID, "", core.NodeError(err)
+			return none, at, "", core.NodeError(err)
 		}
 		met := answer.Met()
 		if err != nil {
 			met = s.obstacleAt(at.nodeID, err)
 		}
 		if met == "" {
-			return answer, at.nodeID, "", nil
+			return answer, at, "", nil
 		}
 		met = known(met, gitHubObstacles, nodelink.PullRequestUnreachable)
 		if met != nodelink.ObstacleNoFolder {
 			settled = at.nodeID
 		}
 		if slices.Index(gitHubObstacles, met) < slices.Index(gitHubObstacles, obstacle) {
-			nodeID, obstacle = at.nodeID, met
+			from, obstacle = at, met
 		}
 	}
-	return none, nodeID, obstacle, nil
+	return none, from, obstacle, nil
 }
 
 func (s *Service) obstacleAt(nodeID string, err error) string {
