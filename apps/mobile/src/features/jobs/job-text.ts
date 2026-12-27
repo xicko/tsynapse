@@ -1,6 +1,6 @@
 import type { Job, JobRun } from '@tsynapse/api';
 
-import { exactTime, timeAgo, timeTaken } from '@/time/format-time';
+import { exactTime, spanUntil, timeAgo } from '@/time/format-time';
 
 import { isPressed } from './commands';
 import type { JobKind } from './job-draft';
@@ -84,6 +84,6 @@ export function runLength({ startedAt, finishedAt, count }: JobRun): string | un
   if (!finishedAt || count) return undefined;
   const milliseconds = Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt));
   if (milliseconds < 1_000) return `${milliseconds} ms`;
-  if (milliseconds >= 60_000) return timeTaken(startedAt, Date.parse(finishedAt));
+  if (milliseconds >= 60_000) return spanUntil(finishedAt, Date.parse(startedAt));
   return `${(milliseconds / 1_000).toFixed(1)} s`;
 }
