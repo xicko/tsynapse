@@ -149,6 +149,8 @@ A new computer offers `battery,wake,adb,power`. Terminals, coding agents, files 
 … | sh -s -- --capabilities battery,wake,adb,power,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
 ```
 
+Make the folders first when they are not there, as on a new server: `mkdir -p ~/code ~/Downloads`. One that comes later is found by itself.
+
 In PowerShell, the options go before the last `}`:
 
 ```powershell

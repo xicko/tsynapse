@@ -1,7 +1,9 @@
 package node
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,6 +28,9 @@ func RealDirectory(path string) (string, error) {
 		return "", fmt.Errorf("this is not an absolute path: %s", path)
 	}
 	resolved, err := filepath.EvalSymlinks(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("there is no folder %s", path)
+	}
 	if err != nil {
 		return "", fmt.Errorf("%s cannot be opened", path)
 	}

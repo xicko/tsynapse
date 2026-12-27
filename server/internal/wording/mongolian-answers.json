@@ -978,6 +978,7 @@
   "there is no Syncthing for %s on %s": "%s, %s-д зориулсан Syncthing алга",
   "there is no empty folder for the question": "асуултад зориулсан хоосон фолдер алга",
   "there is no file at this path on your computer": "таны компьютерийн энэ замд файл алга",
+  "there is no folder %s": "%s гэсэн фолдер алга",
   "there is no folder for skills": "ур чадварт зориулсан фолдер алга",
   "there is no picture": "зураг алга",
   "there is no such answer in this session": "энэ session-д ийм хариу алга",

@@ -170,7 +170,7 @@ func TestTheFolderIsChecked(t *testing.T) {
 		"":                                  "TSYN_RECEIVE_DIR",
 		"  ":                                "TSYN_RECEIVE_DIR",
 		"relative":                          "not an absolute path",
-		filepath.Join(directory, "missing"): "cannot be opened",
+		filepath.Join(directory, "missing"): "there is no folder",
 		file:                                "not a folder",
 	} {
 		if _, err := openFolder(configured); err == nil || !strings.Contains(err.Error(), want) {
