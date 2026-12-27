@@ -101,6 +101,7 @@ const opensNoFold = [
   'apps/mobile/src/features/agents/{suggestions/use-suggestions.ts,todos/todo-card.tsx}',
   'apps/mobile/src/features/panel/panel-list.web.tsx',
   'apps/mobile/src/palette/palette.web.tsx',
+  'packages/ui/src/{dates/parts/month-head,fields/search-line,popover/popover}.tsx',
 ];
 
 const layout =
