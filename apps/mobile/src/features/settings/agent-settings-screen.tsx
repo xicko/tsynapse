@@ -73,7 +73,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
         <Group>
           <SwitchRow
             label="Remove finished worktrees"
-            onInfo={explains('worktrees')}
+            hint="Once a day, a computer removes the Git worktrees of agents where all work is merged, nothing changed for a day and no session goes on. You can bring them back for 30 days. One that you made yourself stays, unless an agent worked in it. Not on Windows."
             value={settings.removeDoneWorktrees}
             {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
             onChange={(removeDoneWorktrees) => save({ removeDoneWorktrees })}
