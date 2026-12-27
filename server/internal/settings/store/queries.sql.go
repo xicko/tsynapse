@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures FROM settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
@@ -34,6 +34,7 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.TimeZone,
 		&i.RemoveDoneWorktrees,
 		&i.RingsOnPhoneInUse,
+		&i.ClipboardPictures,
 	)
 	return i, err
 }
@@ -50,13 +51,14 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     morning_at = coalesce($8, morning_at),
     time_zone = coalesce($9, time_zone),
     clipboard_shared = coalesce($10, clipboard_shared),
-    sum_up_notifications = coalesce($11, sum_up_notifications),
-    agents_read_notifications = coalesce($12, agents_read_notifications),
-    remove_done_worktrees = coalesce($13, remove_done_worktrees),
-    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($14::jsonb, '{}')),
-    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($15::jsonb, '{}')),
+    clipboard_pictures = coalesce($11, clipboard_pictures),
+    sum_up_notifications = coalesce($12, sum_up_notifications),
+    agents_read_notifications = coalesce($13, agents_read_notifications),
+    remove_done_worktrees = coalesce($14, remove_done_worktrees),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($15::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($16::jsonb, '{}')),
     updated_at = now()
-RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone, remove_done_worktrees, rings_on_phone_in_use, clipboard_pictures
 `
 
 type UpdateSettingsParams struct {
@@ -70,6 +72,7 @@ type UpdateSettingsParams struct {
 	MorningAt               *string
 	TimeZone                *string
 	ClipboardShared         *bool
+	ClipboardPictures       *bool
 	SumUpNotifications      *bool
 	AgentsReadNotifications *bool
 	RemoveDoneWorktrees     *bool
@@ -89,6 +92,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.MorningAt,
 		arg.TimeZone,
 		arg.ClipboardShared,
+		arg.ClipboardPictures,
 		arg.SumUpNotifications,
 		arg.AgentsReadNotifications,
 		arg.RemoveDoneWorktrees,
@@ -114,6 +118,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.TimeZone,
 		&i.RemoveDoneWorktrees,
 		&i.RingsOnPhoneInUse,
+		&i.ClipboardPictures,
 	)
 	return i, err
 }

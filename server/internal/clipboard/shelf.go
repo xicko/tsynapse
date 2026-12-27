@@ -13,6 +13,9 @@ import (
 const (
 	mostClips = 200
 	mostBytes = 4 << 20
+
+	mostPictures     = 5
+	mostPictureBytes = 20 << 20
 )
 
 type clip struct {
@@ -20,6 +23,7 @@ type clip struct {
 	deviceID   string
 	deviceName string
 	text       string
+	picture    *copiedPicture
 	key        string
 	sensitive  bool
 	copiedAt   time.Time
@@ -27,21 +31,28 @@ type clip struct {
 	expiresAt  time.Time
 }
 
+type emptied struct {
+	all, pictures int
+}
+
 type shelf struct {
 	mutex   sync.Mutex
 	clips   map[string][]clip
-	emptied int
+	emptied emptied
 }
 
 func newShelf() *shelf {
 	return &shelf{clips: map[string][]clip{}}
 }
 
-func (s *shelf) put(owner string, added clip, echo time.Duration, emptied int) (kept clip, isNew bool, err error) {
+func (s *shelf) put(owner string, added clip, echo time.Duration, emptied emptied) (kept clip, isNew bool, err error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.emptied != emptied {
+	switch {
+	case s.emptied.all != emptied.all:
 		return clip{}, false, errOff
+	case added.picture != nil && s.emptied.pictures != emptied.pictures:
+		return clip{}, false, errPicturesOff
 	}
 	clips := alive(s.clips[owner], added.copiedAt)
 	s.clips[owner] = clips
@@ -52,7 +63,7 @@ func (s *shelf) put(owner string, added clip, echo time.Duration, emptied int) (
 		return clips[newest], false, nil
 	}
 	added.movedAt = added.copiedAt
-	clips = slices.DeleteFunc(clips, func(one clip) bool { return one.text == added.text })
+	clips = slices.DeleteFunc(clips, added.holdsSameAs)
 	s.clips[owner] = withinLimits(append(clips, added))
 	return added, true, nil
 }
@@ -63,33 +74,73 @@ func (c clip) isRepeated(earlier clip) bool {
 
 func (c clip) isEchoOf(earlier clip, within time.Duration) bool {
 	keepsSecret := earlier.sensitive || !c.sensitive
-	return keepsSecret && c.text == earlier.text && c.copiedAt.Sub(earlier.movedAt) < within
+	return keepsSecret && c.holdsSameAs(earlier) && c.copiedAt.Sub(earlier.movedAt) < within
+}
+
+func (c clip) holdsSameAs(other clip) bool {
+	if c.picture == nil || other.picture == nil {
+		return c.picture == other.picture && c.text == other.text
+	}
+	return c.picture.sum == other.picture.sum
+}
+
+func (c clip) size() int {
+	if c.picture == nil {
+		return len(c.text)
+	}
+	return len(c.picture.content)
+}
+
+type room struct {
+	clips, bytes int
+}
+
+func (r *room) takes(size int) bool {
+	if r.clips == 0 || size > r.bytes {
+		r.clips = 0
+		return false
+	}
+	r.clips--
+	r.bytes -= size
+	return true
 }
 
 func withinLimits(clips []clip) []clip {
-	size, first := 0, len(clips)
-	for first > 0 && len(clips)-first < mostClips && size+len(clips[first-1].text) <= mostBytes {
-		first--
-		size += len(clips[first].text)
+	forTexts, forPictures := room{clips: mostClips, bytes: mostBytes}, room{clips: mostPictures, bytes: mostPictureBytes}
+	kept := make([]clip, 0, len(clips))
+	for _, one := range slices.Backward(clips) {
+		left := &forTexts
+		if one.picture != nil {
+			left = &forPictures
+		}
+		if left.takes(one.size()) {
+			kept = append(kept, one)
+		}
 	}
-	return slices.Clone(clips[first:])
+	slices.Reverse(kept)
+	return kept
 }
 
 func alive(clips []clip, now time.Time) []clip {
 	return slices.DeleteFunc(clips, func(one clip) bool { return !one.expiresAt.After(now) })
 }
 
-func (s *shelf) fetchNewest(owner string, now time.Time) (clip, bool) {
+func (s *shelf) fetchNewest(owner string, withPictures bool, now time.Time) (clip, bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	clips := alive(s.clips[owner], now)
 	s.clips[owner] = clips
-	if len(clips) == 0 {
-		return clip{}, false
+	for place, one := range slices.Backward(clips) {
+		if one.isFor(withPictures) {
+			clips[place].movedAt = now
+			return clips[place], true
+		}
 	}
-	newest := &clips[len(clips)-1]
-	newest.movedAt = now
-	return *newest, true
+	return clip{}, false
+}
+
+func (c clip) isFor(withPictures bool) bool {
+	return withPictures || c.picture == nil
 }
 
 func (s *shelf) find(owner string, id uuid.UUID, now time.Time) (clip, bool) {
@@ -104,7 +155,7 @@ func (s *shelf) find(owner string, id uuid.UUID, now time.Time) (clip, bool) {
 	return clips[place], true
 }
 
-func (s *shelf) before(owner string, id uuid.UUID, search string, count int, now time.Time) []clip {
+func (s *shelf) before(owner string, id uuid.UUID, search string, withPictures bool, count int, now time.Time) []clip {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	clips := alive(s.clips[owner], now)
@@ -115,7 +166,7 @@ func (s *shelf) before(owner string, id uuid.UUID, search string, count int, now
 		if len(found) == count {
 			break
 		}
-		if bytes.Compare(one.id[:], id[:]) < 0 && one.matches(search) {
+		if bytes.Compare(one.id[:], id[:]) < 0 && one.isFor(withPictures) && one.matches(search) {
 			found = append(found, one)
 		}
 	}
@@ -142,7 +193,7 @@ func (s *shelf) empty(owner string) bool {
 	return hadSome
 }
 
-func (s *shelf) timesEmptied() int {
+func (s *shelf) timesEmptied() emptied {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	return s.emptied
@@ -151,18 +202,29 @@ func (s *shelf) timesEmptied() int {
 func (s *shelf) emptyAll() bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	s.emptied++
+	s.emptied.all++
 	hadSome := len(s.clips) > 0
 	clear(s.clips)
 	return hadSome
 }
 
-func (s *shelf) expire(now time.Time) (gone bool) {
+func (s *shelf) forgetPictures() bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	s.emptied.pictures++
+	return s.drop(func(one clip) bool { return one.picture != nil })
+}
+
+func (s *shelf) expire(now time.Time) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.drop(func(one clip) bool { return !one.expiresAt.After(now) })
+}
+
+func (s *shelf) drop(isOver func(clip) bool) (gone bool) {
 	for owner, clips := range s.clips {
 		before := len(clips)
-		clips = alive(clips, now)
+		clips = slices.DeleteFunc(clips, isOver)
 		gone = gone || len(clips) < before
 		s.clips[owner] = clips
 		if len(clips) == 0 {

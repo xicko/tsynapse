@@ -31,6 +31,14 @@ const clipOf = (index: number): Clip => ({
   text: words.repeat(1 + (index % 3)),
 });
 
+const copiedPicture: Clip = {
+  ...clipOf(0),
+  id: idOf(699),
+  text: '',
+  expiresAt: at(51),
+  picture: { mediaType: 'image/png', sizeBytes: 1_840_000, width: 2560, height: 1440 },
+};
+
 const pinOf = (index: number): PinnedClip => ({
   id: idOf(720 + index),
   ...fromLaptop,
@@ -50,8 +58,8 @@ const senderOf = (deviceId: string, state: NotificationSender['state']): Notific
 
 export const messageAnswers = {
   '/notes': { items: listOf(20, noteOf) },
-  '/clips': { items: listOf(20, clipOf) },
-  '/clips/latest': clipOf(0),
+  '/clips': { items: [copiedPicture, ...listOf(20, clipOf).slice(1)] },
+  '/clips/latest': copiedPicture,
   '/clips/pins': { items: listOf(3, pinOf) },
   '/notifications': { items: listOf(30, notificationOf) },
   '/notifications/{notificationId}': notificationOf(0),

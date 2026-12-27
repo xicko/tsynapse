@@ -26,4 +26,5 @@ type Setting struct {
 	TimeZone                string
 	RemoveDoneWorktrees     bool
 	RingsOnPhoneInUse       bool
+	ClipboardPictures       bool
 }

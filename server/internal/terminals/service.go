@@ -12,12 +12,12 @@ import (
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
-	"golang.org/x/sync/semaphore"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/picture"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
@@ -42,7 +42,7 @@ type Service struct {
 	isRestored bool
 
 	repeats  singleflight.Group
-	pictures *semaphore.Weighted
+	pictures picture.Door
 
 	mutex    sync.Mutex
 	stopping bool
@@ -57,7 +57,7 @@ func New(dependencies core.Dependencies) *Service {
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		limits:       defaultLimits,
-		pictures:     semaphore.NewWeighted(picturesAtOnce),
+		pictures:     picture.NewDoor(),
 		sessions:     map[string]*session{},
 		opening:      map[string]string{},
 		held:         map[string]int{},

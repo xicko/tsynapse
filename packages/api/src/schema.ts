@@ -1552,6 +1552,26 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/clips/pictures': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Share a copied picture with the caller's other devices
+     * @description PNG or JPEG, at most 10 MB. The hub keeps the last 5 in memory, for an hour.
+     */
+    readonly post: operations['share-clip-picture'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/clips/pins': {
     readonly parameters: {
       readonly query?: never;
@@ -1603,6 +1623,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/clips/{clipId}/picture': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get a copied picture */
+    readonly get: operations['get-clip-picture'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/clips/{clipId}/pin': {
     readonly parameters: {
       readonly query?: never;
@@ -1614,6 +1651,23 @@ export interface paths {
     readonly put?: never;
     /** Keep a copied text in the database until it is removed */
     readonly post: operations['pin-clip'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/clips/{clipId}/thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get a copied picture with at most 320 pixels on each side */
+    readonly get: operations['get-clip-thumbnail'];
+    readonly put?: never;
+    readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -6160,9 +6214,22 @@ export interface components {
       readonly expiresAt: string;
       /** Format: uuid */
       readonly id: string;
+      /** @description What it is, when it is no text */
+      readonly picture?: components['schemas']['ClipPicture'];
       /** @description It looks like a password or a code, and somebody sent it on purpose. An app hides it until it is asked, and marks it so when it puts it into a clipboard */
       readonly sensitive?: boolean;
+      /** @description Empty for a picture */
       readonly text: string;
+    };
+    readonly ClipPicture: {
+      /** Format: int64 */
+      readonly height: number;
+      /** @enum {string} */
+      readonly mediaType: 'image/png' | 'image/jpeg';
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      /** Format: int64 */
+      readonly width: number;
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -8617,6 +8684,8 @@ export interface components {
       readonly agentsReadNotifications?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
+      /** @description Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour */
+      readonly clipboardPictures?: boolean;
       /** @description What is copied on one device can be pasted on the others. The hub keeps it in memory for a day */
       readonly clipboardShared?: boolean;
       /** @description When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never */
@@ -9097,6 +9166,7 @@ export interface components {
       /** @description Only a device that may trust computers can turn this on, usually a phone */
       readonly agentsReadNotifications?: boolean;
       readonly alertsEnabled?: boolean;
+      readonly clipboardPictures?: boolean;
       readonly clipboardShared?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
@@ -9463,6 +9533,7 @@ export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkill
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type ChosenList = components['schemas']['ChosenList'];
 export type Clip = components['schemas']['Clip'];
+export type ClipPicture = components['schemas']['ClipPicture'];
 export type Commands = components['schemas']['Commands'];
 export type CommentOnPullRequestInputBody = components['schemas']['CommentOnPullRequestInputBody'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
@@ -13002,6 +13073,8 @@ export interface operations {
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
+        /** @description Pictures, too. Without this only texts are found, because an older app knows nothing else */
+        readonly pictures?: boolean;
         /** @description Only what contains this. It never finds something sensitive */
         readonly search?: string;
       };
@@ -13099,7 +13172,10 @@ export interface operations {
   };
   readonly 'get-latest-clip': {
     readonly parameters: {
-      readonly query?: never;
+      readonly query?: {
+        /** @description Pictures, too. Without this only texts are found, because an older app knows nothing else */
+        readonly pictures?: boolean;
+      };
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
@@ -13110,6 +13186,44 @@ export interface operations {
       readonly 200: {
         headers: {
           readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Clip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'share-clip-picture': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one picture. The same request sent again with it answers with that clip instead of sharing it once more */
+        readonly 'Idempotency-Key'?: string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/octet-stream': string;
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly Location?: string;
           readonly [name: string]: unknown;
         };
         content: {
@@ -13220,6 +13334,38 @@ export interface operations {
       };
     };
   };
+  readonly 'get-clip-picture': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly clipId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The whole picture */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'image/jpeg': string;
+          readonly 'image/png': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'pin-clip': {
     readonly parameters: {
       readonly query?: never;
@@ -13240,6 +13386,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PinnedClip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-clip-thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly clipId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The small picture */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'image/jpeg': string;
         };
       };
       /** @description Error */

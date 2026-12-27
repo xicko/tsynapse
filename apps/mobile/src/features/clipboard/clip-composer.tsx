@@ -5,8 +5,15 @@ import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { canReadClipboard, readClipboard } from '@/features/terminals/pane/clipboard';
+import {
+  canReadClipboard,
+  readClipboard,
+  readTextOrPicture,
+} from '@/features/terminals/pane/clipboard';
+import { pictureAt } from '@/features/terminals/pane/picture';
 
+import { usePastedPicture } from './use-pasted-picture';
+import { useSharePicture } from './use-share-picture';
 import { useShareText } from './use-share-text';
 
 const tallest = 160;
@@ -14,26 +21,31 @@ const pasteButton = { width: 120, height: 44 };
 
 type SendCopiedProps = {
   readonly busy: boolean;
+  readonly withPictures: boolean;
   readonly onText: (text: string) => void;
+  readonly onPicture: (address: string) => void;
 };
 
-function SendCopied({ busy, onText }: SendCopiedProps) {
+function SendCopied({ busy, withPictures, onText, onPicture }: SendCopiedProps) {
   if (isPasteButtonAvailable) {
     return (
       <ClipboardPasteButton
         style={pasteButton}
         cornerStyle="medium"
-        acceptedContentTypes={['plain-text']}
+        acceptedContentTypes={withPictures ? ['plain-text', 'image'] : ['plain-text']}
         onPress={(pasted) => {
           if (pasted.type === 'text') onText(pasted.text);
+          else onPicture(pasted.data);
         }}
       />
     );
   }
   if (!canReadClipboard()) return null;
   const read = async () => {
-    const text = await readClipboard();
-    if (text) onText(text);
+    const found = withPictures ? await readTextOrPicture() : { text: await readClipboard() };
+    if (!found) return;
+    if ('picture' in found) onPicture(found.picture);
+    else if (found.text) onText(found.text);
   };
   return (
     <Button look="outline" icon={ClipboardPaste} busy={busy} onPress={() => void read()}>
@@ -42,9 +54,11 @@ function SendCopied({ busy, onText }: SendCopiedProps) {
   );
 }
 
-export function ClipComposer() {
+export function ClipComposer({ withPictures }: { readonly withPictures: boolean }) {
   const [text, setText] = useState('');
   const { share, isPending } = useShareText();
+  const { share: sharePicture, isPending: isSendingPicture } = useSharePicture();
+  usePastedPicture(sharePicture, withPictures);
 
   const send = async () => {
     if (await share(text)) setText('');
@@ -68,7 +82,12 @@ export function ClipComposer() {
         }
       />
       <XStack>
-        <SendCopied busy={isPending} onText={(copied) => void share(copied)} />
+        <SendCopied
+          busy={isPending || isSendingPicture}
+          withPictures={withPictures}
+          onText={(copied) => void share(copied)}
+          onPicture={(address) => sharePicture(pictureAt(address))}
+        />
       </XStack>
     </YStack>
   );

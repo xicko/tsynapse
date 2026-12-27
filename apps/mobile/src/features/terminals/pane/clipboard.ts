@@ -2,7 +2,7 @@ import { showToast } from '@tsynapse/ui';
 import { getImageAsync, getStringAsync, hasImageAsync, setStringAsync } from 'expo-clipboard';
 import { Platform } from 'react-native';
 
-import { largestPicture } from './picture';
+import { largestPicture } from '@/hub/picture-request';
 
 type Found = { readonly text: string } | { readonly picture: string };
 

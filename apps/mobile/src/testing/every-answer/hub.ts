@@ -140,6 +140,7 @@ export const hubAnswers = {
     alertsEnabled: true,
     wakeEnabled: true,
     clipboardShared: true,
+    clipboardPictures: true,
     quietWhileInUse: true,
     ringsOnPhoneInUse: false,
     agentsGoOn: true,

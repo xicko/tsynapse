@@ -5260,11 +5260,16 @@
             "format": "uuid",
             "type": "string"
           },
+          "picture": {
+            "$ref": "#/components/schemas/ClipPicture",
+            "description": "What it is, when it is no text"
+          },
           "sensitive": {
             "description": "It looks like a password or a code, and somebody sent it on purpose. An app hides it until it is asked, and marks it so when it puts it into a clipboard",
             "type": "boolean"
           },
           "text": {
+            "description": "Empty for a picture",
             "type": "string"
           }
         },
@@ -5275,6 +5280,37 @@
           "text",
           "copiedAt",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "ClipPicture": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mediaType": {
+            "enum": [
+              "image/png",
+              "image/jpeg"
+            ],
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "width": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mediaType",
+          "sizeBytes",
+          "width",
+          "height"
         ],
         "type": "object"
       },
@@ -11515,6 +11551,10 @@
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
           },
+          "clipboardPictures": {
+            "description": "Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour",
+            "type": "boolean"
+          },
           "clipboardShared": {
             "description": "What is copied on one device can be pasted on the others. The hub keeps it in memory for a day",
             "type": "boolean"
@@ -12808,6 +12848,9 @@
             "type": "boolean"
           },
           "alertsEnabled": {
+            "type": "boolean"
+          },
+          "clipboardPictures": {
             "type": "boolean"
           },
           "clipboardShared": {
@@ -18642,6 +18685,16 @@
             }
           },
           {
+            "description": "Pictures, too. Without this only texts are found, because an older app knows nothing else",
+            "explode": false,
+            "in": "query",
+            "name": "pictures",
+            "schema": {
+              "description": "Pictures, too. Without this only texts are found, because an older app knows nothing else",
+              "type": "boolean"
+            }
+          },
+          {
             "description": "Only what contains this. It never finds something sensitive",
             "explode": false,
             "in": "query",
@@ -18754,6 +18807,18 @@
     "/clips/latest": {
       "get": {
         "operationId": "get-latest-clip",
+        "parameters": [
+          {
+            "description": "Pictures, too. Without this only texts are found, because an older app knows nothing else",
+            "explode": false,
+            "in": "query",
+            "name": "pictures",
+            "schema": {
+              "description": "Pictures, too. Without this only texts are found, because an older app knows nothing else",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -18784,6 +18849,74 @@
           }
         },
         "summary": "Read what was copied last",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/pictures": {
+      "post": {
+        "description": "PNG or JPEG, at most 10 MB. The hub keeps the last 5 in memory, for an hour.",
+        "operationId": "share-clip-picture",
+        "parameters": [
+          {
+            "description": "Made up by the client for one picture. The same request sent again with it answers with that clip instead of sharing it once more",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one picture. The same request sent again with it answers with that clip instead of sharing it once more",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Clip"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Share a copied picture with the caller's other devices",
         "tags": [
           "clipboard"
         ]
@@ -18924,6 +19057,57 @@
         ]
       }
     },
+    "/clips/{clipId}/picture": {
+      "get": {
+        "operationId": "get-clip-picture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clipId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole picture"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a copied picture",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
     "/clips/{clipId}/pin": {
       "post": {
         "operationId": "pin-clip",
@@ -18973,6 +19157,50 @@
           }
         },
         "summary": "Keep a copied text in the database until it is removed",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/{clipId}/thumbnail": {
+      "get": {
+        "operationId": "get-clip-thumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clipId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The small picture"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a copied picture with at most 320 pixels on each side",
         "tags": [
           "clipboard"
         ]

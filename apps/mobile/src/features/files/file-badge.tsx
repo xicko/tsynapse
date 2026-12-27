@@ -49,9 +49,10 @@ type FileBadgeProps = {
   readonly name: string;
   readonly mediaType?: string | undefined;
   readonly picture?: string | undefined;
+  readonly isShortLived?: boolean;
 };
 
-export function FileBadge({ name, mediaType, picture }: FileBadgeProps) {
+export function FileBadge({ name, mediaType, picture, isShortLived = false }: FileBadgeProps) {
   const [failed, setFailed] = useState<string>();
   const { icon: Icon, color, bg } = badges[kindOf(name, mediaType)];
   return (
@@ -67,7 +68,13 @@ export function FileBadge({ name, mediaType, picture }: FileBadgeProps) {
     >
       <Icon size={scale.icon.large} color={color} />
       {picture && picture !== failed ? (
-        <Picture address={picture} label="" fit="cover" onFailed={() => setFailed(picture)} />
+        <Picture
+          address={picture}
+          label=""
+          fit="cover"
+          isShortLived={isShortLived}
+          onFailed={() => setFailed(picture)}
+        />
       ) : null}
     </View>
   );

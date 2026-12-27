@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clipboard/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
@@ -71,16 +72,12 @@ func (s *Service) pin(ctx context.Context, input *PathInput) (*pinned, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.isShared(ctx); err != nil {
+	if _, err := s.allowed(ctx); err != nil {
 		return nil, err
 	}
-	id, err := uuid.Parse(input.ClipID)
+	found, err := s.findClip(owner, input)
 	if err != nil {
-		return nil, errGone()
-	}
-	found, exists := s.shelf.find(owner.Login, id, s.now())
-	if !exists {
-		return nil, errGone()
+		return nil, err
 	}
 	if err := mayBeStored(found); err != nil {
 		return nil, err
@@ -93,7 +90,22 @@ func (s *Service) pin(ctx context.Context, input *PathInput) (*pinned, error) {
 	return &pinned{CacheControl: neverStored, Location: httpx.BasePath + "/clips/pins/" + shown.ID, Body: shown}, nil
 }
 
+func (s *Service) findClip(owner identity.Caller, input *PathInput) (clip, error) {
+	id, err := uuid.Parse(input.ClipID)
+	if err != nil {
+		return clip{}, errGone()
+	}
+	found, exists := s.shelf.find(owner.Login, id, s.now())
+	if !exists {
+		return clip{}, errGone()
+	}
+	return found, nil
+}
+
 func mayBeStored(one clip) error {
+	if one.picture != nil {
+		return huma.Error422UnprocessableEntity("a picture cannot be pinned")
+	}
 	kind := secrecy.Guess(one.text)
 	if one.sensitive && kind == secrecy.Nothing {
 		kind = secrecy.Password

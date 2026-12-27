@@ -3,7 +3,7 @@ import type { Content, Drawn, PictureFormat } from './types';
 
 const quality = 0.85;
 
-async function load(content: Blob): Promise<HTMLImageElement> {
+export async function loadPicture(content: Blob): Promise<HTMLImageElement> {
   const address = URL.createObjectURL(content);
   try {
     const picture = new Image();
@@ -29,7 +29,7 @@ function encoded(canvas: HTMLCanvasElement, format: PictureFormat): Promise<Cont
 }
 
 async function draw(content: Blob, longestSide: number): Promise<Drawn> {
-  const picture = await load(content);
+  const picture = await loadPicture(content);
   const { naturalWidth, naturalHeight } = picture;
   const scale = Math.min(longestSide / Math.max(naturalWidth, naturalHeight, 1), 1);
   const width = Math.max(Math.round(naturalWidth * scale), 1);

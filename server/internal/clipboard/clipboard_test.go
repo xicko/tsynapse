@@ -243,7 +243,7 @@ func TestTheOldestGiveWay(t *testing.T) {
 	r := newRig(t)
 	large := strings.Repeat("word ", longestText/5)
 	for number := range 60 {
-		if _, _, err := r.service.shelf.put(laptop.Login, clip{id: core.IDAt(r.now.Add(time.Duration(number) * time.Second)), text: fmt.Sprint(number) + large, copiedAt: r.now, expiresAt: r.now.Add(keptFor)}, echo, 0); err != nil {
+		if _, _, err := r.service.shelf.put(laptop.Login, clip{id: core.IDAt(r.now.Add(time.Duration(number) * time.Second)), text: fmt.Sprint(number) + large, copiedAt: r.now, expiresAt: r.now.Add(keptFor)}, echo, emptied{}); err != nil {
 			t.Fatal(err)
 		}
 	}

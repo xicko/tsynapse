@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/picture"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
@@ -42,6 +44,8 @@ type Service struct {
 	push     core.Push
 	logger   *slog.Logger
 	now      func() time.Time
+	door     picture.Door
+	drawing  sync.Mutex
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -54,6 +58,7 @@ func New(dependencies core.Dependencies) *Service {
 		push:     dependencies.Push,
 		logger:   dependencies.Logger,
 		now:      dependencies.Now,
+		door:     picture.NewDoor(),
 	}
 }
 
@@ -74,7 +79,7 @@ func (s *Service) clean(ctx context.Context) {
 	if s.shelf.expire(s.now()) {
 		s.tell()
 	}
-	if _, err := s.isShared(ctx); err != nil && ctx.Err() == nil {
+	if _, err := s.allowed(ctx); err != nil && ctx.Err() == nil {
 		s.logger.Warn("look whether the clipboard is still shared", "error", err)
 	}
 }
@@ -85,56 +90,84 @@ func (s *Service) ForgetUnpinned() {
 	}
 }
 
+func (s *Service) ForgetPictures() {
+	if s.shelf.forgetPictures() {
+		s.tell()
+	}
+}
+
 func (s *Service) tell() {
 	s.events.Publish(events.ClipboardUpdated, nil)
 }
 
-func (s *Service) isShared(ctx context.Context) (bool, error) {
+type allowance struct {
+	isShared, withPictures bool
+}
+
+func (a allowance) texts() error {
+	if !a.isShared {
+		return errOff
+	}
+	return nil
+}
+
+func (a allowance) pictures() error {
+	if a.isShared && !a.withPictures {
+		return errPicturesOff
+	}
+	return a.texts()
+}
+
+func (s *Service) allowed(ctx context.Context) (allowance, error) {
 	current, err := s.settings.Current(ctx)
 	if err != nil {
-		return false, fmt.Errorf("look whether the clipboard is shared: %w", err)
+		return allowance{}, fmt.Errorf("look whether the clipboard is shared: %w", err)
 	}
-	if !current.ClipboardShared {
+	switch {
+	case !current.ClipboardShared:
 		s.ForgetUnpinned()
+	case !current.ClipboardPictures:
+		s.ForgetPictures()
 	}
-	return current.ClipboardShared, nil
+	return allowance{isShared: current.ClipboardShared, withPictures: current.ClipboardPictures}, nil
 }
 
 func (s *Service) share(ctx context.Context, caller identity.Caller, text, key string, sensitive bool) (clip, error) {
 	emptied := s.shelf.timesEmptied()
-	shared, err := s.isShared(ctx)
+	allowed, err := s.allowed(ctx)
 	if err != nil {
 		return clip{}, err
 	}
-	if !shared {
-		return clip{}, errOff
+	if err := allowed.texts(); err != nil {
+		return clip{}, err
 	}
 	if kind := secrecy.Guess(text); !sensitive && kind != secrecy.Nothing {
 		return clip{}, errSecret(kind, "body.text", "This looks like "+nameOf(kind)+". It was not kept. Send it as sensitive to share it anyway.")
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return clip{}, fmt.Errorf("name what was copied: %w", err)
-	}
-	now := s.now()
-	added := clip{
-		id: id, deviceID: caller.DeviceID, deviceName: core.CallerName(ctx, s.devices, caller),
-		text: text, key: key, sensitive: sensitive, copiedAt: now, expiresAt: now.Add(keptFor),
-	}
+	lifetime := keptFor
 	if sensitive {
-		added.expiresAt = now.Add(sensitiveKeptFor)
+		lifetime = sensitiveKeptFor
 	}
-	kept, isNew, err := s.shelf.put(caller.Login, added, echo, emptied)
+	kept, isNew, err := s.add(ctx, caller, clip{text: text, key: key, sensitive: sensitive}, lifetime, emptied)
+	if isNew && !sensitive {
+		s.tellPhones(ctx, caller)
+	}
+	return kept, err
+}
+
+func (s *Service) add(ctx context.Context, caller identity.Caller, added clip, lifetime time.Duration, emptied emptied) (kept clip, isNew bool, err error) {
+	added.id, err = uuid.NewV7()
 	if err != nil {
-		return clip{}, err
+		return clip{}, false, fmt.Errorf("name what was copied: %w", err)
 	}
+	added.deviceID, added.deviceName = caller.DeviceID, core.CallerName(ctx, s.devices, caller)
+	added.copiedAt = s.now()
+	added.expiresAt = added.copiedAt.Add(lifetime)
+	kept, isNew, err = s.shelf.put(caller.Login, added, echo, emptied)
 	if isNew {
 		s.tell()
-		if !sensitive {
-			s.tellPhones(ctx, caller)
-		}
 	}
-	return kept, nil
+	return kept, isNew, err
 }
 
 func (s *Service) tellPhones(ctx context.Context, caller identity.Caller) {

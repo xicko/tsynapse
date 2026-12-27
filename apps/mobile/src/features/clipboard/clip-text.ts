@@ -11,8 +11,8 @@ export function previewOf(text: string): string {
 }
 
 export function factsOf(clip: Clip, device: string, now: number): string {
-  const { copiedAt, expiresAt, sensitive } = clip;
-  const end = sensitive ? `gone in ${spanUntil(expiresAt, now)}` : undefined;
+  const { copiedAt, expiresAt, sensitive, picture } = clip;
+  const end = sensitive || picture ? `gone in ${spanUntil(expiresAt, now)}` : undefined;
   return [device, timeInDay(copiedAt, now), end].filter(Boolean).join(' · ');
 }
 

@@ -26,14 +26,21 @@ type Clip struct {
 	ID         string    `json:"id" format:"uuid"`
 	DeviceID   string    `json:"deviceId" doc:"Where it was copied"`
 	DeviceName string    `json:"deviceName"`
-	Text       string    `json:"text"`
+	Text       string    `json:"text" doc:"Empty for a picture"`
 	Sensitive  bool      `json:"sensitive,omitempty" doc:"It looks like a password or a code, and somebody sent it on purpose. An app hides it until it is asked, and marks it so when it puts it into a clipboard"`
 	CopiedAt   time.Time `json:"copiedAt"`
 	ExpiresAt  time.Time `json:"expiresAt" doc:"When the hub forgets it"`
+
+	Picture *ClipPicture `json:"picture,omitempty" doc:"What it is, when it is no text"`
+}
+
+type KindInput struct {
+	Pictures bool `query:"pictures" doc:"Pictures, too. Without this only texts are found, because an older app knows nothing else"`
 }
 
 type ListInput struct {
 	core.PageInput
+	KindInput
 	Search string `query:"search" maxLength:"100" doc:"Only what contains this. It never finds something sensitive"`
 }
 
@@ -78,6 +85,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, sharing, s.create)
 	huma.Register(api, core.Operation("delete-clip", http.MethodDelete, "/clips/{clipId}", tag, "Forget one copied text", http.StatusNoContent), s.delete)
 	s.registerPins(api)
+	s.registerPictures(api)
 	huma.Register(api, core.Operation("delete-clips", http.MethodDelete, "/clips", tag, "Forget everything that the caller copied, except what is pinned", http.StatusNoContent), s.deleteAll)
 }
 
@@ -90,27 +98,27 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*output[core.Page
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.isShared(ctx); err != nil {
+	if _, err := s.allowed(ctx); err != nil {
 		return nil, err
 	}
-	found := s.shelf.before(owner.Login, before, strings.TrimSpace(input.Search), input.Limit+1, s.now())
+	found := s.shelf.before(owner.Login, before, strings.TrimSpace(input.Search), input.Pictures, input.Limit+1, s.now())
 	page := core.NewPage(found, input.Limit, toClip, func(one clip) uuid.UUID { return one.id })
 	return &output[core.Page[Clip]]{CacheControl: neverStored, Body: page}, nil
 }
 
-func (s *Service) latest(ctx context.Context, _ *core.Empty) (*output[Clip], error) {
+func (s *Service) latest(ctx context.Context, input *KindInput) (*output[Clip], error) {
 	owner, err := ownerOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	shared, err := s.isShared(ctx)
+	allowed, err := s.allowed(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if !shared {
-		return nil, errOff
+	if err := allowed.texts(); err != nil {
+		return nil, err
 	}
-	found, exists := s.shelf.fetchNewest(owner.Login, s.now())
+	found, exists := s.shelf.fetchNewest(owner.Login, input.Pictures, s.now())
 	if !exists {
 		return nil, errNoClip
 	}
@@ -170,8 +178,12 @@ func ownerOf(ctx context.Context) (identity.Caller, error) {
 }
 
 func toClip(one clip) Clip {
-	return Clip{
+	shown := Clip{
 		ID: one.id.String(), DeviceID: one.deviceID, DeviceName: one.deviceName, Text: one.text,
 		Sensitive: one.sensitive, CopiedAt: one.copiedAt, ExpiresAt: one.expiresAt,
 	}
+	if one.picture != nil {
+		shown.Picture = &one.picture.ClipPicture
+	}
+	return shown
 }

@@ -22,6 +22,7 @@ import { entriesOf, groupsOf } from './copied-groups';
 import { KeptHere } from './kept-here';
 import { usePins } from './pin-queries';
 import { PinRow } from './pin-row';
+import { PictureRow } from './picture-row';
 import { PinnedGroup } from './pinned-group';
 import { SearchRow } from './search-row';
 import { SendTileRow } from './send-tile-row';
@@ -63,7 +64,7 @@ function Shared({ settings }: PartProps) {
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim());
   const now = useNow();
-  const clips = useClips(search);
+  const clips = useClips(search, settings.clipboardPictures !== undefined);
   const pinned = usePins();
   const { data: pins = [], isOffered: canPin, isFetched: knowsPins } = pinned;
   const missesPins = useTellMissing(pinned, 'pinned texts');
@@ -74,7 +75,7 @@ function Shared({ settings }: PartProps) {
   const header = (
     <YStack gap="$3" pb="$4">
       <YStack gap="$2">
-        <ClipComposer />
+        <ClipComposer withPictures={settings.clipboardPictures === true} />
         <ClipboardProblem />
       </YStack>
       <KeptHere now={now} />
@@ -100,10 +101,12 @@ function Shared({ settings }: PartProps) {
       keyOf={({ id }) => id}
       groupsOf={(items) => groupsOf(items, now)}
       renderItem={({ clip, pin }) =>
-        clip ? (
-          <ClipRow clip={clip} device={nameOf(clip)} now={now} canPin={canPin} />
-        ) : (
+        pin ? (
           <PinRow pin={pin} device={nameOf(pin)} />
+        ) : clip.picture ? (
+          <PictureRow clip={clip} picture={clip.picture} device={nameOf(clip)} now={now} />
+        ) : (
+          <ClipRow clip={clip} device={nameOf(clip)} now={now} canPin={canPin} />
         )
       }
     />

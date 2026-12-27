@@ -299,6 +299,7 @@ A computer accepts files only with `files`, which is off at first.
 | Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule |
 | Texts of alerts, problems and broadcasts | the hub | until they are over, at most 7 days | every device that may call the hub |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
+| Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine |
 | An answer to a notification on a phone | memory of the hub | until the phone fetched it, at most 20 seconds | only that phone |
 | Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |
 | Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
@@ -313,6 +314,7 @@ A computer accepts files only with `files`, which is off at first.
 - **Public addresses** say roughly where somebody is. They are compared in memory and never stored or logged.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
 - **A copied text that looks like a secret** is held back on a computer. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from.
+- **Nothing looks into a copied picture.** A password in a screenshot goes along like everything else, so pictures have their own switch.
 - **Any app on the phone can open the window behind the menu of a marked text,** with a text of its own, such as a command that would then be in the clipboard of every computer. So the window names the app, shows the beginning of the text and waits for a press. No press counts in the first 0.7 seconds, without the focus, or while the window of another app covers any part of it. An app that the owner chose not to ask about again can send any text unseen.
 - **An Android phone takes what is copied elsewhere by itself,** also while it is locked, unless its switch is off. The app in front and the keyboard can read it then, and some keyboards keep a history. A sensitive text never arrives this way.
 - **Notifications of a phone are answered from elsewhere only after its owner turned that on, on the phone.** From then on every allowed login can write into the chats that it shows, in the name of its owner. The phone looks at its own switch again before it sends anything. A device with a tag cannot answer.

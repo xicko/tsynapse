@@ -57,6 +57,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		TimeZone:        row.TimeZone,
 		ClipboardShared: row.ClipboardShared,
 
+		ClipboardPictures:  row.ClipboardPictures,
 		SumUpNotifications: row.SumUpNotifications,
 
 		AgentsReadNotifications: row.AgentsReadNotifications,
@@ -84,6 +85,7 @@ func toSettings(row store.Setting) (Settings, error) {
 		MorningAt:          row.MorningAt,
 		TimeZone:           row.TimeZone,
 		ClipboardShared:    row.ClipboardShared,
+		ClipboardPictures:  row.ClipboardPictures,
 		UpdatedAt:          row.UpdatedAt,
 		SumUpNotifications: row.SumUpNotifications,
 
@@ -104,6 +106,9 @@ func (s *Service) change(ctx context.Context, wanted store.UpdateSettingsParams)
 	}
 	if shared := wanted.ClipboardShared; shared != nil && !*shared {
 		s.clipboard.ForgetUnpinned()
+	}
+	if pictures := wanted.ClipboardPictures; pictures != nil && !*pictures {
+		s.clipboard.ForgetPictures()
 	}
 	s.events.Publish(events.SettingsUpdated, nil)
 	return toSettings(row)

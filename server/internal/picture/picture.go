@@ -1,4 +1,4 @@
-package files
+package picture
 
 import (
 	"bytes"
@@ -26,32 +26,43 @@ const (
 	orientationTag   = 0x0112
 )
 
-var errTooDetailed = errors.New("the picture has too many pixels")
+var ErrTooDetailed = errors.New("the picture has too many pixels")
 
-type pictureFormat struct {
+type format struct {
 	measure func(io.Reader) (image.Config, error)
 	decode  func(io.Reader) (image.Image, error)
 }
 
-var pictureFormats = map[string]pictureFormat{
+var formats = map[string]format{
 	"image/gif":  {measure: gif.DecodeConfig, decode: gif.Decode},
 	"image/jpeg": {measure: jpeg.DecodeConfig, decode: jpeg.Decode},
 	"image/png":  {measure: png.DecodeConfig, decode: png.Decode},
 	"image/webp": {measure: webp.DecodeConfig, decode: webp.Decode},
 }
 
-var drawnTypes = slices.Collect(maps.Keys(pictureFormats))
+var Types = slices.Sorted(maps.Keys(formats))
 
-func shrink(content io.ReaderAt, size int64, format pictureFormat) ([]byte, error) {
-	whole := func() io.Reader { return io.NewSectionReader(content, 0, size) }
-	measured, err := format.measure(whole())
+func Measure(content io.Reader, mediaType string) (image.Config, error) {
+	known, found := formats[mediaType]
+	if !found {
+		return image.Config{}, fmt.Errorf("%q is no picture that can be drawn", mediaType)
+	}
+	measured, err := known.measure(content)
 	if err != nil {
-		return nil, fmt.Errorf("measure the picture: %w", err)
+		return image.Config{}, fmt.Errorf("measure the picture: %w", err)
 	}
 	if !affordable(measured) {
-		return nil, errTooDetailed
+		return image.Config{}, ErrTooDetailed
 	}
-	picture, err := format.decode(whole())
+	return measured, nil
+}
+
+func Shrink(content io.ReaderAt, size int64, mediaType string) ([]byte, error) {
+	whole := func() io.Reader { return io.NewSectionReader(content, 0, size) }
+	if _, err := Measure(whole(), mediaType); err != nil {
+		return nil, err
+	}
+	picture, err := formats[mediaType].decode(whole())
 	if err != nil {
 		return nil, fmt.Errorf("decode the picture: %w", err)
 	}

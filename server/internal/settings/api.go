@@ -24,6 +24,7 @@ type Settings struct {
 	MorningAt          string    `json:"morningAt" required:"false" doc:"When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never"`
 	TimeZone           string    `json:"timeZone" required:"false" doc:"The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it"`
 	ClipboardShared    bool      `json:"clipboardShared" required:"false" doc:"What is copied on one device can be pasted on the others. The hub keeps it in memory for a day"`
+	ClipboardPictures  bool      `json:"clipboardPictures" required:"false" doc:"Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour"`
 	UpdatedAt          time.Time `json:"updatedAt"`
 	SumUpNotifications bool      `json:"sumUpNotifications" required:"false" doc:"When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that"`
 
@@ -47,6 +48,7 @@ type UpdateSettingsInput struct {
 		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
 		ClipboardShared    *bool   `json:"clipboardShared,omitempty"`
+		ClipboardPictures  *bool   `json:"clipboardPictures,omitempty"`
 		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
 
 		AgentsReadNotifications *bool `json:"agentsReadNotifications,omitempty" doc:"Only a device that may trust computers can turn this on, usually a phone"`
@@ -101,6 +103,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		MorningAt:          input.Body.MorningAt,
 		TimeZone:           input.Body.TimeZone,
 		ClipboardShared:    input.Body.ClipboardShared,
+		ClipboardPictures:  input.Body.ClipboardPictures,
 		SumUpNotifications: input.Body.SumUpNotifications,
 
 		AgentsReadNotifications: input.Body.AgentsReadNotifications,

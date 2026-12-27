@@ -228,6 +228,7 @@ type SettingsValues struct {
 	TimeZone        string
 	ClipboardShared bool
 
+	ClipboardPictures  bool
 	SumUpNotifications bool
 
 	AgentsReadNotifications bool
@@ -272,6 +273,7 @@ type Settings interface {
 
 type Clipboard interface {
 	ForgetUnpinned()
+	ForgetPictures()
 }
 
 type Outcome string

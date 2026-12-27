@@ -43,6 +43,7 @@ export const explained = {
     'A computer with the app sends each copy by itself. On a phone or in a browser you press Send.',
     'An Android phone also sends from the share menu, the menu of a marked text and a tile.',
     'The hub keeps a text for a day in memory, never on its disk. A pinned one stays on the disk.',
+    'A picture stays an hour in memory. Nobody looks for a password in it.',
     'What looks like a password or a code waits until you send it. A password of plain words looks like any other text.',
   ],
   notifications: [

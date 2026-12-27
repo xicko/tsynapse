@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/picture"
 )
 
 func (r *rig) paste(login, terminalID, mediaType string, content []byte, want int) []byte {
@@ -58,24 +59,24 @@ func TestAPictureReachesTheComputerOfTheTerminal(t *testing.T) {
 		},
 	})
 	opened, _ := r.open()
-	picture := bytes.Repeat([]byte("pixels"), 1<<20)
-	answer := coretest.Decode[PastedPicture](t, r.paste(me, opened.ID, binaryType, picture, http.StatusCreated))
-	if content := <-arrived; answer.Text != "/cache/picture.png" || !bytes.Equal(content, picture) {
+	pixels := bytes.Repeat([]byte("pixels"), 1<<20)
+	answer := coretest.Decode[PastedPicture](t, r.paste(me, opened.ID, picture.BinaryType, pixels, http.StatusCreated))
+	if content := <-arrived; answer.Text != "/cache/picture.png" || !bytes.Equal(content, pixels) {
 		t.Fatalf("the computer got %d bytes, and the app hears %q", len(content), answer.Text)
 	}
 
-	r.paste(stranger, opened.ID, binaryType, picture, http.StatusNotFound)
-	r.paste(nobody, opened.ID, binaryType, picture, http.StatusForbidden)
-	r.paste(me, opened.ID, "text/plain", picture, http.StatusUnsupportedMediaType)
-	r.paste(me, opened.ID, binaryType, nil, http.StatusUnprocessableEntity)
-	r.paste(me, opened.ID, binaryType, make([]byte, nodelink.PictureLimit+1), http.StatusRequestEntityTooLarge)
-	r.paste(me, opened.ID, binaryType, []byte("a script"), http.StatusUnprocessableEntity)
+	r.paste(stranger, opened.ID, picture.BinaryType, pixels, http.StatusNotFound)
+	r.paste(nobody, opened.ID, picture.BinaryType, pixels, http.StatusForbidden)
+	r.paste(me, opened.ID, "text/plain", pixels, http.StatusUnsupportedMediaType)
+	r.paste(me, opened.ID, picture.BinaryType, nil, http.StatusUnprocessableEntity)
+	r.paste(me, opened.ID, picture.BinaryType, make([]byte, nodelink.PictureLimit+1), http.StatusRequestEntityTooLarge)
+	r.paste(me, opened.ID, picture.BinaryType, []byte("a script"), http.StatusUnprocessableEntity)
 }
 
 func TestOnlyAFewPicturesAreTakenAtOnce(t *testing.T) {
 	t.Parallel()
 	r := &rig{t: t, shells: make(chan *shell, 16)}
-	taken := make(chan struct{}, 3*picturesAtOnce)
+	taken := make(chan struct{}, 3*picture.AtOnce)
 	var most atomic.Int64
 	r.build(map[string]nodelink.Handler{
 		nodelink.MethodTerminalOpen: r.serveShell,
@@ -95,11 +96,11 @@ func TestOnlyAFewPicturesAreTakenAtOnce(t *testing.T) {
 	opened, _ := r.open()
 	var group sync.WaitGroup
 	for range cap(taken) {
-		group.Go(func() { r.paste(me, opened.ID, binaryType, []byte("pixels"), http.StatusCreated) })
+		group.Go(func() { r.paste(me, opened.ID, picture.BinaryType, []byte("pixels"), http.StatusCreated) })
 	}
 	group.Wait()
-	if most.Load() > picturesAtOnce {
-		t.Fatalf("%d pictures were taken at once, want at most %d", most.Load(), picturesAtOnce)
+	if most.Load() > picture.AtOnce {
+		t.Fatalf("%d pictures were taken at once, want at most %d", most.Load(), picture.AtOnce)
 	}
 }
 
@@ -107,7 +108,7 @@ func TestAnOlderComputerTakesNoPicture(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	opened, _ := r.open()
-	if answer := r.paste(me, opened.ID, binaryType, []byte("pixels"), http.StatusServiceUnavailable); !bytes.Contains(answer, []byte("too old")) {
+	if answer := r.paste(me, opened.ID, picture.BinaryType, []byte("pixels"), http.StatusServiceUnavailable); !bytes.Contains(answer, []byte("too old")) {
 		t.Fatalf("the app hears %s", answer)
 	}
 }

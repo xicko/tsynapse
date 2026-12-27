@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/picture"
 )
 
 const (
@@ -127,7 +128,7 @@ func (s *Service) summarize(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID
 	rows, err := s.queries.SummarizeGroups(ctx, store.SummarizeGroupsParams{
 		Ids:        ids,
 		Now:        s.dependencies.Now(),
-		DrawnTypes: drawnTypes,
+		DrawnTypes: picture.Types,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("add up the groups of files: %w", err)

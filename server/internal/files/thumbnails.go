@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"image/jpeg"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/picture"
 )
 
 const (
@@ -25,8 +27,7 @@ func hasThumbnail(row store.File) bool {
 	if row.HasThumbnail != nil {
 		return *row.HasThumbnail
 	}
-	_, found := pictureFormats[viewTypeOf(row)]
-	return found
+	return slices.Contains(picture.Types, viewTypeOf(row))
 }
 
 func (s *Service) getThumbnail(ctx context.Context, input *PathInput) (*ThumbnailOutput, error) {
@@ -62,8 +63,8 @@ func (s *Service) makeThumbnail(ctx context.Context, row store.File) ([]byte, er
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	format, found := pictureFormats[viewTypeOf(row)]
-	if !found {
+	viewType := viewTypeOf(row)
+	if !slices.Contains(picture.Types, viewType) {
 		return nil, nil
 	}
 	made, err := s.findPreview(ctx, row.ID)
@@ -75,7 +76,7 @@ func (s *Service) makeThumbnail(ctx context.Context, row store.File) ([]byte, er
 		return nil, err
 	}
 	defer content.Close()
-	thumbnail, problem := shrink(content, row.SizeBytes, format)
+	thumbnail, problem := picture.Shrink(content, row.SizeBytes, viewType)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 	defer cancel()
 	if problem != nil {

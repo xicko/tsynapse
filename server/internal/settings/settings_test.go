@@ -88,11 +88,15 @@ func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
 }
 
 type forgetful struct {
-	times int
+	times, pictures int
 }
 
 func (f *forgetful) ForgetUnpinned() {
 	f.times++
+}
+
+func (f *forgetful) ForgetPictures() {
+	f.pictures++
 }
 
 func TestTheClipboardIsSharedOnlyAfterTheOwnerTurnsItOn(t *testing.T) {
@@ -114,6 +118,28 @@ func TestTheClipboardIsSharedOnlyAfterTheOwnerTurnsItOn(t *testing.T) {
 	}
 	if clipboard.times != 1 {
 		t.Fatalf("the clipboard was emptied %d times, want once", clipboard.times)
+	}
+}
+
+func TestCopiedPicturesAreSharedOnlyAfterTheOwnerTurnsThemOn(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	clipboard := &forgetful{}
+	service.UseClipboard(clipboard)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{false, true, false} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).ClipboardPictures; shown != want || current.ClipboardPictures != want {
+			t.Fatalf("shared is %v and %v, want %v", shown, current.ClipboardPictures, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"clipboardPictures": !want}).Code, http.StatusOK)
+	}
+	if clipboard.pictures != 1 || clipboard.times != 0 {
+		t.Fatalf("the pictures were forgotten %d times and everything %d times, want only the pictures, once", clipboard.pictures, clipboard.times)
 	}
 }
 

@@ -25,14 +25,19 @@ export function secretKindOf(error: unknown): SecretKind | undefined {
   return kind === 'code' || kind === 'key' ? kind : 'password';
 }
 
-export function useClips(search: string) {
+export function useClips(search: string, withPictures = false) {
   const { api } = useHub();
   const removed = useRemoved(clipKeys.remove);
   const query = useInfiniteQuery({
     ...pagedQueryOptions<Clip>({
-      queryKey: clipKeys.list(search),
+      queryKey: clipKeys.list(search, withPictures),
       fetchPage: (cursor, signal) => {
-        const query = { cursor, limit: inPage, ...(search ? { search } : {}) };
+        const query = {
+          cursor,
+          limit: inPage,
+          ...(search ? { search } : {}),
+          ...(withPictures ? { pictures: true } : {}),
+        };
         return unwrap(api.GET('/clips', { params: { query }, signal }));
       },
     }),
@@ -65,7 +70,7 @@ export function useDeleteClip() {
     onError: (error) => showFailure('Not deleted', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
   });
-  return (clipId: string) => remove(clipId, 'Copied text deleted');
+  return (clipId: string, what = 'Copied text') => remove(clipId, `${what} deleted`);
 }
 
 export function useDeleteClips() {

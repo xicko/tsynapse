@@ -9,6 +9,7 @@ export type SettingsChange = Pick<
   | 'agentsGoOn'
   | 'agentsReadNotifications'
   | 'alertsEnabled'
+  | 'clipboardPictures'
   | 'clipboardShared'
   | 'morningAt'
   | 'quietWhileInUse'
