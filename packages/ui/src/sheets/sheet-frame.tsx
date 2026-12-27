@@ -1,5 +1,5 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
-import { useMemo, useState, type ContextType } from 'react';
+import { useCallback, useReducer, useRef, type ContextType } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, View, YStack } from 'tamagui';
 
@@ -13,17 +13,28 @@ type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
 const detents: ['auto'] = ['auto'];
 const shareOfScreen = 0.85;
+const buttonsBelow = { px: '$4', pt: '$2', pb: '$4', gap: '$3' } as const;
+const roomBelow = { height: '$4' } as const;
 const wholeField = { keyboardScrollOffset: 24 };
+
+function useList() {
+  const scrollableRef = useRef<List>(null);
+  const [, tellTheSheet] = useReducer((times: number) => times + 1, 0);
+  const setList = useCallback((list: List) => {
+    scrollableRef.current = list;
+    tellTheSheet();
+  }, []);
+  return { scrollableRef, setList };
+}
 
 export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameProps) {
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const { place, footer } = useFooter();
-  const [list, setList] = useState<List>(null);
-  const scrollableRef = useMemo(() => ({ current: list }), [list]);
+  const { scrollableRef, setList } = useList();
   const hasFooter = footer.length > 0;
   const body = (
-    <YStack shrink={1} px="$4" pt="$4" pb={hasFooter ? '$2' : '$5'} gap="$4">
+    <YStack shrink={1} px="$4" pt="$4" pb="$2" gap="$4">
       {children}
     </YStack>
   );
@@ -51,11 +62,7 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
         }
         footerOptions={{ position: 'absolute' }}
         footerStyle={hasFooter && { backgroundColor: theme.raised.val }}
-        footer={
-          <YStack {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3' } : {})}>
-            {footer}
-          </YStack>
-        }
+        footer={<YStack {...(hasFooter ? buttonsBelow : roomBelow)}>{footer}</YStack>}
       >
         <FooterPlace value={place}>
           <ListInside value={setList}>

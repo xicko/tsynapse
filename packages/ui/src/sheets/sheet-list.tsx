@@ -6,7 +6,7 @@ import { ListInside } from './list-inside';
 
 export function SheetList<Item>({ style, contentContainerStyle, ...props }: FlatListProps<Item>) {
   const edge = Number(getTokenValue('$4', 'space'));
-  const end = Number(getTokenValue('$5', 'space'));
+  const end = Number(getTokenValue('$2', 'space'));
   const toTheEdges = { marginHorizontal: -edge, marginTop: -edge, marginBottom: -end };
   const inside = { paddingHorizontal: edge, paddingTop: edge, paddingBottom: end };
   return (
