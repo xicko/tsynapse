@@ -1,0 +1,82 @@
+import { Platform } from 'react-native';
+import { styled, Text, View } from 'tamagui';
+
+import { focusRing, reachable, unavailable } from '../../components/pressable';
+
+const CellFrame = styled(View, {
+  tag: 'button',
+  flex: 1,
+  minW: 0,
+  minH: '$8',
+  p: 0,
+  items: 'center',
+  justify: 'center',
+  borderWidth: 1,
+  borderColor: 'transparent',
+  rounded: '$4',
+  bg: 'transparent',
+  cursor: 'pointer',
+  hoverStyle: { bg: '$surfaceHover' },
+  pressStyle: { bg: '$surfacePress' },
+  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  variants: {
+    marked: { true: { borderColor: '$borderStrong' } },
+    chosen: {
+      true: { bg: '$accent', hoverStyle: { bg: '$accent' }, pressStyle: { bg: '$accent' } },
+    },
+  } as const,
+});
+
+type CellProps = {
+  readonly text: string;
+  readonly said: string;
+  readonly role: 'button' | 'radio';
+  readonly chosen: boolean;
+  readonly marked?: boolean;
+  readonly disabled?: boolean;
+  readonly inTabOrder: boolean;
+  readonly onPress: () => void;
+};
+
+const isBrowser = Platform.OS === 'web';
+
+function saidOf({ role, said, chosen }: Pick<CellProps, 'role' | 'said' | 'chosen'>) {
+  if (role === 'radio') return { 'aria-label': said, 'aria-checked': chosen };
+  if (!isBrowser) return { 'aria-label': said, 'aria-selected': chosen };
+  return { 'aria-label': chosen ? `${said}, chosen` : said };
+}
+
+export function Cell({
+  text,
+  said,
+  role,
+  chosen,
+  marked = false,
+  disabled = false,
+  inTabOrder,
+  onPress,
+}: CellProps) {
+  return (
+    <CellFrame
+      {...reachable}
+      {...saidOf({ role, said, chosen })}
+      role={role}
+      aria-disabled={disabled}
+      tabIndex={inTabOrder ? 0 : -1}
+      chosen={chosen}
+      marked={marked}
+      disabled={disabled}
+      opacity={disabled ? unavailable : 1}
+      onPress={disabled ? undefined : onPress}
+    >
+      <Text
+        fontSize="$3"
+        fontWeight={chosen || marked ? '600' : '400'}
+        color={chosen ? '$onSolid' : '$color'}
+        numberOfLines={1}
+      >
+        {text}
+      </Text>
+    </CellFrame>
+  );
+}

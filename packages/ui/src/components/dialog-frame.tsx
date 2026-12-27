@@ -25,6 +25,7 @@ type DialogFrameProps = {
 function useFocusInside() {
   const body = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (body.current?.contains(document.activeElement)) return;
     const field = body.current?.querySelector<HTMLElement>('input, textarea');
     (field ?? body.current?.querySelector<HTMLElement>('button, [tabindex="0"]'))?.focus();
   }, []);

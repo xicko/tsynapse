@@ -1,5 +1,6 @@
 import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
-import { SheetRegister } from '@tsynapse/ui/sheets';
+import { PickerSheet } from '@tsynapse/ui/dates/picker-sheet';
+import { SheetRegister } from 'react-native-actions-sheet';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
 import { ExplainedSheet } from '@/explained/explained-sheet';
@@ -87,6 +88,7 @@ export const sheets = {
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-sheet': NotificationSheet,
   'page-sheet': PageSheet,
+  'picker-sheet': PickerSheet,
   'place-sheet': PlaceSheet,
   'presence-sheet': PresenceSheet,
   'project-name-sheet': ProjectNameSheet,
