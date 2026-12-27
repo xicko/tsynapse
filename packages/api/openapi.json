@@ -4854,6 +4854,48 @@
         ],
         "type": "object"
       },
+      "Chat": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The last ones, the newest at the end. Empty when its device does not say what belongs together",
+            "items": {
+              "$ref": "#/components/schemas/ChatLine"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ChatLine": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "At most 500 characters",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "postedAt"
+        ],
+        "type": "object"
+      },
       "ChooseAgentSkillsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -23129,6 +23171,48 @@
           }
         },
         "summary": "Answer a notification on its device, or press one of its buttons there",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/{notificationId}/chat": {
+      "get": {
+        "operationId": "get-notification-chat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the last messages of the chat that a notification belongs to",
         "tags": [
           "notifications"
         ]

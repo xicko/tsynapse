@@ -475,6 +475,64 @@ func (q *Queries) ListAppsToSumUp(ctx context.Context, aliases []byte) ([]ListAp
 	return items, nil
 }
 
+const listChatLines = `-- name: ListChatLines :many
+SELECT
+    lines.id,
+    lines.title,
+    lines.body,
+    lines.conversation,
+    lines.posted_at
+FROM notifications AS asked
+JOIN notifications AS lines ON lines.shown_as = asked.shown_as AND lines.source_id = asked.source_id
+WHERE asked.id = $1
+  AND lines.shown_as <> ''
+  AND regexp_replace(lines.conversation, $2::text, '')
+      = regexp_replace(asked.conversation, $2::text, '')
+  AND (asked.conversation <> '' OR lines.title = asked.title)
+ORDER BY lines.id DESC
+LIMIT $3::bigint
+`
+
+type ListChatLinesParams struct {
+	ID            uuid.UUID
+	CountAtTheEnd string
+	RowLimit      int64
+}
+
+type ListChatLinesRow struct {
+	ID           uuid.UUID
+	Title        string
+	Body         string
+	Conversation string
+	PostedAt     time.Time
+}
+
+func (q *Queries) ListChatLines(ctx context.Context, arg ListChatLinesParams) ([]ListChatLinesRow, error) {
+	rows, err := q.db.Query(ctx, listChatLines, arg.ID, arg.CountAtTheEnd, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListChatLinesRow{}
+	for rows.Next() {
+		var i ListChatLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Body,
+			&i.Conversation,
+			&i.PostedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNotificationRules = `-- name: ListNotificationRules :many
 SELECT id, kind, pattern, device_id, created_at FROM notification_rules
 WHERE id < $1

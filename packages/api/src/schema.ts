@@ -3030,6 +3030,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/notifications/{notificationId}/chat': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the last messages of the chat that a notification belongs to */
+    readonly get: operations['get-notification-chat'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/package-lists': {
     readonly parameters: {
       readonly query?: never;
@@ -5796,6 +5813,19 @@ export interface components {
     readonly ChangedAgentLoadLimitList: {
       /** @description The computers whose limit changed */
       readonly items: readonly components['schemas']['ChangedAgentLoadLimit'][];
+    };
+    readonly Chat: {
+      /** @description The last ones, the newest at the end. Empty when its device does not say what belongs together */
+      readonly items: readonly components['schemas']['ChatLine'][];
+    };
+    readonly ChatLine: {
+      /** @description At most 500 characters */
+      readonly body: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: date-time */
+      readonly postedAt: string;
+      readonly sender?: string;
     };
     readonly ChooseAgentSkillsInputBody: {
       /** @description Changes only the skills that it names, by their id. It counts from the next start of an agent */
@@ -8985,6 +9015,8 @@ export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInput
 export type ChangeTodoInputBody = components['schemas']['ChangeTodoInputBody'];
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
+export type Chat = components['schemas']['Chat'];
+export type ChatLine = components['schemas']['ChatLine'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type ChosenList = components['schemas']['ChosenList'];
@@ -16091,6 +16123,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AnswerResult'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-notification-chat': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly notificationId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Chat'];
         };
       };
       /** @description Error */

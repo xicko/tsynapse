@@ -237,6 +237,23 @@ FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 WHERE notifications.id = sqlc.arg('id');
 
+-- name: ListChatLines :many
+SELECT
+    lines.id,
+    lines.title,
+    lines.body,
+    lines.conversation,
+    lines.posted_at
+FROM notifications AS asked
+JOIN notifications AS lines ON lines.shown_as = asked.shown_as AND lines.source_id = asked.source_id
+WHERE asked.id = sqlc.arg('id')
+  AND lines.shown_as <> ''
+  AND regexp_replace(lines.conversation, sqlc.arg('count_at_the_end')::text, '')
+      = regexp_replace(asked.conversation, sqlc.arg('count_at_the_end')::text, '')
+  AND (asked.conversation <> '' OR lines.title = asked.title)
+ORDER BY lines.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: ListNotifications :many
 SELECT
     notifications.id,
