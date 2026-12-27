@@ -38,6 +38,7 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 - **A row and a button of a sheet have a picture on the left where there is room.** `pictures` in `packages/ui/src/theme` is the one list of what stands for what, such as a backup or "Later", and `icon` takes a name from it. `Group` and `SheetButtons` measure: when a title or a word breaks only because of the pictures, all of them go, so everything beside each other begins at one place. `InfoRow` is a row that only says something, and `BelowRow` puts more below a row, in line with its title. The types ask each row and each fact for its `icon`. When there is a reason for none, `withoutPicture('…')` holds it. A rule of the linter finds the same picture twice in one group and a picture that has no name in the list. A button over the whole width is a `WideButton`, whose words may take a second line.
 - **Height and width move smoothly, together with a fade,** with the times and the curve of `theme/motion.ts`. Nothing moves like a spring and nothing jumps. `Reveal`, `SmoothHeight`, `Swap` and `FadeIn` do this already.
 - **Movement runs outside of JavaScript,** with Reanimated or the `animation` of Tamagui, and rests when the system asks for less movement.
+- **What only movement would tell also has a word or a number.** A phone that saves its battery stops every ring and bar. A wait that can be longer than a second says "Sending…", its percent, or for how long.
 
 ## The gallery
 
