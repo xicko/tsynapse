@@ -8,7 +8,10 @@ const agents = installFakeAgents();
 const appState = installFakeAppState();
 
 const card = () =>
-  screen.queryByRole('button', { name: /^Review the request/, includeHiddenElements: true });
+  screen.queryByRole('button', {
+    name: /^(Review the request|Allowed|Denied)/,
+    includeHiddenElements: true,
+  });
 const said = (text: string) => screen.queryByText(text, { includeHiddenElements: true });
 
 async function openWaiting() {
@@ -33,6 +36,7 @@ test.each([
   decide(approval, status);
   await waitFor(() => expect(said(word)).toBeOnTheScreen());
   expect(said('Review')).toBeNull();
+  expect(card()).toHaveAccessibleName(new RegExp(`^${word}, Bash, `));
   await agents.wait(3_000);
   expect(card()).toBeNull();
 });
@@ -40,6 +44,14 @@ test.each([
 test('a card tells a screen reader what is asked and how long it waits', async () => {
   const { summary } = await openWaiting();
   expect(card()?.props.accessibilityHint).toMatch(new RegExp(`^${summary}\\. .* left$`));
+});
+
+test('a card whose time is up says so', async () => {
+  const session = agents.session({ state: 'waiting' });
+  agents.approval(session, { expiresAt: new Date(Date.now() - 1_000).toISOString() });
+  await agents.open(`/agents/${session.id}`);
+  await screen.findByRole('button', { name: /^Review the request for Bash/ });
+  expect(card()?.props.accessibilityHint).toMatch(/Time is up$/);
 });
 
 test('an answer that waits for its computer stays in the session, and is no open request', async () => {

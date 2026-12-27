@@ -5,7 +5,7 @@ import { XStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
-import { spanUntil } from '@/time/format-time';
+import { spanUntil, timeLeft } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { CardButton } from '../card-button';
@@ -76,20 +76,23 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
       : '…';
   const kind = kindOf(approval);
   const title = whatWaits(approval);
-  const label = approval.keptAnswer
-    ? `${keptAnswerName(approval)} waits for the computer, ${title}, ${place}`
-    : kind === 'permission'
-      ? `Review the request for ${title}, ${place}`
-      : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
+  const outcome = outcomeInShort(approval);
+  const label = outcome
+    ? `${outcome}, ${title}, ${place}`
+    : approval.keptAnswer
+      ? `${keptAnswerName(approval)} waits for the computer, ${title}, ${place}`
+      : kind === 'permission'
+        ? `Review the request for ${title}, ${place}`
+        : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
   const id = useId();
   const now = useNow();
   const asked = fold(previewOf(approval), preview).shown;
+  const left = timeLeft(approval.expiresAt, now)
+    ? `${spanUntil(approval.expiresAt, now)} left`
+    : 'Time is up';
   const described = isClosed
     ? { ids: `${id}asked`, words: asked }
-    : {
-        ids: `${id}asked ${id}left`,
-        words: `${asked}. ${spanUntil(approval.expiresAt, now)} left`,
-      };
+    : { ids: `${id}asked ${id}left`, words: `${asked}. ${left}` };
   const isAnswered = isClosed || approval.keptAnswer !== undefined;
   return (
     <CardButton
