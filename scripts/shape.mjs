@@ -55,8 +55,11 @@ export function findWrongMigrations(folder) {
   if (!base) return undefined;
   const against = ['diff', '--name-only', '--no-renames'];
   const all = filesOf('ls-files');
+  const unlikeMain = new Set(filesOf(...against, 'origin/main'));
   return [
-    ...filesOf(...against, '--diff-filter=MDT', base).map(isOnMain),
+    ...filesOf(...against, '--diff-filter=MDT', base)
+      .filter((file) => unlikeMain.has(file))
+      .map(isOnMain),
     ...filesOf(...against, '--diff-filter=A', 'origin/main').flatMap((file) => {
       const version = versionOf(file);
       const twin = all.find((other) => other !== file && versionOf(other) === version);

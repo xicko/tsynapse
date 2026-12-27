@@ -96,4 +96,15 @@ test('a migration of main stays as it is, and a new one may change', (t) => {
   git('checkout', '--quiet', 'mine');
   git('merge', '--quiet', '--no-commit', '--no-ff', 'theirs');
   assert.deepEqual(names(), []);
+
+  git('commit', '--quiet', '--message=fifth');
+  git('checkout', '--quiet', 'theirs');
+  write('1.sql', 'SELECT 10;\n');
+  git('commit', '--quiet', '--all', '--message=sixth');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('checkout', '--quiet', 'mine');
+  git('merge', '--quiet', '--no-commit', '--no-ff', 'theirs');
+  assert.deepEqual(names(), []);
+  write('1.sql', 'SELECT 11;\n');
+  assert.deepEqual(names(), ['1']);
 });
