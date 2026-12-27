@@ -3,5 +3,5 @@ import type { Text } from 'tamagui';
 
 export type NameProps = Pick<
   ComponentProps<typeof Text>,
-  'color' | 'fontSize' | 'fontWeight' | 'text'
+  'color' | 'fontSize' | 'fontWeight' | 'letterSpacing' | 'lineHeight' | 'role' | 'text'
 > & { readonly children: string; readonly lines?: number | undefined };

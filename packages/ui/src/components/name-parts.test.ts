@@ -1,4 +1,4 @@
-import { inTwoParts, isBlank } from './name-parts';
+import { breakingAtHyphens, inTwoParts, isBlank } from './name-parts';
 
 test.each([
   ['Q3 Board Deck — FINAL (revised) v12.pdf', 'Q3 Board Deck — FINAL (revised)', ' v12.pdf'],
@@ -16,6 +16,15 @@ test.each([
 test('an emoji is never cut in two', () => {
   const [start, end] = inTwoParts('🦊🦊🦊🦊🦊🦊🦊🦊');
   expect([start, end]).toEqual(['🦊🦊🦊🦊', '🦊🦊🦊🦊']);
+});
+
+test.each([
+  ['example-home-desktop', ['example-', 'home-', 'desktop']],
+  ['a - b', ['a - b']],
+  ['--force', ['--', 'force']],
+  ['ends-', ['ends-']],
+])('%s may break after a hyphen between letters', (name, parts) => {
+  expect(breakingAtHyphens(name).split('\u200B')).toEqual(parts);
 });
 
 test('only spaces are no name', () => {

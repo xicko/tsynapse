@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Problem } from '@tsynapse/ui';
-import { Fold } from '@tsynapse/ui/show/fold';
-import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
+import { Button, Name, Problem } from '@tsynapse/ui';
+import { useState } from 'react';
+import { ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
@@ -100,7 +100,9 @@ export function DeviceDetails({ device }: DeviceProps) {
         <XStack items="center" gap="$3">
           <DeviceMark device={device} />
           <YStack flex={1} minW={0}>
-            <H4 wordWrap="break-word">{device.displayName}</H4>
+            <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
+              {device.displayName}
+            </Name>
             <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
               {ownerOf(device)}
             </Text>

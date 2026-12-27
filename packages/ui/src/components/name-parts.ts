@@ -8,6 +8,12 @@ export const isBlank = (name: string): boolean => name.trim() === '';
 
 export const orNoName = (name: string): string => (isBlank(name) ? noName : name);
 
+const hyphenInside = /-(?=[^\s-])/g;
+const placeToBreak = '\u200B';
+
+export const breakingAtHyphens = (name: string): string =>
+  name.replace(hyphenInside, `-${placeToBreak}`);
+
 export function inTwoParts(name: string): readonly [start: string, end: string] {
   if (rightToLeft.test(name)) return [name, ''];
   const letters = Array.from(name);

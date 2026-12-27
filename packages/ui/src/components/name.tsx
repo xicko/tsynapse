@@ -1,12 +1,15 @@
+import { Platform } from 'react-native';
 import { Text } from 'tamagui';
 
-import { isBlank, noName } from './name-parts';
+import { breakingAtHyphens, isBlank, noName } from './name-parts';
 import type { NameProps } from './name-props';
 
 function cutAfter(lines: number | undefined) {
   if (!lines) return {};
   return { numberOfLines: lines, ellipsizeMode: lines === 1 ? 'middle' : 'tail' } as const;
 }
+
+const knowsHyphens = Platform.OS !== 'android';
 
 export function Name({ children, lines, ...look }: NameProps) {
   if (isBlank(children)) {
@@ -18,7 +21,7 @@ export function Name({ children, lines, ...look }: NameProps) {
   }
   return (
     <Text {...look} {...cutAfter(lines)}>
-      {children}
+      {knowsHyphens || lines === 1 ? children : breakingAtHyphens(children)}
     </Text>
   );
 }
