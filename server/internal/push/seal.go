@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"maps"
+	"math"
 	"slices"
 )
 
@@ -30,7 +31,7 @@ func sealOf(key []byte, data map[string]string) string {
 			continue
 		}
 		for _, part := range []string{name, data[name]} {
-			said = binary.BigEndian.AppendUint32(said, uint32(len(part)))
+			said = binary.BigEndian.AppendUint32(said, uint32(min(len(part), math.MaxInt32)))
 			said = append(said, part...)
 		}
 	}
