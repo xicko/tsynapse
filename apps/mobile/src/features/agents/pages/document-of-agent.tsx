@@ -29,7 +29,9 @@ export function DocumentOfAgent({ page }: { readonly page: AgentPage }) {
       {(text) => (
         <ScrollView flex={1} bg="$background">
           <PageColumn kind="text" pt="$4" pb={spaceBelow}>
-            <AnswerText whole>{text}</AnswerText>
+            <AnswerText whole what="document">
+              {text}
+            </AnswerText>
           </PageColumn>
         </ScrollView>
       )}

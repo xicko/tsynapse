@@ -7,17 +7,23 @@ import { useAnswerOpinions } from '../../opinions/answer-opinions';
 import { OpinionsMade } from '../../opinions/opinion-row';
 
 import { AnswerActions } from './answer-actions';
-import { CopyAndQuote } from './copy-and-quote';
+import { CopyAndQuote, type Copied } from './copy-and-quote';
 
 const height = scale.size.true;
 
 type AnswerFooterProps = {
   readonly copies: string | undefined;
+  readonly what?: Copied;
   readonly sequence?: number | undefined;
   readonly live?: boolean;
 };
 
-export function AnswerFooter({ copies, sequence, live = false }: AnswerFooterProps) {
+export function AnswerFooter({
+  copies,
+  what = 'answer',
+  sequence,
+  live = false,
+}: AnswerFooterProps) {
   const forks = useAnswerForks(sequence);
   const { mayAsk, made } = useAnswerOpinions(sequence);
   const hasRow = copies !== undefined;
@@ -31,7 +37,7 @@ export function AnswerFooter({ copies, sequence, live = false }: AnswerFooterPro
           {live ? null : (
             <FadeIn>
               <XStack gap="$2">
-                <CopyAndQuote text={copies} what="answer" />
+                <CopyAndQuote text={copies} what={what} />
               </XStack>
             </FadeIn>
           )}
