@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -207,6 +208,37 @@ func TestATagStartsRules(t *testing.T) {
 	if trial := bench.try(report); trial.Problem != "The tag that starts it is gone" {
 		t.Errorf("the trial says %+v", trial)
 	}
+}
+
+type withoutDatabase struct{ core.Actions }
+
+func (withoutDatabase) Target(context.Context, core.Action) (core.ActionTarget, error) {
+	return core.ActionTarget{}, errors.New("the database is away")
+}
+
+func TestALockedTapStartsNothingThatTheHubCannotRead(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	report := bench.create("Report", RuleTrigger{Kind: core.MomentTag, TagID: tagID}, runReport)
+	locked := core.Moment{Kind: core.MomentTag, TagID: tagID, IsLocked: true}
+	bench.service.actions = withoutDatabase{bench.actions}
+	bench.tell(locked)
+	bench.wantRan()
+
+	bench.service.actions = bench.actions
+	bench.tell(locked)
+	bench.tell(core.Moment{Kind: core.MomentTag, TagID: tagID})
+	bench.wantRan(runReport)
+	bench.wantRuns(report, "done: Did Report", "skipped: The app lock was closed, and this starts an agent", "failed: Something went wrong in the hub")
+}
+
+func TestALockedTapDoesTheRestWhenAJobIsGone(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.create("Both", RuleTrigger{Kind: core.MomentTag, TagID: tagID}, runReport, wakeDesk)
+	delete(bench.actions.names, runReport)
+	bench.tell(core.Moment{Kind: core.MomentTag, TagID: tagID, IsLocked: true})
+	bench.wantRan(wakeDesk)
 }
 
 func TestWhatARuleSentStartsNoRule(t *testing.T) {

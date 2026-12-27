@@ -14,7 +14,7 @@ A rule says: when this happens, do that. The code is in `server/internal/rules`.
 - **A problem counts when it is new,** not as long as it lasts. One that comes back within a day counts only when it is urgent, as with its message. A problem that the owner muted still starts its rules.
 - **A job counts when a run ends,** a health check only when its result changes. A run that somebody stopped counts as neither.
 - **An agent counts when its turn ended** and nothing waits for it, as with the message "Finished". One whose task came from a job counts through that job, also after a restart, a limit or a hand-over, so a rule cannot start itself through an agent.
-- **A tag starts its rules besides what it does itself,** or only them. While the app lock is closed, a rule that starts an agent is skipped, and a tag that only starts rules asks for the lock.
+- **A tag starts its rules besides what it does itself,** or only them. While the app lock is closed, a rule that starts an agent is skipped, one of which the hub cannot tell fails and starts nothing, and a tag that only starts rules asks for the lock.
 - **What a rule sent is no message.** The hub remembers it for 12 hours in memory, because a computer can show what a phone got.
 - **A message of a rule opens the rule,** and shares its kind of notification with reminders.
 - **An agent can suggest a rule** with the tool `propose_rule`. It gives names, and the hub looks up the ids and says what there is when a name does not fit. The question to the owner has the sentence that the hub makes from the rule (`rules/words.go`, the same words as in `rule-words.ts` of the app), never a sentence of the agent. The yes makes the rule and turns it on, for the person who asked the agent last.

@@ -89,11 +89,28 @@ func (s *Service) CountStartedBy(ctx context.Context, moment core.Moment) (int, 
 	return len(rows), err
 }
 
-func (s *Service) startsAgent(ctx context.Context, actions []core.Action) bool {
-	return slices.ContainsFunc(actions, func(action core.Action) bool {
+func (s *Service) startsAgent(ctx context.Context, actions []core.Action) (bool, error) {
+	for _, action := range actions {
 		target, err := s.actions.Target(ctx, action)
-		return err == nil && target.StartsAgent
-	})
+		if err != nil && !errors.Is(err, core.ErrNotFound) {
+			return false, fmt.Errorf("read whether an action starts an agent: %w", err)
+		}
+		if target.StartsAgent {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (s *Service) lockRefusal(ctx context.Context, moment core.Moment, actions []core.Action) (string, error) {
+	if !moment.IsLocked {
+		return "", nil
+	}
+	starts, err := s.startsAgent(ctx, actions)
+	if err != nil || !starts {
+		return "", err
+	}
+	return "The app lock was closed, and this starts an agent", nil
 }
 
 func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Moment, causedBy string) result {
@@ -106,10 +123,10 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if causedBy != "" {
 		return result{state: stateSkipped, message: "“" + causedBy + "” caused this, and a rule never starts another one"}
 	}
-	if moment.IsLocked && s.startsAgent(ctx, actions) {
-		return result{state: stateSkipped, message: "The app lock was closed, and this starts an agent"}
+	refusal, err := s.lockRefusal(ctx, moment, actions)
+	if err == nil && refusal == "" {
+		refusal, err = s.refusal(ctx, row, trigger)
 	}
-	refusal, err := s.refusal(ctx, row, trigger)
 	if err != nil {
 		return result{state: stateFailed, message: httperror.BeginLarge(s.inWords(row, err))}
 	}
