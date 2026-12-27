@@ -43,6 +43,7 @@ jobs:
       - run: pnpm --filter @tsynapse/mobile check:expo
       - run: pnpm turbo run lint typecheck test build
       - run: pnpm --filter @tsynapse/mobile check:scrolling
+      - run: pnpm --filter @tsynapse/mobile check:accessibility
       - name: The API client is current
         run: |
           pnpm --filter @tsynapse/api generate
