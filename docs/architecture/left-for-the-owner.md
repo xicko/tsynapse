@@ -1,10 +1,10 @@
-# What is left for the owner
+# Items that agents leave for the owner
 
-Agents end with questions that can wait, things to try and things that only the owner can do. They are one short list, for a project and for all of them, instead of the end of many long answers.
+Agents often end with questions that can wait, things to try and things that only the owner can do. These are collected in one short list, per project and for all projects, instead of at the end of many long answers.
 
-- **Only an agent makes an entry,** with the tool `leave_for_owner`. Nothing is guessed out of its text. An agent reaches its own entries, a manager also those of its workers.
-- **An answer is a message of the owner** with the sentence quoted above it. It takes the usual way, so it waits while the computer is away. When the session cannot go on, the manager gets it.
-- **The entry is settled in the transaction that keeps the message.** Of two answers at once one is sent, and when the message comes back, the entry is open again.
-- **An answer names the `revision` that the owner read,** so no yes ever counts for another sentence.
-- **Nothing rings.** The list has a number, and that is all.
-- **An entry belongs to its session** and goes with it.
+- **Only an agent creates an item,** with the tool `leave_for_owner`. Nothing is extracted from its text. An agent can access its own items, a manager also those of its workers.
+- **An answer is sent as a message of the owner,** with the item quoted above it. It uses the normal message queue, so it waits while the computer is offline. If the session cannot continue, the manager receives it.
+- **The item is closed in the same transaction that stores the message.** Of two simultaneous answers only one is sent. If the message is taken back, the item is open again.
+- **An answer contains the `revision` that the owner has read,** so it never applies to a changed item.
+- **There are no push messages.** The list only shows a counter.
+- **An item belongs to its session** and is deleted with it.

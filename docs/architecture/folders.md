@@ -1,39 +1,39 @@
 # Synced folders
 
-The owner chooses a few small folders and the computers that hold them. A change on one is on the others some seconds later, or as soon as they are on again. **It is not a backup:** a deletion travels, too.
+The owner chooses a few small folders and the computers that share them. A change on one computer appears on the others within seconds, or as soon as they are online again. **This is not a backup:** deletions are synced, too.
 
-[Syncthing](https://github.com/syncthing/syncthing) does the work, directly between the computers. The hub keeps only the wish: folder, computers and paths. It never sees a file or a name of one. `node/folders` checks the place, fetches Syncthing, runs it and sets it up.
+[Syncthing](https://github.com/syncthing/syncthing) syncs the files directly between the computers. The hub only stores the configuration: folder, computers and paths. It never sees a file or a file name. `node/folders` checks the path, downloads Syncthing, runs it and configures it.
 
-## How they agree
+## Configuration
 
-- **A computer asks for everything that it shall hold,** when it links, when the hub tells it to look, and once an hour. There is only this one way, so an old message cannot overtake a newer one. Without the hub it goes on with the last answer.
-- **Each joining of a computer has a number.** A computer that comes back begins anew, also when it never heard that it was taken out.
-- **Files of two computers come together only after a yes.**
+- **A node requests its complete configuration** when it connects, when the hub notifies it, and once an hour. This is the only way, so an old message cannot overwrite a newer one. Without the hub it keeps the last configuration.
+- **Each time a computer joins a folder it gets a new number.** A computer that joins again starts from the beginning, even if it was never told that it had been removed.
+- **Existing files of two computers are only merged after a confirmation.**
 
 ## Whether a folder is in sync
 
-**The app says "In sync" only with a proof.** The hub asks every computer and decides by itself, because one alone cannot know it: right after two engines meet, both say "linked" and "nothing is missing", since none has heard of the files of the other yet. The proof is that each has read the list of the other up to its newest entry.
+**The app only shows "In sync" when it is proven.** The hub asks every computer and combines the answers, because one computer alone cannot know it: right after two Syncthing instances connect, both report "connected" and "nothing missing", since neither has received the index of the other. The proof is that each has processed the index of the other up to its latest sequence number.
 
-- **An answer that is missing is a doubt.** With an older version, a computer that does not answer, or an answer older than 25 seconds the app claims nothing.
-- **Not reached** means that the other computer is on and no way leads to it, mostly because of a firewall. One that is off is no problem. After a day the owner hears it once.
-- **What it can miss:** a file that was saved in the last few seconds, and for some minutes a link that a firewall cut without a word.
-- **Where Syncthing cannot watch a folder,** for example because Linux allows no more watches, it looks once a day, and the page says so.
+- **A missing answer means unknown.** The app claims nothing if a computer has an older version, does not answer, or if its answer is older than 25 seconds.
+- **Not reached** means that the other computer is online but not reachable, mostly because of a firewall. An offline computer is not a problem. The owner gets one message after a day.
+- **Known gaps:** a file that was saved in the last few seconds, and for some minutes a connection that a firewall dropped silently.
+- **If Syncthing cannot watch a folder,** for example because the inotify limit on Linux is reached, it scans the folder once a day, and the page says so.
 
-`node/folders/live_test.go` runs two real engines with a gate between them and compares the files whenever the numbers prove "in sync". It runs when `TSYN_LIVE_SYNCTHING` names the program.
+`node/folders/live_test.go` runs two real Syncthing instances with a controllable connection between them, and compares the files whenever the numbers prove "in sync". It runs when `TSYN_LIVE_SYNCTHING` names the binary.
 
 ## What keeps files safe
 
-- **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in it, once. Without the mark the folder rests there. Otherwise an empty new folder would delete the files everywhere.
-- **A computer that was taken out** gets the files of the others when it comes back, and deletes none.
-- **What another computer deleted or replaced** lies in `.stversions` in the folder for 30 days. A file that was changed on two computers stays in both forms, one with `.sync-conflict-` in its name.
-- **Taking a computer out, or removing the folder, changes no file.**
-- **Some files stay on their own computer:** `.git`, `.DS_Store` and the like, folders such as `.ssh` and `.config`, known files of browsers, and at the top of the folder `bin` and the PowerShell folders. The list is in `stays_out.go`. The node keeps it at the top of `.stignore`, because the first line that fits decides, and leaves the lines of the owner below it alone.
-- **A folder that was deleted elsewhere stays where it still holds such files,** because they may be keys. The page says how many there are, and not their names, since the hub never learns one.
+- **A missing folder is never treated as an empty one.** The node creates a marker (`.stfolder`) in the folder once. Without the marker, syncing pauses. Otherwise an empty new folder would delete the files everywhere.
+- **A computer that was removed and joins again** receives the files of the others and deletes none.
+- **Files that another computer deleted or replaced** are kept in `.stversions` in the folder for 30 days. If a file was changed on two computers, both versions stay, one with `.sync-conflict-` in its name.
+- **Removing a computer or the folder from tsynapse changes no file.**
+- **Some files are never synced:** `.git`, `.DS_Store` and similar files, folders such as `.ssh` and `.config`, known files of browsers, and at the top level `bin` and the PowerShell folders. The list is in `stays_out.go`. The node writes it to the top of `.stignore`, because the first matching pattern wins, and leaves the owner's own patterns below it unchanged.
+- **A folder that was deleted elsewhere stays if it still contains such files,** because they may be keys. The page shows how many there are but not their names, since the hub never learns them.
 
-## The engine
+## Syncthing
 
-- **It is fetched from GitHub when the first folder needs it.** Version and SHA-256 are fixed in our code, and it is checked again at each start. It never updates itself: a new version comes with a release of tsynapse. macOS 12 gets the last version that was built for it.
-- **It does not touch a Syncthing that the owner installed.** It has its own home in the settings folder of the node, and ends with the node.
-- **It looks for nobody.** Discovery, relays and reports are off before its first start. It connects only to the addresses that the node gives it.
+- **It is downloaded from GitHub when the first folder needs it.** Version and SHA-256 are pinned in the code, and the hash is verified at every start. It never updates itself: a new version comes with a release of tsynapse. macOS 12 uses the last version that supports it.
+- **It does not affect a Syncthing installation of the owner.** It has its own home directory in the settings folder of the node, and stops with the node.
+- **It does not look for other devices.** Discovery, relays and usage reports are disabled before its first start. It only connects to the addresses that the node configures.
 
-To turn it on, a computer has to offer `folders`, and the owner has to allow it from another device, as for a shell. What it promises is in [security.md](../security.md#synced-folders).
+To use synced folders, a node has to offer the capability `folders`, and the owner has to approve it from another device, as for a shell. The security guarantees are in [security.md](../security.md#synced-folders).

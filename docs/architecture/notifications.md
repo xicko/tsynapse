@@ -1,56 +1,56 @@
 # Notifications
 
-How notifications of phones and computers reach the hub, and which of them ring elsewhere. What the hub sends is in [push.md](push.md), the reasons in [notifications.md](../decisions/notifications.md) of the decisions.
+How notifications of phones and computers reach the hub, and which of them are shown on other devices. Messages of the hub itself are described in [push.md](push.md), the reasons in [notifications.md](../decisions/notifications.md) of the decisions.
 
 ## From a device to the hub
 
-A device keeps its notifications in a queue and hands them over in batches, a phone over REST and a computer over its link.
+A device queues its notifications and sends them in batches, a phone over REST and a computer over its node link.
 
-- **None is lost while the hub is away, and none is stored twice.** They wait for up to 14 days. Each queue has an id and numbers its entries, so a lost answer does no harm. When the room is full, the app that takes the most loses its oldest.
-- **One bad notification does not hold up the others.**
-- **The queue belongs to a hub, not to an address.** The queue, answers that are not sent yet, transfers and what the owner turned on for this hub go along when the hub named the new address or the owner says that it is the same hub. That is the tiles, the apps that may copy, screenshots, answers from other devices and telling whether the phone is in use. Otherwise all of it is off, the queue and the answers are deleted, and the transfers stay with the old address.
-- **The list is in the order in which notifications were shown,** also when they come late or from a device with a wrong clock.
-- **Never sent:** those of tsynapse itself and of ntfy, progress bars, and what a program calls transient. The hub also recognises its own pushes when they come back.
+- **None is lost while the hub is offline, and none is stored twice.** They are queued for up to 14 days. Each queue has an ID and numbers its entries, so a lost response does no harm. When the queue is full, the app with the most entries loses its oldest ones.
+- **One invalid notification does not block the others.**
+- **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, these are kept: the queue, unsent answers, transfers and what the owner enabled for this hub, that is the tiles, the apps that may copy, screenshots, answers from other devices and the in-use status. Otherwise all of it is disabled, the queue and the answers are deleted, and the transfers stay with the old address.
+- **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
+- **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, and transient notifications. The hub also recognizes its own push messages when they come back.
 
-| System | How they are read |
+| System | How notifications are read |
 | --- | --- |
-| Android | A listener that the owner allows once. Android can disconnect it, so the app asks for it again |
-| Linux | The node becomes a monitor of the session bus |
-| Windows | Only a program in the session of the user can read them. So the desktop app does it, also beside an installed node, and then sends them itself. At its start it sends what Windows still shows from the time while it was closed, with the real time |
-| macOS, iPhone | Not possible. No app may read the notifications of another one |
+| Android | A notification listener that the owner enables once. Android can disconnect it, so the app reconnects it |
+| Linux | The node monitors the session bus |
+| Windows | Only a program in the user session can read them. So the desktop app does it, also next to an installed node, and sends them itself. At its start it also sends notifications that Windows still shows from the time while it was closed, with their original time |
+| macOS, iPhone | Not possible. No app may read the notifications of other apps |
 
-## What rings elsewhere
+## What is pushed to other devices
 
-The list has all of them. `notifications/announcer.go` decides which ones are pushed.
+The list contains all notifications. `notifications/announcer.go` decides which ones are pushed.
 
-- **Fresh ones** ring one by one, up to a limit for each device. What had to wait, and what is above the limit, becomes one message that is counted on without a sound.
-- **One message on several devices rings once,** whatever phone or copy of the app shows it. A device that shows it itself gets no copy. Only the beginning of a long text counts, because newer versions of Android cut it at 1,024 characters. This needs no setup. `TSYN_APP_ALIASES` still joins apps by hand.
-- **What a program itself calls unimportant,** what made no sound and what the owner had dismissed is stored and not pushed.
-- **A device that cannot read its notifications any more** gives one push. One that says nothing at all gives none, because the hub cannot tell a phone without the app from one that sleeps. The apps then say since when nothing was heard.
+- **New ones** are pushed individually, up to a limit per device. Delayed ones, and those above the limit, are combined into one message that is updated silently.
+- **One message on several devices is pushed once,** regardless of which phone or clone of the app shows it. A device that already shows it gets no copy. Only the beginning of a long text is compared, because newer versions of Android truncate it at 1,024 characters. This needs no configuration. `TSYN_APP_ALIASES` joins apps manually.
+- **Notifications with low priority or without a sound,** and those that the owner had dismissed, are stored but not pushed.
+- **If a device can no longer read its notifications,** the owner gets one push message. There is none for a device that is completely silent, because the hub cannot distinguish a phone without the app from a sleeping one. The apps then show since when nothing was received.
 
-## An answer from another device
+## Answering from another device
 
-A notification that has a field for an answer on the phone can be answered from any device of the owner, and its own buttons can be pressed there. Off at first, and the switch is on the phone.
+If a notification on the phone has a reply field, it can be answered from any device of the owner, and its action buttons can be pressed there. This is off by default, and the switch is on the phone.
 
 ```
-any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- takes it once, answers in the app, says how it ended -->  hub  -->  any device
+any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- fetches it once, answers in the app, reports the result -->  hub  -->  any device
 ```
 
-- **Only what is offered.** While its switch is on, a phone says with each notification if it has a field and which buttons. The hub refuses everything else.
-- **Never late.** What the phone does not fetch within 20 seconds is thrown away. An answer to a chat of an hour ago would come as a surprise.
-- **Never twice.** Each answer has an `Idempotency-Key` from the app that asks, and the phone gets it once. The hub writes this key down before it hands the answer over, and knows it for a day, also after a restart. When the phone fetched it and then said nothing more, the app says that nobody knows if it was sent.
-- **The text is in memory only,** until the phone fetched it, and never in a log. The audit log says who answered on which phone and how it ended.
-- **The chat stands above the field.** The hub finds the last six messages of the same chat among what it stored, by the key that the phone gives to all of them. When something came after the opened message, the app shows that instead of what came before, so nobody answers an old question.
+- **Only offered actions.** While the switch is on, the phone reports for each notification whether it has a reply field and which buttons it has. The hub rejects everything else.
+- **Never late.** An answer that the phone does not fetch within 20 seconds is discarded. An answer to a chat from an hour ago would be a surprise.
+- **Never twice.** Each answer has an `Idempotency-Key` from the requesting app, and the phone gets it once. The hub stores this key before it delivers the answer, and keeps it for a day, also across a restart. If the phone fetched the answer but reported nothing, the app says that the result is unknown.
+- **The text is only kept in memory** until the phone fetched it, and never logged. The audit log contains who answered on which phone and the result.
+- **The app shows the chat above the reply field.** The hub finds the last six messages of the same chat with the key that the phone assigns to them. If newer messages arrived after the opened one, the app shows those instead, so that nobody answers an outdated question.
 
-## A summary by an agent
+## Summaries by an agent
 
-When the owner turned it on, an agent on one of their computers sums up what came while a device was away.
+If the owner enables it, an agent on one of their computers summarizes what arrived while a device was offline.
 
-- **The plain message comes at once.** The summary takes the place of its text later, without a sound, and does not bring back what was read.
-- **It costs nothing extra:** only accounts with a limit and enough room are asked, a few times a day at most. An account with an API key is never used.
-- **It is no session** and is stored nowhere. Claude Code runs without tools, and the node takes no answer from a process that has one. Codex needs 0.179.0 for the same.
-- **What may leave** is decided on the hub, see [security.md](../security-of-agents.md#notifications-that-an-agent-sums-up).
+- **The plain message is sent immediately.** The summary replaces its text later, silently, and does not restore messages that were read.
+- **It has no extra cost:** only accounts with a usage limit and enough usage left are used, a few times a day at most. An account with an API key is never used.
+- **It is not a session** and is not stored. Claude Code runs without tools, and the node rejects an answer from a process that has one. Codex needs 0.179.0 for the same.
+- **The hub decides which notifications are included,** see [security.md](../security-of-agents.md#notifications-that-an-agent-sums-up).
 
-## An agent that reads them
+## Access for agents
 
-With a second switch, also off at first, a session gets the tool `read_notifications`, to answer a question such as "what did Ann write about Friday?". Not in `auto`, because such a session runs commands without asking, and a text of a stranger could ask for one. The same rules decide what it never sees, and the search looks only at what the agent may see, so nobody can guess a code by searching for it.
+A second switch, also off by default, gives sessions the tool `read_notifications`, to answer questions such as "what did Ann write about Friday?". It is not available in `auto`, because such a session runs commands without asking, and a text of a stranger could ask for one. The same rules filter what the agent sees. The search only covers these filtered notifications, so an agent cannot find a code by searching for it.

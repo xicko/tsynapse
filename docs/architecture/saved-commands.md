@@ -1,19 +1,19 @@
 # Saved commands
 
-A saved command is a job of the kind `command`: one line for the shell of one computer. The code is in `server/internal/jobs` (`command*.go`), and who may do what is in [security.md](../security.md#saved-commands).
+A saved command is a job of the kind `command`: one shell command for one computer. The code is in `server/internal/jobs` (`command*.go`), and the permissions are described in [security.md](../security.md#saved-commands).
 
-## When its computer is away
+## When its computer is offline
 
-1. **It wakes the computer first,** when that was chosen and works (`command_wake.go`).
-2. **Else it waits,** when the command says for how long: `waitHours`, 1 to 168. Without it the run fails at once, and "Run when it is back" on that run lets the command wait one time, for 24 hours.
-3. **The computer links again, and the run starts,** with the same id. The end of it is told as after any press.
+1. **The hub wakes the computer first,** if this is enabled and possible (`command_wake.go`).
+2. **Otherwise the run waits,** if the command allows it: `waitHours`, 1 to 168. Without it the run fails immediately. "Run when it is back" on that run lets the command wait once, for 24 hours.
+3. **When the node connects again, the run starts** with the same ID. Its result is reported as usual.
 
 How it waits (`command_waits.go`):
 
-- **The run stays open** with `wait_until` in `job_runs`, so it is still there after a restart of the hub. The app shows until when, and "Take off" ends it.
-- **There is one waiting run for each command.** Another press tries it again now. The next time of a schedule replaces it, or is left out when only this one run waits, so a computer that was away for a week does not do seven backups.
-- **It never runs twice.** One statement takes the run out of waiting before the command is sent. When the hub or the link breaks off after that, the run fails and is not repeated.
-- **A command that asks first asks again.** When the computer is back a message asks, and the run goes on waiting for the yes until its time is over.
-- **What ends it:** its time, "Take off", a change of the command, the pause of its schedule, or its deletion. A changed name or time does not. The history says which it was.
-- **A backup that is restored starts nothing.** The run remembers the database it waits in, and one from another database ends as failed.
-- **At rest it costs nothing.** The hub looks when a computer links, and once a minute while something waits.
+- **The run stays open** with `wait_until` in `job_runs`, so it survives a restart of the hub. The app shows until when it waits, and "Remove" cancels it.
+- **Each command has at most one waiting run.** Another press retries it immediately. The next scheduled run replaces it, or is skipped if only this one run waits, so a computer that was offline for a week does not run seven backups.
+- **It never runs twice.** One SQL statement ends the waiting before the command is sent. If the hub or the link fails after that, the run fails and is not repeated.
+- **A command that needs a confirmation asks again.** When the computer is back, a message asks, and the run keeps waiting for the confirmation until its time is over.
+- **What ends the waiting:** the timeout, "Remove", a change of the command, pausing its schedule, or deleting it. A changed name or time does not. The history shows the reason.
+- **Restoring a backup starts nothing.** The run stores the database in which it waits, and a run from another database is marked as failed.
+- **Waiting costs nothing.** The hub checks when a node connects, and once a minute while something waits.

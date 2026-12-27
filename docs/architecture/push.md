@@ -1,82 +1,82 @@
-# Messages to phones and computers
+# Push messages
 
-How a message of the hub reaches phones and computers, and how it goes away again. The reasons are in [push.md](../decisions/push.md) of the decisions.
+How a message of the hub reaches phones and computers, and how it is removed again. The reasons are in [push.md](../decisions/push.md) of the decisions.
 
-## How a message goes out
+## Sending
 
-A feature calls `core.Push.Send` and goes on. `push` sends the message to every Android device with a token, to every iPhone that is connected through Bark, and to one ntfy topic. Computers [read it themselves](#what-computers-show).
+A feature calls `core.Push.Send` and does not wait. `push` sends the message to every Android device with a token, to every iPhone that is connected through Bark, and to one ntfy topic. Computers [fetch messages themselves](#what-computers-show).
 
-- **A message has a key** that names its subject, such as `note:<id>`. A newer one with the same key takes its place: in the hub, on its way and on the screen.
-- **A message has an end.** After that nobody gets it any more.
-- **A message is said once and read in the language of its device.** The sender writes `wording.Say("New file from %s", name)`, and the text holds itself in every language of the hub. The language is picked when the message leaves for a device, and when a computer reads its list. ntfy has no device and gets English. Names and what people, agents or commands wrote go in with `wording.AsIs` or as a value, and stay as they are.
-- **It waits in memory.** Only what is left when the hub stops is stored until the next start. A slow device or server holds up no other one.
-- **Mirrored notifications give way** to everything else.
-- **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.
-- **With "Ring where I am", the other phones stay quiet** while one phone that is in use shows the same. It is off at first and asks for nothing: when no phone says that it is in use, all of them ring. Urgent messages ring everywhere.
-- **What is on the screen makes no message.** That is its list or its own page, never the page of another session, device or chat. The hub, the app, Android and the desktop app test this with [the same examples](../../server/internal/push/testdata/pages.json).
-- **A chat is a group of its own.** A message says with `chatWith` whose chat it is, and without it, it is to everyone. A press opens that chat. "Reply" goes back there, and its field says to whom.
-- **After a restart of the phone or an update of the app, what was shown comes back,** without a sound and with its old time. Android takes all messages away then and says nothing. The app first asks the hub what was read elsewhere meanwhile, and waits 10 seconds at most. Without the hub it shows what it has.
-- **Before the first unlock one line says that something waits,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for what arrives after the restart the hub sends only that word, to Android phones that are offline. It rings once, and only for a message with a sound. The line goes when the real messages are back.
-- **A problem and a security event fit on a lock screen:** the title says what happened in at most 50 letters, the text says what to do in at most 140. Their pages in the app have the rest.
-- **A text is never logged,** also not when it was refused.
+- **A message has a key** that identifies its subject, such as `note:<id>`. A newer message with the same key replaces it: in the hub, during delivery and on the screen.
+- **A message expires.** After that it is not delivered any more.
+- **A message is localized for each device.** The sender writes `wording.Say("New file from %s", name)`, and the text contains all languages of the hub. The language is selected when the message is sent to a device, and when a computer reads its list. ntfy has no device and gets English. Names and text from people, agents or commands are inserted with `wording.AsIs` or as a value, and are never translated.
+- **The queue is in memory.** Only messages that are left when the hub stops are stored until the next start. A slow device or server does not block others.
+- **Mirrored notifications have the lowest priority.**
+- **Phones stay silent while somebody works at a computer** that shows the same message. Requests of agents, jobs, alerts and problems always ring.
+- **With "Ring where I am", other phones stay silent** while one phone that is in use shows the same message. This is off by default. If no phone reports that it is in use, all of them ring. Urgent messages ring everywhere.
+- **A message about something that is already on the screen is not shown.** This applies to its list and to its own page, never to the page of another session, device or chat. The hub, the app, Android and the desktop app are tested with [the same examples](../../server/internal/push/testdata/pages.json).
+- **Each chat is a separate group.** `chatWith` names the chat, without it the message is for everyone. A press opens that chat. "Reply" answers there, and its field shows the recipient.
+- **After a restart of the phone or an update of the app, the shown messages are restored,** silently and with their original time. Android removes all notifications in these cases without telling the app. The app first asks the hub which ones were read elsewhere in the meantime, and waits at most 10 seconds. Without the hub it restores all of them.
+- **Before the first unlock, one generic notification says that something is waiting,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for messages after the restart the hub only sends this hint, to Android phones that are offline. It rings once, and only for a message with a sound. It disappears when the real messages arrive.
+- **A problem and a security event fit on a lock screen:** the title says what happened in at most 50 characters, the text says what to do in at most 140. The page in the app has the details.
+- **Message texts are never logged,** also not after an error.
 
-## What the services demand
+## Requirements of the services
 
 **Google (FCM)**
 
-- When more than 100 messages wait for a phone, Google throws all of them away. So the hub counts what may wait there. The app hears that something was thrown away and asks the hub for it. Without an answer it asks again as soon as a network or Tailscale is back. A token that Google renewed goes to the hub then, too.
-- A message may have 4 KB. The hub cuts title and body together to about 3 KB.
-- With a key for replacing, Google allows 20 messages and then one every 3 minutes for each phone.
-- The Android app gets data and draws the message itself. A message without a text only wakes it, for example to fetch a file.
-- **Each message for the Android app has a seal,** and the app shows no text without it. It makes a key of 32 random bytes and gives it to the hub together with its push address. The seal is an HMAC-SHA256 over all fields. When it does not fit, the app shows nothing, asks the hub what is unread and gives it the key again, so a hub with an older backup does not stay unheard.
-- One about a [copied text](clipboard.md#arriving-on-android) goes out with a normal priority, at most once a second, and lives for 10 minutes. At most 10 of them wait at Google.
+- When more than 100 messages are pending for a phone, Google discards all of them. So the hub counts the pending messages. The app is told when messages were discarded, and fetches them from the hub. If that fails, it retries as soon as a network or Tailscale is available. It also sends a renewed token to the hub then.
+- A message may have 4 KB. The hub truncates title and body together to about 3 KB.
+- For messages with a collapse key, Google allows a burst of 20 and then one every 3 minutes per phone.
+- The Android app receives data messages and creates the notification itself. A message without a text only wakes it, for example to download a file.
+- **Each message for the Android app is authenticated,** and the app shows no text without a valid seal. The app creates a random key of 32 bytes and sends it to the hub together with its push token. The seal is an HMAC-SHA256 over all fields. If it is invalid, the app shows nothing, asks the hub for unread messages and sends the key again, so that a hub with a restored backup works again.
+- A message about [copied text](clipboard.md#arriving-on-android) has normal priority, is sent at most once a second, and expires after 10 minutes. At most 10 of them are pending at Google.
 
 **Android**
 
-- It refuses new notifications above 50, so the app shows at most 40.
-- The app has one channel for each kind of message, so the owner can silence one kind or let one through Do Not Disturb.
-- When the summary of a bundle goes, Android takes all of its messages away, too.
+- It rejects new notifications above 50, so the app shows at most 40.
+- The app has one channel for each kind of message, so the owner can silence a kind or let it bypass Do Not Disturb.
+- When the summary of a group is removed, Android removes all of its notifications, too.
 
-**Bark** is the way to an iPhone as long as tsynapse is no app of the App Store. The owner opens the hub in Safari there and pastes the address that Bark shows under **Settings > Messages > Push messages**.
+**Bark** is used for iPhones because there is no tsynapse app in the App Store. The owner opens the hub in Safari on the iPhone and pastes the address that Bark shows under **Settings > Messages > Push messages**.
 
-- Taking a message back needs a silent push, which Apple holds back when they are many, and Background App Refresh for Bark. So a message can stay.
-- An iPhone that Bark does not know any more is a problem in **Needs attention**.
+- Removing a message needs a silent push, which Apple throttles, and Background App Refresh for Bark. So a message can stay.
+- An iPhone that is no longer registered at Bark is reported in **Needs attention**.
 
-**ntfy** cannot leave out the device that caused a message. ntfy.sh takes 250 messages a day, so it gets only some of the mirrored notifications, unless `TSYN_NTFY_MIRRORED` says otherwise.
+**ntfy** cannot exclude the device that caused a message. ntfy.sh allows 250 messages a day, so it only gets some of the mirrored notifications, unless `TSYN_NTFY_MIRRORED` changes this.
 
-The [settings](../settings.md) name what each service needs. Without any of them messages are only kept for computers, and `POST /broadcasts` answers 503.
+The [settings](../settings.md) list the configuration of each service. Without any service, messages are only stored for computers, and `POST /broadcasts` returns 503.
 
 ## Special messages
 
-- **Agents at work** is one lasting, silent notification with the state of all agents. The hub sends the whole state with a normal priority, so it wakes no phone, and it ends by itself after 20 minutes without news. On Android 16 it asks to be a Live Update.
-- **A phone that somebody looks for** rings through a repeating notification on the channel for alarms, so it rings while the phone is silent. It ends after 2 minutes, and a phone that was offline does not ring later.
-- **`tsyn tell <command>`** reports the end of a command. Its last line and its text are left out when they look like a secret. Without a hub in the settings the command does not start, so nobody finds that out an hour later.
-- **That the hub is away** comes from [another computer](operation.md#when-the-hub-itself-is-away), without a seal and without a text. The app takes it only when it is exactly the field `hubAway`, and then looks for the hub itself.
-- **A page for one computer** waits there as a message and opens with one press.
+- **Agents at work** is one ongoing, silent notification with the state of all agents. The hub always sends the complete state with normal priority, so it wakes no phone, and it expires after 20 minutes without an update. On Android 16 it is a Live Update.
+- **Ring to find a phone** uses a repeating notification on the alarm channel, so it also rings in silent mode. It ends after 2 minutes, and a phone that was offline does not ring later.
+- **`tsyn tell <command>`** reports the end of a command. Its last line of output and the command are omitted if they look like a secret. Without a configured hub the command does not start, so that nobody finds out about it an hour later.
+- **That the hub is offline** is reported by [another computer](operation.md#when-the-hub-itself-is-away), without a seal and without a text. The app only accepts it if it contains exactly the field `hubAway`, and then checks the hub itself.
+- **A page for one computer** waits there as a message and opens with one click.
 
 ## What computers show
 
-A computer has no push service. `tsyn news` reads the lists of the hub instead: notes, files, notifications, jobs, agents and their requests. **What no list has is announced:** the feature marks such a message with `OnlyPushed`, and the hub keeps it in `GET /announcements` until its end. So a computer that was off for a day does not hear of a device that was away for an hour. A test finds a message without a way to a computer. Computers show every message without a sound. It writes in the language that the app told the hub for this computer, and asks for it once a minute at most.
+Computers have no push service. `tsyn news` reads the lists of the hub instead: notes, files, notifications, jobs, agents and their requests. **Messages without a list are announced:** the feature marks such a message with `OnlyPushed`, and the hub keeps it in `GET /announcements` until it expires. So a computer that was off for a day does not show that a device was offline for an hour. A test detects messages that do not reach computers. Computers show all messages silently. They use the language that the app reported for this computer, and refresh it at most once a minute.
 
-**It asks only after an event, and only for what is new.** Along with the question for the notifications goes `known`, which stands for what it has of the page. The hub answers with the order of the page and with what is new or changed. The names of the devices are asked for again after one of them changed.
+**It only sends requests after an event, and only for changes.** The request for notifications contains `known`, a token for the page that the client already has. The hub returns the order of the page and its new or changed entries. The names of the devices are only fetched again after one of them changed.
 
-**After a break** a computer goes on where it stopped. It keeps the last id of each list and the last state of each agent and health check, no text. What came in the last week is told, and many from one source become one message. An agent that ended in the meantime counts too, also one that began while the computer was off, or that rested before and rests again after another task. One that somebody read on another device does not, and neither does one that goes on by itself after a restart.
+**After an interruption** a computer continues where it stopped. It stores the last ID of each list and the last state of each agent and health check, but no text. Messages of the last week are shown, and many from one source are combined into one. This includes an agent that finished in the meantime, also if it started while the computer was off, or if it was idle before and is idle again after another task. It excludes messages that were read on another device, and agents that continue automatically after a restart.
 
-## Taking messages back
+## Removing messages
 
-What was read, answered or deleted on one device leaves the others.
+A message that was read, answered or deleted on one device is removed from the others.
 
-- **A feature names what is over** with `core.Push.Withdraw`. A phone and a computer name what was opened or closed there. A message that vanishes by itself from an empty room was not read.
-- **A request of an agent** leaves only when it is answered, runs out or is withdrawn.
-- **A message to one device says that it arrived** as soon as it is shown there, also when nobody opens it. While the hub is away, the phone or the computer says it later.
-- **Computers ask** for what was withdrawn and remember it for 7 days, so this also works after sleep and without Firebase.
+- **A feature removes outdated messages** with `core.Push.Withdraw`. Phones and computers report what was opened or dismissed there. A message that disappears without a user action does not count as read.
+- **A request of an agent** is only removed when it is answered, expires or is withdrawn.
+- **A message to one device is reported as delivered** as soon as it is shown there, even if nobody opens it. If the hub is offline, this is reported later.
+- **Computers fetch** the list of withdrawn messages, which is kept for 7 days, so this also works after sleep and without Firebase.
 
-What each system lets the desktop app do is in [its README](../../apps/desktop/README.md#taking-messages-away).
+What each operating system allows is described in the [README of the desktop app](../../apps/desktop/README.md#taking-messages-away).
 
 ## Widgets and bubbles
 
-Both are native, because they have to change while no JavaScript runs.
+Both are native, because they have to update while no JavaScript runs.
 
-- **The widgets** show devices, requests of agents that wait, and saved commands that a press runs. They read the hub when a push arrives, with the battery report, and every 15 seconds in the first two minutes of a command. The time in the header is the time of the data. Nothing can be approved from them, and no command of an agent is shown. A device stands there beside its animal, and so does the message that one is online or offline. The hub sends only the name of the animal. Its picture is the one that the app has already.
-- **A bubble** floats a session over other apps. Android draws it and allows an app none at first. Nothing becomes a bubble by itself. A closed one is a notification with a dot and has no socket and no timer. An open one is a small window without React Native, which reads the hub while it is on the screen.
-- **An answer goes out once,** from a bubble as from a notification: its text and key are stored before the first attempt. When one from a notification was not sent, the notification offers to send it again. Once that is gone, the app puts the text into the message field, with its key, so that the hub takes it only once. An answer that was tried already waits until that field is empty.
+- **The widgets** show devices, waiting requests of agents, and saved commands that can be started with a press. They refresh when a push message arrives, with the battery report, and every 15 seconds in the first two minutes of a command. The header shows the time of the data. Requests cannot be approved in a widget, and commands of agents are not shown. A device is shown with its character, and so is the message that it is online or offline. The hub only sends the name of the character. The app has the picture.
+- **A bubble** shows a session on top of other apps. Android disables bubbles by default, and nothing becomes a bubble automatically. A collapsed bubble is a notification without a socket or a timer. An expanded one is a small window without React Native, which polls the hub while it is visible.
+- **An answer is sent once,** from a bubble as from a notification: its text and key are stored before the first attempt. If an answer from a notification fails, the notification offers to send it again. If the notification is gone, the app puts the text into the message field with the same key, so that the hub accepts it only once. If that field is not empty, the answer waits.

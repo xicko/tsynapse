@@ -4,25 +4,25 @@ How commands, a shell and the screen of a phone work over ADB. The reasons are i
 
 ## ADB ports
 
-The hub needs one port for each phone. It takes the first that is known: the one that somebody typed, the one that the phone reports, or 5555 when the hub finds it open. A phone reports only a port that its firewall limits to the tailnet, or the one of Wireless debugging. A port that the hub only found by trying gets no PIN and no text, because another app could answer there.
+The hub needs one port for each phone. It uses the first one that is known: the port that somebody entered, the one that the phone reports, or 5555 if the hub finds it open. A phone only reports a port that its firewall limits to the tailnet, or the one of Wireless debugging. A port that the hub found by probing never receives a PIN or text, because another app could answer there.
 
-- **Connections open when they are needed** and are closed after 10 minutes, because an open one keeps the phone awake.
-- **Which computer:** first the one of the hub, then one at the same [place](devices.md#places) as the phone, then any other. For the screen the one at the same place comes first, because video is large.
-- **One computer asks at a time.** A phone has to allow the key of each computer on its screen. A command never makes a second computer ask.
-- **A command that may have run is never repeated.** It has 30 seconds.
-- **`adb devices` does not show these phones,** because the node has an ADB server of its own. A terminal or an agent that needs one runs `adb connect <address>:<port>`. That starts the usual server, which [every account on the computer can use](../security.md#phones-over-adb) until `adb kill-server`.
-- **A phone on a cable needs no port.** `adb devices` shows only a serial number, which a phone could make up. So the phone sends a random word of the hub back over Tailscale, and Tailscale names the device. This counts for an hour and for one plug. Without Tailscale on the phone, before Android 10 and with an older node the cable is not used.
-- **Only one ADB server can hold a cable.** When the usual one runs and belongs to the account of the node, the node goes through it. Otherwise it starts one of its own for the time of use. While that one runs, `adb devices` in a terminal does not show the phone. The terminal gets it within a minute, unless the node is using it.
-- **Computers look for cables only when somebody needs one,** so when the choice of phones opens, when the page of a phone without a port opens, or when such a phone is used. Never on a timer. A port that the hub only found by trying is used at once, and only a PIN, a text, a live view and the screen look for the cable first.
-- **A failure has a cause,** a fixed word in the `type` of the problem (`urn:tsynapse:adb:…`). The app chooses its button by it and never reads the sentence.
+- **Connections are opened on demand** and closed after 10 minutes, because an open connection keeps the phone awake.
+- **Which node is used:** first the one on the computer of the hub, then one at the same [place](devices.md#places) as the phone, then any other. For the screen the node at the same place is preferred, because video needs much bandwidth.
+- **Only one node connects at a time.** The key of each computer has to be allowed on the screen of the phone. A command never causes a dialog for a second computer.
+- **A command that may have run is never repeated.** It has a timeout of 30 seconds.
+- **`adb devices` does not show these phones,** because the node uses its own ADB server. If a terminal or an agent needs one, run `adb connect <address>:<port>`. That starts the default server, which [every user on the computer can use](../security.md#phones-over-adb) until `adb kill-server`.
+- **A phone on a cable needs no port.** `adb devices` only shows a serial number, which a phone could fake. So the phone sends a random token of the hub back over Tailscale, and Tailscale identifies the device. This is valid for an hour and until the cable is unplugged. The cable is not used without Tailscale on the phone, before Android 10 and with an older node.
+- **Only one ADB server can use a cable.** If the default server runs and belongs to the user of the node, the node uses it. Otherwise it starts its own server while it needs the phone. During that time `adb devices` in a terminal does not show the phone. The terminal can use it again within a minute after that.
+- **Nodes only look for cables on demand:** when the list of phones opens, when the page of a phone without a port opens, or when such a phone is used. There is no polling. A port that was found by probing is used immediately. Only a PIN, text, a live view and the screen look for the cable first.
+- **Errors have a machine-readable cause** in the `type` of the problem (`urn:tsynapse:adb:…`). The app uses it to select its button and never parses the message.
 
-**Wireless debugging needs pairing.** The app takes the 6 digits and the port of the window "Pair device with pairing code", and one computer that it named before runs `adb pair`. Wireless debugging has a second port, on the page before that window, which does not pair. `adb` prints the same line for a wrong code and for a port where nobody listens. The owner takes a pairing back on the phone.
+**Wireless debugging needs pairing.** The user enters the 6 digits and the port of the dialog "Pair device with pairing code", and the selected node runs `adb pair`. The page behind that dialog shows a second port, which cannot be used for pairing. `adb` prints the same error for a wrong code and for a closed port. The owner removes a pairing on the phone.
 
-**On the phone itself nobody types a port** (Android 11 and newer, **Settings > This phone > Background services > Wireless debugging**). Android closes the window with the code when somebody leaves it, so the 6 digits go into a notification. The app finds the port of the window with mDNS and takes only one that belongs to an address of this phone. The section is hidden while root has opened a port, because that way needs no code.
+**On the phone itself nobody has to enter a port** (Android 11 and newer, **Settings > This phone > Background services > Wireless debugging**). Android closes the dialog when somebody leaves it, so the 6 digits are entered in a notification. The app finds the port of the dialog with mDNS and only accepts one that belongs to an address of this phone. The section is hidden while root has opened a port, because that needs no code.
 
-## A phone, live
+## Live view
 
-`POST /terminals` with `deviceId` shows a phone over ADB: its shell, or a command such as `logcat`. From there on it is a [terminal](terminals.md) like any other, but under the capability `adb`. It ends an hour after the last look, whatever runs in it.
+`POST /terminals` with `deviceId` opens a phone over ADB: its shell, or a command such as `logcat`. After that it is a normal [terminal](terminals.md), but with the capability `adb`. It ends an hour after somebody last looked at it, whatever runs in it.
 
 ## The screen of a phone
 
@@ -31,25 +31,25 @@ phone                      node                              hub                
 scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket -->  features/remote/screen
 ```
 
-- **On the phone** runs the server part of [scrcpy](https://github.com/Genymobile/scrcpy), which `tsyn` carries inside. It is there for the time of the view and changes no setting.
-- **On the node** an ADB server of its own runs while somebody looks. The node passes the pictures on without decoding them, and lets through only the messages that it knows.
-- **What you see is never old.** The app acknowledges what arrived. When the line is too slow, the node drops pictures instead of queueing them, and the quality follows the line.
-- **One viewer at a time.** The socket closes with 4001 when the screen was opened elsewhere, and with 4004 when the view is over.
+- **The phone** runs the server of [scrcpy](https://github.com/Genymobile/scrcpy), which is embedded in `tsyn`. It only runs while somebody looks and changes no setting.
+- **The node** runs its own ADB server during that time. It forwards the video without decoding it, and only forwards control messages that it knows.
+- **Low latency has priority.** The app acknowledges what it received. If the connection is too slow, the node drops frames instead of queueing them, and adapts the quality.
+- **One viewer at a time.** The socket closes with 4001 if the screen was opened elsewhere, and with 4004 if the view has ended.
 
-## A phone for tests by agents
+## Test phones for agents
 
-The owner can mark a phone as **for tests by agents**. No phone is marked at first. Sessions that may do more than read then get tools to take it, install a build, look at it and act on it.
+The owner can mark a phone as **for tests by agents**. No phone is marked by default. Sessions that are not read-only then have tools to reserve it, install a build, look at it and control it.
 
-- **One session holds a phone, and a session holds one phone.** The use ends when it is given back, when the session ends, after 10 minutes without use, or when the owner takes it back, at once and with one press.
-- **Each answer is a picture and the elements with short names.** An agent taps `e7` and not a coordinate read from a picture.
-- **`uiautomator dump` fails while something on the screen moves.** So the node installs the snapshot helper of [agent-device](https://github.com/callstack/agent-device) on the phone the first time.
-- **No tool uninstalls an app,** because its data would be lost, and none unlocks a phone. A phone for tests should have no PIN.
-- `input text` knows only ASCII.
+- **One session reserves a phone, and a session reserves one phone.** The reservation ends when the phone is given back, when the session ends, after 10 minutes without use, or immediately when the owner takes it back.
+- **Each response contains a screenshot and the UI elements with short names.** An agent taps `e7` instead of coordinates from a screenshot.
+- **`uiautomator dump` fails during animations.** So the node installs the snapshot helper of [agent-device](https://github.com/callstack/agent-device) on the phone the first time.
+- **No tool uninstalls an app,** because its data would be lost, and none unlocks a phone. A test phone should have no PIN.
+- `input text` only supports ASCII.
 
-**A simulated phone:** a computer on Linux with Docker, `adb` and the image of [apksim](https://github.com/aglose/apksim) gives each of its sessions an Android of its own, up to 4 at once.
+**A simulated phone:** a node on Linux with Docker, `adb` and the image of [apksim](https://github.com/aglose/apksim) provides each session with its own Android, up to 4 at the same time.
 
-- **To set it up,** run `docker pull` with the name of the image in `node/simulated/docker.go`, 1.8 GB. The node finds it by itself.
-- **A build stays on that computer.** The hub names only its path, and the node checks the folder as for every file of an agent. Over the hub, 50 MB would travel there and back.
-- **One container runs one app,** which needs libraries for the processor of the computer, mostly `x86_64`.
-- **Its shell knows no pipes and no `if`,** and the pickers for files and permissions are not in the picture, so there are tools for both.
-- **What it cannot prove:** push, root, the notification listener, work in the background, battery, sleep and speed. A web view stays blank.
+- **To set it up,** run `docker pull` with the image name in `node/simulated/docker.go`, 1.8 GB. The node detects it automatically.
+- **A build stays on that computer.** The hub only passes its path, and the node checks the folder as for every file of an agent. Otherwise 50 MB would be sent to the hub and back.
+- **One container runs one app,** which needs native libraries for the CPU of the computer, mostly `x86_64`.
+- **Its shell supports no pipes and no `if`,** and the pickers for files and permissions are not in the screenshot, so there are tools for both.
+- **What it cannot test:** push, root, the notification listener, background work, battery, sleep and performance. A web view stays blank.
