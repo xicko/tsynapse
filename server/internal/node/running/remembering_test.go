@@ -3,15 +3,21 @@
 package running
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"io"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/creack/pty"
 	"golang.org/x/term"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const patience = 20 * time.Second
@@ -152,4 +158,34 @@ func (w *watched) waitFor(t *testing.T, part string) {
 			t.Fatalf("the screen shows %q, want %q", w.text, part)
 		}
 	}
+}
+
+func TestWhatACommandStartedEndsWithIt(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	reader, writer := io.Pipe()
+	ended := make(chan error, 1)
+	go func() {
+		ended <- Run(ctx, inShell("sleep 600 & echo $!; wait"), nil, Streams{Output: writer, Errors: io.Discard})
+	}()
+	line, err := bufio.NewReader(reader).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	started, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = syscall.Kill(started, syscall.SIGKILL) })
+	cancel()
+	select {
+	case err := <-ended:
+		if err == nil {
+			t.Error("a command that was ended says that all went well")
+		}
+	case <-time.After(patience):
+		t.Fatal("the command did not end")
+	}
+	until.True(t, "what the command started has ended", func() bool { return errors.Is(syscall.Kill(started, 0), syscall.ESRCH) })
 }

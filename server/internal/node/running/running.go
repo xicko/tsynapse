@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 	"unicode"
+
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
 const (
@@ -52,9 +54,7 @@ func prepare(ctx context.Context, program string, arguments, environment []strin
 	command.Args = append(command.Args, arguments...)
 	command.Env = append(os.Environ(), environment...)
 	command.Cancel = func() error {
-		if err := command.Process.Signal(syscall.SIGTERM); err != nil {
-			return command.Process.Kill()
-		}
+		processes.EndWithChildren(context.WithoutCancel(ctx), command.Process.Pid, endPatience)
 		return nil
 	}
 	command.WaitDelay = endPatience

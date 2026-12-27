@@ -62,7 +62,7 @@ func (p *Programs) End(ctx context.Context, name string, byForce bool) (left int
 		asked = eldest(chosen)
 	}
 	stop(ctx, asked, byForce)
-	return waitFor(ctx, chosen), nil
+	return waitFor(ctx, chosen, endPatience), nil
 }
 
 func (p *Programs) forgetLook() {
@@ -91,8 +91,8 @@ func eldest(chosen map[int]running) map[int]running {
 	return first
 }
 
-func waitFor(ctx context.Context, chosen map[int]running) int {
-	deadline := time.After(endPatience)
+func waitFor(ctx context.Context, chosen map[int]running, patience time.Duration) int {
+	deadline := time.After(patience)
 	for {
 		left := 0
 		for id, process := range chosen {

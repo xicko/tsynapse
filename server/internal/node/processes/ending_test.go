@@ -5,10 +5,13 @@ package processes
 import (
 	"bufio"
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -127,5 +130,32 @@ func TestAnIDThatWasGivenToAnotherProgramIsLeftAlone(t *testing.T) {
 	stop(t.Context(), earlier, true)
 	if found, err := listRunning(); err != nil || len(ownOf(found, name)) != 1 {
 		t.Errorf("the program that has the id now is gone, %v", err)
+	}
+}
+
+func TestAFamilyEndsWithItsChildrenAlsoWhenOneRefuses(t *testing.T) {
+	t.Parallel()
+	name := startNamed(t, "ignore")
+	found, err := listRunning()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id := range ownOf(found, name) {
+		EndWithChildren(t.Context(), id, 100*time.Millisecond)
+	}
+	if found, err := listRunning(); err != nil || len(ownOf(found, name)) != 0 {
+		t.Errorf("a program that refuses goes on, %v", err)
+	}
+}
+
+func TestAFamilyHasOnlyWhatItsMembersStarted(t *testing.T) {
+	t.Parallel()
+	found := map[int]running{
+		10: {started: 5}, 11: {parent: 10, started: 6}, 12: {parent: 11, started: 6},
+		13: {parent: 10, started: 4}, 14: {parent: 1, started: 7}, 15: {parent: 20, started: 9}, 20: {started: 8},
+	}
+	family := familyIn(found, map[int]running{10: {started: 5}, 20: {started: 3}})
+	if ids := slices.Sorted(maps.Keys(family)); !slices.Equal(ids, []int{10, 11, 12}) {
+		t.Errorf("the family is %v", ids)
 	}
 }
