@@ -3,6 +3,7 @@ import { usePathname } from 'expo-router';
 
 import { useHubStore } from '@/hub/hub-store';
 import { saveRoute } from '@/hub/saved-route';
+import { saveLanguage } from '@/language/language';
 import { installFakeShell } from '@/testing/fake-shell';
 import { renderInApp } from '@/testing/render-in-app';
 import { useThemeStore } from '@/theme/theme-store';
@@ -32,6 +33,13 @@ test('the desktop app follows the hub, the theme and the color of the page', asy
   act(() => useThemeStore.getState().chooseColor('teal'));
   await waitFor(() => expect(useDesktopStore.getState().state?.color).toBe('teal'));
   expect(shell.calls.watch).toHaveBeenCalledTimes(1);
+});
+
+test('the desktop app speaks the language of the page', async () => {
+  saveLanguage('mn');
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(useDesktopStore.getState().state?.language).toBe('mn'));
+  expect(shell.calls.setLanguage).toHaveBeenCalledTimes(1);
 });
 
 test('the desktop app learns every address of its hub, also a new one', async () => {

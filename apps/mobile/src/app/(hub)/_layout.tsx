@@ -18,6 +18,7 @@ import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
+import { TellLanguage } from '@/features/settings/tell-language';
 import { TellTimeZone } from '@/features/settings/tell-time-zone';
 import { ShareReceiver } from '@/features/share/share-receiver';
 import { HubSessionProvider } from '@/hub/hub-session';
@@ -200,6 +201,7 @@ export default function HubLayout() {
             <UpdateQuestion />
             <OwnBattery />
             <TellTimeZone />
+            <TellLanguage />
           </HearsPage>
         </WaitingChanges>
       </HubSessionProvider>

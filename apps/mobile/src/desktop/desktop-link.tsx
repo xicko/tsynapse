@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useOtherAddresses } from '@/hub/saved-route';
+import { chosenLanguage } from '@/language/language';
 import { useThemeStore } from '@/theme/theme-store';
 
 import type { DesktopShell } from './desktop-shell';
@@ -32,7 +33,8 @@ function TellChoices({ shell }: LinkProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const others = useOtherAddresses(hubUrl);
   const theme = useThemeStore((state) => state.choice);
-  const color = useThemeStore((state) => state.color);
+  const known = useDesktopStore(({ state }) => state?.language);
+  const language = chosenLanguage();
   useKeepUnfinishedWork();
 
   useEffect(() => {
@@ -44,8 +46,8 @@ function TellChoices({ shell }: LinkProps) {
   }, [shell, theme]);
 
   useEffect(() => {
-    shell.setColor(color).catch(report);
-  }, [shell, color]);
+    if (known && known !== language) shell.setLanguage(language).catch(report);
+  }, [shell, known, language]);
 
   return null;
 }
