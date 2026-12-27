@@ -5,7 +5,7 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { ChoiceRow } from '../start/choice-row';
+import { revealHidden } from '../text/plain-text';
 
 import { findBranches, firstBranch, hasMoreBranches, whyNoWorktree } from './branches';
 import { useAgentBranches } from './worktree-queries';
