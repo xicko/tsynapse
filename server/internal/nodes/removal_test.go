@@ -66,7 +66,7 @@ func TestARemovedNodeStillMayNotAllow(t *testing.T) {
 		status, _ := h.ask(phone, http.MethodDelete, phone.DeviceID)
 		return status == http.StatusNoContent
 	})
-	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "runs a node itself")
+	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "is a computer of this hub itself")
 }
 
 func TestARemovedNameKeepsItsFirstOwner(t *testing.T) {

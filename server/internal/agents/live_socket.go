@@ -82,7 +82,7 @@ func (v liveViewer) serve(ctx context.Context) {
 			_ = v.connection.Close(websocket.StatusGoingAway, "the hub is stopping")
 			return
 		case <-v.view.old:
-			_ = v.connection.Close(statusNotShown, "the node of this computer is too old to show what an agent writes")
+			_ = v.connection.Close(statusNotShown, "tsynapse on this computer is too old to show what an agent writes")
 			return
 		case <-told:
 			told, news = nil, reader.News()

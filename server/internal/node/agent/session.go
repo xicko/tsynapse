@@ -31,7 +31,7 @@ const (
 	takenLimit   = 100
 
 	endedReason      = "the agent ended unexpectedly"
-	shutdownReason   = "the node on this computer was shut down, send a message to continue"
+	shutdownReason   = "tsynapse on this computer was stopped, send a message to continue"
 	turnedOffReason  = "agents were turned off on this computer"
 	folderReason     = "agents may no longer work in this folder"
 	untrustedReason  = "the hub stopped using agents on this computer, send a message to continue"

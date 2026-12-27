@@ -27,13 +27,13 @@ const (
 var policiesByReach = []string{readOnlyPolicy, askPolicy, "edit", autoPolicy}
 
 var (
-	errNoAuto = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which has no Auto. Update it.")
+	errNoAuto = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "work in Auto"))
 
 	whyNotAuto = map[string]string{
 		nodelink.AgentModelHasNoAuto:   "this model has no Auto",
 		nodelink.AgentProgramHasNoAuto: "the agent on this computer needs an update for Auto",
 		nodelink.AgentRefusesAuto:      "the agent offers no Auto here at the moment",
-		computerHasNoAuto:              "tsyn on this computer needs an update for Auto",
+		computerHasNoAuto:              "tsynapse on this computer needs an update for Auto",
 	}
 )
 

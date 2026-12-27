@@ -40,7 +40,7 @@ func (s *Service) remove(ctx context.Context, input *NodeInput) (*core.Empty, er
 		return nil, err
 	}
 	if slices.Contains(s.registry.NodeIDs(), input.NodeID) {
-		return nil, huma.Error409Conflict("this computer is connected. Stop tsyn node there first")
+		return nil, huma.Error409Conflict("this computer is connected. Quit or uninstall tsynapse there first")
 	}
 	if err := s.forget(ctx, input.NodeID); err != nil {
 		outcome = core.Failed

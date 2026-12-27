@@ -210,7 +210,7 @@ func whyNotRun(err error, name string) string {
 	case errors.Is(err, context.DeadlineExceeded):
 		return name + " did not answer"
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return "tsyn on " + name + " is too old for this"
+		return core.TooOld(name, "run a saved command")
 	case errors.As(err, &refused):
 		return refused.Message
 	default:

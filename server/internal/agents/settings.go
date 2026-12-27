@@ -26,7 +26,7 @@ const (
 )
 
 var (
-	errCannotAdjust = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot change a running session. Update it.")
+	errCannotAdjust = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "change a running session"))
 	errOnlyAtRest   = core.Problem(http.StatusConflict, onlyAtRest, "The agent takes this change only while it rests. Stop its turn, or wait until it is done.")
 
 	errStillPlans = huma.Error409Conflict("The agent changes nothing until you approve its plan. It can only become read-only after that.")

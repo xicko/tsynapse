@@ -14,7 +14,7 @@ import (
 const (
 	wakingUp    = "the computer is waking up"
 	didNotCome  = "the computer is not connected, although the hub tried to wake it"
-	onWithoutUs = "the computer is on, but tsyn is not connected there"
+	onWithoutUs = "the computer is on, but tsynapse is not connected there"
 )
 
 func (s *Service) wakeFor(ctx context.Context, run store.JobRun, away core.PromptProgress, now time.Time) string {

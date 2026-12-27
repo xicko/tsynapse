@@ -152,7 +152,7 @@ func (o *boundedOutput) Write(data []byte) (int, error) {
 
 func (e *Executor) capture(ctx context.Context, serial string, timeout time.Duration, limit int, arguments ...string) ([]byte, error) {
 	if !e.commands.tryAcquire() {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node already runs %d adb commands, try again when one ends", commandLimit)
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "this computer already runs %d adb commands, try again when one ends", commandLimit)
 	}
 	defer e.commands.release()
 	limited, cancel := context.WithTimeout(ctx, timeout)

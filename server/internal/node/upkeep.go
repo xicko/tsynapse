@@ -24,7 +24,7 @@ func (n *Node) Accompany(upkeep Upkeep) {
 
 func (n *Node) releaseChanged(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	if n.upkeep == nil {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "this node does not update itself")
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "tsynapse on this computer does not update itself")
 	}
 	var release nodelink.HubRelease
 	if err := json.Unmarshal(body, &release); err != nil {
@@ -109,7 +109,7 @@ func (r *updateReports) tell(ctx context.Context, now nodelink.Update) error {
 	return r.hub.Call(ctx, nodelink.MethodUpdate, now, nil)
 }
 
-var errResting = nodelink.Errorf(nodelink.CodeUnavailable, "this computer changes to a new version of tsyn, try again in a minute")
+var errResting = nodelink.Errorf(nodelink.CodeUnavailable, "this computer changes to a new version of tsynapse, try again in a minute")
 
 func (n *Node) Rest() (obstacle string) {
 	obstacle, _ = n.door.shut(n.Holds)

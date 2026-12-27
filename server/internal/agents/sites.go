@@ -24,7 +24,7 @@ const (
 )
 
 var (
-	errCannotShowSites = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show what an agent runs. Update it.")
+	errCannotShowSites = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "show what an agent runs"))
 	errNoSiteAddress   = huma.Error503ServiceUnavailable("this computer has no address on the tailnet now")
 	errOddSiteAddress  = errors.New("the computer named an address that is not its own")
 )

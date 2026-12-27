@@ -37,7 +37,6 @@ const (
 	needsLook      = "the turn before did not end as it should, so its messages wait"
 	sessionGone    = "the session was deleted"
 	takenBack      = "it was taken back"
-	outdatedReason = "the computer runs an older version of tsyn, which could start a prompt twice. Update it"
 	notReadyReason = "the computer could not take it yet"
 	nobodyAnswered = "nobody answered a request of the agent"
 	stoppedReason  = "the agent was stopped"
@@ -134,7 +133,7 @@ func (s *Service) readiness(sessionID, nodeID string) (progress core.PromptProgr
 	case !s.isReady(nodeID):
 		return waitsUntilLinked(sessionID, nodeID), false
 	case !s.isCareful(nodeID):
-		return core.PromptProgress{State: core.PromptFailed, SessionID: sessionID, Reason: outdatedReason}, false
+		return core.PromptProgress{State: core.PromptFailed, SessionID: sessionID, Reason: core.TooOld(core.ThisComputer, "start a prompt only once")}, false
 	default:
 		return core.PromptProgress{}, true
 	}

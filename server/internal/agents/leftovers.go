@@ -15,7 +15,7 @@ import (
 
 const leftoversTimeout = 50 * time.Second
 
-var errCannotLookForLeftovers = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot look for worktrees. Update it.")
+var errCannotLookForLeftovers = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "look for worktrees"))
 
 type AgentLeftoversInput struct {
 	NodeID string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`

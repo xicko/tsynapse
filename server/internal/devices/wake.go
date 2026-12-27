@@ -22,7 +22,7 @@ const (
 )
 
 var (
-	errAbsent       = errors.New("this node has left the network of the device")
+	errAbsent       = errors.New("this computer has left the network of the device")
 	errWokenJustNow = huma.Error429TooManyRequests("this device was woken less than a minute ago")
 )
 
@@ -129,12 +129,12 @@ func (s *Service) planWake(ctx context.Context, row store.GetDeviceRow) (wakePla
 	}
 	addresses := wakeAddresses(row.MacAddress.String(), plan.cards)
 	if len(addresses) == 0 {
-		return plan, core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Start tsyn node on it once, or type its MAC address")
+		return plan, core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Open tsynapse on it once, or set its MAC address in its settings here")
 	}
 	plan.request = nodelink.WakeSend{MACAddress: addresses[0], MACAddresses: addresses}
 	plan.nodeIDs = s.wakersOf(row.Device.ID)
 	if len(plan.nodeIDs) == 0 {
-		return plan, core.Failed, huma.Error503ServiceUnavailable("no other connected node can send wake-on-LAN packets")
+		return plan, core.Failed, huma.Error503ServiceUnavailable("no other computer with tsynapse is connected, and one has to send the signal that wakes this device")
 	}
 	plan.places, err = s.placesByDevice(ctx)
 	if err != nil {

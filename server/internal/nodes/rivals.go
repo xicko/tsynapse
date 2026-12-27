@@ -10,7 +10,7 @@ const (
 	rivalWindow    = 10 * time.Minute
 	rivalTakeovers = 3
 
-	rivalsProblem = "Two nodes run on this computer and take the link from each other, so terminals and agents end again and again. Stop one of them, or update both, then only one works."
+	rivalsProblem = "tsynapse runs twice on this computer, and both take the connection from each other, so terminals and agents end again and again. Stop one of them, or update both, then only one works."
 )
 
 type rivals struct {

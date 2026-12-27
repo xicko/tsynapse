@@ -29,7 +29,7 @@ var (
 	errClosed   = errors.New("the screen was closed")
 	errLeft     = errors.New("nobody looks at the screen")
 	errStopping = errors.New("the hub is stopping")
-	errProtocol = errors.New("the node broke the protocol of the screen")
+	errProtocol = errors.New("the computer broke the protocol of the screen")
 )
 
 type limits struct {
@@ -145,7 +145,7 @@ func (s *Service) explain(ctx context.Context, nodeID string, err error) error {
 	if node, findErr := s.dependencies.Devices.Find(ctx, nodeID); findErr == nil {
 		name = node.DisplayName()
 	}
-	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("An older version of tsyn runs on %s, which cannot show the screen of a phone. Update it.", name))
+	return core.Problem(http.StatusServiceUnavailable, olderNode, core.TooOld(name, "show the screen of a phone"))
 }
 
 func (s *Service) reserve(owner string) bool {

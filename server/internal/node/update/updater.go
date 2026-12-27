@@ -21,7 +21,7 @@ const (
 
 	installAgain  = "Run the command of “Add a computer” there once more"
 	onlyDownloads = "it downloads the new version, and what runs there goes on"
-	noRelease     = "this tsyn does not come from a release. " + installAgain
+	noRelease     = "this tsynapse does not come from a release. " + installAgain
 	noKey         = "this computer does not know the key of your releases yet. " + installAgain
 	otherKey      = "the version of the hub is not signed with a key that this computer knows. " + installAgain + " if you made a new key"
 	noSignature   = "the version of the hub is not signed"

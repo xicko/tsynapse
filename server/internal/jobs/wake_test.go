@@ -88,7 +88,7 @@ func TestAPromptWakesItsComputerAndGoesOut(t *testing.T) {
 		hub.wantRun(job.ID, "running", "the computer is waking up")
 		hub.computerIs(true, false)
 		hub.sleep(20 * time.Second)
-		hub.wantRun(job.ID, "running", "the computer is on, but tsyn is not connected there")
+		hub.wantRun(job.ID, "running", "the computer is on, but tsynapse is not connected there")
 		hub.computerIs(true, true)
 		hub.sleep(20 * time.Second)
 		hub.wantSent("check the logs")

@@ -168,7 +168,7 @@ func TestAnOlderNodeIsNamed(t *testing.T) {
 	t.Parallel()
 	rig := (&rig{t: t}).build(nil)
 	answer := string(rig.request(me, http.MethodPost, "/screens", wish(1280), http.StatusServiceUnavailable))
-	if !strings.Contains(answer, olderNode) || !strings.Contains(answer, "runs on Studio") {
+	if !strings.Contains(answer, olderNode) || !strings.Contains(answer, "tsynapse on Studio is too old") {
 		t.Fatalf("answer = %s", answer)
 	}
 	rig.wantAudit("adb.screen phone failed")

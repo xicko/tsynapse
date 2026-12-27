@@ -34,7 +34,7 @@ const (
 	noneLeft = "none of them is on the computer any more"
 )
 
-var errOlderNode = core.Problem(http.StatusConflict, "packages:older-node", "the computer runs an older version of tsyn, which cannot tell its programs")
+var errOlderNode = core.Problem(http.StatusConflict, "packages:older-node", core.TooOld(core.ThisComputer, "tell its programs"))
 
 type Service struct {
 	queries *store.Queries

@@ -28,7 +28,7 @@ type eventSource interface {
 var (
 	_ eventSource = (*events.Hub)(nil)
 
-	errNoSubscriptions = errors.New("connect adb when a node links: the events cannot be followed")
+	errNoSubscriptions = errors.New("connect adb when a computer links: the events cannot be followed")
 )
 
 func (s *Service) Run(ctx context.Context) error {

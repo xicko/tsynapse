@@ -108,7 +108,7 @@ func (s *Service) pairAt(ctx context.Context, nodeID string, address netip.Addr,
 	err := s.call(ctx, nodeID, nodelink.MethodADBPair, dialog, &answer)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return core.Problem(http.StatusConflict, olderNode, fmt.Sprintf(noPairing, s.nameOf(ctx, nodeID)))
+		return core.Problem(http.StatusConflict, olderNode, core.TooOld(s.nameOf(ctx, nodeID), "pair with a phone"))
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return errComputerLeft()
 	case nodelink.HasCode(err, nodelink.CodeUnavailable), errors.Is(err, context.DeadlineExceeded):

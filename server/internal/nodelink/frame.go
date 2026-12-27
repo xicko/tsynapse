@@ -56,6 +56,6 @@ func HasCode(err error, code Code) bool {
 }
 
 var (
-	ErrDisconnected = errors.New("the node is not connected")
+	ErrDisconnected = errors.New("the computer is not connected")
 	ErrOverflow     = errors.New("the stream's reader fell behind")
 )

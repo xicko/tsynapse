@@ -61,6 +61,12 @@ func Problem(status int, kind, detail string) error {
 	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail}
 }
 
+const ThisComputer = "this computer"
+
+func TooOld(computer, doWhat string) string {
+	return "tsynapse on " + computer + " is too old to " + doWhat + ". Update it under Devices."
+}
+
 func ProblemType(kind string) string {
 	return problemPrefix + kind
 }
@@ -134,9 +140,9 @@ func NodeError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, nodelink.ErrDisconnected):
-		return huma.Error503ServiceUnavailable("the node is not connected")
+		return huma.Error503ServiceUnavailable("tsynapse on the computer is not connected")
 	case errors.Is(err, context.DeadlineExceeded):
-		return huma.Error504GatewayTimeout("the node did not answer in time")
+		return huma.Error504GatewayTimeout("the computer did not answer in time")
 	case errors.As(err, &linkError):
 		return linkProblem(linkError)
 	default:

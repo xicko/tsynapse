@@ -80,7 +80,7 @@ func (o *overREST) Call(ctx context.Context, method string, parameters, result a
 	batch, isBatch := parameters.(nodelink.MirrorBatch)
 	receipt, wantsReceipt := result.(*nodelink.MirrorReceipt)
 	if method != nodelink.MethodNotificationsMirrorBatch || !isBatch || !wantsReceipt {
-		return nodelink.Errorf(nodelink.CodeUnavailable, "only the node of this computer can send %s", method)
+		return nodelink.Errorf(nodelink.CodeUnavailable, "only tsynapse on this computer itself can send %s", method)
 	}
 	if o.ownID == "" {
 		var me struct {

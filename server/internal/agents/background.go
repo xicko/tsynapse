@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	lostBackground = "what still ran in the background ended, because the node restarted"
+	lostBackground = "what still ran in the background ended, because tsynapse on the computer restarted"
 	mostBackground = 1000
 )
 

@@ -30,9 +30,9 @@ var (
 	}, obstacles...)
 	stayReasons = []string{nodelink.StaysLarge, nodelink.StaysNested, nodelink.StaysChangedLater, nodelink.StaysInTheWay}
 
-	errOnlyOwnWorktrees = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot take back a turn in a worktree that somebody made by hand. Update it.")
+	errOnlyOwnWorktrees = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a turn in a worktree that somebody made by hand"))
 
-	errCannotTakeBack = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot take back a turn. Update it.")
+	errCannotTakeBack = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "take back a turn"))
 )
 
 type AgentTakeBack struct {

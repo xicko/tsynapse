@@ -40,9 +40,9 @@ const (
 var (
 	errNeedsAnswers  = errors.New("the agent asks a question: answer each part of it, or say no")
 	errWrongAnswers  = errors.New("the answers do not fit the question")
-	errOnlyWords     = errors.New("this computer runs an older version of tsyn, which takes no pictures and files in an answer. Update it")
+	errOnlyWords     = errors.New(core.TooOld(core.ThisComputer, "take pictures and files in an answer"))
 	errNothingToPlan = errors.New("a session that may only read changes nothing, so it cannot start with a plan")
-	errCannotPlan    = errors.New("this computer runs an older version of tsyn, which cannot start with a plan. Update it")
+	errCannotPlan    = errors.New(core.TooOld(core.ThisComputer, "start with a plan"))
 )
 
 type AgentQuestion struct {

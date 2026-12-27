@@ -37,7 +37,7 @@ func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart, dir
 
 func (e *Executor) register(request nodelink.AgentStart, directory string) (*session, error) {
 	if e.closed {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node is shutting down")
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "tsynapse on this computer is stopping")
 	}
 	if !e.isWorkplace(e.roots, directory) {
 		return nil, nodelink.Errorf(nodelink.CodeForbidden, folderReason)

@@ -32,7 +32,7 @@ var (
 	skillObstacles = []string{nodelink.SkillsWithoutCodex, nodelink.SkillsNeedNewerCodex, nodelink.SkillsCannotBeRead}
 	skillReasons   = []string{leftOutUnreadable, leftOutName, "no_description", "owner_only", "nested", "taken"}
 
-	errNoSkills      = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot give your skills to Codex. Update it.")
+	errNoSkills      = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "give your skills to Codex"))
 	errTooManySkills = huma.Error409Conflict(fmt.Sprintf("At most %d skills of a computer can be off", nodelink.MostSkillsTurnedOff))
 	errBadSkill      = huma.Error422UnprocessableEntity("the name of a skill is not valid")
 )

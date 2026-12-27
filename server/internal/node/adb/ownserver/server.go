@@ -19,7 +19,7 @@ const (
 )
 
 var (
-	errStopped = errors.New("the adb server of tsyn stopped")
+	errStopped = errors.New("the adb server of tsynapse stopped")
 
 	onlyCables  = []string{"ADB_MDNS=0", "ADB_LOCAL_TRANSPORT_MAX_PORT=0"}
 	onlyNetwork = append([]string{"ADB_USB=0"}, onlyCables...)

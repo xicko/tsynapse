@@ -134,7 +134,7 @@ func TestAnOlderNodeSaysThatItNeedsAnUpdate(t *testing.T) {
 	t.Parallel()
 	service, _, nodes := newService(map[string]*fakeNode{"a": listing(inState(stateReady))}, phone)
 	service.dependencies.Nodes = olderNodes{nodes}
-	if _, err := service.LookForAgent(t.Context(), phone.ID); !core.HasProblem(err, olderNode) || !strings.Contains(err.Error(), "updated") {
+	if _, err := service.LookForAgent(t.Context(), phone.ID); !core.HasProblem(err, olderNode) || !strings.Contains(err.Error(), "too old to") {
 		t.Fatalf("error = %v", err)
 	}
 }

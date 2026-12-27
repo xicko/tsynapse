@@ -23,7 +23,7 @@ const (
 	helperAboutLimit = 200
 
 	restartedHelpers = "the agent started again"
-	lostHelpers      = "the node restarted"
+	lostHelpers      = "tsynapse on the computer restarted"
 )
 
 var helperEndings = []string{nodelink.HelperFinished, nodelink.HelperFailed, nodelink.HelperStopped}

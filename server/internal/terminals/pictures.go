@@ -17,7 +17,7 @@ const pictureTimeout = 2 * time.Minute
 
 var (
 	errOnlyComputers = huma.Error422UnprocessableEntity("a picture can only be pasted into a terminal of a computer, not of a phone")
-	errNodeTooOld    = huma.Error503ServiceUnavailable("the tsyn on this computer is too old to take a picture. Update it")
+	errNodeTooOld    = huma.Error503ServiceUnavailable(core.TooOld(core.ThisComputer, "take a picture"))
 )
 
 type PastePictureInput struct {

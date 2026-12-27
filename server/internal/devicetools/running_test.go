@@ -97,7 +97,7 @@ func TestTheOwnerIsNotAskedForACommandThatCannotRun(t *testing.T) {
 		"a phone":           {nodelink.DeviceRunAsk{Device: "phone", Command: command}, nil, "No command can run on phone."},
 		"never":             {nodelink.DeviceRunAsk{Device: "diary", Command: command}, nil, errUnknownDevice.Error()},
 		"of another person": {nodelink.DeviceRunAsk{Device: "guest", Command: command}, nil, errUnknownDevice.Error()},
-		"an older version":  {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeUnknownMethod, "not here"), "older version"},
+		"an older version":  {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeUnknownMethod, "not here"), "too old to run a command"},
 		"no such folder":    {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer"), "This cannot run on attic."},
 		"a broken link":     {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.ErrDisconnected, "does not answer now"},
 	} {

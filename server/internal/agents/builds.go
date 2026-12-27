@@ -30,7 +30,7 @@ func (s *Service) OpenBuild(ctx context.Context, sessionID uuid.UUID, file strin
 
 func whyNoBuild(err error) error {
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return huma.NewError(http.StatusServiceUnavailable, "your computer runs an older version of tsyn, which cannot send a build. It has to be updated")
+		return huma.NewError(http.StatusServiceUnavailable, core.TooOld("your computer", "send a build"))
 	}
 	return core.NodeError(err)
 }

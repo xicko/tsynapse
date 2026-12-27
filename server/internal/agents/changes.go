@@ -32,7 +32,7 @@ var (
 	}
 	hiddenReasons = []string{nodelink.HiddenBinary, nodelink.HiddenLarge}
 
-	errCannotCompare = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show what changed. Update it.")
+	errCannotCompare = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "show what changed"))
 )
 
 type AgentFolderChanges struct {

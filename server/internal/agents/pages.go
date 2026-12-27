@@ -40,8 +40,8 @@ var (
 	errNotNamed    = errors.New("the agent named no such page in this session")
 	errManyPages   = errors.New("this session already has 100 MB of pages")
 
-	errCannotShowPages     = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show pages. Update it.")
-	errCannotShowDocuments = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which shows no Markdown documents. Update it.")
+	errCannotShowPages     = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "show pages"))
+	errCannotShowDocuments = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "show Markdown documents"))
 )
 
 const (

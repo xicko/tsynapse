@@ -25,7 +25,7 @@ const (
 )
 
 var (
-	errOlderNode = core.Problem(http.StatusConflict, "files:older-node", "the computer runs an older version of tsyn, which cannot send a file that somebody asks for")
+	errOlderNode = core.Problem(http.StatusConflict, "files:older-node", core.TooOld(core.ThisComputer, "send a file that somebody asks for"))
 	errLargest   = huma.NewError(http.StatusRequestEntityTooLarge, "the file has more than 64 GB, which is the most that tsynapse moves")
 )
 

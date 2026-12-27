@@ -16,7 +16,7 @@ const (
 	turnPromptMax = 200
 )
 
-var errNoTurns = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show the changes of a single turn. Update it.")
+var errNoTurns = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "show the changes of a single turn"))
 
 type AgentTurnList struct {
 	Obstacle string      `json:"obstacle,omitempty" enum:"no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the turns are not known"`

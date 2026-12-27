@@ -11,10 +11,10 @@ import (
 )
 
 var (
-	errProtocol = errors.New("the node broke the terminal protocol")
+	errProtocol = errors.New("the computer broke the terminal protocol")
 	errClosed   = errors.New("the terminal was closed")
 	errStopping = errors.New("the hub is stopping")
-	errNotUsed  = errors.New("the hub no longer uses terminals on this node")
+	errNotUsed  = errors.New("the hub no longer uses terminals on this computer")
 )
 
 type ending struct {

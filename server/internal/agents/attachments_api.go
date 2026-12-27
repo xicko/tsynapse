@@ -44,7 +44,7 @@ const (
 )
 
 var (
-	errOlderNode         = errors.New("this computer runs an older version of tsyn, which cannot take pictures and files. Update it")
+	errOlderNode         = errors.New(core.TooOld(core.ThisComputer, "take pictures and files"))
 	errAttachmentGone    = errors.New("an attachment is no longer on the hub, add it again")
 	errUnknownAttachment = errors.New("there is no such attachment")
 

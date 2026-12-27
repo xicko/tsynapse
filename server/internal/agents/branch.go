@@ -29,7 +29,7 @@ var (
 		nodelink.PullRequestSignedOut, nodelink.PullRequestNoAccess, nodelink.PullRequestUnreachable,
 	}
 
-	errNoBranchState = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot tell the state of a branch. Update it.")
+	errNoBranchState = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "tell the state of a branch"))
 )
 
 type AgentSessionBranch struct {

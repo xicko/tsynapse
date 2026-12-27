@@ -19,7 +19,7 @@ const (
 	betweenAsks  = 2 * time.Second
 	linkPatience = 30 * time.Second
 
-	onButSilent    = "it is on, but tsyn does not run there"
+	onButSilent    = "it is on, but tsynapse does not run there"
 	didNotWakeUp   = "it did not come, although the hub tried to wake it"
 	couldNotBeWoke = "the hub could not wake it"
 )

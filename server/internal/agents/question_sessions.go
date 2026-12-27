@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 )
 
@@ -21,7 +22,7 @@ const (
 )
 
 var (
-	errNoQuestions   = errors.New("this computer runs an older version of tsyn, which cannot answer questions. Update it")
+	errNoQuestions   = errors.New(core.TooOld(core.ThisComputer, "answer questions"))
 	errQuestionAway  = errors.New("this computer is no longer connected, so nobody was asked")
 	errQuestionApart = errors.New("a question belongs to no project")
 )

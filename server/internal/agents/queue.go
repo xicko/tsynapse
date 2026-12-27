@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -28,7 +29,7 @@ const (
 )
 
 var (
-	errNoQueue   = errors.New("this computer runs an older version of tsyn, which cannot keep a message until the turn has ended. Update it")
+	errNoQueue   = errors.New(core.TooOld(core.ThisComputer, "keep a message until the turn has ended"))
 	errEdited    = errors.New("this message was changed somewhere else in the meantime")
 	errNotQueued = errors.New("this message no longer waits for the end of the turn")
 )

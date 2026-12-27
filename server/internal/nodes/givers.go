@@ -74,7 +74,7 @@ func (s *Service) whyNotPhone(ctx context.Context, deviceID string) (string, err
 		return "", fmt.Errorf("find out if a device is a node: %w", err)
 	}
 	if isNode {
-		return "this device runs a node itself. " + giversSetting + " on the hub can name it", nil
+		return "this device is a computer of this hub itself. " + giversSetting + " on the hub can name it", nil
 	}
 	isForTests, err := s.testPhones.IsTestPhone(ctx, deviceID)
 	if err != nil {

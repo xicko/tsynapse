@@ -49,7 +49,6 @@ const (
 	overTailscaleDetail = "Nothing answers on this port over Tailscale."
 	besideDetail        = " %s is in the network of the phone and can try it there."
 	leftDetail          = "This computer is not connected any more. Choose another one."
-	noPairing           = "%s runs an older version of tsyn, which cannot pair. Update it."
 	olderADBDetail      = "The adb on %s is too old. Update it."
 )
 
@@ -137,7 +136,7 @@ func errSilent() error {
 }
 
 func errNoNode() error {
-	return core.Problem(http.StatusServiceUnavailable, noComputer, "no node that can run ADB is connected")
+	return core.Problem(http.StatusServiceUnavailable, noComputer, "no computer that can run ADB is connected")
 }
 
 func errNotReady() error {
@@ -150,7 +149,7 @@ func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
 }
 
 func (s *Service) errOlderNode(ctx context.Context, nodeID string) error {
-	detail := fmt.Sprintf("The command was stopped after %d seconds. %s runs an older version of tsyn, which does not keep what was printed until then.", int(commandTimeout.Seconds()), s.nameOf(ctx, nodeID))
+	detail := fmt.Sprintf("The command was stopped after %d seconds. %s", int(commandTimeout.Seconds()), core.TooOld(s.nameOf(ctx, nodeID), "keep what was printed until then"))
 	return core.Problem(http.StatusGatewayTimeout, olderNode, detail)
 }
 

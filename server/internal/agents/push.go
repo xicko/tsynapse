@@ -29,7 +29,7 @@ const (
 var (
 	omittedReasons = []string{nodelink.OmittedLarge, nodelink.OmittedSecret, nodelink.OmittedFilter, nodelink.OmittedRepository}
 
-	errCannotPush = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot push. Update it.")
+	errCannotPush = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "push"))
 )
 
 type PushUnfinishedCodeInput struct {

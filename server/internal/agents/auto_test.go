@@ -160,7 +160,7 @@ func TestAnOlderComputerAsksUntilItsUpdate(t *testing.T) {
 		t.Fatalf("the computer was asked for %+v", starts)
 	}
 	b.wantActing(id, askPolicy, computerHasNoAuto)
-	if last := b.lastEvent(id); !strings.Contains(last.Detail, "tsyn on this computer needs an update") {
+	if last := b.lastEvent(id); !strings.Contains(last.Detail, "tsynapse on this computer needs an update") {
 		t.Fatalf("the timeline ends with %+v", last)
 	}
 	told := nodelink.AgentEvent{Number: 2, Run: 1, Kind: "state", Settings: &nodelink.AgentSettings{Model: "opus", ApprovalPolicy: askPolicy}}

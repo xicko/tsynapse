@@ -31,7 +31,7 @@ const (
 	terminalsPerLogin = 32
 )
 
-var errNoTerminals = huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
+var errNoTerminals = huma.Error503ServiceUnavailable("tsynapse on the computer is not connected or does not allow terminals")
 
 type Service struct {
 	dependencies core.Dependencies

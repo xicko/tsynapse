@@ -83,7 +83,7 @@ func (s *Service) mayRunOn(ctx context.Context, device core.Device, name string)
 		return fmt.Errorf("list where an agent may run a command: %w", err)
 	}
 	if !slices.Contains(computers, device.ID) {
-		return core.AgentRefusalError("No command can run on " + name + ". That takes a computer with tsyn on which the owner allows a terminal.")
+		return core.AgentRefusalError("No command can run on " + name + ". That takes a computer with tsynapse on which the owner allows a terminal.")
 	}
 	return nil
 }
@@ -105,7 +105,7 @@ func whyNotRun(err error, name string) error {
 	var refused *nodelink.Error
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return core.AgentRefusalError(name + " runs an older version of tsyn, which cannot do this. The owner has to update it.")
+		return core.AgentRefusalError(core.TooOld(name, "run a command for an agent"))
 	case errors.Is(err, nodelink.ErrDisconnected), errors.Is(err, context.DeadlineExceeded):
 		return core.AgentRefusalError(name + " does not answer now. Try again later.")
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:

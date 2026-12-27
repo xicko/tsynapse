@@ -34,7 +34,7 @@ func (l *Link) Use(capabilities []Capability) {
 }
 
 func (l *Link) End(capability Capability) {
-	l.peer.endCalls(capability, Errorf(CodeForbidden, "the hub no longer uses %s on this node", capability))
+	l.peer.endCalls(capability, Errorf(CodeForbidden, "the hub no longer uses %s on this computer", capability))
 }
 
 func (l *Link) Tell(ctx context.Context, method string, parameters any) error {
@@ -144,7 +144,7 @@ func (r *Registry) find(nodeID, method string) (*Link, error) {
 		return nil, ErrDisconnected
 	}
 	if !link.Covers(method) {
-		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this node", capabilityOf(method))
+		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this computer", capabilityOf(method))
 	}
 	return link, nil
 }

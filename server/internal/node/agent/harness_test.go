@@ -60,7 +60,7 @@ func (h *standInHub) refuses() bool {
 
 func (h *standInHub) Call(ctx context.Context, method string, parameters, result any) error {
 	if h.refuses() {
-		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
+		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this computer", method)
 	}
 	if method == nodelink.MethodAgentLimitWanted {
 		return h.tellLimit(result)

@@ -21,7 +21,7 @@ const (
 
 	longestChange = 10 * time.Minute
 
-	tooOldToUpdate = "the tsyn there is too old to update itself. Run the command of “Add a computer” there once, or install the new desktop app if it brings this node"
+	tooOldToUpdate = "tsynapse there is too old to update itself. Run the command of “Add a computer” there once, or install the new desktop app if tsynapse came with it"
 )
 
 const (

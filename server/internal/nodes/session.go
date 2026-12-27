@@ -204,7 +204,7 @@ func (s *session) report(news string, offered nodelink.Offer, reached verdict, d
 func (s *session) guarded(method string, handle nodelink.Handler) nodelink.Handler {
 	return func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 		if link := s.link.Load(); link == nil || !link.Covers(method) {
-			return nil, nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
+			return nil, nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this computer", method)
 		}
 		return handle(ctx, body, stream)
 	}

@@ -422,7 +422,7 @@ func TestACommandSaysWhyItsComputerDidNotWakeUp(t *testing.T) {
 		}{
 			{false, nil, core.WakePatience, "it did not come, although the hub tried to wake it"},
 			{false, huma.Error403Forbidden("wake-on-LAN is turned off in the settings"), 0, "wake-on-LAN is turned off in the settings"},
-			{true, nil, linkPatience, "it is on, but tsyn does not run there"},
+			{true, nil, linkPatience, "it is on, but tsynapse does not run there"},
 		} {
 			hub.computerIs(test.isOn, false)
 			hub.refuseWakes(test.refusal)

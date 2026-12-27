@@ -19,7 +19,7 @@ const (
 	mostUnread        = 50
 )
 
-var errCannotFindUnfinished = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot look for code that was never pushed. Update it.")
+var errCannotFindUnfinished = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "look for code that was never pushed"))
 
 type UnfinishedCodeInput struct {
 	NodeID string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`

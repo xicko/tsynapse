@@ -27,7 +27,7 @@ const (
 
 	stoppedUnanswered = "stopped, because nobody answered"
 
-	lostReason     = "the agent stopped because its node restarted"
+	lostReason     = "the agent stopped because tsynapse on its computer restarted"
 	lostWithResume = lostReason + ", send a message to continue"
 )
 

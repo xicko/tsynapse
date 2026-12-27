@@ -59,7 +59,7 @@ func changeOf(wanted map[string]WantedPolicy) ([]byte, error) {
 	changed := make(map[string]*string, len(wanted))
 	for name, policy := range wanted {
 		if name == "" || len(name) > longestName || strings.ContainsRune(name, 0) {
-			return nil, huma.Error422UnprocessableEntity("the name of an agent or a node is not valid")
+			return nil, huma.Error422UnprocessableEntity("the name of an agent or a computer is not valid")
 		}
 		chosen := string(policy)
 		changed[name] = &chosen

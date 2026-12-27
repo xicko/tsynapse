@@ -270,7 +270,7 @@ func TestAPhoneThatRunsANodeMayNotAllow(t *testing.T) {
 	h := newTrustHarness(t)
 	h.link(laptop, everything...)
 	h.link(phone, nodelink.CapabilityBattery).unlink()
-	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "runs a node itself")
+	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "is a computer of this hub itself")
 }
 
 func TestAPhoneForTestsMayNotAllow(t *testing.T) {

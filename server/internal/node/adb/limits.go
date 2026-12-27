@@ -38,7 +38,7 @@ func (s slots) release() {
 
 func (e *Executor) command(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	if !e.commands.tryAcquire() {
-		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "the node already runs %d adb commands, try again when one ends", commandLimit)
+		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "this computer already runs %d adb commands, try again when one ends", commandLimit)
 	}
 	defer e.commands.release()
 	return e.execute(ctx, serial, timeout, input, arguments...)

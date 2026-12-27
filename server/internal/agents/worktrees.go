@@ -33,11 +33,11 @@ var (
 		nodelink.ObstacleNoGit, nodelink.ObstacleNoRepository, nodelink.ObstacleSlow, nodelink.ObstacleAbove, nodelink.ObstacleNoCommit, nodelink.ObstacleUnreadable,
 	}
 
-	errNoWorktrees     = errors.New("this computer runs an older version of tsyn, which cannot make worktrees. Update it")
+	errNoWorktrees     = errors.New(core.TooOld(core.ThisComputer, "make worktrees"))
 	errNoWorktree      = errors.New("this session has no worktree")
 	errWorktreeRemoved = errors.New("the worktree of this session was removed, start a new session")
 	errWorktreeInUse   = errors.New("the agent still works, stop it before you remove its worktree")
-	errCannotBranch    = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot make worktrees. Update it.")
+	errCannotBranch    = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "make worktrees"))
 )
 
 type AgentWorktree struct {

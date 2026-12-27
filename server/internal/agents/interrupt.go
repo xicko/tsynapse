@@ -19,7 +19,7 @@ const (
 var (
 	errNoTurn          = errors.New("the agent has no turn that could be stopped")
 	errStopping        = errors.New("the hub is stopping")
-	errCannotInterrupt = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which can only end the whole agent. Update it.")
+	errCannotInterrupt = core.Problem(http.StatusConflict, olderNode, core.TooOld(core.ThisComputer, "end only the turn of an agent"))
 )
 
 func (s *Service) interruptSession(ctx context.Context, input *PathInput) (*core.Empty, error) {

@@ -23,10 +23,10 @@ var (
 	errClosed    = gone("it was closed")
 	errLeftAlone = gone("nobody looked at it for too long")
 	errOlderHub  = gone("this hub is older and cannot take it up again")
-	errShutDown  = gone("the node on this computer was shut down")
+	errShutDown  = gone("tsynapse on this computer was stopped")
 	errAnother   = gone("this computer belongs to another hub now")
 
-	errGoesOn = nodelink.Errorf(nodelink.CodeUnavailable, "the node on this computer stops, and the terminal goes on")
+	errGoesOn = nodelink.Errorf(nodelink.CodeUnavailable, "tsynapse on this computer stops, and the terminal goes on")
 )
 
 func (k kind) errNotTrusted() error {

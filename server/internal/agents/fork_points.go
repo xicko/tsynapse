@@ -26,7 +26,7 @@ const (
 )
 
 var (
-	errNoForks  = errors.New("this computer runs an older version of tsyn, which cannot go on from an answer. Update it")
+	errNoForks  = errors.New(core.TooOld(core.ThisComputer, "go on from an answer"))
 	errNoAnswer = errors.New("there is no such answer in this session")
 
 	forkRefusals = map[string]error{
