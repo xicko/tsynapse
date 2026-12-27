@@ -150,10 +150,10 @@ func (k *Keeper) watch(watched view, opened *door) {
 
 func (k *Keeper) longestUnused() view {
 	var found view
-	longest := time.Duration(-1)
+	var earliest time.Time
 	for candidate, opened := range k.doors {
-		if unused := opened.unusedFor(); unused > longest {
-			found, longest = candidate, unused
+		if used := opened.lastUsed(); earliest.IsZero() || used.Before(earliest) {
+			found, earliest = candidate, used
 		}
 	}
 	return found

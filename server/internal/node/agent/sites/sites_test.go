@@ -238,6 +238,8 @@ func TestThePortOfAnotherProgramIsNeverShown(t *testing.T) {
 func TestThereAreOnlySoManyDoors(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, http.NotFoundHandler())
+	begun, asked := time.Now(), atomic.Int64{}
+	b.keeper.clock = func() time.Time { return begun.Add(time.Duration(asked.Add(1))) }
 	wish := b.wish()
 	first := b.open(wish)
 	if again := b.open(wish); again != first {

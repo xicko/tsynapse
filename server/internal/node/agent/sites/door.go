@@ -269,10 +269,14 @@ func (d *door) use() {
 	d.used = d.clock()
 }
 
-func (d *door) unusedFor() time.Duration {
+func (d *door) lastUsed() time.Time {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	return d.clock().Sub(d.used)
+	return d.used
+}
+
+func (d *door) unusedFor() time.Duration {
+	return d.clock().Sub(d.lastUsed())
 }
 
 func (d *door) staysFor() time.Duration {
