@@ -35,6 +35,8 @@ const cart = pullOf(12, 'Keep the cart when the login ends', {
 const whole: AgentWholePullRequest = {
   ...cart,
   head: '4f2a91c',
+  public: false,
+  merge: { method: 'squash', hindrance: 'conflicts' },
   files: 3,
   body: [
     '**Why:** the cart was empty after the login ended.',
@@ -81,7 +83,12 @@ export const pullAnswers = {
     total: 2,
     items: [cart, pullOf(31, 'Try another library for the calendar', { draft: true })],
   },
-  '/agent-projects/{projectId}/pull-requests/{number}': { nodeId: 'laptop', pullRequest: whole },
+  '/agent-projects/{projectId}/pull-requests/{number}': {
+    nodeId: 'laptop',
+    directory: '/projects/shop',
+    mayChange: true,
+    pullRequest: whole,
+  },
   '/agent-projects/{projectId}/pull-requests/{number}/files': {
     nodeId: 'laptop',
     items: [

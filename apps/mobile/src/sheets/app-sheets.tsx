@@ -33,6 +33,7 @@ import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet'
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
 import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet';
+import { PullCommentSheet } from '@/features/agents/pulls/pull-comment-sheet';
 import { PublishSheet } from '@/features/agents/publish/publish-sheet';
 import { WhoAnswersSheet } from '@/features/agents/questions/who-answers-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
@@ -97,6 +98,7 @@ export const sheets = {
   'presence-sheet': PresenceSheet,
   'project-name-sheet': ProjectNameSheet,
   'publish-sheet': PublishSheet,
+  'pull-comment-sheet': PullCommentSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'quote-sheet': QuoteSheet,
   'rule-sheet': RuleSheet,

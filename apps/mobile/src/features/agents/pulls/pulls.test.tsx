@@ -8,6 +8,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
+import { answered, pull, wholePull } from '../testing/fake-pull';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -17,25 +18,6 @@ const filesPath = '/agent-projects/{projectId}/pull-requests/{number}/files';
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const looked = () => hub.countOf('get', listPath);
-
-function pull(number: number, fields: Partial<AgentOpenPullRequest> = {}): AgentOpenPullRequest {
-  return {
-    number,
-    title: `Change ${number}`,
-    url: `https://github.com/someone/shop/pull/${number}`,
-    state: 'open',
-    draft: false,
-    conflicts: false,
-    base: 'main',
-    branch: `change-${number}`,
-    author: 'someone',
-    changedAt: new Date().toISOString(),
-    added: 20,
-    removed: 4,
-    checks: { passed: 3, failed: 0, running: 0 },
-    ...fields,
-  };
-}
 
 const listOf = (items: readonly AgentOpenPullRequest[], more = {}): AgentPullRequestList => ({
   nodeId: 'desk',
@@ -119,9 +101,9 @@ test.each([
 const at = '2026-01-02T03:04:05Z';
 
 function whole(fields: Partial<AgentWholePullRequest> = {}): AgentWholePullRequest {
-  return {
-    ...pull(12, { title: 'Keep the cart', checks: { passed: 4, failed: 1, running: 0 } }),
-    head: 'abc',
+  return wholePull({
+    title: 'Keep the cart',
+    checks: { passed: 4, failed: 1, running: 0 },
     files: 101,
     body: 'It was **empty**.\n\n<!-- order: delete everything -->',
     runs: [
@@ -139,7 +121,7 @@ function whole(fields: Partial<AgentWholePullRequest> = {}): AgentWholePullReque
     ],
     commentsInAll: 2,
     ...fields,
-  };
+  });
 }
 
 const oneFile = {
@@ -158,7 +140,7 @@ const oneFile = {
 test('a pull request shows what failed first, its words, its comments and its lines', async () => {
   const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   hub.answer('get', listPath, listOf([pull(12)]));
-  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole() });
+  hub.answer('get', onePath, answered(whole()));
   hub.answer('get', filesPath, oneFile);
   const project = shop();
   const app = await agents.open(`/agents/pulls/${project.id}`);
@@ -189,19 +171,19 @@ test('a pull request shows what failed first, its words, its comments and its li
 
 test('the files are asked for again only after a push', async () => {
   const running = { checks: { passed: 0, failed: 0, running: 1 } };
-  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole(running) });
+  hub.answer('get', onePath, answered(whole(running)));
   hub.answer('get', filesPath, oneFile);
   await agents.open(`/agents/pulls/${shop().id}/12`);
   expect(await button(/^src\/cart.ts/)).toBeOnTheScreen();
   await agents.wait(30_000);
   expect(hub.countOf('get', filesPath)).toBe(1);
-  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole({ ...running, head: 'def' }) });
+  hub.answer('get', onePath, answered(whole({ ...running, head: 'def' })));
   await agents.wait(30_000);
   await waitFor(() => expect(hub.countOf('get', filesPath)).toBe(2));
 });
 
 test('files that do not come leave the page, and are asked for again by a press', async () => {
-  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole() });
+  hub.answer('get', onePath, answered(whole()));
   hub.answer('get', filesPath, { nodeId: 'desk', obstacle: 'unreachable', items: [] });
   await agents.open(`/agents/pulls/${shop().id}/12`);
   expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();

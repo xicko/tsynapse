@@ -1,0 +1,77 @@
+import type { AgentWholePullRequest } from '@tsynapse/api';
+import { GitMerge } from '@tamagui/lucide-icons';
+import { Button, confirm } from '@tsynapse/ui';
+
+import { copyText } from '@/components/copy-text';
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { hostsOf } from '@/features/terminals/hosts';
+import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+
+import { revealHidden } from '../text/plain-text';
+import { useComputers } from '../use-computers';
+
+import { isMergeOffered, whatHoldsBack } from './merge-words';
+import { useMerge, type LoadedPullRequest, type PullPlace } from './pull-changes';
+
+type OwnCommand = NonNullable<AgentWholePullRequest['merge']['command']>;
+
+type MergeProps = { readonly place: PullPlace; readonly pull: LoadedPullRequest };
+
+function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { command: OwnCommand }) {
+  const { number, nodeId } = place;
+  const { line, script, directory } = command;
+  const { nameOf } = useComputers();
+  const { data: nodes = [] } = useNodes();
+  const { openOn, openingOn } = useNewTerminal();
+  const host = hostsOf(nodes).find(({ node, obstacle }) => node.id === nodeId && !obstacle);
+  const ask = async () => {
+    const where = host
+      ? `It is typed into a terminal on ${nameOf(nodeId)}, and starts when you press Enter there.`
+      : `${nameOf(nodeId)} offers no terminal now, so run it there yourself.`;
+    const sure = await confirm({
+      title: `Merge #${number} with the command of this project?`,
+      message: [line, `It runs: ${revealHidden(script)}`, where].join('\n\n'),
+      confirmLabel: host ? 'Open the terminal' : 'Copy the command',
+    });
+    if (!sure) return;
+    if (host) await openOn(host.node, { directory, typed: line });
+    else await copyText(line, 'Command');
+  };
+  return (
+    <Button
+      look="outline"
+      icon={GitMerge}
+      busy={openingOn === nodeId}
+      aria-haspopup="dialog"
+      onPress={() => void ask()}
+    >
+      Merge…
+    </Button>
+  );
+}
+
+function MergeOnGitHub({ place, pull }: MergeProps) {
+  const { askAndMerge, isPending } = useMerge(place, pull);
+  return (
+    <Button
+      look="outline"
+      icon={GitMerge}
+      busy={isPending}
+      disabled={whatHoldsBack(pull) !== undefined}
+      aria-haspopup="dialog"
+      onPress={() => void askAndMerge()}
+    >
+      Merge…
+    </Button>
+  );
+}
+
+export function MergeButton({ place, pull }: MergeProps) {
+  if (!isMergeOffered(pull)) return null;
+  const { command } = pull.merge;
+  return command ? (
+    <MergeByCommand place={place} command={command} />
+  ) : (
+    <MergeOnGitHub place={place} pull={pull} />
+  );
+}

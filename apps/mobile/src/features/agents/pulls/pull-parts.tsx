@@ -4,8 +4,15 @@ import type {
   AgentPullRequestRemark,
   AgentWholePullRequest,
 } from '@tsynapse/api';
-import { Check, CircleDashed, GitCommitHorizontal, Minus, X } from '@tamagui/lucide-icons';
-import { Button, Card, Row, Section } from '@tsynapse/ui';
+import {
+  Check,
+  CircleDashed,
+  GitCommitHorizontal,
+  MessageSquarePlus,
+  Minus,
+  X,
+} from '@tamagui/lucide-icons';
+import { Button, Card, Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -13,9 +20,12 @@ import { useNow } from '@/time/use-now';
 
 import { askToOpen } from '../text/answer/ask-to-open';
 import { revealHidden } from '../text/plain-text';
+import { useComputers } from '../use-computers';
 
 import { FirstRows } from './first-rows';
 import { MarkedBody } from './marked-body';
+import { useGitHubChanges, type LoadedPullRequest, type PullPlace } from './pull-changes';
+import { openPullComment } from './pull-comment-sheet';
 import { checksInOrder, isOpenCheck, remarkTitle } from './pull-words';
 
 const fewCommits = 5;
@@ -135,14 +145,48 @@ function Remark({
 const saysSomething = ({ body, lines, review }: AgentPullRequestRemark): boolean =>
   Boolean(body) || Boolean(lines) || review !== 'commented';
 
-export function PullComments({
-  comments,
-  commentsInAll,
-}: Pick<AgentWholePullRequest, 'comments' | 'commentsInAll'>) {
+function WriteComment({ place, pull }: PullCommentsProps) {
+  const { nodeId } = place;
+  const { mayChange, public: isPublic } = pull;
+  const { nameOf } = useComputers();
+  const { askFirst, takeBack, isPending } = useGitHubChanges(place, mayChange);
+  const write = async () => {
+    if (await askFirst()) openPullComment({ ...place, isPublic });
+  };
+  return (
+    <YStack gap="$3">
+      <Button
+        look="outline"
+        icon={MessageSquarePlus}
+        self="flex-start"
+        busy={isPending && !mayChange}
+        aria-haspopup="dialog"
+        onPress={() => void write()}
+      >
+        Write a comment…
+      </Button>
+      <Reveal open={mayChange}>
+        <Group>
+          <SwitchRow
+            label={`Comment and merge through ${nameOf(nodeId)}`}
+            hint="With its GitHub login, after a press of yours"
+            value={mayChange}
+            saving={isPending}
+            onChange={takeBack}
+          />
+        </Group>
+      </Reveal>
+    </YStack>
+  );
+}
+
+type PullCommentsProps = { readonly place: PullPlace; readonly pull: LoadedPullRequest };
+
+export function PullComments({ place, pull }: PullCommentsProps) {
+  const { comments, commentsInAll } = pull;
   const now = useNow();
   const shown = comments.filter(saysSomething);
   const older = commentsInAll - comments.length;
-  if (shown.length === 0) return null;
   return (
     <Section label="Comments">
       <YStack gap="$3">
@@ -154,6 +198,7 @@ export function PullComments({
         {shown.map((remark, index) => (
           <Remark key={index} remark={remark} now={now} />
         ))}
+        <WriteComment place={place} pull={pull} />
       </YStack>
     </Section>
   );
