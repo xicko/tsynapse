@@ -137,6 +137,8 @@ Each computer has one limit for all its agents together. Without a choice it is 
 
 `tsyn try-limit` shows what a limit does on a computer, and `tsyn try-limit --limits 50 -- <command>` holds one command. `TSYN_NODE_LIMIT_AGENTS=false` turns the limit, the lower priority and the queue off.
 
+When the system refuses a limit, the app says so, and the node asks again every 30 seconds while an agent is open.
+
 ## The queue for heavy work
 
 Two full test suites at once make a computer hard to use, and neither is done sooner. `tsyn heavy -- <command>` waits for its turn on this computer, then runs the command and gives back its output and exit code. It works without the node and the hub.

@@ -77,9 +77,21 @@ func (t *Throttle) limit(ctx context.Context) {
 	for _, one := range t.ways {
 		failures = append(failures, one.limit(ctx, t.percent))
 	}
+	before := t.problem
 	t.problem = errors.Join(failures...)
-	if t.problem != nil {
+	switch {
+	case t.problem == nil && before != nil:
+		t.logger.Info("what agents take is limited again", "percent", t.percent)
+	case t.problem != nil && (before == nil || before.Error() != t.problem.Error()):
 		t.logger.Warn("what agents take is not limited", "percent", t.percent, "error", t.problem)
+	}
+}
+
+func (t *Throttle) TryAgain(ctx context.Context) {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	if t.problem != nil {
+		t.limit(ctx)
 	}
 }
 

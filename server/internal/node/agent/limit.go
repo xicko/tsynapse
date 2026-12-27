@@ -170,6 +170,7 @@ func (k *limitKeeper) keep(hasAgents func() bool) {
 		}
 		if hasAgents() {
 			k.follow(k.working)
+			k.throttle.TryAgain(k.working)
 		}
 	}
 }
