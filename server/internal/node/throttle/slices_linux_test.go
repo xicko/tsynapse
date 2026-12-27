@@ -12,7 +12,7 @@ import (
 
 	"github.com/coreos/go-systemd/v22/dbus"
 
-	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/systemd"
 )
 
 func inSlices(t *testing.T) *Throttle {
@@ -28,8 +28,8 @@ func inSlicesOf(t *testing.T, part string) *Throttle {
 		t.Skipf("systemd limits nothing here: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = withSystemd(context.Background(), func(ctx context.Context, systemd *dbus.Conn) error {
-			_, err := systemd.StopUnitContext(ctx, name+".slice", "replace", nil)
+		_ = systemd.OfUser(context.Background(), func(ctx context.Context, conn *dbus.Conn) error {
+			_, err := conn.StopUnitContext(ctx, name+".slice", "replace", nil)
 			return err
 		})
 	})

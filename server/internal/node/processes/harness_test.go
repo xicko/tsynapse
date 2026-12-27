@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -57,6 +58,11 @@ func perform(work []string) {
 		must(left.Start())
 	case "wait":
 		say("waits")
+		forever()
+	case "listen":
+		listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+		must(err)
+		fmt.Println(os.Getpid(), listener.Addr().(*net.TCPAddr).Port)
 		forever()
 	case "ignore":
 		signal.Ignore(syscall.SIGTERM)

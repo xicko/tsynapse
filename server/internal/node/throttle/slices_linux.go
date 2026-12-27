@@ -20,6 +20,7 @@ import (
 	bus "github.com/godbus/dbus/v5"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/systemd"
 )
 
 const (
@@ -30,7 +31,6 @@ const (
 
 	weightOfProject = 100
 
-	askPatience = 10 * time.Second
 	firstStrays = 300 * time.Millisecond
 	laterStrays = 10 * time.Second
 
@@ -67,11 +67,11 @@ type sliceSeat struct {
 
 func openSlices(ctx context.Context, name string, logger *slog.Logger) (*sliceWay, error) {
 	opened := &sliceWay{logger: logger, name: name, caps: newCaps(logger)}
-	err := withSystemd(ctx, func(ctx context.Context, systemd *dbus.Conn) error {
-		if err := startSlice(ctx, systemd, name+".slice", "The coding agents of tsynapse", weightOfAll); err != nil {
+	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
+		if err := startSlice(ctx, conn, name+".slice", "The coding agents of tsynapse", weightOfAll); err != nil {
 			return err
 		}
-		group, err := systemd.GetUnitTypePropertyContext(ctx, name+".slice", "Slice", "ControlGroup")
+		group, err := conn.GetUnitTypePropertyContext(ctx, name+".slice", "Slice", "ControlGroup")
 		if err != nil {
 			return err
 		}
@@ -100,8 +100,8 @@ func (s *sliceWay) limit(ctx context.Context, percent int) error {
 	if percent < Unlimited {
 		quota = uint64(float64(processes.Processors()*percent) / Unlimited * microseconds)
 	}
-	err := withSystemd(ctx, func(ctx context.Context, systemd *dbus.Conn) error {
-		return systemd.SetUnitPropertiesContext(ctx, s.name+".slice", true, property("CPUQuotaPerSecUSec", quota))
+	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
+		return conn.SetUnitPropertiesContext(ctx, s.name+".slice", true, property("CPUQuotaPerSecUSec", quota))
 	})
 	if err != nil {
 		return fmt.Errorf("limit the slice of the agents: %w", err)
@@ -122,13 +122,13 @@ func (s *sliceWay) enter(ctx context.Context, project, name string, process int)
 		dbus.PropPids(uint32(process)),
 		property("CollectMode", "inactive-or-failed"),
 	}
-	err := withSystemd(ctx, func(ctx context.Context, systemd *dbus.Conn) error {
-		if err := startSlice(ctx, systemd, slice.unit, "The coding agents of one project", weightOfProject); err != nil {
+	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
+		if err := startSlice(ctx, conn, slice.unit, "The coding agents of one project", weightOfProject); err != nil {
 			return err
 		}
-		err := start(ctx, systemd, scope, append(properties, property("OOMPolicy", "continue"))...)
+		err := start(ctx, conn, scope, append(properties, property("OOMPolicy", "continue"))...)
 		if isNamed(err, unknownProperty) {
-			err = start(ctx, systemd, scope, properties...)
+			err = start(ctx, conn, scope, properties...)
 		}
 		return err
 	})
@@ -256,36 +256,17 @@ func write(folder, name, value string) error {
 	return errors.Join(err, file.Close())
 }
 
-func withSystemd(ctx context.Context, work func(ctx context.Context, systemd *dbus.Conn) error) error {
-	ctx, cancel := context.WithTimeout(ctx, askPatience)
-	defer cancel()
-	systemd, err := dbus.NewConnection(func() (*bus.Conn, error) { return connect(ctx) })
-	if err != nil {
-		return fmt.Errorf("reach the systemd of this user: %w", err)
-	}
-	defer systemd.Close()
-	return work(ctx, systemd)
-}
-
-func connect(ctx context.Context) (*bus.Conn, error) {
-	address := os.Getenv("DBUS_SESSION_BUS_ADDRESS")
-	if address == "" {
-		address = fmt.Sprintf("unix:path=/run/user/%d/bus", os.Getuid())
-	}
-	return bus.Connect(address, bus.WithContext(ctx))
-}
-
-func startSlice(ctx context.Context, systemd *dbus.Conn, unit, description string, weight uint64) error {
-	err := start(ctx, systemd, unit, dbus.PropDescription(description), property("CPUWeight", weight))
+func startSlice(ctx context.Context, conn *dbus.Conn, unit, description string, weight uint64) error {
+	err := start(ctx, conn, unit, dbus.PropDescription(description), property("CPUWeight", weight))
 	if isNamed(err, unitExists) {
-		err = systemd.SetUnitPropertiesContext(ctx, unit, true, property("CPUWeight", weight))
+		err = conn.SetUnitPropertiesContext(ctx, unit, true, property("CPUWeight", weight))
 	}
 	return err
 }
 
-func start(ctx context.Context, systemd *dbus.Conn, unit string, properties ...dbus.Property) error {
+func start(ctx context.Context, conn *dbus.Conn, unit string, properties ...dbus.Property) error {
 	finished := make(chan string, 1)
-	if _, err := systemd.StartTransientUnitContext(ctx, unit, "replace", properties, finished); err != nil {
+	if _, err := conn.StartTransientUnitContext(ctx, unit, "replace", properties, finished); err != nil {
 		return err
 	}
 	select {
