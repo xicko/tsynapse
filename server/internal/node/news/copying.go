@@ -26,7 +26,8 @@ const (
 )
 
 type Sharing struct {
-	IsOn bool `json:"sharing"`
+	IsOn     bool `json:"sharing"`
+	Pictures bool `json:"pictures"`
 }
 
 type Paste struct {
@@ -34,7 +35,8 @@ type Paste struct {
 }
 
 type pasted struct {
-	Text        string `json:"text"`
+	Text        string `json:"text,omitempty"`
+	Picture     []byte `json:"picture,omitempty"`
 	SecondsOld  int    `json:"secondsOld"`
 	SecondsLeft int    `json:"secondsLeft,omitempty"`
 }
@@ -54,41 +56,49 @@ type LetGo struct {
 
 type copied struct {
 	text        string
+	picture     []byte
 	isSensitive bool
 	at          time.Time
 }
 
+func (c *copied) isPicture() bool {
+	return len(c.picture) > 0
+}
+
 type shared interface {
 	Share(ctx context.Context, text string, sensitive bool) error
-	Latest(ctx context.Context) (clipboard.Clip, error)
+	SharePicture(ctx context.Context, content []byte) error
+	Latest(ctx context.Context, withPictures bool) (clipboard.Clip, error)
+	Picture(ctx context.Context, id string) ([]byte, error)
 }
 
 type copying struct {
 	hub      shared
-	isShared func(ctx context.Context) (bool, error)
+	isShared func(ctx context.Context) (Sharing, error)
 	ownID    func(ctx context.Context) (string, error)
 	say      func(line any) error
 	logger   *slog.Logger
 
 	wake        chan struct{}
 	mutex       sync.Mutex
-	isOn        bool
+	sharing     Sharing
 	asksWhether bool
 	hasNewer    bool
-	unsent      []copied
-	held        copied
+	unsent      []*copied
+	held        *copied
 	heldAs      kept
 	seen        string
 	broken      error
 }
 
 func newCopying(shared shared, hub hub, say func(line any) error, logger *slog.Logger) *copying {
-	isShared := func(ctx context.Context) (bool, error) {
+	isShared := func(ctx context.Context) (Sharing, error) {
 		var settings struct {
-			ClipboardShared bool `json:"clipboardShared"`
+			ClipboardShared   bool `json:"clipboardShared"`
+			ClipboardPictures bool `json:"clipboardPictures"`
 		}
 		err := hub.Read(ctx, "/settings", nil, &settings)
-		return settings.ClipboardShared, err
+		return Sharing{IsOn: settings.ClipboardShared, Pictures: settings.ClipboardShared && settings.ClipboardPictures}, err
 	}
 	return &copying{hub: shared, isShared: isShared, ownID: whoAmI(hub), say: say, logger: logger, wake: make(chan struct{}, 1)}
 }
@@ -116,7 +126,10 @@ func (c *copying) ring() {
 
 func (c *copying) hear(line said) {
 	if line.Copied != "" {
-		c.add(line.Copied)
+		c.add(&copied{text: line.Copied, at: time.Now()})
+	}
+	if len(line.Picture) > 0 {
+		c.add(&copied{picture: line.Picture, at: time.Now()})
 	}
 	if line.Share != "" {
 		c.shareAnyway(line.Share)
@@ -127,13 +140,16 @@ func (c *copying) tell(line any) {
 	c.broken = c.say(line)
 }
 
-func (c *copying) add(text string) {
+func (c *copying) add(one *copied) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	if !c.isOn {
+	if !c.sharing.IsOn || one.isPicture() && !c.sharing.Pictures {
 		return
 	}
-	c.unsent = append(c.unsent, copied{text: text, at: time.Now()})
+	if one.isPicture() {
+		c.unsent = slices.DeleteFunc(c.unsent, (*copied).isPicture)
+	}
+	c.unsent = append(c.unsent, one)
 	c.unsent = slices.Delete(c.unsent, 0, max(0, len(c.unsent)-mostUnsent))
 	c.ring()
 }
@@ -144,7 +160,7 @@ func (c *copying) shareAnyway(id string) {
 	if id != c.heldAs.ID {
 		return
 	}
-	c.unsent = append(c.unsent, copied{text: c.held.text, isSensitive: true, at: time.Now()})
+	c.unsent = append(c.unsent, &copied{text: c.held.text, isSensitive: true, at: time.Now()})
 	c.letGo()
 	c.ring()
 }
@@ -155,7 +171,7 @@ func (c *copying) letGo() {
 	}
 	c.tell(LetGo{ID: c.heldAs.ID})
 	c.tell(Withdrawal{Names: []string{keptName}})
-	c.held, c.heldAs = copied{}, kept{}
+	c.held, c.heldAs = nil, kept{}
 }
 
 func (c *copying) run(ctx context.Context) error {
@@ -199,39 +215,42 @@ func (c *copying) askWhether(ctx context.Context) error {
 	if !asks {
 		return nil
 	}
-	isOn, err := c.isShared(ctx)
+	sharing, err := c.isShared(ctx)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if err != nil {
 		c.asksWhether = true
 		return err
 	}
-	c.turn(isOn)
+	c.turn(sharing)
 	return nil
 }
 
-func (c *copying) turn(on bool) {
-	c.isOn = on
-	if !on {
+func (c *copying) turn(sharing Sharing) {
+	c.sharing = sharing
+	if !sharing.IsOn {
 		c.unsent = nil
 		c.letGo()
 	}
-	c.tell(Sharing{IsOn: on})
+	if !sharing.Pictures {
+		c.unsent = slices.DeleteFunc(c.unsent, (*copied).isPicture)
+	}
+	c.tell(sharing)
 }
 
-func (c *copying) next() (first copied, isThere bool) {
+func (c *copying) next() (first *copied, isThere bool) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	c.unsent = slices.DeleteFunc(c.unsent, func(one copied) bool { return clock.Since(one.at) > freshFor })
+	c.unsent = slices.DeleteFunc(c.unsent, func(one *copied) bool { return clock.Since(one.at) > freshFor })
 	if len(c.unsent) == 0 {
-		return copied{}, false
+		return nil, false
 	}
 	return c.unsent[0], true
 }
 
 func (c *copying) send(ctx context.Context) error {
 	for one, isThere := c.next(); isThere; one, isThere = c.next() {
-		err := c.hub.Share(ctx, one.text, one.isSensitive)
+		err := c.share(ctx, one)
 		if errors.Is(err, clipboard.ErrAway) {
 			return err
 		}
@@ -240,22 +259,29 @@ func (c *copying) send(ctx context.Context) error {
 	return nil
 }
 
-func (c *copying) done(one copied, err error) {
+func (c *copying) share(ctx context.Context, one *copied) error {
+	if one.isPicture() {
+		return c.hub.SharePicture(ctx, one.picture)
+	}
+	return c.hub.Share(ctx, one.text, one.isSensitive)
+}
+
+func (c *copying) done(one *copied, err error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	c.unsent = slices.DeleteFunc(c.unsent, func(other copied) bool { return other == one })
+	c.unsent = slices.DeleteFunc(c.unsent, func(other *copied) bool { return other == one })
 	held, isHeld := errors.AsType[clipboard.HeldError](err)
 	switch {
 	case isHeld:
 		c.hold(one, held.Kind)
 	case errors.Is(err, clipboard.ErrOff):
-		c.turn(false)
+		c.turn(Sharing{})
 	case err != nil:
-		c.logger.Warn("a copied text stays on this computer", "error", err)
+		c.logger.Warn("what was copied stays on this computer", "error", err)
 	}
 }
 
-func (c *copying) hold(one copied, kind secrecy.Kind) {
+func (c *copying) hold(one *copied, kind secrecy.Kind) {
 	c.held, c.heldAs = one, kept{ID: uuid.NewString(), Kind: kind}
 	c.tell(Held{Kept: c.heldAs})
 	c.tell(Message{
@@ -289,39 +315,50 @@ func (c *copying) forget(id string) {
 
 func (c *copying) fetch(ctx context.Context) error {
 	c.mutex.Lock()
-	wants := c.isOn && c.hasNewer
+	wants, withPictures := c.sharing.IsOn && c.hasNewer, c.sharing.Pictures
 	c.hasNewer = false
 	c.mutex.Unlock()
 	if !wants {
 		return nil
 	}
-	latest, own, err := c.readLatest(ctx)
-	c.mutex.Lock()
-	defer c.mutex.Unlock()
+	err := c.take(ctx, withPictures)
 	if errors.Is(err, clipboard.ErrAway) {
+		c.mutex.Lock()
+		defer c.mutex.Unlock()
 		c.hasNewer = true
 		return err
 	}
 	if err != nil {
 		c.logger.Debug("nothing comes from the clipboard of the hub", "reason", err)
-		return nil
-	}
-	age := clock.Since(latest.CopiedAt)
-	isNews := latest.ID != c.seen && latest.DeviceID != own && age <= freshFor && len(c.unsent) == 0
-	c.seen = latest.ID
-	if isNews {
-		c.tell(Paste{Clip: pasted{Text: latest.Text, SecondsOld: int(age.Seconds()), SecondsLeft: secondsLeft(latest)}})
 	}
 	return nil
 }
 
-func (c *copying) readLatest(ctx context.Context) (latest clipboard.Clip, own string, err error) {
-	own, err = c.ownID(ctx)
+func (c *copying) take(ctx context.Context, withPictures bool) error {
+	own, err := c.ownID(ctx)
 	if err != nil {
-		return latest, "", fmt.Errorf("%w: %w", clipboard.ErrAway, err)
+		return fmt.Errorf("%w: %w", clipboard.ErrAway, err)
 	}
-	latest, err = c.hub.Latest(ctx)
-	return latest, own, err
+	latest, err := c.hub.Latest(ctx, withPictures)
+	if err != nil {
+		return err
+	}
+	isNews := latest.ID != c.seen && latest.DeviceID != own && clock.Since(latest.CopiedAt) <= freshFor
+	news := pasted{Text: latest.Text, SecondsLeft: secondsLeft(latest)}
+	if isNews && latest.Picture != nil {
+		news.Picture, err = c.hub.Picture(ctx, latest.ID)
+	}
+	if err != nil {
+		return err
+	}
+	c.seen = latest.ID
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if isNews && len(c.unsent) == 0 {
+		news.SecondsOld = int(clock.Since(latest.CopiedAt).Seconds())
+		c.tell(Paste{Clip: news})
+	}
+	return nil
 }
 
 func secondsLeft(latest clipboard.Clip) int {

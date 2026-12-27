@@ -6,11 +6,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use base64::prelude::{BASE64_STANDARD, Engine as _};
 use serde::Serialize;
 use tauri::ipc::Channel;
 
 use crate::{
-    clipboard::{Clipboard, Open, Told},
+    clipboard::{Clipboard, Item, Open, Told},
     error::{Error, Result},
     node::{
         Copying, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status,
@@ -298,14 +299,17 @@ impl Desktop {
 
     fn heard_from_the_clipboard(&self, told: Told) {
         match told {
-            Told::Copied(text) => self.say_copying(&Copying::Copied(&text)),
+            Told::Copied(Item::Text(text)) => self.say_copying(&Copying::Copied(&text)),
+            Told::Copied(Item::Picture(picture)) => {
+                self.say_copying(&Copying::Picture(BASE64_STANDARD.encode(picture)));
+            }
             Told::Ignored => self.show(|view| view.ignores_next_copy = false),
             Told::Refusal(problem) => self.show(|view| view.clipboard_problem = problem),
         }
     }
 
-    fn share_the_clipboard(&self) {
-        let problem = self.clipboard.start();
+    fn share_the_clipboard(&self, with_pictures: bool) {
+        let problem = self.clipboard.start(with_pictures);
         self.show(|view| view.clipboard_problem = problem);
         let settings = self.settings();
         if problem.is_some() || settings.clipboard_told_for == settings.hub {
@@ -423,11 +427,11 @@ impl Desktop {
             }
             Event::News(News::Requests { waiting }) => self.count_requests(waiting),
             Event::News(News::Withdrawn { withdraw }) => (self.withdraw_messages)(withdraw),
-            Event::News(News::Sharing { sharing }) => {
+            Event::News(News::Sharing { sharing, pictures }) => {
                 self.lock().is_shared = Some(sharing);
                 (self.keys_changed)();
                 if sharing && self.settings().clipboard {
-                    self.share_the_clipboard();
+                    self.share_the_clipboard(pictures);
                 } else {
                     self.leave_the_clipboard();
                 }

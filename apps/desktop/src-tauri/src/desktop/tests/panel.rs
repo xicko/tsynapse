@@ -41,7 +41,13 @@ fn the_keys_of_the_copied_texts_are_taken_only_while_the_hub_shares() {
         desktop.change(change).unwrap();
     };
     let share = |sharing| {
-        desktop.follow(Event::News(News::Sharing { sharing }), |_, _| {});
+        desktop.follow(
+            Event::News(News::Sharing {
+                sharing,
+                pictures: false,
+            }),
+            |_, _| {},
+        );
     };
     let usual = PanelChoices::default().shortcut;
     choose(|settings| settings.panel.now_shortcut = Some("Ctrl+Alt+KeyN".into()));

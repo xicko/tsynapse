@@ -8,27 +8,28 @@ import (
 	"sync"
 )
 
-const longestLine = 1 << 20
-
 type said struct {
-	Opened string `json:"opened"`
-	Closed string `json:"closed"`
-	Copied string `json:"copied"`
-	Share  string `json:"share"`
+	Opened  string `json:"opened"`
+	Closed  string `json:"closed"`
+	Copied  string `json:"copied"`
+	Picture []byte `json:"picture"`
+	Share   string `json:"share"`
 }
 
 func listen(input io.Reader, logger *slog.Logger, hear func(line said)) {
-	lines := bufio.NewScanner(input)
-	lines.Buffer(nil, longestLine)
-	for lines.Scan() {
+	lines := bufio.NewReader(input)
+	for {
+		text, err := lines.ReadBytes('\n')
+		if err != nil {
+			return
+		}
 		var line said
-		if err := json.Unmarshal(lines.Bytes(), &line); err != nil {
+		if err := json.Unmarshal(text, &line); err != nil {
 			logger.Warn("the app said something unreadable")
 			continue
 		}
 		hear(line)
 	}
-	_, _ = io.Copy(io.Discard, input)
 }
 
 type spoken struct {

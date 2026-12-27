@@ -14,7 +14,7 @@ export function useCopyPicture({ id }: Clip, { mediaType }: ClipPicture) {
     gcTime: 0,
     mutationFn: () => {
       const asked = api.GET('/clips/{clipId}/picture', {
-        params: { path: { clipId: id } },
+        params: { path: { clipId: id }, query: { copying: true } },
         parseAs: 'arrayBuffer',
         fetch: pictureFetch,
       });

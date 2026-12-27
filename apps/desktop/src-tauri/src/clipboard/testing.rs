@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use super::{Board, Open, Refusal, Watching, marks};
+use super::{Board, Item, Open, Refusal, Watching, marks};
 
 type Callback = Box<dyn FnMut() + Send>;
 
@@ -8,7 +8,9 @@ type Callback = Box<dyn FnMut() + Send>;
 pub struct Content {
     pub formats: Vec<String>,
     pub text: String,
+    pub picture: Vec<u8>,
     pub changes_while_read: Option<(Vec<String>, String)>,
+    pub changes_with_picture: Option<(Vec<String>, String)>,
     pub reads: usize,
     pub refusal: Refusal,
     watchers: usize,
@@ -31,7 +33,7 @@ impl Drop for Watcher {
 impl Fake {
     pub fn opener(&self) -> Box<Open> {
         let board = self.clone();
-        Box::new(move || Ok(Box::new(board.clone())))
+        Box::new(move || Ok(Arc::new(board.clone())))
     }
 
     #[cfg(unix)]
@@ -47,6 +49,16 @@ impl Fake {
         self.with(|content| {
             content.formats = owned(formats);
             text.clone_into(&mut content.text);
+            content.picture.clear();
+        });
+        self.tell();
+    }
+
+    pub fn copy_picture(&self, formats: &[&str], picture: &[u8]) {
+        self.with(|content| {
+            content.formats = owned(formats);
+            content.text.clear();
+            picture.clone_into(&mut content.picture);
         });
         self.tell();
     }
@@ -89,19 +101,33 @@ impl Board for Fake {
         })
     }
 
-    fn put(&self, text: &str, is_sensitive: bool) -> Result<(), String> {
+    fn picture(&self) -> Option<Vec<u8>> {
+        self.with(|content| {
+            content.reads += 1;
+            if let Some((formats, text)) = content.changes_with_picture.take() {
+                (content.formats, content.text) = (formats, text);
+            }
+            (!content.picture.is_empty()).then(|| content.picture.clone())
+        })
+    }
+
+    fn put(&self, item: &Item, is_sensitive: bool) -> Result<(), String> {
+        let (text, picture) = match item {
+            Item::Text(text) => (text.clone(), Vec::new()),
+            Item::Picture(picture) => (String::new(), picture.clone()),
+        };
         self.with(|content| {
             content.formats = marks::of_a_clip(is_sensitive)
                 .into_iter()
                 .map(|(format, _)| format.to_owned())
                 .collect();
-            text.clone_into(&mut content.text);
+            (content.text, content.picture) = (text, picture);
         });
         Ok(())
     }
 
     fn clear(&self) -> Result<(), String> {
-        self.put("", false)
+        self.put(&Item::Text(String::new()), false)
     }
 
     fn watch(&self, told: Callback) -> Result<Box<dyn Watching>, String> {

@@ -85,6 +85,7 @@ func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*htt
 type Call struct {
 	Method string
 	Path   string
+	Query  url.Values
 	Header http.Header
 	Body   io.Reader
 	Length int64
@@ -93,6 +94,7 @@ type Call struct {
 func (h *HubRequests) Do(ctx context.Context, call Call) (*http.Response, error) {
 	address := *h.address
 	address.Path += call.Path
+	address.RawQuery = call.Query.Encode()
 	request, err := http.NewRequestWithContext(ctx, call.Method, address.String(), call.Body)
 	if err != nil {
 		return nil, err

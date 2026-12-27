@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -16,17 +17,19 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
 const (
 	LongestText = 100 << 10
 
-	patience      = 20 * time.Second
-	largestAnswer = 1 << 20
-	offProblem    = "urn:tsynapse:clipboard-off"
-	heldProblem   = "urn:tsynapse:clip-held"
-	noneProblem   = "urn:tsynapse:no-clip"
+	patience        = 20 * time.Second
+	picturePatience = time.Minute
+	largestAnswer   = 1 << 20
+	offProblem      = "urn:tsynapse:clipboard-off"
+	heldProblem     = "urn:tsynapse:clip-held"
+	noneProblem     = "urn:tsynapse:no-clip"
 )
 
 var (
@@ -61,6 +64,7 @@ type Clip struct {
 	Sensitive bool      `json:"sensitive"`
 	CopiedAt  time.Time `json:"copiedAt"`
 	ExpiresAt time.Time `json:"expiresAt"`
+	Picture   *struct{} `json:"picture"`
 }
 
 type Hub struct {
@@ -94,17 +98,41 @@ func (h *Hub) Share(ctx context.Context, text string, sensitive bool) error {
 	if err := check(text, sensitive); err != nil {
 		return err
 	}
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
 	body, err := json.Marshal(map[string]any{"text": strings.ToValidUTF8(text, string(utf8.RuneError)), "sensitive": sensitive})
 	if err != nil {
 		return fmt.Errorf("write what was copied: %w", err)
 	}
-	header := http.Header{"Content-Type": {"application/json"}, "Idempotency-Key": {uuid.NewString()}}
-	_, err = h.ask(ctx, node.Call{Method: http.MethodPost, Path: "/clips", Header: header, Body: bytes.NewReader(body), Length: int64(len(body))}, http.StatusCreated)
+	return h.send(ctx, "/clips", "application/json", body)
+}
+
+func (h *Hub) SharePicture(ctx context.Context, content []byte) error {
+	ctx, cancel := context.WithTimeout(ctx, picturePatience)
+	defer cancel()
+	return h.send(ctx, "/clips/pictures", "application/octet-stream", content)
+}
+
+func (h *Hub) send(ctx context.Context, path, mediaType string, body []byte) error {
+	header := http.Header{"Content-Type": {mediaType}, "Idempotency-Key": {uuid.NewString()}}
+	_, err := h.ask(ctx, node.Call{Method: http.MethodPost, Path: path, Header: header, Body: bytes.NewReader(body), Length: int64(len(body))}, http.StatusCreated, largestAnswer)
 	return err
 }
 
-func (h *Hub) Latest(ctx context.Context) (Clip, error) {
-	answer, err := h.ask(ctx, node.Call{Method: http.MethodGet, Path: "/clips/latest"}, http.StatusOK)
+func (h *Hub) Picture(ctx context.Context, id string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, picturePatience)
+	defer cancel()
+	return h.ask(ctx, node.Call{Method: http.MethodGet, Path: "/clips/" + url.PathEscape(id) + "/picture"}, http.StatusOK, nodelink.PictureLimit)
+}
+
+func (h *Hub) Latest(ctx context.Context, withPictures bool) (Clip, error) {
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
+	query := url.Values{}
+	if withPictures {
+		query.Set("pictures", "true")
+	}
+	answer, err := h.ask(ctx, node.Call{Method: http.MethodGet, Path: "/clips/latest", Query: query}, http.StatusOK, largestAnswer)
 	if err != nil {
 		return Clip{}, err
 	}
@@ -115,15 +143,13 @@ func (h *Hub) Latest(ctx context.Context) (Clip, error) {
 	return latest, nil
 }
 
-func (h *Hub) ask(ctx context.Context, call node.Call, wanted int) (answer []byte, err error) {
-	ctx, cancel := context.WithTimeout(ctx, patience)
-	defer cancel()
+func (h *Hub) ask(ctx context.Context, call node.Call, wanted int, largest int64) (answer []byte, err error) {
 	response, err := h.requests.Do(ctx, call)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
-	answer, err = io.ReadAll(io.LimitReader(response.Body, largestAnswer))
+	answer, err = io.ReadAll(io.LimitReader(response.Body, largest))
 	if err != nil {
 		return nil, fmt.Errorf("%w: read its answer: %w", ErrAway, err)
 	}

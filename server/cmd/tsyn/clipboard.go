@@ -80,7 +80,7 @@ func runPaste(ctx context.Context, arguments []string, _ io.Reader, output io.Wr
 	if err != nil {
 		return err
 	}
-	latest, err := shared.Latest(ctx)
+	latest, err := shared.Latest(ctx, false)
 	if err != nil {
 		return err
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/deadline"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/picture"
 )
 
@@ -43,6 +44,11 @@ type ClipPicture struct {
 type SharePictureInput struct {
 	picture.Upload
 	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one picture. The same request sent again with it answers with that clip instead of sharing it once more"`
+}
+
+type GetPictureInput struct {
+	PathInput
+	Copying bool `query:"copying" doc:"It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture"`
 }
 
 type copiedPicture struct {
@@ -119,42 +125,42 @@ func (s *Service) read(content []byte) (*copiedPicture, error) {
 	}, nil
 }
 
-func (s *Service) getPicture(ctx context.Context, input *PathInput) (*huma.StreamResponse, error) {
-	found, err := s.findPicture(ctx, input)
+func (s *Service) getPicture(ctx context.Context, input *GetPictureInput) (*huma.StreamResponse, error) {
+	owner, found, err := s.findPicture(ctx, &input.PathInput)
 	if err != nil {
 		return nil, err
 	}
-	return s.show(found.content, found.MediaType), nil
+	if input.Copying {
+		s.shelf.noteTaken(owner, found.id, s.now())
+	}
+	return s.show(found.picture.content, found.picture.MediaType), nil
 }
 
 func (s *Service) getThumbnail(ctx context.Context, input *PathInput) (*huma.StreamResponse, error) {
-	found, err := s.findPicture(ctx, input)
+	_, found, err := s.findPicture(ctx, input)
 	if err != nil {
 		return nil, err
 	}
-	small, err := found.thumbnail()
+	small, err := found.picture.thumbnail()
 	if err != nil {
 		return nil, errNoThumbnail
 	}
 	return s.show(small, thumbnailType), nil
 }
 
-func (s *Service) findPicture(ctx context.Context, input *PathInput) (*copiedPicture, error) {
-	owner, err := ownerOf(ctx)
+func (s *Service) findPicture(ctx context.Context, input *PathInput) (owner identity.Caller, found clip, err error) {
+	owner, err = ownerOf(ctx)
 	if err != nil {
-		return nil, err
+		return owner, clip{}, err
 	}
 	if _, err := s.allowed(ctx); err != nil {
-		return nil, err
+		return owner, clip{}, err
 	}
-	found, err := s.findClip(owner, input)
-	if err != nil {
-		return nil, err
+	found, err = s.findClip(owner, input)
+	if err == nil && found.picture == nil {
+		err = errGone()
 	}
-	if found.picture == nil {
-		return nil, errGone()
-	}
-	return found.picture, nil
+	return owner, found, err
 }
 
 func (s *Service) show(content []byte, mediaType string) *huma.StreamResponse {

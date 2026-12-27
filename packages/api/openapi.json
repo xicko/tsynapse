@@ -20213,6 +20213,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture",
+            "explode": false,
+            "in": "query",
+            "name": "copying",
+            "schema": {
+              "description": "It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

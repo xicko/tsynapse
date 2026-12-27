@@ -6,20 +6,22 @@ use super::{
 };
 
 const TEXT: &str = "public.utf8-plain-text";
+const PICTURE: &str = "public.png";
 const CONCEALED: &str = "org.nspasteboard.ConcealedType";
 
 fn start() -> (Fake, Arc<Clipboard>, Receiver<Told>) {
     let fake = Fake::default();
     let (sender, told) = channel();
     let clipboard = Clipboard::new(fake.opener(), move |one| drop(sender.send(one)));
-    assert_eq!(clipboard.start(), None);
+    assert_eq!(clipboard.start(false), None);
     (fake, clipboard, told)
 }
 
 fn copied(told: &Receiver<Told>) -> Vec<String> {
     told.try_iter()
         .filter_map(|one| match one {
-            Told::Copied(text) => Some(text),
+            Told::Copied(Item::Text(text)) => Some(text),
+            Told::Copied(Item::Picture(picture)) => Some(format!("{} bytes", picture.len())),
             Told::Ignored | Told::Refusal(_) => None,
         })
         .collect()
@@ -27,9 +29,17 @@ fn copied(told: &Receiver<Told>) -> Vec<String> {
 
 fn clip(text: &str, seconds_old: u64, seconds_left: Option<u64>) -> Clip {
     Clip {
-        text: text.into(),
+        item: Item::Text(text.into()),
         seconds_old,
         seconds_left,
+    }
+}
+
+fn picture(bytes: &[u8]) -> Clip {
+    Clip {
+        item: Item::Picture(bytes.into()),
+        seconds_old: 0,
+        seconds_left: None,
     }
 }
 
@@ -72,7 +82,7 @@ fn nothing_is_read_while_it_is_off() {
     assert_eq!(fake.reads(), 0);
     clipboard.put(clip("two", 0, None));
     assert_eq!(fake.there(), "one");
-    clipboard.start();
+    clipboard.start(false);
     fake.copy(&[TEXT], "three");
     assert_eq!(copied(&told), ["three"]);
 }
@@ -165,7 +175,7 @@ fn a_mac_that_refuses_is_not_read_until_it_allows_it() {
     fake.copy(&[TEXT], "one");
     assert_eq!(fake.reads(), 0);
     assert!(matches!(told.try_recv(), Ok(Told::Refusal(Some("no")))));
-    assert_eq!(clipboard.start(), Some("no"));
+    assert_eq!(clipboard.start(false), Some("no"));
     fake.with(|content| content.refusal = None);
     fake.copy(&[TEXT], "two");
     assert!(matches!(told.try_recv(), Ok(Told::Refusal(None))));
@@ -206,4 +216,50 @@ fn a_text_is_taken_also_while_it_is_off_and_does_not_go_out() {
     assert_eq!(fake.there(), "a secret");
     closed.clear(1);
     assert_eq!(fake.there(), "");
+}
+
+#[test]
+fn a_picture_travels_only_when_it_is_wanted_and_a_text_goes_before_it() {
+    let (fake, clipboard, told) = start();
+    fake.copy_picture(&[PICTURE], b"shot");
+    assert_eq!(fake.reads(), 1, "only a text was looked for");
+    assert_eq!(clipboard.start(true), None);
+    fake.copy_picture(&[PICTURE], b"shot");
+    fake.copy_picture(&[PICTURE, CONCEALED], b"a secret");
+    fake.copy_picture(&[PICTURE, "CF_HDROP"], b"the sign of a file");
+    fake.copy_picture(&[PICTURE], &vec![0; LARGEST_PICTURE + 1]);
+    fake.with(|content| {
+        content.formats = owned(&[TEXT, PICTURE]);
+        content.text = "from a table".into();
+        content.picture = b"its cells".to_vec();
+    });
+    fake.tell();
+    assert_eq!(copied(&told), ["4 bytes", "from a table"]);
+}
+
+#[test]
+fn a_picture_from_another_device_does_not_go_back() {
+    let (fake, clipboard, told) = start();
+    clipboard.start(true);
+    clipboard.put(picture(b"from the phone"));
+    assert_eq!(
+        fake.with(|content| content.picture.clone()),
+        b"from the phone"
+    );
+    fake.tell();
+    fake.copy_picture(&[PICTURE], b"from the phone");
+    assert!(copied(&told).is_empty(), "a clipboard manager made an echo");
+    fake.copy_picture(&[PICTURE], b"mine");
+    assert_eq!(copied(&told), ["4 bytes"]);
+}
+
+#[test]
+fn a_picture_that_is_replaced_while_it_is_read_stays_here() {
+    let (fake, clipboard, told) = start();
+    clipboard.start(true);
+    let secret = (owned(&[PICTURE, CONCEALED]), String::new());
+    fake.copy_picture(&[PICTURE], b"shot");
+    fake.with(|content| content.changes_with_picture = Some(secret));
+    fake.copy_picture(&[PICTURE], b"another");
+    assert_eq!(copied(&told), ["4 bytes"]);
 }

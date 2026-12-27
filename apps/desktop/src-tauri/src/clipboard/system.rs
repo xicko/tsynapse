@@ -1,11 +1,11 @@
-use std::{env, thread, time::Duration};
+use std::{env, sync::Arc, thread, time::Duration};
 
 use clipboard_rs::{
     Clipboard as _, ClipboardContent, ClipboardContext, ClipboardHandler, ClipboardWatcher as _,
     ClipboardWatcherContext, WatcherShutdown,
 };
 
-use super::{Board, Watching, marks};
+use super::{Board, Item, Watching, marks, pictures};
 
 const LOOK_AGAIN: Duration = Duration::from_millis(500);
 const WAYLAND: &str = "This desktop uses Wayland, so what you copy here is not shared by itself. Send it from the page Copied, or with tsyn copy in a terminal.";
@@ -33,12 +33,12 @@ pub fn is_closed_to_apps() -> bool {
     env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty())
 }
 
-pub fn open() -> Result<Box<dyn Board>, &'static str> {
+pub fn open() -> Result<Arc<dyn Board>, &'static str> {
     if is_closed_to_apps() {
         return Err(WAYLAND);
     }
     match ClipboardContext::new() {
-        Ok(context) => Ok(Box::new(System(context))),
+        Ok(context) => Ok(Arc::new(System(context))),
         Err(error) => {
             log::warn!("the clipboard does not open: {error}");
             Err(NO_CLIPBOARD)
@@ -68,7 +68,15 @@ impl Board for System {
         })
     }
 
-    fn put(&self, text: &str, is_sensitive: bool) -> Result<(), String> {
+    fn picture(&self) -> Option<Vec<u8>> {
+        pictures::read(&self.0)
+    }
+
+    fn put(&self, item: &Item, is_sensitive: bool) -> Result<(), String> {
+        let text = match item {
+            Item::Text(text) => text,
+            Item::Picture(picture) => return pictures::put(&self.0, picture),
+        };
         let text = if cfg!(windows) {
             text.replace("\r\n", "\n").replace('\n', "\r\n")
         } else {

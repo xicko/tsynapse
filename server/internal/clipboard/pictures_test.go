@@ -34,7 +34,12 @@ func newPictureRig(t *testing.T) *rig {
 
 func screenshot(t *testing.T, shade uint8) []byte {
 	t.Helper()
-	drawn := image.NewGray(image.Rect(0, 0, 640, 480))
+	return screenshotOf(t, image.Rect(0, 0, 640, 480), shade)
+}
+
+func screenshotOf(t *testing.T, bounds image.Rectangle, shade uint8) []byte {
+	t.Helper()
+	drawn := image.NewGray(bounds)
 	drawn.SetGray(0, 0, color.Gray{Y: shade})
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, drawn); err != nil {
@@ -245,4 +250,30 @@ func TestTheSamePictureIsSharedOnce(t *testing.T) {
 	r.wantPictures(second, first)
 	later := r.shoots(laptop, screenshot(t, 1))
 	r.wantPictures(later, second)
+}
+
+func TestAPictureThatADeviceTookDoesNotComeBackFromIt(t *testing.T) {
+	t.Parallel()
+	r := newPictureRig(t)
+	taken := r.shoots(laptop, screenshot(t, 1))
+	newest := r.shoots(laptop, screenshot(t, 2))
+	take := func(query string) {
+		t.Helper()
+		coretest.WantStatus(t, r.as(desk).Get("/clips/"+taken.ID+"/picture"+query).Code, http.StatusOK)
+	}
+	take("?copying=true")
+	told := r.told()
+	if back := r.shoots(desk, screenshot(t, 11)); back.ID != taken.ID || r.told() != told {
+		t.Fatalf("what the desk encoded again became %+v", back)
+	}
+	r.wantPictures(newest, taken)
+	own := r.shoots(desk, screenshot(t, 12))
+	r.wantPictures(own, newest, taken)
+
+	take("?copying=true")
+	other := r.shoots(desk, screenshotOf(t, image.Rect(0, 0, 640, 481), 13))
+	fromElsewhere := r.shoots(laptop, screenshot(t, 14))
+	r.now = r.now.Add(echo)
+	late := r.shoots(desk, screenshot(t, 15))
+	r.wantPictures(late, fromElsewhere, other, own, newest)
 }

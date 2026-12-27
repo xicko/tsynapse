@@ -1,4 +1,5 @@
 mod marks;
+mod pictures;
 mod system;
 #[cfg(test)]
 pub mod testing;
@@ -6,14 +7,17 @@ pub mod testing;
 pub use system::{is_closed_to_apps, open};
 
 use std::{
+    hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
     thread,
     time::{Duration, Instant, SystemTime},
 };
 
-use serde::Deserialize;
+use base64::prelude::{BASE64_STANDARD, Engine as _};
+use serde::{Deserialize, Deserializer, de::Error as _};
 
 const LONGEST_TEXT: usize = 100 * 1024;
+const LARGEST_PICTURE: usize = 10 * 1024 * 1024;
 const SETTLING: Duration = Duration::from_millis(50);
 const CLOCKS_DIFFER: Duration = Duration::from_secs(2);
 const LOOK_AT_THE_TIME: Duration = Duration::from_secs(10);
@@ -22,20 +26,35 @@ type Refusal = Option<&'static str>;
 
 pub trait Watching: Send {}
 
-pub trait Board: Send {
+pub trait Board: Send + Sync {
     fn refusal(&self) -> Refusal;
     fn formats(&self) -> Vec<String>;
     fn content(&self, format: &str) -> Option<Vec<u8>>;
     fn text(&self) -> Option<String>;
-    fn put(&self, text: &str, is_sensitive: bool) -> Result<(), String>;
+    fn picture(&self) -> Option<Vec<u8>>;
+    fn put(&self, item: &Item, is_sensitive: bool) -> Result<(), String>;
     fn clear(&self) -> Result<(), String>;
     fn watch(&self, told: Box<dyn FnMut() + Send>) -> Result<Box<dyn Watching>, String>;
 }
 
-pub type Open = dyn Fn() -> Result<Box<dyn Board>, &'static str> + Send + Sync;
+pub type Open = dyn Fn() -> Result<Arc<dyn Board>, &'static str> + Send + Sync;
+
+#[derive(Clone, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Item {
+    Text(String),
+    #[serde(deserialize_with = "from_base64")]
+    Picture(Vec<u8>),
+}
+
+fn from_base64<'de, Source: Deserializer<'de>>(source: Source) -> Result<Vec<u8>, Source::Error> {
+    BASE64_STANDARD
+        .decode(String::deserialize(source)?)
+        .map_err(Source::Error::custom)
+}
 
 pub enum Told {
-    Copied(String),
+    Copied(Item),
     Ignored,
     Refusal(Refusal),
 }
@@ -43,7 +62,8 @@ pub enum Told {
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clip {
-    text: String,
+    #[serde(flatten)]
+    item: Item,
     seconds_old: u64,
     #[serde(default)]
     seconds_left: Option<u64>,
@@ -51,15 +71,16 @@ pub struct Clip {
 
 #[derive(Default)]
 struct State {
-    board: Option<Box<dyn Board>>,
+    board: Option<Arc<dyn Board>>,
     refusal: Refusal,
     watching: Option<Box<dyn Watching>>,
     round: u64,
     changed_at: Option<SystemTime>,
-    last_put: Option<String>,
+    last_put: Option<u64>,
     puts: u64,
     holds_a_secret: bool,
     ignores_next: bool,
+    takes_pictures: bool,
 }
 
 pub struct Clipboard {
@@ -79,8 +100,9 @@ impl Clipboard {
         })
     }
 
-    pub fn start(&self) -> Refusal {
+    pub fn start(&self, with_pictures: bool) -> Refusal {
         let mut state = self.lock();
+        state.takes_pictures = with_pictures;
         if state.board.is_none() {
             match (self.open)() {
                 Ok(board) => state.board = Some(board),
@@ -137,8 +159,8 @@ impl Clipboard {
         if is_older || state.watching.is_none() {
             return;
         }
-        if let Err(error) = self.write(&mut state, clip.text, clip.seconds_left) {
-            log::warn!("a text of another device did not reach the clipboard: {error}");
+        if let Err(error) = self.write(&mut state, &clip.item, clip.seconds_left) {
+            log::warn!("what another device copied did not reach the clipboard: {error}");
         }
     }
 
@@ -147,7 +169,7 @@ impl Clipboard {
         if state.board.is_none() {
             state.board = Some((self.open)()?);
         }
-        self.write(&mut state, text, seconds_left)?;
+        self.write(&mut state, &Item::Text(text), seconds_left)?;
         state.changed_at = Some(SystemTime::now());
         Ok(state.puts)
     }
@@ -159,16 +181,16 @@ impl Clipboard {
     fn write(
         &self,
         state: &mut State,
-        text: String,
+        item: &Item,
         seconds_left: Option<u64>,
     ) -> Result<(), String> {
         let Some(board) = &state.board else {
             return Ok(());
         };
-        board.put(&text, seconds_left.is_some())?;
+        board.put(item, seconds_left.is_some())?;
         state.puts += 1;
         state.holds_a_secret = seconds_left.is_some();
-        state.last_put = Some(text);
+        state.last_put = Some(fingerprint(item));
         if let Some(seconds) = seconds_left {
             self.clear_after(Duration::from_secs(seconds), state.puts);
         }
@@ -213,7 +235,7 @@ impl Clipboard {
             return;
         }
         let (before, was_ignoring) = (state.refusal, state.ignores_next);
-        let copied = read(&mut state);
+        let found = read(&mut state);
         let (refusal, is_ignoring) = (state.refusal, state.ignores_next);
         drop(state);
         if refusal != before {
@@ -222,9 +244,26 @@ impl Clipboard {
         if was_ignoring && !is_ignoring {
             (self.tell)(Told::Ignored);
         }
-        if let Some(text) = copied {
-            (self.tell)(Told::Copied(text));
+        let copied = match found {
+            Some(Found::Item(item)) => Some(item),
+            Some(Found::Picture(shown)) => self.read_picture(round, &shown),
+            None => None,
+        };
+        if let Some(item) = copied {
+            (self.tell)(Told::Copied(item));
         }
+    }
+
+    fn read_picture(&self, round: u64, shown: &Shown) -> Option<Item> {
+        let picture = shown.board.picture()?;
+        if picture.len() > LARGEST_PICTURE {
+            log::info!("a copied picture stays here, it has more than 10 MB");
+            return None;
+        }
+        let mut state = self.lock();
+        let is_still_there = state.round == round && shown.board.formats() == shown.formats;
+        let item = is_still_there.then_some(Item::Picture(picture));
+        without_echo(&mut state, item)
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -249,8 +288,18 @@ fn wait_also_asleep(time: Duration) {
     }
 }
 
-fn read(state: &mut State) -> Option<String> {
-    let board = state.board.as_ref()?;
+struct Shown {
+    board: Arc<dyn Board>,
+    formats: Vec<String>,
+}
+
+enum Found {
+    Item(Item),
+    Picture(Shown),
+}
+
+fn read(state: &mut State) -> Option<Found> {
+    let board = state.board.clone()?;
     let formats = board.formats();
     if formats.iter().any(|format| format == marks::OURS) {
         return None;
@@ -264,15 +313,30 @@ fn read(state: &mut State) -> Option<String> {
     if state.refusal.is_some() || !marks::may_travel(&formats, |format| board.content(format)) {
         return None;
     }
-    let text = board.text()?;
+    let text = board.text().filter(|text| !text.trim().is_empty());
     if board.formats() != formats {
         return None;
     }
-    let is_an_echo = state.last_put.as_ref() == Some(&text);
-    if !is_an_echo {
-        state.last_put = None;
+    if text.is_none() && state.takes_pictures {
+        return Some(Found::Picture(Shown { board, formats }));
     }
-    (!is_an_echo && !text.trim().is_empty() && text.len() <= LONGEST_TEXT).then_some(text)
+    let text = text.filter(|text| text.len() <= LONGEST_TEXT);
+    without_echo(state, text.map(Item::Text)).map(Found::Item)
+}
+
+fn without_echo(state: &mut State, item: Option<Item>) -> Option<Item> {
+    let last_put = state.last_put.take();
+    if last_put.is_some() && last_put == item.as_ref().map(fingerprint) {
+        state.last_put = last_put;
+        return None;
+    }
+    item
+}
+
+fn fingerprint(item: &Item) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    item.hash(&mut hasher);
+    hasher.finish()
 }
 
 #[cfg(test)]

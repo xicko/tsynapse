@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 const (
@@ -29,6 +31,12 @@ type clip struct {
 	copiedAt   time.Time
 	movedAt    time.Time
 	expiresAt  time.Time
+	taken      taking
+}
+
+type taking struct {
+	deviceID string
+	at       time.Time
 }
 
 type emptied struct {
@@ -62,6 +70,10 @@ func (s *shelf) put(owner string, added clip, echo time.Duration, emptied emptie
 	if newest := len(clips) - 1; newest >= 0 && added.isEchoOf(clips[newest], echo) {
 		return clips[newest], false, nil
 	}
+	if back := slices.IndexFunc(clips, func(one clip) bool { return added.comesBackFrom(one, echo) }); back >= 0 {
+		clips[back].taken = taking{}
+		return clips[back], false, nil
+	}
 	added.movedAt = added.copiedAt
 	clips = slices.DeleteFunc(clips, added.holdsSameAs)
 	s.clips[owner] = withinLimits(append(clips, added))
@@ -75,6 +87,16 @@ func (c clip) isRepeated(earlier clip) bool {
 func (c clip) isEchoOf(earlier clip, within time.Duration) bool {
 	keepsSecret := earlier.sensitive || !c.sensitive
 	return keepsSecret && c.holdsSameAs(earlier) && c.copiedAt.Sub(earlier.movedAt) < within
+}
+
+func (c clip) comesBackFrom(earlier clip, within time.Duration) bool {
+	return c.picture != nil && earlier.picture != nil && c.deviceID == earlier.taken.deviceID &&
+		c.copiedAt.Sub(earlier.taken.at) < within && c.picture.isAsLargeAs(earlier.picture.ClipPicture)
+}
+
+func (p ClipPicture) isAsLargeAs(other ClipPicture) bool {
+	isTurned := p.Width == other.Height && p.Height == other.Width
+	return isTurned || p.Width == other.Width && p.Height == other.Height
 }
 
 func (c clip) holdsSameAs(other clip) bool {
@@ -153,6 +175,15 @@ func (s *shelf) find(owner string, id uuid.UUID, now time.Time) (clip, bool) {
 		return clip{}, false
 	}
 	return clips[place], true
+}
+
+func (s *shelf) noteTaken(owner identity.Caller, id uuid.UUID, now time.Time) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	clips := s.clips[owner.Login]
+	if place := slices.IndexFunc(clips, func(one clip) bool { return one.id == id }); place >= 0 {
+		clips[place].taken = taking{deviceID: owner.DeviceID, at: now}
+	}
 }
 
 func (s *shelf) before(owner string, id uuid.UUID, search string, withPictures bool, count int, now time.Time) []clip {

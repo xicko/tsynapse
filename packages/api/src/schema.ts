@@ -14188,7 +14188,10 @@ export interface operations {
   };
   readonly 'get-clip-picture': {
     readonly parameters: {
-      readonly query?: never;
+      readonly query?: {
+        /** @description It goes into the clipboard of the caller's device. A program there may share it again, encoded in another way, and that is not a new picture */
+        readonly copying?: boolean;
+      };
       readonly header?: never;
       readonly path: {
         readonly clipId: string;

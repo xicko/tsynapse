@@ -108,18 +108,33 @@ pub struct Kept {
 #[serde(untagged, rename_all_fields = "camelCase")]
 pub enum News {
     Message(Message),
-    Requests { waiting: usize },
-    Withdrawn { withdraw: Vec<String> },
-    Sharing { sharing: bool },
-    Paste { paste: Clip },
-    Kept { kept: Kept },
-    LetGo { let_go: String },
+    Requests {
+        waiting: usize,
+    },
+    Withdrawn {
+        withdraw: Vec<String>,
+    },
+    Sharing {
+        sharing: bool,
+        #[serde(default)]
+        pictures: bool,
+    },
+    Paste {
+        paste: Clip,
+    },
+    Kept {
+        kept: Kept,
+    },
+    LetGo {
+        let_go: String,
+    },
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Copying<'a> {
     Copied(&'a str),
+    Picture(String),
     Share(&'a str),
 }
 
@@ -158,7 +173,14 @@ mod tests {
         let news = |line| serde_json::from_str::<News>(line).ok();
         assert!(matches!(
             news(r#"{"sharing":true}"#),
-            Some(News::Sharing { sharing: true })
+            Some(News::Sharing {
+                sharing: true,
+                pictures: false
+            })
+        ));
+        assert!(matches!(
+            news(r#"{"sharing":true,"pictures":true}"#),
+            Some(News::Sharing { pictures: true, .. })
         ));
         assert!(matches!(
             news(r#"{"kept":{"id":"1","kind":"password"}}"#),
@@ -172,9 +194,16 @@ mod tests {
             news(r#"{"paste":{"text":"Buy milk","secondsOld":2}}"#),
             Some(News::Paste { .. })
         ));
+        assert!(matches!(
+            news(r#"{"paste":{"picture":"iVBORw==","secondsOld":2}}"#),
+            Some(News::Paste { .. })
+        ));
+        assert!(news(r#"{"paste":{"picture":"not a picture","secondsOld":2}}"#).is_none());
         assert!(news(r#"{"something":"new"}"#).is_none());
         let said = |copying| serde_json::to_string(&copying).unwrap();
         assert_eq!(said(Copying::Copied("a\nb")), r#"{"copied":"a\nb"}"#);
+        let picture = Copying::Picture("iVBORw==".into());
+        assert_eq!(said(picture), r#"{"picture":"iVBORw=="}"#);
         assert_eq!(said(Copying::Share("1")), r#"{"share":"1"}"#);
     }
 }

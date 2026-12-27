@@ -16,7 +16,10 @@ A text that is shared on one device can be taken on every other one. It is off u
 - **The hub keeps the last 5 in memory, for an hour,** and at most 20 MB together. They are never on its disk and cannot be pinned. Turning the switch off deletes them, and so does a restart.
 - **An app gets pictures only when it asks for them** with `pictures=true`. An older one, and `tsyn paste`, get the newest text as before.
 - **The list shows small ones.** `/clips/{clipId}/thumbnail` has at most 320 pixels on each side and is drawn when the first app asks. The whole picture is loaded with a press.
-- **They leave a device only by hand** so far: with **Send what I copied here**, or with Ctrl+V on the page in a browser.
+- **A computer with the desktop app shares them by itself,** like texts and with the same marks. When something has a text and a picture, such as cells of a table, only the text goes. The sign of a copied file stays.
+- **Everywhere else they leave by hand:** with **Send what I copied here**, or with Ctrl+V on the page in a browser.
+- **A picture that the page puts into the clipboard comes back in another encoding** when the desktop app runs there, too. The page asks for it with `copying=true`, and for a minute the hub takes the next picture of that size from that device as the same one.
+- **They go between the app and `tsyn news` as base64 in a line,** never through a file. While the hub is away, only the newest waits.
 
 ## Where it works
 

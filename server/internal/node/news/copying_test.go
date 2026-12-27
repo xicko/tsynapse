@@ -2,6 +2,7 @@ package news
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -16,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
@@ -28,13 +30,16 @@ type sharedText struct {
 
 type copyingTest struct {
 	*copying
-	t      *testing.T
-	isOff  bool
-	fails  error
-	latest clipboard.Clip
-	shared []sharedText
-	lines  []any
-	logs   strings.Builder
+	t        *testing.T
+	isOff    bool
+	pictures bool
+	fails    error
+	latest   clipboard.Clip
+	picture  string
+	loads    int
+	shared   []sharedText
+	lines    []any
+	logs     strings.Builder
 }
 
 func (c *copyingTest) Share(_ context.Context, text string, sensitive bool) error {
@@ -48,7 +53,22 @@ func (c *copyingTest) Share(_ context.Context, text string, sensitive bool) erro
 	return nil
 }
 
-func (c *copyingTest) Latest(context.Context) (clipboard.Clip, error) {
+func (c *copyingTest) SharePicture(_ context.Context, content []byte) error {
+	if c.fails == nil {
+		c.shared = append(c.shared, sharedText{text: "picture " + string(content)})
+	}
+	return c.fails
+}
+
+func (c *copyingTest) Picture(context.Context, string) ([]byte, error) {
+	c.loads++
+	return []byte(c.picture), c.fails
+}
+
+func (c *copyingTest) Latest(_ context.Context, withPictures bool) (clipboard.Clip, error) {
+	if withPictures != c.pictures {
+		c.t.Errorf("asked with pictures: %v", withPictures)
+	}
 	if c.fails != nil {
 		return clipboard.Clip{}, c.fails
 	}
@@ -63,7 +83,7 @@ func newCopyingTest(t *testing.T) *copyingTest {
 	c := &copyingTest{t: t}
 	c.copying = &copying{
 		hub:      c,
-		isShared: func(context.Context) (bool, error) { return !c.isOff, nil },
+		isShared: func(context.Context) (Sharing, error) { return Sharing{IsOn: !c.isOff, Pictures: c.pictures}, nil },
 		ownID:    func(context.Context) (string, error) { return "desk", nil },
 		say:      func(line any) error { c.lines = append(c.lines, line); return nil },
 		logger:   slog.New(slog.NewJSONHandler(&c.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
@@ -98,7 +118,7 @@ func (c *copyingTest) start() {
 	if err := c.after(events.Ready); err != nil {
 		c.t.Fatal(err)
 	}
-	if said := c.said(); !slices.Equal(said, []any{Sharing{IsOn: true}}) {
+	if said := c.said(); !slices.Equal(said, []any{Sharing{IsOn: true, Pictures: c.pictures}}) {
 		c.t.Fatalf("said %v at the start", said)
 	}
 }
@@ -190,7 +210,7 @@ func TestAHeldTextIsForgotten(t *testing.T) {
 	id := c.said()[0].(Held).Kept.ID
 	c.forget("another")
 	c.forget(id)
-	if c.held != (copied{}) || c.said()[0] != (LetGo{ID: id}) {
+	if c.held != nil || c.said()[0] != (LetGo{ID: id}) {
 		t.Fatalf("still here: %v", c.heldAs)
 	}
 }
@@ -240,7 +260,7 @@ func TestACopyWaitsForTheHubAndGoesBeforeAnythingElse(t *testing.T) {
 	if err := c.copy("Buy milk"); !errors.Is(err, clipboard.ErrAway) {
 		t.Fatalf("copy() = %v", err)
 	}
-	c.unsent = append([]copied{
+	c.unsent = append([]*copied{
 		{text: "too old", at: time.Now().Add(-freshFor - time.Minute)},
 		{text: "from before a nap", at: clocktest.BeforeNap(8 * time.Hour)},
 	}, c.unsent...)
@@ -258,19 +278,80 @@ func TestACopyWaitsForTheHubAndGoesBeforeAnythingElse(t *testing.T) {
 	}
 }
 
+func TestPicturesGoAlongOnlyWhileTheOwnerWantsThem(t *testing.T) {
+	t.Parallel()
+	c := newCopyingTest(t)
+	c.start()
+	c.hear(said{Picture: []byte("one")})
+	if err := c.copy("Buy milk"); err != nil {
+		t.Fatal(err)
+	}
+	c.pictures = true
+	if err := c.after(events.SettingsUpdated); err != nil {
+		t.Fatal(err)
+	}
+	c.fails = clipboard.ErrAway
+	c.hear(said{Picture: []byte("two")})
+	c.hear(said{Copied: "Buy eggs"})
+	c.hear(said{Picture: []byte("three")})
+	if err := c.look(t.Context()); !errors.Is(err, clipboard.ErrAway) {
+		t.Fatalf("look() = %v", err)
+	}
+	c.fails = nil
+	if err := c.look(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if wanted := []sharedText{{text: "Buy milk"}, {text: "Buy eggs"}, {text: "picture three"}}; !slices.Equal(c.shared, wanted) {
+		t.Fatalf("shared %v, want %v", c.shared, wanted)
+	}
+	c.fails = clipboard.ErrAway
+	c.hear(said{Picture: []byte("four")})
+	c.fails, c.pictures = nil, false
+	if err := c.after(events.SettingsUpdated); err != nil || len(c.shared) != 3 {
+		t.Fatalf("shared %v, %v", c.shared, err)
+	}
+}
+
+func TestAPictureOfAnotherDeviceIsLoadedOnce(t *testing.T) {
+	t.Parallel()
+	c := newCopyingTest(t)
+	c.pictures, c.picture = true, "drawn"
+	c.start()
+	c.latest = clipboard.Clip{ID: "1", DeviceID: "phone", Picture: &struct{}{}, CopiedAt: time.Now().Add(-3 * time.Second)}
+	for range 2 {
+		if err := c.after(events.ClipboardUpdated); err != nil {
+			t.Fatal(err)
+		}
+	}
+	said := c.said()
+	if len(said) != 1 || c.loads != 1 {
+		t.Fatalf("loaded %d times and said %v", c.loads, said)
+	}
+	if came := said[0].(Paste).Clip; string(came.Picture) != "drawn" || came.Text != "" || came.SecondsOld != 3 {
+		t.Fatalf("came as %+v", came)
+	}
+	c.latest.ID, c.latest.DeviceID = "2", "desk"
+	if err := c.after(events.ClipboardUpdated); err != nil || c.loads != 1 {
+		t.Fatalf("its own picture was loaded, %v", err)
+	}
+}
+
 func TestTheClipboardWorksWithoutMessages(t *testing.T) {
 	t.Parallel()
 	hub := newLiveHub(t)
-	posted := make(chan string, 1)
-	hub.routes.HandleFunc("GET /api/v1/settings", hub.say(func() string { return `{"clipboardShared":true}` }))
+	posted := make(chan string, 2)
+	hub.routes.HandleFunc("GET /api/v1/settings", hub.say(func() string { return `{"clipboardShared":true,"clipboardPictures":true}` }))
 	hub.routes.HandleFunc("GET /api/v1/clips/latest", hub.say(func() string {
-		return `{"id":"1","deviceId":"another","text":"from the phone","copiedAt":"` + time.Now().Format(time.RFC3339) + `"}`
+		return `{"id":"1","deviceId":"another","picture":{},"copiedAt":"` + time.Now().Format(time.RFC3339) + `"}`
 	}))
-	hub.routes.HandleFunc("POST /api/v1/clips", func(response http.ResponseWriter, request *http.Request) {
+	hub.routes.HandleFunc("GET /api/v1/clips/1/picture", hub.say(func() string { return "drawn" }))
+	take := func(response http.ResponseWriter, request *http.Request) {
 		body, _ := io.ReadAll(request.Body)
 		response.WriteHeader(http.StatusCreated)
 		posted <- string(body)
-	})
+	}
+	hub.routes.HandleFunc("POST /api/v1/clips", take)
+	hub.routes.HandleFunc("POST /api/v1/clips/pictures", take)
 	hub.store("1", "a message that nobody wants")
 	reading, writing := io.Pipe()
 	watcher, err := New(config.Node{HubURL: hub.server.URL, NewsSilent: true, NewsClipboard: true}, "", nodeIsSilent, writing, slog.New(slog.DiscardHandler))
@@ -290,23 +371,33 @@ func TestTheClipboardWorksWithoutMessages(t *testing.T) {
 	if line := next(); line["sharing"] != true {
 		t.Fatalf("first %v", line)
 	}
-	if paste, _ := next()["paste"].(map[string]any); paste["text"] != "from the phone" {
+	if paste, _ := next()["paste"].(map[string]any); paste["picture"] != base64.StdEncoding.EncodeToString([]byte("drawn")) {
 		t.Fatalf("came %v", paste)
 	}
 	long := strings.Repeat("\x01", clipboard.LongestText)
-	line, err := json.Marshal(map[string]string{"copied": long})
-	if err != nil {
-		t.Fatal(err)
-	}
-	watcher.Listen(ctx, strings.NewReader(string(line)+"\n"))
-	select {
-	case body := <-posted:
-		var clip struct{ Text string }
-		if err := json.Unmarshal([]byte(body), &clip); err != nil || clip.Text != long {
-			t.Fatalf("posted %d bytes: %v", len(body), err)
+	large := strings.Repeat("\xff", nodelink.PictureLimit)
+	var input strings.Builder
+	for _, one := range []map[string]any{{"copied": long}, {"picture": []byte(large)}} {
+		if err := json.NewEncoder(&input).Encode(one); err != nil {
+			t.Fatal(err)
 		}
-	case <-time.After(patience):
-		t.Fatal("nothing was posted")
+	}
+	watcher.Listen(ctx, strings.NewReader(input.String()))
+	received := func() string {
+		select {
+		case body := <-posted:
+			return body
+		case <-time.After(patience):
+			t.Fatal("nothing was posted")
+			return ""
+		}
+	}
+	var clip struct{ Text string }
+	if err := json.Unmarshal([]byte(received()), &clip); err != nil || clip.Text != long {
+		t.Fatalf("posted %d bytes: %v", len(clip.Text), err)
+	}
+	if picture := received(); picture != large {
+		t.Fatalf("posted a picture of %d bytes", len(picture))
 	}
 	stop()
 	if err := <-ended; err != nil {

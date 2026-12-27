@@ -1,7 +1,7 @@
 use std::{
     collections::BTreeMap,
     ffi::OsString,
-    io,
+    io, mem,
     path::Path,
     process::Stdio,
     sync::{Mutex, PoisonError},
@@ -18,7 +18,7 @@ use tokio::{
 const LAST_LINES: Duration = Duration::from_millis(200);
 const LONGEST_TELLING: Duration = Duration::from_secs(5);
 const LONGEST_LOG: u64 = 16 * 1024;
-const LONGEST_NEWS: u64 = 1024 * 1024;
+const LONGEST_NEWS: u64 = 16 * 1024 * 1024;
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -122,12 +122,13 @@ async fn forward(
         if !matches!(part.read_until(b'\n', &mut line).await, Ok(read) if read > 0) {
             return;
         }
-        if !goes_on {
-            let text = String::from_utf8_lossy(&line).trim_end().to_owned();
+        let read = mem::take(&mut line);
+        let went_on = mem::replace(&mut goes_on, !read.ends_with(b"\n"));
+        if !went_on {
+            let text = String::from_utf8_lossy(&read).trim_end().to_owned();
+            drop(read);
             let _ = lines.send(kind(text)).await;
         }
-        goes_on = !line.ends_with(b"\n");
-        line.clear();
     }
 }
 
