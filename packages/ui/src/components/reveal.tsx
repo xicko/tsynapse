@@ -13,9 +13,8 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
 import { useUnseen } from '../motion/unseen';
-import { motion, settle } from '../theme/motion';
-
-const curve = cubicBezier(...settle);
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 type RevealProps = {
   readonly open: boolean;

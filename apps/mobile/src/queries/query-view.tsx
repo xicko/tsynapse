@@ -11,7 +11,6 @@ import { isUnreachable } from '@/hub/failure';
 import { useOffline } from '@/hub/use-offline';
 
 import { ArrivesTogether } from './arrives-together';
-import { useSaysItself } from './missing-parts';
 import { useProblem } from './use-problem';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {

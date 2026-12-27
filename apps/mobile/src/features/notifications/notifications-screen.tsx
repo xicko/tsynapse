@@ -130,7 +130,7 @@ export function NotificationsScreen() {
             isShown={isShown}
             onOpen={(id) => void open(id)}
             onOnly={showOnly}
-            onAway={goOnWithout}
+            onAway={(ids) => goOnWithout(ids)}
           />
         </View>
       </ArrivesTogether>

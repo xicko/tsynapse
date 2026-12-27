@@ -2,8 +2,9 @@ import type { Device } from '@tsynapse/api';
 import { Activity } from '@tamagui/lucide-icons';
 import { Text } from 'tamagui';
 
-import { useNode } from '@/features/nodes/nodes-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
+import { computerTooOld } from '@/hub/needs-update';
 import { useAwaited } from '@/queries/awaited-parts';
 import { LatePart } from '@/queries/late-part';
 

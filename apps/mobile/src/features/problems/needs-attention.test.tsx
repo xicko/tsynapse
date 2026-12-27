@@ -69,7 +69,7 @@ test('what comes after the page is one line first, so that nothing jumps', async
     return list;
   });
   await openApp(hub, '/settings');
-  expect(await screen.findByRole('button', { name: /^Computers/ })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Change Hub Address' })).toBeOnTheScreen();
   await waitFor(() => expect(screen.queryByText('Loading the settings…')).not.toBeOnTheScreen());
   gate.open();
   const line = await screen.findByRole('button', { name: /^Needs attention/ });

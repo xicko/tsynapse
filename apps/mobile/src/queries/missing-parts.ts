@@ -41,8 +41,14 @@ export function useTellMissing(
   const lasting = useLastingError({ data, error });
   const isAway = useHubMissing() && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
-  useTell(misses && isExpected && !isAway, what, refetch);
   useAwaited(isLoading && isExpected);
+  const tells = misses && isExpected && !isAway;
+
+  useEffect(() => {
+    if (!parts || !tells) return undefined;
+    parts.setState(({ missing }) => ({ missing: { ...missing, [id]: { what, retry: refetch } } }));
+    return () => parts.setState(({ missing: { [id]: _, ...others } }) => ({ missing: others }));
+  }, [parts, id, tells, what, refetch]);
   return misses;
 }
 
