@@ -13,6 +13,7 @@ const start = () => redirectSystemPath?.({ path: link, initial: true });
 let leave: () => void;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   resetPhone();
   leave = followOpening();
 });
