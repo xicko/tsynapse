@@ -13,10 +13,10 @@ const pause = 40;
 const mostSteps = 4_000;
 const stillAtTheEnd = 60;
 const column = 40;
-const fewRounds = 2;
-const manyRounds = 20;
+const roundsUntilWarm = 20;
+const manyRounds = 40;
 const mostAtPeak = 400;
-const mostGrowth = 1.15;
+const mostGrowth = 1.1;
 const streamed = { rounds: 60, events: 60, pause: 1_000 };
 
 const { answers, write } = longLists();
@@ -58,7 +58,7 @@ async function leave(app, what) {
 
 async function roundsThroughTabs(rounds) {
   const app = await openInWebKit(origin);
-  if (rounds === fewRounds) report('start', await app.size());
+  report('start', await app.size());
   for (let round = 0; round < rounds; round += 1) {
     for (const name of tabs) await app.showTab(name);
   }
@@ -68,10 +68,10 @@ async function roundsThroughTabs(rounds) {
 }
 
 async function measureTabs() {
-  const few = await roundsThroughTabs(fewRounds);
-  report(`tabs, ${fewRounds} rounds, collected`, few);
+  const warm = await roundsThroughTabs(roundsUntilWarm);
+  report(`tabs, ${roundsUntilWarm} rounds, collected`, warm);
   const many = await roundsThroughTabs(manyRounds);
-  report(`tabs, ${manyRounds} rounds, collected`, many, { now: few.now * mostGrowth });
+  report(`tabs, ${manyRounds} rounds, collected`, many, { now: warm.now * mostGrowth });
 }
 
 async function measureAlone(measure) {

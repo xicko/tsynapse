@@ -62,9 +62,9 @@ An old Mac has 8 GB for everything, so the page may not keep what nobody looks a
 - **Earlier events of a session** go 5 minutes after the reader left the page or went back to its end. They load again on the way up.
 - **An animation in a row** takes its frames from `css.keyframes`, once for all rows. Frames written in the style insert a rule into the style sheet for each row that is mounted.
 
-`pnpm --filter @tsynapse/mobile measure:memory` measures the export in `dist` in WebKit with made-up data: the tabs 20 times, 4,000 events, an agent that writes 3,600 more, 1,000 notifications and 2,000 notes. Add a folder to measure another export, and a name such as `notes` to measure one part. It takes about 7 minutes, works only on a Mac and is not part of `pnpm verify`. The first time it needs `pnpm --filter @tsynapse/mobile exec playwright-core install webkit`.
+`pnpm --filter @tsynapse/mobile measure:memory` measures the export in `dist` in WebKit with made-up data: the tabs 20 and 40 times, 4,000 events, an agent that writes 3,600 more, 1,000 notifications and 2,000 notes. Add a folder to measure another export, and a name such as `notes` to measure one part. It takes about 10 minutes, works only on a Mac and is not part of `pnpm verify`. The first time it needs `pnpm --filter @tsynapse/mobile exec playwright-core install webkit`.
 
-It fails when reading a list takes more than 400 MB, or when the page keeps 15 % more after 20 rounds through the tabs than after 2. The peak of the same build differs by up to 40 % from run to run. When a list is over the limit, run it again and look at the number of elements, which hardly changes.
+It fails when reading a list takes more than 400 MB, or when the page keeps 10 % more after 40 rounds through the tabs than after 20. Until about 20 rounds it grows also without a leak. The peak of the same build differs by up to 40 % from run to run. When a list is over the limit, run it again and look at the number of elements, which hardly changes.
 
 **Never force a collection before the last number.** After a forced one, the same reading takes two to three times as much. We do not know why. So only the last line of each part is collected.
 
