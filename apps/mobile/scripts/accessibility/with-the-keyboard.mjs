@@ -1,5 +1,6 @@
 const mostStops = 1_500;
 const moves = 200;
+const longestMove = 3_000;
 const drawsLater = 100;
 
 function lookAtFocus() {
@@ -46,11 +47,15 @@ function missedByTab() {
       element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
     )
     .filter((element) => !isOff(element) && !element.closest(movedByArrows))
-    .map(nameOf)
-    .filter((name) => !isKeyOfNumber(name));
-  return Object.entries(Object.groupBy(shown, (name) => name))
-    .filter(([name, all]) => all.length > (reached[name]?.length ?? 0))
+    .filter((element) => !isKeyOfNumber(nameOf(element)));
+  const wasThere = (element) => window.thereAtFirst.has(element);
+  return Object.entries(Object.groupBy(shown, nameOf))
+    .filter(([name, all]) => !reached[name] || all.filter(wasThere).length > reached[name].length)
     .map(([name]) => name);
+}
+
+function rememberWhatIsThere() {
+  window.thereAtFirst = new WeakSet(document.querySelectorAll('*'));
 }
 
 async function isMarkedLater(page) {
@@ -60,6 +65,7 @@ async function isMarkedLater(page) {
 
 export async function pressTabThrough(page) {
   const found = new Set();
+  await page.evaluate(rememberWhatIsThere);
   for (let pressed = 0; pressed < mostStops; pressed += 1) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(lookAtFocus);
@@ -78,26 +84,44 @@ export async function pressTabThrough(page) {
   return [...found];
 }
 
+async function arrowMoves(page, key, { label, from, to }) {
+  await page.keyboard.press(key);
+  const moved = page.waitForFunction(
+    (wanted) => {
+      const tab = document.activeElement;
+      const isInRow = tab?.closest('[role="tablist"]')?.getAttribute('aria-label') === wanted.label;
+      const name = tab?.textContent;
+      return isInRow && name !== wanted.from && (wanted.to ?? name) === name;
+    },
+    { label, from, to },
+    { timeout: longestMove },
+  );
+  const hasMoved = await moved.then(
+    () => true,
+    () => false,
+  );
+  await page.waitForTimeout(moves);
+  return hasMoved;
+}
+
 export async function moveThroughTabs(page) {
   const found = [];
   const rows = await page.locator('[role="tablist"]').filter({ visible: true }).all();
-  for (const row of rows) {
+  const innerFirst = rows.toReversed();
+  for (const row of innerFirst) {
     if ((await row.locator('[role="tab"]').count()) < 2) continue;
-    const name = await row.getAttribute('aria-label');
+    const label = await row.getAttribute('aria-label');
     const start = row.locator('[role="tab"][tabindex="0"]');
     if ((await start.count()) !== 1) {
-      found.push(`Tab does not stop once at the row of tabs "${name}"`);
+      found.push(`Tab does not stop once at the row of tabs "${label}"`);
       continue;
     }
+    const first = await start.textContent();
     await start.focus();
-    const before = await row.locator('[role="tab"]:focus').textContent();
-    await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(moves);
-    const after = row.locator('[role="tab"]:focus');
-    if ((await after.count()) === 0 || (await after.textContent()) === before)
-      found.push(`The arrow keys do not move through the row of tabs "${name}"`);
-    await page.keyboard.press('ArrowLeft');
-    await page.waitForTimeout(moves);
+    const canMove =
+      (await arrowMoves(page, 'ArrowRight', { label, from: first })) &&
+      (await arrowMoves(page, 'ArrowLeft', { label, to: first }));
+    if (!canMove) found.push(`The arrow keys do not move through the row of tabs "${label}"`);
   }
   return found;
 }
