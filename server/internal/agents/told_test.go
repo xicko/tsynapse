@@ -30,3 +30,14 @@ func TestOnlyWhatTheHubSaysInASessionIsTranslated(t *testing.T) {
 		}
 	}
 }
+
+func TestTheReasonOfAPersonIsNotTranslated(t *testing.T) {
+	t.Parallel()
+	const reason, inMongolian = "nobody answered in time", "хугацаанд нь хэн ч хариулсангүй"
+	for deviceID, want := range map[string]string{"": inMongolian, "nKettle": reason} {
+		told, _ := AgentApproval{Reason: reason, DecidedBy: deviceID}.ToldIn(wording.Mongolian).(AgentApproval)
+		if told.Reason != want {
+			t.Errorf("a request that %q decided gives the reason %q, want %q", deviceID, told.Reason, want)
+		}
+	}
+}

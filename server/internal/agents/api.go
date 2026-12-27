@@ -229,7 +229,7 @@ type AgentApproval struct {
 	Tool       string     `json:"tool"`
 	Summary    string     `json:"summary"`
 	Status     string     `json:"status" enum:"pending,allowed,denied,expired"`
-	Reason     string     `json:"reason,omitempty" translate:"yes"`
+	Reason     string     `json:"reason,omitempty" translate:"some"`
 	DecidedBy  string     `json:"decidedBy,omitempty"`
 	Repeatable bool       `json:"repeatable,omitempty" doc:"True when a yes can also cover exactly the same command until the program of the session ends"`
 	ForSession bool       `json:"forSession,omitempty" doc:"True when the yes did so"`

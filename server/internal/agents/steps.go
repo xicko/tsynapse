@@ -165,6 +165,13 @@ func (e AgentEvent) ToldIn(reader wording.Language) any {
 	return e
 }
 
+func (a AgentApproval) ToldIn(reader wording.Language) any {
+	if a.DecidedBy == "" {
+		a.Reason = wording.Known(a.Reason).In(reader)
+	}
+	return a
+}
+
 func toldBefore(theirs, text string, reader wording.Language) string {
 	ours, quoted, isQuoting := strings.Cut(text, theirs)
 	ours = wording.Known(ours).In(reader)

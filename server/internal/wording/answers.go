@@ -15,13 +15,20 @@ const (
 	listed             = ", "
 )
 
-var places = regexp.MustCompile(`%(\[\d+\])?[.\d]*([a-z])`)
+var (
+	places = regexp.MustCompile(`%(\[\d+\])?[.\d]*([a-z])`)
+
+	beforeOurs   = []string{", and ", "because ", "changed to ", "tsynapse on ", "too old to ", " about ", " after ", " ran ", " within "}
+	beforeReason = []string{": ", ". "}
+	afterOurs    = []string{", because ", ", but ", ". It goes on afterwards", " ago"}
+)
 
 type answer struct {
 	english string
 	begins  string
 	ends    string
 	shape   *regexp.Regexp
+	ours    []bool
 }
 
 var filledAnswers = sync.OnceValue(func() []answer {
@@ -29,7 +36,7 @@ var filledAnswers = sync.OnceValue(func() []answer {
 	for english := range catalogs[Mongolian] {
 		if places.MatchString(english) && (answers[english] != "" || isTelling(english)) {
 			own := places.Split(english, -1)
-			found = append(found, answer{english: english, begins: plainly(own[0]), ends: plainly(own[len(own)-1]), shape: shapeOf(english)})
+			found = append(found, answer{english: english, begins: plainly(own[0]), ends: plainly(own[len(own)-1]), shape: shapeOf(english), ours: oursIn(english)})
 		}
 	}
 	slices.SortFunc(found, func(one, other answer) int {
@@ -51,24 +58,45 @@ func Known(text string) Text {
 			continue
 		}
 		if parts := known.shape.FindStringSubmatch(text); parts != nil {
-			return refilled(text, known.english, parts[1:])
+			return refilled(text, known, parts[1:])
 		}
 	}
 	return said
 }
 
-func refilled(text, english string, parts []string) Text {
+func refilled(text string, known answer, parts []string) Text {
 	values := make([]any, 0, len(parts))
-	for _, part := range parts {
-		values = append(values, knownPart(part))
+	for index, part := range parts {
+		if known.ours[index] {
+			values = append(values, knownPart(part))
+		} else {
+			values = append(values, AsIs(part))
+		}
 	}
 	said := AsIs(text)
 	for spoken, catalog := range catalogs {
-		if pattern, isTranslated := catalog[english]; isTranslated {
+		if pattern, isTranslated := catalog[known.english]; isTranslated {
 			said.in[spoken] = fill(places.ReplaceAllString(pattern, "%${1}s"), Language(spoken), values)
 		}
 	}
 	return said
+}
+
+func oursIn(english string) []bool {
+	openings := beforeOurs
+	if answers[english] != "" {
+		openings = slices.Concat(beforeOurs, beforeReason)
+	}
+	var ours []bool
+	last := 0
+	for _, at := range places.FindAllStringSubmatchIndex(english, -1) {
+		before, after, verb := english[last:at[0]], english[at[1]:], english[at[4]:at[5]]
+		ours = append(ours, verb == "w" || verb == "v" ||
+			slices.ContainsFunc(openings, func(words string) bool { return strings.HasSuffix(before, words) }) ||
+			slices.ContainsFunc(afterOurs, func(words string) bool { return strings.HasPrefix(after, words) }))
+		last = at[1]
+	}
+	return ours
 }
 
 func knownPart(part string) Text {

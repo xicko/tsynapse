@@ -129,6 +129,26 @@ func TestKnown(t *testing.T) {
 	}
 }
 
+func TestAValueThatSomebodyWroteStays(t *testing.T) {
+	t.Parallel()
+	const own = "nobody answered in time"
+	for english, want := range map[string]string{
+		"Started " + own:             own + " эхэллээ",
+		"denied from " + own:         own + " дээрээс татгалзсан",
+		own + " is not connected":    own + " холбогдоогүй байна",
+		"New device: " + own:         "Шинэ төхөөрөмж: " + own,
+		"an agent at work in " + own: own + " дотор ажиллаж байгаа агент",
+	} {
+		if got := Known(english).In(Mongolian); got != want {
+			t.Errorf("%q is told as %q, want %q", english, got, want)
+		}
+	}
+	reason := "no agent can start now: " + own
+	if got := Known(reason).In(Mongolian); strings.Contains(got, own) {
+		t.Errorf("the reason in %q stays English: %q", reason, got)
+	}
+}
+
 func TestAReasonSaysWhetherItIsTranslated(t *testing.T) {
 	t.Parallel()
 	inspectTheCode(t, func(node ast.Node, folder, at string) {
