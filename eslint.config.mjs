@@ -472,7 +472,12 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
-    ignores: ['**/testing/**', '**/hub/hub-fetch.ts', '**/licenses/own-list.web.ts'],
+    ignores: [
+      '**/testing/**',
+      '**/hub/hub-fetch.ts',
+      '**/licenses/own-list.web.ts',
+      '**/page/new-page-files.ts',
+    ],
     rules: {
       'no-restricted-globals': [
         'error',

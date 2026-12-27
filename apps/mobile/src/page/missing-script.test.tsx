@@ -4,17 +4,21 @@ import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { hasUnfinishedWork } from '@/desktop/unfinished-work';
 import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { renderInApp } from '@/testing/render-in-app';
 
 import { loadPage, loadPageOnce } from './load-page';
+import { bringNewPage } from './new-page-files';
 import { isPageOfHub } from './page-of-hub';
 
 jest.mock('./load-page', () => ({ loadPage: jest.fn(), loadPageOnce: jest.fn() }));
+jest.mock('./new-page-files', () => ({ bringNewPage: jest.fn() }));
 jest.mock('./page-of-hub', () => ({ isPageOfHub: jest.fn() }));
 jest.mock('@/desktop/unfinished-work', () => ({ hasUnfinishedWork: jest.fn() }));
 
 const hub = installFakeHub();
 const once = jest.mocked(loadPageOnce);
+const bring = jest.mocked(bringNewPage);
 const settings = {
   alertsEnabled: true,
   wakeEnabled: true,
@@ -30,6 +34,7 @@ beforeEach(() => {
   jest.mocked(isPageOfHub).mockReturnValue(true);
   jest.mocked(hasUnfinishedWork).mockReturnValue(false);
   once.mockReset().mockReturnValue(true);
+  bring.mockReset().mockResolvedValue(true);
   jest.mocked(loadPage).mockClear();
   hub.answer('get', '/settings', settings);
 });
@@ -38,6 +43,24 @@ test('a page whose script is gone loads itself again when the hub answers', asyn
   fail('AsyncRequireError');
   await waitFor(() => expect(once).toHaveBeenCalledTimes(1));
   expect(screen.getByText('Loading the page again…')).toBeOnTheScreen();
+});
+
+test('it waits until the new files are here', async () => {
+  const gate = createGate();
+  bring.mockImplementation(() => gate.pass().then(() => true));
+  fail('AsyncRequireError');
+  await waitFor(() => expect(bring).toHaveBeenCalledTimes(1));
+  expect(screen.getByText('Loading the page again…')).toBeOnTheScreen();
+  expect(once).not.toHaveBeenCalled();
+  gate.open();
+  await waitFor(() => expect(once).toHaveBeenCalledTimes(1));
+});
+
+test('new files that do not come leave the choice to the reader', async () => {
+  bring.mockRejectedValue(new Error('gone'));
+  fail('AsyncRequireError');
+  expect(await screen.findByText('Load again')).toBeOnTheScreen();
+  expect(once).not.toHaveBeenCalled();
 });
 
 test('a page that was just loaded again offers it instead of going round', async () => {

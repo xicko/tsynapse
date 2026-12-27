@@ -7,6 +7,7 @@ import { findHubProblem } from '@/hub/check-hub';
 import { onlyWhenStopped } from '@/hub/let-pass';
 
 import { loadPage, loadPageOnce } from './load-page';
+import { bringNewPage } from './new-page-files';
 
 type Finding = 'looking' | 'updated' | { readonly problem: string };
 
@@ -17,7 +18,12 @@ export function isMissingScript(error: Error): boolean {
 async function look(hubUrl: string, signal: AbortSignal): Promise<Finding> {
   const problem = await findHubProblem(hubUrl, signal);
   if (problem !== undefined) return { problem };
-  return !hasUnfinishedWork() && loadPageOnce() ? 'looking' : 'updated';
+  const isHere = await bringNewPage().then(
+    () => true,
+    () => false,
+  );
+  if (signal.aborted) return 'looking';
+  return isHere && !hasUnfinishedWork() && loadPageOnce() ? 'looking' : 'updated';
 }
 
 export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {

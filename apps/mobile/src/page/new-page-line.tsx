@@ -5,9 +5,9 @@ import { loadPage } from './load-page';
 import { useNewPageStore } from './new-page-store';
 
 export function NewPageLine() {
-  const isOld = useNewPageStore((state) => state.isOld);
+  const isOffered = useNewPageStore((state) => state.isOffered);
   return (
-    <Reveal open={isOld}>
+    <Reveal open={isOffered}>
       <Spoken
         role="status"
         flexDirection="row"

@@ -1,4 +1,3 @@
-export function ownRelease(): string | undefined {
-  const named = document.querySelector<HTMLMetaElement>('meta[name="release"]');
-  return named?.content || undefined;
-}
+import { releaseOfPage } from './release-of-page';
+
+export const ownRelease = (): string | undefined => releaseOfPage(document);
