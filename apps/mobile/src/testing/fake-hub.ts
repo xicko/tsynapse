@@ -34,6 +34,7 @@ type Route = { readonly method: string; readonly pattern: RegExp; readonly respo
 type PublishedEvent = { [E in HubEvent as E['type']]: Pick<E, 'type' | 'data'> }[HubEvent['type']];
 
 const prefix = '/api/v1';
+const heartbeat = 30_000;
 
 function patternOf(path: string): RegExp {
   return new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
@@ -93,6 +94,7 @@ export class FakeHub {
   reachable = true;
   private routes: Route[] = [];
   private unanswered = new Set<Request>();
+  private beating: ReturnType<typeof setInterval> | undefined;
 
   answer<P extends Path, M extends MethodOf<P>>(
     method: M,
@@ -163,11 +165,20 @@ export class FakeHub {
   }
 
   async connect() {
+    const socket = lastSocket();
     await act(async () => {
-      lastSocket().receiveEvent('ready');
+      socket.receiveEvent('ready');
       await Promise.resolve();
     });
+    this.fallSilent();
+    this.beating = setInterval(() => {
+      if (!socket.closed) act(() => socket.receiveEvent('heartbeat'));
+    }, heartbeat);
     await waitFor(() => expect(this.unanswered.size).toBe(0));
+  }
+
+  fallSilent() {
+    clearInterval(this.beating);
   }
 
   publish({ type, data }: PublishedEvent) {
@@ -190,6 +201,7 @@ export function installFakeHub(): FakeHub {
     Object.assign(globalThis, { fetch: hub.fetch, WebSocket: FakeSocket });
   });
   afterEach(() => {
+    hub.fallSilent();
     Object.assign(globalThis, original);
     expect(hub.guards.end()).toEqual([]);
   });

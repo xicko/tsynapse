@@ -109,6 +109,7 @@ test('a socket that died without a word is replaced, and what it missed is fetch
   await open();
   const dead = lastSocket();
   hub.answer('get', '/nodes', { items: [desktop] });
+  hub.fallSilent();
   await act(() => jest.advanceTimersByTimeAsync(60_000));
   expect(dead.closed).toBe(true);
   expect(line()).toBeNull();
@@ -205,10 +206,7 @@ test('coming back reads the lists also when only the socket fails', async () => 
 test('a page that is left open keeps its socket and reads nothing again', async () => {
   await open();
   const before = nodeFetches();
-  for (let beat = 0; beat < 20; beat += 1) {
-    await wait(30_000);
-    hub.publish({ type: 'heartbeat', data: undefined });
-  }
+  await wait(600_000);
   expect(FakeSocket.opened).toHaveLength(1);
   expect(nodeFetches()).toBe(before);
 });
