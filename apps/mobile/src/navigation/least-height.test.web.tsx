@@ -17,5 +17,5 @@ async function leastAt(width: number, height: number) {
 
 test('a window that is too low for the parts that stay in place scrolls as a whole', async () => {
   expect(await leastAt(640, 400)).toBe('0px');
-  expect(await leastAt(320, 256)).toBe('480px');
+  expect(await leastAt(320, 256)).toBe('640px');
 });

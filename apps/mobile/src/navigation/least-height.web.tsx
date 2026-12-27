@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 const lowestThatFits = oneOff(400, 'pnpm check:scrolling keeps the pages whole down to this');
-const roomToRead = oneOff(480, 'in less, the parts that stay in place leave nothing to read');
+const roomToRead = oneOff(640, 'in less, the parts that stay in place leave nothing to read');
 
 const page = { display: 'flex', flexDirection: 'column', minHeight: 0 } as const;
 const windowOfPage = { ...page, flex: 1, overflowX: 'hidden', overflowY: 'auto' } as const;
