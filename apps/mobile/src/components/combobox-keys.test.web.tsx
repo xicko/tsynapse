@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { SheetProvider } from '@tsynapse/ui/sheets';
 
 import { AppSheets } from '@/sheets/app-sheets';
-import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { closing, doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 const cities = ['Berlin', 'Bern', 'Oslo', 'Zürich'].map((label) => ({ value: label, label }));
 
@@ -23,12 +23,11 @@ const pointedAt = () => {
   const id = field()?.getAttribute('aria-activedescendant');
   return id ? document.getElementById(id)?.textContent : undefined;
 };
-const press = (key: string) =>
-  doing(() =>
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    ),
+const send = (key: string) =>
+  void (document.activeElement ?? document.body).dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
   );
+const press = (key: string) => doing(() => send(key));
 const search = (text: string) =>
   doing(() => {
     field()?.setRangeText(text, 0, field()?.value.length ?? 0, 'end');
@@ -54,7 +53,7 @@ test('arrows open the list and move in it, a search starts at the closest, Enter
   await press('Enter');
   expect(opener()?.textContent).toBe('Bern');
   await search('zur');
-  await press('Enter');
+  await closing(() => send('Enter'));
   expect(opener()?.textContent).toBe('Zürich');
   expect(field()).toBeNull();
   expect(document.activeElement).toBe(opener());

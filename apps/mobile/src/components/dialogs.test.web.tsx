@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { sheets } from '@/sheets/app-sheets';
 import { layOutAt } from '@/testing/browser-layout';
-import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { closing, doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 function NameSheet() {
   const [name, setName] = useState('desk');
@@ -28,11 +28,9 @@ const type = (text: string) =>
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-const untilClosed = 300;
-const closing = (work: () => void) => doing(work, untilClosed);
 const openSheets = () => getSheetStack().map(({ id }) => id);
 const openNameSheet = () => void SheetManager.show('device-name-sheet');
-const pressOutside = (id: string) => closing(() => byId(`${id}-backdrop`)?.click());
+const pressOutside = (id: string) => byId(`${id}-backdrop`)?.click();
 const pressEscape = () =>
   closing(() => {
     for (const kind of ['keydown', 'keyup']) {
@@ -76,7 +74,7 @@ describe.each([
 
   test('a press outside answers no', async () => {
     const answers = await ask();
-    await pressOutside('confirm-sheet');
+    await closing(() => pressOutside('confirm-sheet'));
     expect(answers).toEqual([false]);
   });
 
@@ -103,11 +101,11 @@ describe.each([
     await doing(openNameSheet);
     expect(document.activeElement).toBe(nameField());
     await type('desktop');
-    await pressOutside('device-name-sheet');
+    await doing(() => pressOutside('device-name-sheet'));
     expect(nameField()?.value).toBe('desktop');
     expect(document.activeElement).toBe(nameField());
     await type('desk');
-    await pressOutside('device-name-sheet');
+    await closing(() => pressOutside('device-name-sheet'));
     expect(nameField()).toBeNull();
   });
 

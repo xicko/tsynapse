@@ -8,9 +8,15 @@ import { layOutAt } from './browser-layout';
 
 const insets = { top: 0, left: 0, right: 0, bottom: 0 };
 
-export async function doing(work: () => void, takes = 100) {
+export async function doing(work: () => void) {
   act(work);
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, takes)));
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+}
+
+export async function closing(work: () => void) {
+  const upper = [...document.querySelectorAll('[role=dialog]')].at(-1);
+  await doing(work);
+  while (upper?.isConnected) await doing(() => undefined);
 }
 
 const turns = 100;
