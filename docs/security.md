@@ -269,12 +269,12 @@ What the limit does not do:
 A computer accepts files only with `files`, which is off at first.
 
 - **It listens only while a file is expected,** on a Tailscale address of its own.
-- **A sender passes three checks:** Tailscale names the device that the hub introduced, the request has the key of that one file, and the `Host` header fits. Everybody else gets 404. The computer proves itself with a second key before any content is sent.
+- **A sender passes three checks:** Tailscale names the device that the hub introduced, the request has the key of that one file, and the `Host` header fits. Everybody else is refused. The computer proves itself with a second key before any content is sent.
 - **A computer that sends a file to an Android phone listens, too,** only while it sends, also without `files`. The same three checks hold, for that one phone and that one file, and it hands out nothing else. The hub makes the two keys, gives them only to these two devices and deletes them when the offer ends.
 - **An Android phone that sends a file to another one would listen the same way,** only while that transfer runs. This is switched off until two real phones have tried it, so no phone opens a port for it today. It cannot ask Tailscale who calls, so the hub tells it the address of the one phone that may. It hangs up on every other address before it reads a word.
 - **A name is a label.** Paths, hidden characters and reserved names are removed, nothing is replaced, and nothing leaves the folder, also not through a link. The same holds for paths in a zip.
 - **A file gets its name after its hash fits** and is never executable. It is not marked as downloaded, so macOS and Windows do not warn before it is opened.
-- **The hub never sees the content of a file that went straight.** Every device that may call the hub can read the list of what was sent.
+- **The hub never sees the content of a file that went straight.** A phone that does not come for its file within 10 seconds gets it through the hub, which then has a copy. Every device that may call the hub can read the list of what was sent.
 - **On an Android phone** a file arrives without a question, unless the owner turns that off. It lands where other apps with that permission can read it and where a backup of photos takes it, and is never opened by itself.
 - **Screenshots go by themselves only after a switch,** only new ones, only from the folder that the owner picked, and never over the disk of the hub.
 - **What other apps share** needs a press in tsynapse, after unlocking. Only `content://` addresses of other apps are taken, so nobody can make it send a file of its own. A device in the top row of the share sheet is that press, and has a random token instead of its id. Names of up to 8 devices are visible there while the app is locked.
