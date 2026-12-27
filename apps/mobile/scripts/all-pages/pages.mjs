@@ -39,6 +39,7 @@ export const pages = [
   { name: 'device', path: '/devices/phone', shows: 'Example Phone 9' },
   { name: 'computer', path: '/devices/laptop', shows: 'Example Book' },
   { name: 'programs', path: '/devices/programs/laptop', shows: 'example-editor' },
+  { name: 'left-by-agents', path: '/devices/left/laptop', shows: 'checkout' },
   { name: 'set-up', path: '/devices/set-up/laptop', shows: 'example-player' },
   { name: 'find', path: '/find?q=words', shows: 'words.txt' },
   { name: 'hub', path: '/hub', shows: '2026.1.1' },

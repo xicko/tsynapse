@@ -47,7 +47,7 @@ The node writes the state of the folder into a private Git folder when a turn be
 
 A session can have a Git worktree of its own in `.worktrees` of the folder for agents. A worktree with changes stays when its session is deleted, but [most files that Git ignores](../security-of-agents.md#what-the-node-reads-and-writes) do not count as changes. Files of Git LFS are pointers there until somebody runs `git lfs pull`.
 
-**Agents also make worktrees by themselves,** and those belong to no session. So a computer lists every worktree of the repositories in the folders for agents, with its size, its last change and what is only there. It looks when somebody asks and measures the sizes in the background. The hub adds the session that works in it and stores none of it.
+**Agents also make worktrees by themselves,** and those belong to no session. So a computer lists every worktree of the repositories in the folders for agents, with its size, its last change and what is only there. It looks when somebody asks and measures the sizes in the background. The hub adds the session that works in it and stores none of it. The page *Left by agents* of a computer shows them. When a disk fills up, *Needs attention* names the three largest. The app asks for them then, so no message to a phone holds their names.
 
 **What is surely done can go by itself.** The hub asks with `agent.doneLeftovers`, and the node names a worktree only when all of this is true:
 

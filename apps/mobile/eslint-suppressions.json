@@ -683,9 +683,9 @@
       "count": 1
     }
   },
-  "src/features/devices/programs/programs-screen.tsx": {
+  "src/features/devices/vitals/vital-row.tsx": {
     "design/size": {
-      "count": 1
+      "count": 4
     }
   },
   "src/features/devices/waking/readiness-section.tsx": {

@@ -13,6 +13,7 @@ import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
+import { leftByAgents } from '@/features/devices/left-by-agents/left-by-agents-words';
 import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
@@ -115,6 +116,7 @@ function HubPages() {
       <Stack.Screen name="shell" options={page('Phone control')} />
       <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
       <Stack.Screen name="devices/programs/[deviceId]" options={page('Installed programs')} />
+      <Stack.Screen name="devices/left/[deviceId]" options={page(leftByAgents)} />
       <Stack.Screen
         name="devices/set-up/[deviceId]"
         options={page('Set up like another computer')}

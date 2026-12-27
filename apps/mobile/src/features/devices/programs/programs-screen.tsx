@@ -1,6 +1,6 @@
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, PlatformIcon, SearchField } from '@tsynapse/ui';
+import { Button, EmptyState, SearchField } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
@@ -12,7 +12,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
-import { useDevice } from '../devices-queries';
+import { ComputerName } from '../computer-name';
 import { usePrograms, useReadPrograms, useRememberedComputers } from './programs-queries';
 import { ProgramList } from './program-list';
 import { ProgramsShape } from './programs-shape';
@@ -131,29 +131,6 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
         </XStack>
       )}
     </EmptyState>
-  );
-}
-
-type ComputerNameProps = { readonly deviceId: string; readonly summary: string | undefined };
-
-function ComputerName({ deviceId, summary }: ComputerNameProps) {
-  const query = useDevice(deviceId);
-  useTellMissing(query, 'name of the computer');
-  const device = query.data;
-  return (
-    <XStack items="center" gap="$3" minH={44}>
-      <PlatformIcon platform={device?.os ?? ''} />
-      <YStack flex={1} minW={0}>
-        <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
-          {device?.displayName ?? 'Computer'}
-        </Text>
-        {summary ? (
-          <Text fontSize="$2" color="$textMuted">
-            {summary}
-          </Text>
-        ) : null}
-      </YStack>
-    </XStack>
   );
 }
 

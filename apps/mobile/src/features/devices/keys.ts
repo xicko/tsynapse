@@ -9,15 +9,7 @@ export const deviceKeys = {
   configChange: ['devices', 'config-change'],
   wake: (deviceId: string) => ['devices', 'wake', deviceId],
   vitals: (deviceId: string) => ['devices', 'vitals', deviceId],
-  vitalHistory: (deviceId: string, period: string) => [
-    'devices',
-    'vitals',
-    deviceId,
-    'history',
-    period,
-  ],
-  batteryHistory: (deviceId: string) => ['devices', 'battery', deviceId],
-  diskHistory: (deviceId: string, period: string) => ['devices', 'disks', deviceId, period],
-  runningPrograms: (deviceId: string) => ['devices', 'running-programs', deviceId],
+  vitalHistory: (deviceId: string) => ['devices', 'vitals', deviceId, 'history'],
+  leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],
 } as const;

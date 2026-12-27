@@ -9,7 +9,10 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { LargestLeft } from './largest-left';
 import { useMute, useProblems } from './problems-queries';
+
+const computerDisk = 'computer-disk';
 
 type ProblemCardProps = { readonly problem: Problem; readonly label: string; readonly now: number };
 
@@ -30,6 +33,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
             .join(', ')}
         </Text>
       </YStack>
+      {kind === computerDisk && deviceId ? <LargestLeft deviceId={deviceId} /> : null}
       <XStack gap="$2" flexWrap="wrap">
         {deviceId ? (
           <Button
