@@ -20,7 +20,10 @@ const (
 	addressLimit = 2000
 )
 
-var windowsDrive = regexp.MustCompile(`^/[A-Za-z]:`)
+var (
+	windowsDrive = regexp.MustCompile(`^/[A-Za-z]:`)
+	networkPlace = regexp.MustCompile(`(?i)^/(?:/|\?\?/|(?:system/volumes/data/)?(?:net|network|afs)/)`)
+)
 
 type showable struct {
 	endings []string
@@ -46,6 +49,9 @@ func (s *showable) read(folders []string, address string) (content []byte, path 
 	}
 	refusal := s.elsewhere
 	for _, path := range named {
+		if isOnNetwork(folders, path) {
+			return nil, "", s.elsewhere
+		}
 		content, err := s.readFrom(places, inFolder(folders, path))
 		if err == nil {
 			return content, whereItIs(inFolder(folders, path)), nil
@@ -100,6 +106,22 @@ func inFolder(folders []string, path string) string {
 		return filepath.Clean(path)
 	}
 	return filepath.Join(folders[0], path)
+}
+
+func isOnNetwork(folders []string, path string) bool {
+	place := inFolder(folders, path)
+	if home, err := os.UserHomeDir(); err == nil {
+		folders = append(slices.Clone(folders), home)
+	}
+	isWithin := slices.ContainsFunc(folders, func(folder string) bool { return contains(folder, place) })
+	if isWithin && (filepath.IsAbs(filepath.FromSlash(path)) || !isNetworkPlace(path)) {
+		return false
+	}
+	return isNetworkPlace(path) || isNetworkPlace(place)
+}
+
+func isNetworkPlace(path string) bool {
+	return networkPlace.MatchString(strings.ReplaceAll(path, `\`, "/"))
 }
 
 func (s *showable) readFrom(places []string, path string) ([]byte, error) {

@@ -146,7 +146,7 @@ func NodeError(err error) error {
 
 func linkProblem(linkError *nodelink.Error) error {
 	switch linkError.Code {
-	case nodelink.CodeInvalid:
+	case nodelink.CodeInvalid, nodelink.CodeUnfit:
 		return huma.Error422UnprocessableEntity(linkError.Message)
 	case nodelink.CodeNotFound:
 		return huma.Error404NotFound(linkError.Message)

@@ -18,12 +18,12 @@ const (
 )
 
 var (
-	errNotAPage      = nodelink.Errorf(nodelink.CodeInvalid, "this is neither an HTML page nor a Markdown document")
+	errNotAPage      = nodelink.Errorf(nodelink.CodeUnfit, "this is neither an HTML page nor a Markdown document")
 	errPageElsewhere = nodelink.Errorf(nodelink.CodeForbidden, "only a page in the folder of the session can be shown, or one of the skill "+skillName)
 	errPageGone      = nodelink.Errorf(nodelink.CodeNotFound, "this page is no longer on the computer")
-	errPageEmpty     = nodelink.Errorf(nodelink.CodeInvalid, "this page is empty")
-	errPageLarge     = nodelink.Errorf(nodelink.CodeInvalid, "a page may have at most %d MB", nodelink.PageLimit>>20)
-	errPageText      = nodelink.Errorf(nodelink.CodeInvalid, "a page has to be text in UTF-8")
+	errPageEmpty     = nodelink.Errorf(nodelink.CodeUnfit, "this page is empty")
+	errPageLarge     = nodelink.Errorf(nodelink.CodeUnfit, "a page may have at most %d MB", nodelink.PageLimit>>20)
+	errPageText      = nodelink.Errorf(nodelink.CodeUnfit, "a page has to be text in UTF-8")
 )
 
 var pageFiles = &showable{

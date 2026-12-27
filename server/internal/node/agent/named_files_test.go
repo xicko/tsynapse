@@ -65,7 +65,7 @@ func TestAnAnswerOffersOnlyWhatTheSessionWrote(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	answer := "say `" + strings.Join([]string{places["notes"], "plan.html", places["old"], places["code"], places["ignored"], filepath.Join(elsewhere, "gone.md")}, "` `") + "`"
+	answer := "say `" + strings.Join([]string{places["notes"], "plan.html", places["page"], places["old"], places["code"], places["ignored"], filepath.Join(elsewhere, "gone.md")}, "` `") + "`"
 	sessionID := b.start(b.request("claude", folder, answer))
 	events := b.waitFor(sessionID, "an answer with files", hasNames)
 	named := events[slices.IndexFunc(events, hasNames)].Names
@@ -73,7 +73,7 @@ func TestAnAnswerOffersOnlyWhatTheSessionWrote(t *testing.T) {
 	for _, file := range named {
 		titles = append(titles, file.Title)
 	}
-	if !slices.Equal(titles, []string{"My notes", "Plan", "Report"}) {
+	if !slices.Equal(titles, []string{"My notes", "Plan", "Plan", "Report"}) {
 		t.Fatalf("the answer offers %q", titles)
 	}
 	notes := named[0]

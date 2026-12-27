@@ -82,8 +82,7 @@ func (e *Executor) filesNamed(ctx context.Context, asked *session, answer string
 	defer cancel()
 	var named []nodelink.AgentNamedFile
 	for _, address := range addressesIn(answer) {
-		file, isWritten := e.fileNamed(ctx, asked, address)
-		if isWritten && !slices.ContainsFunc(named, func(other nodelink.AgentNamedFile) bool { return other.Path == file.Path }) {
+		if file, isWritten := e.fileNamed(ctx, asked, address); isWritten {
 			named = append(named, file)
 		}
 	}
@@ -91,8 +90,12 @@ func (e *Executor) filesNamed(ctx context.Context, asked *session, answer string
 }
 
 func (e *Executor) fileNamed(ctx context.Context, asked *session, address string) (file nodelink.AgentNamedFile, isWritten bool) {
+	folders := []string{asked.directory}
 	for _, named := range pageFiles.pathsNamed(address) {
-		path, err := filepath.EvalSymlinks(inFolder([]string{asked.directory}, named))
+		if isOnNetwork(folders, named) {
+			continue
+		}
+		path, err := filepath.EvalSymlinks(inFolder(folders, named))
 		if err != nil {
 			continue
 		}
