@@ -23,6 +23,8 @@ function stopOf({ kind, problem, detail }: NativeTransfer): Stop {
       return stops.phoneFull;
     case 'unreadable':
       return stops.unreadable;
+    case 'sender-gone':
+      return stops.senderGone;
     case 'another-file':
     case 'refused':
     case 'app-stopped':

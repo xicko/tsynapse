@@ -7313,6 +7313,42 @@
         ],
         "type": "object"
       },
+      "FileOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "fetchKey": {
+            "description": "Give the content only to a request of the recipient with this bearer token. Present while the offer is open",
+            "type": "string"
+          },
+          "id": {
+            "description": "The file has this id for its recipient, and also on the hub when it goes that way after all",
+            "format": "uuid",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the recipient could not take it. The offer is closed then",
+            "type": "string"
+          },
+          "proofKey": {
+            "description": "Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open",
+            "type": "string"
+          },
+          "state": {
+            "description": "Taken when the recipient has the file",
+            "enum": [
+              "open",
+              "closed",
+              "taken"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ],
+        "type": "object"
+      },
       "FileRequest": {
         "additionalProperties": false,
         "properties": {
@@ -9887,6 +9923,107 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "OfferInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/GroupMembership",
+            "description": "The files that are sent together with this one"
+          },
+          "mediaType": {
+            "default": "application/octet-stream",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "port": {
+            "description": "Where the caller listens on its Tailscale address. The hub knows the address by itself",
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "recipientId": {
+            "description": "The phone that shall get the file. Its facts say fetchesStraight",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "description": "The recipient checks it before it keeps the file",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "maximum": 68719476736,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recipientId",
+          "name",
+          "sizeBytes",
+          "sha256",
+          "port"
+        ],
+        "type": "object"
+      },
+      "OfferSource": {
+        "additionalProperties": false,
+        "properties": {
+          "fetchKey": {
+            "description": "Sent to the sender as the bearer token. Works only for this file and from the device that it is for",
+            "type": "string"
+          },
+          "proofKey": {
+            "description": "The sender proves itself with it in the Upload-Receiver header. Take no content before that",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where the sender listens. It answers get-file-content for this one file at the same path as the hub",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "fetchKey",
+          "proofKey"
+        ],
+        "type": "object"
+      },
+      "OfferedFile": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/OfferSource"
+          },
+          "state": {
+            "description": "Closed when the sender withdrew it, was silent for five minutes, or gave the file to the hub",
+            "enum": [
+              "open",
+              "closed",
+              "taken"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state"
         ],
         "type": "object"
       },
@@ -14053,6 +14190,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "groupKey": {
+            "description": "The same for all files of the sender in one group, whichever way they come",
+            "type": "string"
+          },
           "groupName": {
             "type": "string"
           },
@@ -14074,9 +14215,9 @@
           "name": {
             "type": "string"
           },
-          "projectName": {
-            "description": "The project of the agent that made it. Absent when no agent did",
-            "type": "string"
+          "offer": {
+            "$ref": "#/components/schemas/OfferSource",
+            "description": "Where the sender keeps the file ready. The hub does not have it then"
           },
           "recipientId": {
             "description": "The computer or phone that the file is for. Absent when it is for every device",
@@ -23541,6 +23682,177 @@
         ]
       }
     },
+    "/file-offers": {
+      "post": {
+        "operationId": "offer-file",
+        "parameters": [
+          {
+            "description": "Made up by the client for one file and one recipient. The same request sent again with it goes on with that offer. Use the same key for the upload to the hub if the file goes that way, so that the recipient goes on at its last byte",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client for one file and one recipient. The same request sent again with it goes on with that offer. Use the same key for the upload to the hub if the file goes that way, so that the recipient goes on at its last byte",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOffer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep a file ready for a phone that fetches it straight from the caller",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-offers/{offerId}": {
+      "delete": {
+        "operationId": "withdraw-file-offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Withdraw an offer of the caller",
+        "tags": [
+          "files"
+        ]
+      },
+      "get": {
+        "operationId": "get-file-offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferedFile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read where a file for the calling device is kept ready now",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-offers/{offerId}/renewals": {
+      "post": {
+        "operationId": "renew-file-offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOffer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep an offer of the caller open for five more minutes, and hear what became of it",
+        "tags": [
+          "files"
+        ]
+      }
+    },
     "/file-requests": {
       "post": {
         "operationId": "request-file",
@@ -28610,6 +28922,16 @@
               "description": "The nextCursor of the previous page",
               "maxLength": 200,
               "type": "string"
+            }
+          },
+          {
+            "description": "Also list the files that a sender keeps ready for the calling device. They have an offer",
+            "explode": false,
+            "in": "query",
+            "name": "offered",
+            "schema": {
+              "description": "Also list the files that a sender keeps ready for the calling device. They have an offer",
+              "type": "boolean"
             }
           }
         ],

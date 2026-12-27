@@ -63,6 +63,7 @@
   <string name="tsynapse_transfer_file_changed">Stopped: choose the file again</string>
   <string name="tsynapse_transfer_damaged">Stopped: what arrived is damaged</string>
   <string name="tsynapse_transfer_gone">Stopped: the hub no longer has it</string>
+  <string name="tsynapse_transfer_sender_gone">Stopped: the device that sends it is away</string>
   <string name="tsynapse_transfer_unreadable">Stopped: the file cannot be read now</string>
   <string name="tsynapse_transfer_refused">Stopped: open tsynapse to see why</string>
   <string name="tsynapse_group_part">%1$d of %2$s</string>

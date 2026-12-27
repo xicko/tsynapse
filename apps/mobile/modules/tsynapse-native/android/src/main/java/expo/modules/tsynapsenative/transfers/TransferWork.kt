@@ -141,6 +141,7 @@ internal class TransferWork(
     failure is UnreadableFileException -> Problem.UNREADABLE
     failure is FullPhoneException -> Problem.PHONE_FULL
     failure is DamagedFileException -> Problem.DAMAGED
+    failure is SenderGoneException -> Problem.SENDER_GONE
     failure.isGone -> Problem.GONE
     transfer.group != null && failure.isGroupGone -> Problem.GROUP_GONE
     failure.isNoRoom -> Problem.HUB_FULL
@@ -157,6 +158,7 @@ internal class TransferWork(
 
   private fun stop(record: Record, problem: Problem, detail: String? = null) {
     val before = record.current
+    if (problem == Problem.SENDER_GONE && before.done == 0L) return forget(before)
     if (!before.isUpload && (problem == Problem.GONE || problem == Problem.DAMAGED)) files.drop(before.id)
     val after = settle(record) {
       val kept = when (problem) {
@@ -172,6 +174,12 @@ internal class TransferWork(
     if (after.state != State.STOPPED) return
     if (problem == Problem.FILE_CHANGED && before.mayHaveArrived) discardAtHub(before)
     ended(after, Outcome.STOPPED)
+  }
+
+  private fun forget(download: Transfer) {
+    files.drop(download.id)
+    table.remove(download.id)
+    board.changed()
   }
 
   private fun settle(record: Record, change: Transfer.() -> Transfer): Transfer =

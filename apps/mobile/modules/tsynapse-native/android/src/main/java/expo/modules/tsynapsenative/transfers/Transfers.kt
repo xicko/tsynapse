@@ -171,6 +171,12 @@ internal class Transfers(
     return !isGone
   }
 
+  suspend fun goOnAnew(id: String, way: Way?) = engine.change(listOf(id)) { known ->
+    if (known.state != State.STOPPED) known else known.copy(state = State.RUNNABLE, problem = null, detail = null, way = way)
+  }
+
+  fun tryAgainNow() = alarm.ring()
+
   fun savedFile(id: String): SavedFile? = find(id)?.savedFile?.takeIf { folders.has(it.uri) }
 
   suspend fun choose(id: String, chosen: Chosen) {

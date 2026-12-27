@@ -37,7 +37,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | `TSYN_NODE_CAPABILITIES` | `--capabilities` | What the hub may use here: `battery`, `wake`, `adb`, `power`, `terminal`, `agent`, `notifications`, `files`, `folders` | `battery,wake,adb,power` for a new installation |
 | `TSYN_AGENT_ROOTS` | `--agent-roots` | The folders where coding agents may work | none, and no agents |
 | `TSYN_RECEIVE_DIR` | `--receive-dir` | The folder for files that are sent to this computer | none, and no files |
-| `TSYN_RECEIVE_PORT` | | A fixed port for files that come straight from another device, for a firewall | a free one, only while a file is expected |
+| `TSYN_RECEIVE_PORT` | | A fixed port for files that go straight to or from this computer, for a firewall | a free one, only while a file is expected or sent |
 | `TSYN_NODE_STAY_AWAKE` | `--stay-awake` | Keep the computer awake while something runs | `true` |
 | `TSYN_NODE_KEEP_BACKUPS` | `--keep-backups` | Let a phone of yours choose this computer to keep copies of the backups | `true` |
 | `TSYN_NODE_UPDATE` | `--update` | Follow the hub to its version | `true` |

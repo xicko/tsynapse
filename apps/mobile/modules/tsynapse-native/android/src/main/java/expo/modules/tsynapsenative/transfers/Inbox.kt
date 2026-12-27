@@ -29,9 +29,13 @@ internal class Inbox(
   private val transfers: Transfers,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
-  private class Waiting(val file: Transfer, val fileId: String, val problem: String?)
+  private class Waiting(val file: Transfer, val fileId: String, val problem: String?) {
+    val isOffered: Boolean
+      get() = file.way == Way.DIRECT
+  }
 
   private val turn = Mutex()
+  private val olderHub = JSONObject()
 
   val isOpen: Boolean
     get() = transfers.savesIntoFolders && settings.fetchesFiles
@@ -40,11 +44,20 @@ internal class Inbox(
     val hubUrl = settings.hubUrl ?: return true
     var cursor: String? = null
     repeat(MOST_PAGES) {
-      val page = hub.read(hubUrl, WAITING, listOfNotNull(cursor?.let { "cursor" to it }).toMap()) ?: return false
+      val page = readPage(hubUrl, cursor) ?: return false
       if (!waitingIn(page).all { settle(hubUrl, it) }) return false
-      cursor = page.optString("nextCursor").ifEmpty { return true }
+      cursor = page.optString("nextCursor").ifEmpty {
+        transfers.tryAgainNow()
+        return true
+      }
     }
     true
+  }
+
+  private suspend fun readPage(hubUrl: String, cursor: String?): JSONObject? {
+    val place = listOfNotNull(cursor?.let { "cursor" to it }).toMap()
+    val page = hub.read(hubUrl, WAITING, place + ("offered" to "true"), whenRefused = olderHub)
+    return if (page === olderHub) hub.read(hubUrl, WAITING, place) else page
   }
 
   suspend fun follow(endings: Flow<Ending>) = coroutineScope {
@@ -82,6 +95,11 @@ internal class Inbox(
 
       known == null -> fetch(waiting)
 
+      known.state == State.STOPPED && isOpen && waiting.comesAnotherWay(known) -> {
+        transfers.goOnAnew(known.id, waiting.file.way)
+        true
+      }
+
       known.state == State.STOPPED -> {
         goOnLater(known)
         explain(hubUrl, waiting, reasonOf(known.problem))
@@ -90,6 +108,9 @@ internal class Inbox(
       else -> true
     }
   }
+
+  private fun Waiting.comesAnotherWay(stopped: Transfer): Boolean =
+    if (isOffered) stopped.problem == Problem.SENDER_GONE else stopped.way == Way.DIRECT
 
   private val Transfer.isHere: Boolean
     get() = state == State.FINISHED && savedUri != null
@@ -140,6 +161,7 @@ internal class Inbox(
       mediaType = file.getString("mediaType"),
       sha256 = file.getString("sha256"),
       recipient = Recipient(file.getString("recipientId"), ""),
+      way = if (file.has("offer")) Way.DIRECT else null,
       fileId = fileId,
       fileName = safeFileName(name),
       group = groupOf(file),
@@ -152,7 +174,7 @@ internal class Inbox(
   }
 
   private fun groupOf(file: JSONObject): SentGroup? {
-    val key = file.optString("groupId").ifEmpty { return null }
+    val key = file.optString("groupKey").ifEmpty { file.optString("groupId") }.ifEmpty { return null }
     val name = file.optString("groupName").ifEmpty { return null }
     return SentGroup(key, name, count = file.optInt("groupCount", 1))
   }

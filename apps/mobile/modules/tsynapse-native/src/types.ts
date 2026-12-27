@@ -239,7 +239,8 @@ export type TransferProblem =
   | 'phone-full'
   | 'unreadable'
   | 'refused'
-  | 'app-stopped';
+  | 'app-stopped'
+  | 'sender-gone';
 
 export type GroupOfFiles = {
   readonly key: string;

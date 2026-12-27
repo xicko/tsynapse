@@ -32,10 +32,21 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 | any app | a connected computer that receives files | straight, else through the hub |
 | any app | such a computer that is off | the hub keeps the file for it |
 | a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
-| any device | an Android phone that fetches files | through the hub, which wakes the phone |
+| a computer, with `tsyn send`, an agent or **Get it here** | an Android phone that fetches files | straight, else through the hub |
+| any app or page | such a phone | through the hub, which wakes the phone |
 | any device | every device | through the hub, and each one takes it by hand |
 
 **Straight:** the hub introduces the two. It tells the node who will send what, and gives the sender the address, an id and two keys, one that proves the sender and one that proves the computer. The port of the computer is open only in between. The content never passes the hub.
+
+**Straight to a phone** the phone does the work, because it cannot listen while it sleeps. The computer keeps the file ready and offers it on the hub (`POST /file-offers`). The hub makes the two keys, takes the address from Tailscale, and wakes the phone, which fetches the file with `Range`.
+
+- **The hub takes over** when nobody comes within 10 seconds, when nothing moves for 30, or when the phone says no. The offer stays open meanwhile: a phone that wakes late still fetches straight, and the upload stops.
+- **The offer and the upload have the same id,** so the phone goes on at its last byte on either way.
+- **The sender asks the hub whether the file arrived.** An offer closes when it is taken or withdrawn, or 5 minutes after the last word of its sender.
+- **Of a folder** up to 16 files are offered at once.
+- **An older app or hub** does not know offers, so there everything goes through the hub.
+
+To a computer:
 
 - **The way changes at most once,** and a computer that has the file already does not store it twice.
 - **Every side goes on after a restart,** an update or a crash.
@@ -46,7 +57,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 
 - **Android moves files in the native module,** also while the app is closed. The app only shows its table. Something has to hold the engine: the visible app, a user-initiated job (Android 14 and newer) or a worker.
 - **More than 100 MB left waits on a metered network,** unless the owner allows it.
-- **A phone fetches what is for it.** A push message without a text wakes it, and it looks every 15 minutes anyway. The list of the hub is the truth.
+- **A phone fetches what is for it,** from the hub or from the computer that offers it. A push message without a text wakes it, and it looks every 15 minutes anyway. The list of the hub is the truth.
 - **A finished download** goes to Pictures, Movies or Download, each in a folder `tsynapse`. Before Android 10 it stays in the app, because writing there needs a permission for all files.
 - **An iPhone and a page** move files only while the app is open.
 - **A PDF opens inside the app** with pdf.js in a web view (`view/document`). The web view asks the app for parts of the file, and the app reads them from the hub. A browser and the desktop app show a PDF themselves.

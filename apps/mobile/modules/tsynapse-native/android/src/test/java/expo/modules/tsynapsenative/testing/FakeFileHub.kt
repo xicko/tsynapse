@@ -38,6 +38,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
 
   val waiting = CopyOnWriteArrayList<JSONObject>()
   val deliveries = CopyOnWriteArrayList<Pair<String, String?>>()
+  val offers = ConcurrentHashMap<String, JSONObject>()
 
   val computers = CopyOnWriteArrayList<JSONObject>()
   val shelves = CopyOnWriteArrayList<JSONObject>()
@@ -99,6 +100,26 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       .apply(more)
   }
 
+  fun offerFor(
+    recipientId: String,
+    fileId: String,
+    name: String,
+    content: ByteArray,
+    sender: FakeFileHub,
+    senderKey: String = "sender-key",
+  ) {
+    withdraw(fileId)
+    sender.files[fileId] = content
+    putFor(recipientId, fileId, name, "video/mp4", content) { put("offer", JSONObject()) }
+    files.remove(fileId)
+    offers[fileId] = JSONObject().put("url", sender.url).put("fetchKey", senderKey).put("proofKey", sender.receiverKey)
+  }
+
+  fun withdraw(fileId: String) {
+    offers.remove(fileId)
+    waiting.removeIf { it.getString("id") == fileId }
+  }
+
   fun calls(start: String): List<String> = calls.filter { it.startsWith(start) }
 
   fun content(name: String): ByteArray? = uploads.values.find { it.name == name }?.received?.toByteArray()
@@ -115,7 +136,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   override fun close() = server.shutdown()
 
   private fun answer(request: RecordedRequest): MockResponse {
-    val path = request.path.orEmpty().removePrefix("/api/v1/").split("/")
+    val path = request.path.orEmpty().substringBefore("?").removePrefix("/api/v1/").split("/")
     return when ("${request.method} ${path[0]}") {
       "GET me" -> json("""{"deviceId":"phone-1","hubId":"hub-1"}""")
       "POST uploads" -> describe(open(request))
@@ -123,6 +144,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       "PATCH uploads" -> uploads[path[1]]?.let { append(it, request) } ?: problem(404)
       "DELETE uploads" -> discard(path[1])
       "GET waiting-files" -> json(JSONObject().put("items", JSONArray(waiting.toList())).toString())
+      "GET file-offers" -> offers[path[1]]?.let { json(JSONObject().put("source", it).toString()) } ?: problem(404)
       "PUT files" -> if (path[2] == "thumbnail") picture(path[1], request) else deliver(path[1], request)
       "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
       "POST upload-introductions" -> introduce(request)

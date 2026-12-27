@@ -95,10 +95,11 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     path: List<String>,
     query: Map<String, String>,
     whenMissing: JSONObject? = null,
+    whenRefused: JSONObject? = null,
   ): JSONObject? {
     val address = address(hubUrl, path, query) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).build()
-    return await(client.newCall(request), null) { readObject(it, whenMissing) }
+    return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused) }
   }
 
   private fun json(text: String) = text.toRequestBody(jsonType)
@@ -137,12 +138,16 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     })
   }
 
-  private fun readObject(response: Response, whenMissing: JSONObject?): JSONObject? = try {
+  private fun readObject(response: Response, whenMissing: JSONObject?, whenRefused: JSONObject?): JSONObject? = try {
     when {
       response.isSuccessful && typeOf(response) == "application/json" ->
         JSONObject(response.peekBody(LONGEST_LIST).string())
 
-      response.code == 404 && typeOf(response) == "application/problem+json" -> whenMissing
+      typeOf(response) != "application/problem+json" -> null
+
+      response.code == 404 -> whenMissing
+
+      response.code == 422 -> whenRefused
 
       else -> null
     }

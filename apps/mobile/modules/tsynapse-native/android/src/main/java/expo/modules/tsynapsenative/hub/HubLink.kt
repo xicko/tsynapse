@@ -26,7 +26,8 @@ internal class HubLink(
     path: String,
     query: Map<String, String> = emptyMap(),
     whenMissing: JSONObject? = null,
-  ): JSONObject? = api.read(hubUrl, listOf(path), query, whenMissing)
+    whenRefused: JSONObject? = null,
+  ): JSONObject? = api.read(hubUrl, listOf(path), query, whenMissing, whenRefused)
 
   suspend fun soughtComputers(hubUrl: String): JSONObject? {
     val deviceId = settings.deviceId ?: return null

@@ -2692,6 +2692,58 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/file-offers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Keep a file ready for a phone that fetches it straight from the caller */
+    readonly post: operations['offer-file'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/file-offers/{offerId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read where a file for the calling device is kept ready now */
+    readonly get: operations['get-file-offer'];
+    readonly put?: never;
+    readonly post?: never;
+    /** Withdraw an offer of the caller */
+    readonly delete: operations['withdraw-file-offer'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/file-offers/{offerId}/renewals': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Keep an offer of the caller open for five more minutes, and hear what became of it */
+    readonly post: operations['renew-file-offer'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-requests': {
     readonly parameters: {
       readonly query?: never;
@@ -7095,6 +7147,8 @@ export interface components {
       readonly appVersion?: string;
       /** @description The name in the settings of the device */
       readonly chosenName?: string;
+      /** @description The app on it can fetch a file that is for it straight from the device that offers it, not only from the hub */
+      readonly fetchesStraight?: boolean;
       /** @enum {string} */
       readonly kind: 'phone' | 'tablet' | 'laptop' | 'desktop' | 'server' | 'unknown';
       /** @description What the maker calls it */
@@ -7341,6 +7395,24 @@ export interface components {
     readonly FileInputBody: {
       /** @description What to install. An app of the App Store needs its number */
       readonly lists: readonly components['schemas']['ChosenList'][];
+    };
+    readonly FileOffer: {
+      /** @description Give the content only to a request of the recipient with this bearer token. Present while the offer is open */
+      readonly fetchKey?: string;
+      /**
+       * Format: uuid
+       * @description The file has this id for its recipient, and also on the hub when it goes that way after all
+       */
+      readonly id: string;
+      /** @description Why the recipient could not take it. The offer is closed then */
+      readonly problem?: string;
+      /** @description Prove yourself with it in the Upload-Receiver header of each answer. Present while the offer is open */
+      readonly proofKey?: string;
+      /**
+       * @description Taken when the recipient has the file
+       * @enum {string}
+       */
+      readonly state: 'open' | 'closed' | 'taken';
     };
     readonly FileRequest: {
       readonly name: string;
@@ -8412,6 +8484,45 @@ export interface components {
     };
     readonly NotificationSenderList: {
       readonly items: readonly components['schemas']['NotificationSender'][];
+    };
+    readonly OfferInputBody: {
+      /** @description The files that are sent together with this one */
+      readonly group?: components['schemas']['GroupMembership'];
+      /** @default application/octet-stream */
+      readonly mediaType: string;
+      readonly name: string;
+      /**
+       * Format: int32
+       * @description Where the caller listens on its Tailscale address. The hub knows the address by itself
+       */
+      readonly port: number;
+      /** @description The phone that shall get the file. Its facts say fetchesStraight */
+      readonly recipientId: string;
+      /** @description The recipient checks it before it keeps the file */
+      readonly sha256: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+    };
+    readonly OfferSource: {
+      /** @description Sent to the sender as the bearer token. Works only for this file and from the device that it is for */
+      readonly fetchKey: string;
+      /** @description The sender proves itself with it in the Upload-Receiver header. Take no content before that */
+      readonly proofKey: string;
+      /**
+       * Format: uri
+       * @description Where the sender listens. It answers get-file-content for this one file at the same path as the hub
+       */
+      readonly url: string;
+    };
+    readonly OfferedFile: {
+      /** Format: uuid */
+      readonly id: string;
+      readonly source?: components['schemas']['OfferSource'];
+      /**
+       * @description Closed when the sender withdrew it, was silent for five minutes, or gave the file to the hub
+       * @enum {string}
+       */
+      readonly state: 'open' | 'closed' | 'taken';
     };
     readonly OmittedFromPush: {
       readonly path: string;
@@ -9997,6 +10108,8 @@ export interface components {
        * @description The group that the file was sent in
        */
       readonly groupId?: string;
+      /** @description The same for all files of the sender in one group, whichever way they come */
+      readonly groupKey?: string;
       readonly groupName?: string;
       /** @description Whether there is a small picture of it */
       readonly hasThumbnail?: boolean;
@@ -10006,8 +10119,8 @@ export interface components {
       readonly isPage?: boolean;
       readonly mediaType: string;
       readonly name: string;
-      /** @description The project of the agent that made it. Absent when no agent did */
-      readonly projectName?: string;
+      /** @description Where the sender keeps the file ready. The hub does not have it then */
+      readonly offer?: components['schemas']['OfferSource'];
       /** @description The computer or phone that the file is for. Absent when it is for every device */
       readonly recipientId?: string;
       /** @description Lowercase hex */
@@ -10315,6 +10428,7 @@ export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
 export type FileInputBody = components['schemas']['FileInputBody'];
+export type FileOffer = components['schemas']['FileOffer'];
 export type FileRequest = components['schemas']['FileRequest'];
 export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
@@ -10393,6 +10507,9 @@ export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
+export type OfferInputBody = components['schemas']['OfferInputBody'];
+export type OfferSource = components['schemas']['OfferSource'];
+export type OfferedFile = components['schemas']['OfferedFile'];
 export type OmittedFromPush = components['schemas']['OmittedFromPush'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
@@ -16516,6 +16633,133 @@ export interface operations {
       };
     };
   };
+  readonly 'offer-file': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header: {
+        /** @description Made up by the client for one file and one recipient. The same request sent again with it goes on with that offer. Use the same key for the upload to the hub if the file goes that way, so that the recipient goes on at its last byte */
+        readonly 'Idempotency-Key': string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OfferInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FileOffer'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-file-offer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly offerId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['OfferedFile'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'withdraw-file-offer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly offerId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'renew-file-offer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly offerId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FileOffer'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'request-file': {
     readonly parameters: {
       readonly query?: never;
@@ -20102,6 +20346,8 @@ export interface operations {
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
+        /** @description Also list the files that a sender keeps ready for the calling device. They have an offer */
+        readonly offered?: boolean;
       };
       readonly header?: never;
       readonly path?: never;

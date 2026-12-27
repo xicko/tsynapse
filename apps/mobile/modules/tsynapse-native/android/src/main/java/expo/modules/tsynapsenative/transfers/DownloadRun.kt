@@ -53,6 +53,7 @@ internal class DownloadRun(
 
   private suspend fun receive(record: Record, patience: Patience) {
     val transfer = record.current
+    val origin = DownloadOrigin(api, record)
     val copy = if (folders.areThere && transfer.isForThisPhone) transfer.size else 0
     Part(record, files).use { part ->
       part.goOn()
@@ -62,11 +63,12 @@ internal class DownloadRun(
         val before = part.received
         record.show(Phase.MOVING, before)
         try {
-          api.download(transfer.hubUrl, transfer.fileId.orEmpty(), before) { part.take(it) }
+          origin.download(before) { part.take(it) }
           if (part.received < transfer.size) throw UnreachableException("the answer ended early")
         } catch (failure: TransferException) {
           if (part.received > before) patience.progressed()
-          if (!failure.mayPass || !patience.canWaitAfter(failure)) throw failure
+          val reason = origin.reasonOf(failure, hasProgressed = part.received > before)
+          if (!reason.mayPass || !patience.canWaitAfter(reason)) throw reason
         }
       }
       if (part.hash() != transfer.sha256) throw DamagedFileException()

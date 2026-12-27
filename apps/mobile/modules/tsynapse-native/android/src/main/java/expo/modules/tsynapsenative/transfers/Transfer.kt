@@ -31,6 +31,7 @@ internal enum class Problem(val value: String) {
   UNREADABLE("unreadable"),
   REFUSED("refused"),
   APP_STOPPED("app-stopped"),
+  SENDER_GONE("sender-gone"),
 }
 
 internal data class Source(val uri: String, val size: Long, val modifiedAt: Long? = null)

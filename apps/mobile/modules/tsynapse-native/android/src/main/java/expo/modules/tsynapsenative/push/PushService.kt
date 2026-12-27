@@ -11,6 +11,7 @@ import expo.modules.tsynapsenative.schedule.WorkSchedule
 private val hubIsAway = mapOf("hubAway" to "true")
 private const val NUDGE = "nudge"
 private const val FILES = "files"
+private const val OFFERS = "offers"
 private const val CLIPBOARD = "clipboard"
 private const val ANSWERS = "answers"
 private val drawnByFirebase = listOf("gcm.n.", "gcm.notification.")
@@ -37,7 +38,7 @@ internal class PushService : FirebaseMessagingService() {
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
     when (message.data[NUDGE]) {
-      FILES -> return services.lookForFiles()
+      FILES, OFFERS -> return services.lookForFiles()
       CLIPBOARD -> return services.arrivals.lookSoon()
       ANSWERS -> return services.carryOutAnswers()
     }

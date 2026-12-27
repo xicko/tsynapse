@@ -34,6 +34,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /devices/{deviceId}/push-tokens/{provider}': { unasked: 'The app sends it again' },
   'DELETE /devices/{deviceId}/ring': { unasked: 'It stops the noise' },
   'DELETE /file-arrivals': 'question',
+  'DELETE /file-offers/{offerId}': { unasked: 'Only the sender of the file withdraws it' },
   'DELETE /file-groups/{groupId}': { unasked: 'The app deletes groups with /file-deletions' },
   'DELETE /files/{fileId}': 'question',
   'DELETE /folders/{folderId}': 'question',

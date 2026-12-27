@@ -36,7 +36,9 @@ internal data class Limits(
   val chunkAnswer: Long = 90_000,
 )
 
-internal data class Peer(val url: String, val senderKey: String? = null, val receiverKey: String? = null)
+internal data class Peer(val url: String, val senderKey: String? = null, val receiverKey: String? = null) {
+  override fun toString() = "Peer($url)"
+}
 
 internal data class Upload(val id: String, val received: Long, val mostPerChunk: Long, val expiresAt: String?)
 
@@ -129,8 +131,15 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     }
   }
 
-  suspend fun <T> download(hubUrl: String, fileId: String, offset: Long, read: (Response) -> T): T =
-    receive(hubUrl, offset, read, "files", fileId, "content") { header("Accept-Encoding", "identity") }
+  suspend fun <T> download(from: Peer, fileId: String, offset: Long, read: (Response) -> T): T =
+    receive(from, offset, read, "files", fileId, "content") { header("Accept-Encoding", "identity") }
+
+  suspend fun senderOf(hubUrl: String, fileId: String): Peer? = try {
+    val source = client.ask(Peer(hubUrl), "file-offers", fileId) { get() }.optJSONObject("source")
+    source?.reading { Peer(getString("url"), getString("fetchKey"), getString("proofKey")) }
+  } catch (refused: RefusedException) {
+    if (refused.isGone) null else throw refused
+  }
 
   suspend fun <T> downloadProgram(
     hubUrl: String,
@@ -138,18 +147,17 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     sha256: String,
     offset: Long,
     read: (Response) -> T,
-  ): T = receive(hubUrl, offset, read, "programs", name) {
+  ): T = receive(Peer(hubUrl), offset, read, "programs", name) {
     if (offset > 0) header("If-Range", "\"$sha256\"") else this
   }
 
   private suspend fun <T> receive(
-    hubUrl: String,
+    peer: Peer,
     offset: Long,
     read: (Response) -> T,
     vararg path: String,
     prepare: Request.Builder.() -> Request.Builder,
   ): T {
-    val peer = Peer(hubUrl)
     val request = request(peer, *path) {
       if (offset > 0) header("Range", "bytes=$offset-")
       prepare().get()

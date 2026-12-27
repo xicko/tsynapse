@@ -97,6 +97,10 @@ export const stops = {
     problem: 'The hub has no room for this file. Delete something there, then continue.',
     remedy: 'continue',
   },
+  senderGone: {
+    problem: 'The device that sends it is away. It goes on by itself when that one is back.',
+    remedy: 'continue',
+  },
   fileGone: { problem: 'This file is no longer on the hub.', remedy: 'none' },
   damaged: { problem: 'What arrived is damaged, so it was thrown away.', remedy: 'restart' },
   phoneFull: {

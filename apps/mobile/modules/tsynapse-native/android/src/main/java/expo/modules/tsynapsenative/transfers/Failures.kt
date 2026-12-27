@@ -32,6 +32,8 @@ internal class FullPhoneException(cause: IOException? = null) : TransferExceptio
 
 internal class DamagedFileException : TransferException("the content does not match its hash")
 
+internal class SenderGoneException : TransferException("the device that sends it went away")
+
 internal class WifiNeededException : TransferException("so much waits for Wi-Fi")
 
 internal val IOException.isRefusal: Boolean

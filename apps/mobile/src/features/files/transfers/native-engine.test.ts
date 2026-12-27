@@ -83,6 +83,7 @@ test.each([
   ['download', 'gone', 'none', 'This file is no longer on the hub.'],
   ['download', 'damaged', 'restart', 'What arrived is damaged'],
   ['download', 'phone-full', 'continue', 'This phone has no room for the file.'],
+  ['download', 'sender-gone', 'continue', 'The device that sends it is away.'],
 ] as const)('explains why an %s stopped: %s', (kind, problem, remedy, text) => {
   const engine = start();
   fakePhone.shows({ kind, problem, phase: 'stopped', detail: 'Not on Sundays.' });

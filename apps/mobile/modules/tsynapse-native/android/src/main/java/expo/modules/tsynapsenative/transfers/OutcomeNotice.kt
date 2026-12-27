@@ -178,6 +178,7 @@ internal class OutcomeNotice(private val context: Context) {
     Problem.FILE_CHANGED, Problem.ANOTHER_FILE -> R.string.tsynapse_transfer_file_changed
     Problem.DAMAGED, Problem.MISMATCH -> R.string.tsynapse_transfer_damaged
     Problem.GONE, Problem.GROUP_GONE -> R.string.tsynapse_transfer_gone
+    Problem.SENDER_GONE -> R.string.tsynapse_transfer_sender_gone
     Problem.UNREADABLE -> R.string.tsynapse_transfer_unreadable
     Problem.APP_STOPPED -> R.string.tsynapse_transfer_paused
     Problem.REFUSED, null -> R.string.tsynapse_transfer_refused

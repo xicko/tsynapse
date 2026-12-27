@@ -84,6 +84,7 @@ export const fileAnswers = {
     undeliveredSeconds: 2_592_000,
   },
   '/waiting-files': { items: [waiting] },
+  '/file-offers/{offerId}': { id: idOf(231), state: 'closed' },
   '/uploads/{uploadId}': {
     id: idOf(240),
     sizeBytes: 9_000_000,

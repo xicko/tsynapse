@@ -37,7 +37,7 @@ class FactsReporterTest {
     assertEquals("Android 16", request.json.getString("system"))
     assertFalse(request.json.getBoolean("receivesFiles"))
     assertFalse(request.json.getBoolean("receivesCopies"))
-    assertFalse(request.json.getBoolean("receivesChats"))
+    assertFalse(request.json.getBoolean("fetchesStraight"))
     assertEquals(8, request.json.length())
     assertTrue(report())
     assertEquals(1, received().size)
@@ -89,19 +89,15 @@ class FactsReporterTest {
   }
 
   @Test
-  fun `a hub that does not know chats still hears that this phone takes copies`() {
+  fun `a hub that does not know phones that fetch files straight hears the rest`() {
     fixture.hub.respond = {
-      if (it.path.endsWith("/facts") && it.json.has("receivesChats")) TestHub.problem(422) else null
+      if (it.path.endsWith("/facts") && it.json.has("fetchesStraight")) TestHub.problem(422) else null
     }
-    facts = facts.copy(receivesCopies = true, receivesChats = true)
+    facts = facts.copy(receivesFiles = true, receivesCopies = true, fetchesStraight = true)
     assertTrue(report())
     assertEquals(listOf(8, 7), received().map { it.json.length() })
-    assertTrue(received().first().json.getBoolean("receivesChats"))
     assertTrue(received().last().json.getBoolean("receivesCopies"))
   }
-
-  @Test
-  fun `this app takes chats`() = assertTrue(PhoneFacts.read(context, receivesFiles = false, receivesCopies = false).receivesChats)
 
   @Test
   fun `says that it takes files as soon as that changes`() {
