@@ -36,6 +36,16 @@ function NameField() {
   return <TextField label="Name" value={name} onChangeText={setName} />;
 }
 
+test('a page that is gone holds nothing back', () => {
+  hub.reachable = false;
+  const { unmount } = renderWithHub(hub, <AppUpdateWatch />);
+  act(() => useWaitingStore.getState().add(hub.url, 'a note that waits'));
+  expect(phone.unfinishedWork).toBe(true);
+  unmount();
+  expect(phone.unfinishedWork).toBe(false);
+  act(() => useWaitingStore.setState({ notes: [] }));
+});
+
 test('the phone knows what an update would throw away', () => {
   renderWithHub(
     hub,

@@ -116,6 +116,21 @@ class UpdateQuestionTest {
   }
 
   @Test
+  fun `nothing says that an update runs, or that it failed, after the owner stopped it`() {
+    test.follow()
+    test.updates.installFromNotice("2026-12-24-ba9876543210")
+    test.updates.appIsInFront(true)
+    assertEquals(Step.INSTALLING, test.follow())
+    assertEquals("tsynapse is being updated", title())
+    test.asksToConfirm()
+    assertNull(notice())
+    test.androidSays(PackageInstaller.STATUS_FAILURE_ABORTED, "User rejected permissions")
+    test.hub.list = { TestHub.problem(503) }
+    assertEquals(Step.HUB_AWAY, test.follow())
+    assertNull(notice())
+  }
+
+  @Test
   fun `a hub that went away after the press is told`() {
     test.follow()
     test.updates.installFromNotice("2026-12-24-ba9876543210")

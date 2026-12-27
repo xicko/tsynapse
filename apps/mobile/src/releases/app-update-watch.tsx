@@ -45,6 +45,7 @@ export function AppUpdateWatch() {
     return () => {
       for (const look of looks) look.remove();
       for (const stop of stops) stop();
+      updates.setUnfinishedWork(false);
     };
   }, [listen, queryClient]);
 

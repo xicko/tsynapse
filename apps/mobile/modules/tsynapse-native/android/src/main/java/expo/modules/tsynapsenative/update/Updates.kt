@@ -280,6 +280,10 @@ internal class Updates(
 
   fun androidAnswered(answer: Answer) {
     val offer = shown.value.offer?.takeIf { it.sha256 == answer.sha256 }
+    if (answer.status in waitsForOwner) {
+      notice.hide()
+      show(UpdateView(Step.CONFIRM, offer, offer?.size ?: 0))
+    }
     when (answer.status) {
       PackageInstaller.STATUS_SUCCESS -> return
       PackageInstaller.STATUS_PENDING_USER_ACTION -> ask(answer)
@@ -287,7 +291,6 @@ internal class Updates(
       PackageInstaller.STATUS_FAILURE_STORAGE -> show(UpdateView(Step.PHONE_FULL, offer))
       else -> show(failed(Step.REFUSED, answer.sha256, offer, answer.message))
     }
-    if (answer.status in waitsForOwner) shown.value = UpdateView(Step.CONFIRM, offer, offer?.size ?: 0)
     isPressed = false
   }
 
