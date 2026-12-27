@@ -1,3 +1,4 @@
+import { holdsTypedText } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
@@ -18,9 +19,13 @@ function holdsUnsentNote(): boolean {
 
 export const hasUnsentText = (): boolean => hasTypedText(document);
 
-export const isSending = (): boolean => holdsChosenFile() || holdsUnsentNote();
+const isSending = (): boolean => holdsChosenFile() || holdsUnsentNote();
 
 export const hasUnfinishedWork = (): boolean => hasUnsentText() || holdsTerminal() || isSending();
+
+export const holdsUnsentWork = (): boolean => holdsTypedText() || isSending();
+
+const wouldLoseWork = (): boolean => holdsTypedText() || holdsChosenFile();
 
 export function useKeepUnfinishedWork(isUnfinished = hasUnfinishedWork): void {
   useEffect(() => {
@@ -31,4 +36,15 @@ export function useKeepUnfinishedWork(isUnfinished = hasUnfinishedWork): void {
     window.addEventListener('beforeunload', askBeforeClosing);
     return () => window.removeEventListener('beforeunload', askBeforeClosing);
   }, [isUnfinished]);
+}
+
+export function useTellLostWork(): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const tell = (event: Event) => {
+      if (wouldLoseWork()) event.preventDefault();
+    };
+    window.addEventListener('lose-work', tell);
+    return () => window.removeEventListener('lose-work', tell);
+  }, []);
 }

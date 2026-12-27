@@ -129,9 +129,13 @@ pub struct Asks {
 pub struct Leaving {
     pub quit: Choice,
     pub update: Choice,
+    pub reload: Choice,
+    pub reload_loses: &'static str,
     pub starts_again: &'static str,
     pub ends: &'static str,
     pub sends: fn(usize) -> String,
+    pub downloads: &'static str,
+    pub pages: &'static str,
     pub unchecked: &'static str,
 }
 
@@ -227,6 +231,7 @@ mod tests {
                 (words.keep_off, words.allow),
                 (words.leaving.quit.no, words.leaving.quit.yes),
                 (words.leaving.update.no, words.leaving.update.yes),
+                (words.leaving.reload.no, words.leaving.reload.yes),
                 (words.update.later, words.update.now),
             ] {
                 let names = [no, yes, words.cancel];

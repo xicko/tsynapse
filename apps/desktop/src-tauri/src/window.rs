@@ -93,14 +93,6 @@ pub fn show(app: &AppHandle) {
     }
 }
 
-pub fn reload(app: &AppHandle) {
-    if let Some(window) = in_front(app).or_else(|| app.get_webview_window(LABEL))
-        && let Err(error) = window.reload()
-    {
-        log::error!("the page could not be loaded again: {error}");
-    }
-}
-
 pub fn bring_forward(window: &WebviewWindow) -> tauri::Result<()> {
     window.show()?;
     window.unminimize()?;

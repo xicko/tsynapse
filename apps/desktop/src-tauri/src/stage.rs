@@ -22,9 +22,9 @@ use crate::{
 
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
 const ANSWER: Duration = Duration::from_secs(10);
+const LOSE_WORK: &str = "dispatchEvent(new Event('lose-work', { cancelable: true }))";
 #[cfg(target_os = "macos")]
 const CLOSE_VIEW: &str = "dispatchEvent(new Event('close-view', { cancelable: true }))";
-#[cfg(target_os = "macos")]
 const QUICK_ANSWER: Duration = Duration::from_secs(1);
 const GONE: Duration = Duration::from_secs(10);
 const NEXT_LOOK: Duration = Duration::from_millis(20);
@@ -158,6 +158,10 @@ pub async fn holds_something(app: &AppHandle, window: &WebviewWindow) -> bool {
 
 pub async fn may_leave(window: &WebviewWindow) -> bool {
     ask(window, MAY_LEAVE, ANSWER).await.unwrap_or_default()
+}
+
+pub async fn would_lose_work(window: &WebviewWindow) -> bool {
+    ask(window, LOSE_WORK, QUICK_ANSWER).await == Some(false)
 }
 
 #[cfg(target_os = "macos")]

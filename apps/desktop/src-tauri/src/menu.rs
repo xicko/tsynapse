@@ -33,7 +33,7 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
         PANEL => panel::toggle(app, Part::Now),
         COPIED => panel::toggle(app, Part::Copied),
         QUIT => leaving::quit(app),
-        RELOAD => window::reload(app),
+        RELOAD => leaving::reload(app),
         #[cfg(target_os = "macos")]
         CLOSE => close(app),
         id => {

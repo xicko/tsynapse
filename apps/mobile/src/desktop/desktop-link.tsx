@@ -12,7 +12,7 @@ import { useThemeStore } from '@/theme/theme-store';
 import type { DesktopShell } from './desktop-shell';
 import { useDesktopStore } from './desktop-store';
 import { findShell } from './shell';
-import { isSending, useKeepUnfinishedWork } from './unfinished-work';
+import { holdsUnsentWork, useKeepUnfinishedWork, useTellLostWork } from './unfinished-work';
 
 export const panelPath = '/panel';
 
@@ -43,8 +43,13 @@ function TellHub({ shell }: LinkProps) {
   return null;
 }
 
-function KeepWhatIsSent() {
-  useKeepUnfinishedWork(isSending);
+function KeepUnsentWork() {
+  useKeepUnfinishedWork(holdsUnsentWork);
+  return null;
+}
+
+function TellLostWork() {
+  useTellLostWork();
   return null;
 }
 
@@ -93,7 +98,8 @@ export function DesktopLink() {
         <FollowTheme />
       ) : (
         <>
-          {isOwnWindow() ? <KeepWhatIsSent /> : <TellHub shell={shell} />}
+          {isOwnWindow() ? <KeepUnsentWork /> : <TellHub shell={shell} />}
+          <TellLostWork />
           <TellLook shell={shell} />
         </>
       )}

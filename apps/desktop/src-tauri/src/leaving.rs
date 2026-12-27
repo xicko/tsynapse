@@ -6,13 +6,15 @@ use std::{
     time::Duration,
 };
 
-use tauri::{AppHandle, Manager, async_runtime::spawn};
+use tauri::{AppHandle, Manager, WebviewWindow, async_runtime::spawn};
 use tokio::time::timeout;
 
 use crate::{
     desktop::Desktop,
     dialog::{Question, agrees},
-    window::LABEL,
+    downloads::Downloads,
+    stage,
+    window::{self, LABEL},
     words::{self, Choice, words},
 };
 
@@ -29,6 +31,12 @@ pub enum Consent {
 pub enum Way {
     Quit,
     Update,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Held {
+    pages: bool,
+    downloads: bool,
 }
 
 #[derive(Default)]
@@ -60,6 +68,50 @@ pub fn quit(app: &AppHandle) {
     });
 }
 
+pub fn reload(app: &AppHandle) {
+    let Some(window) = window::in_front(app).or_else(|| app.get_webview_window(LABEL)) else {
+        return;
+    };
+    let app = app.clone();
+    spawn(async move {
+        if may_reload(&app, &window).await
+            && let Err(error) = window.reload()
+        {
+            log::error!("the page could not be loaded again: {error}");
+        }
+    });
+}
+
+async fn may_reload(app: &AppHandle, window: &WebviewWindow) -> bool {
+    if !stage::would_lose_work(window).await {
+        return true;
+    }
+    let leaving = app.state::<Leaving>();
+    let Some(_asking) = leaving.begin() else {
+        return false;
+    };
+    let leaving = &words().leaving;
+    let Choice { title, no, yes } = leaving.reload;
+    let question = Question {
+        title,
+        text: leaving.reload_loses.into(),
+        no,
+        yes,
+    };
+    agrees(app, Some(window), question).await
+}
+
+async fn held_by_pages(app: &AppHandle) -> Held {
+    let mut pages = false;
+    for window in window::all(app) {
+        pages = pages || stage::would_lose_work(&window).await;
+    }
+    Held {
+        pages,
+        downloads: app.state::<Downloads>().are_running(),
+    }
+}
+
 pub async fn consent(app: &AppHandle, way: Way) -> Consent {
     let leaving = app.state::<Leaving>();
     let Some(_asking) = leaving.begin() else {
@@ -67,7 +119,8 @@ pub async fn consent(app: &AppHandle, way: Way) -> Consent {
     };
     let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
     let ends = timeout(PATIENCE, desktop.ends()).await.unwrap_or_default();
-    let ends = with_files(ends, desktop.deliveries.under_way(), &words().leaving);
+    let held = held_by_pages(app).await;
+    let ends = with_files(ends, desktop.deliveries.under_way(), held, &words().leaving);
     let Some(text) = text_about(way, ends.as_deref(), &words().leaving) else {
         return Consent::Unneeded;
     };
@@ -98,11 +151,18 @@ fn question(way: Way, text: String) -> Question {
 fn with_files(
     ends: Option<Vec<String>>,
     under_way: usize,
+    held: Held,
     leaving: &words::Leaving,
 ) -> Option<Vec<String>> {
     let mut ends = ends?;
     if under_way > 0 {
         ends.push((leaving.sends)(under_way));
+    }
+    if held.downloads {
+        ends.push(leaving.downloads.into());
+    }
+    if held.pages {
+        ends.push(leaving.pages.into());
     }
     Some(ends)
 }
@@ -150,13 +210,31 @@ mod tests {
     fn a_file_that_the_app_sends_itself_is_named_too() {
         let work = |ends: &[&str], under_way| {
             let ends = Some(ends.iter().map(ToString::to_string).collect());
-            with_files(ends, under_way, &Language::English.words().leaving).unwrap()
+            let leaving = &Language::English.words().leaving;
+            with_files(ends, under_way, Held::default(), leaving).unwrap()
         };
         assert!(work(&[], 0).is_empty());
         assert_eq!(work(&[], 1), ["a file is being sent"]);
         assert_eq!(
             work(&["a file arrives"], 2),
             ["a file arrives", "2 files are being sent"]
+        );
+    }
+
+    #[test]
+    fn what_a_page_holds_is_named_too() {
+        let leaving = &Language::English.words().leaving;
+        let named = |pages, downloads| {
+            let held = Held { pages, downloads };
+            with_files(Some(Vec::new()), 0, held, leaving).unwrap()
+        };
+        assert!(named(false, false).is_empty());
+        assert_eq!(
+            named(true, true),
+            [
+                "a file is being downloaded",
+                "typed text or an upload in the app"
+            ]
         );
     }
 

@@ -134,12 +134,20 @@ pub const ENGLISH: Words = Words {
             no: "Not now",
             yes: "Update now",
         },
+        reload: Choice {
+            title: "Reload the page?",
+            no: "Keep it",
+            yes: "Reload",
+        },
+        reload_loses: "What you typed is gone then, and an upload stops.",
         starts_again: "The app starts again.",
         ends: "This ends on this computer:",
         sends: |files| match files {
             1 => "a file is being sent".into(),
             _ => format!("{files} files are being sent"),
         },
+        downloads: "a file is being downloaded",
+        pages: "typed text or an upload in the app",
         unchecked: "What runs on this computer could not be checked. Agents, terminals and \
                     transfers end.",
     },
