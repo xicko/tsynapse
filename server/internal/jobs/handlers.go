@@ -227,7 +227,7 @@ func (s *Service) runNow(ctx context.Context, input *RunJobInput) (*core.Output[
 	if err != nil {
 		return nil, err
 	}
-	run, err := s.startByHand(ctx, jobID, input.isConfirmed())
+	run, err := s.startNow(ctx, jobID, cause{trigger: triggerManual, confirmed: input.isConfirmed()})
 	if err != nil {
 		return nil, startProblem(err)
 	}

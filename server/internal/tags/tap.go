@@ -86,7 +86,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 	if action == startRules {
 		return TagTap{State: stateDone, Message: "Started " + target.Name}, nil
 	}
-	done, err := s.actions.Run(ctx, core.ActionSource{Key: "tag:" + row.ID.String(), Name: row.Name}, action)
+	done, err := s.actions.Run(ctx, core.ActionSource{Kind: core.SourceTag, Key: "tag:" + row.ID.String(), Name: row.Name}, action)
 	if err != nil {
 		return TagTap{}, inWords(err)
 	}

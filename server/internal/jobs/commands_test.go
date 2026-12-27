@@ -232,7 +232,7 @@ func TestACommandThatAsksFirstNeedsTheYesOfThePress(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		job := hub.create(command(map[string]any{"asksFirst": true}, "0 9 * * *"))
 		hub.wantRunRefused(job.ID, http.StatusConflict)
-		if _, err := hub.service.Start(identity.WithCaller(hub.t.Context(), coretest.Caller), uuid.MustParse(job.ID)); err == nil || !strings.Contains(err.Error(), "asks first") {
+		if err := hub.service.Start(identity.WithCaller(hub.t.Context(), coretest.Caller), uuid.MustParse(job.ID), core.ActionSource{Kind: core.SourceTag, Name: "Door"}); err == nil || !strings.Contains(err.Error(), "asks first") {
 			t.Fatalf("a tag started it: %v", err)
 		}
 		hub.wantNothingRun()

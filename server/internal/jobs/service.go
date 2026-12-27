@@ -95,7 +95,7 @@ func (s *Service) Run(ctx context.Context) error {
 			handled = now
 		}
 		for _, jobID := range scheduled.due(handled, now) {
-			running.Go(func() { s.execute(ctx, startRequest{jobID: jobID, trigger: triggerSchedule}) })
+			running.Go(func() { s.execute(ctx, startRequest{cause: cause{trigger: triggerSchedule}, jobID: jobID}) })
 		}
 		if now.After(handled) {
 			handled = now

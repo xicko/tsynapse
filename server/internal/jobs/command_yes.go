@@ -35,7 +35,7 @@ func (s *Service) UseGivers(givers core.Givers) {
 	s.givers = givers
 }
 
-func refusalOf(job store.Job, request startRequest) error {
+func refusalOf(job store.Job, why cause) error {
 	if job.Kind != kindCommand {
 		return nil
 	}
@@ -46,7 +46,7 @@ func refusalOf(job store.Job, request startRequest) error {
 	if err != nil {
 		return err
 	}
-	if request.trigger == triggerManual && !request.confirmed && wanted.Command != nil && wanted.Command.AsksFirst {
+	if why.trigger != triggerSchedule && !why.confirmed && wanted.Command != nil && wanted.Command.AsksFirst {
 		return errAsksFirst
 	}
 	return nil

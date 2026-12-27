@@ -286,7 +286,7 @@ func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (int64, er
 
 const foldRuns = `-- name: FoldRuns :exec
 WITH leaving AS (
-    SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code FROM job_runs
+    SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by FROM job_runs
     WHERE job_id = $1
     ORDER BY id DESC
     OFFSET $2 LIMIT 2
@@ -296,7 +296,7 @@ WITH leaving AS (
     FROM leaving AS later
     JOIN leaving AS earlier ON earlier.id < later.id
     WHERE later.status <> 'running'
-      AND (earlier.trigger, earlier.status, earlier.message) = (later.trigger, later.status, later.message)
+      AND (earlier.trigger, earlier.started_by, earlier.status, earlier.message) = (later.trigger, later.started_by, later.status, later.message)
 ), removed AS (
     DELETE FROM job_runs USING repeated
     WHERE job_runs.job_id = $1 AND job_runs.id = repeated.later_id
@@ -423,7 +423,7 @@ func (q *Queries) GetJobForUpdate(ctx context.Context, id uuid.UUID) (Job, error
 }
 
 const getOpenPromptRun = `-- name: GetOpenPromptRun :one
-SELECT job_runs.id, job_runs.job_id, job_runs.trigger, job_runs.status, job_runs.message, job_runs.started_at, job_runs.finished_at, job_runs.run_count, job_runs.last_started_at, job_runs.woken_at, job_runs.session_id, job_runs.wait_until, job_runs.deliveries, job_runs.exit_code FROM job_runs
+SELECT job_runs.id, job_runs.job_id, job_runs.trigger, job_runs.status, job_runs.message, job_runs.started_at, job_runs.finished_at, job_runs.run_count, job_runs.last_started_at, job_runs.woken_at, job_runs.session_id, job_runs.wait_until, job_runs.deliveries, job_runs.exit_code, job_runs.started_by FROM job_runs
 JOIN jobs ON jobs.id = job_runs.job_id
 WHERE job_runs.job_id = $1 AND job_runs.status = 'running' AND jobs.kind = 'agent_prompt'
 `
@@ -446,12 +446,13 @@ func (q *Queries) GetOpenPromptRun(ctx context.Context, jobID uuid.UUID) (JobRun
 		&i.WaitUntil,
 		&i.Deliveries,
 		&i.ExitCode,
+		&i.StartedBy,
 	)
 	return i, err
 }
 
 const getOpenRun = `-- name: GetOpenRun :one
-SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code FROM job_runs WHERE job_id = $1 AND status = 'running'
+SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by FROM job_runs WHERE job_id = $1 AND status = 'running'
 `
 
 func (q *Queries) GetOpenRun(ctx context.Context, jobID uuid.UUID) (JobRun, error) {
@@ -472,6 +473,7 @@ func (q *Queries) GetOpenRun(ctx context.Context, jobID uuid.UUID) (JobRun, erro
 		&i.WaitUntil,
 		&i.Deliveries,
 		&i.ExitCode,
+		&i.StartedBy,
 	)
 	return i, err
 }
@@ -664,7 +666,7 @@ func (q *Queries) ListKeptOutputs(ctx context.Context, arg ListKeptOutputsParams
 }
 
 const listLastRuns = `-- name: ListLastRuns :many
-SELECT DISTINCT ON (job_id) id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code FROM job_runs
+SELECT DISTINCT ON (job_id) id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by FROM job_runs
 WHERE job_id = ANY($1::uuid[])
 ORDER BY job_id DESC, id DESC
 `
@@ -693,6 +695,7 @@ func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRu
 			&i.WaitUntil,
 			&i.Deliveries,
 			&i.ExitCode,
+			&i.StartedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -705,7 +708,7 @@ func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRu
 }
 
 const listOpenPromptRuns = `-- name: ListOpenPromptRuns :many
-SELECT job_runs.id, job_runs.job_id, job_runs.trigger, job_runs.status, job_runs.message, job_runs.started_at, job_runs.finished_at, job_runs.run_count, job_runs.last_started_at, job_runs.woken_at, job_runs.session_id, job_runs.wait_until, job_runs.deliveries, job_runs.exit_code FROM job_runs
+SELECT job_runs.id, job_runs.job_id, job_runs.trigger, job_runs.status, job_runs.message, job_runs.started_at, job_runs.finished_at, job_runs.run_count, job_runs.last_started_at, job_runs.woken_at, job_runs.session_id, job_runs.wait_until, job_runs.deliveries, job_runs.exit_code, job_runs.started_by FROM job_runs
 JOIN jobs ON jobs.id = job_runs.job_id
 WHERE job_runs.status = 'running' AND jobs.kind = 'agent_prompt'
 ORDER BY job_runs.id
@@ -735,6 +738,7 @@ func (q *Queries) ListOpenPromptRuns(ctx context.Context) ([]JobRun, error) {
 			&i.WaitUntil,
 			&i.Deliveries,
 			&i.ExitCode,
+			&i.StartedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -747,7 +751,7 @@ func (q *Queries) ListOpenPromptRuns(ctx context.Context) ([]JobRun, error) {
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code FROM job_runs
+SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by FROM job_runs
 WHERE job_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -783,6 +787,7 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]JobRun, e
 			&i.WaitUntil,
 			&i.Deliveries,
 			&i.ExitCode,
+			&i.StartedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -914,14 +919,15 @@ func (q *Queries) SettleJob(ctx context.Context, arg SettleJobParams) error {
 }
 
 const startPromptRun = `-- name: StartPromptRun :one
-INSERT INTO job_runs (job_id, trigger, status, started_at, wait_until)
-VALUES ($1, $2, 'running', $3, $4::timestamptz)
-RETURNING id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code
+INSERT INTO job_runs (job_id, trigger, started_by, status, started_at, wait_until)
+VALUES ($1, $2, $3, 'running', $4, $5::timestamptz)
+RETURNING id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by
 `
 
 type StartPromptRunParams struct {
 	JobID     uuid.UUID
 	Trigger   string
+	StartedBy string
 	At        time.Time
 	WaitUntil time.Time
 }
@@ -930,6 +936,7 @@ func (q *Queries) StartPromptRun(ctx context.Context, arg StartPromptRunParams) 
 	row := q.db.QueryRow(ctx, startPromptRun,
 		arg.JobID,
 		arg.Trigger,
+		arg.StartedBy,
 		arg.At,
 		arg.WaitUntil,
 	)
@@ -949,24 +956,31 @@ func (q *Queries) StartPromptRun(ctx context.Context, arg StartPromptRunParams) 
 		&i.WaitUntil,
 		&i.Deliveries,
 		&i.ExitCode,
+		&i.StartedBy,
 	)
 	return i, err
 }
 
 const startRun = `-- name: StartRun :one
-INSERT INTO job_runs (job_id, trigger, status, started_at)
-VALUES ($1, $2, 'running', $3)
-RETURNING id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code
+INSERT INTO job_runs (job_id, trigger, started_by, status, started_at)
+VALUES ($1, $2, $3, 'running', $4)
+RETURNING id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at, woken_at, session_id, wait_until, deliveries, exit_code, started_by
 `
 
 type StartRunParams struct {
-	JobID   uuid.UUID
-	Trigger string
-	At      time.Time
+	JobID     uuid.UUID
+	Trigger   string
+	StartedBy string
+	At        time.Time
 }
 
 func (q *Queries) StartRun(ctx context.Context, arg StartRunParams) (JobRun, error) {
-	row := q.db.QueryRow(ctx, startRun, arg.JobID, arg.Trigger, arg.At)
+	row := q.db.QueryRow(ctx, startRun,
+		arg.JobID,
+		arg.Trigger,
+		arg.StartedBy,
+		arg.At,
+	)
 	var i JobRun
 	err := row.Scan(
 		&i.ID,
@@ -983,6 +997,7 @@ func (q *Queries) StartRun(ctx context.Context, arg StartRunParams) (JobRun, err
 		&i.WaitUntil,
 		&i.Deliveries,
 		&i.ExitCode,
+		&i.StartedBy,
 	)
 	return i, err
 }

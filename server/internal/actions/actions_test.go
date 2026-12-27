@@ -47,9 +47,9 @@ func (d *doer) MayStart(context.Context, uuid.UUID) error {
 	return d.err
 }
 
-func (d *doer) Start(_ context.Context, jobID uuid.UUID) (string, error) {
-	d.did = append(d.did, "start "+jobID.String())
-	return d.worksOn, d.err
+func (d *doer) Start(_ context.Context, jobID uuid.UUID, source core.ActionSource) error {
+	d.did = append(d.did, "start "+jobID.String()+" for "+source.Name)
+	return d.err
 }
 
 func (d *doer) Ringable(context.Context, string) error {
@@ -115,7 +115,7 @@ func TestActionsAreDone(t *testing.T) {
 		did    string
 	}{
 		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
-		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
+		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID + " for Door"},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
 		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, core.ActionTarget{Name: "example.com to desk"}, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
 		{core.Action{Kind: core.ActionStartAgent, Task: "Look"}, core.ActionTarget{Name: "“Look”", StartsAgent: true}, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},

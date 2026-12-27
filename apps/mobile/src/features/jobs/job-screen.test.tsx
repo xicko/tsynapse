@@ -41,6 +41,18 @@ test('opens the history of a job from the list and goes back', async () => {
   expect(app.getPathname()).toBe('/jobs/job-1');
 });
 
+test('a run that a rule or a tag started names it', async () => {
+  runs = [
+    createRun({ id: 'run-3', trigger: 'rule', startedBy: 'Coming home' }),
+    createRun({ id: 'run-2', trigger: 'tag', startedBy: 'Door' }),
+    createRun({ id: 'run-1', trigger: 'manual' }),
+  ];
+  await open();
+  for (const start of ['By “Coming home”', 'By “Door”', 'By hand']) {
+    expect(await screen.findByText(start)).toBeOnTheScreen();
+  }
+});
+
 test('only a run whose prompt went out says that it woke the computer', async () => {
   const wokenAt = '2026-01-02T03:04:06Z';
   runs = [

@@ -17,7 +17,9 @@ import { wokenText } from './prompt-text';
 import { RunOutput } from './run-output';
 
 const keyOf = ({ id }: JobRun) => id;
-const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
+const triggers = { schedule: 'On schedule', manual: 'By hand', rule: 'By a rule', tag: 'By a tag' };
+const startOf = ({ trigger, startedBy }: JobRun) =>
+  startedBy ? `By “${startedBy}”` : triggers[trigger];
 
 type RunRowProps = {
   readonly job: Job;
@@ -30,9 +32,7 @@ type RunRowProps = {
 function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const { exitCode } = run;
   const code = exitCode ? `Code ${exitCode}` : undefined;
-  const facts = [triggers[run.trigger], wokenText(run), code, runLength(run)]
-    .filter(Boolean)
-    .join(' · ');
+  const facts = [startOf(run), wokenText(run), code, runLength(run)].filter(Boolean).join(' · ');
   const printsNow = isCommand(job) && run.status === 'running';
   const saysMore = run.status !== 'succeeded' || !run.hasOutput;
   return (

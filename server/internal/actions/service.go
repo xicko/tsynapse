@@ -170,8 +170,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	case core.ActionWake:
 		return core.Deed{Said: "Waking " + target.Name, Effects: comesOn(action.DeviceID)}, s.hands.Waker.Wake(ctx, action.DeviceID)
 	case core.ActionRunJob:
-		computerID, err := s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID))
-		return core.Deed{Said: "Started " + target.Name, Effects: worksOn(action.JobID, computerID)}, err
+		return "Started " + target.Name, s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID), source)
 	case core.ActionRing:
 		return core.Deed{Said: "Rang " + target.Name}, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
 	case core.ActionSendPage:

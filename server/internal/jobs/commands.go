@@ -78,11 +78,11 @@ func (s *Service) checkComputer(ctx context.Context, nodeID string) error {
 	return found.result()
 }
 
-func (s *Service) pressCommand(ctx context.Context, jobID uuid.UUID, confirmed bool) (store.JobRun, error) {
+func (s *Service) pressCommand(ctx context.Context, jobID uuid.UUID, why cause) (store.JobRun, error) {
 	if _, err := personOf(ctx); err != nil {
 		return store.JobRun{}, err
 	}
-	run, err := s.startManually(ctx, jobID, confirmed)
+	run, err := s.requestStart(ctx, jobID, why)
 	if err == nil {
 		s.noteCommand(ctx, commandAction, jobID)
 	}

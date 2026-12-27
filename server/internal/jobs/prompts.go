@@ -151,12 +151,12 @@ func (s *Service) takeDue(ctx context.Context, jobID uuid.UUID, now time.Time) e
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		return s.openRun(ctx, queries, jobID, triggerSchedule, wanted.waitsUntil(wanted.lastDue(*job.DueAt, now), now), now)
+		return s.openRun(ctx, queries, jobID, cause{trigger: triggerSchedule}, wanted.waitsUntil(wanted.lastDue(*job.DueAt, now), now), now)
 	})
 }
 
-func (s *Service) openRun(ctx context.Context, queries *store.Queries, jobID uuid.UUID, trigger string, until, now time.Time) error {
-	if _, err := queries.StartPromptRun(ctx, store.StartPromptRunParams{JobID: jobID, Trigger: trigger, At: now, WaitUntil: until}); err != nil {
+func (s *Service) openRun(ctx context.Context, queries *store.Queries, jobID uuid.UUID, why cause, until, now time.Time) error {
+	if _, err := queries.StartPromptRun(ctx, store.StartPromptRunParams{JobID: jobID, Trigger: why.trigger, StartedBy: why.by, At: now, WaitUntil: until}); err != nil {
 		return fmt.Errorf("store a job run: %w", err)
 	}
 	if err := queries.FoldRuns(ctx, store.FoldRunsParams{JobID: jobID, Newest: newestRuns}); err != nil {
@@ -201,18 +201,18 @@ func (d *definition) waitsUntil(dueAt, now time.Time) time.Time {
 	return until
 }
 
-func (s *Service) startByHand(ctx context.Context, jobID uuid.UUID, confirmed bool) (store.JobRun, error) {
+func (s *Service) startNow(ctx context.Context, jobID uuid.UUID, why cause) (store.JobRun, error) {
 	job, err := s.queries.GetJob(ctx, jobID)
 	if err != nil {
 		return store.JobRun{}, missing(err)
 	}
 	if job.Kind == kindCommand {
-		return s.pressCommand(ctx, jobID, confirmed)
+		return s.pressCommand(ctx, jobID, why)
 	}
 	if job.Kind != kindAgentPrompt {
-		return s.startManually(ctx, jobID, confirmed)
+		return s.requestStart(ctx, jobID, why)
 	}
-	run, err := s.openByHand(ctx, jobID)
+	run, err := s.openNow(ctx, jobID, why)
 	if err != nil {
 		return store.JobRun{}, err
 	}
@@ -221,7 +221,7 @@ func (s *Service) startByHand(ctx context.Context, jobID uuid.UUID, confirmed bo
 	return run, nil
 }
 
-func (s *Service) openByHand(ctx context.Context, jobID uuid.UUID) (run store.JobRun, err error) {
+func (s *Service) openNow(ctx context.Context, jobID uuid.UUID, why cause) (run store.JobRun, err error) {
 	now := s.dependencies.Now()
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
@@ -245,7 +245,7 @@ func (s *Service) openByHand(ctx context.Context, jobID uuid.UUID) (run store.Jo
 				return fmt.Errorf("send a prompt before its time: %w", err)
 			}
 		}
-		if err := s.openRun(ctx, queries, jobID, triggerManual, wanted.waitsUntil(now, now), now); err != nil {
+		if err := s.openRun(ctx, queries, jobID, why, wanted.waitsUntil(now, now), now); err != nil {
 			return err
 		}
 		run, err = queries.GetOpenRun(ctx, jobID)

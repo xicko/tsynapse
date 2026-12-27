@@ -41,17 +41,22 @@ type startResult struct {
 	err error
 }
 
-type startRequest struct {
-	jobID     uuid.UUID
+type cause struct {
 	trigger   string
+	by        string
 	confirmed bool
-	started   chan<- startResult
 }
 
-func (s *Service) startManually(ctx context.Context, jobID uuid.UUID, confirmed bool) (store.JobRun, error) {
+type startRequest struct {
+	cause
+	jobID   uuid.UUID
+	started chan<- startResult
+}
+
+func (s *Service) requestStart(ctx context.Context, jobID uuid.UUID, why cause) (store.JobRun, error) {
 	started := make(chan startResult, 1)
 	select {
-	case s.requests <- startRequest{jobID: jobID, trigger: triggerManual, confirmed: confirmed, started: started}:
+	case s.requests <- startRequest{cause: why, jobID: jobID, started: started}:
 	case <-s.stopped:
 		return store.JobRun{}, context.Canceled
 	case <-ctx.Done():
@@ -91,7 +96,7 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 }
 
 func (s *Service) startRun(ctx context.Context, request startRequest) (job store.Job, run store.JobRun, err error) {
-	if request.trigger == triggerManual {
+	if request.trigger != triggerSchedule {
 		return s.begin(ctx, request)
 	}
 	wanted := s.dependencies.Now()
@@ -147,13 +152,13 @@ func (s *Service) begin(ctx context.Context, request startRequest) (job store.Jo
 		if request.trigger == triggerSchedule && !job.Enabled {
 			return errDisabled
 		}
-		if err := refusalOf(job, request); err != nil {
+		if err := refusalOf(job, request.cause); err != nil {
 			return err
 		}
 		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &request.jobID, Message: lostMessage, At: now}); err != nil {
 			return fmt.Errorf("close a lost job run: %w", err)
 		}
-		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, At: now}); err != nil {
+		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, StartedBy: request.by, At: now}); err != nil {
 			return fmt.Errorf("store a job run: %w", err)
 		}
 		if err := queries.FoldRuns(ctx, store.FoldRunsParams{JobID: request.jobID, Newest: newestRuns}); err != nil {

@@ -82,8 +82,8 @@ WHERE job_id = ANY(sqlc.arg('job_ids')::uuid[])
 ORDER BY job_id DESC, id DESC;
 
 -- name: StartRun :one
-INSERT INTO job_runs (job_id, trigger, status, started_at)
-VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), 'running', sqlc.arg('at'))
+INSERT INTO job_runs (job_id, trigger, started_by, status, started_at)
+VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), 'running', sqlc.arg('at'))
 RETURNING *;
 
 -- name: FoldRuns :exec
@@ -98,7 +98,7 @@ WITH leaving AS (
     FROM leaving AS later
     JOIN leaving AS earlier ON earlier.id < later.id
     WHERE later.status <> 'running'
-      AND (earlier.trigger, earlier.status, earlier.message) = (later.trigger, later.status, later.message)
+      AND (earlier.trigger, earlier.started_by, earlier.status, earlier.message) = (later.trigger, later.started_by, later.status, later.message)
 ), removed AS (
     DELETE FROM job_runs USING repeated
     WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.later_id
@@ -175,8 +175,8 @@ ORDER BY job_runs.id;
 SELECT * FROM job_runs WHERE job_id = $1 AND status = 'running';
 
 -- name: StartPromptRun :one
-INSERT INTO job_runs (job_id, trigger, status, started_at, wait_until)
-VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), 'running', sqlc.arg('at'), sqlc.arg('wait_until')::timestamptz)
+INSERT INTO job_runs (job_id, trigger, started_by, status, started_at, wait_until)
+VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), sqlc.arg('started_by'), 'running', sqlc.arg('at'), sqlc.arg('wait_until')::timestamptz)
 RETURNING *;
 
 -- name: NoteRunProgress :execrows

@@ -23,7 +23,8 @@ type JobParameters struct {
 
 type JobRun struct {
 	ID            string     `json:"id" format:"uuid"`
-	Trigger       string     `json:"trigger" enum:"schedule,manual"`
+	Trigger       string     `json:"trigger" enum:"schedule,manual,rule,tag"`
+	StartedBy     string     `json:"startedBy,omitempty" doc:"The rule or the tag that started it, by the name it had then"`
 	Status        string     `json:"status" enum:"running,succeeded,failed,skipped" doc:"skipped only for agent_prompt: the prompt did not go out"`
 	Message       string     `json:"message,omitempty" doc:"The result, or what a prompt that did not go out yet waits for"`
 	StartedAt     time.Time  `json:"startedAt"`

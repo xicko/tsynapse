@@ -7894,6 +7894,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "startedBy": {
+            "description": "The rule or the tag that started it, by the name it had then",
+            "type": "string"
+          },
           "status": {
             "description": "skipped only for agent_prompt: the prompt did not go out",
             "enum": [
@@ -7907,7 +7911,9 @@
           "trigger": {
             "enum": [
               "schedule",
-              "manual"
+              "manual",
+              "rule",
+              "tag"
             ],
             "type": "string"
           },

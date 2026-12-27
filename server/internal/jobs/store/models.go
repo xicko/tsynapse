@@ -51,4 +51,5 @@ type JobRun struct {
 	WaitUntil     *time.Time
 	Deliveries    []byte
 	ExitCode      *int64
+	StartedBy     string
 }

@@ -100,6 +100,7 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 	run := JobRun{
 		ID:         row.ID.String(),
 		Trigger:    row.Trigger,
+		StartedBy:  row.StartedBy,
 		Status:     row.Status,
 		Message:    row.Message,
 		StartedAt:  row.StartedAt,

@@ -7227,13 +7227,15 @@ export interface components {
       readonly sessionId?: string;
       /** Format: date-time */
       readonly startedAt: string;
+      /** @description The rule or the tag that started it, by the name it had then */
+      readonly startedBy?: string;
       /**
        * @description skipped only for agent_prompt: the prompt did not go out
        * @enum {string}
        */
       readonly status: 'running' | 'succeeded' | 'failed' | 'skipped';
       /** @enum {string} */
-      readonly trigger: 'schedule' | 'manual';
+      readonly trigger: 'schedule' | 'manual' | 'rule' | 'tag';
       /**
        * Format: date-time
        * @description When the hub woke the computer for this prompt. Absent for several runs in one entry

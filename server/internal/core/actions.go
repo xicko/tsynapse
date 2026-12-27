@@ -32,7 +32,15 @@ type Action struct {
 	URL      string     `json:"url,omitempty" maxLength:"2000" doc:"Only for send-page: the address of the page, with http or https"`
 }
 
+type SourceKind string
+
+const (
+	SourceRule SourceKind = "rule"
+	SourceTag  SourceKind = "tag"
+)
+
 type ActionSource struct {
+	Kind     SourceKind
 	Key      string
 	Name     string
 	Data     map[string]string
@@ -72,7 +80,7 @@ type Waker interface {
 type JobStarter interface {
 	Startable(ctx context.Context, jobID uuid.UUID) (ActionTarget, error)
 	MayStart(ctx context.Context, jobID uuid.UUID) error
-	Start(ctx context.Context, jobID uuid.UUID) (computerID string, err error)
+	Start(ctx context.Context, jobID uuid.UUID, source ActionSource) error
 }
 
 type AgentPauser interface {
