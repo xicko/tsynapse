@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/tar"
 	"bytes"
 	"io"
 	"net/http"
@@ -83,5 +84,29 @@ func TestTheSizeOfABackupIsKnownBefore(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"backup", "--help"}, strings.NewReader(""), io.Discard); err != nil {
 		t.Errorf("backup --help = %v", err)
+	}
+}
+
+func TestABackupThatIsTooNewSaysWhatToDo(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
+	settings := emptyHub(t)
+	const manifest = `{"format": 99, "version": "2999-01-01-later"}`
+	var saved bytes.Buffer
+	archive := tar.NewWriter(&saved)
+	if err := archive.WriteHeader(&tar.Header{Name: "backup.json", Mode: 0o600, Size: int64(len(manifest))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(archive, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	useSettings(t, settings)
+	err := run(t.Context(), []string{"restore"}, &saved, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "2999-01-01-later. Nothing was changed. Update the hub") {
+		t.Errorf("restore = %v", err)
 	}
 }

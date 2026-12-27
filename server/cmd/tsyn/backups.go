@@ -136,6 +136,8 @@ func runRestore(ctx context.Context, arguments []string, input io.Reader, _ io.W
 		return fmt.Errorf("%w. Add --replace to delete that and put the backup in its place", err)
 	case errors.As(err, new(*backup.MissingError)):
 		return fmt.Errorf("%w. Nothing was changed. Add --without-missing to restore everything else", err)
+	case errors.Is(err, backup.ErrTooNew):
+		return fmt.Errorf("%w. Nothing was changed. Update the hub, then restore the backup again", err)
 	case err != nil:
 		return err
 	}

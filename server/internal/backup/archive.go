@@ -33,6 +33,7 @@ const (
 
 var (
 	ErrDamaged    = errors.New("the backup is damaged")
+	ErrTooNew     = errors.New("a newer version of tsynapse saved this backup, and this one cannot read it")
 	errIncomplete = fmt.Errorf("%w: it is not complete and ends too early", ErrDamaged)
 	errForeign    = errors.New("this is not a backup of tsynapse")
 )
@@ -52,6 +53,10 @@ type manifest struct {
 	Tables      []table   `json:"tables"`
 	Contents    string    `json:"contents,omitempty"`
 	Unsaved     []string  `json:"unsaved,omitempty"`
+}
+
+func (m manifest) tooNew() error {
+	return fmt.Errorf("%w: it is from version %s", ErrTooNew, m.Version)
 }
 
 func (m manifest) isPacked() bool {
@@ -132,8 +137,11 @@ func openArchive(input io.Reader) (*archiveReader, manifest, error) {
 	if err := json.NewDecoder(io.LimitReader(content, largestManifest)).Decode(&described); err != nil {
 		return nil, described, fmt.Errorf("%w: what it contains cannot be read: %w", ErrDamaged, err)
 	}
-	if described.Format < plainFormat || described.Format > formatVersion {
-		return nil, described, fmt.Errorf("the backup has format %d, this version reads the formats %d to %d", described.Format, plainFormat, formatVersion)
+	if described.Format > formatVersion {
+		return nil, described, described.tooNew()
+	}
+	if described.Format < plainFormat {
+		return nil, described, fmt.Errorf("%w: it names the format %d, which never was", ErrDamaged, described.Format)
 	}
 	return archive, described, nil
 }

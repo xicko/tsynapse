@@ -368,17 +368,24 @@ func TestLongFilesAreComparedToTheirEnd(t *testing.T) {
 func TestABackupOfANewerVersionIsRefused(t *testing.T) {
 	t.Parallel()
 	target := newEmptyPlace(t)
-	var output bytes.Buffer
-	described := manifest{Format: formatVersion, Migrations: []int64{29990101000000}, Breaking: []int64{29990101000000}, FileStoreID: finishedID.String()}
-	archive, err := newArchiveWriter(&output, described)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := archive.finish(); err != nil {
-		t.Fatal(err)
-	}
-	if err := restore(t.Context(), target, output.Bytes(), false); !errors.Is(err, database.ErrNewer) {
-		t.Fatalf("Restore() = %v, want ErrNewer", err)
+	later := []int64{29990101000000}
+	for name, described := range map[string]manifest{
+		"a migration that breaks this version": {Format: formatVersion, Migrations: later, Breaking: later},
+		"another format":                       {Format: formatVersion + 1},
+	} {
+		described.Version, described.FileStoreID = "2999-01-01-later", finishedID.String()
+		var output bytes.Buffer
+		archive, err := newArchiveWriter(&output, described)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := archive.finish(); err != nil {
+			t.Fatal(err)
+		}
+		err = restore(t.Context(), target, output.Bytes(), false)
+		if !errors.Is(err, ErrTooNew) || !strings.Contains(err.Error(), described.Version) {
+			t.Errorf("%s: Restore() = %v, want ErrTooNew with the version", name, err)
+		}
 	}
 	target.wantNoLeftovers(t)
 }

@@ -36,7 +36,11 @@ func Restore(ctx context.Context, into Place, input io.Reader, options Options) 
 	if err != nil {
 		return summary, fmt.Errorf("%w: it does not name its files folder", ErrDamaged)
 	}
-	if err := database.CheckVersions(described.Migrations, described.Breaking); err != nil {
+	err = database.CheckVersions(described.Migrations, described.Breaking)
+	if errors.Is(err, database.ErrNewer) {
+		return summary, described.tooNew()
+	}
+	if err != nil {
 		return summary, err
 	}
 	staged, err := stageFiles(into.FilesDir)

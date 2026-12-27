@@ -324,7 +324,7 @@ Each backup is checked after it was written, and one a week is restored into a d
 ~/tsynapse/hub.sh restore <name>
 ```
 
-The first command lists the backups, the second one puts one back. It checks everything before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it. If the content of a file is damaged or gone, it names the file and stops. Add `--without-missing` to bring back everything else.
+The first command lists the backups, the second one puts one back. It checks everything before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it. If the content of a file is damaged or gone, it names the file and stops. Add `--without-missing` to bring back everything else. If the backup needs a newer hub than this one, it names the version and stops. Update the hub then, and restore again.
 
 **These backups are on the same disk as the hub,** so they are lost when that disk breaks. Let one of your computers keep copies:
 
