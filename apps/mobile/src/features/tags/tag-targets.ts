@@ -5,6 +5,7 @@ import { useDevices } from '@/features/devices/devices-queries';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 import { kindLabel } from '@/features/jobs/job-text';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import type { TargetKind } from './tag-words';
 
@@ -15,8 +16,12 @@ export type Target = {
 };
 
 export function useTargets(): Readonly<Record<TargetKind, readonly Target[] | undefined>> {
-  const { data: devices } = useDevices();
-  const { data: jobs } = useJobs();
+  const devicesQuery = useDevices();
+  const jobsQuery = useJobs();
+  useTellMissing(devicesQuery, 'computers');
+  useTellMissing(jobsQuery, 'jobs');
+  const { data: devices } = devicesQuery;
+  const { data: jobs } = jobsQuery;
   return {
     wake: devices
       ?.filter((device) => isComputer(device) && !device.hostsHub)

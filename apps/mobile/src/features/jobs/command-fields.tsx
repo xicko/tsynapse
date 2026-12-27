@@ -16,6 +16,7 @@ import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { FolderCompletion } from '@/features/terminals/known-folders';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { commandIcons, guessIcon, iconNames } from './commands';
 import { FromProject } from './from-project';
@@ -45,6 +46,7 @@ function Computers({
   onChange,
 }: Omit<CommandFieldsProps, 'computerIsGiven' | 'isNew'>) {
   const nodes = useNodes();
+  useTellMissing(nodes, 'computers');
   const { mayWake } = useSleepers();
   const hosts = hostsOf(nodes.data ?? [], mayWake);
   const usable = hosts.filter(

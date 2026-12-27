@@ -11,6 +11,7 @@ import { useJobs } from '@/features/jobs/jobs-queries';
 import { useTags } from '@/features/tags/tags-queries';
 import { usePageScreens } from '@/features/pages/page-computers';
 import { useProblems } from '@/features/problems/problems-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { aboutAgents, chosenApp, type RuleDraft } from './rule-draft';
 import { actionWords, triggerWords, type TriggerKind } from './rule-words';
@@ -28,8 +29,12 @@ const ringsLoudly = 'At alarm volume, also when silent, for 2 minutes.';
 const shortAddress = (page: string) => page.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
 export function useRuleTargets(before: RuleDraft) {
-  const { data: devices } = useDevices();
-  const { data: jobs } = useJobs();
+  const devicesQuery = useDevices();
+  const jobsQuery = useJobs();
+  useTellMissing(devicesQuery, 'devices');
+  useTellMissing(jobsQuery, 'jobs');
+  const { data: devices } = devicesQuery;
+  const { data: jobs } = jobsQuery;
   const { kinds, query: problems } = useProblems();
   const { data: tags } = useTags();
   const { data: shown } = usePageScreens();

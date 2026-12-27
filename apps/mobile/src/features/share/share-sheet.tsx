@@ -16,6 +16,7 @@ import { PageComputerRows } from '@/features/pages/page-computer-rows';
 import { usePageComputers } from '@/features/pages/page-computers';
 import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
+import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
@@ -75,7 +76,9 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
   const now = useNow();
   const computers = useComputers();
   const { standstillOf } = useStandstill();
-  const sessions = (useRecentSessions().data ?? []).filter(takesMessages).slice(0, mostSessions);
+  const recent = useRecentSessions();
+  useTellMissing(recent, 'recent agents');
+  const sessions = (recent.data ?? []).filter(takesMessages).slice(0, mostSessions);
   return (
     <Section label="Agents">
       <Group>

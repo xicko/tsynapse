@@ -3,6 +3,7 @@ import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { useStillShown } from '@/components/use-still-shown';
+import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
@@ -32,7 +33,8 @@ export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoic
 }
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
-  const terminals = useTerminals(true).data ?? [];
+  const query = useTerminals(true);
+  useTellMissing(query, 'open terminals');
   const tmuxSessions = useTmuxSessions(true);
   const shown = useStillShown();
   const answer = (choice: TerminalChoice) => void SheetManager.hide(sheetId, { payload: choice });
@@ -40,7 +42,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
     <BottomSheet id={sheetId} title="Terminals">
       <TerminalChoices
         here
-        terminals={terminals}
+        terminals={query.data ?? []}
         tmuxSessions={tmuxSessions}
         titles={payload?.titles ?? {}}
         activeId={payload?.activeId}

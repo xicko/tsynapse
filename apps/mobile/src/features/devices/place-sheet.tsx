@@ -9,6 +9,7 @@ import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { besideOf, homeChoiceOf, placeName, type HomeChoice } from './device-place';
 import { useDevice, useDevices } from './devices-queries';
@@ -104,7 +105,9 @@ function PlaceForm({ place }: PlaceFormProps) {
 }
 
 function PlaceOf({ deviceId }: { readonly deviceId: string }) {
-  const { data: device } = useDevice(deviceId);
+  const query = useDevice(deviceId);
+  const { data: device } = query;
+  useTellMissing(query, 'device');
   const { data: devices = [] } = useDevices();
   const there = device && [device.displayName, ...besideOf(device, devices)].join(', ');
   return (

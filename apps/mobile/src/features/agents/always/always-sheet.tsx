@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useDecide } from '../approvals/approval-queries';
@@ -66,7 +67,9 @@ function OtherComputers({ nodes, chosen, onChange }: OthersProps) {
 function AlwaysForm({ approval, command, session }: AlwaysRequest) {
   const { nodeId, provider } = session;
   const warning = whatItAllows(command, provider);
-  const { data: nodes = [] } = useNodes();
+  const query = useNodes();
+  const { data: nodes = [] } = query;
+  useTellMissing(query, 'other computers', command.shared);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const { mutate, isPending, error } = useDecide(approval.id, false);
   const ready = useOpenFor(doubleTap);

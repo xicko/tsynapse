@@ -61,6 +61,8 @@ import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
 import { TabOrderSheet } from '@/navigation/tab-order-sheet';
 import { UpdateSheet } from '@/releases/update-sheet';
 
+import { PartsOfSheet } from './parts-of-sheet';
+
 export const sheets = {
   'adb-help-sheet': AdbHelpSheet,
   'adb-pair-sheet': AdbPairSheet,
@@ -126,5 +128,5 @@ export const sheets = {
 };
 
 export function AppSheets() {
-  return <SheetHost sheets={sheets} />;
+  return <SheetHost sheets={sheets} around={PartsOfSheet} />;
 }

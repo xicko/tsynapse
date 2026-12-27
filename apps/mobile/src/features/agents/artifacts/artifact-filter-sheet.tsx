@@ -2,6 +2,8 @@ import { BottomSheet, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/u
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { useProjects } from '../projects/project-queries';
 import { isLoneSession } from '../projects/project-words';
 import { revealHidden } from '../text/plain-text';
@@ -22,7 +24,9 @@ declare module '@tsynapse/ui/sheets' {
 
 export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-sheet'>) {
   const [{ kind, project }, setFilter] = useState(payload?.filter ?? {});
-  const { data } = useProjects();
+  const query = useProjects();
+  const { data } = query;
+  useTellMissing(query, 'projects');
   const listed = (data ?? []).filter((one) => !isLoneSession(one) || one.id === project?.id);
   const projects = project && !listed.some(({ id }) => id === project.id) ? [project] : [];
   const known = [...projects, ...listed].sort((left, right) => left.name.localeCompare(right.name));

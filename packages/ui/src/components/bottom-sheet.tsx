@@ -1,8 +1,9 @@
 import { X } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { SheetManager } from '../sheets';
+import { AboveContent } from '../sheets/above-content';
 import { SheetFrame } from '../sheets/sheet-frame';
 import type { SheetForm } from '../sheets/sheet-frame-props';
 import { IconButton } from './icon-button';
@@ -50,6 +51,7 @@ export function BottomSheet({
   scrolls = true,
   children,
 }: BottomSheetProps) {
+  const above = use(AboveContent);
   const close = () => void SheetManager.hide(id);
   return (
     <SheetFrame
@@ -60,6 +62,7 @@ export function BottomSheet({
       header={<SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />}
       onClose={close}
     >
+      {above}
       {children}
     </SheetFrame>
   );

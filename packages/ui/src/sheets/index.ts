@@ -2,6 +2,7 @@ import type { ConfirmRequest } from '../components/confirm-sheet';
 import type { OfferedItems } from '../menu/menu-sheet';
 import { framedSheets, hideSheet, showSheet } from './shown-sheets';
 
+export { AboveContent } from './above-content';
 export { SheetFooter } from './sheet-footer';
 export { SheetHost } from './sheet-host';
 export { SheetList } from './sheet-list';
