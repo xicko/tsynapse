@@ -6,7 +6,8 @@
 
 for one person with several phones and computers on a [Tailscale](https://tailscale.com) network.
 see all of them in one app, share files and notifications between them, open a terminal on any computer from the phone,
-and let coding agents work there while you are out. it runs on one small server of your own: no account, no cloud.
+and let coding agents work there while you are out. it runs on a small server of your own and keeps its data there,
+without an account for tsynapse. push messages and coding agents are optional and use [services of others](docs/security.md#what-leaves-the-tailnet).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/devices-dark.webp" />
@@ -52,8 +53,8 @@ and let coding agents work there while you are out. it runs on one small server 
 - **terminals**: a shell on every computer, also from the phone. it survives a lost connection.
 - **coding agents**: run [Claude Code](https://code.claude.com) and [Codex](https://openai.com/codex/) on your own computers from anywhere. follow their work, answer their requests, review the changes and schedule prompts for the night.
 - **Android control**: see and control the screen of a phone, unlock it, open apps and run `adb` commands. no root required.
-- **and more**: a chat between your devices, a shared clipboard, folder synchronization, reminders, health checks, and a notification when a long command has finished.
-- **maintenance**: nightly backups with a copy on another computer, signed updates, and a list of problems that need your attention.
+- **and more**: a chat between your devices, a shared clipboard, folder sync, reminders, health checks, and a notification when a long command has finished.
+- **maintenance**: nightly backups, copies of them on another computer if you choose one, signed updates, and a list of problems that need your attention.
 
 ## what works where
 
@@ -71,6 +72,38 @@ the desktop apps are not signed by a known publisher, so macOS and Windows warn 
 
 ---
 
+## try it on one computer
+
+you can look around before you connect anything. on Linux or a Mac you need Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), [Docker](https://docs.docker.com/engine/install/) and `make`.
+
+```bash
+git clone https://github.com/xicko/tsynapse.git tsynapse-source
+cd tsynapse-source
+pnpm install
+pnpm server:db     # Postgres in Docker
+pnpm server:hub    # the hub. it keeps running in this terminal
+```
+
+in a second terminal, in the same folder:
+
+```bash
+pnpm --filter @tsynapse/mobile web
+```
+
+open `http://localhost:8081` and enter `http://127.0.0.1:7420` as the address of the hub. this hub only listens on your computer and treats every program there as its owner. files, the chat, schedules and all settings work. terminals, agents and notifications need the installation below.
+
+Ctrl+C stops the hub and the app. the database keeps running: `docker compose -f server/compose.dev.yml down` stops it, and with `--volumes` it also deletes the data.
+
+## before you install
+
+> [!WARNING]
+> tsynapse is made for **one person**. everyone whose login you allow can read what the hub stores and run commands on all devices that you connect.
+
+- **a new computer offers its battery level, Wake-on-LAN, sleep and shutdown, and `adb`.** shells, agents, received files, synced folders and shared notifications are off until you enable them there. `adb`, shells, agents and synced folders also need your approval on your phone.
+- **an agent runs with the permissions of your user** on that computer, and with your own subscription. the folder that you choose limits where it starts, not what an approved command can reach.
+- **the hub collects private things:** notifications with one-time codes, your chat, your sessions with agents. backups are not encrypted.
+- **start small:** only your own login, a computer without sensitive data, and only what you need. [docs/security.md](docs/security.md) says who can do what, and what is not protected.
+
 ## installation
 
 you need [Tailscale](https://tailscale.com/download) on every device, and one Linux computer that is always on, with [Docker](https://docs.docker.com/engine/install/) 25 or newer and the Compose plugin.
@@ -86,11 +119,12 @@ pnpm release
 
 this creates one archive. the first build takes about 15 minutes, and it also creates the signing keys of your releases in `~/.tsynapse-release`. keep a backup of that folder in a safe place.
 
-copy the archive to the computer that will run the hub, and install it there:
+copy the archive to the computer that will run the hub, and install it there. in the first line, use the name that the build printed:
 
 ```bash
-tar -xzf tsynapse-*.tar.gz
-tsynapse-*/hub.sh install
+archive=tsynapse-2026-12-27-0123456789ab.tar.gz
+tar -xzf "$archive"
+"./${archive%.tar.gz}/hub.sh" install
 ```
 
 it prints the address of your hub. open it in a browser on any device. there you find
@@ -99,32 +133,14 @@ it prints the address of your hub. open it in a browser on any device. there you
 2. **settings > this browser > get the Android app**, when your release includes it, and
 3. **settings > hub > connect another device**, with a QR code that connects the phone.
 
-[docs/setup.md](docs/setup.md) covers the details: capabilities of a computer, push messages, updates, backups, moving to a new server and uninstalling.
+[docs/setup.md](docs/setup.md) covers each step in detail, also without SSH, with the Android app and with push messages. after that: [computers](docs/computers.md), [updates](docs/updates.md), [backups](docs/backups.md) and [troubleshooting](docs/troubleshooting.md).
 
 ---
 
-## good to know
-
-> [!WARNING]
-> tsynapse is made for **one person**. everyone whose login you allow can run commands on all devices that you connect. read [docs/security.md](docs/security.md) before you give somebody else access.
-
-- **shells, agents, received files and shared notifications are off** on every computer until you enable them there. shells and agents also need your approval on your phone.
-- **coding agents use your own subscription** and run with the permissions of your user on that computer.
-- tsynapse is not affiliated with or endorsed by Tailscale, Anthropic, OpenAI or Google.
-
 ## development
 
-with Docker and `make` on your computer:
-
-```bash
-pnpm install
-pnpm server:db                        # Postgres for development and tests, in Docker
-pnpm server:hub                       # a hub on this computer only
-pnpm --filter @tsynapse/mobile web    # the app in the browser. its hub is http://127.0.0.1:7420
-```
-
-[docs/architecture.md](docs/architecture.md) describes the architecture, and [CONTRIBUTING.md](CONTRIBUTING.md) the development workflow. found a vulnerability? please report it [privately](SECURITY.md).
+the commands of [try it on one computer](#try-it-on-one-computer) are also the way to work on it. [docs/architecture.md](docs/architecture.md) describes the architecture, and [CONTRIBUTING.md](CONTRIBUTING.md) the development workflow. found a vulnerability? please report it [privately](SECURITY.md).
 
 ## license
 
-[MIT](LICENSE). the font, the logos, the server part of scrcpy and the snapshot helper of agent-device [have their own licenses](THIRD_PARTY.md).
+[MIT](LICENSE). the font, the logos, the server part of scrcpy and the snapshot helper of agent-device [have their own licenses](THIRD_PARTY.md). tsynapse is not affiliated with or endorsed by Tailscale, Anthropic, OpenAI or Google.

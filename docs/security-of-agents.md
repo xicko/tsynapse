@@ -4,6 +4,13 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 
 **An agent runs with the rights of the user who runs the node.** What holds it back is the policy of its session, and commands that you allowed always run without a question. So allow commands with that in mind, and choose `ask` for an agent that reads what strangers wrote. "Always" counts there, too, when it was said in `ask` or `edit`.
 
+## For a first session
+
+- **Choose `ask`,** and read each command before you allow it. "Always" can wait until you know what an agent usually runs.
+- **Take a folder with a repository that you can restore,** on a computer without sensitive data.
+- **An approved command runs as you.** It can read and change everything that your user can, also outside of the folder, and it can use the network.
+- **Text from strangers can contain instructions** for the agent: issues, web pages, dependencies.
+
 ## Where an agent may run
 
 - **Three things are needed:** `agent` in the capabilities of the computer, at least one folder in `TSYN_AGENT_ROOTS`, and [trust](security.md#nodes) from another device. When trust ends, the node stops its agents, or with its next link when it is away.

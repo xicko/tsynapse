@@ -1,6 +1,6 @@
 # Operation
 
-How the hub is installed, updated and backed up, and how it looks after itself. [setup.md](../setup.md) is the guide for that, the reasons are in [operation.md](../decisions/operation.md) of the decisions.
+How the hub is installed, updated and backed up, and how it looks after itself. [setup.md](../setup.md), [updates.md](../updates.md) and [backups.md](../backups.md) are the guides for that, the reasons are in [operation.md](../decisions/operation.md) of the decisions.
 
 ## Installation and updates
 
@@ -32,7 +32,7 @@ How the hub is installed, updated and backed up, and how it looks after itself. 
 
 **A second place.** A computer that was [allowed](../security.md#copies-of-the-backups) to keep copies fetches the newest backup by itself, after each one and once an hour, so one that was off catches up. It goes on where a broken connection ended. The last 14 stay and are read again like those of the hub. The computer keeps 2 to 5 GB of its disk free and gives up older copies before that, but never the last two. When a content arrives damaged, the hub reads it again and makes a new backup at once. `tsyn copies --export` makes the complete file that `hub.sh restore` takes.
 
-**A new server** gets that file, and all devices come back without a visit to each one, because the backup has the id of the hub, its key, what was allowed, and the push tokens. A node remembers the public key of its hub. When another device answers at the address of the hub, the node asks it to sign a challenge together with its Tailscale id, and links only when the key is the known one. The way is in [setup.md](../setup.md#a-new-server), and `internal/hub/move_test.go` goes it.
+**A new server** gets that file, and all devices come back without a visit to each one, because the backup has the id of the hub, its key, what was allowed, and the push tokens. A node remembers the public key of its hub. When another device answers at the address of the hub, the node asks it to sign a challenge together with its Tailscale id, and links only when the key is the known one. The way is in [backups.md](../backups.md#a-new-server), and `internal/hub/move_test.go` goes it.
 
 ## What is kept, and for how long
 
@@ -55,8 +55,9 @@ The hub has to fit on a small server for years, so nothing in the database grows
 
 With 300 notifications a day, 30 agents a month and 1,500 files that is about 25 MB, and 24 MB of previews beside it. The text of an edit is stored once, as the diff. **Settings > Hub** shows the sizes. Three tests fail when a row takes much more room than today, and print the sizes:
 
-```
-go test -run Room -v ./internal/agents ./internal/jobs ./internal/notifications
+```bash
+cd server
+go test -trimpath -run Room -v ./internal/agents ./internal/jobs ./internal/notifications
 ```
 
 ### On the other devices

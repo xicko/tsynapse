@@ -16,10 +16,13 @@ Build a release, install the hub, connect each computer, and then the phone.
 - **A Linux computer that is always on,** for the hub. It can be a rented server. It needs no open port to the internet.
 - **A computer to build on,** a Mac or Linux. It can be one that you connect later, and also the one of the hub.
 
-| You build on | Your devices get |
-| --- | --- |
-| A Mac | everything: the hub, the programs for all computers, the Android app and the app for macOS |
-| Linux | everything except the app for macOS. A Mac works without it, with the hub in its browser |
+`pnpm release` always builds the hub, the web app and the programs for all computers. The other apps depend on the computer that you build on:
+
+| App | Built on a Mac | Built on Linux |
+| --- | --- | --- |
+| Android | when the Android SDK and Java are installed | the same |
+| macOS | with `--desktop` | not possible. A Mac works without it, with the hub in its browser |
+| Windows, Linux | with `--desktop`, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). Linux only on Linux | the same |
 
 ## 1. Build a release
 
@@ -40,7 +43,7 @@ The source has a separate folder name, because the hub is installed in `~/tsynap
 
 ### The Android app
 
-The release includes it when the Android SDK and Java are installed. Without them, or with `pnpm release --without-android`, the release has no Android app. You can add it in a later release.
+The release includes it when the Android SDK and Java are installed. Without the SDK, the release has no Android app, and you can add it in a later release. If the SDK is there but Java or a part of it is missing, the build stops and names what is missing. `pnpm release --without-android` builds without the app.
 
 **On a computer with a screen,** install [Android Studio](https://developer.android.com/studio), open it once and finish its setup wizard. The build detects the SDK automatically, but not the Java that comes with Android Studio. On a Mac, set `JAVA_HOME` in the terminal in which you build:
 
@@ -71,7 +74,7 @@ On a Mac, install [Rust](https://rustup.rs) and run this once. Then build with `
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 ```
 
-For Linux and Windows, see [below](#the-desktop-app-for-linux-and-windows). The desktop app is optional: the hub also works in every browser.
+For Linux and Windows, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). The desktop app is optional: the hub also works in every browser.
 
 ### Build it
 
@@ -83,7 +86,7 @@ pnpm release
 
 The first build takes about 15 minutes, and longer with the Android app. Later builds are faster. The command starts with a list of what the release will not contain. Cancel it with Ctrl+C if something is missing.
 
-**The first run creates the signing keys** of your releases in `~/.tsynapse-release`. Your devices only install automatic updates that are signed with these keys. Keep a backup of the folder in a safe place, such as a password manager, and share it with nobody. [The keys](#the-keys) describes its content, and how a spare key helps when you lose it.
+**The first run creates the signing keys** of your releases in `~/.tsynapse-release`. Your devices only install automatic updates that are signed with these keys. Keep a backup of the folder in a safe place, such as a password manager, and share it with nobody. [updates.md](updates.md#the-keys) describes its content, and how a spare key helps when you lose it.
 
 At the end it prints the path of the archive, `deploy/dist/tsynapse-<version>.tar.gz`. It contains the hub, the web app, the binaries for every system and the apps. The two newest archives are kept, older ones are deleted. The message `commit everything first` means that you have uncommitted changes: a release is named after a commit.
 
@@ -110,9 +113,12 @@ pnpm release --install --host me@hub
 
 Without SSH, copy the archive from step 1 to that computer, and run there:
 
+In the first line, use the name that the build printed:
+
 ```bash
-tar -xzf tsynapse-<version>.tar.gz
-tsynapse-<version>/hub.sh install
+archive=tsynapse-2026-12-27-0123456789ab.tar.gz
+tar -xzf "$archive"
+"./${archive%.tar.gz}/hub.sh" install
 ```
 
 You can delete the unpacked folder afterwards. The hub is installed in `~/tsynapse`.
@@ -178,34 +184,6 @@ In PowerShell, the options go before the last `}`:
 
 The app cannot change what you approve this way. To revoke it, edit `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file defines which devices may approve capabilities in the app: `phones`, `any`, `none` or a list of device IDs. See [security.md](security.md#trust-from-the-app).
 
-### More about nodes
-
-**Shut down a Linux server remotely.** By default, polkit only lets a local user shut down the computer. Allow it for your user in `/etc/polkit-1/rules.d/50-tsynapse.rules`, and replace `me` with your user name:
-
-```js
-polkit.addRule(function (action, subject) {
-  var allowed = ['suspend', 'power-off', 'power-off-multiple-sessions', 'reboot', 'reboot-multiple-sessions'];
-  var name = action.id.replace('org.freedesktop.login1.', '');
-  if (subject.user === 'me' && allowed.indexOf(name) >= 0) return polkit.Result.YES;
-});
-```
-
-**Reinstalling restarts the node.** This would interrupt active work, so the command checks the node first. If there are active agents, terminals or transfers, it lists them and asks whether to wait, to stop them or to cancel. It changes nothing before you answer. In a script it exits with code 75 and names the options:
-
-| Option | What it does |
-|---|---|
-| `--when-busy wait` | waits until active sessions and transfers have finished, then installs. It has no time limit, also while the node does not answer, so set your own, such as `timeout 2h` |
-| `--when-busy end` | stops the active work and installs now |
-| `--when-busy stop` | cancels when something is active, also in an interactive shell |
-
-Idle agents do not count, because the next message starts them again. Terminals in [tmux](architecture/terminals.md#a-shell-that-outlives-its-node) survive the restart and do not count either.
-
-**The node keeps the computer awake** while an agent works, a terminal is in use or a file arrives, on battery only above 20 percent. `--stay-awake false` disables this.
-
-**The desktop app** includes its own node. If both are installed, the one from this command runs and the app says so. The app starts its node when you remove the other one with `tsyn uninstall`.
-
-**To uninstall,** run `~/.local/bin/tsyn uninstall`. On Windows, as administrator: `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" uninstall`. If agents or terminals are active, it lists them and asks first. In a script, add `--when-busy end`, otherwise it exits with code 75.
-
 ## 4. The phone
 
 ### Android
@@ -242,235 +220,16 @@ Messages are sent through the server in that address, by default the public Bark
 
 Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC` on the hub, install that app and subscribe to the same topic in it. Everyone who knows the topic can read the messages, so choose a long random name. A tap on a message opens the item in the browser. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. If your own server has a higher limit, set `TSYN_NTFY_MIRRORED=all`. `none` excludes them.
 
-## Send files from a computer or a script
+## What next
 
-`tsyn` is installed on every computer where you ran the install command, and it is configured for your hub:
-
-```bash
-tsyn send report.pdf --to desk
-tsyn send holiday/ --to desk
-tsyn send *.log
-pg_dump notes | tsyn send - --name notes.sql --keep 7d
-```
-
-A folder keeps its structure and appears as one entry in the app. So do more than 3 files. Without `--to`, every device can download the file from the hub. `--to` takes the name of a device in the app, or its first letters. A file is sent directly to a computer that is online, and otherwise waits on the hub. After an interruption, run the same command again to resume. The exit code is 0 only when everything has arrived. On a computer with only the desktop app, set the hub with `--hub` or `TSYN_HUB_URL`.
-
-**From Windows Explorer:** select files or folders, then **Send to > tsynapse** in their menu. On Windows 11 it is under **Show more options**. The desktop app opens its upload dialog with the files. On a computer without the app, a console window lists your devices and preselects the last one. It closes when everything has arrived, and stays open after an error. The install command creates this second entry, so run it again on a computer with an older installation. `tsyn send --ask` asks the same in any terminal.
-
-**From macOS Finder:** the desktop app has to be in Applications. Select files or folders, then **Send to tsynapse** in their menu, or under **Services** there. If it is missing, enable it in the macOS settings under **Keyboard > Shortcuts > Services**.
-
-## Notify when a command has finished
-
-```bash
-tsyn tell pnpm build
-tsyn tell --quiet ./sync-photos.sh
-```
-
-The command runs as usual. Afterwards you get one message with its result, its duration and its last line of output. `--quiet` omits that line. Phones stay silent while you use a computer that shows the message, too. `tsyn tell` returns the exit code of the command, so it also works in scripts. After Ctrl+C nothing is sent.
-
-## Notify when an agent in a terminal waits
-
-```bash
-tsyn watch-agents on
-```
-
-Or press **Tell me when they wait** in the app, next to the agents in tmux. From then on, your devices get a message when a Claude Code or Codex session that you started yourself on this computer waits for your answer or has finished. The message is only sent if nobody answers there within some seconds. The command adds hooks to the settings of both programs. Codex asks once at its next start whether to trust them. `tsyn watch-agents off` removes the hooks. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
-
-## Update
-
-On the computer with this repository:
-
-```bash
-pnpm release --install --host <hub>
-```
-
-`<hub>` is an SSH destination, for example `me@server` or a host in `~/.ssh/config`. It is stored next to the key, so the next time `pnpm release --install` is enough. `TSYN_RELEASE_HOST` overrides it for a single run. The command checks the SSH connection, builds, copies the release and installs it.
-
-Without SSH, build a release, copy it to the hub and run `hub.sh install` in it, without a login.
-
-Both ways create a backup first and stop the hub for some seconds. If the new version cannot use the existing data, or you press Ctrl+C, the old version keeps running. Only after a power failure during the update you have to run `~/tsynapse/hub.sh start` yourself. If the SSH connection is lost, `~/tsynapse/hub.sh status` shows which version runs.
-
-**Nodes update automatically.** Each node installs the new `tsyn` when no terminal, agent or file transfer is active. An agent that waits for your answer counts as active. If the new version does not stay connected for a minute, the node rolls back to the old one. The page of each computer under **Devices** shows the state of the update and has a switch for it. To disable updates on the computer itself, install the node with `--update false`.
-
-**Run the command from step 3 again on a computer**
-
-- whose `tsyn` is too old to update itself,
-- when you lost the signing key without a spare one, and `pnpm release` created a new key, or
-- when the app says that it does not update automatically. The reason is next to it.
-
-It keeps the settings of the computer. The node of the desktop app changes only with the app.
-
-After an update, macOS may ask again whether `tsyn` may open a folder such as Downloads or find devices on the local network, because it identifies a program by its hash.
-
-An open page of the web app reloads automatically. With unsaved text, an upload or an open terminal it asks first.
-
-**The Android app updates automatically** when it was installed from the hub. It checks every hour and when the hub has another version, downloads over Wi-Fi, and installs when it has been in the background for 10 minutes without active work. With more than one phone, the update is staged: one phone installs the new version first. The others follow after it has run there for 5 minutes on the screen or for 12 hours. After the update, notifications, transfers and the connection resume without opening the app. **Settings > About** shows both versions, the state of the update, a switch and **Install now**, which also uses mobile data.
-
-- Press **Allow to install updates** there once. Without it, and on Android 11 and older, you have to confirm each update in a notification.
-- **An app that was installed over USB has a different signing key**, and Android does not accept an update with another key. Uninstall the app once, then install it as in step 4. This deletes its settings and unsent data, so check **Files** and **Chat** first.
-
-**The desktop app updates automatically on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It installs a new version while its window is closed and no terminal, agent or transfer is active on that computer. **Settings > About** shows the state of the update. The app keeps the previous version until the new one has connected to the hub, and rolls back when the new one does not start. On Linux and Windows you have to confirm the update there, because the app cannot roll back automatically. It asks once a day. On a Mac, the command that adds a computer installs the app the first time.
-
-An iPhone only says that it is older than the hub.
-
-## Roll back
-
-```bash
-~/tsynapse/hub.sh back
-```
-
-This starts the previous version and keeps the data. The nodes roll back too, to the previous binary that each of them kept. Most updates only add to the database schema, and the older version works with that. If an update is not backward compatible, the script says so and changes nothing. Then you can roll back together with the data from before the update:
-
-```bash
-~/tsynapse/hub.sh back --restore
-```
-
-**The hub loses all data since the update**, but the script saves it in a separate backup first.
-
-## Backups
-
-**The hub creates a backup every night,** at 04:00 UTC by default. You can change the hour in the app under **Settings > Hub > Backups**. There you also choose how many backups to keep, disable them, or create one now. The app shows the time of the last good backup. After 36 hours without one, you get a message with the reason.
-
-Each backup is verified after it was written, and once a week one is restored into a temporary database as a test. Backups are incremental: each one contains a compressed dump of the database and only the files that are new. They are stored next to the files of the hub. When the disk gets full, the oldest backups are deleted first. The last two good ones are always kept.
-
-```bash
-~/tsynapse/hub.sh backups
-~/tsynapse/hub.sh restore <name>
-```
-
-The first command lists the backups, the second one restores one. It verifies the backup before it changes anything, and saves the current data. If that fails, it stops. `--without-backup` continues without saving the current data. If a file in the backup is damaged or missing, it names the file and stops. `--without-missing` restores everything else. If the backup needs a newer version of the hub, it names the version and stops. Update the hub first, and restore again.
-
-**These backups are on the same disk as the hub,** so a disk failure destroys them, too. Let one of your computers keep copies:
-
-1. The app on your phone asks once, under **Settings > Hub**, when a computer with `tsyn` is connected. Later you find the same choice under **Settings > Hub > Backups**.
-2. From then on, that computer downloads each new backup automatically, only the parts that it does not have, and keeps the last 14. Interrupted downloads resume.
-3. The app shows the time of the last copy. After 7 days without one you get a message.
-
-The computer needs enough disk space for all files of the hub, and it always leaves a part of its disk free. `tsyn copies` lists the copies and their folder. `tsyn uninstall` does not delete them, so delete the folder yourself when you do not need them. To exclude a computer permanently, install its node with `--keep-backups false`.
-
-To create a full backup in one file, for example for external storage:
-
-```bash
-~/tsynapse/hub.sh backup
-```
-
-This writes it to `~/tsynapse/backups` while the hub runs, and keeps the last 7. To change the number, run `~/tsynapse/hub.sh keep 30` once. `hub.sh restore <file>` restores it, also on a [new server](#a-new-server).
-
-**A backup is private and not encrypted.** It contains your chat and files, the notifications of your phones, your sessions with coding agents, and the tokens for push messages. The same applies to a copy on another computer: only your user account can read it, and an encrypted disk protects it when the computer is stolen.
-
-**Backups and copies do not include `hub.env` and `credentials/`,** because they contain passwords and keys. Store these two yourself in a safe place, such as a password manager. A restore lists the settings that you have to set again.
-
-## A new server
-
-This moves the hub with all its devices, also when the old server is lost. Nothing changes on the old server, so you can return to it at any time.
-
-1. **Create a full backup.** If the old server still works, stop its hub first, so that it receives no new data:
-
-   ```bash
-   ~/tsynapse/hub.sh stop
-   ~/tsynapse/hub.sh backup
-   ```
-
-   Copy the file that it names, and also `~/tsynapse/hub.env` and `~/tsynapse/credentials/`. If the old server is lost, export the last copy from the computer that keeps them. The program is in `~/.local/bin`, on Windows in `%LOCALAPPDATA%\Programs\tsynapse`. With only the desktop app it is inside the app, on macOS as `/Applications/tsynapse.app/Contents/MacOS/tsyn`:
-
-   ```bash
-   tsyn copies
-   tsyn copies --export newest > tsynapse.tar
-   ```
-
-   In PowerShell, run the second one with `cmd /c`, because the redirection of PowerShell corrupts binary files: `cmd /c "tsyn copies --export newest > tsynapse.tar"`.
-
-2. **Install the hub** as in [step 2](#2-the-hub), with the same version as before or a newer one. The new server still has a different address, so no device sees the empty hub.
-
-3. **Restore the settings.** Copy the lines that you had added from the old `hub.env` into the new `~/tsynapse/hub.env`, and the keys into `~/tsynapse/credentials/`. Without the old files, set them again as in [step 3](#3-a-computer) and [step 4](#4-the-phone).
-
-4. **Restore.** This also starts the hub with the settings from before:
-
-   ```bash
-   ~/tsynapse/hub.sh restore tsynapse.tar
-   ```
-
-5. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. The hub there notices it within a minute and starts again. Every phone, browser and computer then finds the hub where it was. If you skip this, enter the new address on every device, and say yes when it asks whether this is your hub.
-
-6. **Wait a minute.** Phones, browsers and nodes reconnect automatically, and all approvals from your phone are still valid. A node verifies that the new server has the key of your hub, which is in the backup, and logs `the hub moved to another computer`. A computer that is off now does this later. The computer that keeps copies continues in the same folder and only downloads new data.
-
-If a node logs `another computer answers at the address of the hub` instead, it never received the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](#3-a-computer) there again, with the same `--capabilities` and folders. In the desktop app, disable the capabilities and enable them again.
-
-**A macOS app that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
-
-**Check it** in the app: the page of each computer under **Devices** says that it is connected, and **Settings > Hub > Backups** shows a new backup after some minutes and a new copy after that.
-
-## The keys
-
-They are in `~/.tsynapse-release` on the computer where you build. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` sets another location outside of the repository. Nothing else needs these keys, not even the hub.
-
-| File | What it signs |
+| Page | What it covers |
 | --- | --- |
-| `signing-key.pem` | the release: the list of all binaries and apps with their checksums |
-| `release-keys.json` | nothing. It lists the keys that your nodes accept, once there is a spare one |
-| `android.keystore`, `android-password` | the Android app |
-| `desktop.key`, `desktop.key.pub` | the desktop app |
-
-**With a spare key** you do not have to reinstall every node when the first key is lost or stolen:
-
-```bash
-pnpm release:keys --spare
-```
-
-It creates a second key in `~/.tsynapse-release-spare`. Move that folder to another place, separate from the backup of the first key. Your nodes accept both keys after the next release. `pnpm release:keys` lists the keys. To use the spare key:
-
-1. Copy its `signing-key.pem` to `~/.tsynapse-release`, and `release-keys.json` too if that is missing.
-2. Revoke the old key with `pnpm release:keys --drop <start of the old key>`.
-3. Build and install a release, and create a new spare key.
-
-The spare key only covers the nodes. The Android app and the desktop app have one key each, so you still need the backup of the folder.
-
-## The desktop app for Linux and Windows
-
-`pnpm release --desktop` builds the app for every system whose toolchain is installed, and prints the install command for each missing one. It needs [Rust](https://rustup.rs) and these tools:
-
-| Built on | For | What it needs |
-| --- | --- | --- |
-| Linux | itself and Windows | The [system packages of Tauri](https://v2.tauri.app/start/prerequisites/#linux). For Windows `sudo apt install clang lld llvm nsis` and the three commands below |
-| A Mac | Apple silicon, Intel and Windows | `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. For Windows `brew install llvm lld makensis` and the three commands below |
-
-```bash
-rustup target add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-cargo xwin cache xwin
-```
-
-The last one downloads the Windows SDK and asks you to accept Microsoft's license.
-
-**The desktop app is not code-signed** by Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](#3-a-computer) downloads the app without a browser, so macOS opens it without a warning. This is not tested on Windows yet.
-
-**The macOS app can only be built on a Mac.** After a release from Linux, the hub keeps offering its last macOS app, which works with the new hub. You can add a new one from a Mac at any time, from the same commit and with the same signing keys:
-
-```bash
-pnpm release --only-macos --install
-```
-
-This does not restart the hub. Without SSH, omit `--install`, copy `tsynapse-macos-<version>.tar.gz` to the hub, unpack it there and run `hub.sh install` in it. A later release with its own macOS app replaces it.
-
-## Troubleshooting
-
-| Problem | Solution |
-| --- | --- |
-| The command from step 3 ends without output | Tailscale is not connected on that computer, or it is logged in to another tailnet than the hub |
-| `403` while downloading the script | The Tailscale login of the computer is not allowed on the hub. See step 2 |
-| `is not reached through Tailscale` | Connect Tailscale on that computer. The node retries automatically |
-| The app or a browser does not reach the hub while another VPN is connected | That VPN also routes the IPv4 range of Tailscale. An app that was connected before switches to the IPv6 address of the hub, and **Settings > Hub** says so. For the first connection, or in a browser, use that address: `http://[<address>]:7420`. `tailscale ip -6 <hub>` prints it. `tsyn` bypasses such a VPN automatically |
-| `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server) without its data, or with a backup from an older version. Run the command from step 3 again. If you did not move it, somebody else uses its address |
-| `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there has the reason, for example a full disk |
-| A capability of a computer is not allowed yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
-| The hub is slow, sends no messages, or its disk is full | See **Settings > Hub** in the app, or run `~/tsynapse/hub.sh status`, which also shows the disk usage of Docker |
-| The hub does not start | See `~/tsynapse/hub.sh logs` |
-| You need a log from before the last update of the hub | `~/tsynapse/logs` has the compressed logs of the last two versions. Read them with `zcat` or `zgrep` |
-| No device reaches the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |
-| `Update failed` at a computer | The node keeps the old version and retries after an hour, at most three times. To retry later, turn **Update by itself** off and on. `node.log` there has the details |
-| The app on the phone does not update | **Settings > About** shows the reason. If it waits for the first phone of a staged update, open the app there, or press **Give it to all now** under **Settings > Hub**. `INSTALL_FAILED_…` is an error code of Android. After a failure the app retries within a day, or immediately with **Install now** |
-| The desktop app rolled back to the old version | **Settings > About** shows the reason. It installs that version again only when you press **Install and start again** |
-| A node does not connect | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
+| [computers.md](computers.md) | sending files from a script, messages when a command has finished, remote shutdown, reinstalling a node |
+| [updates.md](updates.md) | installing a new release, rolling back, the signing keys, the desktop apps |
+| [backups.md](backups.md) | what a backup contains, copies on another computer, moving to a new server |
+| [troubleshooting.md](troubleshooting.md) | error messages and what to do |
+| [settings.md](settings.md) | every setting of the hub and of a node |
+| [security.md](security.md) | who can do what, and what is not protected |
 
 ## Uninstall
 

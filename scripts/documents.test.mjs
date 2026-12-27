@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -70,4 +71,93 @@ test('every event of the hub is in the catalogue', () => {
   const events = Array.from(inCode, ([, event]) => event).toSorted();
   assert.ok(events.length > 30);
   assert.deepEqual(Array.from(inCatalogue, ([, event]) => event).toSorted(), events);
+});
+
+const blocks = documents
+  .filter(({ file }) => file !== 'AGENTS.md')
+  .flatMap(({ file, text }) =>
+    Array.from(text.matchAll(/^ *```(?:bash|sh)\n([\s\S]*?)^ *```/gm), ([, block]) => ({
+      file,
+      block,
+    })),
+  );
+
+test('a command can be copied: no <name> that a shell takes for a redirection', () => {
+  assert.ok(blocks.length > 20);
+  const withPlaceholder = blocks.flatMap(({ file, block }) =>
+    Array.from(block.matchAll(/<[a-z][^<>\n]*>/g), ([found]) => `${file}: ${found}`),
+  );
+  assert.deepEqual(withPlaceholder, []);
+});
+
+test('a document names only commands of pnpm that work from the root', () => {
+  const scriptsOf = (file) => new Set(Object.keys(JSON.parse(read(file)).scripts ?? {}));
+  const packages = new Map(
+    files
+      .filter((file) => /^(apps|packages)\/[^/]+\/package\.json$/.test(file))
+      .map((file) => [JSON.parse(read(file)).name, scriptsOf(file)]),
+  );
+  const ofPnpm = new Set([
+    'add',
+    'dlx',
+    'exec',
+    'install',
+    'licenses',
+    'outdated',
+    'patch',
+    'run',
+    'up',
+  ]);
+  const ofRoot = scriptsOf('package.json');
+  const guides = documents.filter(
+    ({ file }) => !/^docs\/decisions\/|security-of-agents/.test(file),
+  );
+  const commands = guides.flatMap(({ file, text }) =>
+    Array.from(
+      text.matchAll(/(?<=^|`|\n *|&& )pnpm (?:--filter (\S+) )?([a-z][\w:-]*)/g),
+      ([command, filter, name]) => ({ file, command, filter, name }),
+    ),
+  );
+  assert.ok(commands.length > 60);
+  const lost = commands.filter(
+    ({ filter, name }) => !ofPnpm.has(name) && !(filter ? packages.get(filter) : ofRoot)?.has(name),
+  );
+  assert.deepEqual(
+    lost.map(({ file, command }) => `${file}: ${command}`),
+    [],
+  );
+});
+
+const withoutBlocks = (text) => text.replaceAll(/^ *```[\s\S]*?^ *```/gm, '');
+
+const anchorOf = (heading) =>
+  heading
+    .replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}\-_ ]/gu, '')
+    .replaceAll(' ', '-');
+
+test('a link in a document leads to a file and a heading that are there', () => {
+  const anchors = new Map(
+    documents.map(({ file, text }) => [
+      file,
+      new Set(Array.from(withoutBlocks(text).matchAll(/^#+ (.+)$/gm), ([, one]) => anchorOf(one))),
+    ]),
+  );
+  const links = documents.flatMap(({ file, text }) =>
+    Array.from(withoutBlocks(text).matchAll(/\]\((?!\w+:)([^)\s]+)\)/g), ([, link]) => {
+      const [path, anchor] = link.split('#');
+      const target = path ? posix.join(posix.dirname(file), path) : file;
+      return { file, link, target, anchor };
+    }),
+  );
+  assert.ok(links.length > 150);
+  const lost = links.filter(
+    ({ target, anchor }) =>
+      !existsSync(`${root}${target}`) || (anchor && !(anchors.get(target)?.has(anchor) ?? true)),
+  );
+  assert.deepEqual(
+    lost.map(({ file, link }) => `${file}: ${link}`),
+    [],
+  );
 });

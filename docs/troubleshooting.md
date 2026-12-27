@@ -1,0 +1,19 @@
+# Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| The [command that adds a computer](setup.md#3-a-computer) ends without output | Tailscale is not connected on that computer, or it is logged in to another tailnet than the hub |
+| `403` while downloading the script | The Tailscale login of the computer is not allowed on the hub. See [step 2](setup.md#2-the-hub) |
+| `is not reached through Tailscale` | Connect Tailscale on that computer. The node retries automatically |
+| The app or a browser does not reach the hub while another VPN is connected | That VPN also routes the IPv4 range of Tailscale. An app that was connected before switches to the IPv6 address of the hub, and **Settings > Hub** says so. For the first connection, or in a browser, use that address: `http://[<address>]:7420`. `tailscale ip -6 <hub>` prints it. `tsyn` bypasses such a VPN automatically |
+| `another computer answers at the address of the hub` | You moved the hub to [a new server](backups.md#a-new-server) without its data, or with a backup from an older version. Run the [command that adds a computer](setup.md#3-a-computer) again. If you did not move it, somebody else uses its address |
+| `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there has the reason, for example a full disk |
+| A capability of a computer is not allowed yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, see [step 3](setup.md#3-a-computer) |
+| The hub is slow, sends no messages, or its disk is full | See **Settings > Hub** in the app, or run `~/tsynapse/hub.sh status`, which also shows the disk usage of Docker |
+| The hub does not start | See `~/tsynapse/hub.sh logs` |
+| You need a log from before the last update of the hub | `~/tsynapse/logs` has the compressed logs of the last two versions. Read them with `zcat` or `zgrep` |
+| No device reaches the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in [step 2](setup.md#2-the-hub) |
+| `Update failed` at a computer | The node keeps the old version and retries after an hour, at most three times. To retry later, turn **Update by itself** off and on. `node.log` there has the details |
+| The app on the phone does not update | **Settings > About** shows the reason. If it waits for the first phone of a staged update, open the app there, or press **Give it to all now** under **Settings > Hub**. `INSTALL_FAILED_…` is an error code of Android. After a failure the app retries within a day, or immediately with **Install now** |
+| The desktop app rolled back to the old version | **Settings > About** shows the reason. It installs that version again only when you press **Install and start again** |
+| A node does not connect | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
