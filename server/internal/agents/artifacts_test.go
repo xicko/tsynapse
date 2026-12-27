@@ -125,14 +125,58 @@ func TestADocumentOutsideOfTheFolderOpensWithItsSeal(t *testing.T) {
 	if !page.Markdown || page.Title != "My notes" {
 		t.Fatalf("the document is %+v", page)
 	}
-	b.wantLeft(session.ID, "document plan")
+	b.wantLeft(session.ID, "document plan new")
+	b.reviews(map[string]any{"contentIds": []string{page.ID}})
 	b.deliver(session.ID, naming(3, named(notesPath, "", content)))
 	b.wantLeft(session.ID, "document plan")
 	if document := b.phone.Get("/agent-pages/"+page.ID+"/document", "Sec-Fetch-Dest: iframe").Body.String(); !strings.Contains(document, "&lt;script&gt;") || strings.Contains(document, "<script>") {
 		t.Fatalf("an older app gets %q", document)
 	}
-	b.answerWith(nodelink.MethodAgentPage, nil, nodelink.Errorf(nodelink.CodeInvalid, "this is not an HTML page"))
-	b.opens(session.ID, notesPath, http.StatusConflict)
+	for code, want := range map[nodelink.Code]int{nodelink.CodeInvalid: http.StatusConflict, nodelink.CodeUnfit: http.StatusUnprocessableEntity} {
+		b.answerWith(nodelink.MethodAgentPage, nil, nodelink.Errorf(code, "this page is empty"))
+		b.opens(session.ID, notesPath, want)
+	}
+}
+
+func TestEachSpellingOfAFileOpensWithItsSeal(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	session := b.startOne()
+	const content = "# The plan"
+	full, short := named(notesPath, "The plan", content), named(notesPath, "The plan", content)
+	short.Address = "~/notes/plan.md"
+	b.deliver(session.ID, state(1, 1, stateWorking), naming(2, full, short))
+	b.wantLeft(session.ID, "document The plan new")
+	newer := named(notesPath, "The plan", content+", shorter")
+	newer.Address = "../notes/plan.md"
+	b.deliver(session.ID, naming(3, newer))
+	for _, address := range []string{full.Address, short.Address, newer.Address} {
+		asked := b.answerWith(nodelink.MethodAgentPage, nodelink.AgentPageFound{AttachmentID: b.sentBy(workshop, []byte(content)), Path: notesPath}, nil)
+		b.opens(session.ID, address, http.StatusOK)
+		if wanted := (*asked)[0].(nodelink.AgentPageWanted); wanted.Seal != full.Seal || wanted.Path != notesPath {
+			t.Errorf("%s is asked for as %+v", address, wanted)
+		}
+	}
+	b.shows(workshop, session, nodelink.AgentPageShown{AttachmentID: b.sentBy(workshop, []byte(content)), Path: notesPath})
+	if left := b.wantLeft(session.ID, "document The plan new"); left[0].ContentID == "" {
+		t.Fatalf("what the agent showed cannot be opened: %+v", left[0])
+	}
+	asked := b.answerWith(nodelink.MethodAgentPage, nil, nodelink.Errorf(nodelink.CodeNotFound, "gone"))
+	b.opens(session.ID, short.Address, http.StatusNotFound)
+	if wanted := (*asked)[0].(nodelink.AgentPageWanted); wanted.Seal != full.Seal {
+		t.Errorf("an older link lost its seal: %+v", wanted)
+	}
+}
+
+func TestPagesWithoutATitleStayApart(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	session := b.startOne()
+	b.deliver(session.ID, state(1, 1, stateWorking))
+	for _, content := range []string{"<p>one</p>", "<p>two</p>"} {
+		b.shows(workshop, session, nodelink.AgentPageShown{AttachmentID: b.sentBy(workshop, []byte(content))})
+	}
+	b.wantLeft(session.ID, "page Page new", "page Page new")
 }
 
 func TestWhatAWorkerOnlyNamesIsForItsManager(t *testing.T) {

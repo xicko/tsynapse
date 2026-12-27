@@ -17562,7 +17562,7 @@
     },
     "/agent-sessions/{sessionId}/pages": {
       "post": {
-        "description": "The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that the agent wrote in this session and named in an answer. An answer of this session has to have the address.",
+        "description": "The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that an answer named and that changed since the session began. An answer of this session has to have the address.",
         "operationId": "open-agent-page",
         "parameters": [
           {

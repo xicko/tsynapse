@@ -1403,30 +1403,28 @@ WHERE age <= sqlc.arg('newest')::bigint
 GROUP BY provider
 ORDER BY provider;
 
--- name: KnowAgentArtifact :execrows
-UPDATE agent_artifacts
-SET address = sqlc.arg('address'), path = sqlc.arg('path'), seal = sqlc.arg('seal')
-WHERE session_id = sqlc.arg('session_id') AND identity = sqlc.arg('identity') AND sha256 = sqlc.arg('sha256') AND sha256 <> '';
+-- name: FindAgentArtifact :one
+SELECT * FROM agent_artifacts
+WHERE session_id = sqlc.arg('session_id')
+    AND (identity = sqlc.arg('identity') OR sqlc.arg('address')::text <> '' AND identity = 'address:' || sqlc.arg('address')::text)
+ORDER BY identity = sqlc.arg('identity') DESC
+LIMIT 1;
 
--- name: AdoptAgentArtifact :exec
-UPDATE agent_artifacts AS older
-SET identity = sqlc.arg('identity')
-WHERE older.session_id = sqlc.arg('session_id') AND older.identity = 'address:' || sqlc.arg('address')::text
-    AND NOT EXISTS (
-        SELECT 1 FROM agent_artifacts AS other
-        WHERE other.session_id = older.session_id AND other.identity = sqlc.arg('identity')
-    );
+-- name: KnowAgentArtifact :exec
+UPDATE agent_artifacts
+SET identity = $2, path = $3, address = $4, spellings = $5, seal = $6, content_id = $7
+WHERE id = $1;
 
 -- name: ForgetAgentArtifact :exec
-DELETE FROM agent_artifacts WHERE session_id = $1 AND identity = $2;
+DELETE FROM agent_artifacts WHERE id = $1;
 
 -- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
 
 -- name: FindAgentArtifactAt :one
 SELECT * FROM agent_artifacts
-WHERE session_id = $1 AND address = $2
+WHERE session_id = sqlc.arg('session_id') AND sqlc.arg('address')::text = ANY(spellings)
 ORDER BY id DESC
 LIMIT 1;
 
@@ -1448,11 +1446,12 @@ WHERE reviewed_at IS NULL
     AND (id = ANY(sqlc.arg('ids')::uuid[]) OR content_id = ANY(sqlc.arg('content_ids')::uuid[]) OR session_id = sqlc.narg('session_id') AND id <= sqlc.narg('through'))
 RETURNING session_id;
 
--- name: ReviewAgentArtifactAt :execrows
-UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at'), sha256 = sqlc.arg('sha256')
-WHERE session_id = sqlc.arg('session_id') AND address <> ''
-    AND (address = sqlc.arg('address') OR path <> '' AND path = sqlc.arg('path'))
-    AND (reviewed_at IS NULL OR sha256 <> sqlc.arg('sha256'));
+-- name: FillAgentArtifact :exec
+UPDATE agent_artifacts
+SET content_id = sqlc.arg('content_id'), sha256 = sqlc.arg('sha256'), address = coalesce(nullif(address, ''), sqlc.arg('address')::text)
+WHERE session_id = sqlc.arg('session_id')
+    AND (sqlc.arg('address')::text = ANY(spellings) OR path <> '' AND path = sqlc.arg('path'))
+    AND (address <> '' OR sha256 = sqlc.arg('sha256'));
 
 -- name: RemoveAgentArtifacts :exec
 DELETE FROM agent_artifacts WHERE session_id = $1;

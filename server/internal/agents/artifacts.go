@@ -7,13 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
-	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/papers"
 )
@@ -26,8 +26,9 @@ const (
 
 	untitledFile = "File"
 
-	namesLimit    = 20
-	hexadecimalOf = 64
+	namesLimit     = 20
+	spellingsLimit = 20
+	hexadecimalOf  = 64
 )
 
 type artifact struct {
@@ -48,7 +49,7 @@ func (a artifact) identity() string {
 		return "file:" + a.path + " " + a.recipient
 	case a.path != "":
 		return "path:" + a.path
-	case a.kind == artifactPicture && a.content != nil:
+	case a.content != nil && (a.kind == artifactPicture || a.title == untitledPage):
 		return "content:" + a.content.ID.String()
 	default:
 		return "title:" + a.title
@@ -69,31 +70,40 @@ func withContent(left artifact, content store.AgentAttachment) artifact {
 
 func (c *change) leave(ctx context.Context, left artifact) error {
 	identity := left.identity()
-	if left.address != "" {
-		if err := c.queries.AdoptAgentArtifact(ctx, store.AdoptAgentArtifactParams{SessionID: c.session.ID, Identity: identity, Address: left.address}); err != nil {
-			return fmt.Errorf("find a page by its older name: %w", err)
-		}
+	known, err := c.queries.FindAgentArtifact(ctx, store.FindAgentArtifactParams{SessionID: c.session.ID, Identity: identity, Address: left.address})
+	isKnown := err == nil
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("look for something that an agent left: %w", err)
 	}
-	if left.recipient == "" {
-		known, err := c.queries.KnowAgentArtifact(ctx, store.KnowAgentArtifactParams{
-			SessionID: c.session.ID, Identity: identity, Address: left.address, Path: left.path, Seal: left.seal, Sha256: left.sha256,
+	contentID := known.ContentID
+	if left.content != nil {
+		contentID = &left.content.ID
+	}
+	spellings, seal := withSpelling(known.Spellings, left.address), cmp.Or(left.seal, known.Seal)
+	if isKnown && left.sha256 != "" && known.Sha256 == left.sha256 {
+		address := left.address
+		if left.content == nil && known.ContentID != nil && known.Address == "" {
+			address = ""
+		}
+		err := c.queries.KnowAgentArtifact(ctx, store.KnowAgentArtifactParams{
+			ID: known.ID, Identity: identity, Path: left.path, Address: address, Spellings: spellings, Seal: seal, ContentID: contentID,
 		})
 		if err != nil {
-			return fmt.Errorf("look for something that an agent left: %w", err)
+			return fmt.Errorf("note another name of something that an agent left: %w", err)
 		}
-		if known > 0 {
-			return nil
-		}
+		return nil
 	}
-	if err := c.queries.ForgetAgentArtifact(ctx, store.ForgetAgentArtifactParams{SessionID: c.session.ID, Identity: identity}); err != nil {
-		return fmt.Errorf("replace something that an agent left: %w", err)
+	if isKnown {
+		if err := c.queries.ForgetAgentArtifact(ctx, known.ID); err != nil {
+			return fmt.Errorf("replace something that an agent left: %w", err)
+		}
 	}
 	row := store.LeaveAgentArtifactParams{
 		SessionID: c.session.ID, Identity: identity, Kind: left.kind, Title: left.title, Sequence: c.session.LastSequence, LeftAt: c.now,
-		Sha256: left.sha256, Address: left.address, Path: left.path, Seal: left.seal, Recipient: left.recipient,
+		Sha256: left.sha256, Address: left.address, Spellings: spellings, Path: left.path, Seal: seal, Recipient: left.recipient,
 	}
 	if left.content != nil {
-		row.ContentID = &left.content.ID
+		row.ContentID = contentID
 	}
 	if left.isWork {
 		row.ReviewedAt = &c.now
@@ -103,6 +113,14 @@ func (c *change) leave(ctx context.Context, left artifact) error {
 	}
 	c.left = true
 	return nil
+}
+
+func withSpelling(known []string, address string) []string {
+	spellings := slices.DeleteFunc(slices.Clone(known), func(spelling string) bool { return spelling == address })
+	if address != "" {
+		spellings = append(spellings, address)
+	}
+	return append([]string{}, spellings[max(0, len(spellings)-spellingsLimit):]...)
 }
 
 func (c *change) leaveNamed(ctx context.Context, names []nodelink.AgentNamedFile) error {
@@ -139,16 +157,12 @@ func (s *Service) artifactAt(ctx context.Context, sessionID uuid.UUID, address s
 	return known, nil
 }
 
-func (s *Service) reviewAt(ctx context.Context, sessionID uuid.UUID, address, place string, seen keptPage) error {
-	now := s.now()
-	reviewed, err := s.queries.ReviewAgentArtifactAt(ctx, store.ReviewAgentArtifactAtParams{
-		SessionID: sessionID, Address: address, Path: storable(place), Sha256: hex.EncodeToString(seen.content.Sha256), ReviewedAt: &now,
+func (s *Service) fillArtifact(ctx context.Context, sessionID uuid.UUID, address, place string, opened keptPage) error {
+	err := s.queries.FillAgentArtifact(ctx, store.FillAgentArtifactParams{
+		SessionID: sessionID, Address: address, Path: storable(place), ContentID: &opened.ID, Sha256: hex.EncodeToString(opened.content.Sha256),
 	})
 	if err != nil {
-		return fmt.Errorf("mark a page as reviewed: %w", err)
-	}
-	if reviewed > 0 {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+		return fmt.Errorf("note the page of what an agent named: %w", err)
 	}
 	return nil
 }

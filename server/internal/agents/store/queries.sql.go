@@ -37,27 +37,6 @@ func (q *Queries) AddAgentCrewNote(ctx context.Context, arg AddAgentCrewNotePara
 	return err
 }
 
-const adoptAgentArtifact = `-- name: AdoptAgentArtifact :exec
-UPDATE agent_artifacts AS older
-SET identity = $1
-WHERE older.session_id = $2 AND older.identity = 'address:' || $3::text
-    AND NOT EXISTS (
-        SELECT 1 FROM agent_artifacts AS other
-        WHERE other.session_id = older.session_id AND other.identity = $1
-    )
-`
-
-type AdoptAgentArtifactParams struct {
-	Identity  string
-	SessionID uuid.UUID
-	Address   string
-}
-
-func (q *Queries) AdoptAgentArtifact(ctx context.Context, arg AdoptAgentArtifactParams) error {
-	_, err := q.db.Exec(ctx, adoptAgentArtifact, arg.Identity, arg.SessionID, arg.Address)
-	return err
-}
-
 const allowGitHubChanges = `-- name: AllowGitHubChanges :exec
 INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
@@ -1223,9 +1202,73 @@ func (q *Queries) EndScheduledAgentWork(ctx context.Context, arg EndScheduledAge
 	return err
 }
 
+const fillAgentArtifact = `-- name: FillAgentArtifact :exec
+UPDATE agent_artifacts
+SET content_id = $1, sha256 = $2, address = coalesce(nullif(address, ''), $3::text)
+WHERE session_id = $4
+    AND ($3::text = ANY(spellings) OR path <> '' AND path = $5)
+    AND (address <> '' OR sha256 = $2)
+`
+
+type FillAgentArtifactParams struct {
+	ContentID *uuid.UUID
+	Sha256    string
+	Address   string
+	SessionID uuid.UUID
+	Path      string
+}
+
+func (q *Queries) FillAgentArtifact(ctx context.Context, arg FillAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, fillAgentArtifact,
+		arg.ContentID,
+		arg.Sha256,
+		arg.Address,
+		arg.SessionID,
+		arg.Path,
+	)
+	return err
+}
+
+const findAgentArtifact = `-- name: FindAgentArtifact :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient FROM agent_artifacts
+WHERE session_id = $1
+    AND (identity = $2 OR $3::text <> '' AND identity = 'address:' || $3::text)
+ORDER BY identity = $2 DESC
+LIMIT 1
+`
+
+type FindAgentArtifactParams struct {
+	SessionID uuid.UUID
+	Identity  string
+	Address   string
+}
+
+func (q *Queries) FindAgentArtifact(ctx context.Context, arg FindAgentArtifactParams) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, findAgentArtifact, arg.SessionID, arg.Identity, arg.Address)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Spellings,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+	)
+	return i, err
+}
+
 const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient FROM agent_artifacts
-WHERE session_id = $1 AND address = $2
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient FROM agent_artifacts
+WHERE session_id = $1 AND $2::text = ANY(spellings)
 ORDER BY id DESC
 LIMIT 1
 `
@@ -1250,6 +1293,7 @@ func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifact
 		&i.ContentID,
 		&i.Sha256,
 		&i.Address,
+		&i.Spellings,
 		&i.Path,
 		&i.Seal,
 		&i.Recipient,
@@ -1689,16 +1733,11 @@ func (q *Queries) ForbidGitHubChanges(ctx context.Context, nodeID string) error 
 }
 
 const forgetAgentArtifact = `-- name: ForgetAgentArtifact :exec
-DELETE FROM agent_artifacts WHERE session_id = $1 AND identity = $2
+DELETE FROM agent_artifacts WHERE id = $1
 `
 
-type ForgetAgentArtifactParams struct {
-	SessionID uuid.UUID
-	Identity  string
-}
-
-func (q *Queries) ForgetAgentArtifact(ctx context.Context, arg ForgetAgentArtifactParams) error {
-	_, err := q.db.Exec(ctx, forgetAgentArtifact, arg.SessionID, arg.Identity)
+func (q *Queries) ForgetAgentArtifact(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetAgentArtifact, id)
 	return err
 }
 
@@ -2405,34 +2444,33 @@ func (q *Queries) KeepAgentTokens(ctx context.Context, arg KeepAgentTokensParams
 	return result.RowsAffected(), nil
 }
 
-const knowAgentArtifact = `-- name: KnowAgentArtifact :execrows
+const knowAgentArtifact = `-- name: KnowAgentArtifact :exec
 UPDATE agent_artifacts
-SET address = $1, path = $2, seal = $3
-WHERE session_id = $4 AND identity = $5 AND sha256 = $6 AND sha256 <> ''
+SET identity = $2, path = $3, address = $4, spellings = $5, seal = $6, content_id = $7
+WHERE id = $1
 `
 
 type KnowAgentArtifactParams struct {
-	Address   string
-	Path      string
-	Seal      string
-	SessionID uuid.UUID
+	ID        uuid.UUID
 	Identity  string
-	Sha256    string
+	Path      string
+	Address   string
+	Spellings []string
+	Seal      string
+	ContentID *uuid.UUID
 }
 
-func (q *Queries) KnowAgentArtifact(ctx context.Context, arg KnowAgentArtifactParams) (int64, error) {
-	result, err := q.db.Exec(ctx, knowAgentArtifact,
-		arg.Address,
-		arg.Path,
-		arg.Seal,
-		arg.SessionID,
+func (q *Queries) KnowAgentArtifact(ctx context.Context, arg KnowAgentArtifactParams) error {
+	_, err := q.db.Exec(ctx, knowAgentArtifact,
+		arg.ID,
 		arg.Identity,
-		arg.Sha256,
+		arg.Path,
+		arg.Address,
+		arg.Spellings,
+		arg.Seal,
+		arg.ContentID,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	return err
 }
 
 const knownAgentAttachmentIDs = `-- name: KnownAgentAttachmentIDs :many
@@ -2460,8 +2498,8 @@ func (q *Queries) KnownAgentAttachmentIDs(ctx context.Context, ids []uuid.UUID) 
 }
 
 const leaveAgentArtifact = `-- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 `
 
 type LeaveAgentArtifactParams struct {
@@ -2475,6 +2513,7 @@ type LeaveAgentArtifactParams struct {
 	ContentID  *uuid.UUID
 	Sha256     string
 	Address    string
+	Spellings  []string
 	Path       string
 	Seal       string
 	Recipient  string
@@ -2492,6 +2531,7 @@ func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifact
 		arg.ContentID,
 		arg.Sha256,
 		arg.Address,
+		arg.Spellings,
 		arg.Path,
 		arg.Seal,
 		arg.Recipient,
@@ -2685,7 +2725,7 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 }
 
 const listAgentArtifacts = `-- name: ListAgentArtifacts :many
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient FROM agent_artifacts
 WHERE session_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -2718,6 +2758,7 @@ func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifacts
 			&i.ContentID,
 			&i.Sha256,
 			&i.Address,
+			&i.Spellings,
 			&i.Path,
 			&i.Seal,
 			&i.Recipient,
@@ -7112,29 +7153,19 @@ func (q *Queries) RemoveOpenAgentTodos(ctx context.Context, ids []uuid.UUID) (in
 	return result.RowsAffected(), nil
 }
 
-const reviewAgentArtifactAt = `-- name: ReviewAgentArtifactAt :execrows
-UPDATE agent_artifacts SET reviewed_at = $1, sha256 = $2
-WHERE session_id = $3 AND address <> ''
-    AND (address = $4 OR path <> '' AND path = $5)
-    AND (reviewed_at IS NULL OR sha256 <> $2)
+const retitleAgentWorker = `-- name: RetitleAgentWorker :execrows
+UPDATE agent_sessions SET title = $2, title_by = $3
+WHERE id = $1 AND is_worker AND title_by <> 'person' AND (title, title_by) <> ($2, $3)
 `
 
-type ReviewAgentArtifactAtParams struct {
-	ReviewedAt *time.Time
-	Sha256     string
-	SessionID  uuid.UUID
-	Address    string
-	Path       string
+type RetitleAgentWorkerParams struct {
+	ID      uuid.UUID
+	Title   string
+	TitleBy string
 }
 
-func (q *Queries) ReviewAgentArtifactAt(ctx context.Context, arg ReviewAgentArtifactAtParams) (int64, error) {
-	result, err := q.db.Exec(ctx, reviewAgentArtifactAt,
-		arg.ReviewedAt,
-		arg.Sha256,
-		arg.SessionID,
-		arg.Address,
-		arg.Path,
-	)
+func (q *Queries) RetitleAgentWorker(ctx context.Context, arg RetitleAgentWorkerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retitleAgentWorker, arg.ID, arg.Title, arg.TitleBy)
 	if err != nil {
 		return 0, err
 	}

@@ -186,13 +186,13 @@ func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, add
 	case err != nil:
 		return page, false, core.NodeError(err)
 	case found.Unchanged && isKept:
-		return kept, false, s.reviewAt(ctx, session.ID, address, found.Path, kept)
+		return kept, false, s.fillArtifact(ctx, session.ID, address, found.Path, kept)
 	}
 	page, err = s.replacePage(ctx, session, address, found.AttachmentID)
 	if err != nil {
 		return page, false, err
 	}
-	return page, false, s.reviewAt(ctx, session.ID, address, found.Path, page)
+	return page, false, s.fillArtifact(ctx, session.ID, address, found.Path, page)
 }
 
 func (s *Service) replacePage(ctx context.Context, session store.AgentSession, address, attachmentID string) (page keptPage, err error) {

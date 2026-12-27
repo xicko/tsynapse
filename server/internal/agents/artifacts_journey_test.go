@@ -57,6 +57,7 @@ func TestADocumentOutsideOfTheFolderOpensInTheApp(t *testing.T) {
 	if !opened.Markdown || opened.Title != "Two ways" {
 		t.Fatalf("the document is %+v", opened)
 	}
+	coretest.WantStatus(t, s.request(http.MethodPut, "/agent-artifacts/reviewed", map[string]any{"contentIds": []string{opened.ID}}, nil), http.StatusNoContent)
 	left("Two ways", true)
 	s.waitForState(id, "idle")
 	write("# Three ways")

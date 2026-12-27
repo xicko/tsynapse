@@ -42,6 +42,7 @@ type AgentArtifact struct {
 	ContentID  *uuid.UUID
 	Sha256     string
 	Address    string
+	Spellings  []string
 	Path       string
 	Seal       string
 	Recipient  string

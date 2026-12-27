@@ -1155,7 +1155,7 @@ export interface paths {
     readonly put?: never;
     /**
      * Open an HTML page or a Markdown document that an agent named in an answer
-     * @description The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that the agent wrote in this session and named in an answer. An answer of this session has to have the address.
+     * @description The computer of the session gives the page to the hub. It gives only HTML and Markdown files of at most 4 MB: from the folder of the session, from the folder of the skill answer-me-with-html, and those that an answer named and that changed since the session began. An answer of this session has to have the address.
      */
     readonly post: operations['open-agent-page'];
     readonly delete?: never;

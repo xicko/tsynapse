@@ -18,10 +18,10 @@ The tool `show_picture` takes a file from the folder of the session and one line
 
 The tab Artifacts of a session lists its pages, documents, pictures and sent files, with a mark until somebody opened them on any device. The hub keeps one row for each in `agent_artifacts`, with its place in the chat and never its content.
 
-- **What counts when an answer only names it:** an HTML or Markdown file that was written since the program of the session began, and that Git does not count as a file of a repository. Those belong to the changes. The computer decides this (`node/agent/named_files.go`), because only it sees the file.
-- **A new version** has another checksum. It moves to the top and is to review again. The same file named once more changes nothing.
+- **What counts when an answer only names it:** an HTML or Markdown file that changed since the program of the session began, and that Git does not count as a file of a repository. Those belong to the changes. The computer decides this (`node/agent/named_files.go`), because only it sees the file.
+- **A new version** has another checksum. It moves to the top and is to review again. The same file named once more changes nothing, and each way to write its name opens it.
 - **What only a worker names** is for its manager and has no mark. What it shows with a tool has one.
-- **Seen in the chat** counts for a picture, after a second on the screen.
+- **Opened** means that the page, the document or the picture was on the screen. A press that failed leaves the mark. In the chat a picture counts after a second.
 
 ## Web pages that an agent runs
 

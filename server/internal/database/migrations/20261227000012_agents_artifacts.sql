@@ -11,6 +11,7 @@ CREATE TABLE agent_artifacts (
     content_id uuid REFERENCES agent_attachments (id) ON DELETE SET NULL,
     sha256 text NOT NULL DEFAULT '',
     address text NOT NULL DEFAULT '',
+    spellings text[] NOT NULL DEFAULT '{}',
     path text NOT NULL DEFAULT '',
     seal text NOT NULL DEFAULT '',
     recipient text NOT NULL DEFAULT '',
@@ -19,14 +20,14 @@ CREATE TABLE agent_artifacts (
 
 CREATE INDEX agent_artifacts_to_review_idx ON agent_artifacts (id DESC) WHERE reviewed_at IS NULL;
 
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address)
-SELECT old.session_id, old.identity, old.kind, old.title, old.sequence, old.left_at, now(), old.content_id, encode(old.sha256, 'hex'), old.address
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings)
+SELECT old.session_id, old.identity, old.kind, old.title, old.sequence, old.left_at, now(), old.content_id, encode(old.sha256, 'hex'), old.address, array_remove(ARRAY[old.address], '')
 FROM (
     SELECT DISTINCT ON (known.session_id, known.identity) known.*
     FROM (
         SELECT
             event.session_id,
-            CASE event.kind WHEN 'page' THEN 'title:' || event.body ELSE 'content:' || content.id END AS identity,
+            CASE WHEN event.kind = 'page' AND event.body <> 'Page' THEN 'title:' || event.body ELSE 'content:' || content.id END AS identity,
             event.kind,
             event.body AS title,
             event.sequence,
