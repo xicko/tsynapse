@@ -17,8 +17,7 @@ const ofAllLint =
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
-const ofServerLibraries = /^server\/go\.(mod|sum)$/;
-const wholeProgram = './cmd/tsyn';
+const migrations = 'server/internal/database/migrations';
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const shell = /(\.sh|(^|\/)[^./]+|^\.(editorconfig|shellcheckrc)|^scripts\/check-shell\.mjs)$/;
 const powerShell = /(\.ps1|^scripts\/check-powershell\.mjs)$/;
@@ -145,6 +144,7 @@ function checkTheRest(files, root, base) {
   const scripts = [
     touches('.github', 'scripts') && 'node --test scripts/**/*.test.mjs',
     touches('deploy') && 'node --test deploy/**/*.test.mjs',
+    touches(migrations) && 'pnpm check:contract',
   ].filter(Boolean);
   const format = ['pnpm', 'exec', 'prettier', '--check', '--ignore-unknown', ...present];
   return {

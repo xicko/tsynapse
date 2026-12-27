@@ -18,7 +18,7 @@ The hub, the computers, the phones and the desktop apps are never all of the sam
 | **A request to the API** | The new field is optional. An older hub refuses it with 422, so the app sends it only when it is used, and says then that the hub is older |
 | **The link of the nodes** | The new field has `omitempty`, because the other side may not have it. Both sides ignore what they do not know |
 | **The link, when ignoring it would be dangerous** | A method of its own, such as `agent.startPlanned`. An older node answers `unknown_method` instead of doing the work without the limit |
-| **The database** | Add tables and columns. A migration that stops the version before says so with `INSERT INTO breaking_migrations (version) VALUES (<its own timestamp>);`. A test finds the usual cases |
+| **The database** | Add tables and columns. A migration that stops the version before says so with `INSERT INTO breaking_migrations (version) VALUES (<its own timestamp>);`. A test finds the usual cases. A migration that was released stays as it is, also its name, because every backup of that version is restored with it |
 
 ## Take something out
 
@@ -40,5 +40,6 @@ So a column that was dropped without a mark in the migration is found here. The 
 `pnpm check:contract` compares the contract of the API, `packages/api/openapi.json`, and that of the link, `server/internal/linkcontract/link.json`, with the last release. It needs a few seconds, and `pnpm check:scripts` runs it too. [`oasdiff`](https://github.com/oasdiff/oasdiff) judges both, and the files in `scripts/contract` hold the levels that differ from its own.
 
 - **The last release** is the newest tag `v*` or `released/*` below the present commit. `pnpm release --install` sets `released/<version>` on the computer where it runs. Without any tag, the last commit that the branch shares with `origin/main` takes its place.
+- **The migrations** of the last release have to be here unchanged. Otherwise the hub may refuse every backup of that version, because its tables are not those that the migrations make now. What was wrong in one is repaired in a new one. Without a tag this is not checked.
 - **The link** is described in `methods.go`: what each method asks, answers and streams. `make generate` writes `link.json`, and fails when a method or a type is missing. The fixed words of the link, such as `sleep` or `unavailable`, are in it too.
 - **Not covered:** words that are no constants of the link, such as the kinds of events of an agent, and what the parts do with the same field. The Kotlin code and the Go programs that call the API by hand are not compared with the contract either.

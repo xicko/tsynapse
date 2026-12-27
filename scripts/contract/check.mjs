@@ -1,5 +1,6 @@
 import { lastRelease } from '../last-release.mjs';
 import { compare, contracts } from './compare.mjs';
+import { changedMigrations } from './migrations.mjs';
 
 export function checkContracts(folder) {
   const release = lastRelease(folder);
@@ -12,6 +13,10 @@ export function checkContracts(folder) {
     if (breaks) broken.push(`${name} no longer serves ${reference}:\n\n${breaks}\n`);
     else said.push(`${name} ${isNew ? 'is new since' : 'still serves'} ${reference}`);
   }
+  const changed = isMarked ? changedMigrations(folder, reference) : [];
+  if (changed.length > 0) {
+    broken.push(`These migrations are not as ${reference} has them:\n\n${changed.join('\n')}\n`);
+  } else if (isMarked) said.push(`every migration of ${reference} is as it was`);
   if (broken.length > 0) broken.push('docs/versions.md says how something is added and removed.');
   return { said, broken };
 }

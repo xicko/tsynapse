@@ -57,7 +57,7 @@ test('a change of the server tests the packages it touches and the whole program
   assert.deepEqual(chosen['apps-test'], [
     'pnpm turbo run @tsynapse/desktop#test @tsynapse/api#test',
   ]);
-  const others = ['apps-test', 'client-generated', 'server-test'];
+  const others = ['apps-test', 'client-generated', 'scripts', 'server-test'];
   assert.deepEqual(Object.keys(chosen).sort(), [...rules, ...server, ...others].sort());
 });
 
@@ -105,6 +105,11 @@ test('the contract and new versions of libraries reach what depends on them', ()
   const every = chosenFor('pnpm-lock.yaml');
   assert.deepEqual(every['apps-test'].at(-1), 'pnpm turbo run @tsynapse/mobile#test');
   assert.deepEqual(every['apps-lint'], ['pnpm turbo run lint']);
+});
+
+test('a migration is compared with the last release', () => {
+  const chosen = chosenFor('server/internal/database/migrations/20261222000001_settings.sql');
+  assert.deepEqual(chosen.scripts, ['pnpm check:contract']);
 });
 
 test('new rules for lint inspect everything and test nothing', () => {
