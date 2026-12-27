@@ -955,15 +955,6 @@
     }
   },
   "src/features/panel/panel-list.web.tsx": {
-    "design/icon": {
-      "count": 1
-    },
-    "design/line": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 1
-    },
     "design/space": {
       "count": 1
     },
@@ -1396,17 +1387,11 @@
     }
   },
   "src/palette/palette.web.tsx": {
-    "design/icon": {
+    "design/line": {
       "count": 1
     },
-    "design/line": {
-      "count": 2
-    },
     "design/size": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 3
+      "count": 1
     }
   },
   "src/virtual-list/virtual-list.web.tsx": {

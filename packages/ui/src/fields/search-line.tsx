@@ -2,6 +2,9 @@ import { Search } from '@tamagui/lucide-icons';
 import type { RefObject } from 'react';
 import { Input, XStack } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
+
 type SearchLineProps = {
   readonly label: string;
   readonly value: string;
@@ -13,6 +16,7 @@ type SearchLineProps = {
   readonly onChange: (text: string) => void;
 };
 
+const asTheHead = oneOff(56, 'the line is the head of its window');
 const withoutOutline = { outlineStyle: 'none' } as object;
 
 export function SearchLine({
@@ -31,16 +35,16 @@ export function SearchLine({
       items="center"
       gap="$3"
       px="$4"
-      borderBottomWidth={1}
+      borderBottomWidth="$line.hairline"
       borderColor="$borderColor"
     >
-      <Search size={20} color="$textMuted" />
+      <Search size={scale.icon.standard} color="$textMuted" />
       <Input
         {...(field ? { ref: field as never } : {})}
         unstyled
         flex={1}
         minW={0}
-        height={tall ? 56 : '$8'}
+        height={tall ? asTheHead : '$8'}
         fontFamily="$body"
         fontSize="$4"
         color="$color"
