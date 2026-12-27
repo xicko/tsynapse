@@ -208,12 +208,12 @@ test('does not name the device when only one is shown', async () => {
   await sheetToClose('Apply');
 });
 
-test('shows a letter when the icon of an app does not load', async () => {
+test('shows letters when the icon of an app does not load', async () => {
   stored = [mirrored('2', { iconUrl: 'https://icons.example.com/chat.png' })];
   await open();
-  expect(screen.queryByText('E', { includeHiddenElements: true })).toBeNull();
+  expect(screen.queryByText('EC', { includeHiddenElements: true })).toBeNull();
   fireEvent(screen.UNSAFE_getByType(Image), 'error');
-  expect(screen.getByText('E', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('EC', { includeHiddenElements: true })).toBeOnTheScreen();
 });
 
 test('asks the hub for exactly what was chosen, and only after Apply', async () => {
