@@ -127,6 +127,12 @@ export type AppPrivacy = {
   readonly timeSinceStart: () => number;
 };
 
+export type PhoneLanguage = {
+  readonly isSupported: () => boolean;
+  readonly chosen: () => string | null;
+  readonly choose: (language: string | null) => void;
+};
+
 export type PushMessages = {
   readonly takeOpened: () => OpenedMessage | null;
   readonly onOpened: (listener: () => void) => () => void;
@@ -489,6 +495,7 @@ export type TsynapseNative = {
   readonly tailscale: Tailscale | null;
   readonly look: AppLook | null;
   readonly privacy: AppPrivacy | null;
+  readonly language: PhoneLanguage | null;
   readonly push: PushMessages | null;
   readonly root: PhoneRoot | null;
   readonly wirelessAdb: WirelessAdb | null;

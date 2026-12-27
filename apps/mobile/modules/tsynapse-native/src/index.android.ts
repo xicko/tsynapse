@@ -59,6 +59,9 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   hideContentInRecentApps(hidden: boolean): void;
   timeSinceStart(): number;
   processStartedAt(): number;
+  canChooseLanguage(): boolean;
+  chosenLanguage(): string | null;
+  chooseLanguage(language: string | null): void;
   takeOpenedMessage(): OpenedMessage | null;
   setPageOnScreen(path: string | null): void;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
@@ -225,6 +228,11 @@ export const tsynapseNative: TsynapseNative = {
   privacy: {
     hideContentInRecentApps: (hidden) => android.hideContentInRecentApps(hidden),
     timeSinceStart: () => android.timeSinceStart(),
+  },
+  language: {
+    isSupported: () => android.canChooseLanguage(),
+    chosen: () => android.chosenLanguage(),
+    choose: (language) => android.chooseLanguage(language),
   },
   push: {
     takeOpened: () => android.takeOpenedMessage(),

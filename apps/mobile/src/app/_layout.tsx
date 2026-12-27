@@ -11,6 +11,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { DesktopLink } from '@/desktop/desktop-link';
+import { useLanguageOfPhone } from '@/language/use-language-of-phone';
 import { LeastHeight } from '@/navigation/least-height';
 import { Guard } from '@/page/guard';
 import { AppTheme } from '@/theme/app-theme';
@@ -27,6 +28,7 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   const isCalm = useReducedMotion();
   const savesBattery = useBatterySaver();
+  useLanguageOfPhone();
 
   useEffect(() => {
     if (fontsReady) void SplashScreen.hideAsync();

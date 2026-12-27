@@ -37,6 +37,9 @@ class TsynapseNativeModule : Module() {
   private val screens: SystemScreens
     get() = SystemScreens(context)
 
+  private val language: AppLanguage
+    get() = AppLanguage(context)
+
   @Volatile
   private var openedMessage: Map<String, String>? = null
 
@@ -75,6 +78,10 @@ class TsynapseNativeModule : Module() {
     Function("setColor") { color: String -> AppColor.keep(context, color) }
     AsyncFunction("fadeOutPicture") Coroutine { -> appContext.currentActivity?.let { fadeOutPictureOf(it) } }
     Function("timeSinceStart") { SystemClock.elapsedRealtime().toDouble() }
+
+    Function("canChooseLanguage") { language.isSupported }
+    Function("chosenLanguage") { language.chosen() }
+    Function("chooseLanguage") { tag: String? -> language.choose(tag) }
 
     Function("getHubUrl") { services.settings.hubUrl }
     Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }

@@ -9,6 +9,7 @@ export const tsynapseNative: TsynapseNative = {
   tailscale: null,
   look: null,
   privacy: null,
+  language: null,
   push: null,
   root: null,
   wirelessAdb: null,

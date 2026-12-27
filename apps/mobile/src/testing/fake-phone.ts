@@ -123,6 +123,8 @@ export const phone = {
   updateListeners: new Set<(state: AppUpdateState) => void>(),
   updateCalls: [] as string[],
   unfinishedWork: false,
+  hasLanguages: false,
+  language: null as string | null,
 };
 
 export function resetPhone() {
@@ -170,6 +172,8 @@ export function resetPhone() {
   phone.updateListeners.clear();
   phone.updateCalls = [];
   phone.unfinishedWork = false;
+  phone.hasLanguages = false;
+  phone.language = null;
 }
 
 export function changeUpdate(change: Partial<AppUpdateState>) {
@@ -290,6 +294,13 @@ export const tsynapseNative: TsynapseNative = {
     hideContentInRecentApps: (hidden) =>
       phone.calls.push(`recent apps ${hidden ? 'hidden' : 'shown'}`),
     timeSinceStart: () => phone.uptime(),
+  },
+  language: {
+    isSupported: () => phone.hasLanguages,
+    chosen: () => phone.language,
+    choose: (language) => {
+      phone.language = language;
+    },
   },
   push: {
     takeOpened: () => {

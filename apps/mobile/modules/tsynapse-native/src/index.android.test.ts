@@ -45,6 +45,9 @@ jest.mock('expo', () => {
     setFetchesFiles: jest.fn(),
     tellsUse: jest.fn(() => false),
     tellUse: jest.fn(),
+    canChooseLanguage: jest.fn(() => true),
+    chosenLanguage: jest.fn(() => 'mn'),
+    chooseLanguage: jest.fn(),
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
     takeAnswersFromElsewhere: jest.fn(),
@@ -110,6 +113,13 @@ test('each switch reaches its own function of the phone', () => {
   expect(called('letLargeFilesUseMobileData')?.mock.calls).toEqual([[true]]);
   expect(called('setFetchesFiles')?.mock.calls).toEqual([[false]]);
   expect(called('tellUse')?.mock.calls).toEqual([[true]]);
+});
+
+test('the language is the one that Android keeps for the app', () => {
+  tsynapseNative.language?.choose(null);
+  expect(called('chooseLanguage')?.mock.calls).toEqual([[null]]);
+  expect(tsynapseNative.language?.isSupported()).toBe(true);
+  expect(tsynapseNative.language?.chosen()).toBe('mn');
 });
 
 test('stops listening for opened messages', () => {
