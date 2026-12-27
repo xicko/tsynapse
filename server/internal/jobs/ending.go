@@ -2,12 +2,12 @@ package jobs
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type ending struct {
@@ -16,14 +16,14 @@ type ending struct {
 	runsMade   int32
 	failures   int32
 	parameters []byte
-	tells      string
+	tells      wording.Text
 }
 
 func endingOf(job store.Job, trigger string, progress core.PromptProgress) (ending, error) {
 	ended := ending{job: job, over: job.Over, runsMade: job.RunsMade, failures: job.FailuresInRow, parameters: job.Parameters}
 	if progress.Gone && job.Over == "" {
 		ended.over = overGone
-		ended.tells = "Its session was deleted, so no prompt is sent any more"
+		ended.tells = wording.Say("Its session was deleted, so no prompt is sent any more")
 		return ended, nil
 	}
 	if trigger != triggerSchedule && job.RunAt == nil {
@@ -56,27 +56,24 @@ func (e *ending) decide(progress core.PromptProgress) {
 	case e.job.RunAt != nil && e.job.DueAt == nil:
 		e.over = overDone
 		if !progress.Sent {
-			e.tells = "The prompt was not sent, because " + progress.Reason
+			e.tells = wording.Say("The prompt was not sent, because %s", progress.Reason)
 		}
 	case e.failures >= failuresInRow:
 		e.over = overFailures
-		e.tells = fmt.Sprintf("The schedule is over, because %d runs in a row failed", failuresInRow)
+		e.tells = wording.Say("The schedule is over, because %d runs in a row failed", failuresInRow)
 	case e.job.MostRuns != nil && e.runsMade >= *e.job.MostRuns:
 		e.over = overRuns
-		e.tells = "The schedule is over, because it ran " + times(e.runsMade)
+		e.tells = wording.Say("The schedule is over, because it ran %s", times(e.runsMade))
 	case e.job.DueAt == nil:
 		e.over = overEnded
-		e.tells = "The schedule is over, because its next time is after its end. It ran " + times(e.runsMade)
+		e.tells = wording.Say("The schedule is over, because its next time is after its end. It ran %s", times(e.runsMade))
 	}
 }
 
-func times(count int32) string {
-	if count == 1 {
-		return "once"
-	}
-	return fmt.Sprintf("%d times", count)
+func times(count int32) wording.Text {
+	return wording.Counted(count, wording.Say("once"), wording.Say("%d times", count))
 }
 
 func (s *Service) tellOver(ctx context.Context, ended ending) {
-	s.push(ctx, ended.job, uuid.Nil, printable(ended.tells), "")
+	s.push(ctx, ended.job, uuid.Nil, ended.tells.Changed(func(_ wording.Language, told string) string { return printable(told) }), "")
 }

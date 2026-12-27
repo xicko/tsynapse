@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -105,39 +106,39 @@ func (s *Service) giveUp(ctx context.Context, waited store.ListWaitingRunsRow) {
 		return
 	}
 	name, limit := s.nameOf(claimed, waited.NodeID), hoursInWords(waited.WaitUntil.Sub(waited.StartedAt))
-	reason := name + " did not come back within " + limit
+	reason := wording.Say("%s did not come back within %s", name, limit)
 	if waited.AskedAt != nil {
-		reason = name + " was back, but nobody said yes within " + limit
+		reason = wording.Say("%s was back, but nobody said yes within %s", name, limit)
 	}
-	ended, err := s.endWait(claimed, s.queries, waited.JobID, waited.ID, statusFailed, reason)
+	ended, err := s.endWait(claimed, s.queries, waited.JobID, waited.ID, statusFailed, reason.String())
 	if err != nil {
 		s.dependencies.Logger.Error("end a command that waited", "job", waited.JobID, "error", err)
 	}
 	if !ended {
 		return
 	}
-	s.push(claimed, job, waited.ID, "Did not run: "+reason, "")
+	s.push(claimed, job, waited.ID, didNotRun(reason), "")
 	s.publish(waited.JobID)
 	s.tellEnd(waited.JobID, true, true)
 }
 
-func (s *Service) nameOf(ctx context.Context, nodeID string) string {
+func (s *Service) nameOf(ctx context.Context, nodeID string) wording.Text {
 	computer, err := s.dependencies.Devices.Find(ctx, nodeID)
 	if err != nil {
-		return "its computer"
+		return wording.Say("its computer")
 	}
-	return core.ShortName(computer.Name)
+	return wording.AsIs(core.ShortName(computer.Name))
 }
 
-func hoursInWords(limit time.Duration) string {
+func hoursInWords(limit time.Duration) wording.Text {
 	hours := limit.Round(time.Hour) / time.Hour
 	switch {
 	case hours == 1:
-		return "1 hour"
+		return wording.Say("1 hour")
 	case hours > hoursPerDay && hours%hoursPerDay == 0:
-		return fmt.Sprintf("%d days", hours/hoursPerDay)
+		return wording.Say("%d days", hours/hoursPerDay)
 	default:
-		return fmt.Sprintf("%d hours", hours)
+		return wording.Say("%d hours", hours)
 	}
 }
 
@@ -202,19 +203,19 @@ func (s *Service) asksAgain(ctx context.Context, job store.Job, run store.JobRun
 	}
 	name := s.nameOf(ctx, wanted.Command.NodeID)
 	asked, err := s.queries.AskForWaitingRun(ctx, store.AskForWaitingRunParams{
-		JobID: job.ID, ID: run.ID, At: s.dependencies.Now(), Message: name + " is back, and this command asks first",
+		JobID: job.ID, ID: run.ID, At: s.dependencies.Now(), Message: name.String() + " is back, and this command asks first",
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("ask before a command runs late", "job", job.ID, "error", err)
 	}
 	if asked > 0 {
-		s.push(ctx, job, run.ID, name+" is back. Run it now?", "")
+		s.push(ctx, job, run.ID, wording.Say("%s is back. Run it now?", name), "")
 		s.publish(job.ID)
 	}
 	return true
 }
 
-func (s *Service) letWait(ctx context.Context, call commandCall, reason string) bool {
+func (s *Service) letWait(ctx context.Context, call commandCall, reason wording.Text) bool {
 	cause, waitedBefore := context.Cause(ctx), call.run.WaitUntil != nil
 	if call.waitHours == 0 && !waitedBefore || errors.Is(cause, errStoppedByHand) || errors.Is(cause, errWaitsNoLonger) {
 		return false
@@ -228,7 +229,7 @@ func (s *Service) letWait(ctx context.Context, call commandCall, reason string) 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
 	defer cancel()
 	waits, err := s.queries.LetRunWait(ctx, store.LetRunWaitParams{
-		JobID: call.job.ID, ID: call.run.ID, WaitUntil: until, Message: printable(reason), Parameters: call.job.Parameters,
+		JobID: call.job.ID, ID: call.run.ID, WaitUntil: until, Message: printable(reason.String()), Parameters: call.job.Parameters,
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("let a command wait for its computer", "job", call.job.ID, "error", err)

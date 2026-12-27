@@ -44,7 +44,7 @@ func Listed(texts []Text) Text {
 	return Say("%s and %s", Join(texts[:last], ", "), texts[last])
 }
 
-func Counted[N int | int64](count N, one, many Text) Text {
+func Counted[N int | int32 | int64](count N, one, many Text) Text {
 	if count == 1 {
 		return one
 	}

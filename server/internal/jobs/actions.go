@@ -44,7 +44,7 @@ func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun, 
 	}
 	switch job.Kind {
 	case kindReminder:
-		return s.push(ctx, job, run.ID, parameters.Message, "")
+		return s.push(ctx, job, run.ID, wording.AsIs(parameters.Message), "")
 	case kindDayCount:
 		return s.countDays(ctx, job, run.ID, parameters)
 	case kindHealthCheck:
@@ -60,12 +60,12 @@ func endKey(jobID uuid.UUID) string {
 	return "job:" + jobID.String()
 }
 
-func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body, message string) outcome {
+func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body wording.Text, message string) outcome {
 	sending, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	err := s.dependencies.Push.Send(sending, core.Message{
 		Title:      wording.AsIs(job.Name),
-		Body:       wording.AsIs(body),
+		Body:       body,
 		Category:   pushCategory,
 		Key:        endKey(job.ID),
 		Reference:  referenceTo(job.ID, runID),
@@ -94,18 +94,14 @@ func (s *Service) countDays(ctx context.Context, job store.Job, runID uuid.UUID,
 		return outcome{failed: true, message: err.Error()}
 	}
 	text := dayCountText(days, parameters)
-	return s.push(ctx, job, runID, text, text)
+	return s.push(ctx, job, runID, text, text.String())
 }
 
-func dayCountText(days int, parameters JobParameters) string {
+func dayCountText(days int, parameters JobParameters) wording.Text {
 	if parameters.Message != "" {
-		return fmt.Sprintf("%d %s", days, parameters.Message)
+		return wording.AsIs(fmt.Sprintf("%d %s", days, parameters.Message))
 	}
-	unit := "days"
-	if days == 1 {
-		unit = "day"
-	}
-	return fmt.Sprintf("%d %s since %s", days, unit, parameters.Since)
+	return wording.Counted(days, wording.Say("1 day since %s", parameters.Since), wording.Say("%d days since %s", days, parameters.Since))
 }
 
 func (s *Service) checkHealth(ctx context.Context, job store.Job, runID uuid.UUID, address string) outcome {
@@ -113,16 +109,16 @@ func (s *Service) checkHealth(ctx context.Context, job store.Job, runID uuid.UUI
 	if ctx.Err() != nil {
 		return outcome{failed: true, message: stoppedMessage}
 	}
-	result := outcome{failed: !found.healthy, message: found.message, healthy: &found.healthy}
+	result := outcome{failed: !found.healthy, message: found.message.String(), healthy: &found.healthy}
 	if job.Healthy == nil || *job.Healthy == found.healthy {
 		return result
 	}
-	text := "Not healthy: " + found.message
+	text := wording.Say("Not healthy: %s", found.message)
 	if found.healthy {
-		text = "Healthy again: " + found.message
+		text = wording.Say("Healthy again: %s", found.message)
 	}
 	if sent := s.push(ctx, job, runID, text, ""); sent.failed {
-		return outcome{failed: true, message: found.message + ", but " + sent.message}
+		return outcome{failed: true, message: found.message.String() + ", but " + sent.message}
 	}
 	return result
 }

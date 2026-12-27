@@ -5,16 +5,15 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/webaddress"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -24,13 +23,13 @@ const (
 )
 
 var (
-	errTooManyRedirects = fmt.Errorf("more than %d redirects", redirectLimit)
+	errTooManyRedirects = errors.New("too many redirects")
 	errRedirectScheme   = errors.New("redirected to an address that is not http or https")
 )
 
 type health struct {
 	healthy bool
-	message string
+	message wording.Text
 }
 
 type checker struct {
@@ -59,7 +58,7 @@ func checkRedirect(request *http.Request, via []*http.Request) error {
 func (c *checker) check(ctx context.Context, address string) health {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return health{message: "the address is not valid"}
+		return health{message: wording.Say("the address is not valid")}
 	}
 	request.Header.Set("User-Agent", userAgent)
 	response, err := c.client.Do(request)
@@ -69,11 +68,18 @@ func (c *checker) check(ctx context.Context, address string) health {
 	_ = response.Body.Close()
 	return health{
 		healthy: response.StatusCode >= http.StatusOK && response.StatusCode < http.StatusMultipleChoices,
-		message: strings.TrimSpace(fmt.Sprintf("answered %d %s", response.StatusCode, http.StatusText(response.StatusCode))),
+		message: answered(response.StatusCode),
 	}
 }
 
-func (c *checker) explain(err error) string {
+func answered(status int) wording.Text {
+	if text := http.StatusText(status); text != "" {
+		return wording.Say("answered %d %s", status, text)
+	}
+	return wording.Say("answered %d", status)
+}
+
+func (c *checker) explain(err error) wording.Text {
 	if failed, ok := errors.AsType[*url.Error](err); ok {
 		err = failed.Err
 	}
@@ -84,35 +90,35 @@ func (c *checker) explain(err error) string {
 	var connection *net.OpError
 	switch {
 	case errors.As(err, &refused):
-		return refused.Error()
+		return wording.Say("the address %s is not allowed", refused.Address)
 	case errors.Is(err, errTooManyRedirects):
-		return errTooManyRedirects.Error()
+		return wording.Say("more than %d redirects", redirectLimit)
 	case errors.Is(err, errRedirectScheme):
-		return errRedirectScheme.Error()
+		return wording.Say("redirected to an address that is not http or https")
 	case errors.As(err, &lookup):
-		return "the host name could not be resolved"
+		return wording.Say("the host name could not be resolved")
 	case errors.As(err, &slow) && slow.Timeout():
-		return fmt.Sprintf("no answer within %s", c.client.Timeout)
+		return wording.Say("no answer within %s", c.client.Timeout.String())
 	case errors.As(err, &certificate):
 		return explainCertificate(certificate)
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return "the connection was refused"
+		return wording.Say("the connection was refused")
 	case errors.As(err, &connection):
-		return "the connection failed"
+		return wording.Say("the connection failed")
 	default:
-		return "there was no valid HTTP answer"
+		return wording.Say("there was no valid HTTP answer")
 	}
 }
 
-func explainCertificate(err *tls.CertificateVerificationError) string {
+func explainCertificate(err *tls.CertificateVerificationError) wording.Text {
 	var invalid x509.CertificateInvalidError
 	var host x509.HostnameError
 	switch {
 	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
-		return "the certificate has expired or is not valid yet"
+		return wording.Say("the certificate has expired or is not valid yet")
 	case errors.As(err, &host):
-		return "the certificate is for another host"
+		return wording.Say("the certificate is for another host")
 	default:
-		return "the certificate is not trusted"
+		return wording.Say("the certificate is not trusted")
 	}
 }

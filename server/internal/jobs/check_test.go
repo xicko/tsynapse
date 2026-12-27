@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/webaddress"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var testServerAddress = netip.MustParseAddr("127.0.0.1")
@@ -58,12 +59,12 @@ func TestCheckReadsTheAnswer(t *testing.T) {
 	})
 	checker := newChecker(refusedExceptTestServer, checkTimeout)
 	cases := map[int]health{
-		200: {true, "answered 200 OK"},
-		204: {true, "answered 204 No Content"},
-		299: {true, "answered 299"},
-		301: {false, "answered 301 Moved Permanently"},
-		404: {false, "answered 404 Not Found"},
-		503: {false, "answered 503 Service Unavailable"},
+		200: {true, wording.Say("answered %d %s", 200, "OK")},
+		204: {true, wording.Say("answered %d %s", 204, "No Content")},
+		299: {true, wording.Say("answered %d", 299)},
+		301: {false, wording.Say("answered %d %s", 301, "Moved Permanently")},
+		404: {false, wording.Say("answered %d %s", 404, "Not Found")},
+		503: {false, wording.Say("answered %d %s", 503, "Service Unavailable")},
 	}
 	for status, want := range cases {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
@@ -86,7 +87,7 @@ func TestCheckFollowsAtMostThreeRedirects(t *testing.T) {
 	if got := checker.check(t.Context(), server.URL+"/3"); !got.healthy {
 		t.Fatalf("three redirects: %+v", got)
 	}
-	if got := checker.check(t.Context(), server.URL+"/4"); got.healthy || got.message != "more than 3 redirects" {
+	if got := checker.check(t.Context(), server.URL+"/4"); got.healthy || got.message.String() != "more than 3 redirects" {
 		t.Fatalf("four redirects: %+v", got)
 	}
 }
@@ -112,7 +113,7 @@ func TestCheckRefusesARedirect(t *testing.T) {
 				http.Redirect(response, request, testCase.target, http.StatusFound)
 			})
 			got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), server.URL)
-			if got.healthy || got.message != testCase.want {
+			if got.healthy || got.message.String() != testCase.want {
 				t.Fatalf("check() = %+v, want %q", got, testCase.want)
 			}
 		})
@@ -131,7 +132,7 @@ func TestCheckGivesUp(t *testing.T) {
 	server := serve(t, func(http.ResponseWriter, *http.Request) { <-release })
 	defer close(release)
 	got := newChecker(refusedExceptTestServer, 50*time.Millisecond).check(t.Context(), server.URL)
-	if got.healthy || got.message != "no answer within 50ms" {
+	if got.healthy || got.message.String() != "no answer within 50ms" {
 		t.Fatalf("check() = %+v", got)
 	}
 }

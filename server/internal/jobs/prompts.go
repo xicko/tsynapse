@@ -397,7 +397,7 @@ func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core
 	if err != nil {
 		return fmt.Errorf("record a job run: %w", err)
 	}
-	if ended.tells != "" {
+	if !ended.tells.IsEmpty() {
 		s.tellOver(ctx, ended)
 	}
 	s.publish(run.JobID)

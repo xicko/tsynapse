@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -115,21 +116,21 @@ func nobodyWaits(run store.JobRun) bool {
 	return run.Trigger == triggerSchedule || run.Trigger == string(core.SourceRule)
 }
 
-func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result outcome, told string) {
+func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result outcome, told wording.Text) {
 	job, wanted := call.job, call.wanted
-	failed := func(reason string) (outcome, string) {
-		return outcome{failed: true, message: reason}, "Did not run: " + reason
+	failed := func(reason wording.Text) (outcome, wording.Text) {
+		return outcome{failed: true, message: reason.String()}, didNotRun(reason)
 	}
 	if !s.dependencies.StillAllows(makerOf(job)) {
-		return failed("the login that allowed it may not use this hub any more")
+		return failed(wording.Say("the login that allowed it may not use this hub any more"))
 	}
 	computer, err := s.dependencies.Devices.Find(ctx, wanted.NodeID)
 	if errors.Is(err, core.ErrNotFound) {
-		return failed("its computer is not on the tailnet any more")
+		return failed(wording.Say("its computer is not on the tailnet any more"))
 	}
 	if err != nil {
 		s.dependencies.Logger.Error("find the computer of a command", "job", job.ID, "error", err)
-		return failed("its computer could not be read")
+		return failed(wording.Say("its computer could not be read"))
 	}
 	name := core.ShortName(computer.Name)
 	call.computer = computer
@@ -140,7 +141,7 @@ func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result 
 		return outcomeOf(ran, name)
 	}
 	if errors.Is(err, errWaitsNoLonger) {
-		return outcome{waits: true}, ""
+		return outcome{waits: true}, wording.Text{}
 	}
 	reason := whyNotRun(err, name)
 	if ctx.Err() != nil {
@@ -156,9 +157,13 @@ func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result 
 		result.command = &commandEnd{output: printed.Text, leftOut: printed.LeftOut}
 	}
 	if printed.Text != "" || mayHaveRun(err) {
-		told = "Broke off on " + name
+		told = wording.Say("Broke off on %s", name)
 	}
 	return result, told
+}
+
+func didNotRun(reason wording.Text) wording.Text {
+	return wording.Say("Did not run: %s", reason)
 }
 
 func didNotStart(err error) bool {
@@ -166,22 +171,22 @@ func didNotStart(err error) bool {
 	return errors.Is(err, nodelink.ErrDisconnected) || errors.As(err, &asleep)
 }
 
-func whenItRuns(name string, wanted *JobCommand) string {
+func whenItRuns(name string, wanted *JobCommand) wording.Text {
 	if wanted.AsksFirst {
-		return name + " is away. It asks again when it is back"
+		return wording.Say("%s is away. It asks again when it is back", name)
 	}
-	return name + " is away. It runs when it is back"
+	return wording.Say("%s is away. It runs when it is back", name)
 }
 
 func mayHaveRun(err error) bool {
 	return errors.Is(err, errBroke) || errors.Is(err, context.DeadlineExceeded)
 }
 
-func whyStopped(ctx context.Context) string {
+func whyStopped(ctx context.Context) wording.Text {
 	if errors.Is(context.Cause(ctx), errStoppedByHand) {
-		return "it was stopped"
+		return wording.Say("it was stopped")
 	}
-	return stoppedMessage
+	return wording.Say("the hub stopped during this run")
 }
 
 func (s *Service) callComputer(ctx context.Context, computer core.Device, wanted *JobCommand, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
@@ -202,48 +207,48 @@ func inShell(system, line string) []string {
 	return []string{"sh", "-c", line}
 }
 
-func whyNotRun(err error, name string) string {
+func whyNotRun(err error, name string) wording.Text {
 	var refused *nodelink.Error
 	var asleep *stillAsleepError
 	switch {
 	case errors.As(err, &asleep):
-		return name + " is not connected, and " + asleep.reason
+		return wording.Say("%s is not connected, and %s", name, asleep.reason)
 	case errors.Is(err, nodelink.ErrDisconnected):
-		return name + " is not connected"
+		return wording.Say("%s is not connected", name)
 	case errors.Is(err, errBroke):
-		return "the connection to " + name + " broke, and with it the command ended"
+		return wording.Say("the connection to %s broke, and with it the command ended", name)
 	case errors.Is(err, context.DeadlineExceeded):
-		return name + " did not answer"
+		return wording.Say("%s did not answer", name)
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return core.TooOld(name, "run a saved command")
+		return wording.Say("tsynapse on %s is too old to run a saved command. Update it under Devices.", name)
 	case errors.As(err, &refused):
-		return refused.Message
+		return wording.AsIs(refused.Message)
 	default:
-		return name + " could not be asked"
+		return wording.Say("%s could not be asked", name)
 	}
 }
 
-func longTime(took time.Duration) string {
+func longTime(took time.Duration) wording.Text {
 	if hours := took.Round(time.Hour); hours >= 2*time.Hour {
-		return fmt.Sprintf("%d hours", hours/time.Hour)
+		return wording.Say("%d hours", hours/time.Hour)
 	}
-	return fmt.Sprintf("%d minutes", took.Round(time.Minute)/time.Minute)
+	return wording.Say("%d minutes", took.Round(time.Minute)/time.Minute)
 }
 
-func outcomeOf(ran nodelink.TerminalRan, name string) (result outcome, told string) {
+func outcomeOf(ran nodelink.TerminalRan, name string) (result outcome, told wording.Text) {
 	text := plainText(ran.Output)
 	exitCode := int64(ran.ExitCode)
 	end := commandEnd{exitCode: &exitCode, output: text, leftOut: ran.LeftOut}
 	result = outcome{message: lastLine(text), command: &end}
 	switch {
 	case ran.TimedOut:
-		limit := "after " + longTime(time.Duration(ran.Milliseconds)*time.Millisecond)
-		result.failed, result.message = true, "it was stopped "+limit
-		return result, "Stopped on " + name + " " + limit
+		limit := longTime(time.Duration(ran.Milliseconds) * time.Millisecond)
+		result.failed, result.message = true, "it was stopped after "+limit.String()
+		return result, wording.Say("Stopped on %s after %s", name, limit)
 	case ran.ExitCode != 0:
 		result.failed = true
-		return result, fmt.Sprintf("Failed on %s with code %d", name, ran.ExitCode)
+		return result, wording.Say("Failed on %s with code %d", name, ran.ExitCode)
 	default:
-		return result, "Done on " + name
+		return result, wording.Say("Done on %s", name)
 	}
 }

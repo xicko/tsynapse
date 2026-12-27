@@ -13,21 +13,24 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
 	betweenAsks  = 2 * time.Second
 	linkPatience = 30 * time.Second
-
-	onButSilent    = "it is on, but tsynapse does not run there"
-	didNotWakeUp   = "it did not come, although the hub tried to wake it"
-	couldNotBeWoke = "the hub could not wake it"
 )
 
-type stillAsleepError struct{ reason string }
+var (
+	onButSilent    = wording.Say("it is on, but tsynapse does not run there")
+	didNotWakeUp   = wording.Say("it did not come, although the hub tried to wake it")
+	couldNotBeWoke = wording.Say("the hub could not wake it")
+)
+
+type stillAsleepError struct{ reason wording.Text }
 
 func (e *stillAsleepError) Error() string {
-	return e.reason
+	return e.reason.String()
 }
 
 type commandCall struct {
@@ -48,7 +51,7 @@ func (s *Service) callOnce(ctx context.Context, call commandCall, hear func(node
 	}
 	ran, err := s.callComputer(ctx, call.computer, call.wanted, hear)
 	if errors.Is(err, nodelink.ErrDisconnected) {
-		s.letWait(ctx, call, core.ShortName(call.computer.Name)+" is not connected")
+		s.letWait(ctx, call, wording.Say("%s is not connected", core.ShortName(call.computer.Name)))
 	}
 	return ran, err
 }
@@ -71,7 +74,7 @@ func (s *Service) callAwake(ctx context.Context, call commandCall, hear func(nod
 	for s.dependencies.Now().Sub(begun) < patience {
 		select {
 		case <-ctx.Done():
-			return ran, &stillAsleepError{reason: stoppedMessage}
+			return ran, &stillAsleepError{reason: wording.Say("the hub stopped during this run")}
 		case <-time.After(betweenAsks):
 		}
 		ran, err = s.callOnce(ctx, call, func(part nodelink.TerminalPart) {
@@ -88,7 +91,7 @@ func (s *Service) callAwake(ctx context.Context, call commandCall, hear func(nod
 func (s *Service) wakeForCommand(ctx context.Context, job store.Job, runID uuid.UUID, nodeID string) error {
 	err := s.waker.WakeForCommand(identity.WithCaller(ctx, makerOf(job)), nodeID)
 	if refused := huma.StatusError(nil); errors.As(err, &refused) {
-		return &stillAsleepError{reason: refused.Error()}
+		return &stillAsleepError{reason: wording.AsIs(refused.Error())}
 	}
 	if err != nil {
 		s.dependencies.Logger.Error("wake a computer for a command", "device", nodeID, "job", job.ID, "error", err)

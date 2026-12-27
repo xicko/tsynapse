@@ -165,7 +165,7 @@ func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current 
 	plan.beginsAnew = wanted.enabled && !current.Enabled
 	if most := wanted.limits.MostRuns; most != nil && !plan.beginsAnew && current.RunsMade >= *most {
 		var found problems
-		found.add("limits.mostRuns", "it ran "+times(current.RunsMade)+" already")
+		found.add("limits.mostRuns", "it ran "+times(current.RunsMade).String()+" already")
 		return plan, found.result()
 	}
 	body := input.Body

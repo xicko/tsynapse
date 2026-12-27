@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type published struct {
@@ -132,7 +133,7 @@ func (s *site) probe(ctx context.Context, address string) health {
 		s.mutex.Lock()
 		defer s.mutex.Unlock()
 		s.aborted++
-		return health{message: ctx.Err().Error()}
+		return health{message: wording.AsIs(ctx.Err().Error())}
 	case <-time.After(delay):
 		return answer
 	}
@@ -153,7 +154,7 @@ func (s *site) counts() (visits, busiest int) {
 func (s *site) set(healthy bool, message string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	s.answer = health{healthy: healthy, message: message}
+	s.answer = health{healthy: healthy, message: wording.AsIs(message)}
 }
 
 func (s *site) slowDown(delay time.Duration) {

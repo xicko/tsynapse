@@ -11,11 +11,11 @@ import (
 const headerLimit = 64 << 10
 
 type RefusedError struct {
-	address netip.Addr
+	Address netip.Addr
 }
 
 func (e RefusedError) Error() string {
-	return fmt.Sprintf("the address %s is not allowed", e.address)
+	return fmt.Sprintf("the address %s is not allowed", e.Address)
 }
 
 func NewTransport(isRefused func(netip.Addr) bool) *http.Transport {
@@ -26,7 +26,7 @@ func NewTransport(isRefused func(netip.Addr) bool) *http.Transport {
 				return fmt.Errorf("read the dialled address: %w", err)
 			}
 			if isRefused(dialled.Addr()) {
-				return RefusedError{address: dialled.Addr().WithZone("")}
+				return RefusedError{Address: dialled.Addr().WithZone("")}
 			}
 			return nil
 		},

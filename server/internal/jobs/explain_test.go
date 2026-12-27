@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func serveConnections(t *testing.T, handle func(connection *net.TCPConn)) string {
@@ -56,7 +58,7 @@ func TestCheckNeverRepeatsWhatTheOtherSideSent(t *testing.T) {
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {
 			got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), serveText(t, text))
-			if want := (health{message: "there was no valid HTTP answer"}); got != want {
+			if want := (health{message: wording.Say("there was no valid HTTP answer")}); got != want {
 				t.Fatalf("check() = %.200v, want %v", got, want)
 			}
 		})
@@ -64,7 +66,7 @@ func TestCheckNeverRepeatsWhatTheOtherSideSent(t *testing.T) {
 	t.Run("its own words for a status", func(t *testing.T) {
 		address := serveText(t, "HTTP/1.1 503 sign in at evil.example\r\nContent-Length: 0\r\n\r\n")
 		got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), address)
-		if want := (health{message: "answered 503 Service Unavailable"}); got != want {
+		if want := (health{message: wording.Say("answered %d %s", 503, "Service Unavailable")}); got != want {
 			t.Fatalf("check() = %v, want %v", got, want)
 		}
 	})
@@ -75,7 +77,7 @@ func TestCheckExplainsAConnectionThatIsRefused(t *testing.T) {
 	server := serve(t, func(http.ResponseWriter, *http.Request) {})
 	server.Close()
 	got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), server.URL+"/?token=hidden")
-	if want := (health{message: "the connection was refused"}); got != want {
+	if want := (health{message: wording.Say("the connection was refused")}); got != want {
 		t.Fatalf("check() = %v, want %v", got, want)
 	}
 }
@@ -84,7 +86,7 @@ func TestCheckExplainsAConnectionThatBreaks(t *testing.T) {
 	t.Parallel()
 	address := serveConnections(t, func(connection *net.TCPConn) { _ = connection.SetLinger(0) })
 	got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), address)
-	if want := (health{message: "the connection failed"}); got != want {
+	if want := (health{message: wording.Say("the connection failed")}); got != want {
 		t.Fatalf("check() = %v, want %v", got, want)
 	}
 }
@@ -100,10 +102,10 @@ func TestCheckExplainsACertificate(t *testing.T) {
 		settings *tls.Config
 		want     health
 	}{
-		"trusted":           {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12}, health{true, "answered 200 OK"}},
-		"not trusted":       {&tls.Config{RootCAs: x509.NewCertPool(), MinVersion: tls.VersionTLS12}, health{false, "the certificate is not trusted"}},
-		"of another host":   {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12, ServerName: "shop.example"}, health{false, "the certificate is for another host"}},
-		"past its last day": {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12, Time: func() time.Time { return expired }}, health{false, "the certificate has expired or is not valid yet"}},
+		"trusted":           {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12}, health{true, wording.Say("answered %d %s", 200, "OK")}},
+		"not trusted":       {&tls.Config{RootCAs: x509.NewCertPool(), MinVersion: tls.VersionTLS12}, health{false, wording.Say("the certificate is not trusted")}},
+		"of another host":   {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12, ServerName: "shop.example"}, health{false, wording.Say("the certificate is for another host")}},
+		"past its last day": {&tls.Config{RootCAs: trusted, MinVersion: tls.VersionTLS12, Time: func() time.Time { return expired }}, health{false, wording.Say("the certificate has expired or is not valid yet")}},
 	}
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -125,7 +127,7 @@ func TestCheckExplainsAPlainAnswerToAnEncryptedRequest(t *testing.T) {
 	server := serve(t, func(http.ResponseWriter, *http.Request) {})
 	address := strings.Replace(server.URL, "http://", "https://", 1)
 	got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), address)
-	if want := (health{message: "there was no valid HTTP answer"}); got != want {
+	if want := (health{message: wording.Say("there was no valid HTTP answer")}); got != want {
 		t.Fatalf("check() = %v, want %v", got, want)
 	}
 }
