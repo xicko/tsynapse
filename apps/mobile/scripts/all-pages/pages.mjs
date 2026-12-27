@@ -23,6 +23,7 @@ export const pages = [
     shows: 'How the cart works',
   },
   { name: 'project', path: `/agents/projects/${project}`, shows: 'Count the shelves' },
+  { name: 'pulls', path: `/agents/pulls/${project}`, shows: 'Keep the cart' },
   { name: 'start', path: '/agents/start', shows: 'Claude Code, Codex' },
   { name: 'copied', path: '/copied', shows: 'Pinned words 1' },
   { name: 'crons', path: '/crons', shows: 'Stand up' },

@@ -87,7 +87,7 @@ const projectOf = (
   id,
   name,
   kind: 'repository',
-  repository: `git.example.com/team/${name}`,
+  repository: `github.com/example/${name}`,
   manager,
   saying: words.repeat(2).trim(),
   computers: [
@@ -228,6 +228,27 @@ export const agentAnswers = {
   '/agent-sessions/{sessionId}': session,
   '/agent-projects': { items: projects },
   '/agent-projects/{projectId}': project,
+  '/agent-projects/{projectId}/pull-requests': {
+    nodeId: 'laptop',
+    total: 1,
+    items: [
+      {
+        number: 12,
+        title: 'Keep the cart when the login ends',
+        url: 'https://github.com/example/shop/pull/12',
+        state: 'open',
+        draft: false,
+        conflicts: false,
+        base: 'main',
+        branch: 'fix/cart',
+        author: 'example',
+        changedAt: at(-30),
+        added: 120,
+        removed: 14,
+        checks: { passed: 6, failed: 0, running: 1 },
+      },
+    ],
+  },
   '/agent-approvals': { items: [approval, question] },
   '/agent-approvals/{approvalId}': approval,
   '/agent-morning': {

@@ -12,7 +12,7 @@ export function withData<Data>(
 }
 
 export function withRows<Row>(
-  query: ListState<unknown>,
+  query: Omit<ListState<unknown>, 'data'>,
   rows: readonly Row[] | undefined,
 ): ListState<Row> {
   const { error, dataUpdatedAt, refetch } = query;

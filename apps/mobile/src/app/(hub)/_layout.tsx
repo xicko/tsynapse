@@ -143,6 +143,7 @@ function HubPages() {
       <Stack.Screen name="agents/helpers/[sessionId]/[helperId]" options={agentPage('Helper')} />
       <Stack.Screen name="agents/pages/[sessionId]/[pageId]" options={agentPage('Page')} />
       <Stack.Screen name="agents/projects/[projectId]" options={agentPage('Project')} />
+      <Stack.Screen name="agents/pulls/[projectId]/index" options={agentPage('Pull requests')} />
       <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
     </Stack>
   );

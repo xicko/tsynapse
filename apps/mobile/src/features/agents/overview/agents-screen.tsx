@@ -23,6 +23,7 @@ import { LoadScreen } from '../load/load-screen';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { HiddenProjects } from '../projects/hidden-projects';
 import { ProjectPage } from '../projects/project-screen';
+import { PullsPage } from '../pulls/pulls-screen';
 import { SessionPage } from '../sessions/session-screen';
 import { useOpenTodos } from '../todos/todo-queries';
 import { TodosScreen } from '../todos/todos-screen';
@@ -79,11 +80,13 @@ function useShownAgents() {
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
   const projects = useShownItem('project');
+  const pulls = useShownItem('pulls').shown;
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
-  const details = requests.shown ?? projectKey ?? helperKey ?? sessions.shown;
+  const pullsKey = pulls && `pulls ${pulls}`;
+  const details = requests.shown ?? projectKey ?? pullsKey ?? helperKey ?? sessions.shown;
   return { requests, sessions, projects, details };
 }
 
@@ -113,6 +116,7 @@ function WithDetails({ shown: { requests, details }, children }: WithDetailsProp
         if (id === requests.shown) return <ApprovalPage approvalId={id} />;
         const [kind, sessionId = '', helperId = ''] = id.split(' ');
         if (kind === 'project') return <ProjectPage projectId={sessionId} />;
+        if (kind === 'pulls') return <PullsPage projectId={sessionId} />;
         const isHelper = kind === 'helper';
         return (
           <AgentBeside sessionId={isHelper ? sessionId : id}>

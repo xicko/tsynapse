@@ -21,6 +21,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { isRunning } from '../overview/arrange-sessions';
+import { PullsLink } from '../pulls/pulls-link';
 import { revealHidden } from '../text/plain-text';
 import { ProjectTodos } from '../todos/project-todos';
 
@@ -159,6 +160,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
               <Sessions sessions={workers} namesProgram={namesProgram} />
             </Section>
           ) : null}
+          <PullsLink project={project} />
           <Section label="Computers">
             <ProjectComputerRows computers={project.computers} />
           </Section>

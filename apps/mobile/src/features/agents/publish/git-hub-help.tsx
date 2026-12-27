@@ -1,0 +1,56 @@
+import { Button } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { copyText } from '@/components/copy-text';
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { hostsOf } from '@/features/terminals/hosts';
+import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+
+import { askToOpen } from '../text/answer/ask-to-open';
+import { PlainText } from '../text/plain-text-view';
+
+import type { Help } from './branch-words';
+
+function TerminalButton({ nodeId }: { readonly nodeId: string }) {
+  const { data: nodes = [] } = useNodes();
+  const { openOn, openingOn } = useNewTerminal();
+  const host = hostsOf(nodes).find(({ node }) => node.id === nodeId);
+  if (!host || host.obstacle) return null;
+  return (
+    <Button look="outline" busy={openingOn === nodeId} onPress={() => void openOn(host.node)}>
+      Open a terminal
+    </Button>
+  );
+}
+
+type GitHubHelpProps = { readonly help: Help; readonly nodeId: string };
+
+export function GitHubHelp({ help: { text, command, link }, nodeId }: GitHubHelpProps) {
+  return (
+    <YStack gap="$2" pt="$1">
+      <Text fontSize="$2" color="$textMuted">
+        {text}
+      </Text>
+      {command ? (
+        <PlainText code fontSize="$2">
+          {command}
+        </PlainText>
+      ) : null}
+      {command || link ? (
+        <XStack gap="$2" flexWrap="wrap">
+          {command ? (
+            <Button look="outline" onPress={() => void copyText(command, 'Command')}>
+              Copy the command
+            </Button>
+          ) : null}
+          {link ? (
+            <Button look="outline" onPress={() => void askToOpen(link)}>
+              How to install it
+            </Button>
+          ) : null}
+          <TerminalButton nodeId={nodeId} />
+        </XStack>
+      ) : null}
+    </YStack>
+  );
+}

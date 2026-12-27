@@ -38,6 +38,10 @@ export function projectHref(projectId: string): Href {
   return { pathname: '/agents/projects/[projectId]', params: { projectId } };
 }
 
+export function pullsHref(projectId: string): Href {
+  return { pathname: '/agents/pulls/[projectId]', params: { projectId } };
+}
+
 export function approvalHref(approvalId: string): Href {
   return { pathname: '/agents/approvals/[approvalId]', params: { approvalId } };
 }

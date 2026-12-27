@@ -10,8 +10,10 @@ export type Help = {
   readonly link?: string;
 };
 
+export const gitHubProgram = 'https://cli.github.com';
+
 const states = { open: 'Open', closed: 'Closed', merged: 'Merged' } as const;
-const reviews = {
+export const reviews = {
   approved: 'approved',
   changes_wanted: 'changes wanted',
   required: 'waits for a review',
@@ -47,7 +49,11 @@ export function branchText(branch: AgentSessionBranch): string {
   ]);
 }
 
-function checksText({ passed, failed, running }: AgentPullRequest['checks']): readonly string[] {
+export function checksText({
+  passed,
+  failed,
+  running,
+}: AgentPullRequest['checks']): readonly string[] {
   const all = passed + failed + running;
   if (all === 0) return [];
   const of = all === 1 ? '1 check' : `${failed || running} of ${all} checks`;
@@ -90,7 +96,7 @@ const helps: Readonly<Partial<Record<Unknown, (computer: string) => Help>>> = {
   }),
   no_program: (computer) => ({
     text: `To see its pull request and checks here, install the GitHub CLI on ${computer} and sign in with gh auth login.`,
-    link: 'https://cli.github.com',
+    link: gitHubProgram,
   }),
   no_access: (computer) => ({
     text: `The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,
