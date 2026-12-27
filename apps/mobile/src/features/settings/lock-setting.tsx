@@ -39,7 +39,7 @@ export function LockSetting() {
           onChange={() => void toggleLock()}
         />
       </Group>
-      <Reveal open={lockEnabled}>
+      <Reveal open={lockEnabled} inGap="$2">
         <View pt="$3">
           <ChoiceGroup
             label={t`Ask again when the app was away for`}

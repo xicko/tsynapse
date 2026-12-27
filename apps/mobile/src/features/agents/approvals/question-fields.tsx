@@ -137,7 +137,7 @@ export function QuestionFields(fields: FieldsProps) {
           />
         )}
       </View>
-      <Reveal open={given.usesWords}>
+      <Reveal open={given.usesWords} inGap="$1">
         <WordsField {...fields} />
       </Reveal>
     </YStack>

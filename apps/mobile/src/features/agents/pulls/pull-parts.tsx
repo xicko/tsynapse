@@ -165,7 +165,7 @@ function WriteComment({ place, pull }: PullCommentsProps) {
       >
         {t`Write a comment…`}
       </Button>
-      <Reveal open={mayChange}>
+      <Reveal open={mayChange} inGap="$3">
         <Group>
           <SwitchRow
             label={t`Comment and merge`}

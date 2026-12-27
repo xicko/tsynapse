@@ -68,6 +68,12 @@ const looks = [
     message:
       'A day or a time is chosen, not only typed. Use DateField or TimeField of @tsynapse/ui.',
   },
+  {
+    selector:
+      "JSXElement:matches(:has(> JSXOpeningElement[name.name=/^(Section|BottomSheet)$/]), :has(> JSXOpeningElement:has(> JSXAttribute[name.name='gap'][value.value!='$0']))) > JSXElement > JSXOpeningElement[name.name='Reveal']:not(:has(> JSXAttribute[name.name='inGap']))",
+    message:
+      'What is below jumps by the gap when this opens. Give Reveal the gap around it as inGap.',
+  },
 ];
 
 const drawnByHand = [

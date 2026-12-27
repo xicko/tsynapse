@@ -81,7 +81,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
                 onPress={() => void askAndDisconnect()}
               />
             </Group>
-            <Reveal open={test.isSuccess || problem !== null}>
+            <Reveal open={test.isSuccess || problem !== null} inGap="$2">
               <Spoken role={problem ? 'alert' : 'status'}>
                 <Hint>{problem ? failureMessage(problem) : taken}</Hint>
               </Spoken>

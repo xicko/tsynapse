@@ -43,7 +43,7 @@ function Reveals({ data }: ShownProps) {
       <Button self="flex-start" onPress={turn}>
         Open and close
       </Button>
-      <Reveal open={turns % 2 === 0}>
+      <Reveal open={turns % 2 === 0} inGap="$2">
         <Text>{data.text}</Text>
       </Reveal>
       <Text color="$textMuted">What is below moves along.</Text>

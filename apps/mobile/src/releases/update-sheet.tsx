@@ -78,7 +78,7 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
         </Swap>
         <QuietCat scene="looksAround" />
       </XStack>
-      <Reveal open={percent !== undefined}>
+      <Reveal open={percent !== undefined} inGap="$4">
         <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
       </Reveal>
       <SheetButtons>

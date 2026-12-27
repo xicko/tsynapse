@@ -23,6 +23,9 @@ const refused = {
   'a page that always fades': "const options = { animation: 'fade' };",
   'a radio button by hand': `<View role={several ? 'checkbox' : 'button'} />;`,
   'a fold by hand': '<Button aria-expanded={open} />;',
+  'a part that opens with a jump': '<YStack gap="$2"><Reveal open={open}>{text}</Reveal></YStack>;',
+  'a part of a section that opens with a jump':
+    '<Section label={label}><Reveal open={open}>{text}</Reveal></Section>;',
   'asking behind another page': 'useQuery({ queryKey, refetchInterval: 5_000 });',
 };
 
@@ -30,6 +33,9 @@ const allowed = {
   'a fade': `${calm} const style = { transitionProperty: 'opacity', transitionDuration: 200 };`,
   'a part that says what moves': `<View animation="quick" animateOnly={['transform']} />;`,
   'a list that glides when it may': 'list.scrollToEnd({ animated: !isCalm });',
+  'a part that knows the gap around it':
+    '<YStack gap="$2"><Reveal open={open} inGap="$2">{text}</Reveal></YStack>;',
+  'a part without a gap around it': '<YStack><Reveal open={open}>{text}</Reveal></YStack>;',
   'asking while the page is seen':
     'useQuery({ queryKey, enabled: use(PageIsShown), refetchInterval: 5_000 });',
   'asking without the live connection':
