@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -190,6 +191,20 @@ class HubWatchTest {
     settings.connectionNoticesEnabled = true
     HubWatch(settings, fixture.link, { settings.useHub("http://other.test:7420") }, notice).checkWhatAnotherSaw()
     assertTrue(announced.isEmpty())
+  }
+
+  @Test
+  fun `knows whether this phone had lost the hub`() = runTest {
+    assertFalse(watch.endsAnOutage())
+    away()
+    watch.check()
+    assertTrue(watch.endsAnOutage())
+    watch.checkWhatAnotherSaw()
+    assertTrue(watch.endsAnOutage())
+    assertFalse(watch.endsAnOutage())
+    hub.respond = { TestHub.problem(403) }
+    watch.check()
+    assertFalse(watch.endsAnOutage())
   }
 
   @Test

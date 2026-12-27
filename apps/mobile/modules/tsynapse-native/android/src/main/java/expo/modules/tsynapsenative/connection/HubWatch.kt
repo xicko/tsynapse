@@ -15,6 +15,7 @@ internal interface Notice {
 }
 
 private val reconnectPauses = listOf(3_000L, 7_000L)
+private val outages = setOf(Connection.LOST, Connection.AWAY)
 
 internal class HubWatch(
   private val settings: ServiceSettings,
@@ -39,6 +40,12 @@ internal class HubWatch(
     val hubUrl = settings.hubUrl ?: return@withLock
     val isAway = find(hubUrl) == Connection.LOST && settings.hubUrl == hubUrl
     if (isAway && mayTell(Connection.AWAY)) tell(Connection.AWAY)
+  }
+
+  fun endsAnOutage(): Boolean {
+    val wasOne = settings.announcedConnection in outages
+    forget()
+    return wasOne
   }
 
   fun forget() = tell(Connection.OK)

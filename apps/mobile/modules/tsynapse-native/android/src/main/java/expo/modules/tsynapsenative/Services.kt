@@ -344,9 +344,15 @@ internal class Services(
   }
 
   fun showMessage(message: PushedMessage) {
-    val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
-    if (isOnPage) message.asRead()?.let(::messageRead)
-    if (isOnPage || showInShade(message)) receipts.arrived(message)
+    if (message.saysThatTheHubIsBack && !watch.endsAnOutage()) return
+    when {
+      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(readMessages::wasRead)
+
+      else -> {
+        if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
+        if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())
+      }
+    }
     if (message.ringing == Way.LIGHT) schedule.blink(message.key)
   }
 

@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.push.RecentWithdrawals
 import expo.modules.tsynapsenative.push.sealOf
 import expo.modules.tsynapsenative.schedule.HubAwayWorker
+import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
 import kotlinx.coroutines.runBlocking
@@ -36,6 +37,9 @@ private val back = mapOf(
   "title" to "The hub is back",
   "body" to "It did not answer for 12 minutes.",
 )
+private const val UNREAD =
+  "{\"knownSince\":\"2026-01-01T00:00:00Z\",\"items\":[{\"sentAt\":\"2026-01-02T04:00:00Z\"," +
+    "\"data\":{\"key\":\"hub-back\",\"id\":\"1\",\"category\":\"hub-back\",\"title\":\"The hub is back\"}}]}"
 
 @RunWith(RobolectricTestRunner::class)
 class HubAwayTest {
@@ -106,6 +110,20 @@ class HubAwayTest {
     look()
     arrives(sealed(back))
     assertEquals(listOf("The hub is back"), titles())
+  }
+
+  @Test
+  fun `a phone that never lost the hub hears nothing of the outage of another computer`() = runTest {
+    arrives(away)
+    look()
+    arrives(sealed(back))
+    assertEquals(emptyList<String>(), titles())
+
+    hub.respond = { request -> TestHub.json(UNREAD).takeIf { request.path.endsWith("/unread-messages") } }
+    services.current.lostMessages.wereLost()
+    services.current.deliver()
+    assertFalse(services.current.lostMessages.areDue)
+    assertEquals(emptyList<String>(), titles())
   }
 
   @Test

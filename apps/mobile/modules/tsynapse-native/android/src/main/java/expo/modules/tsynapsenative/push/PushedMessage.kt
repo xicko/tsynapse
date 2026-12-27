@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.push
 
 import com.google.firebase.messaging.RemoteMessage
 
+internal const val HUB_BACK = "hub-back"
 private const val LATE_AFTER = 10 * 60 * 1000L
 
 internal data class PushedMessage(
@@ -21,6 +22,9 @@ internal data class PushedMessage(
 ) {
   val isGoneOnceRead: Boolean
     get() = id != null && "approvalId" !in data
+
+  val saysThatTheHubIsBack: Boolean
+    get() = data["category"] == HUB_BACK
 }
 
 internal fun RemoteMessage.timeOnTheWay(now: Long): Long = (now - sentTime).takeIf { sentTime > 0 && it > 0 } ?: 0

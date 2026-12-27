@@ -140,7 +140,7 @@ A hub that is away cannot say so. With **Settings > Hub > Tell me when the hub i
 
 **What the phone does:** the message has no text. The phone looks for the hub itself, and says "The hub does not answer" only when it does not find it either. "Tell me when the hub is lost" on the phone turns this off there.
 
-**When the hub is back,** the computer says how long it was away and which phones it told. The hub sends those a message, which takes the place of the first one.
+**When the hub is back,** the computer says how long it was away and which phones it told. The hub sends those a message, which takes the place of the first one. A phone that found the hub all the time shows nothing.
 
 What it cannot do:
 
