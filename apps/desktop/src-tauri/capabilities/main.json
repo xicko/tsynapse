@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "What the page of the app may ask of this computer. Nothing else can call a command.",
-  "windows": ["main"],
+  "description": "What the page of the app may ask of this computer, in its window and in the one of a session. Nothing else can call a command.",
+  "windows": ["main", "session-*"],
   "platforms": ["linux", "macOS", "windows"],
   "permissions": [
     "allow-watch",
@@ -26,6 +26,7 @@
     "allow-set-receive",
     "allow-open-receive-folder",
     "allow-open-screen",
+    "allow-open-session",
     "allow-set-start-at-login",
     "allow-set-stay-awake",
     "allow-set-tray",

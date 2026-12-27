@@ -15,11 +15,16 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
   usePathname: jest.fn(() => '/devices'),
 }));
+jest.mock('@/navigation/own-window', () => ({ isOwnWindow: () => mockOwnWindow }));
 jest.mock('./shell', () => jest.requireActual<object>('@/testing/fake-shell'));
 
+let mockOwnWindow = false;
 const shell = installFakeShell();
 
-beforeEach(() => jest.mocked(usePathname).mockReturnValue('/devices'));
+beforeEach(() => {
+  mockOwnWindow = false;
+  jest.mocked(usePathname).mockReturnValue('/devices');
+});
 
 test('the desktop app follows the hub, the theme and the color of the page', async () => {
   act(() => useHubStore.getState().saveHubUrl('http://one.test:7420'));
@@ -78,4 +83,11 @@ test('the panel hears the state, takes its color, and chooses neither hub nor th
   expect(shell.calls.setColor).not.toHaveBeenCalled();
   await act(() => shell.show({ color: 'orange' }));
   expect(useThemeStore.getState().color).toBe('orange');
+});
+
+test('the window of a session has the theme of the page, and leaves the hub to the main window', async () => {
+  mockOwnWindow = true;
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(shell.calls.setTheme).toHaveBeenCalledWith('system'));
+  expect(shell.calls.setHub).not.toHaveBeenCalled();
 });

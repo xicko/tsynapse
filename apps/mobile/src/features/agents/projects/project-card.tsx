@@ -9,6 +9,7 @@ import { openPressed, openProject } from '../open-agent';
 import { isPinned } from '../overview/arrange-sessions';
 import { DragSession } from '../sides/drag-session';
 import { useBesideItem } from '../sides/use-beside-item';
+import { windowItems } from '../window/window-items';
 import { howFar } from '../tasks/task-words';
 import { revealHidden } from '../text/plain-text';
 import { leftWords } from '../todos/todo-words';
@@ -40,7 +41,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
   const name = revealHidden(project.name);
   const computers = namedComputers(project.computers, useComputers());
   const beside = useBesideItem(manager?.id, shown === 'manager');
-  const menu = [...beside, ...useProjectMenu(project)];
+  const menu = [...beside, ...windowItems(manager?.id), ...useProjectMenu(project)];
   const pinned = manager !== undefined && isPinned(manager);
   const progress = manager?.tasks && howFar(manager.tasks);
   const when = shortTime(project.updatedAt, now);

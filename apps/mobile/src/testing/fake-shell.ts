@@ -72,6 +72,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setReceive: jest.fn((on: boolean) => show({ receiveFolder: on ? '/work/received' : null })),
     openReceiveFolder: jest.fn(() => Promise.resolve()),
     openScreen: jest.fn((_system: string, _address: string) => Promise.resolve()),
+    openSession: jest.fn((_session: string) => Promise.resolve()),
     setStartAtLogin: jest.fn((startAtLogin: boolean) => show({ startAtLogin })),
     setTray: jest.fn((tray: boolean) => show({ tray })),
     setNotifications: jest.fn((notifications: boolean) => show({ notifications })),

@@ -15,7 +15,7 @@ use crate::{
     error::Result,
     leaving,
     page::Page,
-    panel::Panel,
+    panel::{self, Panel},
     screen,
     settings::{Settings, Theme},
 };
@@ -32,10 +32,16 @@ pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Res
     {
         config.url = WebviewUrl::External(address);
     }
+    build(app, &config, settings)
+}
+
+pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Result<WebviewWindow> {
+    let page = page_address(app)?;
     let navigating = (app.clone(), page.clone());
     let opening = (app.clone(), page);
-    let window = WebviewWindowBuilder::from_config(app, &config)?
+    let window = WebviewWindowBuilder::from_config(app, config)?
         .theme(fixed(settings.theme))
+        .initialization_script(format!("window.name = '{}'", config.label))
         .on_navigation(move |url| follow(&navigating.0, url, &navigating.1))
         .on_new_window(move |url, _| {
             leave_to_the_browser(&opening.0, &url, &opening.1);
@@ -83,7 +89,7 @@ pub fn show(app: &AppHandle) {
 }
 
 pub fn reload(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(LABEL)
+    if let Some(window) = in_front(app).or_else(|| app.get_webview_window(LABEL))
         && let Err(error) = window.reload()
     {
         log::error!("the page could not be loaded again: {error}");
@@ -94,6 +100,14 @@ pub fn bring_forward(window: &WebviewWindow) -> tauri::Result<()> {
     window.show()?;
     window.unminimize()?;
     window.set_focus()
+}
+
+pub fn set_size(app: &AppHandle, settings: &Settings) {
+    for window in all(app) {
+        if let Err(error) = window.set_zoom(settings.zoom()) {
+            log::warn!("a window kept the size it had: {error}");
+        }
+    }
 }
 
 pub fn set_theme(window: &WebviewWindow, theme: Theme) -> Result<()> {
@@ -111,24 +125,24 @@ pub fn load_again(page: &tauri::Webview) {
 }
 
 pub fn is_visible(app: &AppHandle) -> bool {
-    app.get_webview_window(LABEL)
-        .is_some_and(|window| window.is_visible().unwrap_or(true))
+    all(app).any(|window| window.is_visible().unwrap_or(true))
+}
+
+pub fn all(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
+    app.webview_windows()
+        .into_values()
+        .filter(|window| window.label() != panel::LABEL)
+}
+
+pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
+    all(app).find(|window| {
+        window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default()
+    })
 }
 
 pub fn path_in_front(app: &AppHandle) -> Option<String> {
-    let window = app.get_webview_window(LABEL)?;
-    let in_front =
-        window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default();
-    let address = window.url().ok().filter(|_| in_front)?;
-    Some(page_at(&address))
-}
-
-fn page_at(address: &Url) -> String {
-    let page = address.path();
-    address
-        .query_pairs()
-        .find(|(name, _)| name == SHOWN_BESIDE)
-        .map_or_else(|| page.to_owned(), |(_, item)| format!("{page}/{item}"))
+    let address = in_front(app)?.url().ok()?;
+    Some(address.path().to_owned())
 }
 
 pub fn starts_hidden(arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {

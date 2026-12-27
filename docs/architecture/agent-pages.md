@@ -28,3 +28,13 @@ A second session opens beside the shown one, from its menu, by dragging it from 
 - **A dragged session opens where it is let go**: in the half under the pointer, or in the place of the side that is there. Without room for two it opens as with a click. The browser does the dragging (`drag-session.web.tsx`, `drop-session.web.tsx`), and only with a mouse, since a finger that holds a row gets its menu. The frame that says where goes by itself when no more is heard of the drag, because a row that leaves the list in the meantime ends it without a word.
 - **A hidden side stays and rests.** Two need 400 pixels each, and the list gives way down to 300. Without that room only the side with the keyboard is seen. The other one counts as a page that is not in front: it has no live connection and asks for nothing. It comes back as it was.
 - **Below 1080 pixels** the session with the keyboard opens as a page of its own, and both sides are there again when the window grows.
+
+## A session in a window of its own
+
+"Open in a new window" is in the menu of a session and in its details, in the desktop app and in a browser with a mouse. The window is the whole app in a small size, and it begins at the session. The code is in `features/agents/window`, and `session_window.rs` in the desktop app.
+
+- **Each session has at most one.** Opened again, it comes to the front as it is. Its title begins with the name of the session.
+- **The windows share what is stored.** A draft and the theme change in all of them at once (`storage/other-windows.web.ts`). So a message that was sent in one does not stand unsent in another.
+- **The main window of the desktop app keeps its tasks:** it alone names the hub and takes files from the file manager. The menu speaks to it too, but the size and **Back** belong to the window in front. The size counts for all of them. Whatever only one window may do asks `isOwnWindow()`.
+- **A closed window is gone, with its memory.** The desktop app hides it at once and ends it when no file and no note is on its way any more. Opened before that, the same window comes back.
+- **An update by itself waits for every window,** and there is no message about what stands in the one in front.

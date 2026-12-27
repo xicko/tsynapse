@@ -20,8 +20,9 @@ use crate::{
     panel::{self, Part},
     permission::{self, Questions},
     screen::{self, System},
-    settings::{Color, Settings, Theme},
-    to_send::{self, Chosen, Kind, Limits, ToSend},
+    session_window,
+    settings::{Settings, Theme},
+    to_send::{Chosen, Limits, ToSend},
     tray,
     update::Updates,
     window,
@@ -36,8 +37,8 @@ pub fn watch(desktop: App<'_>, window: WebviewWindow, watcher: Channel<View>) {
 }
 
 #[tauri::command]
-pub fn listen(errands: State<'_, Errands>, page: Channel<Errand>) {
-    errands.listen(page);
+pub fn listen(errands: State<'_, Errands>, window: WebviewWindow, page: Channel<Errand>) {
+    errands.listen(window.label(), page);
 }
 
 #[tauri::command]
@@ -68,21 +69,12 @@ pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Resul
 }
 
 #[tauri::command]
-pub fn set_color(desktop: App<'_>, color: Color) -> Result<()> {
-    desktop.change(|settings| {
-        settings.color = color;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_size(desktop: App<'_>, window: WebviewWindow, percent: u16) -> Result<()> {
+pub fn set_size(app: AppHandle, desktop: App<'_>, percent: u16) -> Result<()> {
     desktop.change(|settings| {
         settings.size_percent = percent;
         Ok(())
     })?;
-    window.set_zoom(desktop.settings().zoom())?;
+    window::set_size(&app, &desktop.settings());
     Ok(())
 }
 
@@ -328,6 +320,11 @@ pub async fn open_receive_folder(app: AppHandle) -> Result<()> {
 #[tauri::command]
 pub fn open_screen(app: AppHandle, system: System, address: IpAddr) -> Result<()> {
     screen::open(&app, system, address)
+}
+
+#[tauri::command]
+pub async fn open_session(app: AppHandle, session: String) -> Result<()> {
+    session_window::open(&app, &session)
 }
 
 #[tauri::command]

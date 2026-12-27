@@ -11,6 +11,7 @@ import { useOrganizing } from '../organize/use-organizing';
 import { isOpinion } from '../overview/arrange-sessions';
 import { useSendLater } from '../queue/use-send-later';
 import { leaveSession } from '../sides/shown-sides';
+import { windowItems } from '../window/window-items';
 
 import { archiveWords, pinWords, projectItems } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
@@ -66,13 +67,15 @@ function OrganizeButtons({ session, organizing }: OrganizeButtonsProps) {
           </Button>
         </>
       ) : null}
-      {[...projectItems(session, organizing), ...bubbleItems(session)].map(
-        ({ name, label, icon, run }) => (
-          <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
-            {label}
-          </Button>
-        ),
-      )}
+      {[
+        ...projectItems(session, organizing),
+        ...windowItems(session.id),
+        ...bubbleItems(session),
+      ].map(({ name, label, icon, run }) => (
+        <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
+          {label}
+        </Button>
+      ))}
     </>
   );
 }

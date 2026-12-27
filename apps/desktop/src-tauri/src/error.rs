@@ -62,6 +62,8 @@ pub enum Error {
     KeysOfTheOtherPart,
     #[error("this address is not in the tailnet")]
     OutsideTailnet,
+    #[error("this is not a session")]
+    NoSession,
     #[error("no program here opens the screen of this computer")]
     NoScreenProgram,
     #[cfg(windows)]

@@ -45,13 +45,13 @@ test('the panel can turn on nothing that reaches into the computer', () => {
   assert.deepEqual(panel.permissions.filter(isFromPlugin), []);
 });
 
-test('only the two pages of the app may call them', () => {
+test('only the windows of the app and its panel may call them', () => {
   const pages = [main, panel];
   assert.deepEqual(app.security.capabilities, ['main', 'panel']);
   assert.deepEqual(
     pages.map(({ identifier, windows }) => [identifier, windows]),
     [
-      ['main', ['main']],
+      ['main', ['main', 'session-*']],
       ['panel', ['panel']],
     ],
   );

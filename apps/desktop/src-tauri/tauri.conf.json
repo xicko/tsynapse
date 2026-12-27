@@ -28,6 +28,19 @@
         "dragDropEnabled": false
       },
       {
+        "label": "session",
+        "create": false,
+        "title": "tsynapse",
+        "width": 560,
+        "height": 800,
+        "minWidth": 390,
+        "minHeight": 560,
+        "visible": false,
+        "backgroundColor": "#0e0f13",
+        "backgroundThrottling": "disabled",
+        "dragDropEnabled": false
+      },
+      {
         "label": "panel",
         "create": false,
         "url": "panel",

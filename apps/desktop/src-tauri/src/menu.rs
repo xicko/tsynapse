@@ -38,7 +38,9 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
         CLOSE => close(app),
         id => {
             let errands = app.state::<Errands>();
-            if errands.knows(id) {
+            let is_done = errands.stays_in_window(id)
+                && window::in_front(app).is_some_and(|front| errands.send_to(front.label(), id));
+            if errands.knows(id) && !is_done {
                 window::show(app);
                 errands.send(id);
             }

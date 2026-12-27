@@ -156,6 +156,7 @@ export type DesktopShell = {
   readonly setReceive: (on: boolean) => Promise<void>;
   readonly openReceiveFolder: () => Promise<void>;
   readonly openScreen: (system: string, address: string) => Promise<void>;
+  readonly openSession: (session: string) => Promise<void>;
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;

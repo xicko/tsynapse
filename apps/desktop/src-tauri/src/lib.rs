@@ -26,6 +26,7 @@ mod page;
 mod panel;
 mod permission;
 mod screen;
+mod session_window;
 mod settings;
 mod shown;
 mod stage;
@@ -124,7 +125,7 @@ fn run() -> tauri::Result<()> {
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
-                .with_denylist(&[panel::LABEL])
+                .with_filter(|label| label == window::LABEL)
                 .build(),
         );
     if update::is_configured(context.config()) {
@@ -159,6 +160,7 @@ fn run() -> tauri::Result<()> {
             commands::set_receive,
             commands::open_receive_folder,
             commands::open_screen,
+            commands::open_session,
             commands::set_start_at_login,
             commands::set_stay_awake,
             commands::set_tray,
@@ -262,5 +264,6 @@ fn handle(app: &AppHandle, event: RunEvent) {
         update::leave(app);
     }
     panel::handle(app, &event);
+    session_window::handle(app, &event);
     window::handle(app, &event, || desktop.settings().tray);
 }

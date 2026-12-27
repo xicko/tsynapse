@@ -1,6 +1,7 @@
 import { MMKV } from 'react-native-mmkv';
 
-export const storage = new MMKV({ id: 'tsynapse' });
+export const storageId = 'tsynapse';
+export const storage = new MMKV({ id: storageId });
 
 export const storageKeys = {
   hubUrl: 'hub-url',

@@ -16,8 +16,7 @@ use crate::{
     error::Result,
     page::Stage,
     to_send::ToSend,
-    window::{LABEL, bring_forward, create},
-    words::Reason,
+    window::{self, LABEL, bring_forward, create},
 };
 
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
@@ -90,7 +89,12 @@ impl Stage for MainWindow {
     }
 
     async fn would_lose_something(&self) -> bool {
-        in_use(&self.app).await.is_some()
+        match self.window() {
+            Some(window) => {
+                window.is_visible().unwrap_or(true) || holds_something(&self.app, &window).await
+            }
+            None => false,
+        }
     }
 
     async fn close(&self) {
@@ -98,13 +102,8 @@ impl Stage for MainWindow {
             return;
         };
         self.left_at(window.url().ok());
-        self.desktop.forget_page(LABEL);
-        self.desktop.deliveries.stop_all();
-        self.app.state::<Errands>().forget_page();
         self.app.state::<ToSend>().forget_shown();
-        #[cfg(target_os = "linux")]
-        crate::dead_page::end(&self.app, LABEL);
-        if let Err(error) = window.destroy() {
+        if let Err(error) = end(&self.app, &window) {
             log::error!("the page could not be closed: {error}");
             return;
         }
@@ -113,6 +112,14 @@ impl Stage for MainWindow {
             log::info!("nobody looked at the page, so it was closed until the window opens again");
         }
     }
+}
+
+pub fn end(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
+    app.state::<Arc<Desktop>>().forget_page(window.label());
+    app.state::<Errands>().forget_page(window.label());
+    #[cfg(target_os = "linux")]
+    crate::dead_page::end(app, window.label());
+    window.destroy()
 }
 
 pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
@@ -128,13 +135,20 @@ pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
     is_gone
 }
 
-pub async fn in_use(app: &AppHandle) -> Option<Reason> {
-    let window = app.get_webview_window(LABEL)?;
-    if window.is_visible().unwrap_or(true) {
-        return Some(Reason::WindowOpen);
+pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
+    if window::is_visible(app) {
+        return Some("the window is open");
     }
-    let is_needed = app.state::<Downloads>().are_running() || !may_leave(&window).await;
-    is_needed.then_some(Reason::PageUnfinished)
+    for window in window::all(app) {
+        if holds_something(app, &window).await {
+            return Some("the page holds something unfinished");
+        }
+    }
+    None
+}
+
+pub async fn holds_something(app: &AppHandle, window: &WebviewWindow) -> bool {
+    app.state::<Downloads>().are_running() || !may_leave(window).await
 }
 
 pub async fn may_leave(window: &WebviewWindow) -> bool {

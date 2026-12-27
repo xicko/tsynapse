@@ -44,6 +44,7 @@ const shell: DesktopShell = {
   setReceive: (on) => call('set_receive', { on }),
   openReceiveFolder: () => call('open_receive_folder'),
   openScreen: (system, address) => call('open_screen', { system, address }),
+  openSession: (session) => call('open_session', { session }),
   setStartAtLogin: (on) => call('set_start_at_login', { on }),
   setTray: (on) => call('set_tray', { on }),
   setNotifications: (on) => call('set_notifications', { on }),

@@ -3,6 +3,7 @@ import { Appearance } from 'react-native';
 import { tsynapseNative } from 'tsynapse-native';
 import { create } from 'zustand';
 
+import { whenChangedElsewhere } from '@/storage/other-windows';
 import { storage, storageKeys } from '@/storage/storage';
 
 import { fadeOver } from './fade-over';
@@ -69,3 +70,9 @@ if (useThemeStore.getState().color !== usualColor) wear(useThemeStore.getState()
 Appearance.addChangeListener(() =>
   useThemeStore.setState(({ choice }) => ({ theme: themeOf(choice) })),
 );
+
+whenChangedElsewhere((key) => {
+  if (key !== storageKeys.theme) return;
+  const choice = savedChoice();
+  useThemeStore.setState({ choice, theme: themeOf(choice) });
+});

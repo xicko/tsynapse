@@ -8,6 +8,7 @@ import type { DesktopShell } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { useAppVisible } from '@/features/agents/sessions/use-app-visible';
+import { isOwnWindow } from '@/navigation/own-window';
 import { openSheet } from '@/sheets/open-sheet';
 
 import {
@@ -72,7 +73,7 @@ function QuestionOnDesktop({ shell }: { readonly shell: DesktopShell }) {
 
 export function UpdateQuestion() {
   const shell = findShell();
-  if (shell) return <QuestionOnDesktop shell={shell} />;
+  if (shell) return isOwnWindow() ? null : <QuestionOnDesktop shell={shell} />;
   const { updates } = tsynapseNative;
   return updates ? <QuestionOnAndroid updates={updates} /> : null;
 }

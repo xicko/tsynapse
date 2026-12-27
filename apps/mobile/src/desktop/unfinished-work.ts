@@ -18,10 +18,9 @@ function holdsUnsentNote(): boolean {
 
 export const hasUnsentText = (): boolean => hasTypedText(document);
 
-export function hasUnfinishedWork(): boolean {
-  const unfinished = [holdsChosenFile, holdsTerminal, holdsUnsentNote];
-  return hasUnsentText() || unfinished.some((holds) => holds());
-}
+export const isSending = (): boolean => holdsChosenFile() || holdsUnsentNote();
+
+export const hasUnfinishedWork = (): boolean => hasUnsentText() || holdsTerminal() || isSending();
 
 export function useKeepUnfinishedWork(isUnfinished = hasUnfinishedWork): void {
   useEffect(() => {

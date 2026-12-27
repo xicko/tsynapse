@@ -1,9 +1,12 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::{
+    collections::HashMap,
+    sync::{Mutex, MutexGuard, PoisonError},
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use crate::{error::Result, node::About, words::Language};
+use crate::{error::Result, node::About, window};
 
 const MENU: &str = include_str!("../menu.json");
 
@@ -44,8 +47,16 @@ pub struct Menu {
 
 #[derive(Default)]
 struct State {
-    page: Option<Channel<Errand>>,
+    pages: HashMap<String, Channel<Errand>>,
     waiting: Option<Errand>,
+}
+
+impl State {
+    fn tell(&self, window: &str, errand: Errand) -> bool {
+        self.pages
+            .get(window)
+            .is_some_and(|page| page.send(errand).is_ok())
+    }
 }
 
 pub struct Errands {
@@ -80,6 +91,15 @@ impl Errands {
             .any(|entry| entry.id == id)
     }
 
+    pub fn stays_in_window(&self, id: &str) -> bool {
+        let Menu { size, back, .. } = &self.menu;
+        back.id == id || size.iter().any(|entry| entry.id == id)
+    }
+
+    pub fn send_to(&self, window: &str, id: &str) -> bool {
+        self.lock().tell(window, Errand::Entry(id.to_owned()))
+    }
+
     pub fn send(&self, id: &str) {
         self.pass_on(Errand::Entry(id.to_owned()));
     }
@@ -90,25 +110,23 @@ impl Errands {
 
     fn pass_on(&self, errand: Errand) {
         let mut state = self.lock();
-        let is_heard = state
-            .page
-            .as_ref()
-            .is_some_and(|page| page.send(errand.clone()).is_ok());
+        let is_heard = state.tell(window::LABEL, errand.clone());
         state.waiting = (!is_heard).then_some(errand);
     }
 
-    pub fn listen(&self, page: Channel<Errand>) {
+    pub fn listen(&self, window: &str, page: Channel<Errand>) {
         let mut state = self.lock();
-        if let Some(errand) = state.waiting.take()
+        if window == window::LABEL
+            && let Some(errand) = state.waiting.take()
             && let Err(error) = page.send(errand)
         {
             log::error!("the page did not hear what to do: {error}");
         }
-        state.page = Some(page);
+        state.pages.insert(window.to_owned(), page);
     }
 
-    pub fn forget_page(&self) {
-        self.lock().page = None;
+    pub fn forget_page(&self, window: &str) {
+        self.lock().pages.remove(window);
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -140,7 +158,7 @@ mod tests {
     fn a_page_that_listens_hears_it_at_once() {
         let errands = Errands::load().unwrap();
         let (channel, heard) = page();
-        errands.listen(channel);
+        errands.listen(window::LABEL, channel);
         errands.send("upload");
         errands.send("page devices");
         assert_eq!(*heard.lock().unwrap(), [r#""upload""#, r#""page devices""#]);
@@ -150,18 +168,42 @@ mod tests {
     fn a_page_that_opens_later_hears_only_the_last_one_and_once() {
         let errands = Errands::load().unwrap();
         let (before, heard_before) = page();
-        errands.listen(before);
-        errands.forget_page();
+        errands.listen(window::LABEL, before);
+        errands.forget_page(window::LABEL);
         errands.send("upload");
         errands.send("start agent");
         let (after, heard_after) = page();
-        errands.listen(after);
-        errands.forget_page();
+        errands.listen(window::LABEL, after);
+        errands.forget_page(window::LABEL);
         let (last, heard_last) = page();
-        errands.listen(last);
+        errands.listen(window::LABEL, last);
         assert!(heard_before.lock().unwrap().is_empty());
         assert_eq!(*heard_after.lock().unwrap(), [r#""start agent""#]);
         assert!(heard_last.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_window_beside_the_main_one_hears_only_what_is_sent_to_it() {
+        let errands = Errands::load().unwrap();
+        let (beside, heard_beside) = page();
+        errands.send("upload");
+        errands.listen("session-1", beside);
+        assert!(errands.send_to("session-1", "back"));
+        errands.forget_page("session-1");
+        assert!(!errands.send_to("session-1", "back"));
+        let (main, heard) = page();
+        errands.listen(window::LABEL, main);
+        assert_eq!(*heard_beside.lock().unwrap(), [r#""back""#]);
+        assert_eq!(*heard.lock().unwrap(), [r#""upload""#]);
+    }
+
+    #[test]
+    fn the_way_back_and_the_size_belong_to_the_window_in_front() {
+        let errands = Errands::load().unwrap();
+        for id in ["back", "bigger", "smaller", "usual size"] {
+            assert!(errands.stays_in_window(id), "{id}");
+        }
+        assert!(!errands.stays_in_window("search"));
     }
 
     #[test]
@@ -171,7 +213,7 @@ mod tests {
         errands.send("upload");
         errands.open(serde_json::from_str(line).unwrap());
         let (channel, heard) = page();
-        errands.listen(channel);
+        errands.listen(window::LABEL, channel);
         assert_eq!(*heard.lock().unwrap(), [line]);
     }
 

@@ -26,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "set_receive",
     "open_receive_folder",
     "open_screen",
+    "open_session",
     "set_start_at_login",
     "set_stay_awake",
     "set_tray",

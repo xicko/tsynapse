@@ -18,6 +18,7 @@ import { useOrganizing } from '../organize/use-organizing';
 import { useSendLater } from '../queue/use-send-later';
 import { leaveSession } from '../sides/shown-sides';
 import { useBesideItem } from '../sides/use-beside-item';
+import { windowItems } from '../window/window-items';
 
 import { useSessionRemoval } from './use-session-removal';
 
@@ -51,7 +52,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const organizing = useOrganizing(session);
   const { pinned, archived, knowsArchive, archiveBlocked } = organizing;
   const sendLater = useSendLater(session);
-  const beside = useBesideItem(session.id, shown);
+  const beside = [...useBesideItem(session.id, shown), ...windowItems(session.id)];
   if (!possible) return beside;
   return [
     ...beside,

@@ -4,13 +4,13 @@ import { useEffect } from 'react';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useOtherAddresses } from '@/hub/saved-route';
-import { chosenLanguage } from '@/language/language';
+import { isOwnWindow } from '@/navigation/own-window';
 import { useThemeStore } from '@/theme/theme-store';
 
 import type { DesktopShell } from './desktop-shell';
 import { useDesktopStore } from './desktop-store';
 import { findShell } from './shell';
-import { useKeepUnfinishedWork } from './unfinished-work';
+import { isSending, useKeepUnfinishedWork } from './unfinished-work';
 
 export const panelPath = '/panel';
 
@@ -29,17 +29,25 @@ function WatchState({ shell }: LinkProps) {
   return null;
 }
 
-function TellChoices({ shell }: LinkProps) {
+function TellHub({ shell }: LinkProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const others = useOtherAddresses(hubUrl);
-  const theme = useThemeStore((state) => state.choice);
-  const known = useDesktopStore(({ state }) => state?.language);
-  const language = chosenLanguage();
   useKeepUnfinishedWork();
 
   useEffect(() => {
     shell.setHub(hubUrl, others).catch(report);
   }, [shell, hubUrl, others]);
+
+  return null;
+}
+
+function KeepWhatIsSent() {
+  useKeepUnfinishedWork(isSending);
+  return null;
+}
+
+function TellTheme({ shell }: LinkProps) {
+  const theme = useThemeStore((state) => state.choice);
 
   useEffect(() => {
     shell.setTheme(theme).catch(report);
@@ -72,7 +80,14 @@ export function DesktopLink() {
   return (
     <>
       <WatchState shell={shell} />
-      {inPanel ? <FollowTheme /> : <TellChoices shell={shell} />}
+      {inPanel ? (
+        <FollowTheme />
+      ) : (
+        <>
+          {isOwnWindow() ? <KeepWhatIsSent /> : <TellHub shell={shell} />}
+          <TellTheme shell={shell} />
+        </>
+      )}
     </>
   );
 }

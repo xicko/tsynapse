@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { whenChangedElsewhere } from '@/storage/other-windows';
 import { storage } from '@/storage/storage';
 
 const prefix = 'draft/';
@@ -83,3 +84,12 @@ export const useDraftStore = create<DraftState>((set) => ({
     storage.set(prefix + name, JSON.stringify(draft));
   },
 }));
+
+whenChangedElsewhere((key) => {
+  if (!key.startsWith(prefix)) return;
+  const name = key.slice(prefix.length);
+  const text = read(key)?.text;
+  useDraftStore.setState(({ texts: { [name]: _, ...others } }) => ({
+    texts: text === undefined ? others : { ...others, [name]: text },
+  }));
+});
