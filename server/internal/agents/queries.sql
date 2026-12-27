@@ -1112,6 +1112,11 @@ SELECT EXISTS (
     ) AS prompted WHERE prompted.detail = 'crew'
 );
 
+-- name: FindWhoGaveAgentItsTask :one
+SELECT detail FROM agent_events
+WHERE session_id = $1 AND kind = 'prompt' AND detail IN ('', 'scheduled')
+ORDER BY sequence DESC LIMIT 1;
+
 -- name: IsLastAgentAnswer :one
 SELECT NOT EXISTS (
     SELECT 1 FROM agent_events

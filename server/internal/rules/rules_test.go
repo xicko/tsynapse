@@ -165,6 +165,23 @@ func TestAProblemAndTheEndOfAJobStartRules(t *testing.T) {
 	}
 }
 
+func TestAnAgentThatIsDoneStartsRules(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	every := bench.create("Any", RuleTrigger{Kind: core.MomentAgentDone}, runReport)
+	there := bench.create("There", RuleTrigger{Kind: core.MomentAgentDone, DeviceID: deskID}, wakeDesk)
+	if every.TriggerName != "" || there.TriggerName != "desk" {
+		t.Errorf("the rules are named after %q and %q", every.TriggerName, there.TriggerName)
+	}
+	bench.tell(core.Moment{Kind: core.MomentAgentDone, DeviceID: "n9"})
+	bench.wantRan(runReport)
+	bench.tell(core.Moment{Kind: core.MomentAgentDone, DeviceID: deskID})
+	bench.wantRan(runReport, wakeDesk)
+	if trial := bench.try(every); !trial.Works {
+		t.Errorf("the trial says %+v", trial)
+	}
+}
+
 func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
@@ -282,6 +299,7 @@ func TestWhatCannotWorkIsRefused(t *testing.T) {
 		"unknown problem":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentProblem, Problem: "rain"}, "actions": []core.Action{runReport}},
 		"no job":           {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone}, "actions": []core.Action{runReport}},
 		"a job that left":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone, JobID: strings.Replace(jobID, "1", "2", 1)}, "actions": []core.Action{runReport}},
+		"agents nowhere":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentAgentDone, DeviceID: "n7"}, "actions": []core.Action{runReport}},
 		"unknown trigger":  {"name": "A", "trigger": RuleTrigger{Kind: "full-moon", DeviceID: deskID}, "actions": []core.Action{runReport}},
 	} {
 		if response := bench.api.Post("/rules", body); response.Code != http.StatusUnprocessableEntity {

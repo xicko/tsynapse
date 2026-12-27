@@ -7972,7 +7972,7 @@ export interface components {
       readonly mostPerHour: number;
       readonly name: string;
       readonly trigger: components['schemas']['RuleTrigger'];
-      /** @description The name of the device, the app or the job, or what the problem is, as a sentence. Absent for messages of every app and for every problem, and for a device or a job that is gone, and then the rule never runs */
+      /** @description The name of the device, the app or the job, or what the problem is, as a sentence. Absent for messages of every app, for every problem and for agents on every computer, and for a device or a job that is gone, and then the rule never runs */
       readonly triggerName?: string;
     };
     readonly RuleAction: {
@@ -8030,7 +8030,7 @@ export interface components {
     readonly RuleTrigger: {
       /** @description Only for message: the app that it is from. Absent for every app, and then words are needed */
       readonly appId?: string;
-      /** @description Only for device-on, device-off, home and away: the device that it happens to */
+      /** @description For device-on, device-off, home and away: the device that it happens to. For agent-done: the computer of the agent, absent for every computer */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -8038,7 +8038,7 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change
+       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change. agent-done: an agent ended its turn and nothing waits for it. One that a job gave its task does not count, its job does
        * @enum {string}
        */
       readonly kind:
@@ -8049,7 +8049,8 @@ export interface components {
         | 'message'
         | 'problem'
         | 'job-done'
-        | 'job-failed';
+        | 'job-failed'
+        | 'agent-done';
       /** @description Only for problem: its kind, as in GET /problems. Absent for every kind */
       readonly problem?: string;
       /** @description Only for message: what its title, its text or its conversation contains, from the start of a word. Case, accents and punctuation do not matter */

@@ -1531,6 +1531,19 @@ func (q *Queries) FindLinkedAgentAttachments(ctx context.Context, arg FindLinked
 	return items, nil
 }
 
+const findWhoGaveAgentItsTask = `-- name: FindWhoGaveAgentItsTask :one
+SELECT detail FROM agent_events
+WHERE session_id = $1 AND kind = 'prompt' AND detail IN ('', 'scheduled')
+ORDER BY sequence DESC LIMIT 1
+`
+
+func (q *Queries) FindWhoGaveAgentItsTask(ctx context.Context, sessionID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, findWhoGaveAgentItsTask, sessionID)
+	var detail string
+	err := row.Scan(&detail)
+	return detail, err
+}
+
 const followAgentChains = `-- name: FollowAgentChains :many
 UPDATE agent_projects AS project SET manager_id = member.id
 FROM agent_sessions AS manager

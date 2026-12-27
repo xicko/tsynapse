@@ -121,6 +121,7 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 		s.pushOpinion(ctx, session, ended)
 		return
 	}
+	s.tellDone(ctx, session, ended)
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:            ended.on(computer),

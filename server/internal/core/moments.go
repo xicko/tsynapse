@@ -13,6 +13,7 @@ const (
 	MomentProblem   MomentKind = "problem"
 	MomentJobDone   MomentKind = "job-done"
 	MomentJobFailed MomentKind = "job-failed"
+	MomentAgentDone MomentKind = "agent-done"
 )
 
 type Moment struct {

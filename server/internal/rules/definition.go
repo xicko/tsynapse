@@ -62,6 +62,8 @@ func (s *Service) checkTrigger(ctx context.Context, trigger RuleTrigger) error {
 			return refused("trigger.jobId", "expected the id of a job")
 		}
 		return s.checkFound(ctx, trigger, "trigger.jobId", "expected the id of a job")
+	case core.MomentAgentDone:
+		return s.checkFound(ctx, trigger, "trigger.deviceId", "expected the id of a device of this tailnet, or none")
 	default:
 		if err := s.checkFound(ctx, trigger, "trigger.deviceId", "expected the id of a device of this tailnet"); err != nil || !isAboutHome(trigger.Kind) {
 			return err

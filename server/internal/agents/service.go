@@ -80,6 +80,7 @@ type Service struct {
 	crew          *crewBoard
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
+	tell          core.TellMoment
 	pauses        core.Pauses
 	phones        core.TestPhones
 	deviceTools   core.DeviceTools
@@ -114,6 +115,7 @@ func New(dependencies core.Dependencies) *Service {
 		live:          newLiveViews(),
 		crew:          newCrewBoard(),
 		mayUse:        dependencies.StillAllows,
+		tell:          func(core.Moment) {},
 		origins:       dependencies.Config.Origins(),
 	}
 }

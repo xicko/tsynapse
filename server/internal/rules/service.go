@@ -279,6 +279,9 @@ func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (string, erro
 		}
 		return job.Name, nil
 	default:
+		if trigger.Kind == core.MomentAgentDone && trigger.DeviceID == "" {
+			return "", nil
+		}
 		device, err := s.devices.Find(ctx, trigger.DeviceID)
 		if err != nil {
 			return "", fmt.Errorf("find the device of a rule: %w", err)

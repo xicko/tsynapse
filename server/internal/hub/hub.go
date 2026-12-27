@@ -148,6 +148,7 @@ func (h *Hub) buildModules() []core.Module {
 	devicesService.TellMoments(rulesService.Note)
 	notificationsService.TellMoments(rulesService.Note)
 	jobsService.TellMoments(rulesService.Note)
+	agentsService.TellMoments(rulesService.Note)
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
