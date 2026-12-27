@@ -11,6 +11,7 @@ import {
 } from '@/events/events-connection';
 import { createQueryRefresher } from '@/events/query-refresher';
 import { createSessionNews } from '@/features/agents/sessions/session-news';
+import { chosenLanguage } from '@/language/language';
 import { createTurns } from '@/queries/turns';
 import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
@@ -47,7 +48,7 @@ const HubContext = createContext<HubSession | null>(null);
 
 function createSession(hubUrl: string): HubSession {
   const route = createHubRoute(hubUrl);
-  const api = createApi({ hubUrl: route.address, fetch: hubFetch });
+  const api = createApi({ hubUrl: route.address, fetch: hubFetch, language: chosenLanguage });
   const queryClient = createQueryClient(hubUrl);
   restoreQueries(queryClient, hubUrl);
   const turns = createTurns();

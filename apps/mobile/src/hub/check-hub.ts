@@ -1,6 +1,8 @@
 import { ApiError, createApi } from '@tsynapse/api';
 import { Platform } from 'react-native';
 
+import { chosenLanguage } from '@/language/language';
+
 import { isUnreachable } from './failure';
 import { hubFetchWithin } from './hub-fetch';
 
@@ -29,7 +31,7 @@ export async function findHubProblem(
   hubUrl: string,
   signal: AbortSignal,
 ): Promise<string | undefined> {
-  const api = createApi({ hubUrl, fetch: hubFetchWithin(checkLimit) });
+  const api = createApi({ hubUrl, fetch: hubFetchWithin(checkLimit), language: chosenLanguage });
   try {
     const { data } = await api.GET('/settings', { signal });
     return isSettings(data) ? undefined : notAHub;

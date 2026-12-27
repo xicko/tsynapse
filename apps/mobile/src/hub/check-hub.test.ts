@@ -1,4 +1,5 @@
-import { installFakeHub } from '@/testing/fake-hub';
+import { saveLanguage } from '@/language/language';
+import { installFakeHub, json } from '@/testing/fake-hub';
 
 import { findHubProblem } from './check-hub';
 
@@ -13,6 +14,17 @@ afterEach(() => jest.useRealTimers());
 test('a hub passes', async () => {
   hub.answer('get', '/settings', settings);
   expect(await check()).toBeUndefined();
+});
+
+test('a hub is asked in the language of the app', async () => {
+  saveLanguage('mn');
+  const asked: (string | null)[] = [];
+  hub.respond('get', '/settings', ({ headers }) => {
+    asked.push(headers.get('accept-language'));
+    return json(200, settings);
+  });
+  await check();
+  expect(asked).toEqual(['mn']);
 });
 
 test.each([
