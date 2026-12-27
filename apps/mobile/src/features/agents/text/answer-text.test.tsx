@@ -103,6 +103,7 @@ describe('a link in an answer', () => {
       title: 'Open this link?',
       message: 'It leads to evil.test.\n\nhttps://evil.test/a?b=c',
       confirmLabel: 'Open',
+      icon: 'open',
       instead: expect.objectContaining({ label: 'Copy the link' }) as unknown,
     });
     expect(openUrl).not.toHaveBeenCalled();
