@@ -62,6 +62,8 @@ export function lastCopy(state: BackupState, now: number): Fact {
   };
 }
 
+export const hourOf = (time: string): number => Number(time.slice(0, 2));
+
 export function hourName(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
 }

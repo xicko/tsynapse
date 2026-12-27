@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { SheetManager } from '@tsynapse/ui/sheets';
 import { TextInput } from 'react-native';
 
+import { chooseInPicker, fieldOf } from '@/testing/choose-in-picker';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';
 import { createJob } from '@/testing/job-fixture';
@@ -76,9 +77,8 @@ test('creates a daily reminder in the time zone of this device, once', async () 
   await openNew();
   fill('Name', ' Stand up ');
   fill('Message', 'Stretch');
-  fill('Time', '730');
-  fireEvent(field('Time'), 'blur');
-  expect(valueOf('Time')).toBe('07:30');
+  await chooseInPicker('Time', '730');
+  expect(fieldOf('Time')).toHaveAccessibleName('Time, 07:30');
   expect(screen.getByText('Every day at 07:30, Europe/Paris time')).toBeOnTheScreen();
   const create = button('Create job');
   fireEvent.press(create);
@@ -128,7 +128,7 @@ test('the choice of days and of a zone reaches the hub', async () => {
 test('the raw expression starts from the choice that was made', async () => {
   await openNew();
   choose('Weekdays');
-  fill('Time', '18:15');
+  await chooseInPicker('Time', '18:15');
   choose('Cron expression');
   expect(valueOf('Cron expression')).toBe('15 18 * * 1-5');
   fill('Cron expression', '0 9 * *');
@@ -147,10 +147,10 @@ test('missing fields are marked before the hub is asked', async () => {
   expect(bodies('POST')).toEqual([]);
 });
 
-function fillEverything() {
+async function fillEverything() {
   fill('Name', 'Stand up');
   choose('Day count');
-  fill('Count from', '2025-01-01');
+  await chooseInPicker('Count from', '2025-01-01');
   choose('Cron expression');
   fill('Cron expression', '0 9 * * 1-5');
   choose('Another one');
@@ -161,11 +161,10 @@ test.each([
   ['name', 'Name', 'Name'],
   ['schedule', 'Cron expression', 'Schedule'],
   ['timeZone', 'Name of the time zone', 'Time zone'],
-  ['parameters.since', 'Count from', 'Count from'],
   ['parameters.message', 'Text after the number (optional)', 'Message'],
 ])('an error of the hub on %s shows on that field only', async (location, label, name) => {
   await openNew();
-  fillEverything();
+  await fillEverything();
   await refuse({ errors: [{ location: `body.${location}`, message: 'the hub says no' }] });
   expect(invalidFields()).toEqual([label]);
   expect(screen.getAllByText('the hub says no')).toHaveLength(1);
@@ -173,6 +172,17 @@ test.each([
   expect(valueOf('Name')).toBe('Stand up');
   fill(label, 'something else');
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('an error of the hub on a day is said by its field until another day is chosen', async () => {
+  await openNew();
+  await fillEverything();
+  await refuse({ errors: [{ location: 'body.parameters.since', message: 'the hub says no' }] });
+  expect(fieldOf('Count from')).toHaveAccessibleName(
+    'Count from, Wednesday, 1 January 2025, the hub says no',
+  );
+  await chooseInPicker('Count from', '2025-02-01');
+  expect(fieldOf('Count from')).toHaveAccessibleName('Count from, Saturday, 1 February 2025');
 });
 
 test('an error on a schedule that was chosen shows at the choices', async () => {
@@ -238,8 +248,8 @@ describe('editing', () => {
     expect(screen.queryByRole('radio', { name: 'Reminder' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Weekdays' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Europe/London' })).toBeChecked();
-    expect(valueOf('Time')).toBe('18:30');
-    fill('Time', '8:00');
+    expect(fieldOf('Time')).toHaveAccessibleName('Time, 18:30');
+    await chooseInPicker('Time', '8:00');
     fireEvent.press(button('Save'));
     expect(await screen.findByText('Stand up saved')).toBeOnTheScreen();
     expect(bodies('PATCH')).toEqual([{ schedule: '0 8 * * 1-5' }]);

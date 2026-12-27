@@ -48,7 +48,7 @@ test('a new prompt wakes its computer, and one that exists goes on as it was', (
 });
 
 test('a picked time and the reset of a limit become one time', () => {
-  expect(planOf({ moment: 'pick', day: '2026-01-07', clock: '7.15' }).times).toEqual({
+  expect(planOf({ moment: 'pick', day: '2026-01-07', clock: '07:15' }).times).toEqual({
     runAt: new Date('2026-01-07T07:15:00').toISOString(),
   });
   const reset = new Date('2026-01-05T18:01:00');
@@ -68,7 +68,8 @@ test('a repeated prompt can end on a day or after some times', () => {
 
 test('says what is missing', () => {
   expect(problemsOf({ text: ' ' })).toEqual(['text']);
-  expect(problemsOf({ moment: 'pick', clock: 'late' })).toEqual(['clock']);
+  expect(problemsOf({ moment: 'pick', clock: '' })).toEqual(['clock']);
+  expect(problemsOf({ moment: 'pick', day: '', clock: '23:00' })).toEqual(['clock']);
   expect(problemsOf({ moment: 'pick', clock: '14:00' })).toEqual(['clock']);
   expect(problemsOf({ moment: 'reset' })).toEqual(['clock']);
   expect(problemsOf({ moment: 'repeat', ending: 'runs', runs: '0' })).toEqual(['runs']);

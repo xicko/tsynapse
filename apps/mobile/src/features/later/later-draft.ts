@@ -2,8 +2,7 @@ import type { AgentPrompt, Job, JobLimits, UpdateJobInputBody } from '@tsynapse/
 
 import { deviceTimeZone } from '@/time/format-time';
 
-import { realDate } from '../jobs/real-date';
-import { formatClock, parseClock } from '../jobs/schedule/clock-time';
+import { formatClock } from '../jobs/schedule/clock-time';
 import {
   defaultSchedule,
   toDraft,
@@ -116,12 +115,11 @@ export function laterOf(job: Job, now: number): LaterDraft {
 }
 
 function pickedTime({ day, clock }: LaterDraft, now: number, problems: LaterProblems) {
-  const time = parseClock(clock);
-  if (!time) {
-    problems.clock = 'Enter a time, such as 23:30.';
+  if (!day || !clock) {
+    problems.clock = day ? 'Choose a time.' : 'Choose a day.';
     return undefined;
   }
-  const at = new Date(`${day}T${formatClock(time)}:00`);
+  const at = new Date(`${day}T${clock}:00`);
   if (at.getTime() <= now) {
     problems.clock = 'This time is over. Pick a later one.';
     return undefined;
@@ -131,10 +129,9 @@ function pickedTime({ day, clock }: LaterDraft, now: number, problems: LaterProb
 
 function limitsIn({ ending, endsOn, runs }: LaterDraft, now: number, problems: LaterProblems) {
   if (ending === 'date') {
-    const date = realDate(endsOn);
-    const endsAt = date ? new Date(`${date}T23:59:59`) : undefined;
+    const endsAt = endsOn ? new Date(`${endsOn}T23:59:59`) : undefined;
     if (endsAt && endsAt.getTime() > now) return { endsAt: endsAt.toISOString() };
-    problems.endsOn = date ? 'This day is over.' : 'Enter a date, such as 2026-01-31.';
+    problems.endsOn = endsOn ? 'This day is over.' : 'Choose a day.';
   }
   if (ending === 'runs') {
     const count = /^\d+$/.test(runs.trim()) ? Number(runs) : 0;

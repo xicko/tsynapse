@@ -3,6 +3,7 @@ import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
+import { chooseInPicker } from '@/testing/choose-in-picker';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -122,13 +123,9 @@ test('the owner sets when the morning message comes', async () => {
   await open();
   expect(await screen.findByRole('radio', { name: '07:30' })).toBeChecked();
   fireEvent.press(screen.getByRole('radio', { name: 'Another time' }));
-  const field = await screen.findByLabelText('Time in the morning');
-  fireEvent.changeText(field, 'later');
-  fireEvent(field, 'blur');
-  expect(await screen.findByText('Enter a time such as 07:30')).toBeOnTheScreen();
+  await screen.findByRole('button', { name: 'Time in the morning, 07:30' });
   expect(changes()).toEqual([]);
-  fireEvent.changeText(field, '645');
-  fireEvent(field, 'blur');
+  await chooseInPicker('Time in the morning', '645');
   await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }]));
   fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
   await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }, { morningAt: '' }]));

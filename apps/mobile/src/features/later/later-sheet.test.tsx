@@ -2,6 +2,7 @@ import type { AgentSession, CreateJobInputBody, Job, UpdateJobInputBody } from '
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { holdsTypedText } from '@tsynapse/ui';
 
+import { chooseInPicker } from '@/testing/choose-in-picker';
 import { createDevice, wiredCard } from '@/testing/device-fixture';
 import { json, problem } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
@@ -65,7 +66,7 @@ test('a message for a session that works can go out later, and shows on its page
   expect(form.getByLabelText('What should it do?').props['value']).toBe('then write the notes');
   fireEvent.press(radio('Pick a time'));
   fireEvent.press(await screen.findByRole('radio', { name: 'Tomorrow' }));
-  fireEvent.changeText(await screen.findByLabelText('Time'), '23:51');
+  await chooseInPicker('Time', '23:51');
   fireEvent.press(button('Plan it'));
   await waitFor(() => expect(created()).toHaveLength(1));
   const at = new Date();

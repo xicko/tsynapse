@@ -52,6 +52,12 @@ const looks = [
       "JSXOpeningElement:matches([name.name=/(Button|Tab|Choice|Segment|Chip)$/], [name.property.name=/(Button|Tab|Choice|Segment|Chip)$/]) > JSXAttribute[name.name='rounded'][value.value='$round']",
     message: "Buttons, tabs and choices have small corners. Use rounded='$4'.",
   },
+  {
+    selector:
+      "JSXAttribute[name.name='placeholder'][value.value=/^(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}:\\d{2})$/]",
+    message:
+      'A day or a time is chosen, not only typed. Use DateField or TimeField of @tsynapse/ui.',
+  },
 ];
 
 const drawnByHand = [

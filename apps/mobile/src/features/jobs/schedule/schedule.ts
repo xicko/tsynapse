@@ -1,4 +1,4 @@
-import { formatClock, parseClock } from './clock-time';
+import { formatClock, partsOfClock } from './clock-time';
 
 export const scheduleChoices = [
   { value: 'daily', label: 'Every day' },
@@ -63,8 +63,8 @@ function refuse(field: ScheduleField, message: string): Result {
 }
 
 function atTime(time: string, days: string): Result {
-  const clock = parseClock(time);
-  if (!clock) return refuse('time', 'Enter a time, such as 09:00.');
+  const clock = partsOfClock(time);
+  if (!clock) return refuse('time', 'Choose a time.');
   return { expression: `${clock.minute} ${clock.hour} ${days}` };
 }
 

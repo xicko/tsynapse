@@ -29,6 +29,7 @@ const zone = (timeZone: string) =>
     timeZone,
   });
 const radio = (name: string) => screen.getByRole('radio', { name });
+const button = (name: string) => screen.getByRole('button', { name });
 const bodies = () =>
   hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
 
@@ -106,10 +107,10 @@ test('an old backup is no problem while backups are off', async () => {
 
 test('the hour, the number and off are changed in the sheet', async () => {
   await openChoices();
-  expect(radio('04:00')).toBeChecked();
   expect(radio('7')).toBeChecked();
-  fireEvent.press(radio('02:00'));
-  await waitFor(() => expect(radio('02:00')).toBeChecked());
+  fireEvent.press(button('Time, 04:00'));
+  fireEvent.press(await screen.findByRole('radio', { name: '02:00' }));
+  expect(await screen.findByRole('button', { name: 'Time, 02:00' })).toBeOnTheScreen();
   fireEvent.press(radio('14'));
   await waitFor(() => expect(state.kept).toBe(14));
   fireEvent.press(screen.getByRole('switch', { name: 'Back up every night' }));
@@ -122,19 +123,21 @@ test('an hour in another zone says so until one is chosen here', async () => {
   await openChoices();
   expect(screen.getByText('Every night at 04:00 in UTC, keeps 5')).toBeOnTheScreen();
   expect(screen.getByText('Now at 04:00 in UTC')).toBeOnTheScreen();
-  expect(radio('04:00')).not.toBeChecked();
+  expect(button('Time, No time chosen')).toBeOnTheScreen();
   expect(radio('5')).toBeChecked();
-  fireEvent.press(radio('04:00'));
-  await waitFor(() => expect(radio('04:00')).toBeChecked());
+  fireEvent.press(button('Time, No time chosen'));
+  fireEvent.press(await screen.findByRole('radio', { name: '04:00' }));
+  expect(await screen.findByRole('button', { name: 'Time, 04:00' })).toBeOnTheScreen();
   expect(screen.queryByText('Now at 04:00 in UTC')).toBeNull();
 });
 
 test('a refused change goes back and says why', async () => {
   await openChoices();
   hub.fail('patch', '/backup-settings', 422, { detail: 'this time zone is not known' });
-  fireEvent.press(radio('01:00'));
+  fireEvent.press(button('Time, 04:00'));
+  fireEvent.press(await screen.findByRole('radio', { name: '01:00' }));
   expect(await screen.findByText('this time zone is not known')).toBeOnTheScreen();
-  await waitFor(() => expect(radio('04:00')).toBeChecked());
+  expect(await screen.findByRole('button', { name: 'Time, 04:00' })).toBeOnTheScreen();
 });
 
 test('a backup made by hand shows when it is done', async () => {

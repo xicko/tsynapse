@@ -11,9 +11,9 @@ import {
 const draft = (part: Partial<ScheduleDraft>): ScheduleDraft => ({ ...defaultSchedule, ...part });
 
 test.each([
-  [{ choice: 'daily', time: '7:05' }, '5 7 * * *', 'Every day at 07:05'],
+  [{ choice: 'daily', time: '07:05' }, '5 7 * * *', 'Every day at 07:05'],
   [{ choice: 'weekdays', time: '18:30' }, '30 18 * * 1-5', 'Weekdays at 18:30'],
-  [{ choice: 'weekly', days: [3, 1, 0], time: '9' }, '0 9 * * 0,1,3', 'Mon, Wed, Sun at 09:00'],
+  [{ choice: 'weekly', days: [3, 1, 0], time: '09:00' }, '0 9 * * 0,1,3', 'Mon, Wed, Sun at 09:00'],
   [{ choice: 'monthly', dayOfMonth: '15' }, '0 9 15 * *', 'Day 15 of every month at 09:00'],
   [{ choice: 'hourly' }, '0 * * * *', 'Every hour'],
   [{ choice: 'hourly', everyHours: 6, minute: '20' }, '20 */6 * * *', 'Every 6 hours at minute 20'],
@@ -35,7 +35,7 @@ test.each([
 );
 
 test.each([
-  [{ choice: 'daily', time: '25:00' }, 'time'],
+  [{ choice: 'daily', time: '' }, 'time'],
   [{ choice: 'weekly', days: [] }, 'days'],
   [{ choice: 'weekly', time: '' }, 'time'],
   [{ choice: 'monthly', dayOfMonth: '32' }, 'dayOfMonth'],
