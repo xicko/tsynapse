@@ -404,13 +404,15 @@ func TestTablesAreRestoredAfterThoseTheyReferTo(t *testing.T) {
 	}
 }
 
+const sizeOfTheRows = 8 << 10
+
 type hookedReader struct {
 	input *bytes.Reader
 	hook  func()
 }
 
 func (r *hookedReader) Read(target []byte) (int, error) {
-	if r.hook != nil && r.input.Len() < int(r.input.Size())/2 {
+	if r.hook != nil && r.input.Len() < sizeOfTheRows {
 		r.hook()
 		r.hook = nil
 	}
