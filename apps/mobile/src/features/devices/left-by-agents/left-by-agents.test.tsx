@@ -181,7 +181,7 @@ test('a full disk names the three largest, and nothing before they are measured'
       left('four', { sizeBytes: 4 * gigabyte }),
     ]),
   );
-  const app = await agents.open('/settings');
+  const app = await agents.open('/hub');
   expect(
     await screen.findByText(
       'The largest that agents left there: four (4 GB), three (3 GB), two (2 GB).',
