@@ -9,7 +9,11 @@ export type ToastRequest = {
   readonly action?: { readonly label: string; readonly onPress: () => void };
 };
 
-export type ShownToast = ToastRequest & { readonly id: number; readonly moved: boolean };
+export type ShownToast = ToastRequest & {
+  readonly id: number;
+  readonly moved: boolean;
+  readonly atTop: boolean;
+};
 
 export const timeToAct = 5_000;
 const shownFor = { done: 2_500, info: 2_500, warning: 6_000, error: 6_000 } as const;
@@ -29,9 +33,22 @@ export function showToast(request: ToastRequest): () => void {
   clearTimeout(timer);
   timer = setTimeout(hideToast, request.action ? timeToAct : shownFor[request.tone ?? 'done']);
   shownSoFar += 1;
-  const id = shownSoFar;
-  toasts.show({ ...request, id, moved: false });
-  return () => {
-    if (toasts.shown()?.id === id) hideToast();
-  };
+  change({ ...request, id: shownSoFar, moved: false, atTop: false });
+}
+
+export function keepToastAtTop(): void {
+  if (current && !current.atTop) change({ ...current, atTop: true });
+}
+
+export function useToastOnTop(): ShownToast | undefined {
+  const host = useId();
+  useEffect(() => {
+    moveTo([...hosts, host]);
+    return () => moveTo(hosts.filter((other) => other !== host));
+  }, [host]);
+  return useSyncExternalStore(
+    subscribe,
+    () => (hosts.at(-1) === host ? current : undefined),
+    () => undefined,
+  );
 }

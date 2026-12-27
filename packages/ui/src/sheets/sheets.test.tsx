@@ -1,12 +1,13 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Text } from 'tamagui';
 
 import { BottomSheet } from '../components/bottom-sheet';
 import { SheetButton, SheetButtons } from '../components/sheet-buttons';
 import { renderThemed } from '../testing/render';
-import { SheetHost, SheetList, SheetManager } from './index';
+import { showToast } from '../toast/current-toast';
+import { SheetHost, SheetList, SheetManager, ToastsAboveSheets } from './index';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual<object>('react-native-reanimated');
@@ -41,7 +42,12 @@ function Rows() {
 }
 
 function open(Sheet = Letter) {
-  const { unmount } = renderThemed(<SheetHost sheets={{ [id]: Sheet }} />);
+  const { unmount } = renderThemed(
+    <>
+      <SheetHost sheets={{ [id]: Sheet }} />
+      <ToastsAboveSheets />
+    </>,
+  );
   const closed = jest.fn();
   act(() => void SheetManager.show(id).then(closed));
   return { closed, unmount };
@@ -91,4 +97,10 @@ test('hands its own list to the sheet', () => {
   open(Rows);
   const { current } = (sheet().props as { scrollableRef: { current: unknown } }).scrollableRef;
   expect(current).toHaveProperty('scrollToOffset');
+});
+
+test('leaves its buttons free when a message comes', () => {
+  open();
+  act(() => showToast({ title: 'Not saved' }));
+  expect(within(screen.getByTestId('toast-place-top')).getByText('Not saved')).toBeOnTheScreen();
 });

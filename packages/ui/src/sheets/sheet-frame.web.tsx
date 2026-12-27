@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
@@ -14,7 +14,7 @@ import { scale } from '../theme/scale';
 import { ToastHost } from '../toast/toast';
 import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetForm, SheetFrameProps } from './sheet-frame-props';
-import { useSheetAround } from './shown-sheets';
+import { SheetAround, useSheetAround } from './shown-sheets';
 import { useFocusInside } from './use-focus-inside';
 import { usePullAway } from './use-pull-away';
 
@@ -140,6 +140,7 @@ function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: 
 export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
   const form = useShowsDialogs() ? inWideWindow : 'edge';
   const [isOnTop, setIsOnTop] = useState(false);
+  const isLeaving = use(SheetAround)?.isClosing === true;
   return (
     <Modal
       transparent
@@ -151,7 +152,7 @@ export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
       onRequestClose={frame.onClose}
     >
       <SheetWindow {...frame} form={form} isOnTop={isOnTop} />
-      <ToastHost />
+      <ToastHost coversButtons={form === 'edge' && !isLeaving} />
     </Modal>
   );
 }

@@ -2,10 +2,10 @@ import type { ConfirmRequest } from '../components/confirm-sheet';
 import type { OfferedItems } from '../menu/menu-sheet';
 import { framedSheets, hideSheet, showSheet } from './shown-sheets';
 
-export { AboveSheets } from './above-sheets';
 export { SheetFooter } from './sheet-footer';
 export { SheetHost } from './sheet-host';
 export { SheetList } from './sheet-list';
+export { ToastsAboveSheets } from './toasts-above-sheets';
 
 type Carried = { readonly payload?: unknown; readonly returnValue?: unknown };
 type Nothing = { readonly payload: undefined; readonly returnValue: undefined };

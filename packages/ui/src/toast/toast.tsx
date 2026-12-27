@@ -1,6 +1,7 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@tamagui/lucide-icons';
+import { CircleAlert, CircleCheck } from '@tamagui/lucide-icons';
+import { useLayoutEffect, type ComponentProps } from 'react';
 import { Pressable } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -9,7 +10,7 @@ import { Button } from '../components/button';
 import { motion } from '../theme/motion';
 import { shadow } from '../theme/shadows';
 import { useAboveKeyboard } from './above-keyboard';
-import { hideToast, useToastOnTop, type ShownToast } from './current-toast';
+import { hideToast, keepToastAtTop, useToastOnTop, type ShownToast } from './current-toast';
 
 const looks = {
   done: { icon: CircleCheck, color: '$successText', live: 'polite' },
@@ -19,8 +20,17 @@ const looks = {
 } as const;
 
 const aboveTabs = 96;
-const arrives = FadeInDown.duration(motion.standard);
-const leaves = FadeOutDown.duration(motion.quick);
+const belowStatusBar = 8;
+const moves = {
+  bottom: {
+    entering: FadeInDown.duration(motion.standard),
+    exiting: FadeOutDown.duration(motion.quick),
+  },
+  top: {
+    entering: FadeInUp.duration(motion.standard),
+    exiting: FadeOutUp.duration(motion.quick),
+  },
+} as const;
 
 function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
   const { icon: Icon, color, live } = looks[tone];
@@ -77,21 +87,25 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
   );
 }
 
-export function ToastHost() {
-  const toast = useToastOnTop();
-  const bottom = useSafeAreaInsets().bottom + aboveTabs;
-  const aboveKeyboard = useAboveKeyboard(bottom);
+type PlaceProps = {
+  readonly edge: 'top' | 'bottom';
+  readonly toast: ShownToast | undefined;
+  readonly style: ComponentProps<typeof Animated.View>['style'];
+};
+
+function Place({ edge, toast, style }: PlaceProps) {
+  const { entering, exiting } = moves[edge];
   return (
     <Animated.View
-      testID="toast-place"
+      testID={`toast-place-${edge}`}
       pointerEvents="box-none"
-      style={[{ position: 'absolute', left: 0, right: 0, bottom }, aboveKeyboard]}
+      style={[{ position: 'absolute', left: 0, right: 0 }, style]}
     >
       {toast ? (
         <Animated.View
           key={toast.id}
-          {...(toast.moved ? {} : { entering: arrives })}
-          exiting={leaves}
+          {...(toast.moved ? {} : { entering })}
+          exiting={exiting}
           pointerEvents="box-none"
           style={{ alignItems: 'center' }}
         >
@@ -99,5 +113,26 @@ export function ToastHost() {
         </Animated.View>
       ) : null}
     </Animated.View>
+  );
+}
+
+export function ToastHost({ coversButtons = false }: { readonly coversButtons?: boolean }) {
+  const toast = useToastOnTop();
+  const insets = useSafeAreaInsets();
+  const bottom = insets.bottom + aboveTabs;
+  const aboveKeyboard = useAboveKeyboard(bottom);
+  const atTop = coversButtons || toast?.atTop === true;
+  useLayoutEffect(() => {
+    if (toast && atTop) keepToastAtTop();
+  }, [toast, atTop]);
+  return (
+    <>
+      <Place edge="bottom" toast={atTop ? undefined : toast} style={[{ bottom }, aboveKeyboard]} />
+      <Place
+        edge="top"
+        toast={atTop ? toast : undefined}
+        style={{ top: insets.top + belowStatusBar }}
+      />
+    </>
   );
 }

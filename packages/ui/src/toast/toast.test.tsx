@@ -50,6 +50,15 @@ test('a toast shows above an open sheet and stays when the sheet closes', () => 
   expect(screen.getByText('The hub is busy')).toBeOnTheScreen();
 });
 
+test('a toast over a sheet stands at the top and stays there when the sheet is gone', () => {
+  const { rerender } = renderThemed(<ToastHost coversButtons />);
+  act(() => showToast({ title: 'Not saved' }));
+  rerender(inTheme(<ToastHost />));
+  expect(within(screen.getByTestId('toast-place-top')).getByText('Not saved')).toBeOnTheScreen();
+  act(() => showToast({ title: 'Saved' }));
+  expect(within(screen.getByTestId('toast-place-bottom')).getByText('Saved')).toBeOnTheScreen();
+});
+
 test.each([
   [0, 0],
   [100, 0],
@@ -59,7 +68,7 @@ test.each([
   const progress = makeMutable(1);
   jest.mocked(useReanimatedKeyboardAnimation).mockReturnValueOnce({ height, progress });
   renderThemed(<ToastHost />);
-  expect(screen.getByTestId('toast-place')).toHaveStyle({ transform: [{ translateY }] });
+  expect(screen.getByTestId('toast-place-bottom')).toHaveStyle({ transform: [{ translateY }] });
 });
 
 test('a toast that was dismissed before the sheet closed does not come back', () => {
