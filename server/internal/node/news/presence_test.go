@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -90,6 +91,12 @@ func (w *watched) change(seen idle.State, tellErr error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 	w.seen, w.lastUse, w.tellErr = seen, time.Time{}, tellErr
+}
+
+func (w *watched) fail(reason error) {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	w.lookErr = reason
 }
 
 func (w *watched) signal(seen idle.State) {
@@ -198,22 +205,35 @@ func TestALostWordIsSaidAgain(t *testing.T) {
 	})
 }
 
-func TestNothingIsSaidWhenItCannotBeKnownOrHeard(t *testing.T) {
+func TestOneLookThatFailsDoesNotEndTheWatch(t *testing.T) {
 	t.Parallel()
-	for name, w := range map[string]*watched{
-		"an old hub":            {seen: atWork, tellErr: node.ErrUnknownPath},
-		"a system that is mute": {seen: atWork, lookErr: errAway},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			synctest.Test(t, func(t *testing.T) {
-				watchPresence(t, w)
-				if err := <-w.ended; err != nil || len(w.told) > 1 {
-					t.Fatalf("run() = %v after %q", err, w.told)
-				}
-			})
-		})
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{seen: resting}
+		watchPresence(t, w)
+		w.want(t, time.Second)
+		w.fail(errAway)
+		w.want(t, 10*time.Minute)
+		w.wantLooks(t, 12)
+		w.fail(nil)
+		w.change(atWork, nil)
+		until.StillAfter(lookAfterFailure)
+		w.mutex.Lock()
+		defer w.mutex.Unlock()
+		if len(w.told) != 1 || !strings.HasSuffix(w.told[0], "in use") {
+			t.Fatalf("told %q after the system answered again", w.told)
+		}
+	})
+}
+
+func TestAnOldHubHearsOnlyOnceThatAComputerIsInUse(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		w := &watched{seen: atWork, tellErr: node.ErrUnknownPath}
+		watchPresence(t, w)
+		if err := <-w.ended; err != nil || len(w.told) != 1 {
+			t.Fatalf("run() = %v after %q", err, w.told)
+		}
+	})
 }
 
 func TestTheHubIsToldOverTheNetwork(t *testing.T) {

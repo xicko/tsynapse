@@ -69,7 +69,7 @@ On Linux the node reads only the sensor of the processor, because reading the on
 - **A phone that is controlled from elsewhere is not in use.** The hub ends it with the first command or when its screen opens elsewhere, and does not believe the phone until a minute after the end.
 - **A phone in use does not quiet the other phones.** It says so with `phonesRing`. Only a computer quiets them.
 - **Silence is not use.** A computer says it again every 2 minutes, and the hub forgets it 30 seconds after that. A phone says it again after 9 minutes and is forgotten after 10, so it sends nearly nothing.
-- **It waits instead of asking.** The system tells about a lock. The last input is read only when the answer can have changed: once in 2 minutes while somebody is there, every 10 seconds while nobody is and the screen is open.
+- **It waits instead of asking.** The system tells about a lock. The last input is read only when the answer can have changed: once in 2 minutes while somebody is there, every 10 seconds while nobody is and the screen is open. When the system does not say it, the next look is a minute later.
 
 ## Waking computers
 

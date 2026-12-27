@@ -20,6 +20,8 @@ const (
 	awayAfter     = 2 * time.Minute
 	tellAgain     = awayAfter
 	activityRoute = "/devices/%s/activity"
+
+	lookAfterFailure = time.Minute
 )
 
 type activity struct {
@@ -68,15 +70,23 @@ func (p *presence) run(ctx context.Context) error {
 	changed := make(chan struct{}, 1)
 	following.Go(func() { p.followLock(ctx, changed) })
 	var toldAt time.Time
+	problem := ""
 	for {
 		seen, err := p.look(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if err != nil {
-			p.logger.Info("the hub does not hear whether this computer is in use", "reason", err)
-			return nil
+			if problem != err.Error() {
+				problem = err.Error()
+				p.logger.Info("the hub does not hear for now whether this computer is in use", "reason", err)
+			}
+			if err := waitForChange(ctx, changed, lookAfterFailure); err != nil {
+				return err
+			}
+			continue
 		}
+		problem = ""
 		inUse := !seen.IsAway && seen.Unused < awayAfter
 		if inUse != !toldAt.IsZero() || inUse && clock.Since(toldAt) >= tellAgain {
 			switch err := p.tell(ctx, inUse); {
