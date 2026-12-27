@@ -93,11 +93,11 @@ tar -xzf tsynapse-*.tar.gz
 tsynapse-*/hub.sh install
 ```
 
-it prints the address of your hub. open it on any device. under **settings** you find
+it prints the address of your hub. open it in a browser on any device. there you find
 
-1. **computers**, where the plus shows the one command that adds a computer,
-2. **get the android app**, when it is in your release, and
-3. **connect another device**, with a code to scan that connects the phone.
+1. **devices**, where the plus shows the one command that adds a computer,
+2. **settings > this browser > get the android app**, when it is in your release, and
+3. **settings > hub > connect another device**, with a code to scan that connects the phone.
 
 [docs/setup.md](docs/setup.md) has the details: what a computer may do, push messages, updates, backups, moving to a new server and removing everything again.
 
