@@ -56,7 +56,7 @@ test('the app says that it is older than the hub, and installs with one press', 
 
 test('a hub without an app for this system says how to get one', async () => {
   await open({ system: 'linux', update: { step: 'nothing-newer' } });
-  expect(await screen.findByText(/The hub has no newer app for this computer/)).toBeOnTheScreen();
+  expect(await screen.findByText('The hub has no newer app for this system.')).toBeOnTheScreen();
   expect(screen.getByText('This app is older than the hub.')).toBeOnTheScreen();
   fireEvent.press(screen.getByText('Look for an update'));
   await waitFor(() => expect(shell.calls.checkForUpdate).toHaveBeenCalledTimes(1));
@@ -97,7 +97,7 @@ test('the switch is there where the app can go back to the version before', asyn
 
 test('a copy without the key for updates offers none and says what to do', async () => {
   await open({ updates: false });
-  expect(await screen.findByText(/built without the key for updates/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^This copy cannot update itself/)).toBeOnTheScreen();
   expect(screen.queryByRole('button')).toBeNull();
   expect(byItself()).toBeNull();
 });

@@ -32,7 +32,7 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
   }
 }
 
-const hasProblem = ({ state }: ProgramStatus) => state === 'unlinked' || state === 'stopped';
+export const hasProblem = ({ state }: ProgramStatus) => state === 'unlinked' || state === 'stopped';
 
 function colorOf(status: ProgramStatus) {
   if (status.state === 'linked' || status.state === 'elsewhere') return '$successText';
@@ -41,16 +41,12 @@ function colorOf(status: ProgramStatus) {
 
 type StatusProps = { readonly status: ProgramStatus; readonly missing?: readonly Lack[] };
 
-function StatusText({ status, missing = [] }: StatusProps) {
+export function StatusText({ status, missing = [] }: StatusProps) {
   return (
     <Text fontSize="$2" color={colorOf(status)} aria-live="polite">
       {describe(status, missing)}
     </Text>
   );
-}
-
-export function NewsProblem({ status }: { readonly status: ProgramStatus }) {
-  return hasProblem(status) ? <StatusText status={status} /> : null;
 }
 
 function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {

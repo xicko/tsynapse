@@ -1,5 +1,5 @@
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Section } from '@tsynapse/ui';
+import { Button, Group, Section } from '@tsynapse/ui';
 import { Text } from 'tamagui';
 
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
@@ -14,12 +14,9 @@ type DesktopVersionProps = {
   readonly state: DesktopState;
 };
 
-const howToGet =
-  'The hub has no newer app for this computer. Its release needs one for this system: run “pnpm release --desktop” on such a computer, or install the new app as you installed this one.';
-const newestForMacs =
-  'This is the newest app for a Mac that the hub has. Only a Mac can build it, so it may come later than the rest of a release. It works with this hub, and the next one arrives by itself.';
-const cannotFollow =
-  'This copy was built without the key for updates, so it cannot take the app of the hub. Install an app that “pnpm release --desktop” built once, and it follows from then on.';
+const howToGet = 'The hub has no newer app for this system.';
+const newestForMacs = 'This is the newest app for a Mac that the hub has.';
+const cannotFollow = 'This copy cannot update itself. Install the app of the hub once.';
 
 function progress(update: DesktopUpdate): string | undefined {
   switch (update.step) {
@@ -90,12 +87,13 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
   return (
     <Section label="Desktop app">
       {followsByItself ? (
-        <DesktopSwitch
-          label="Update by itself"
-          note="Takes the app of the hub while the window is closed and nothing runs here."
-          value={state.updateByItself}
-          change={shell.setUpdateByItself}
-        />
+        <Group>
+          <DesktopSwitch
+            label="Update by itself"
+            value={state.updateByItself}
+            change={shell.setUpdateByItself}
+          />
+        </Group>
       ) : null}
       {state.updates ? <UpdateButton shell={shell} state={state} /> : null}
       <Line>{`This app: ${state.release ?? state.version}`}</Line>

@@ -24,7 +24,7 @@ pub enum Error {
     #[error("this computer must be connected to the hub first")]
     NotLinked,
     #[error(
-        "turn on \"Notifications on this computer\" first, so that the app is connected to the hub"
+        "turn on \"Show notifications on this computer\" first, so that the app is connected to the hub"
     )]
     NoNews,
     #[error("answer the question that is already open")]

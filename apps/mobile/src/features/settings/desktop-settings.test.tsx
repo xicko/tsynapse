@@ -59,14 +59,12 @@ test('nothing of the desktop app shows in a browser', () => {
   expect(screen.queryAllByRole('switch')).toEqual([]);
 });
 
-test('a shell and agents are off, and their text says what they allow', async () => {
+test('a shell and agents are off, and one line says what they allow', async () => {
   await open();
   expect(button('Shell on this computer')).not.toBeChecked();
   expect(button('Agents on this computer')).not.toBeChecked();
-  expect(
-    screen.getByText(/open a shell on this computer and run any command as you/),
-  ).toBeOnTheScreen();
-  expect(screen.getByText(/can read and change their files and run commands/)).toBeOnTheScreen();
+  expect(screen.getByText('Anyone on this hub can run any command')).toBeOnTheScreen();
+  expect(screen.getByText('Agents work as you in the folders below')).toBeOnTheScreen();
 });
 
 test('a shell stays off when the question of the system is answered with no', async () => {
@@ -95,7 +93,7 @@ test.each([
 test('folders are synced only when that is on, and the switch says what a deletion does', async () => {
   await open();
   expect(button('Sync folders')).not.toBeChecked();
-  expect(screen.getByText(/not a backup: a deletion on one computer deletes/)).toBeOnTheScreen();
+  expect(screen.getByText('Not a backup. Deletions sync too')).toBeOnTheScreen();
   fireEvent.press(button('Sync folders'));
   await waitFor(() => expect(shell.calls.setFolders).toHaveBeenCalledWith(true));
 });
@@ -113,7 +111,7 @@ test.each(['windows', 'linux'])(
   async (system) => {
     await open({ system });
     expect(button(mirror)).not.toBeChecked();
-    expect(screen.getByText(/also private messages and one-time codes/)).toBeOnTheScreen();
+    expect(screen.getByText('Also private messages and codes')).toBeOnTheScreen();
     fireEvent.press(button(mirror));
     await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(true));
   },
@@ -136,19 +134,17 @@ test('notifications can be switched off again', async () => {
   await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(false));
 });
 
-test.each([true, false])('a Mac says why it cannot send notifications, node %s', async (node) => {
-  await open({ system: 'macos', node });
-  expect(
-    screen.getByText(/macOS does not let any app read the notifications of other apps/),
-  ).toBeOnTheScreen();
-  expect(screen.queryByRole('switch', { name: mirror })).not.toBeOnTheScreen();
-  expect(button('Notifications on this computer')).toBeOnTheScreen();
+test('a Mac cannot send its notifications, and says so', async () => {
+  await open({ system: 'macos' });
+  expect(screen.getByText('Not possible on a Mac')).toBeOnTheScreen();
+  expect(button(mirror)).toBeDisabled();
+  expect(button('Show notifications on this computer')).toBeEnabled();
 });
 
 test('no switch for notifications shows while the computer is not connected to a hub', async () => {
   await open({ node: false });
   expect(screen.queryByRole('switch', { name: mirror })).not.toBeOnTheScreen();
-  expect(screen.queryByText(/macOS/)).not.toBeOnTheScreen();
+  expect(screen.queryByText('What other devices may do here')).toBeNull();
 });
 
 test('notifications that cannot be read are not offered', async () => {
@@ -258,7 +254,6 @@ test('a computer stays awake while it works, until its owner says no', async () 
   await open();
   const stayAwake = button('Stay awake while working');
   expect(stayAwake).toBeChecked();
-  expect(screen.getByText(/On battery it does so only above 20%/)).toBeOnTheScreen();
   fireEvent.press(stayAwake);
   await waitFor(() => expect(shell.calls.setStayAwake).toHaveBeenCalledWith(false));
 });
@@ -316,7 +311,7 @@ test('the node that was installed here has the link, so its switches are not sho
   expect(
     screen.getByText(/connected by tsynapse from the install command, to http:\/\/hub.test/),
   ).toBeOnTheScreen();
-  expect(screen.getByText(/run the install command again with --capabilities/)).toBeOnTheScreen();
+  expect(screen.getByText(/Run it again with --capabilities/)).toBeOnTheScreen();
   expect(button('Connect this computer to the hub')).toBeChecked();
   for (const name of ['Shell on this computer', 'Agents on this computer', mirror]) {
     expect(screen.queryByRole('switch', { name })).toBeNull();
@@ -334,9 +329,27 @@ test('Windows shows its notifications only to the app, so that switch stays besi
     nodeReport: { status, missing: [{ capability: 'notifications', reason }] },
   });
   expect(screen.getByText(`Not available: its notifications. ${reason}`)).toBeOnTheScreen();
-  expect(screen.getByText(/switches for files, the shell and agents are not/)).toBeOnTheScreen();
+  expect(
+    screen.getByText(/switches for files, the shell and agents are not shown/),
+  ).toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
   expect(button(mirror)).not.toBeChecked();
   fireEvent.press(button(mirror));
   await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(true));
+});
+
+test('the icon beside the heading tells more about what other devices may do', async () => {
+  await open();
+  fireEvent.press(screen.getByRole('button', { name: 'About What other devices may do here' }));
+  expect(await screen.findByText(/^A shell runs with your rights/)).toBeOnTheScreen();
+  expect(shell.calls.setTerminal).not.toHaveBeenCalled();
+});
+
+test('without the tray icon it says how the window comes back', async () => {
+  await open();
+  const hint = 'Open the app again to see the window';
+  expect(button('Tray icon')).toBeChecked();
+  expect(screen.queryByText(hint)).toBeNull();
+  await shell.show({ tray: false });
+  expect(screen.getByText(hint)).toBeOnTheScreen();
 });
