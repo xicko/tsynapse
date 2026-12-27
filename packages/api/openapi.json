@@ -10330,7 +10330,7 @@
             "$ref": "#/components/schemas/RuleTrigger"
           },
           "triggerName": {
-            "description": "The name of the device or the app. Absent for messages of every app, and for a device that is gone, and then the rule never runs",
+            "description": "The name of the device, the app or the job, or what the problem is, as a sentence. Absent for messages of every app and for every problem, and for a device or a job that is gone, and then the rule never runs",
             "type": "string"
           }
         },
@@ -10471,19 +10471,32 @@
             "type": "string"
           },
           "deviceId": {
-            "description": "The device that it happens to. Absent for message, which may come from any device",
+            "description": "Only for device-on, device-off, home and away: the device that it happens to",
             "maxLength": 200,
             "type": "string"
           },
+          "jobId": {
+            "description": "Only for job-done and job-failed: the job",
+            "format": "uuid",
+            "type": "string"
+          },
           "kind": {
-            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old",
+            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old. problem: the hub finds something that needs attention, and did not say so in the last day. job-done and job-failed: a run of the job ends. A health check only tells a change",
             "enum": [
               "device-on",
               "device-off",
               "home",
               "away",
-              "message"
+              "message",
+              "problem",
+              "job-done",
+              "job-failed"
             ],
+            "type": "string"
+          },
+          "problem": {
+            "description": "Only for problem: its kind, as in GET /problems. Absent for every kind",
+            "maxLength": 64,
             "type": "string"
           },
           "words": {

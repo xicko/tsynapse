@@ -372,6 +372,7 @@ func (s *Service) noteProgress(ctx context.Context, run store.JobRun, progress c
 
 func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core.PromptProgress) error {
 	var ended ending
+	var isSettled bool
 	err := pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		job, err := queries.GetJobForUpdate(ctx, run.JobID)
@@ -388,6 +389,7 @@ func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core
 		if err != nil || finished == 0 {
 			return err
 		}
+		isSettled = true
 		ended, err = endingOf(job, run.Trigger, progress)
 		if err != nil {
 			return err
@@ -403,6 +405,9 @@ func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core
 		s.tellOver(ctx, ended)
 	}
 	s.publish(run.JobID)
+	if isSettled && progress.State != core.PromptDropped {
+		s.tellEnd(run.JobID, progress.State == core.PromptFailed)
+	}
 	return nil
 }
 

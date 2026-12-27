@@ -91,11 +91,15 @@ func (c counts) isGone(at place) bool {
 
 func opened(kind string, before store.Problem, finding core.Finding, now time.Time) store.Problem {
 	after := worded(store.Problem{Kind: kind, Subject: finding.Subject, Since: now}, finding)
-	if before.SolvedAt != nil && now.Sub(*before.SolvedAt) < sameProblem && !finding.Urgent {
+	if isBack(before, after, now) {
 		after.ToldAt = before.ToldAt
 		after.ToldLevel = min(before.ToldLevel, after.Level)
 	}
 	return after
+}
+
+func isBack(before, after store.Problem, now time.Time) bool {
+	return before.SolvedAt != nil && now.Sub(*before.SolvedAt) < sameProblem && !after.Urgent
 }
 
 func updated(before store.Problem, finding core.Finding, level int32) store.Problem {

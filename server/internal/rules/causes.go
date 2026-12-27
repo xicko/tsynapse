@@ -11,6 +11,7 @@ import (
 
 const (
 	wakingFor  = core.WakePatience + time.Minute
+	workingFor = 24 * time.Hour
 	sendingFor = 12 * time.Hour
 	mostSent   = 100
 )
@@ -26,14 +27,16 @@ type sentText struct {
 }
 
 type causes struct {
-	woken map[string]cause
-	sent  []sentText
+	awaited map[string]cause
+	sent    []sentText
 }
 
 func (c *causes) note(rule string, action core.Action, now time.Time) {
 	switch action.Kind {
 	case core.ActionWake:
-		c.woken[action.DeviceID] = cause{rule: rule, until: now.Add(wakingFor)}
+		c.awaited[action.DeviceID] = cause{rule: rule, until: now.Add(wakingFor)}
+	case core.ActionRunJob:
+		c.awaited[strings.ToLower(action.JobID)] = cause{rule: rule, until: now.Add(workingFor)}
 	case core.ActionMessage:
 		c.sent = append(c.sent, sentText{
 			cause:  cause{rule: rule, until: now.Add(sendingFor)},
@@ -47,12 +50,9 @@ func (c *causes) note(rule string, action core.Action, now time.Time) {
 func (c *causes) of(moment core.Moment, now time.Time) (rule string) {
 	switch moment.Kind {
 	case core.MomentDeviceOn:
-		found := c.woken[moment.DeviceID]
-		delete(c.woken, moment.DeviceID)
-		if now.After(found.until) {
-			return ""
-		}
-		return found.rule
+		return c.take(moment.DeviceID, now)
+	case core.MomentJobDone, core.MomentJobFailed:
+		return c.take(moment.JobID, now)
 	case core.MomentMessage:
 		c.sent = slices.DeleteFunc(c.sent, func(one sentText) bool { return now.After(one.until) })
 		whole := secrecy.Folded(strings.Join(moment.Texts, " "))
@@ -63,4 +63,13 @@ func (c *causes) of(moment core.Moment, now time.Time) (rule string) {
 	default:
 	}
 	return ""
+}
+
+func (c *causes) take(awaited string, now time.Time) (rule string) {
+	found := c.awaited[awaited]
+	delete(c.awaited, awaited)
+	if now.After(found.until) {
+		return ""
+	}
+	return found.rule
 }

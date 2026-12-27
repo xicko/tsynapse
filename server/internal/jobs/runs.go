@@ -76,10 +76,19 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		err = context.Cause(ctx)
 	}
 	s.reportStart(request, run, err)
-	recorded := err == nil && s.record(ctx, job, run.ID, s.perform(ctx, job, run))
+	if err != nil {
+		release()
+		return
+	}
+	result := s.perform(ctx, job, run)
+	recorded := s.record(ctx, job, run.ID, result)
+	isNews := recorded && ctx.Err() == nil && result.isNews(job)
 	release()
 	if recorded {
 		s.publish(request.jobID)
+	}
+	if isNews {
+		s.tellEnd(job.ID, result.failed)
 	}
 }
 

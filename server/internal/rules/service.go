@@ -29,6 +29,7 @@ type Service struct {
 	actions      core.Actions
 	moments      chan core.Moment
 	causes       causes
+	problems     map[string]string
 }
 
 func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core.Actions) *Service {
@@ -39,8 +40,12 @@ func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core
 		phones:       phones,
 		actions:      actions,
 		moments:      make(chan core.Moment, waitingMoments),
-		causes:       causes{woken: map[string]cause{}},
+		causes:       causes{awaited: map[string]cause{}},
 	}
+}
+
+func (s *Service) KnowProblems(labels map[string]string) {
+	s.problems = labels
 }
 
 func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[Rule]], error) {
@@ -241,7 +246,7 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 		LastRanAt:   row.LastRanAt,
 		CreatedAt:   row.CreatedAt,
 	}
-	if rule.TriggerName, err = s.nameOf(ctx, trigger); err != nil {
+	if rule.TriggerName, err = s.nameOf(ctx, trigger); err != nil && !errors.Is(err, core.ErrNotFound) {
 		return Rule{}, err
 	}
 	for _, action := range actions {
@@ -255,24 +260,31 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 }
 
 func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (string, error) {
-	if trigger.AppID != "" {
+	switch trigger.Kind {
+	case core.MomentMessage:
+		if trigger.AppID == "" {
+			return "", nil
+		}
 		names, err := s.dependencies.AppNames.NamesOf(ctx, []string{trigger.AppID})
 		if err != nil {
 			return "", fmt.Errorf("find the app of a rule: %w", err)
 		}
 		return cmp.Or(names[trigger.AppID], trigger.AppID), nil
+	case core.MomentProblem:
+		return s.problems[trigger.Problem], nil
+	case core.MomentJobDone, core.MomentJobFailed:
+		job, err := s.actions.Target(ctx, core.Action{Kind: core.ActionRunJob, JobID: trigger.JobID})
+		if err != nil {
+			return "", fmt.Errorf("find the job of a rule: %w", err)
+		}
+		return job.Name, nil
+	default:
+		device, err := s.devices.Find(ctx, trigger.DeviceID)
+		if err != nil {
+			return "", fmt.Errorf("find the device of a rule: %w", err)
+		}
+		return device.DisplayName(), nil
 	}
-	if trigger.DeviceID == "" {
-		return "", nil
-	}
-	device, err := s.devices.Find(ctx, trigger.DeviceID)
-	if errors.Is(err, core.ErrNotFound) {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("find the device of a rule: %w", err)
-	}
-	return device.DisplayName(), nil
 }
 
 func toRun(run store.RuleRun) RuleRun {

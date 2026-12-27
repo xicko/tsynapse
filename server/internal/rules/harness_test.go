@@ -96,6 +96,7 @@ func newBench(t *testing.T) *bench {
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.Dependencies.Config = config.Hub{AllowedLogins: []string{coretest.Caller.Login}}
 	made.service = New(made.Dependencies, made.phones, made.actions)
+	made.service.KnowProblems(map[string]string{"disk": "The disk of a computer is full", "heat": "A computer is too hot"})
 	made.api = made.serve(coretest.Caller)
 	return made
 }

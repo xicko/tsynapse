@@ -25,38 +25,68 @@ func cleanName(text string) (string, error) {
 
 func (s *Service) encodeTrigger(ctx context.Context, trigger RuleTrigger) ([]byte, error) {
 	trigger.AppID, trigger.Words = strings.TrimSpace(trigger.AppID), strings.TrimSpace(trigger.Words)
-	if trigger.Kind == core.MomentMessage {
-		if err := checkMessage(trigger); err != nil {
-			return nil, err
-		}
-		return encode(trigger)
+	trigger.JobID = strings.ToLower(trigger.JobID)
+	if trigger != fitting(trigger) {
+		return nil, refused("trigger", fmt.Sprintf("%s does not take all of this", trigger.Kind))
 	}
-	if trigger != (RuleTrigger{Kind: trigger.Kind, DeviceID: trigger.DeviceID}) {
-		return nil, refused("trigger", "only a message has an app and words")
-	}
-	_, err := s.devices.Find(ctx, trigger.DeviceID)
-	if errors.Is(err, core.ErrNotFound) {
-		return nil, refused("trigger.deviceId", "expected the id of a device of this tailnet")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("find the device of a rule: %w", err)
-	}
-	if isAboutHome(trigger.Kind) {
-		problem, err := s.followProblem(ctx, trigger.DeviceID)
-		if err != nil {
-			return nil, err
-		}
-		if problem != "" {
-			return nil, refused("trigger.deviceId", problem)
-		}
+	if err := s.checkTrigger(ctx, trigger); err != nil {
+		return nil, err
 	}
 	return encode(trigger)
 }
 
+func fitting(trigger RuleTrigger) RuleTrigger {
+	switch trigger.Kind {
+	case core.MomentMessage:
+		return RuleTrigger{Kind: trigger.Kind, AppID: trigger.AppID, Words: trigger.Words}
+	case core.MomentProblem:
+		return RuleTrigger{Kind: trigger.Kind, Problem: trigger.Problem}
+	case core.MomentJobDone, core.MomentJobFailed:
+		return RuleTrigger{Kind: trigger.Kind, JobID: trigger.JobID}
+	default:
+		return RuleTrigger{Kind: trigger.Kind, DeviceID: trigger.DeviceID}
+	}
+}
+
+func (s *Service) checkTrigger(ctx context.Context, trigger RuleTrigger) error {
+	switch trigger.Kind {
+	case core.MomentMessage:
+		return checkMessage(trigger)
+	case core.MomentProblem:
+		if _, isKnown := s.problems[trigger.Problem]; !isKnown && trigger.Problem != "" {
+			return refused("trigger.problem", "expected a kind of problem that the hub looks for")
+		}
+		return nil
+	case core.MomentJobDone, core.MomentJobFailed:
+		if trigger.JobID == "" {
+			return refused("trigger.jobId", "expected the id of a job")
+		}
+		return s.checkFound(ctx, trigger, "trigger.jobId", "expected the id of a job")
+	default:
+		if err := s.checkFound(ctx, trigger, "trigger.deviceId", "expected the id of a device of this tailnet"); err != nil || !isAboutHome(trigger.Kind) {
+			return err
+		}
+		problem, err := s.followProblem(ctx, trigger.DeviceID)
+		if err != nil {
+			return err
+		}
+		if problem != "" {
+			return refused("trigger.deviceId", problem)
+		}
+		return nil
+	}
+}
+
+func (s *Service) checkFound(ctx context.Context, trigger RuleTrigger, field, expected string) error {
+	_, err := s.nameOf(ctx, trigger)
+	if errors.Is(err, core.ErrNotFound) {
+		return refused(field, expected)
+	}
+	return err
+}
+
 func checkMessage(trigger RuleTrigger) error {
 	switch {
-	case trigger.DeviceID != "":
-		return refused("trigger.deviceId", "a message may come from any device")
 	case trigger.Words == "" && trigger.AppID == "":
 		return refused("trigger.words", "expected words or an app")
 	case trigger.Words != "" && startOf(trigger.Words) == "":
@@ -72,7 +102,8 @@ func startOf(words string) string {
 }
 
 func fits(trigger RuleTrigger, moment core.Moment) bool {
-	if trigger.AppID != "" && !strings.EqualFold(trigger.AppID, moment.AppID) {
+	isOther := trigger.AppID != "" && !strings.EqualFold(trigger.AppID, moment.AppID)
+	if isOther || trigger.JobID != moment.JobID || trigger.Problem != "" && trigger.Problem != moment.Problem {
 		return false
 	}
 	return trigger.Words == "" || slices.ContainsFunc(moment.Texts, func(text string) bool {

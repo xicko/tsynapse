@@ -40,15 +40,17 @@ func countOpen(known map[string]store.Problem) int {
 	return open
 }
 
-func (o *outcome) add(before, after store.Problem) {
+func (o *outcome) add(before, after store.Problem) (isNew bool) {
 	wasOpen := before.Kind != "" && before.SolvedAt == nil
 	switch isOpen := after.SolvedAt == nil; {
 	case isOpen && !wasOpen:
 		o.open++
+		return true
 	case wasOpen && !isOpen:
 		o.open--
 		o.ended = append(o.ended, keyOf(after))
 	}
+	return false
 }
 
 func (s *Service) untold(check core.Check, known map[string]store.Problem, isMuted bool) []story {

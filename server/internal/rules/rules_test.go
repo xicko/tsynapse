@@ -131,6 +131,34 @@ func TestAMessageStartsTheRulesForItsWords(t *testing.T) {
 	}
 }
 
+func TestAProblemAndTheEndOfAJobStartRules(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	heat := bench.create("Hot", RuleTrigger{Kind: core.MomentProblem, Problem: "heat"}, runReport)
+	every := bench.create("Any", RuleTrigger{Kind: core.MomentProblem}, wakeDesk)
+	failed := bench.create("Failed", RuleTrigger{Kind: core.MomentJobFailed, JobID: strings.ToUpper(jobID)}, wakeDesk)
+	if heat.TriggerName != "A computer is too hot" || every.TriggerName != "" || failed.TriggerName != "Report" {
+		t.Errorf("the rules are named after %q, %q and %q", heat.TriggerName, every.TriggerName, failed.TriggerName)
+	}
+	bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "disk"})
+	bench.wantRan(wakeDesk)
+	bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "heat"})
+	bench.wantRan(runReport, wakeDesk)
+
+	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
+	bench.wantRan()
+	bench.wantRuns(failed, "skipped: “Hot” caused this, and a rule never starts another one")
+	bench.tell(core.Moment{Kind: core.MomentJobDone, JobID: jobID})
+	bench.wantRan()
+	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
+	bench.wantRan(wakeDesk)
+
+	delete(bench.actions.names, runReport)
+	if trial := bench.try(failed); trial.Problem != "The job that starts it is gone" {
+		t.Errorf("the trial says %+v", trial)
+	}
+}
+
 func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
@@ -245,6 +273,9 @@ func TestWhatCannotWorkIsRefused(t *testing.T) {
 		"any message":      {"name": "A", "trigger": RuleTrigger{Kind: core.MomentMessage}, "actions": []core.Action{runReport}},
 		"only signs":       {"name": "A", "trigger": RuleTrigger{Kind: core.MomentMessage, Words: " ?! "}, "actions": []core.Action{runReport}},
 		"words of a desk":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOff, DeviceID: deskID, Words: "urgent"}, "actions": []core.Action{runReport}},
+		"unknown problem":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentProblem, Problem: "rain"}, "actions": []core.Action{runReport}},
+		"no job":           {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone}, "actions": []core.Action{runReport}},
+		"a job that left":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentJobDone, JobID: strings.Replace(jobID, "1", "2", 1)}, "actions": []core.Action{runReport}},
 		"unknown trigger":  {"name": "A", "trigger": RuleTrigger{Kind: "full-moon", DeviceID: deskID}, "actions": []core.Action{runReport}},
 	} {
 		if response := bench.api.Post("/rules", body); response.Code != http.StatusUnprocessableEntity {

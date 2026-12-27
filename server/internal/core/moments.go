@@ -10,6 +10,9 @@ const (
 	MomentHome      MomentKind = "home"
 	MomentAway      MomentKind = "away"
 	MomentMessage   MomentKind = "message"
+	MomentProblem   MomentKind = "problem"
+	MomentJobDone   MomentKind = "job-done"
+	MomentJobFailed MomentKind = "job-failed"
 )
 
 type Moment struct {
@@ -17,6 +20,8 @@ type Moment struct {
 	DeviceID string
 	AppID    string
 	Texts    []string
+	Problem  string
+	JobID    string
 }
 
 type TellMoment func(moment Moment)

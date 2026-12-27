@@ -39,6 +39,7 @@ type Service struct {
 	requests     chan startRequest
 	stopped      chan struct{}
 	prompted     chan struct{}
+	tell         core.TellMoment
 }
 
 func New(dependencies core.Dependencies, waker core.PromptWaker) *Service {
@@ -54,6 +55,7 @@ func New(dependencies core.Dependencies, waker core.PromptWaker) *Service {
 		requests:     make(chan startRequest),
 		stopped:      make(chan struct{}),
 		prompted:     make(chan struct{}, 1),
+		tell:         func(core.Moment) {},
 	}
 }
 

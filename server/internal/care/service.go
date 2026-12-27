@@ -25,6 +25,7 @@ type Service struct {
 	checks       []core.Check
 	counts       counts
 	failures     map[string]string
+	tellRules    core.TellMoment
 }
 
 func New(dependencies core.Dependencies, checks []core.Check) *Service {
@@ -33,6 +34,7 @@ func New(dependencies core.Dependencies, checks []core.Check) *Service {
 		queries:      store.New(dependencies.Database),
 		counts:       newCounts(),
 		failures:     map[string]string{},
+		tellRules:    func(core.Moment) {},
 	}
 	made.checks = slices.Concat(checks, []core.Check{made.restartCheck()})
 	return made
@@ -72,7 +74,10 @@ func (s *Service) look(ctx context.Context) error {
 				return fmt.Errorf("store a problem: %w", err)
 			}
 			s.log(known[problem.Subject], problem)
-			after.add(known[problem.Subject], problem)
+			before := known[problem.Subject]
+			if after.add(before, problem) && !isBack(before, problem, s.dependencies.Now()) {
+				s.tellRules(core.Moment{Kind: core.MomentProblem, DeviceID: problem.DeviceID, Problem: problem.Kind})
+			}
 			known[problem.Subject] = problem
 			changed = true
 		}

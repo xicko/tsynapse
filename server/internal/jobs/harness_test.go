@@ -173,6 +173,7 @@ type harness struct {
 	computer     *computerStandIn
 	shell        *shellStandIn
 	giver        giverStandIn
+	moments      momentsTold
 	service      *Service
 	api          humatest.TestAPI
 	cancel       context.CancelFunc
@@ -222,6 +223,7 @@ func (h *harness) start() {
 	h.t.Helper()
 	h.service = New(h.dependencies, h.computer)
 	h.service.UseGivers(&h.giver)
+	h.service.TellMoments(h.moments.note)
 	h.service.probe = h.site.probe
 	h.api = coretest.Serve(h.t, h.service, coretest.Caller)
 	ctx, cancel := context.WithCancel(context.Background())

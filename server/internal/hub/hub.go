@@ -147,6 +147,7 @@ func (h *Hub) buildModules() []core.Module {
 	rulesService := rules.New(dependencies, devicesService, actionsService)
 	devicesService.TellMoments(rulesService.Note)
 	notificationsService.TellMoments(rulesService.Note)
+	jobsService.TellMoments(rulesService.Note)
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
@@ -160,6 +161,8 @@ func (h *Hub) buildModules() []core.Module {
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), foldersService.Checks(), vitalsService.Checks(),
 	))
+	h.care.TellMoments(rulesService.Note)
+	rulesService.KnowProblems(h.care.Labels())
 	h.heard = devicesService.Heard
 	h.framed = func(origins []string) {
 		agentsService.ShowPagesIn(origins)
