@@ -2,7 +2,8 @@ import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { ChevronRight } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
-import { XStack } from 'tamagui';
+import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
+import { Text, View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -60,6 +61,19 @@ function LineOfProject({ project, role }: LineProps) {
   );
 }
 
+function AwaitedLine() {
+  return (
+    <LoadingShape label="Loading the project…">
+      <PageColumn kind="text" px="$4">
+        <View height="$true" justify="center">
+          <SkeletonText size="$2" widest="28%" />
+        </View>
+      </PageColumn>
+      <Line />
+    </LoadingShape>
+  );
+}
+
 export function ProjectLine({ session }: { readonly session: AgentSession }) {
   const { projectId, role } = session;
   const query = useProject(projectId);
@@ -67,9 +81,14 @@ export function ProjectLine({ session }: { readonly session: AgentSession }) {
   const project = query.data;
   const isWorthIt =
     project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));
+  const isAwaited = query.isLoading && role !== undefined;
   return (
-    <Reveal open={isWorthIt}>
-      {project && isWorthIt ? <LineOfProject project={project} role={role} /> : null}
+    <Reveal open={isWorthIt || isAwaited}>
+      {project && isWorthIt ? (
+        <LineOfProject project={project} role={role} />
+      ) : isAwaited ? (
+        <AwaitedLine />
+      ) : null}
     </Reveal>
   );
 }

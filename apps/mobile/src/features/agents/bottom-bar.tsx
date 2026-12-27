@@ -45,9 +45,9 @@ function Area({ children, ...givingWay }: AreaProps) {
   );
 }
 
-type BottomBarProps = PartsProps & { readonly urgent?: ReactNode; readonly above?: ReactNode };
+type BottomBarProps = PartsProps & { readonly above?: ReactNode; readonly urgent?: ReactNode };
 
-export function BottomBar({ urgent, above, children }: BottomBarProps) {
+export function BottomBar({ above, urgent, children }: BottomBarProps) {
   const below = useBelowBar();
   return (
     <>
@@ -58,8 +58,8 @@ export function BottomBar({ urgent, above, children }: BottomBarProps) {
         borderTopWidth="$line.hairline"
         borderColor="$borderColor"
       />
-      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
       {above === undefined ? null : <Area tallest={tallestAbove}>{above}</Area>}
+      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
       <YStack shrink={0} bg="$surface" overflow="hidden">
         <SmoothHeight keeps="bottom">
           <PageColumn kind="text" gap={gap} pt={gap} pb={below}>

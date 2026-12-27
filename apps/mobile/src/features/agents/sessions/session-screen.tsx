@@ -87,7 +87,6 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               </QuoteInto>
             </View>
             <BottomBar
-              urgent={<WaitingCard approval={approval} />}
               above={
                 <>
                   <PhoneOfSession session={session} />
@@ -114,6 +113,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                   <PlannedPrompts session={session} />
                 </>
               }
+              urgent={<WaitingCard approval={approval} />}
             >
               {session.worktree?.removed ? (
                 <WorktreeGone session={session} />
@@ -130,6 +130,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
 
 export function SessionPage({ sessionId }: { readonly sessionId: string }) {
   const from = sequenceOf(useLocalSearchParams()['at']);
+  useWaitingMessages(sessionId);
   return (
     <View key={sessionId} flex={1} bg="$background">
       <QueryView

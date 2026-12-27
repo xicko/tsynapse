@@ -2,7 +2,8 @@ import type { AgentPullRequest, AgentSession, AgentSessionBranch } from '@tsynap
 import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
-import { View, YStack } from 'tamagui';
+import { SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
+import { Text, View, YStack } from 'tamagui';
 
 import { openPull } from '../open-agent';
 import { askToOpen } from '../text/answer/ask-to-open';
@@ -67,14 +68,15 @@ function BranchRow({ branch, computer, nodeId }: BranchRowProps) {
 
 type BranchLineProps = {
   readonly branch: AgentSessionBranch | undefined;
+  readonly isAwaited: boolean;
   readonly computer: string;
   readonly session: AgentSession;
 };
 
-export function BranchLine({ branch, computer, session }: BranchLineProps) {
+export function BranchLine({ branch, isAwaited, computer, session }: BranchLineProps) {
   const isKnown = branch !== undefined && !branch.obstacle;
   return (
-    <Reveal open={isKnown} follows inGap="$1">
+    <Reveal open={isKnown || isAwaited} follows inGap="$1">
       {isKnown ? (
         <YStack pt="$2">
           <Group>
@@ -89,6 +91,10 @@ export function BranchLine({ branch, computer, session }: BranchLineProps) {
             )}
           </Group>
         </YStack>
+      ) : isAwaited ? (
+        <View pt="$2">
+          <SkeletonRows label="Loading the branch…" rows={1} icon />
+        </View>
       ) : null}
     </Reveal>
   );

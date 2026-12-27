@@ -33,6 +33,7 @@ import { QueuedMessages } from '../queue/queued-messages';
 import { Composer } from '../sessions/composer';
 import { useSession } from '../sessions/session-queries';
 import { LineCounts } from '../sessions/steps/diff-view';
+import { useWaitingMessages } from '../sessions/waiting-queries';
 import { TakeBackButton, WhyNotTakenBack } from '../take-back/take-back-button';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
@@ -63,10 +64,11 @@ type SummaryProps = {
   readonly turns: readonly AgentTurn[];
   readonly inWorktree: boolean;
   readonly branch: AgentSessionBranch | undefined;
+  readonly awaitsBranch: boolean;
 };
 
 function Summary(props: SummaryProps) {
-  const { session, changes, computer, range, turns, inWorktree, branch } = props;
+  const { session, changes, computer, range, turns, branch, awaitsBranch } = props;
   const now = useNow();
   const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
@@ -96,8 +98,8 @@ function Summary(props: SummaryProps) {
         <TakeBackButton {...{ session, computer, turns, inWorktree, range }} />
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
-      <WhyNotTakenBack {...{ session, turns, inWorktree, range }} />
-      <BranchLine branch={branch} computer={computer} session={session} />
+      <WhyNotTakenBack session={session} turns={turns} range={range} />
+      <BranchLine branch={branch} isAwaited={awaitsBranch} computer={computer} session={session} />
     </YStack>
   );
 }
@@ -128,7 +130,7 @@ type FileListProps = SummaryProps & {
 const fileKey = ({ path }: AgentChangedFile) => path;
 
 function FileList(props: FileListProps) {
-  const { session, changes, computer, range, turns, inWorktree, branch } = props;
+  const { session, changes, computer, range, turns, branch, awaitsBranch } = props;
   const { refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);
@@ -178,7 +180,12 @@ function FileList(props: FileListProps) {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         isEmpty ? (
-          <BranchLine branch={branch} computer={computer} session={session} />
+          <BranchLine
+            branch={branch}
+            isAwaited={awaitsBranch}
+            computer={computer}
+            session={session}
+          />
         ) : (
           <Summary {...props} />
         )
@@ -309,6 +316,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
       <RangeBar
         computer={name}
         turns={turns}
+        isLoading={known.isLoading}
         problem={query.data && !known.data ? known.error : undefined}
         range={range}
         lastLook={lastLook}
@@ -335,6 +343,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
               turns={turns}
               inWorktree={known.data?.apart === true}
               branch={branch.data}
+              awaitsBranch={branch.isLoading && !changes.obstacle}
               refetch={() => Promise.all([query.refetch(), branch.refetch()])}
               picked={picked}
               onPick={pick}
@@ -397,6 +406,7 @@ function EditedComment({ comments, ...form }: EditedCommentProps) {
 }
 
 export function ChangesPage({ sessionId }: { readonly sessionId: string }) {
+  useWaitingMessages(sessionId);
   return (
     <View key={sessionId} flex={1} bg="$background">
       <QueryView

@@ -15,6 +15,7 @@ import { everything, type Range } from './ranges';
 type RangeBarProps = {
   readonly computer: string;
   readonly turns: readonly AgentTurn[];
+  readonly isLoading: boolean;
   readonly problem: unknown;
   readonly range: Range;
   readonly lastLook: number | undefined;
@@ -33,13 +34,13 @@ function olderText(problem: unknown, computer: string): string | undefined {
 }
 
 export function RangeBar(props: RangeBarProps) {
-  const { computer, turns, problem, range, lastLook, onChoose } = props;
+  const { computer, turns, isLoading, problem, range, lastLook, onChoose } = props;
   const older = olderText(problem, computer);
   const name = nameOfRange(range, turns, lastLook);
   const isNew = range.name === 'after' && range.turn === lastLook;
   return (
     <PageColumn kind="text">
-      <Reveal open={turns.length > 0 || older !== undefined}>
+      <Reveal open={turns.length > 0 || isLoading || older !== undefined}>
         <XStack pt="$3" gap="$2" items="center">
           {older ? (
             <Text flex={1} fontSize="$2" color="$textMuted">
@@ -56,6 +57,7 @@ export function RangeBar(props: RangeBarProps) {
                 aria-label={`Shown: ${name}. Choose other changes`}
                 iconAfter={<ChevronDown size="$icon.standard" />}
                 aria-haspopup="menu"
+                disabled={turns.length === 0}
                 onPress={(event) =>
                   showMenu(
                     rangesTitle,

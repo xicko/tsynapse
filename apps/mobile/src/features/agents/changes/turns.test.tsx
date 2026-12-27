@@ -9,6 +9,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { installFakeAppState } from '@/testing/fake-app-state';
+import { createGate } from '@/testing/gate';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { installFakeAgents, noChanges } from '../testing/fake-agents';
@@ -18,6 +19,7 @@ const { hub } = agents;
 const appState = installFakeAppState();
 
 const turnsPath = '/agent-sessions/{sessionId}/turns';
+const branchPath = '/agent-sessions/{sessionId}/branch';
 const changesPath = '/agent-sessions/{sessionId}/changes';
 const filePath = '/agent-sessions/{sessionId}/changes/file';
 const messagesPath = '/agent-sessions/{sessionId}/messages';
@@ -232,4 +234,24 @@ test('the list of turns grows when a turn ends', async () => {
   await agents.wait(100);
   fireEvent.press(button(/^Shown: Everything/));
   expect(await row(/^Turn 3: Do step 3/)).toBeOnTheScreen();
+});
+
+test('the choice of changes and the branch have their place before they are known', async () => {
+  const slow = createGate();
+  hub.answer('get', turnsPath, async () => {
+    await slow.pass();
+    return list;
+  });
+  hub.answer('get', branchPath, async () => {
+    await slow.pass();
+    return { name: 'fix/cart', main: 'main', uncommitted: 0, unpushed: 0 };
+  });
+  await openChanges();
+  expect(await row(/^all\.ts/)).toBeOnTheScreen();
+  expect(button('Shown: Everything. Choose other changes')).toBeDisabled();
+  expect(await screen.findByLabelText('Loading the branch…')).toBeOnTheScreen();
+  slow.open();
+  await waitFor(() => expect(button('Shown: Everything. Choose other changes')).toBeEnabled());
+  expect(await screen.findByText('fix/cart')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Loading the branch…')).not.toBeOnTheScreen();
 });
