@@ -2,7 +2,6 @@ import type { CreateJobInputBody, Job, JobParameters, UpdateJobInputBody } from 
 
 import { deviceTimeZone } from '@/time/format-time';
 
-import { realDate } from './real-date';
 import { defaultSchedule, toDraft, toExpression, type ScheduleDraft } from './schedule/schedule';
 
 export type JobKind = Job['kind'];
@@ -65,9 +64,8 @@ function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
       if (!message) problems['parameters.message'] = 'Enter a message.';
       return { message };
     case 'day_count': {
-      const since = realDate(draft.since);
-      if (!since) problems['parameters.since'] = 'Enter a date, such as 2026-01-31.';
-      return { since, ...(message ? { message } : {}) };
+      if (!draft.since) problems['parameters.since'] = 'Choose a day.';
+      return { since: draft.since, ...(message ? { message } : {}) };
     }
     case 'health_check': {
       const url = draft.url.trim();

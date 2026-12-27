@@ -1,11 +1,11 @@
 import { Sunrise } from '@tamagui/lucide-icons';
-import { ChoiceGroup, Group, Reveal, Row, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, Group, Reveal, Row } from '@tsynapse/ui';
+import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { awayHref } from '@/features/agents/agent-routes';
-import { formatClock, parseClock } from '@/features/jobs/schedule/clock-time';
 
 const never = '';
 const other = 'other';
@@ -16,37 +16,6 @@ type MorningTimeProps = {
   readonly waits: boolean;
   readonly onChange: (at: string) => void;
 };
-
-function OwnTime({ at, onChange }: Pick<MorningTimeProps, 'at' | 'onChange'>) {
-  const [typed, setTyped] = useState(at);
-  const [wrong, setWrong] = useState(false);
-  const save = () => {
-    const time = parseClock(typed);
-    setWrong(!time);
-    if (!time) return;
-    const wanted = formatClock(time);
-    setTyped(wanted);
-    if (wanted !== at) onChange(wanted);
-  };
-  return (
-    <TextField
-      label="Time in the morning"
-      placeholder="07:30"
-      hint="24 hours, such as 06:45 or 0915."
-      error={wrong ? 'Enter a time such as 07:30' : undefined}
-      value={typed}
-      onChangeText={(text) => {
-        setTyped(text);
-        setWrong(false);
-      }}
-      onBlur={save}
-      onSubmitEditing={save}
-      maxLength={8}
-      autoCorrect={false}
-      autoCapitalize="none"
-    />
-  );
-}
 
 export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
   const isOffered = offered.some((time) => time === at);
@@ -72,7 +41,14 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
         }}
       />
       <Reveal open={isOwn} inGap="$3">
-        <OwnTime at={at} onChange={onChange} />
+        <TimeField
+          changes="when left"
+          label="Time in the morning"
+          value={at || undefined}
+          onChange={(time) => {
+            if (time) onChange(time);
+          }}
+        />
       </Reveal>
       <Group>
         <Row

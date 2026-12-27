@@ -1,4 +1,5 @@
 import { TextField } from '@tsynapse/ui';
+import { DateField } from '@tsynapse/ui/dates/date-field';
 import { Text } from 'tamagui';
 
 import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';
@@ -26,15 +27,11 @@ export function KindFields({ draft, problems, onChange }: KindFieldsProps) {
     case 'day_count':
       return (
         <>
-          <TextField
+          <DateField
             label={fieldLabels['parameters.since']}
-            placeholder="2026-01-31"
-            hint="Year, month and day."
             error={problems['parameters.since']}
-            value={draft.since}
-            onChangeText={(since) => onChange({ since }, 'parameters.since')}
-            maxLength={10}
-            autoCorrect={false}
+            value={draft.since || undefined}
+            onChange={(since = '') => onChange({ since }, 'parameters.since')}
           />
           <TextField
             label="Text after the number (optional)"

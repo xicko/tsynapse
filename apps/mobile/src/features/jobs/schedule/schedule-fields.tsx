@@ -1,7 +1,7 @@
 import { ChoiceGroup, MultiChoiceGroup, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
+import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { YStack } from 'tamagui';
 
-import { formatClock, parseClock } from './clock-time';
 import {
   hourSteps,
   minuteSteps,
@@ -40,7 +40,6 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
   const change = (field: ScheduleField, part: Partial<ScheduleDraft>) =>
     onChange({ ...schedule, ...part }, [field, 'schedule']);
   const hasTime = ['daily', 'weekdays', 'weekly', 'monthly'].includes(choice);
-  const clock = parseClock(time);
 
   return (
     <YStack gap="$4">
@@ -83,19 +82,11 @@ export function ScheduleFields({ schedule, problems, onChange }: ScheduleFieldsP
               />
             ) : null}
             {hasTime ? (
-              <TextField
+              <TimeField
                 label="Time"
-                placeholder="09:00"
-                hint="24 hours, such as 07:30 or 1930."
                 error={problems.time}
-                value={time}
-                onChangeText={(text) => change('time', { time: text })}
-                onBlur={() => {
-                  if (clock) onChange({ ...schedule, time: formatClock(clock) }, []);
-                }}
-                maxLength={8}
-                autoCorrect={false}
-                autoCapitalize="none"
+                value={time || undefined}
+                onChange={(next = '') => change('time', { time: next })}
               />
             ) : null}
             {choice === 'hourly' ? (

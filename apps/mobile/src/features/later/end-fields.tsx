@@ -1,6 +1,8 @@
 import { ChoiceGroup, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
+import { DateField } from '@tsynapse/ui/dates/date-field';
 
 import type { Ending, LaterDraft, LaterField, LaterProblems } from './later-draft';
+import { dateText } from './moments';
 
 const endings = [
   { value: 'never', label: 'Until I stop it' },
@@ -9,12 +11,13 @@ const endings = [
 ] as const satisfies readonly { readonly value: Ending; readonly label: string }[];
 
 type EndFieldsProps = {
+  readonly now: number;
   readonly draft: LaterDraft;
   readonly problems: LaterProblems;
   readonly onChange: (part: Partial<LaterDraft>, ...fields: readonly LaterField[]) => void;
 };
 
-export function EndFields({ draft, problems, onChange }: EndFieldsProps) {
+export function EndFields({ now, draft, problems, onChange }: EndFieldsProps) {
   const { ending, endsOn, runs } = draft;
   return (
     <>
@@ -27,15 +30,13 @@ export function EndFields({ draft, problems, onChange }: EndFieldsProps) {
       <SmoothHeight>
         <Swap at={ending}>
           {ending === 'date' ? (
-            <TextField
+            <DateField
               label="Last day"
-              placeholder="2026-01-31"
-              hint="Year, month and day. Nothing goes out after this day."
+              hint="Nothing goes out after this day."
               error={problems.endsOn}
-              value={endsOn}
-              onChangeText={(text) => onChange({ endsOn: text }, 'endsOn')}
-              maxLength={10}
-              autoCorrect={false}
+              earliest={dateText(new Date(now))}
+              value={endsOn || undefined}
+              onChange={(day = '') => onChange({ endsOn: day }, 'endsOn')}
             />
           ) : null}
           {ending === 'runs' ? (

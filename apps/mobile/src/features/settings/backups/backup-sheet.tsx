@@ -10,6 +10,7 @@ import {
   Reveal,
   SwitchRow,
 } from '@tsynapse/ui';
+import { TimeField } from '@tsynapse/ui/dates/time-field';
 import type { BackupState } from '@tsynapse/api';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
@@ -19,7 +20,7 @@ import { useProblem } from '@/queries/use-problem';
 import { deviceTimeZone } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { hourName, isInThisZone, lastBackup, withCurrent } from './backup-facts';
+import { hourName, hourOf, isInThisZone, lastBackup, withCurrent } from './backup-facts';
 import { useBackups, useChangeBackups, useMakeBackup } from './backup-queries';
 import { CopyKeepers } from './copy-keepers';
 
@@ -29,9 +30,7 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-const hours = [0, 1, 2, 3, 4, 5, 6, 12, 18, 22] as const;
 const numbers = [3, 7, 14, 30] as const;
-const elsewhere = -1;
 
 function Schedule({ state, now }: { readonly state: BackupState; readonly now: number }) {
   const { mutate, isPending, variables } = useChangeBackups();
@@ -39,15 +38,15 @@ function Schedule({ state, now }: { readonly state: BackupState; readonly now: n
   const isHere = isInThisZone({ timeZone }, now);
   return (
     <YStack gap="$4" pt="$4">
-      <ChoiceGroup
+      <TimeField
+        wholeHours
+        changes="when left"
         label="Time"
         hint={isHere ? undefined : `Now at ${hourName(hour)} in ${timeZone}`}
-        choices={withCurrent(hours, isHere ? hour : 0).map((value) => ({
-          value,
-          label: hourName(value),
-        }))}
-        selected={isHere ? hour : elsewhere}
-        onSelect={(chosen) => mutate({ hour: chosen, timeZone: deviceTimeZone() })}
+        value={isHere ? hourName(hour) : undefined}
+        onChange={(time) => {
+          if (time) mutate({ hour: hourOf(time), timeZone: deviceTimeZone() });
+        }}
       />
       <ChoiceGroup
         label="Backups to keep"
