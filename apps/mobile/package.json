@@ -120,6 +120,7 @@
     "jsdom": "^26.1.0",
     "playwright-core": "1.66.1",
     "react-test-renderer": "19.3.0",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "web-vitals": "6.2.3"
   }
 }

@@ -136,7 +136,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
 - **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
 - **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
-- **`pnpm measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
+- **`pnpm measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It fails above 0.1, which [web.dev](https://web.dev/articles/cls) calls good for the largest burst of moves. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
 - **`pnpm measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
 
 ## Android background services
