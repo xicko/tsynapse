@@ -1,8 +1,7 @@
-import { RollingText } from '@tsynapse/ui';
+import { codeStyle, RollingText } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 import { View } from 'tamagui';
 
-import { codeStyle } from '../../text/monospace';
 import { revealHidden } from '../../text/plain-text';
 
 import type { StepTitle } from './words';

@@ -70,6 +70,8 @@ export { useInView } from './motion/in-view';
 export { type RingState } from './motion/ring-marks';
 export { createSight, InSight } from './motion/sight';
 export { ScrollbarHost } from './scrollbar/scrollbar-host';
+export { codeFont } from './theme/code-font';
+export { codeStyle } from './theme/code-style';
 export { settleCurve, settleEasing } from './theme/curves';
 export { faded } from './theme/faded';
 export { growthOfLetters, hasLargeLetters, oneLineOrTwo } from './theme/letters';

@@ -1,4 +1,4 @@
-import { scale, Text, TextPart } from '@tsynapse/ui';
+import { codeStyle, scale, Text, TextPart } from '@tsynapse/ui';
 import { memo, useMemo, useState } from 'react';
 import { Link } from '@tsynapse/ui/show/link';
 
@@ -10,7 +10,6 @@ import { namesAnother, siteAt, type SiteAddress } from '../../sites/site-address
 import { useOpenSite } from '../../sites/site-queries';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
-import { codeStyle } from '../monospace';
 import { revealHidden } from '../plain-text';
 
 import { agreesToOpen, askToOpen } from './ask-to-open';

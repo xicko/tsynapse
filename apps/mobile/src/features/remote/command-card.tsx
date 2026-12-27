@@ -1,9 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { Button, IconButton, Problem, SmoothHeight, Swap, Text } from '@tsynapse/ui';
+import { Button, codeFont, IconButton, Problem, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
-import { Platform } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
@@ -14,12 +13,6 @@ import { useNow } from '@/time/use-now';
 import type { CommandRun } from './commands';
 import { ObstacleLine } from './obstacle-line';
 import { explain, isObstacle, wayOutOf } from './obstacles';
-
-const monospace = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-});
 
 type OutputProps = { readonly result: AdbResult; readonly onLive: () => void };
 
@@ -95,7 +88,7 @@ export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandC
               <Text fontSize="$1" color="$textMuted">
                 {clockTime(startedAt, now)}
               </Text>
-              <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: monospace }}>
+              <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: codeFont }}>
                 {text}
               </Text>
             </YStack>

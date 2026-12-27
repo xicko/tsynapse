@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { Platform } from 'react-native';
 import { styled, View, XStack, YStack } from 'tamagui';
 
+import { codeStyle } from '../theme/code-style';
 import { focusRing } from '../theme/focus-ring';
 
 import { isBlank, orNoName } from './name-parts';
@@ -24,13 +24,6 @@ const LineFrame = styled(XStack, {
   pressStyle: { bg: '$surfacePress' },
   focusVisibleStyle: focusRing,
 });
-
-const monospace = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace',
-});
-const codeStyle = { fontFamily: monospace, writingDirection: 'ltr' } as const;
 
 export type ChoiceWords = {
   readonly label: string;

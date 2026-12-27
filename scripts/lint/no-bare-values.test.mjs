@@ -137,6 +137,17 @@ check('color', {
   ],
 });
 
+const useTheFont =
+  'Use codeStyle or codeFont of @tsynapse/ui, in a web view codeFont of @tsynapse/ui/plain.';
+
+check('code-font', {
+  right: ['<Text style={codeStyle} />', '<Text fontFamily="$body" />'],
+  wrong: [
+    ['<Text fontFamily="monospace" />', useTheFont],
+    ["const letters = { ios: 'Menlo' };", useTheFont],
+  ],
+});
+
 check('one-off', {
   right: [
     "oneOff(232, 'a camera reads it from an arm away');",

@@ -1,3 +1,4 @@
+import { codeFont } from '@tsynapse/ui/plain';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal } from '@xterm/xterm';
@@ -20,7 +21,6 @@ const readableContrast = 4.5;
 const settleDelay = 60;
 const titleDelay = 300;
 const scrollbarWidth = 10;
-const fontFamily = 'ui-monospace, Menlo, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace';
 
 type Emulator = {
   readonly run: (command: EmulatorCommand) => void;
@@ -45,7 +45,7 @@ export function createEmulator(
   const terminal = new Terminal({
     ...appearanceOf(settings),
     allowProposedApi: true,
-    fontFamily,
+    fontFamily: codeFont,
     scrollback,
     minimumContrastRatio: readableContrast,
     overviewRuler: { width: scrollbarWidth },

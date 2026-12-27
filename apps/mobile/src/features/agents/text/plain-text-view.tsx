@@ -1,7 +1,6 @@
-import { Text } from '@tsynapse/ui';
+import { codeStyle, Text } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
-import { codeStyle } from './monospace';
 import { revealHidden } from './plain-text';
 
 type PlainTextProps = Omit<ComponentProps<typeof Text>, 'children' | 'style'> & {

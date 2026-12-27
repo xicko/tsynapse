@@ -57,6 +57,7 @@ const everyKind = [...Object.values(onAScale), ...Object.values(byMeaning)];
 const scalesWithNames = new Set(['width', 'icon', 'line']);
 const rawColor =
   /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/i;
+const fontOfCode = /\b(Menlo|Consolas|Courier|monospace)\b/;
 const fewestWords = 3;
 
 const saysStyle = (name) =>
@@ -172,6 +173,17 @@ function neverRaw(rule) {
   return { ...rule, create };
 }
 
+const oneFontOfCode = problem(
+  {
+    font: 'Use codeStyle or codeFont of @tsynapse/ui, in a web view codeFont of @tsynapse/ui/plain.',
+  },
+  (context) => ({
+    Literal(node) {
+      if (fontOfCode.test(node.value)) context.report({ node, messageId: 'font' });
+    },
+  }),
+);
+
 const reasonsAt = { oneOff: 1, withoutPicture: 0 };
 
 const withAReason = problem(
@@ -199,6 +211,7 @@ export function noBareValues({ scale, faded, shadow }) {
     ...mapped(onAScale, (kind) => takeFromScale(kind, scale)),
     ...meanings,
     color: neverRaw(meanings.color),
+    'code-font': oneFontOfCode,
     'one-off': withAReason,
   };
 }

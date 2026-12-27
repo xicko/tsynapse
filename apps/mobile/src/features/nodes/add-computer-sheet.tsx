@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow, Text } from '@tsynapse/ui';
+import { BottomSheet, Button, ChoiceGroup, codeStyle, Group, SwitchRow, Text } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -26,12 +26,6 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-const monospace = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace',
-});
-
 const systems = [
   { value: 'unix', label: t`macOS or Linux` },
   { value: 'windows', label: 'Windows' },
@@ -57,12 +51,7 @@ function Command({ commands, known }: CommandProps) {
       <ChoiceGroup label={t`System`} choices={systems} selected={system} onSelect={setSystem} />
       <Text color="$textMuted">{howTo[system]}</Text>
       <YStack bg="$field" rounded="$4" p="$3">
-        <Text
-          fontSize="$2"
-          select="text"
-          aria-label={t`Command`}
-          style={{ fontFamily: monospace, writingDirection: 'ltr' }}
-        >
+        <Text fontSize="$2" select="text" aria-label={t`Command`} style={codeStyle}>
           {command}
         </Text>
       </YStack>
