@@ -2,18 +2,10 @@ import { act, configure } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
 import { Dimensions } from 'react-native';
 
-import { useHiddenStore } from '@/changes/hidden-store';
-import { useDraftStore } from '@/drafts/draft-store';
-import { useAttachmentStore } from '@/features/agents/attachments/attachment-store';
-import { useWaitingStore } from '@/features/notes/waiting/waiting-store';
-import { useHubStore } from '@/hub/hub-store';
-import { useLockStore } from '@/lock/lock-store';
-import { forgetSavedQueries } from '@/saved/saved-queries';
-import { storage } from '@/storage/storage';
-
 import { resetBattery } from './fake-battery';
 import { resetNetwork } from './fake-network';
 import { resetTailscaleCheck } from './fake-tailscale-check';
+import type * as FreshApp from './fresh-app';
 
 jest.mock('@legendapp/list/react-native', () => jest.requireActual<object>('./fake-legend-list'));
 jest.mock('expo-battery', () => jest.requireActual<object>('./fake-battery'));
@@ -42,16 +34,9 @@ const phone = { width: 390, height: 844, scale: 2, fontScale: 1 };
 Dimensions.set({ window: phone, screen: phone });
 
 beforeEach(() => {
-  storage.clearAll();
-  forgetSavedQueries();
   resetNetwork();
   resetBattery();
   resetTailscaleCheck();
   onlineManager.setOnline(true);
-  useDraftStore.setState({ texts: {} });
-  useAttachmentStore.setState({ byDraft: {}, doing: {} });
-  useWaitingStore.setState({ notes: [], away: false });
-  useHiddenStore.setState({ hidden: [] });
-  useHubStore.setState(useHubStore.getInitialState(), true);
-  useLockStore.setState(useLockStore.getInitialState(), true);
+  jest.requireActual<typeof FreshApp>('./fresh-app').startFresh();
 });

@@ -262,7 +262,10 @@ export default defineConfig([
         'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
     }),
   },
-  { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
+  {
+    files: ['**/jest/**'],
+    languageOptions: { globals: { beforeEach: 'readonly', jest: 'readonly' } },
+  },
   {
     files: ['**/*.{cjs,js,mjs}'],
     rules: {

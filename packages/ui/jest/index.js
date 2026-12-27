@@ -26,6 +26,6 @@ module.exports = {
   testTimeout: 60_000,
   resolver: require.resolve('./resolver'),
   testMatch: ['**/*.test.ts?(x)'],
-  setupFilesAfterEnv: [require.resolve('./setup')],
+  setupFilesAfterEnv: [require.resolve('./standing-clock'), require.resolve('./setup')],
   transformIgnorePatterns: [`/node_modules/(?!(${compiledPackages.join('|')}))`],
 };

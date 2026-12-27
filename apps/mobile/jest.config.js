@@ -12,7 +12,11 @@ const app = {
   id: 'app',
   displayName: 'app',
   moduleNameMapper,
-  setupFilesAfterEnv: [...base.setupFilesAfterEnv, '<rootDir>/src/testing/setup.ts'],
+  setupFilesAfterEnv: [
+    ...base.setupFilesAfterEnv,
+    '<rootDir>/src/testing/setup.ts',
+    '<rootDir>/src/testing/nothing-early.js',
+  ],
 };
 
 const scripts = '\\.[jt]sx?$';
@@ -29,6 +33,7 @@ const browser = {
   preset: 'jest-expo/web',
   displayName: 'browser',
   setupFiles: ['<rootDir>/src/testing/browser.js'],
+  setupFilesAfterEnv: [require.resolve('@tsynapse/ui/jest/standing-clock')],
   moduleNameMapper: {
     ...moduleNameMapper,
     '\\.css$': '<rootDir>/src/testing/empty.js',
