@@ -3,21 +3,27 @@ package agent
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const blockedWithoutReason = "it gave no reason"
+const (
+	autoPatience         = 10 * time.Second
+	blockedWithoutReason = "it gave no reason"
+)
 
 func (e *Executor) withoutAuto(ctx context.Context, provider provider, program, policy string) string {
 	if policy != policyAuto || provider.name() != claudeName {
 		return ""
 	}
-	version, err := e.versions.of(ctx, program)
+	ctx, cancel := context.WithTimeout(ctx, e.autoPatience)
+	defer cancel()
+	version, err := e.versions.whenTold(ctx, program)
 	if err != nil {
 		return nodelink.AgentRefusesAuto
 	}
-	known, err := e.modelsOf(ctx, provider, program, version)
+	known, err := e.modelsWhenTold(ctx, provider, program, version)
 	switch {
 	case err != nil:
 		return nodelink.AgentRefusesAuto

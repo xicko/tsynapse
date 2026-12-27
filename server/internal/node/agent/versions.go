@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	versionTimeout  = 5 * time.Second
+	versionPatience = 5 * time.Second
 	versionLifetime = time.Minute
 	failureLifetime = 5 * time.Second
 )
@@ -34,18 +34,24 @@ func newVersions() versions {
 }
 
 func (v versions) of(ctx context.Context, program string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, versionPatience)
+	defer cancel()
+	return v.whenTold(ctx, program)
+}
+
+func (v versions) whenTold(ctx context.Context, program string) (string, error) {
 	return v.get(ctx, program, func(ctx context.Context) (string, error) { return programVersion(ctx, program) })
 }
 
 func programVersion(ctx context.Context, program string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	command, err := commandFor(ctx, program, []string{"--version"})
 	if err != nil {
 		return "", err
 	}
 	command.Env = environment(os.Environ(), program)
-	command.WaitDelay = time.Second
+	command.WaitDelay = outputGrace
 	output, err := command.Output()
 	if err != nil {
 		return "", errNoVersion

@@ -19,6 +19,7 @@ import (
 
 const (
 	probeTimeout = 20 * time.Second
+	outputGrace  = 10 * time.Second
 	probeLine    = 4 << 20
 	probeOutput  = 1 << 20
 )
@@ -43,7 +44,7 @@ func outputOf(ctx context.Context, program string, arguments ...string) ([]byte,
 	}
 	command.Dir = os.TempDir()
 	command.Env = environment(os.Environ(), program)
-	command.WaitDelay = time.Second
+	command.WaitDelay = outputGrace
 	output, err := command.Output()
 	if err != nil {
 		return nil, fmt.Errorf("ask the agent: %w", err)

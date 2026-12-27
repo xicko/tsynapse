@@ -66,6 +66,7 @@ type Executor struct {
 	homeOf         func(provider string) (string, error)
 	gits           *answers[string]
 	beginPatience  time.Duration
+	autoPatience   time.Duration
 	turnLimits     turnLimits
 	locateGit      func(ctx context.Context) (string, error)
 	gitHubs        *answers[string]
@@ -140,6 +141,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		homeOf: conversationHome,
 
 		beginPatience: beginPatience,
+		autoPatience:  autoPatience,
 		turnLimits:    usualTurnLimits,
 
 		chosen:   map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
