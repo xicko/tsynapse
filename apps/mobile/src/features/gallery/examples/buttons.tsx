@@ -4,6 +4,7 @@ import {
   type ButtonLook,
   FloatingButton,
   FloatingButtons,
+  Group,
   HeaderButton,
   IconButton,
   SheetButton,
@@ -150,31 +151,34 @@ function CardButtons({ data }: ShownProps) {
   );
 }
 
-function SmallButtons({ data }: ShownProps) {
+function CopyButtons({ data }: ShownProps) {
   return (
-    <YStack gap="$4">
-      <State name="CopyButton">
-        <InLine>
-          <CopyButton label="Copy" text={data.line} />
-          <CopyButton label="Copy" text={data.line} iconOnly />
-        </InLine>
+    <YStack gap="$3">
+      <InLine>
+        <CopyButton label="Copy" text={data.line} />
+        <CopyButton label="Copy" text={data.line} iconOnly />
+      </InLine>
+      <Group>
         <CopyRow label={data.labels[0] ?? ''} text={data.line} />
-      </State>
-      <State name="KeyButton and ModifierButton">
-        <InLine>
-          <KeyButton label="Escape" caption="Esc" onPress={nothingHappens} />
-          {holds.map((hold) => (
-            <ModifierButton
-              key={hold}
-              label="Control"
-              caption="Ctrl"
-              hold={hold}
-              onPress={nothingHappens}
-            />
-          ))}
-        </InLine>
-      </State>
+      </Group>
     </YStack>
+  );
+}
+
+function SmallButtons() {
+  return (
+    <InLine>
+      <KeyButton label="Escape" caption="Esc" onPress={nothingHappens} />
+      {holds.map((hold) => (
+        <ModifierButton
+          key={hold}
+          label="Control"
+          caption="Ctrl"
+          hold={hold}
+          onPress={nothingHappens}
+        />
+      ))}
+    </InLine>
   );
 }
 
@@ -480,13 +484,22 @@ export const examples: Examples<'buttons'> = {
       empty: 'a card always has something on it',
     },
   },
+  CopyButton: {
+    Shown: CopyButtons,
+    states: {
+      disabled: 'copying is always possible',
+      busy: 'copying takes no time',
+      error: 'its words say it for a moment',
+      empty: alwaysNamed,
+    },
+  },
   'Small buttons': {
     Shown: SmallButtons,
     states: {
-      disabled: 'copying and the keys are always possible',
-      busy: 'copying and the keys take no time',
-      error: 'the words of a copy button say it for a moment',
-      empty: 'each of them has a name of its own',
+      disabled: 'the keys are always possible',
+      busy: 'a key takes no time',
+      error: 'the terminal says what is wrong',
+      empty: 'each key has a name of its own',
     },
   },
 };

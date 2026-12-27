@@ -18,6 +18,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { Character } from '@/characters/character';
 import { characters } from '@/characters/characters';
+import { PlainText } from '@/components/plain-text-view';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
 import { FileBadge, IconBadge } from '@/features/files/file-badge';
@@ -27,6 +28,7 @@ import type { Examples } from '../catalog';
 import { InLine, type ShownProps, State } from '../example';
 import { deviceWith } from '../mock-parts';
 
+const withHiddenLetters = 'pay\u200bpal and \u202egnp.exe';
 const systems = ['windows', 'macOS', 'linux', 'android', 'iOS'];
 
 const nights = [0, 1, 2, 3, 4].map((second) => `2026-12-27T10:00:0${second}Z`);
@@ -125,6 +127,20 @@ function Texts({ data }: ShownProps) {
           </Text>
         </State>
       ))}
+    </YStack>
+  );
+}
+
+function PlainTexts({ data }: ShownProps) {
+  return (
+    <YStack gap="$3">
+      <PlainText>{data.line}</PlainText>
+      <State name="code">
+        <PlainText code>{data.address}</PlainText>
+      </State>
+      <State name="hidden letters become visible">
+        <PlainText>{withHiddenLetters}</PlainText>
+      </State>
     </YStack>
   );
 }
@@ -243,6 +259,7 @@ const manyWays = [['⌘', '⇧', 'P'], ['/'], ['Shift', 'F10']];
 
 export const examples: Examples<'marks'> = {
   Text: { Shown: Texts, states: 'only shows' },
+  PlainText: { Shown: PlainTexts, states: 'only shows' },
   Keys: {
     Shown: () => (
       <InLine>

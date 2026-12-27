@@ -8,7 +8,6 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { categories } from './catalog';
-import {} from './examples-of';
 import { testIdOf } from './shelves';
 
 const notShown: Readonly<Record<string, string>> = {

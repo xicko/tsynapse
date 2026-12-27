@@ -48,8 +48,9 @@ const catalog = [
       { name: 'SplitButton', words: 'caret dropdown' },
       { name: 'Toolbar', words: 'action bar' },
       { name: 'Link', words: 'anchor url hyperlink' },
+      { name: 'CopyButton', also: ['CopyRow'], words: 'clipboard' },
       { name: 'CardButton', of: 'agents' },
-      { name: 'Small buttons', of: 'devices and terminals', words: 'copy keys' },
+      { name: 'Small buttons', of: 'terminals', words: 'keys' },
     ],
   },
   {
@@ -243,6 +244,7 @@ const catalog = [
     icon: Type,
     components: [
       { name: 'Text', also: ['TextPart'], words: 'typography font size' },
+      { name: 'PlainText', words: 'hidden letters code' },
       { name: 'Keys', words: 'keyboard shortcut kbd' },
       { name: 'Badge', words: 'tag label pill count' },
       { name: 'StatusDot', words: 'presence online' },
@@ -253,7 +255,7 @@ const catalog = [
       { name: 'Icon sizes', of: 'the theme', words: 'pictures' },
       { name: 'FileBadge', also: ['IconBadge'], of: 'files' },
       { name: 'AppIcon', of: 'notifications' },
-      { name: 'Character', of: 'devices', words: 'animal face' },
+      { name: 'Character', of: 'devices and empty pages', words: 'animal face' },
       { name: 'DeviceMark', of: 'devices' },
       { name: 'OnlineBadge', of: 'devices', words: 'status presence' },
     ],
