@@ -20,7 +20,7 @@ test('a hub keeps the app for Macs of the release before', async (t) => {
   succeeded(await installed(computer, 'v1', { macApp: 'mac v1' }));
   assert.equal(computer.offeredToMacs(), undefined);
   const output = succeeded(await installed(computer, 'v2'));
-  assert.match(output, /goes on offering the one of v1/);
+  assert.match(output, /keeps offering the one of v1/);
   assert.equal(computer.offeredToMacs(), 'mac v1');
   assert.match(computer.read(join('macos', 'programs.json')), /"version": "v1"/);
   assert.deepEqual([computer.mode('macos'), computer.mode('macos/programs.json')], ['755', '644']);

@@ -82,7 +82,7 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	options.StringVar(&chosen.StayAwake, "stay-awake", "", "`true` or false: keep this computer awake while an agent works, a terminal is in use or a file arrives (default true)")
 	options.StringVar(&chosen.Update, "update", "", "`true` or false: follow the hub to its version when nothing runs here (default true)")
 	options.StringVar(&chosen.ReleaseKey, "release-key", "", "the public `keys` that may sign a later update, separated by commas. The script of the hub names them")
-	options.StringVar(&chosen.WhenBusy, "when-busy", "", "`how` to go on when an agent, a terminal or a transfer would end: wait until it is done, end it now, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
+	options.StringVar(&chosen.WhenBusy, "when-busy", "", "`what` to do when an agent, a terminal or a transfer would end: wait until it is done, end it now, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
@@ -95,7 +95,7 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 
 func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
 	options := newOptions("uninstall", output)
-	whenBusy := options.String("when-busy", "", "`how` to go on when an agent, a terminal or a transfer would end: end it, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
+	whenBusy := options.String("when-busy", "", "`what` to do when an agent, a terminal or a transfer would end: end it, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}

@@ -12,6 +12,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | what a computer offers, and what you allow | capability, trust | a function of a node that the hub may use, such as `terminal`, and the approval for it |
 | agent | agent, `provider` | Claude Code or Codex at work. `provider` says which of the two |
 | session | session | everything between you and one agent, from the first prompt on |
+| conversation | conversation | what was said in a session. Also a session that tsynapse did not start, for example in a terminal. A chat is only between devices |
 | turn | turn, `run` | the work of an agent from one message until it waits for the next one |
 | request | `approval` | what an agent needs from you before it continues: a permission, an answer to a question, or the approval of a plan |
 | project | project | the sessions that work in one repository or folder |
@@ -35,7 +36,7 @@ One name for each thing. The app, the hub and its messages use plain words, beca
 | send | a message, a file, an answer | go out |
 | allow, deny | a permission | let through |
 | stop | a turn, a recording, a transfer | end, unless a program closes |
-| check | see whether something is right | look, look whether |
+| check | find out whether something is right | look whether |
 | log in | an account | sign in |
 
 ## States

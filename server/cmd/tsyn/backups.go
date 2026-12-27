@@ -114,7 +114,7 @@ func runRestore(ctx context.Context, arguments []string, input io.Reader, _ io.W
 	options := newOptions("restore", os.Stderr)
 	replace := options.Bool("replace", false, "delete what the hub holds now")
 	kept := options.String("kept", "", "restore the backup with this `name` that the hub keeps, not standard input")
-	withoutMissing := options.Bool("without-missing", false, "go on when the content of some files is gone or damaged, and leave these files out")
+	withoutMissing := options.Bool("without-missing", false, "continue when the content of some files is missing or damaged, and leave these files out")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
@@ -160,7 +160,7 @@ func openKept(settings config.Hub, name string) (*os.File, error) {
 func tellRestored(restored backup.Summary) {
 	say("restored %d rows and %d files, saved by version %s on %s", restored.Rows, restored.Files, restored.Version, restored.CreatedAt.Format(time.RFC1123))
 	if len(restored.Lost) > 0 {
-		say("%d files are not back, because their content is gone or damaged", len(restored.Lost))
+		say("%d files are not back, because their content is missing or damaged", len(restored.Lost))
 	}
 	if len(restored.LeftOut) > 0 {
 		say("a newer version saved this backup. What this version does not know is left out: %s", strings.Join(restored.LeftOut, ", "))

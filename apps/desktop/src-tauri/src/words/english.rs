@@ -174,7 +174,7 @@ pub const ENGLISH: Words = Words {
                the settings of this app.",
     },
     shares_pictures: Note {
-        title: "Pictures go along by themselves",
+        title: "Pictures are sent by themselves, too",
         body: "Screenshots and other pictures that you copy on this computer now go to your other \
                devices, too. Nothing looks for a password in them. You can turn it off on the \
                page Copied.",

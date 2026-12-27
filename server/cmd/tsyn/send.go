@@ -43,7 +43,7 @@ the standard input and needs --name.
 `
 )
 
-var errInterrupted = errors.New("interrupted. The same command goes on where it stopped")
+var errInterrupted = errors.New("interrupted. Run the same command again to continue")
 
 type sendOptions struct {
 	hub      string

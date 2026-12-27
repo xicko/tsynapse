@@ -26,7 +26,7 @@ type copiedBackup struct {
 func runCopies(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
 	options := newOptions("copies", os.Stderr)
 	name := options.String("export", "", "write the backup with this `name` with all its files as one file, for hub.sh restore. \"newest\" takes the last complete one")
-	withoutMissing := options.Bool("without-missing", false, "go on when some files are not on this computer, and leave them out")
+	withoutMissing := options.Bool("without-missing", false, "continue when some files are not on this computer, and leave them out")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}

@@ -12,7 +12,7 @@ import { desktopTargets } from './targets.mjs';
 const withoutKeys = 'left out, an unsigned release has no apps';
 
 const withoutMacs = [
-  'Desktop app: left out for macOS, only a Mac can build it. The hub goes on offering the last one',
+  'Desktop app: left out for macOS, only a Mac can build it. The hub keeps offering the last one',
   'Desktop app: a Mac with the same keys adds it later with: pnpm release --only-macos --install',
 ];
 

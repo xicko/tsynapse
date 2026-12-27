@@ -28,7 +28,7 @@ keep_mac_app() {
   if has_mac_app "$home/macos.old"; then
     if [ "$(signer_of "$home/macos.old")" = "$(signer_of "$here/programs")" ]; then
       put_mac_app "$home/macos.old"
-      say "this release has no app for Macs, so the hub goes on offering the one of $1"
+      say "this release has no app for Macs, so the hub keeps offering the one of $1"
     else
       say "this release has no app for Macs, and that of $1 is signed with another key"
     fi
