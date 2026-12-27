@@ -58,6 +58,7 @@ test('finds comments in settings, queries, scripts of pages and patches', () => 
   assert.deepEqual(found('x.mts', 'type A = 1; // a'), ['1 // a']);
   assert.deepEqual(found('x.jsonc', '{ "a": "//", // b\n/* c */ }'), ['1 // b', '2 /* c */']);
   assert.deepEqual(found('go.mod', 'require a v1 // indirect\nrequire b v1 // c'), ['2 // c']);
+  assert.deepEqual(found('a.yml', 'uses: a/b@0f # v1.2.3\nuses: a/b@0f # newest'), ['2 # newest']);
   assert.deepEqual(found('x.graphql', '{ a(b: "#") { c } }#d'), ['1 #d']);
   assert.deepEqual(found('.npmrc', 'a=b ; c\n# d'), ['1 ; c', '2 # d']);
   for (const path of ['x.conf', '.gitattributes', '.husky/pre-push']) {

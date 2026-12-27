@@ -12,6 +12,7 @@ const directives = [
   /^\/\/go:noinline$/,
   /^\/\/go:linkname \S+( \S+)?$/,
   /^\/\/ indirect$/,
+  /^# v\d+\.\d+\.\d+$/,
   /^\/\/ swift-tools-version:\s*[\d.]+$/,
   /^\/\/\/ <reference [^>]*>$/,
   /^-- \+goose (Up|Down|StatementBegin|StatementEnd|NO TRANSACTION)$/,
