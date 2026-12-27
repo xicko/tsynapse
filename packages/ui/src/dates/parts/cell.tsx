@@ -71,6 +71,7 @@ export function Cell({
       marked={marked}
       disabled={disabled}
       opacity={disabled ? faded.off : 1}
+      pointerEvents={disabled ? 'none' : 'auto'}
       onPress={disabled ? undefined : onPress}
       {...(isBrowser && onReach ? { onMouseEnter: onReach } : {})}
     >
