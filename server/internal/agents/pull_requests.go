@@ -27,8 +27,9 @@ const (
 )
 
 var gitHubObstacles = []string{
-	nodelink.PullRequestSignedOut, nodelink.PullRequestNoProgram, olderComputer, nodelink.PullRequestNoAccess, nodelink.PullRequestUnreachable,
-	nodelink.ObstacleNoGit, nodelink.ObstacleSlow, nodelink.ObstacleUnreadable, nodelink.ObstacleAbove, nodelink.ObstacleNoFolder,
+	nodelink.PullRequestUnreachable, nodelink.ObstacleSlow,
+	nodelink.PullRequestSignedOut, nodelink.PullRequestNoProgram, olderComputer, nodelink.PullRequestNoAccess,
+	nodelink.ObstacleNoGit, nodelink.ObstacleUnreadable, nodelink.ObstacleAbove, nodelink.ObstacleNoFolder,
 	nodelink.ObstacleNoRepository, nodelink.PullRequestNoRemote, nodelink.PullRequestOtherHost, noComputer,
 }
 

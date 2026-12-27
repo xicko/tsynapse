@@ -85,10 +85,12 @@ func TestTheObstacleThatIsTheEasiestToSolveIsShown(t *testing.T) {
 		laptop, studio   any
 		nodeID, obstacle string
 	}{
-		"a login before a program":    {nodelink.AgentPullRequests{Obstacle: "no_program"}, nodelink.AgentPullRequests{Obstacle: "signed_out"}, "studio", "signed_out"},
-		"an update before no network": {older, nodelink.AgentPullRequests{Obstacle: "unreachable"}, "laptop", olderComputer},
-		"a reason of a later version": {nodelink.AgentPullRequests{Obstacle: "something new"}, nodelink.ErrDisconnected, "laptop", "unreachable"},
-		"nobody is there":             {nodelink.ErrDisconnected, nodelink.ErrDisconnected, "", noComputer},
+		"a login before a program":     {nodelink.AgentPullRequests{Obstacle: "no_program"}, nodelink.AgentPullRequests{Obstacle: "signed_out"}, "studio", "signed_out"},
+		"what passes before an update": {older, nodelink.AgentPullRequests{Obstacle: "unreachable"}, "studio", "unreachable"},
+		"a late answer before a login": {nodelink.AgentPullRequests{Obstacle: "signed_out"}, nodelink.AgentPullRequests{Obstacle: "slow"}, "studio", "slow"},
+		"an update before no computer": {older, nodelink.ErrDisconnected, "laptop", olderComputer},
+		"a reason of a later version":  {nodelink.AgentPullRequests{Obstacle: "something new"}, nodelink.ErrDisconnected, "laptop", "unreachable"},
+		"nobody is there":              {nodelink.ErrDisconnected, nodelink.ErrDisconnected, "", noComputer},
 	} {
 		b.tells(map[string]any{"laptop": one.laptop, "studio": one.studio})
 		if shown := b.pullRequests(projectID, ""); shown.Obstacle != one.obstacle || shown.NodeID != one.nodeID || len(shown.Items) != 0 {
