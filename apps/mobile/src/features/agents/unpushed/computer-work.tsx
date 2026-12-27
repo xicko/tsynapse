@@ -117,12 +117,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
   const answer = isFetching ? 'Looking…' : problem ? failed : data && shortAnswer(data);
   if (!isHeard) return null;
   return (
-    <YStack
-      key={hasAnswered ? 'answered' : 'asked'}
-      gap="$2"
-      role="group"
-      aria-label={node.displayName}
-    >
+    <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} />
         <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
@@ -133,7 +128,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
           {answer}
         </Text>
       </XStack>
-      <SmoothHeight>
+      <SmoothHeight key={hasAnswered ? 'answered' : 'asked'}>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
           <YStack gap="$4">
             {byRepository(data?.items ?? []).map((repository) => (

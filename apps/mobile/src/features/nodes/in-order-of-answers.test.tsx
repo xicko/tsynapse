@@ -102,14 +102,28 @@ test('an answer that comes after what stands below opens under it and pushes not
   expect(all()).toEqual(['attic', 'the rest', 'cellar', 'desk']);
 });
 
-test('who still looks is drawn anew at its new place, but keeps its question', () => {
-  const [desk, attic] = [{ name: 'desk' }, { name: 'attic' }];
-  render(page([desk, attic]));
-  const [atFirst, answering] = screen.getAllByTestId('computer');
-  screen.rerender(page([desk, { ...attic, answer: '1' }]));
-  const [answered, looking] = screen.getAllByTestId('computer');
-  expect(answered).toBe(answering);
-  expect(looking).not.toBe(atFirst);
-  expect(asked).toHaveBeenCalledTimes(2);
+test('who changes its place is drawn anew there, but keeps its question', () => {
+  const [desk, attic, cellar] = [{ name: 'desk' }, { name: 'attic' }, { name: 'cellar' }];
+  const drawn = () => screen.getAllByTestId('computer');
+  render(page([desk, attic, cellar]));
+  const [deskAtFirst, atticAtFirst, cellarAtFirst] = drawn();
+  screen.rerender(page([{ ...desk, answer: '1' }, attic, cellar]));
+  const [deskAnswered, , cellarLowered] = drawn();
+  expect(deskAnswered).toBe(deskAtFirst);
+  expect(cellarLowered).not.toBe(cellarAtFirst);
+  screen.rerender(page([{ ...desk, answer: '1' }, attic, { ...cellar, answer: '2' }]));
+  const [, cellarRaised, atticLowered] = drawn();
+  expect(cellarRaised).not.toBe(cellarLowered);
+  expect(atticLowered).not.toBe(atticAtFirst);
+  expect(asked).toHaveBeenCalledTimes(3);
   expect(cancelled).not.toHaveBeenCalled();
+});
+
+test('a computer that sleeps moves nobody', () => {
+  const [desk, attic] = [{ name: 'desk', away: true } as const, { name: 'attic' }];
+  render(page([desk, attic]));
+  const atFirst = screen.getAllByTestId('computer')[1];
+  screen.rerender(page([desk, { ...attic, answer: '1' }]));
+  expect(order()).toEqual(['attic', 'desk']);
+  expect(screen.getAllByTestId('computer')[0]).toBe(atFirst);
 });

@@ -42,12 +42,7 @@ export function ComputerAnswer<Data>({
   const status = problem ? failed : data && countOf(data);
   if (!isHeard) return null;
   return (
-    <YStack
-      key={hasAnswered ? 'answered' : 'asked'}
-      gap="$2"
-      role="group"
-      aria-label={node.displayName}
-    >
+    <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} size={scale.icon.standard} />
         <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
@@ -58,7 +53,7 @@ export function ComputerAnswer<Data>({
           {isFetching ? 'Searching…' : status}
         </Text>
       </XStack>
-      <SmoothHeight>
+      <SmoothHeight key={hasAnswered ? 'answered' : 'asked'}>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
           <YStack gap="$2">
             {data ? children(data) : null}
