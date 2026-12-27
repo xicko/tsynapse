@@ -68,6 +68,13 @@ Claude Code and Codex keep every conversation in files, also those from an ordin
 - **A position is the place of a line in its file.** The files only grow, so it stays right, and a part of a long conversation is read without the rest.
 - **Not found:** what helpers said, the output of tools, and conversations that Codex has compressed, which it does not do by default.
 
+### A second opinion
+
+Another agent, or a new session of the same one, reads a plan or an answer and says what it thinks. It is an ordinary session with `opinionOf`, so it can be read, stopped and asked further, but no list, project or count has it. Its program ends after the answer, and it goes when the session that it is about is deleted.
+
+- **Only a press starts one,** one at a time for a session. It never waits for a limit, goes on after a restart or is handed over.
+- **Before that the hub says what it takes:** the length of the text, what the last ones took, and what is left of the limit. An account with less than 10 % left is not asked.
+
 ### Ending an agent
 
 The whole process tree ends: the session of the system that the agent was started in, what else its descendants began, and what still carries the mark of the agent in its environment. On macOS each environment is a question of its own, and that of a protected program stays hidden. So there the node reads the marks only when it ends an agent, and writes down the processes while they start. A process is missed only if it begins a session of the system itself and its parent ends within a few milliseconds, and on Linux only if it empties its environment, too.
