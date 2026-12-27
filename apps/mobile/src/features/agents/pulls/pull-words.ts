@@ -1,5 +1,6 @@
 import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
 
+import { computerNeedsUpdate } from '@/hub/needs-update';
 import { shortTime } from '@/time/format-time';
 
 import {
@@ -33,10 +34,7 @@ const told: Readonly<Record<Obstacle, (computer: string) => Told>> = {
       link: gitHubProgram,
     },
   }),
-  older_computer: (computer) => ({
-    title: `${computer} needs an update`,
-    message: 'Update tsynapse there, and the pull requests show up.',
-  }),
+  older_computer: computerNeedsUpdate,
   no_access: (computer) => ({
     title: 'This repository is hidden from that login',
     message: `The GitHub account on ${computer} cannot see it. Sign in there with one that can.`,
