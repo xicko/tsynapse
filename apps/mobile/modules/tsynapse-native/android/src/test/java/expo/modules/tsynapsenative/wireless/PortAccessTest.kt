@@ -9,6 +9,7 @@ import java.net.Socket
 
 class PortAccessTest {
   private val thisComputer = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+  private val portThatNoProgramUses = 1
   private val thisComputerOverIpv6 = InetAddress.getByAddress(ByteArray(15) + 1)
 
   @Test
@@ -18,10 +19,7 @@ class PortAccessTest {
 
   @Test
   fun `a port that refuses is closed`() {
-    Socket().use { held ->
-      held.bind(InetSocketAddress(0))
-      assertEquals(PortAccess.CLOSED, PortAccess.of(held.localPort))
-    }
+    assertEquals(PortAccess.CLOSED, PortAccess.of(portThatNoProgramUses))
   }
 
   @Test

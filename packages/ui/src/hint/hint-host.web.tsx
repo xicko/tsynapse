@@ -5,6 +5,8 @@ import { placeBeside } from '../components/place-beside';
 import { edgeOfHints as edge, gapOfHints as gap, HintFrame, HintText } from './hint-look';
 import { watchHints, type Hint } from './watch-hints';
 
+const aboveEverything = { zIndex: '$hint' } as const;
+
 function HintBox({ text, beside }: Hint) {
   const box = useRef<HTMLElement>(null);
   const [place, setPlace] = useState({ left: beside.left, top: beside.bottom + gap });
@@ -42,7 +44,7 @@ export function HintHost() {
   const [hint, setHint] = useState<Hint>();
   useEffect(() => watchHints(setHint), []);
   return hint ? (
-    <Portal zIndex="$hint">
+    <Portal {...aboveEverything}>
       <HintBox {...hint} />
     </Portal>
   ) : null;
