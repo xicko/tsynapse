@@ -1,6 +1,6 @@
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Group, Section } from '@tsynapse/ui';
+import { Button, Group, Row, Section } from '@tsynapse/ui';
 import { ScrollView, XStack, YStack } from 'tamagui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
@@ -32,19 +32,27 @@ function Requests({ waiting }: WaitingProps) {
   );
 }
 
-type AtWorkProps = WaitingProps & { readonly running: readonly AgentSession[] };
+const mostAtWork = 5;
 
-function AtWork({ running, waiting }: AtWorkProps) {
+type AtWorkProps = WaitingProps & {
+  readonly running: readonly AgentSession[];
+  readonly showAll: () => void;
+};
+
+function AtWork({ running, waiting, showAll }: AtWorkProps) {
   const isAbove = ({ id }: AgentSession) => waiting.some(({ sessionId }) => sessionId === id);
   const others = running.filter((session) => !isAbove(session));
   if (others.length === 0 && waiting.length > 0) return null;
+  const shown = others.length > mostAtWork ? others.slice(0, mostAtWork - 1) : others;
+  const left = others.length - shown.length;
   return (
     <Section label="Working now">
       {others.length > 0 ? (
         <Group>
-          {others.map((session) => (
+          {shown.map((session) => (
             <SessionLine key={session.id} session={session} namesProgram />
           ))}
+          {left > 0 ? <Row title={`${left} more are working`} onPress={showAll} /> : null}
         </Group>
       ) : (
         <QuietLine>No agent works right now.</QuietLine>
@@ -71,7 +79,7 @@ export function NowPart({ shell }: { readonly shell: DesktopShell }) {
           <ScrollView flex={1} minH={0}>
             <YStack p="$3" gap="$4">
               <Requests waiting={work.waiting} />
-              <AtWork {...work} />
+              <AtWork {...work} showAll={() => open('page agents')} />
               <LimitsAndDevices
                 limits={limits}
                 devices={devices}

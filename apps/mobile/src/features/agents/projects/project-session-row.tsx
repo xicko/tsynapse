@@ -68,7 +68,9 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
           </Text>
         </XStack>
         <XStack items="center" gap="$3">
-          <SessionState session={session} standstill={standstill} now={now} />
+          <View shrink={0} maxW="50%">
+            <SessionState session={session} standstill={standstill} now={now} />
+          </View>
           <XStack grow={1} shrink={1} flexBasis="auto" minW={0} justify="flex-end" gap="$1">
             <Text shrink={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
               {place}

@@ -54,6 +54,21 @@ test('without a request it shows who works, and leads to the big window', async 
   expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith('start agent');
 });
 
+test('of many agents it shows the first ones and says how many more work', async () => {
+  for (let one = 1; one <= 5; one += 1) agents.session({ title: `Task ${one}` });
+  await open();
+  expect(pageText()).toContain('Task 1');
+  expect(pageText()).toContain('Task 5');
+  expect(pageText()).not.toContain('more are working');
+  agents.session({ title: 'Task 6' });
+  await turn('blur');
+  await open();
+  await settle(200);
+  expect(pageText().match(/Task \d/g)).toHaveLength(4);
+  await pressNamed('2 more are working');
+  expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith('page agents');
+});
+
 test('a request that waits is there at once, and going back shows the rest', async () => {
   const session = agents.session({ state: 'waiting', title: 'Deploy the shop' });
   agents.approval(session, { summary: 'command: make deploy' });
