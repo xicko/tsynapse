@@ -12,6 +12,7 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { ListFooter } from '@/queries/query-list';
 import { loadMore } from '@/queries/load-more';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
@@ -88,9 +89,9 @@ type LoadedProjectProps = {
 
 function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const query = useProjectSessions(project.id);
-  const approvals = (useWaitingApprovals().data ?? []).filter(
-    ({ projectId }) => projectId === project.id,
-  );
+  const waiting = useWaitingApprovals();
+  useTellMissing(waiting, 'requests of agents');
+  const approvals = (waiting.data ?? []).filter(({ projectId }) => projectId === project.id);
   const { refreshing, refresh } = useManualRefresh(() =>
     Promise.all([onRefresh(), query.refetch()]),
   );

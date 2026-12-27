@@ -6,6 +6,7 @@ import { useHubMissing } from '@/events/connection-watch';
 import { isUnreachable } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
 
+import { useAwaited } from './awaited-parts';
 import { useLastingError } from './use-lasting-error';
 
 type Told = { readonly what: string; readonly retry: () => unknown };
@@ -28,10 +29,10 @@ export function hearFailure(parts: PageParts, id: string): () => void {
   return () => parts.setState(({ said }) => ({ said: said.filter((other) => other !== id) }));
 }
 
-type Part = Pick<UseQueryResult, 'data' | 'error' | 'refetch'>;
+type Part = Pick<UseQueryResult, 'data' | 'error' | 'refetch' | 'isLoading'>;
 
 export function useTellMissing(
-  { data, error, refetch }: Part,
+  { data, error, refetch, isLoading }: Part,
   what: string,
   isExpected = true,
 ): boolean {
@@ -40,13 +41,8 @@ export function useTellMissing(
   const lasting = useLastingError({ data, error });
   const isAway = useHubMissing() && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
-  const tells = misses && isExpected && !isAway;
-
-  useEffect(() => {
-    if (!parts || !tells) return undefined;
-    parts.setState(({ missing }) => ({ missing: { ...missing, [id]: { what, retry: refetch } } }));
-    return () => parts.setState(({ missing: { [id]: _, ...others } }) => ({ missing: others }));
-  }, [parts, id, tells, what, refetch]);
+  useTell(misses && isExpected && !isAway, what, refetch);
+  useAwaited(isLoading && isExpected);
   return misses;
 }
 

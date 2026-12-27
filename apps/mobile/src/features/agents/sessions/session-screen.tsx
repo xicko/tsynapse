@@ -9,6 +9,7 @@ import { PlannedPrompts } from '@/features/later/planned-prompts';
 import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -58,7 +59,9 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const now = useNow();
   const { standstillOf, isPaused } = useStandstill();
   const standstill = standstillOf(session, now);
-  const approvals = useWaitingApprovals().data ?? [];
+  const waiting = useWaitingApprovals();
+  useTellMissing(waiting, 'requests of agents');
+  const approvals = waiting.data ?? [];
   const approval =
     approvals.find(({ sessionId }) => sessionId === session.id) ??
     (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined);

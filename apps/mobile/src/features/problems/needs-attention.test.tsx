@@ -1,6 +1,7 @@
 import type { Problem, ProblemList } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { createGate } from '@/testing/gate';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -59,6 +60,23 @@ test('the settings say what needs attention and what to do', async () => {
   expect(within(first).getByText(full.action)).toBeOnTheScreen();
   expect(within(first).queryByRole('button', { name: /^Show the device/ })).toBeNull();
   expect(screen.getByRole('button', { name: `Show the device: ${key.title}` })).toBeOnTheScreen();
+});
+
+test('what comes after the page is one line first, so that nothing jumps', async () => {
+  const gate = createGate();
+  hub.answer('get', '/problems', async () => {
+    await gate.pass();
+    return list;
+  });
+  await openApp(hub, '/settings');
+  expect(await screen.findByRole('button', { name: /^Computers/ })).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Loading the settings…')).not.toBeOnTheScreen());
+  gate.open();
+  const line = await screen.findByRole('button', { name: /^Needs attention/ });
+  expect(within(line).getByText('Show 2 things')).toBeOnTheScreen();
+  expect(screen.queryAllByTestId('problem')).toHaveLength(0);
+  fireEvent.press(line);
+  expect(await cards()).toHaveLength(2);
 });
 
 test('a muted kind stays in the list and leaves the dot', async () => {

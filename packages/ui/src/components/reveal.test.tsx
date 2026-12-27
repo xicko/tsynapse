@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
 
+import { UnseenWhile } from '../motion/unseen';
 import { renderThemed } from '../testing/render';
 import { Reveal, SmoothHeight } from './reveal';
 
@@ -156,4 +157,28 @@ test('a frame that still opens goes on smoothly when something inside opens too'
   act(() => jest.advanceTimersByTime(1_000));
   press();
   expect(outer()).toBeUndefined();
+});
+
+function ShownLater() {
+  const [unseen, setUnseen] = useState(true);
+  return (
+    <UnseenWhile unseen={unseen}>
+      <Text onPress={() => setUnseen(false)}>Show</Text>
+      <Note openAtFirst={false} />
+    </UnseenWhile>
+  );
+}
+
+test('what nobody sees does not take the time to move', () => {
+  renderThemed(<ShownLater />);
+  press();
+  expect(present()).toBeOnTheScreen();
+  press();
+  expect(present()).toBeNull();
+  fireEvent.press(screen.getByText('Show'));
+  press();
+  press();
+  expect(present()).toBeOnTheScreen();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(present()).toBeNull();
 });

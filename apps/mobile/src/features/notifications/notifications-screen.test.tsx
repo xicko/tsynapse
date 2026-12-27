@@ -446,6 +446,7 @@ test.each(['light', 'dark'] as const)('every text is readable on the %s theme', 
   act(() => useThemeStore.setState({ theme }));
   stored = [mirrored('2'), mirrored('1', { body: 'Your code is 482913' })];
   await open();
+  await waitFor(() => expect(screen.queryByText('Loading notifications…')).not.toBeOnTheScreen());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val);
   expect(texts.map(({ text }) => text)).toEqual(
     expect.arrayContaining(['Title 2', 'Example Chat · My phone', 'Copy 482 913']),

@@ -10,6 +10,8 @@ import { useReach } from '@/events/use-reach';
 import { isUnreachable } from '@/hub/failure';
 import { useOffline } from '@/hub/use-offline';
 
+import { ArrivesTogether } from './arrives-together';
+import { useSaysItself } from './missing-parts';
 import { useProblem } from './use-problem';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
@@ -25,10 +27,11 @@ type QueryViewProps<Data> = {
   readonly children: (data: Data) => ReactNode;
 };
 
-const frames = {
-  page: () => ({ flex: 1, minHeight: 0 }),
-  content: () => ({ flexShrink: 1, minHeight: 0, gap: Number(getTokenValue('$4', 'space')) }),
-} as const;
+const contentFrame = () => ({
+  flexShrink: 1,
+  minHeight: 0,
+  gap: Number(getTokenValue('$4', 'space')),
+});
 
 export function SavedDataNotes<Data>({ query }: Pick<QueryViewProps<Data>, 'query'>) {
   const { error, dataUpdatedAt, refetch } = query;
@@ -60,19 +63,30 @@ function QueryStates<Data>({
   const retry = () => void refetch();
   const isAway = away || reach !== 'ok';
 
-  if (data !== undefined) {
-    return (
+  if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
+  if (data === undefined && problem) {
+    return <ErrorState title={failed} message={problem} onRetry={retry} />;
+  }
+  const loaded =
+    data === undefined ? undefined : (
       <>
         <SavedDataNotes query={query} />
-        <FadeIn still={wasThere} style={frames[fits]()}>
-          {children(data)}
-        </FadeIn>
+        {children(data)}
       </>
     );
+  if (fits === 'page') {
+    return (
+      <ArrivesTogether loading={loading} still={wasThere}>
+        {loaded}
+      </ArrivesTogether>
+    );
   }
-  if (isAway) return <HubAway reach={reach} onRetry={retry} />;
-  if (problem) return <ErrorState title={failed} message={problem} onRetry={retry} />;
-  return <LoadingState message={loading} />;
+  if (loaded === undefined) return <LoadingState message={loading} />;
+  return (
+    <FadeIn still={wasThere} style={contentFrame()}>
+      {loaded}
+    </FadeIn>
+  );
 }
 
 export function QueryView<Data>(props: QueryViewProps<Data>) {

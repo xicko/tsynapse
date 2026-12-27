@@ -1,0 +1,78 @@
+import { act, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Text } from 'tamagui';
+
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { useProblems } from '@/features/problems/problems-queries';
+import { installFakeHub } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+import { renderWithHub } from '@/testing/render-with-hub';
+
+import { ArrivesTogether, useCameLate } from './arrives-together';
+import { useTellMissing } from './missing-parts';
+
+const hub = installFakeHub();
+const loading = 'Loading the page…';
+
+function Above() {
+  const nodes = useNodes();
+  useTellMissing(nodes, 'computers');
+  const cameLate = useCameLate(nodes.data !== undefined);
+  if (!nodes.data) return null;
+  return <Text>{cameLate ? 'One line' : 'All computers'}</Text>;
+}
+
+function Alone() {
+  useProblems();
+  return <Text>Nobody waits for me</Text>;
+}
+
+const show = (content: ReactElement) =>
+  renderWithHub(hub, <ArrivesTogether loading={loading}>{content}</ArrivesTogether>);
+
+const pass = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+test('waits for a part that is on its way, and then shows all of it at once', async () => {
+  const gate = createGate();
+  hub.answer('get', '/nodes', async () => {
+    await gate.pass();
+    return { items: [] };
+  });
+  show(<Above />);
+  await pass(200);
+  expect(screen.getByText(loading)).toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(screen.getByText('All computers')).toBeOnTheScreen();
+});
+
+test('does not wait longer than a moment, and a late part knows that it is late', async () => {
+  const gate = createGate();
+  hub.answer('get', '/nodes', async () => {
+    await gate.pass();
+    return { items: [] };
+  });
+  show(<Above />);
+  await pass(450);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.getByText('One line')).toBeOnTheScreen();
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+});
+
+test('does not wait for what no part asked it to wait for', async () => {
+  hub.answer('get', '/problems', () =>
+    createGate()
+      .pass()
+      .then(() => ({ items: [], kinds: [] })),
+  );
+  show(<Alone />);
+  await pass(10);
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  expect(screen.getByText('Nobody waits for me')).toBeOnTheScreen();
+});

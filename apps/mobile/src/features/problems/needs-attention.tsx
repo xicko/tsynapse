@@ -1,8 +1,11 @@
 import type { Problem } from '@tsynapse/api';
-import { Button, Card, Reveal, Section } from '@tsynapse/ui';
+import { TriangleAlert } from '@tamagui/lucide-icons';
+import { Button, Card, Group, Reveal, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { useCameLate } from '@/queries/arrives-together';
 import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -48,24 +51,40 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
   );
 }
 
+const countOf = (count: number) => (count === 1 ? 'Show 1 thing' : `Show ${count} things`);
+
 export function NeedsAttention() {
   const { query, problems, kinds } = useProblems();
   useTellMissing(query, 'what needs attention');
   const now = useNow();
+  const cameLate = useCameLate(problems.length > 0);
+  const [isUnfolded, setUnfolded] = useState(false);
+  const isFolded = cameLate && !isUnfolded;
   return (
-    <Reveal open={problems.length > 0} inGap="$5">
-      <Section label="Needs attention">
-        <YStack gap="$2">
-          {problems.map((problem) => (
-            <ProblemCard
-              key={`${problem.kind} ${problem.subject}`}
-              problem={problem}
-              label={kinds.find(({ kind }) => kind === problem.kind)?.label ?? problem.title}
-              now={now}
-            />
-          ))}
-        </YStack>
-      </Section>
+    <Reveal open={problems.length > 0} inGap="$5" follows>
+      {isFolded ? (
+        <Group>
+          <Row
+            title="Needs attention"
+            detail={countOf(problems.length)}
+            icon={TriangleAlert}
+            onPress={() => setUnfolded(true)}
+          />
+        </Group>
+      ) : (
+        <Section label="Needs attention">
+          <YStack gap="$2">
+            {problems.map((problem) => (
+              <ProblemCard
+                key={`${problem.kind} ${problem.subject}`}
+                problem={problem}
+                label={kinds.find(({ kind }) => kind === problem.kind)?.label ?? problem.title}
+                now={now}
+              />
+            ))}
+          </YStack>
+        </Section>
+      )}
     </Reveal>
   );
 }

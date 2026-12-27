@@ -13,6 +13,7 @@ import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { hasDetails } from '@/navigation/layout-store';
+import { ArrivesTogether } from '@/queries/arrives-together';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useSelection } from '@/selection/use-selection';
@@ -94,43 +95,45 @@ export function NotificationsScreen() {
       )}
     >
       <PhoneTrouble />
-      <View flex={1} gap="$2">
-        <PageColumn kind="list" gap="$2">
-          <Swap at={selection.choosing ? 'selection' : 'search'}>
-            {selection.choosing ? (
-              <SelectionBar selection={selection} actions={actions} />
-            ) : (
-              <XStack gap="$2">
-                <SearchField
-                  label="Search notifications"
-                  value={filter.search}
-                  onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
-                />
-                <IconButton
-                  label="Filter"
-                  icon={Filter}
-                  look="secondary"
-                  onPress={() => void chooseFilter()}
-                />
-              </XStack>
-            )}
-          </Swap>
-          <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
-          <SenderProblems now={now} />
-        </PageColumn>
-        <NotificationList
-          list={list}
-          filtered={Object.keys(query).length > 0}
-          selection={selection}
-          selectionActions={selectionMenu(selection, actions)}
-          now={now}
-          deviceName={ofOneDevice ? nobody : nameOf}
-          isShown={isShown}
-          onOpen={(id) => void open(id)}
-          onOnly={showOnly}
-          onAway={(ids) => goOnWithout(ids)}
-        />
-      </View>
+      <ArrivesTogether loading="Loading notifications…">
+        <View flex={1} gap="$2">
+          <PageColumn kind="list" gap="$2">
+            <Swap at={selection.choosing ? 'selection' : 'search'}>
+              {selection.choosing ? (
+                <SelectionBar selection={selection} actions={actions} />
+              ) : (
+                <XStack gap="$2">
+                  <SearchField
+                    label="Search notifications"
+                    value={filter.search}
+                    onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+                  />
+                  <IconButton
+                    label="Filter"
+                    icon={Filter}
+                    look="secondary"
+                    onPress={() => void chooseFilter()}
+                  />
+                </XStack>
+              )}
+            </Swap>
+            <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+            <SenderProblems now={now} />
+          </PageColumn>
+          <NotificationList
+            list={list}
+            filtered={Object.keys(query).length > 0}
+            selection={selection}
+            selectionActions={selectionMenu(selection, actions)}
+            now={now}
+            deviceName={ofOneDevice ? nobody : nameOf}
+            isShown={isShown}
+            onOpen={(id) => void open(id)}
+            onOnly={showOnly}
+            onAway={goOnWithout}
+          />
+        </View>
+      </ArrivesTogether>
     </ListAndDetails>
   );
 }

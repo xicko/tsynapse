@@ -11,14 +11,23 @@ type FadeInProps = {
   readonly after?: number;
   readonly still?: boolean;
   readonly quick?: boolean;
+  readonly waits?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly children: ReactNode;
 };
 
-export function FadeIn({ after = 0, still = false, quick = false, style, children }: FadeInProps) {
+export function FadeIn({
+  after = 0,
+  still = false,
+  quick = false,
+  waits = false,
+  style,
+  children,
+}: FadeInProps) {
   const isCalm = useReducedMotion();
-  const animation =
-    still || isCalm
+  const animation = waits
+    ? { opacity: 0 }
+    : still || isCalm
       ? {}
       : {
           animationName: appearing,

@@ -12,8 +12,10 @@ import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
-import { settleCurve } from '../theme/curves';
-import { motion } from '../theme/motion';
+import { useUnseen } from '../motion/unseen';
+import { motion, settle } from '../theme/motion';
+
+const curve = cubicBezier(...settle);
 
 type RevealProps = {
   readonly open: boolean;
@@ -196,7 +198,8 @@ function Fold({
 }
 
 export function Reveal(props: RevealProps) {
-  const duration = useReducedMotion() ? 0 : motion.standard;
+  const isCalm = useReducedMotion();
+  const duration = useUnseen() || isCalm ? 0 : motion.standard;
   const shown = useLastShown(props.open, props.children, duration && duration + twoFrames);
   const [openAtFirst, setOpenAtFirst] = useState(props.open && !props.appears);
   if (!props.open && shown === null) {
