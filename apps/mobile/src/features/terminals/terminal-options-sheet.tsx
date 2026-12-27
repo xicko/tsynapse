@@ -36,7 +36,8 @@ export function showOptions(request: OptionsRequest): Promise<'closed' | undefin
 }
 
 function TextSize() {
-  const { textSize, setTextSize } = useTerminalStore();
+  const textSize = useTerminalStore((state) => state.textSize);
+  const setTextSize = useTerminalStore((state) => state.setTextSize);
   return (
     <Section label="Text size">
       <XStack gap="$3" items="center">
@@ -63,7 +64,8 @@ function TextSize() {
 }
 
 function ScreenReader() {
-  const { screenReader, setScreenReader } = useTerminalStore();
+  const screenReader = useTerminalStore((state) => state.screenReader);
+  const setScreenReader = useTerminalStore((state) => state.setScreenReader);
   return (
     <Section label="Read the output to a screen reader">
       <SwitchRow
@@ -76,7 +78,8 @@ function ScreenReader() {
 }
 
 function NewTerminals() {
-  const { outlivesNode, setOutlivesNode } = useTerminalStore();
+  const outlivesNode = useTerminalStore((state) => state.outlivesNode);
+  const setOutlivesNode = useTerminalStore((state) => state.setOutlivesNode);
   return (
     <Section label="New terminals on computers">
       <SwitchRow

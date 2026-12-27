@@ -8,11 +8,11 @@ import { openOnTab } from '@/navigation/places';
 
 type WantedScreen = { readonly deviceId: string | undefined };
 
-export const useWantedScreen = create<WantedScreen>(() => ({ deviceId: undefined }));
+export const useWantedScreenStore = create<WantedScreen>(() => ({ deviceId: undefined }));
 
 export function openDevice({ id }: Pick<Device, 'id'>, opensScreen = false): void {
   if (opensElsewhere({ category: 'devices', deviceId: id })) return;
-  useWantedScreen.setState({ deviceId: opensScreen ? id : undefined });
+  useWantedScreenStore.setState({ deviceId: opensScreen ? id : undefined });
   if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
   else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
 }

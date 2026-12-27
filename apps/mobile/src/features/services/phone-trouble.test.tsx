@@ -5,7 +5,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { useHiddenTroubles } from './hidden-troubles';
+import { useHiddenTroublesStore } from './hidden-troubles';
 import { PhoneTrouble } from './phone-trouble';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
@@ -15,7 +15,7 @@ const noAccess = 'This phone does not send its notifications';
 
 beforeEach(() => {
   resetPhone();
-  useHiddenTroubles.setState({ hidden: [] });
+  useHiddenTroublesStore.setState({ hidden: [] });
 });
 
 afterEach(() => act(() => focusManager.setFocused(undefined)));
@@ -73,7 +73,7 @@ test('stays hidden until the same trouble comes back', async () => {
 
   phone.state = { ...broken, mirrorAllowed: true };
   await comeBack();
-  await waitFor(() => expect(useHiddenTroubles.getState().hidden).toEqual([]));
+  await waitFor(() => expect(useHiddenTroublesStore.getState().hidden).toEqual([]));
   phone.state = broken;
   await comeBack();
   expect(await screen.findByText(noAccess)).toBeOnTheScreen();
@@ -140,7 +140,7 @@ describe('on a phone that uses root', () => {
     await comeBack();
     expect(cards()).toHaveLength(0);
     unmount();
-    useHiddenTroubles.setState({ hidden: [] });
+    useHiddenTroublesStore.setState({ hidden: [] });
     open();
     fireEvent.press(await screen.findByRole('button', { name: 'Ask for root again' }));
     await waitFor(() => expect(cards()).toHaveLength(0));

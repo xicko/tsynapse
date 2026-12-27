@@ -5,7 +5,7 @@ type LiveArguments = {
   readonly remember: (terminalId: string, words: readonly string[]) => void;
 };
 
-export const useLiveArguments = create<LiveArguments>((set) => ({
+export const useLiveArgumentsStore = create<LiveArguments>((set) => ({
   byTerminal: {},
   remember: (terminalId, words) =>
     set(({ byTerminal }) => ({ byTerminal: { ...byTerminal, [terminalId]: words } })),

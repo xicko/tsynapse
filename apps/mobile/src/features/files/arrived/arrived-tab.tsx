@@ -20,7 +20,7 @@ import type { Transfer } from '../transfers/transfer';
 import { useTransfers } from '../transfers/use-transfers';
 import { UploadButton } from '../upload-button';
 import { ArrivedRow } from './arrived-row';
-import { hasArrived, useSeenArrivals } from './seen-arrivals';
+import { hasArrived, useSeenArrivalsStore } from './seen-arrivals';
 import type { Arrived } from './open-kept';
 import { useArrivedActions } from './use-arrived-actions';
 
@@ -41,7 +41,7 @@ function groupsOf(arrived: readonly Arrived[]): readonly ItemGroup<Arrived>[] {
 }
 
 function useSeeAll(arrived: readonly Arrived[]): void {
-  const see = useSeenArrivals((state) => state.see);
+  const see = useSeenArrivalsStore((state) => state.see);
   const ids = arrived.map(({ record }) => record.id).join('\n');
   useEffect(() => see(ids ? ids.split('\n') : []), [see, ids]);
 }

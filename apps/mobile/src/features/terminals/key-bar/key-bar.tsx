@@ -74,7 +74,8 @@ type KeyBarProps = {
 };
 
 export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard }: KeyBarProps) {
-  const { ctrl, alt } = useStore(holds);
+  const ctrl = useStore(holds, (state) => state.ctrl);
+  const alt = useStore(holds, (state) => state.alt);
   return (
     <Toolbar
       label="Terminal keys"

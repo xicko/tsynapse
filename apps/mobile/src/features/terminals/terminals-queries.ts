@@ -11,7 +11,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import type { TerminalSize } from './connection/terminal-connection';
 import { placeOf as folderPlace, useFolderStore } from './folder-store';
 import { terminalKeys } from './keys';
-import { useLiveArguments } from './live-arguments';
+import { useLiveArgumentsStore } from './live-arguments';
 import { askForShell } from './new-shell';
 import { withTerminal } from './with-terminal';
 
@@ -100,7 +100,7 @@ export function useFolderCompletion(nodeId: Node['id'] | undefined, typed: strin
 export function useOpenTerminal() {
   const { api, hubUrl } = useHub();
   const queryClient = useQueryClient();
-  const remember = useLiveArguments((state) => state.remember);
+  const remember = useLiveArgumentsStore((state) => state.remember);
   const rememberFolder = useFolderStore((state) => state.remember);
   return useSingleMutation({
     mutationKey: terminalKeys.open,

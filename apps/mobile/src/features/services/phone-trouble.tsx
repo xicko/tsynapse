@@ -7,7 +7,7 @@ import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 import { pageEdge } from '@/components/page-column';
 import { useNow } from '@/time/use-now';
 
-import { useHiddenTroubles } from './hidden-troubles';
+import { useHiddenTroublesStore } from './hidden-troubles';
 import { troublesOf, type Trouble } from './phone-troubles';
 import { runRepair } from './repairs';
 import { useOccasionalServiceState } from './service-state';
@@ -51,7 +51,9 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
 
 function Watched({ services }: { readonly services: BackgroundServices }) {
   const { data: state, refresh } = useOccasionalServiceState(services);
-  const { hidden, hide, keepOnly } = useHiddenTroubles();
+  const hidden = useHiddenTroublesStore((state) => state.hidden);
+  const hide = useHiddenTroublesStore((state) => state.hide);
+  const keepOnly = useHiddenTroublesStore((state) => state.keepOnly);
   const now = useNow();
 
   useEffect(() => {

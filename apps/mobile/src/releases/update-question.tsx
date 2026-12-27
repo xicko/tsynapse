@@ -10,7 +10,12 @@ import { findShell } from '@/desktop/shell';
 import { useAppVisible } from '@/features/agents/sessions/use-app-visible';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { offerOnAndroid, offerOnDesktop, useUpdateOffer, type UpdateOffer } from './update-offer';
+import {
+  offerOnAndroid,
+  offerOnDesktop,
+  useUpdateOfferStore,
+  type UpdateOffer,
+} from './update-offer';
 import { updateSheet } from './update-sheet';
 import { useAppUpdate } from './use-app-update';
 
@@ -22,7 +27,7 @@ function isBusyWithSomethingElse(pathname: string): boolean {
 
 async function ask() {
   await openSheet(updateSheet);
-  const { offer } = useUpdateOffer.getState();
+  const { offer } = useUpdateOfferStore.getState();
   if (offer?.phase === 'asks') offer.later();
 }
 
@@ -33,7 +38,7 @@ function useQuestion(offer: UpdateOffer | undefined) {
   const release = offer?.phase === 'asks' ? offer.release : undefined;
 
   useEffect(() => {
-    useUpdateOffer.setState({ offer });
+    useUpdateOfferStore.setState({ offer });
   }, [offer]);
 
   useEffect(() => {

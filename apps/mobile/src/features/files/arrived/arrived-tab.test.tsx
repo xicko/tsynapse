@@ -7,7 +7,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 import { FilesScreen } from '../files-screen';
 import { FakeFiles } from '../testing/fake-files';
 import { calls, fakePhone } from '../testing/fake-native-transfers';
-import { useSeenArrivals } from './seen-arrivals';
+import { useSeenArrivalsStore } from './seen-arrivals';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('../testing/fake-native-transfers'));
 jest.mock('../transfers/create-engine', () =>
@@ -37,7 +37,7 @@ let files: FakeFiles;
 beforeEach(() => {
   fakePhone.reset();
   files = new FakeFiles(hub);
-  act(() => useSeenArrivals.getState().see([]));
+  act(() => useSeenArrivalsStore.getState().see([]));
 });
 
 async function openFiles() {

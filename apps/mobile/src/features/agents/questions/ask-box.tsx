@@ -217,7 +217,9 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
 }
 
 export function AskButton() {
-  const { open, show, hide } = useAskBoxStore();
+  const open = useAskBoxStore((state) => state.open);
+  const show = useAskBoxStore((state) => state.show);
+  const hide = useAskBoxStore((state) => state.hide);
   const { text } = useDraft(questionDraft);
   const { isEmpty } = useAttachments(questionDraft);
   const hasRecording = useHasRecording(questionDraft);
@@ -238,7 +240,9 @@ export function AskButton() {
 }
 
 export function AskPart() {
-  const { open, times, hide } = useAskBoxStore();
+  const open = useAskBoxStore((state) => state.open);
+  const times = useAskBoxStore((state) => state.times);
+  const hide = useAskBoxStore((state) => state.hide);
   return (
     <Reveal open={open} inGap="$2">
       <AttachArea draftName={questionDraft} to="your question" onlyInside>

@@ -55,7 +55,8 @@ export function useTellMissing(
 }
 
 export function useMissingParts(parts: PageParts): ReadonlyMap<string, () => unknown> {
-  const { missing, said } = useStore(parts);
+  const missing = useStore(parts, (state) => state.missing);
+  const said = useStore(parts, (state) => state.said);
   const isCovered = useStore(abovePages, (above) => above.said.length > 0);
   if (isCovered || said.length > 0) return new Map();
   return new Map(Object.values(missing).map(({ what, retry }) => [what, retry] as const));

@@ -16,7 +16,7 @@ function read(): readonly string[] {
   return (storage.getString(storageKeys.hiddenTroubles) ?? '').split(separator).filter(Boolean);
 }
 
-export const useHiddenTroubles = create<HiddenTroubles>((set, get) => {
+export const useHiddenTroublesStore = create<HiddenTroubles>((set, get) => {
   const save = (hidden: readonly string[]) => {
     storage.set(storageKeys.hiddenTroubles, hidden.join(separator));
     set({ hidden });

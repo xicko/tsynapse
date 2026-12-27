@@ -4,7 +4,7 @@ import { Reveal, Row } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 import { YStack } from 'tamagui';
 
-import { useWantedScreen } from './open-device';
+import { useWantedScreenStore } from './open-device';
 import { openRemoteDesktop, remoteDesktopOf, useWaysToScreens } from './remote-desktop';
 import { canBeWoken } from './waking/can-be-woken';
 import { useWakeThen } from './waking/use-wake-then';
@@ -20,7 +20,7 @@ type RemoteDesktopRowProps = {
 };
 
 export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
-  const isWanted = useWantedScreen(({ deviceId }) => deviceId === device.id);
+  const isWanted = useWantedScreenStore(({ deviceId }) => deviceId === device.id);
   const remoteDesktop = remoteDesktopOf(device, useWaysToScreens());
   const open = () => {
     if (remoteDesktop) void openRemoteDesktop(remoteDesktop);
@@ -34,7 +34,7 @@ export function RemoteDesktopRow({ device }: RemoteDesktopRowProps) {
     go: onceDrawn(open),
   });
   const start = useEffectEvent(() => {
-    useWantedScreen.setState({ deviceId: undefined });
+    useWantedScreenStore.setState({ deviceId: undefined });
     if (canBeWoken(device)) waking.begin();
   });
   useEffect(() => {

@@ -3,7 +3,7 @@ import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { useUpdateOffer, type OfferPhase, type UpdateOffer } from './update-offer';
+import { useUpdateOfferStore, type OfferPhase, type UpdateOffer } from './update-offer';
 
 export const updateSheet = 'update-sheet';
 
@@ -62,7 +62,7 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
 }
 
 export function UpdateSheet() {
-  const offer = useUpdateOffer((store) => store.offer);
+  const offer = useUpdateOfferStore((store) => store.offer);
   const [last, setLast] = useState(offer);
   if (offer && offer !== last) setLast(offer);
   useEffect(() => {

@@ -94,7 +94,8 @@ export function searchEntry(words: string): Entry {
 
 export function useActionEntries(): readonly Entry[] {
   const pathname = usePathname();
-  const { choice, choose } = useThemeStore();
+  const choice = useThemeStore((state) => state.choice);
+  const choose = useThemeStore((state) => state.choose);
   const { canOpen, open } = useSidebar();
   const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
   const actions: Entry[] = [

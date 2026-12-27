@@ -48,7 +48,8 @@ export function SettingsScreen() {
 }
 
 function Settings() {
-  const { choice, choose } = useThemeStore();
+  const choice = useThemeStore((state) => state.choice);
+  const choose = useThemeStore((state) => state.choose);
   const hasSidebar = useHasSidebar();
   return (
     <ScrollView bg="$background">

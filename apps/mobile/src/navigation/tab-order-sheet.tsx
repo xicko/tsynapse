@@ -14,7 +14,7 @@ import { Text, XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
-import { useTabOrder } from './tab-order-store';
+import { useTabOrderStore } from './tab-order-store';
 import { tabNamed, type Tab } from './tabs';
 
 declare module '@tsynapse/ui/sheets' {
@@ -77,7 +77,10 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
 }
 
 export function TabOrderSheet() {
-  const { order, byUse, move, setByUse } = useTabOrder();
+  const order = useTabOrderStore((state) => state.order);
+  const byUse = useTabOrderStore((state) => state.byUse);
+  const move = useTabOrderStore((state) => state.move);
+  const setByUse = useTabOrderStore((state) => state.setByUse);
   const places = order.flatMap((name) => tabNamed(name) ?? []);
   return (
     <BottomSheet id="tab-order-sheet" title="Bottom Bar">

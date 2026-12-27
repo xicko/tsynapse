@@ -163,7 +163,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
 }
 
 export function Palette() {
-  const { hide } = usePaletteStore();
+  const hide = usePaletteStore((state) => state.hide);
   useReturnsTheFocus();
   return (
     <Modal transparent visible animationType="none" onRequestClose={hide}>

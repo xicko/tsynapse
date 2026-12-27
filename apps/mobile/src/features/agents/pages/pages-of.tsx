@@ -2,8 +2,8 @@ import { createContext, use, type ReactNode } from 'react';
 
 import { openPageOf } from '../open-agent';
 
-import { attachedPage, useAttachedNames } from './attached-page';
-import { useWantedPages, wantedPage } from './wanted-page';
+import { attachedPage, useAttachedNamesStore } from './attached-page';
+import { useWantedPagesStore, wantedPage } from './wanted-page';
 
 const SessionOfPages = createContext<string | undefined>(undefined);
 
@@ -27,11 +27,11 @@ export function usePages(): Pages | undefined {
     sessionId,
     open: (pageId) => openPageOf(sessionId, pageId),
     openAt: (address) => {
-      useWantedPages.getState().want(sessionId, address);
+      useWantedPagesStore.getState().want(sessionId, address);
       openPageOf(sessionId, wantedPage);
     },
     openAttached: ({ id, name }) => {
-      useAttachedNames.getState().remember(id, name);
+      useAttachedNamesStore.getState().remember(id, name);
       openPageOf(sessionId, attachedPage(id));
     },
   };

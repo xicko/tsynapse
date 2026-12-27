@@ -139,7 +139,9 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
 }
 
 function useSection() {
-  const { section: remembered, showSection, screenRequest } = useRemoteStore();
+  const remembered = useRemoteStore((state) => state.section);
+  const showSection = useRemoteStore((state) => state.showSection);
+  const screenRequest = useRemoteStore((state) => state.screenRequest);
   const [answered, setAnswered] = useState(screenRequest);
   const address = useLocalSearchParams();
   const [section, setSection] = useState<Section>(
@@ -160,7 +162,9 @@ function useSection() {
 }
 
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
-  const { deviceId: chosenId, selectDevice, askForScreen } = useRemoteStore();
+  const chosenId = useRemoteStore((state) => state.deviceId);
+  const selectDevice = useRemoteStore((state) => state.selectDevice);
+  const askForScreen = useRemoteStore((state) => state.askForScreen);
   const { section, openSection } = useSection();
   const { phones: onCable } = usePhonesOnCable(useIsFocused());
   const phones = devices.filter(isAndroid);

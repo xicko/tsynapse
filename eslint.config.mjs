@@ -178,6 +178,21 @@ const casts = [
   },
 ];
 
+const wholeStore =
+  'This draws the component again with each change of the store. Take only what it shows: useThemeStore((state) => state.choice).';
+const stores = [
+  {
+    selector: 'CallExpression[callee.name=/^use\\w+Store$/][arguments.length=0]',
+    message: wholeStore,
+  },
+  { selector: "CallExpression[callee.name='useStore'][arguments.length=1]", message: wholeStore },
+  {
+    selector: "VariableDeclarator[init.callee.name='create'][id.name=/^use/][id.name!=/Store$/]",
+    message: 'End the name of a store with Store. The rule for reading one goes by it.',
+  },
+];
+const code = [...casts, ...stores];
+
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
   'apps/mobile/src/features/terminals/split/split-view.tsx',
@@ -299,14 +314,14 @@ export default defineConfig([
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
-  { files: typescriptFiles, rules: forbid(casts, drawnByHand, foldedByHand, ...movement) },
+  { files: typescriptFiles, rules: forbid(code, drawnByHand, foldedByHand, ...movement) },
   { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, casts, drawnByHand, foldedByHand, ...movement),
+    rules: forbid(words, code, drawnByHand, foldedByHand, ...movement),
   },
-  { files: opensNoFold, rules: forbid(words, casts, drawnByHand, ...movement) },
+  { files: opensNoFold, rules: forbid(words, code, drawnByHand, ...movement) },
   {
     files: [
       'packages/ui/src/{choices,components,show}/**/*.tsx',
@@ -314,13 +329,13 @@ export default defineConfig([
       'packages/ui/src/fields/parts/listed-line.tsx',
     ],
     ignores: tests,
-    rules: forbid(words, casts, ...movement),
+    rules: forbid(words, code, ...movement),
   },
   {
     files: movesWhatIsBeside,
     rules: forbid(
       words,
-      casts,
+      code,
       drawnByHand,
       foldedByHand,
       outsideOfJavaScript,
@@ -330,9 +345,9 @@ export default defineConfig([
   },
   {
     files: isAskedAbove,
-    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, withoutLayout),
+    rules: forbid(words, code, outsideOfJavaScript, underTheFinger, withoutLayout),
   },
-  { files: waitsForRepair, rules: forbid(words, casts, outsideOfJavaScript, lessMotion) },
+  { files: waitsForRepair, rules: forbid(words, code, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
@@ -372,7 +387,7 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, casts, foldedByHand, ...movement, {
+    rules: forbid(words, code, foldedByHand, ...movement, {
       selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
       message:
         'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',

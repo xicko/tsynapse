@@ -62,7 +62,9 @@ function BarButton({ label, opensMenu = false, ...rest }: BarButtonProps) {
 }
 
 export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: ScreenBarProps) {
-  const { quality, chooseQuality, leaveScreen } = useRemoteStore();
+  const quality = useRemoteStore((state) => state.quality);
+  const chooseQuality = useRemoteStore((state) => state.chooseQuality);
+  const leaveScreen = useRemoteStore((state) => state.leaveScreen);
   const tap = (name: KeyName) => () => send(press(name));
 
   const qualities = choices.map<MenuItem>(({ value, label }) => ({

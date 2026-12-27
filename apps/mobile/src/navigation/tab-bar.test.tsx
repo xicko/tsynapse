@@ -9,7 +9,7 @@ import { storage, storageKeys } from '@/storage/storage';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { savedOrder, savedUse, useTabOrder } from './tab-order-store';
+import { savedOrder, savedUse, useTabOrderStore } from './tab-order-store';
 import { tabs } from './tabs';
 
 const agents = installFakeAgents();
@@ -57,7 +57,7 @@ function expectOpen(title: string) {
 }
 
 beforeEach(() => {
-  act(() => useTabOrder.setState(useTabOrder.getInitialState(), true));
+  act(() => useTabOrderStore.setState(useTabOrderStore.getInitialState(), true));
   const session = agents.session({ state: 'waiting' });
   agents.approval(session);
   agents.approval(session);
@@ -156,7 +156,7 @@ describe('the order', () => {
       }
     }
     expect(namesOnBar()).toEqual(usual);
-    act(() => useTabOrder.getState().rankAgain(Date.now()));
+    act(() => useTabOrderStore.getState().rankAgain(Date.now()));
     expect(namesOnBar().slice(0, 3)).toEqual(['Devices', 'Schedules', 'Notifications']);
   });
 
@@ -171,10 +171,10 @@ describe('the order', () => {
     fireEvent.press(sheet.getByRole('button', { name: 'Move Files forward' }));
     expect(sheet.getByRole('radio', { name: 'My own order' })).toBeChecked();
     const wanted = ['devices', 'notifications', 'storage', 'agents'];
-    expect(useTabOrder.getState().order.slice(0, 4)).toEqual(wanted);
-    expect(savedOrder()).toEqual({ order: useTabOrder.getState().order, byUse: false });
-    act(() => useTabOrder.getState().rankAgain(Date.now()));
-    expect(useTabOrder.getState().order.slice(0, 4)).toEqual(wanted);
+    expect(useTabOrderStore.getState().order.slice(0, 4)).toEqual(wanted);
+    expect(savedOrder()).toEqual({ order: useTabOrderStore.getState().order, byUse: false });
+    act(() => useTabOrderStore.getState().rankAgain(Date.now()));
+    expect(useTabOrderStore.getState().order.slice(0, 4)).toEqual(wanted);
   });
 
   test('that is damaged falls back to the usual one', () => {

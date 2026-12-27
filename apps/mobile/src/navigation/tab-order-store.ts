@@ -47,7 +47,7 @@ function rankedAtStart(now: number): SavedOrder {
   return { order: byUse ? rankTabs(order, savedUse(), now) : order, byUse };
 }
 
-export const useTabOrder = create<TabOrderState>((set, get) => {
+export const useTabOrderStore = create<TabOrderState>((set, get) => {
   let lastCounted: TabName | undefined;
   const save = (order: readonly TabName[], byUse: boolean) => {
     storage.set(storageKeys.tabOrder, JSON.stringify({ order, byUse }));

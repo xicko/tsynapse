@@ -9,7 +9,7 @@ type AttachedNames = {
   readonly remember: (attachmentId: string, name: string) => void;
 };
 
-export const useAttachedNames = create<AttachedNames>((set) => ({
+export const useAttachedNamesStore = create<AttachedNames>((set) => ({
   names: {},
   remember: (attachmentId, name) =>
     set(({ names }) => ({ names: { ...names, [attachmentId]: name } })),

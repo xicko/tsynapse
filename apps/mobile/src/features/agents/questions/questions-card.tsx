@@ -39,7 +39,8 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
   const { hubUrl } = useHub();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   const { data: questions = [], hasNextPage, isFetchingNextPage, fetchNextPage } = useQuestions();
-  const { unfolded, toggle } = useUnfoldedStore();
+  const unfolded = useUnfoldedStore((state) => state.unfolded);
+  const toggle = useUnfoldedStore((state) => state.toggle);
   const open = unfolded.has(unfoldedName);
   const state = stateOf(questions);
   const news = newAmong(questions, seen);

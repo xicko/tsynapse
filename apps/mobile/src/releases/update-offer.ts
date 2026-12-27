@@ -18,7 +18,7 @@ export type UpdateOffer = {
 
 type OfferStore = { readonly offer: UpdateOffer | undefined };
 
-export const useUpdateOffer = create<OfferStore>(() => ({ offer: undefined }));
+export const useUpdateOfferStore = create<OfferStore>(() => ({ offer: undefined }));
 
 const phases: Readonly<Partial<Record<AppUpdateState['step'], OfferPhase>>> = {
   'switched-off': 'asks',

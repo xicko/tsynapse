@@ -11,7 +11,7 @@ import { arrowKeys } from './arrow-keys';
 import { offsetToShow, placeWidths, sidesWithNotice } from './bar-places';
 import { Fading } from './fading';
 import { TabItem } from './tab-item';
-import { useTabOrder } from './tab-order-store';
+import { useTabOrderStore } from './tab-order-store';
 import { tabNamed } from './tabs';
 import { useLive } from './use-live';
 import { useNotices } from './use-notices';
@@ -44,7 +44,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const isCalm = useReducedMotion();
   const notices = useNotices();
   const live = useLive();
-  const order = useTabOrder((store) => store.order);
+  const order = useTabOrderStore((store) => store.order);
   useRanking();
   const bar = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);

@@ -10,7 +10,7 @@ import { titleWithConnection } from '@/navigation/connection-title';
 import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
-import { useLiveArguments } from './live-arguments';
+import { useLiveArgumentsStore } from './live-arguments';
 import { TerminalPane } from './pane/terminal-pane';
 import { arrangePanes, changePane, dropPane, showPanes, type Pane } from './panes';
 import { usePlaceName } from './places';
@@ -49,7 +49,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const focusSelector = () => (selector.current as unknown as HostInstance | null)?.focus();
   const space = useContentSize();
   const nameOfPlace = usePlaceName();
-  const wordsOf = useLiveArguments((state) => state.byTerminal);
+  const wordsOf = useLiveArgumentsStore((state) => state.byTerminal);
   const open = useOpenTerminal();
   const refresh = useRefreshTerminals();
   const opening = open.isPending ? open.variables : undefined;

@@ -46,7 +46,8 @@ function RecentCommandRow({ text }: { readonly text: string }) {
 }
 
 export function CommandHistorySheet() {
-  const { commands, forgetCommands } = useRemoteStore();
+  const commands = useRemoteStore((state) => state.commands);
+  const forgetCommands = useRemoteStore((state) => state.forgetCommands);
   return (
     <BottomSheet id={sheetId} title="Recent commands">
       <Text fontSize="$2" color="$textMuted">

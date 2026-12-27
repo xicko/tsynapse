@@ -15,7 +15,8 @@ const choices: readonly { readonly value: When; readonly label: string }[] = [
 
 export function useWhen(session: AgentSession) {
   const provider = useSessionProvider(session);
-  const { wanted, choose } = useWhenStore();
+  const wanted = useWhenStore((state) => state.wanted);
+  const choose = useWhenStore((state) => state.choose);
   const inTurn = isInTurn(session);
   const isOutdated = provider !== undefined && !isOffered(provider, 'queue');
   const when: When = inTurn && !isOutdated ? wanted : 'now';

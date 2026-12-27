@@ -19,11 +19,11 @@ import { closeBeside, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
 import { revealHidden } from '../text/plain-text';
 
-import { attachedIn, useAttachedNames } from './attached-page';
+import { attachedIn, useAttachedNamesStore } from './attached-page';
 import { PageActions } from './page-actions';
 import { usePage, usePageAt } from './page-queries';
 import { messageFrom } from './reply';
-import { useWantedPages, wantedPage } from './wanted-page';
+import { useWantedPagesStore, wantedPage } from './wanted-page';
 
 type PageOfSession = { readonly sessionId: string; readonly pageId: string };
 
@@ -83,7 +83,7 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
 type AttachedPageProps = { readonly sessionId: string; readonly attachmentId: string };
 
 function AttachedPage({ sessionId, attachmentId }: AttachedPageProps) {
-  const title = useAttachedNames(({ names }) => names[attachmentId]) ?? 'Attached page';
+  const title = useAttachedNamesStore(({ names }) => names[attachmentId]) ?? 'Attached page';
   const place = `/agent-attachments/${attachmentId}/page` as const;
   return (
     <>
@@ -130,7 +130,7 @@ function WantedPage({ sessionId, address }: WantedPageProps) {
 }
 
 export function PagePage({ sessionId, pageId }: PageOfSession) {
-  const address = useWantedPages(({ addresses }) => addresses[sessionId]);
+  const address = useWantedPagesStore(({ addresses }) => addresses[sessionId]);
   const isWanted = pageId === wantedPage;
   const attachmentId = attachedIn(pageId);
   return (

@@ -33,7 +33,8 @@ function InBrowser() {
 }
 
 function Question({ hubUrl }: { readonly hubUrl: string }) {
-  const { hubUrl: current, saveHubUrl } = useHubStore();
+  const current = useHubStore((state) => state.hubUrl);
+  const saveHubUrl = useHubStore((state) => state.saveHubUrl);
   const { checking, problem, check } = useHubCheck();
 
   const connect = async () => {
