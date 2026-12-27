@@ -43,6 +43,7 @@ func newBench(t *testing.T) *bench {
 		}
 	}
 	b.program = New(path, b.environment())
+	b.write(filepath.Join("..", "home", ".gitconfig"), "[credential]\n\thelper =\n")
 	return b
 }
 

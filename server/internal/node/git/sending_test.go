@@ -59,7 +59,7 @@ func (r *remote) read(arguments ...string) string {
 func (b *bench) signIn() {
 	b.t.Helper()
 	helper := "!f() { echo username=someone; echo password=a-password; }; f"
-	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "credential.helper", helper)
+	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "--add", "credential.helper", helper)
 	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "user.name", "The Owner")
 	b.git(b.home, "config", "--file", filepath.Join(b.home, ".gitconfig"), "user.email", "owner@example.com")
 }

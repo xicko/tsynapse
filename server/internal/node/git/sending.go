@@ -45,7 +45,7 @@ var (
 
 	scopesOfOwner = []string{"system", "global"}
 
-	signedOut   = []string{"could not read Username", "could not read Password", "Authentication failed", "Permission denied", "error: 401", "error: 403"}
+	signedOut   = []string{"could not read Username", "could not read Password", "unable to get password from user", "Authentication failed", "Permission denied", "error: 401", "error: 403"}
 	unknownHost = []string{"Host key verification failed", "REMOTE HOST IDENTIFICATION HAS CHANGED"}
 	unreachable = []string{"Could not resolve host", "Failed to connect", "Couldn't connect", "Connection refused", "Connection timed out", "Connection reset", "Operation timed out", "No route to host", "Network is unreachable"}
 )
