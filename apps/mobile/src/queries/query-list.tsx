@@ -22,8 +22,10 @@ const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 type QueryListProps<Item> = {
   readonly query: ListState<Item>;
   readonly first?: readonly Item[];
+  readonly above?: ReactElement;
   readonly header?: ReactElement;
   readonly headerStays?: boolean;
+  readonly headerWaits?: boolean;
   readonly loading: string;
   readonly shape?: ReactElement;
   readonly shapes?: number;
@@ -89,8 +91,10 @@ function ShapeOfRows({ shape, rows, columns, gap }: ShapeOfRowsProps) {
 export function QueryList<Item>({
   query,
   first = [],
+  above,
   header,
   headerStays = false,
+  headerWaits = false,
   loading,
   shape,
   shapes = usualShapes,
@@ -185,14 +189,23 @@ export function QueryList<Item>({
       shape={
         drawn && (
           <View style={content}>
-            {header}
+            {headerWaits ? null : header}
             {drawn}
           </View>
         )
       }
       failed={failed}
     >
-      {() => list}
+      {() =>
+        above ? (
+          <View flex={1} minH={0}>
+            {above}
+            {list}
+          </View>
+        ) : (
+          list
+        )
+      }
     </QueryView>
   );
 }

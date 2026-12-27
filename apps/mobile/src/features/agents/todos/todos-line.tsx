@@ -3,17 +3,20 @@ import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { XStack } from 'tamagui';
 
+import { useBelongsHere, type WhenItComes } from '@/queries/arrives-together';
+
 import { todosHref } from '../agent-routes';
 
 import { useOpenTodos } from './todo-queries';
 import { leftWords } from './todo-words';
 
-export function TodosLine() {
+export function TodosLine({ onlyIf }: { readonly onlyIf: WhenItComes }) {
   const { data } = useOpenTodos();
   const count = data?.length ?? 0;
   const words = leftWords(count);
+  const belongsHere = useBelongsHere(count > 0, onlyIf);
   return (
-    <Reveal open={count > 0}>
+    <Reveal open={belongsHere} inGap="$5">
       <Button
         look="ghost"
         width="100%"

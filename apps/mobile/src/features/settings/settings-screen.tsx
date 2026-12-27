@@ -54,7 +54,7 @@ function Settings() {
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
-        <NeedsAttention />
+        <NeedsAttention onlyIf="in time" />
         <Section label="General">
           <Group>
             <Row
@@ -98,6 +98,7 @@ function Settings() {
             <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
           </View>
         </Section>
+        <NeedsAttention onlyIf="late" />
         <HubSettings />
         <BackupSection />
         <DesktopSettings />

@@ -66,9 +66,16 @@ export function ArrivesTogether({ loading, shape, still = false, children }: Arr
   );
 }
 
+export type WhenItComes = 'in time' | 'late';
+
 export function useCameLate(isHere: boolean): boolean {
   const isShown = use(IsShown);
   const [cameLate, setCameLate] = useState(isHere ? false : undefined);
   if (isHere && cameLate === undefined) setCameLate(isShown);
   return cameLate ?? false;
+}
+
+export function useBelongsHere(isHere: boolean, onlyIf: WhenItComes | undefined): boolean {
+  const cameLate = useCameLate(isHere);
+  return isHere && (onlyIf === undefined || (onlyIf === 'late') === cameLate);
 }

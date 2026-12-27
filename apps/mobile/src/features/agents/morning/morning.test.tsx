@@ -2,6 +2,7 @@ import type { AgentMorning, AgentSession } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { screenFor } from '@/features/services/opened-message';
+import { createGate } from '@/testing/gate';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -55,4 +56,17 @@ test('without the hub the page can be tried again', async () => {
 
 test('the message of the morning opens the page', () => {
   expect(screenFor({ category: 'morning' })).toBe('/agents/away');
+});
+
+test('what is left for the owner is asked for together with the night', async () => {
+  const gate = createGate();
+  hub.answer('get', '/agent-morning', async () => {
+    await gate.pass();
+    return night([]);
+  });
+  await agents.open('/agents/away');
+  await waitFor(() => expect(gate.wasReached()).toBe(true));
+  expect(hub.countOf('get', '/agent-todos')).toBe(1);
+  gate.open();
+  expect(await screen.findByText('Nothing ran by itself')).toBeOnTheScreen();
 });

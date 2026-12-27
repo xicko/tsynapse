@@ -23,6 +23,7 @@ type ListProps<Item> = ComponentProps<typeof QueryList<Item>>;
 type GroupedListProps<Item> = Pick<
   ListProps<Item>,
   | 'query'
+  | 'above'
   | 'header'
   | 'headerStays'
   | 'loading'

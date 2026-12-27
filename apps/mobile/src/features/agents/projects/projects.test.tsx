@@ -293,3 +293,41 @@ test('what a manager says loses its marks and keeps its words', () => {
     'Done Cards in cart.ts see the plan',
   );
 });
+
+test('an agent keeps the place of its project until that is here', async () => {
+  const { project, manager } = shop();
+  const gate = createGate();
+  hub.answer('get', '/agent-projects/{projectId}', async () => {
+    await gate.pass();
+    return project;
+  });
+  await agents.open(`/agents/${manager.id}`);
+  expect(await screen.findByLabelText('Loading the project…')).toBeBusy();
+  gate.open();
+  expect(await button(/^About the project. Manager of shop/)).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Loading the project…')).not.toBeOnTheScreen();
+});
+
+test('the archive shows hidden projects together with its list, and asks for both at once', async () => {
+  const { project } = shop({ hidden: true });
+  sessionWith({ title: 'title old', state: 'idle', archived: true });
+  const gate = createGate();
+  const answerOf = (query: Readonly<Record<string, string>>) =>
+    agents.known.sessions.filter(
+      ({ archived }) => String(archived) === (query['archived'] ?? 'false'),
+    );
+  hub.answer('get', '/agent-sessions', async ({ query }) => {
+    if (query['archived']) await gate.pass();
+    return { items: answerOf(query) };
+  });
+  hub.answer('get', '/agent-projects', { items: [project] });
+  await agents.open('/agents?tab=archive');
+  await waitFor(() =>
+    expect(hub.requests.filter(({ query }) => query['hidden'] === 'true')).toHaveLength(1),
+  );
+  await screen.findByLabelText('Loading the archive…');
+  expect(screen.queryByText('Hidden projects')).not.toBeOnTheScreen();
+  gate.open();
+  expect(await screen.findByText('Hidden projects')).toBeOnTheScreen();
+  expect(await screen.findByText('title old')).toBeOnTheScreen();
+});

@@ -108,14 +108,18 @@ describe('a device that stopped sending', () => {
     lastHeardAt: '2026-01-02T03:04:05Z',
   };
 
-  test('is named above the list, and one that works is not', async () => {
+  test('is named below the list, where it pushes nothing, and one that works is not', async () => {
     hub.answer('get', '/notification-senders', {
       items: [quiet, { ...quiet, deviceId: 'phone', state: 'ok', lastHeardAt: soon() }],
     });
     await open();
-    expect(
-      await screen.findByRole('button', { name: /^Tablet, Notification access is off since/ }),
-    ).toBeOnTheScreen();
+    const line = await screen.findByRole('button', {
+      name: /^Tablet, Notification access is off since/,
+    });
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.indexOf(line)).toBeGreaterThan(
+      buttons.indexOf(screen.getByRole('button', { name: 'Filter' })) + 1,
+    );
     expect(screen.queryByRole('button', { name: /^My phone: / })).toBeNull();
   });
 

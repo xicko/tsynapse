@@ -119,7 +119,6 @@ export function NotificationsScreen() {
               )}
             </Swap>
             <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
-            <SenderProblems now={now} />
           </PageColumn>
           <NotificationList
             list={list}
@@ -133,6 +132,7 @@ export function NotificationsScreen() {
             onOnly={showOnly}
             onAway={(ids) => goOnWithout(ids)}
           />
+          <SenderProblems now={now} />
         </View>
       </ArrivesTogether>
     </ListAndDetails>

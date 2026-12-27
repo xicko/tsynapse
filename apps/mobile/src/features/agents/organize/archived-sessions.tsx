@@ -6,6 +6,7 @@ import { QueryList } from '@/queries/query-list';
 
 import { ListedSession } from '../overview/listed-session';
 import { SessionShape } from '../overview/session-shape';
+import { useHiddenProjects } from '../projects/project-queries';
 
 import { useArchivedSessions } from './organize-queries';
 
@@ -13,6 +14,7 @@ type ArchivedSessionsProps = { readonly sessions: ShownItem; readonly above: Rea
 
 export function ArchivedSessions({ sessions, above }: ArchivedSessionsProps) {
   const query = useArchivedSessions();
+  useHiddenProjects(true);
   if (query.data?.some(({ archived }) => archived === undefined)) {
     return <NeedsUpdate />;
   }
@@ -20,6 +22,7 @@ export function ArchivedSessions({ sessions, above }: ArchivedSessionsProps) {
     <QueryList
       query={query}
       header={above}
+      headerWaits
       loading="Loading the archive…"
       shape={<SessionShape />}
       failed="Could not load the archive"

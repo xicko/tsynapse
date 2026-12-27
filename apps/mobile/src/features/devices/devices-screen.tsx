@@ -47,11 +47,13 @@ export function DevicesScreen() {
       details={(id) => <DevicePage deviceId={id} leave={() => showItem(undefined)} />}
     >
       <PhoneTrouble />
-      {devices && devices.length > 0 ? (
-        <DevicesHeader devices={devices} refreshing={refreshing} onRefresh={refresh} />
-      ) : null}
       <GroupedList<Device | Node>
         query={query}
+        above={
+          devices && devices.length > 0 ? (
+            <DevicesHeader devices={devices} refreshing={refreshing} onRefresh={refresh} />
+          ) : undefined
+        }
         loading="Fetching devices…"
         shape={<DevicesShape />}
         failed="Failed to load devices"

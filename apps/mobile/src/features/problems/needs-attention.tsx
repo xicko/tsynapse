@@ -2,7 +2,8 @@ import type { Problem } from '@tsynapse/api';
 import { TriangleAlert } from '@tamagui/lucide-icons';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { XStack, YStack } from 'tamagui';
+import type { ComponentProps } from 'react';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';
@@ -63,13 +64,16 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
 
 const countOf = (count: number) => (count === 1 ? 'Show 1 thing' : `Show ${count} things`);
 
-export function NeedsAttention() {
+type NeedsAttentionProps = Pick<ComponentProps<typeof LatePart>, 'onlyIf'>;
+
+export function NeedsAttention({ onlyIf }: NeedsAttentionProps) {
   const { query, problems, kinds } = useProblems();
   useTellMissing(query, 'what needs attention');
   const now = useNow();
   return (
     <LatePart
       isHere={problems.length > 0}
+      onlyIf={onlyIf}
       label="Needs attention"
       detail={countOf(problems.length)}
       icon={TriangleAlert}

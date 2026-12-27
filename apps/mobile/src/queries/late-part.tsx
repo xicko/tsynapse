@@ -2,11 +2,12 @@ import { Group, Reveal, Row } from '@tsynapse/ui';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
-import { useCameLate } from './arrives-together';
+import { useBelongsHere, useCameLate, type WhenItComes } from './arrives-together';
 
 type LatePartProps = {
   readonly isHere: boolean;
   readonly isExpected?: boolean;
+  readonly onlyIf?: WhenItComes;
   readonly label: string;
   readonly detail: string;
   readonly icon: ComponentProps<typeof Row>['icon'];
@@ -18,6 +19,7 @@ type LatePartProps = {
 export function LatePart({
   isHere,
   isExpected = false,
+  onlyIf,
   label,
   detail,
   icon,
@@ -27,9 +29,10 @@ export function LatePart({
 }: LatePartProps) {
   const cameLate = useCameLate(isHere);
   const [isUnfolded, setUnfolded] = useState(false);
+  const belongsHere = useBelongsHere(isHere, onlyIf);
   const isWhole = isHere && (isUnfolded || !cameLate);
   return (
-    <Reveal open={isHere || isExpected} inGap={inGap} follows>
+    <Reveal open={belongsHere || isExpected} inGap={inGap} follows>
       <View pb={pb}>
         {isWhole ? (
           children

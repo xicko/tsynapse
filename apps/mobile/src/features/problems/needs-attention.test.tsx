@@ -62,7 +62,7 @@ test('the settings say what needs attention and what to do', async () => {
   expect(screen.getByRole('button', { name: `Show the device: ${key.title}` })).toBeOnTheScreen();
 });
 
-test('what comes after the page is one line first, so that nothing jumps', async () => {
+test('what comes after the page is one line below what is being read', async () => {
   const gate = createGate();
   hub.answer('get', '/problems', async () => {
     await gate.pass();
@@ -75,6 +75,10 @@ test('what comes after the page is one line first, so that nothing jumps', async
   const line = await screen.findByRole('button', { name: /^Needs attention/ });
   expect(within(line).getByText('Show 2 things')).toBeOnTheScreen();
   expect(screen.queryAllByTestId('problem')).toHaveLength(0);
+  const buttons = screen.getAllByRole('button');
+  expect(buttons.indexOf(line)).toBeGreaterThan(
+    buttons.indexOf(screen.getByRole('button', { name: 'Security' })),
+  );
   fireEvent.press(line);
   expect(await cards()).toHaveLength(2);
 });
