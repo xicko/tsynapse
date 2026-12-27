@@ -7,7 +7,7 @@ import { unwrap } from '@/hub/unwrap';
 import { deviceTimeZone } from '@/time/format-time';
 
 import { settingsKeys } from './keys';
-import { useSettings } from './settings-queries';
+import { settingsOptions, useSettings } from './settings-queries';
 
 export function TellTimeZone() {
   const { api } = useHub();
@@ -18,7 +18,7 @@ export function TellTimeZone() {
     mutationKey: settingsKeys.timeZone,
     scope: { id: 'time-zone' },
     mutationFn: (timeZone: string) => unwrap(api.PATCH('/settings', { body: { timeZone } })),
-    onSuccess: (saved) => queryClient.setQueryData(settingsKeys.current, saved),
+    onSuccess: (saved) => queryClient.setQueryData(settingsOptions(api).queryKey, saved),
   });
   const known = settings?.timeZone;
 

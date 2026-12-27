@@ -1,5 +1,5 @@
-import type { AgentLoadLimit, AgentLoadLimitList } from '@tsynapse/api';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AgentLoadLimit, AgentLoadLimitList, Api } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
@@ -11,12 +11,17 @@ import { usePollingWithoutEvents } from '../polling';
 
 const listInterval = 15_000;
 
+export const loadLimitsOptions = (api: Api) =>
+  queryOptions({
+    queryKey: agentKeys.loadLimits,
+    queryFn: ({ signal }) => unwrap(api.GET('/agent-load-limits', { signal })),
+  });
+
 export function useLoadLimits() {
   const { api } = useHub();
   const interval = usePollingWithoutEvents(listInterval);
   const query = useQuery({
-    queryKey: agentKeys.loadLimits,
-    queryFn: ({ signal }) => unwrap(api.GET('/agent-load-limits', { signal })),
+    ...loadLimitsOptions(api),
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
   useTellMissing(query, 'limits for agents');
@@ -43,7 +48,7 @@ export function useChooseLoadLimit(nodeId: string) {
       unwrap(api.PUT('/agent-load-limits/{nodeId}', { params: { path: { nodeId } }, body })),
     onSuccess: ({ percent, changedAt }) => {
       const chosen = percent === undefined ? { nodeId, changedAt } : { nodeId, percent, changedAt };
-      queryClient.setQueryData<AgentLoadLimitList>(agentKeys.loadLimits, (list) =>
+      queryClient.setQueryData(loadLimitsOptions(api).queryKey, (list) =>
         withChanged(list, [chosen]),
       );
     },

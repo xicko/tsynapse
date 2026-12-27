@@ -1,5 +1,5 @@
-import type { AgentTodo, AnswerTodoInputBody, ChangeTodoInputBody } from '@tsynapse/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AgentTodo, AnswerTodoInputBody, Api, ChangeTodoInputBody } from '@tsynapse/api';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
@@ -18,9 +18,8 @@ const answerLimit = 20_000;
 
 type TodoState = 'open' | 'later';
 
-function useTodos(state: TodoState, enabled: boolean) {
-  const { api } = useHub();
-  return useQuery({
+const todosOptions = (api: Api, state: TodoState) =>
+  queryOptions({
     queryKey: state === 'open' ? agentKeys.openTodos : agentKeys.laterTodos,
     queryFn: ({ signal }) =>
       allPages((cursor) =>
@@ -34,6 +33,12 @@ function useTodos(state: TodoState, enabled: boolean) {
         if (isMissing(error)) return null;
         throw error;
       }),
+  });
+
+function useTodos(state: TodoState, enabled: boolean) {
+  const { api } = useHub();
+  return useQuery({
+    ...todosOptions(api, state),
     enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
@@ -78,8 +83,8 @@ export function useSettleTodo(todo: AgentTodo, { onSettled, onError }: SettleOpt
     onSuccess: async (_settled, settling) => {
       await queryClient.cancelQueries({ queryKey: agentKeys.todos });
       const listed = settling.how === 'change' && settling.body.laterUntil === '';
-      queryClient.setQueryData<readonly AgentTodo[] | null>(
-        listed ? agentKeys.laterTodos : agentKeys.openTodos,
+      queryClient.setQueryData(
+        todosOptions(api, listed ? 'later' : 'open').queryKey,
         (before) => before && before.filter(({ id }) => id !== todoId),
       );
       onSettled(settling);

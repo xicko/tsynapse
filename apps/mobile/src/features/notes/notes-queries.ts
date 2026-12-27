@@ -1,4 +1,4 @@
-import type { Note } from '@tsynapse/api';
+import type { Api, Note } from '@tsynapse/api';
 
 import { useRemoval, useRemoved } from '@/changes/removals';
 import { waitForHub } from '@/changes/waiting-change';
@@ -7,17 +7,20 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { withoutItem, type Page } from '@/queries/pages';
-import { useFeed } from '@/queries/use-feed';
+import { feedOptions, useFeed } from '@/queries/use-feed';
 
 import { noteKeys } from './keys';
 
-export function useNotes() {
-  const { api } = useHub();
-  return useFeed<Note>({
+export const notesOptions = (api: Api) =>
+  feedOptions({
     queryKey: noteKeys.list,
     fetchPage: (cursor, signal): Promise<Page<Note>> =>
       unwrap(api.GET('/notes', { params: { query: { cursor } }, signal })),
   });
+
+export function useNotes() {
+  const { api } = useHub();
+  return useFeed(notesOptions(api));
 }
 
 export function noteRemoval(session: HubSession) {

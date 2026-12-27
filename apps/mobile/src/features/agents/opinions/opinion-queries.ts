@@ -1,5 +1,5 @@
-import type { AgentOpinion, AgentOpinionList, AgentSession } from '@tsynapse/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AgentOpinion, AgentSession, Api } from '@tsynapse/api';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -8,6 +8,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+import { sessionOptions } from '../sessions/session-options';
 
 const checkInterval = 5_000;
 const choicesLastFor = 30_000;
@@ -17,18 +18,23 @@ type Subject = { readonly sequence?: number; readonly approvalId?: string };
 
 export type Judged = { readonly sessionId: string; readonly about: Subject };
 
+const opinionsOptions = (api: Api, sessionId: string) =>
+  queryOptions({
+    queryKey: agentKeys.opinions(sessionId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/agent-sessions/{sessionId}/opinions', {
+          params: { path: { sessionId } },
+          signal,
+        }),
+      ),
+  });
+
 export function useOpinions({ id, opinions = 0 }: AgentSession): readonly AgentOpinion[] {
   const { api } = useHub();
   const hasOpinions = opinions > 0;
   const query = useQuery({
-    queryKey: agentKeys.opinions(id),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/agent-sessions/{sessionId}/opinions', {
-          params: { path: { sessionId: id } },
-          signal,
-        }),
-      ),
+    ...opinionsOptions(api, id),
     enabled: hasOpinions,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
@@ -67,14 +73,14 @@ export function useAskOpinion({ sessionId, about }: Judged) {
         }),
       ),
     onSuccess: (made) => {
-      queryClient.setQueryData<AgentOpinionList>(agentKeys.opinions(sessionId), (known) => ({
+      queryClient.setQueryData(opinionsOptions(api, sessionId).queryKey, (known) => ({
         items: [
           made,
           ...(known?.items ?? none).filter((other) => other.sessionId !== made.sessionId),
         ],
       }));
-      queryClient.setQueryData<AgentSession>(
-        agentKeys.session(sessionId),
+      queryClient.setQueryData(
+        sessionOptions(api, sessionId).queryKey,
         (known) => known && { ...known, opinions: (known.opinions ?? 0) + 1 },
       );
     },

@@ -192,7 +192,17 @@ const stores = [
     message: 'End the name of a store with Store. The rule for reading one goes by it.',
   },
 ];
-const code = [...casts, ...stores];
+const typeFromOptions =
+  'Nothing checks this type. Take the key from the queryOptions of the query, as settingsOptions(api).queryKey does. It knows what the query holds.';
+const keysOfQueries = [
+  '[typeArguments]',
+  '[arguments.0.object.name=/Keys$/]',
+  '[arguments.0.callee.object.name=/Keys$/]',
+].map((written) => ({
+  selector: `CallExpression[callee.property.name=/^[gs]etQueryData$/]${written}`,
+  message: typeFromOptions,
+}));
+const code = [...casts, ...stores, ...keysOfQueries];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',

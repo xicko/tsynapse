@@ -78,14 +78,14 @@ export function createSessionNews({ api, queryClient, refresher, turns }: NewsRe
     }
     refresher.refresh([agentKeys.waitingMessages(sessionId), agentKeys.opinions(sessionId)], rest);
     if (isOpinion(session)) {
-      keepOpenSession(queryClient, session);
+      keepOpenSession({ api, queryClient }, session);
       return;
     }
     const copies = currentCopies(queryClient, sessionId);
     if (hasFinished(session, copies)) hopOn(session.nodeId);
     const isNews = (differs: Differs) =>
       copies.length === 0 || copies.some((copy) => differs(session, copy));
-    refresher.refresh([...keepSession(queryClient, session), ...listsThatFailed()], rest);
+    refresher.refresh([...keepSession({ api, queryClient }, session), ...listsThatFailed()], rest);
     if (isNews(countsAnew)) refresher.refresh(countedByProjects, rest);
     else if (session.role === 'manager' && isNews(wentOn))
       turns.take('sayings', { work: readSayings, rest: restOfSayings });

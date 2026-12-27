@@ -1,5 +1,5 @@
-import type { UpdateBackupSettingsInputBody } from '@tsynapse/api';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Api, UpdateBackupSettingsInputBody } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
@@ -14,11 +14,16 @@ export type BackupChange = Pick<
   'enabled' | 'hour' | 'timeZone' | 'kept' | 'copiesAsked'
 >;
 
+const backupsOptions = (api: Api) =>
+  queryOptions({
+    queryKey: settingsKeys.backups,
+    queryFn: ({ signal }) => unwrap(api.GET('/backup-state', { signal })),
+  });
+
 export function useBackups() {
   const { api } = useHub();
   return useQuery({
-    queryKey: settingsKeys.backups,
-    queryFn: ({ signal }) => unwrap(api.GET('/backup-state', { signal })),
+    ...backupsOptions(api),
     refetchInterval: ({ state }) => (state.data?.running ? whileRunning : false),
   });
 }
@@ -30,8 +35,9 @@ export function useChangeBackups() {
     scope: { id: 'backups' },
     mutationFn: (body: BackupChange) => unwrap(api.PATCH('/backup-settings', { body })),
     onSuccess: async (saved) => {
-      await queryClient.cancelQueries({ queryKey: settingsKeys.backups });
-      queryClient.setQueryData(settingsKeys.backups, saved);
+      const { queryKey } = backupsOptions(api);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, saved);
     },
     onError: (error) => showFailure('Not saved', error),
   });

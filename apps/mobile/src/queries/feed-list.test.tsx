@@ -11,7 +11,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { FeedList } from './feed-list';
 import type { Page } from './pages';
-import { useFeed } from './use-feed';
+import { feedOptions, useFeed } from './use-feed';
 
 const hub = installFakeHub();
 const pageSize = 3;
@@ -43,12 +43,14 @@ type FeedProps = {
 
 function Feed({ itemsComeLate = false, rowsOf = (items) => items, isHeading }: FeedProps) {
   const { api } = useHub();
-  const feed = useFeed<Note>({
-    itemsComeLate,
-    queryKey: ['notes', 'list'],
-    fetchPage: (cursor, signal): Promise<Page<Note>> =>
-      unwrap(api.GET('/notes', { params: { query: { cursor } }, signal })),
-  });
+  const feed = useFeed(
+    feedOptions({
+      itemsComeLate,
+      queryKey: ['notes', 'list'],
+      fetchPage: (cursor, signal): Promise<Page<Note>> =>
+        unwrap(api.GET('/notes', { params: { query: { cursor } }, signal })),
+    }),
+  );
   return (
     <FeedList
       feed={feed}

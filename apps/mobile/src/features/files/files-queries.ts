@@ -7,6 +7,7 @@ import {
   type File as HubFile,
 } from '@tsynapse/api';
 import {
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -120,12 +121,15 @@ export async function fetchGroupFiles(
   return files;
 }
 
-export function useGroupFiles(groupId: string) {
-  const { api } = useHub();
-  return useQuery({
+export const groupFilesOptions = (api: Api, groupId: string) =>
+  queryOptions({
     queryKey: fileKeys.contentsOf(groupId),
     queryFn: ({ signal }) => fetchGroupFiles(api, groupId, signal),
   });
+
+export function useGroupFiles(groupId: string) {
+  const { api } = useHub();
+  return useQuery(groupFilesOptions(api, groupId));
 }
 
 export function useFile(fileId: string) {

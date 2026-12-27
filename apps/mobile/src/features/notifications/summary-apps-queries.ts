@@ -1,5 +1,5 @@
-import type { ChooseSummaryAppInputBody, SummaryApp, SummaryAppList } from '@tsynapse/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import type { Api, ChooseSummaryAppInputBody, SummaryApp } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
@@ -24,12 +24,15 @@ export type ShownSummaryApp = SummaryApp & {
 const keyOf = ({ platform, appId }: Pick<SummaryApp, 'platform' | 'appId'>) =>
   `${platform}/${appId}`;
 
-export function useSummaryApps() {
-  const { api } = useHub();
-  const query = useQuery({
+const summaryAppsOptions = (api: Api) =>
+  queryOptions({
     queryKey: notificationKeys.summaryApps,
     queryFn: ({ signal }) => unwrap(api.GET('/notification-summary-apps', { signal })),
   });
+
+export function useSummaryApps() {
+  const { api } = useHub();
+  const query = useQuery(summaryAppsOptions(api));
   const changes = usePendingChanges<SummaryChoice>(notificationKeys.chooseSummaryApp);
   const chosen = new Map(changes.map(({ values, waits }) => [keyOf(values), { ...values, waits }]));
   const data: readonly ShownSummaryApp[] | undefined = query.data?.items.map((app) => {
@@ -48,7 +51,7 @@ export function useSummaryApps() {
 
 export function summaryAppChoice(session: HubSession) {
   const { api, queryClient } = session;
-  const queryKey = notificationKeys.summaryApps;
+  const { queryKey } = summaryAppsOptions(api);
   return waitForHub(session, {
     mutationKey: notificationKeys.chooseSummaryApp,
     scope: { id: 'summary-apps' },
@@ -56,7 +59,7 @@ export function summaryAppChoice(session: HubSession) {
       api.PATCH('/notification-summary-apps', { body: choice, fetch: hubFetchWithin(saveLimit) }),
     onSuccess: async (_, choice) => {
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<SummaryAppList>(
+      queryClient.setQueryData(
         queryKey,
         (before) =>
           before && {

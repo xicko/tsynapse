@@ -1,6 +1,7 @@
 import {
   hashKey,
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,6 +26,10 @@ type FeedOptions<Item> = {
   readonly itemsComeLate?: boolean;
 };
 
+export function feedOptions<Item extends FeedItem>({ queryKey, ...rest }: FeedOptions<Item>) {
+  return { ...rest, queryKey: queryOptions<Feed<Item>>({ queryKey }).queryKey };
+}
+
 export type FeedView<Item> = {
   readonly list: RefObject<FeedScroller | null>;
   readonly listId: string;
@@ -46,17 +51,17 @@ export function useFeed<Item extends FeedItem>({
   queryKey,
   fetchPage,
   itemsComeLate = false,
-}: FeedOptions<Item>): FeedView<Item> {
+}: ReturnType<typeof feedOptions<Item>>): FeedView<Item> {
   const queryClient = useQueryClient();
   const listId = hashKey(queryKey);
   const list = useRef<FeedScroller>(null);
   const keepsOlder = useRef(false);
   const mayLackLateItems = useRef(false);
-  const readFeed = () => queryClient.getQueryData<Feed<Item>>(queryKey);
+  const readFeed = () => queryClient.getQueryData(queryKey);
   const appendOlder = (cursor: string, page: Page<Item>) => {
     const feed = readFeed();
     if (!feed || olderCursor(feed) !== cursor) return false;
-    queryClient.setQueryData<Feed<Item>>(queryKey, { pages: [...feed.pages, page] });
+    queryClient.setQueryData(queryKey, { pages: [...feed.pages, page] });
     return true;
   };
 

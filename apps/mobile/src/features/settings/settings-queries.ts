@@ -37,8 +37,9 @@ export function settingsChange(session: HubSession) {
     mutationFn: (change: SettingsChange) =>
       unwrap(api.PATCH('/settings', { body: change, fetch: hubFetchWithin(saveLimit) })),
     onSuccess: async (saved) => {
-      await queryClient.cancelQueries({ queryKey: settingsKeys.current });
-      queryClient.setQueryData(settingsKeys.current, saved);
+      const { queryKey } = settingsOptions(api);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, saved);
     },
     onError: (error) => showFailure('Not saved', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: settingsKeys.current }),

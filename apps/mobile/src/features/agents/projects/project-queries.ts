@@ -1,5 +1,5 @@
-import type { AgentApproval, AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AgentApproval, Api, ChangeProjectInputBody } from '@tsynapse/api';
+import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
@@ -15,9 +15,8 @@ import { revealHidden } from '../text/plain-text';
 const pageSize = 100;
 const checkInterval = 15_000;
 
-export function useProjects() {
-  const { api } = useHub();
-  return useQuery({
+const projectListOptions = (api: Api) =>
+  queryOptions({
     queryKey: agentKeys.projectList,
     queryFn: ({ signal }) =>
       allPages((cursor) =>
@@ -28,6 +27,19 @@ export function useProjects() {
         if (isMissing(error)) return null;
         throw error;
       }),
+  });
+
+const projectOptions = (api: Api, projectId: string) =>
+  queryOptions({
+    queryKey: agentKeys.project(projectId),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/agent-projects/{projectId}', { params: { path: { projectId } }, signal })),
+  });
+
+export function useProjects() {
+  const { api } = useHub();
+  return useQuery({
+    ...projectListOptions(api),
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }
@@ -53,17 +65,10 @@ export function useProject(projectId: string | undefined) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: agentKeys.project(projectId ?? ''),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/agent-projects/{projectId}', {
-          params: { path: { projectId: projectId ?? '' } },
-          signal,
-        }),
-      ),
+    ...projectOptions(api, projectId ?? ''),
     initialData: () =>
       queryClient
-        .getQueryData<readonly AgentProject[] | null>(agentKeys.projectList)
+        .getQueryData(projectListOptions(api).queryKey)
         ?.find(({ id }) => id === projectId),
     initialDataUpdatedAt: 0,
     enabled: projectId !== undefined,
@@ -101,7 +106,8 @@ export function useChangeProject(projectId: string) {
     mutationKey: agentKeys.changeProject(projectId),
     mutationFn: (body: ChangeProjectInputBody) =>
       unwrap(api.PATCH('/agent-projects/{projectId}', { params: { path: { projectId } }, body })),
-    onSuccess: (project) => queryClient.setQueryData(agentKeys.project(projectId), project),
+    onSuccess: (project) =>
+      queryClient.setQueryData(projectOptions(api, projectId).queryKey, project),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
       void queryClient.invalidateQueries({ queryKey: agentKeys.openSessions });

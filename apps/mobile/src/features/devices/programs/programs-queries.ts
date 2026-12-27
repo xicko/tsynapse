@@ -1,5 +1,5 @@
 import type { Api, ChosenList, Device, DevicePackages } from '@tsynapse/api';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
@@ -23,13 +23,16 @@ const readPrograms = (api: Api, deviceId: Device['id'], signal?: AbortSignal) =>
     }),
   );
 
-export function usePrograms(deviceId: Device['id']) {
-  const { api } = useHub();
-  return useQuery({
+const programsOptions = (api: Api, deviceId: Device['id']) =>
+  queryOptions({
     queryKey: deviceKeys.programs(deviceId),
-    queryFn: ({ signal }): Promise<DevicePackages> =>
+    queryFn: ({ signal }) =>
       unwrap(api.GET('/devices/{deviceId}/packages', { ...pathOf(deviceId), signal })),
   });
+
+export function usePrograms(deviceId: Device['id']) {
+  const { api } = useHub();
+  return useQuery(programsOptions(api, deviceId));
 }
 
 export function useReadPrograms(deviceId: Device['id']) {
@@ -37,7 +40,8 @@ export function useReadPrograms(deviceId: Device['id']) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (): Promise<DevicePackages> => readPrograms(api, deviceId),
-    onSuccess: (programs) => queryClient.setQueryData(deviceKeys.programs(deviceId), programs),
+    onSuccess: (programs) =>
+      queryClient.setQueryData(programsOptions(api, deviceId).queryKey, programs),
     onError: (error) => showFailure('Could not read the programs', error),
   });
 }
@@ -51,7 +55,7 @@ export function useProgramsNow(deviceId: Device['id']) {
     queryKey: deviceKeys.programsNow(deviceId),
     queryFn: async ({ signal }): Promise<DevicePackages> => {
       const read = await readPrograms(api, deviceId, signal);
-      queryClient.setQueryData(deviceKeys.programs(deviceId), read);
+      queryClient.setQueryData(programsOptions(api, deviceId).queryKey, read);
       return read;
     },
     staleTime: lastsFor,

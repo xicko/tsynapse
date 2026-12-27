@@ -1,4 +1,4 @@
-import type { Clip, PinnedClip } from '@tsynapse/api';
+import type { Api, Clip } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 
 import { useRemoval, useRemoved, withoutRemoved } from '@/changes/removals';
@@ -6,22 +6,25 @@ import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
-import { pagedQueryOptions, withoutItem, type Pages } from '@/queries/pages';
+import { pagedQueryOptions, withoutItem } from '@/queries/pages';
 
 import { clipKeys } from './keys';
 
 const mostPins = 50;
 const forgetAfter = 60_000;
 
+const pinsOptions = (api: Api) =>
+  pagedQueryOptions({
+    queryKey: clipKeys.pins,
+    fetchPage: (cursor, signal) =>
+      unwrap(api.GET('/clips/pins', { params: { query: { cursor, limit: mostPins } }, signal })),
+  });
+
 export function usePins() {
   const { api } = useHub();
   const removed = useRemoved(clipKeys.unpin);
   const { data, error, refetch, isFetched, isLoading } = useInfiniteQuery({
-    ...pagedQueryOptions<PinnedClip>({
-      queryKey: clipKeys.pins,
-      fetchPage: (cursor, signal) =>
-        unwrap(api.GET('/clips/pins', { params: { query: { cursor, limit: mostPins } }, signal })),
-    }),
+    ...pinsOptions(api),
     gcTime: forgetAfter,
   });
   return {
@@ -52,8 +55,9 @@ export function useUnpin() {
     mutationFn: (pinId: string) =>
       ignoreMissing(api.DELETE('/clips/pins/{pinId}', { params: { path: { pinId } } })),
     onSuccess: async (_, pinId) => {
-      await queryClient.cancelQueries({ queryKey: clipKeys.pins });
-      queryClient.setQueryData<Pages<PinnedClip>>(clipKeys.pins, withoutItem(pinId));
+      const { queryKey } = pinsOptions(api);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, withoutItem(pinId));
     },
     onError: (error) => showFailure('Not removed', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.pins }),

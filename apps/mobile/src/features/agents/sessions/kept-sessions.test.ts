@@ -1,4 +1,4 @@
-import type { AgentProject, AgentSession } from '@tsynapse/api';
+import { createApi, type AgentProject, type AgentSession } from '@tsynapse/api';
 import { QueryClient } from '@tanstack/react-query';
 
 import type { Pages } from '@/queries/pages';
@@ -43,6 +43,7 @@ const pagesOf = (...pages: readonly (readonly AgentSession[])[]): Pages<AgentSes
   pageParams: pages.map((_, index) => (index === 0 ? undefined : `after ${index - 1}`)),
 });
 
+const api = createApi({ hubUrl: 'http://hub.test' });
 let queryClient: QueryClient;
 beforeEach(() => {
   queryClient = new QueryClient();
@@ -102,13 +103,13 @@ test('a session goes to the lists that it belongs to now, and leaves the others'
       : []),
   ];
 
-  keepSession(queryClient, one);
+  keepSession({ api, queryClient }, one);
   expect(where()).toEqual(['recent', 'here', 'running']);
-  keepSession(queryClient, { ...one, projectId: 'site', state: 'idle' });
+  keepSession({ api, queryClient }, { ...one, projectId: 'site', state: 'idle' });
   expect(where()).toEqual(['recent', 'elsewhere']);
-  keepSession(queryClient, { ...one, state: 'idle', question: true });
+  keepSession({ api, queryClient }, { ...one, state: 'idle', question: true });
   expect(where()).toEqual(['recent', 'questions', 'here']);
-  keepSession(queryClient, { ...one, state: 'idle', archived: true });
+  keepSession({ api, queryClient }, { ...one, state: 'idle', archived: true });
   expect(where()).toEqual(['archived']);
 });
 
@@ -118,16 +119,16 @@ test('a list stays in order: pinned first, then what changed last', () => {
     agentKeys.recentSessions,
     pagesOf([pinned, session('late', 8)], [session('early', 2)]),
   );
-  keepSession(queryClient, session('early', 9));
+  keepSession({ api, queryClient }, session('early', 9));
   expect(idsOf(agentKeys.recentSessions)).toEqual([['pinned', 'early', 'late'], []]);
-  keepSession(queryClient, session('middle', 5));
+  keepSession({ api, queryClient }, session('middle', 5));
   expect(idsOf(agentKeys.recentSessions)).toEqual([['pinned', 'early', 'late'], ['middle']]);
 });
 
 test('what lies beyond the loaded pages is not put at their end', () => {
   const pages = pagesOf([session('late', 8)], []);
   queryClient.setQueryData(agentKeys.recentSessions, { ...pages, pages: pages.pages.slice(0, 1) });
-  keepSession(queryClient, session('old', 1));
+  keepSession({ api, queryClient }, session('old', 1));
   expect(idsOf(agentKeys.recentSessions)).toEqual([['late']]);
 });
 
@@ -136,15 +137,15 @@ test('a list whose page ended with the session has to be fetched again', () => {
     agentKeys.recentSessions,
     pagesOf([session('late', 8), session('last', 7)], [session('early', 2)]),
   );
-  expect(keepSession(queryClient, session('early', 3))).toEqual([]);
-  expect(keepSession(queryClient, session('last', 9))).toEqual([agentKeys.recentSessions]);
+  expect(keepSession({ api, queryClient }, session('early', 3))).toEqual([]);
+  expect(keepSession({ api, queryClient }, session('last', 9))).toEqual([agentKeys.recentSessions]);
 });
 
 test('an answer that came late does not bring back what was before', () => {
   const now = session('one', 8, { state: 'idle' });
   queryClient.setQueryData(agentKeys.session('one'), now);
   queryClient.setQueryData(agentKeys.recentSessions, pagesOf([now]));
-  keepSession(queryClient, session('one', 5));
+  keepSession({ api, queryClient }, session('one', 5));
   expect(queryClient.getQueryData(agentKeys.session('one'))).toEqual(now);
   expect(queryClient.getQueryData(agentKeys.recentSessions)).toEqual(pagesOf([now]));
 });
@@ -152,6 +153,6 @@ test('an answer that came late does not bring back what was before', () => {
 test('a list that is old already stays old', async () => {
   queryClient.setQueryData(agentKeys.recentSessions, pagesOf([session('one', 1)]));
   await queryClient.invalidateQueries({ queryKey: agentKeys.recentSessions });
-  keepSession(queryClient, session('one', 5));
+  keepSession({ api, queryClient }, session('one', 5));
   expect(queryClient.getQueryState(agentKeys.recentSessions)?.isInvalidated).toBe(true);
 });

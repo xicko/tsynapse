@@ -1,4 +1,4 @@
-import type { Api, File as HubFile } from '@tsynapse/api';
+import type { Api } from '@tsynapse/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -7,6 +7,7 @@ import { isMissing } from '@/hub/is-missing';
 import { inParts } from '@/queries/in-parts';
 
 import { forgetFiles, idsIn, type StoredEntry } from './file-entries';
+import { groupFilesOptions } from './files-queries';
 import { fileKeys } from './keys';
 
 const mostAtOnce = 500;
@@ -49,8 +50,7 @@ export function useDeleteFiles() {
       );
       const { fileIds, groupIds } = idsIn(entries);
       const inside = groupIds.flatMap(
-        (groupId) =>
-          queryClient.getQueryData<readonly HubFile[]>(fileKeys.contentsOf(groupId)) ?? [],
+        (groupId) => queryClient.getQueryData(groupFilesOptions(api, groupId).queryKey) ?? [],
       );
       const gone = [
         ...[...fileIds, ...inside.map(({ id }) => id)].map(fileKeys.detail),

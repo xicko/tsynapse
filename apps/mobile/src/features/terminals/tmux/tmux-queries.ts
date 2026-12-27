@@ -1,4 +1,4 @@
-import { ApiError, type TerminalList, type TmuxSession, type TmuxSessionList } from '@tsynapse/api';
+import { ApiError, type TmuxSession, type TmuxSessionList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -9,6 +9,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { terminalKeys } from '../keys';
+import { terminalListOptions, tmuxListOptions } from '../terminal-lists';
 import { withTerminal } from '../with-terminal';
 
 import { withLastSeen } from './last-seen';
@@ -25,10 +26,10 @@ export function useTmuxSessions(watched: boolean): readonly SeenTmuxSession[] {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: terminalKeys.tmux,
+    ...tmuxListOptions,
     queryFn: async ({ signal }) => {
       const answer = await unwrap(api.GET('/tmux-sessions', { signal }));
-      return withLastSeen(answer, queryClient.getQueryData<TmuxSessionList>(terminalKeys.tmux));
+      return withLastSeen(answer, queryClient.getQueryData(tmuxListOptions.queryKey));
     },
     select: seenIn,
     enabled: watched,
@@ -57,10 +58,9 @@ export function useChangeTmux() {
         api.PATCH('/terminals/{terminalId}', { params: { path: { terminalId } }, body: { tmux } }),
       ),
     onSuccess: async (changed) => {
-      await queryClient.cancelQueries({ queryKey: terminalKeys.list });
-      queryClient.setQueryData<TerminalList>(terminalKeys.list, (list) =>
-        withTerminal(list, changed),
-      );
+      const { queryKey } = terminalListOptions(api);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (list) => withTerminal(list, changed));
     },
   });
 }

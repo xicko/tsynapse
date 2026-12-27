@@ -1,5 +1,5 @@
-import type { Device, DeviceConfig, DeviceList, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { useMutation, type QueryClient } from '@tanstack/react-query';
+import type { DeviceConfig, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import { useMutation } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
@@ -10,6 +10,7 @@ import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
+import { deviceListOptions, deviceOptions } from './device-options';
 import { deviceKeys } from './keys';
 
 const saveLimit = 20_000;
@@ -45,13 +46,13 @@ export function useUnsavedConfig(): (deviceId: string) => UnsavedConfig {
   };
 }
 
-function store(queryClient: QueryClient, deviceId: string, config: DeviceConfig): void {
-  queryClient.setQueryData<Device>(
-    deviceKeys.detail(deviceId),
+function store({ api, queryClient }: HubSession, deviceId: string, config: DeviceConfig): void {
+  queryClient.setQueryData(
+    deviceOptions(api, deviceId).queryKey,
     (device) => device && { ...device, config },
   );
-  queryClient.setQueryData<DeviceList>(
-    deviceKeys.list,
+  queryClient.setQueryData(
+    deviceListOptions(api).queryKey,
     (list) =>
       list && {
         items: list.items.map((device) =>
@@ -73,7 +74,7 @@ export function configChange(session: HubSession) {
           fetch: hubFetchWithin(saveLimit),
         }),
       ),
-    onSuccess: (config, { deviceId }) => store(queryClient, deviceId, config),
+    onSuccess: (config, { deviceId }) => store(session, deviceId, config),
     onError: (failure) =>
       showToast({
         title: isUnreachable(failure) ? 'Change not confirmed' : 'Not saved',

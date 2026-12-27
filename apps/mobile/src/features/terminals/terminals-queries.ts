@@ -1,4 +1,4 @@
-import type { Device, Node, TerminalList } from '@tsynapse/api';
+import type { Device, Node } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSettled } from '@/components/use-settled';
@@ -13,6 +13,7 @@ import { placeOf as folderPlace, useFolderStore } from './folder-store';
 import { terminalKeys } from './keys';
 import { useLiveArgumentsStore } from './live-arguments';
 import { askForShell } from './new-shell';
+import { terminalListOptions } from './terminal-lists';
 import { withTerminal } from './with-terminal';
 
 const listLastsFor = 15_000;
@@ -48,17 +49,10 @@ function placeOf(wanted: OnComputer | OnPhone) {
   return { deviceId, ...(isShell(words) ? {} : { arguments: words }) };
 }
 
-function useListOptions() {
-  const { api } = useHub();
-  return {
-    queryKey: terminalKeys.list,
-    queryFn: ({ signal }: { signal: AbortSignal }) => unwrap(api.GET('/terminals', { signal })),
-  };
-}
-
 export function useTerminals(watched: boolean) {
+  const { api } = useHub();
   return useQuery({
-    ...useListOptions(),
+    ...terminalListOptions(api),
     select: ({ items }) => items,
     refetchInterval: watched && listLastsFor,
   });
@@ -70,10 +64,10 @@ export function useRefreshTerminals(): () => void {
 }
 
 export function useTerminalExists(terminalId: string): () => Promise<boolean> {
-  const { queryClient } = useHub();
-  const options = useListOptions();
+  const { api, queryClient } = useHub();
   return async () => {
-    const { items } = await queryClient.query({ ...options, staleTime: 0, retry: false });
+    const options = { ...terminalListOptions(api), staleTime: 0, retry: false };
+    const { items } = await queryClient.query(options);
     return items.some(({ id }) => id === terminalId);
   };
 }
@@ -116,10 +110,9 @@ export function useOpenTerminal() {
       else if (wanted.directory) {
         rememberFolder(folderPlace(hubUrl, wanted.nodeId), wanted.directory);
       }
-      await queryClient.cancelQueries({ queryKey: terminalKeys.list });
-      queryClient.setQueryData<TerminalList>(terminalKeys.list, (list) =>
-        withTerminal(list, opened),
-      );
+      const { queryKey } = terminalListOptions(api);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (list) => withTerminal(list, opened));
     },
     onError: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
   });

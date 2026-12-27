@@ -1,5 +1,5 @@
-import type { AgentSkill, AgentSkillList } from '@tsynapse/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import type { AgentSkill, AgentSkillList, Api } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
@@ -22,13 +22,16 @@ export type ShownSkill = AgentSkill & { readonly unsaved: boolean; readonly wait
 
 export type ShownSkills = Omit<AgentSkillList, 'items'> & { readonly items: readonly ShownSkill[] };
 
-export function useSkills(nodeId: string) {
-  const { api } = useHub();
-  const query = useQuery({
+const skillsOptions = (api: Api, nodeId: string) =>
+  queryOptions({
     queryKey: agentKeys.skillsOf(nodeId),
     queryFn: ({ signal }) =>
       unwrap(api.GET('/agent-skills', { params: { query: { nodeId } }, signal })),
   });
+
+export function useSkills(nodeId: string) {
+  const { api } = useHub();
+  const query = useQuery(skillsOptions(api, nodeId));
   const changes = usePendingChanges<SkillChoice>(agentKeys.chooseSkills);
   const chosen = new Map(
     changes
@@ -64,9 +67,9 @@ export function skillChoice(session: HubSession) {
         fetch: hubFetchWithin(saveLimit),
       }),
     onSuccess: async (_, { nodeId, enabled }) => {
-      const queryKey = agentKeys.skillsOf(nodeId);
+      const { queryKey } = skillsOptions(api, nodeId);
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<AgentSkillList>(
+      queryClient.setQueryData(
         queryKey,
         (before) =>
           before && {

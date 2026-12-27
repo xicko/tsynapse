@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Api } from '@tsynapse/api';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -6,9 +7,8 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
 
-export function useTakeBackLook(sessionId: string) {
-  const { api } = useHub();
-  return useQuery({
+const lookOptions = (api: Api, sessionId: string) =>
+  queryOptions({
     queryKey: agentKeys.takeTurnBackLook(sessionId),
     queryFn: ({ signal }) =>
       unwrap(
@@ -17,6 +17,12 @@ export function useTakeBackLook(sessionId: string) {
           signal,
         }),
       ),
+  });
+
+export function useTakeBackLook(sessionId: string) {
+  const { api } = useHub();
+  return useQuery({
+    ...lookOptions(api, sessionId),
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -37,7 +43,7 @@ export function useTakeTurnBack(sessionId: string) {
       ),
     onSuccess: (answer) => {
       if (!answer.takenBack) {
-        queryClient.setQueryData(agentKeys.takeTurnBackLook(sessionId), answer);
+        queryClient.setQueryData(lookOptions(api, sessionId).queryKey, answer);
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.changes(sessionId) }),

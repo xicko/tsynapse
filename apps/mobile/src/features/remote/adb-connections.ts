@@ -1,5 +1,11 @@
-import type { AdbConnection, AdbConnectionList } from '@tsynapse/api';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AdbConnection, AdbConnectionList, Api } from '@tsynapse/api';
+import {
+  queryOptions,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
@@ -16,12 +22,16 @@ function lacks(deviceId: string, { items }: AdbConnectionList): boolean {
   return items.every((found) => found.deviceId !== deviceId || found.state !== 'device');
 }
 
+const connectionsOptions = (api: Api) =>
+  queryOptions({
+    queryKey: remoteKeys.connections,
+    queryFn: ({ signal }) => unwrap(api.GET('/adb/connections', { signal })),
+  });
+
 export function useAdbConnections(watchedDeviceId?: string) {
   const { api } = useHub();
   return useQuery({
-    queryKey: remoteKeys.connections,
-    queryFn: ({ signal }): Promise<AdbConnectionList> =>
-      unwrap(api.GET('/adb/connections', { signal })),
+    ...connectionsOptions(api),
     select: ({ items }): readonly AdbConnection[] => items,
     refetchOnMount: 'always',
     refetchInterval: ({ state: { data } }) => {
@@ -52,10 +62,11 @@ export function usePhonesOnCable(looks: boolean) {
 }
 
 export function useConnectionCheck(deviceId: string) {
+  const { api } = useHub();
   const queryClient = useQueryClient();
   return (error: unknown) => {
-    const queryKey = remoteKeys.connections;
-    const list = queryClient.getQueryData<AdbConnectionList>(queryKey);
+    const { queryKey } = connectionsOptions(api);
+    const list = queryClient.getQueryData(queryKey);
     if (error || !list || lacks(deviceId, list)) void queryClient.invalidateQueries({ queryKey });
   };
 }

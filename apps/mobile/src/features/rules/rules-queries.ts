@@ -1,5 +1,6 @@
-import type { CreateRuleInputBody, Rule, UpdateRuleInputBody } from '@tsynapse/api';
+import type { Api, CreateRuleInputBody, Rule, UpdateRuleInputBody } from '@tsynapse/api';
 import {
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -41,13 +42,18 @@ function knownRule(queryClient: QueryClient, ruleId: string): Rule | undefined {
   return listedItems(lists).find(({ id }) => id === ruleId);
 }
 
+const ruleOptions = (api: Api, ruleId: string) =>
+  queryOptions({
+    queryKey: ruleKeys.detail(ruleId),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/rules/{ruleId}', { params: { path: { ruleId } }, signal })),
+  });
+
 export function useRule(ruleId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: ruleKeys.detail(ruleId),
-    queryFn: ({ signal }) =>
-      unwrap(api.GET('/rules/{ruleId}', { params: { path: { ruleId } }, signal })),
+    ...ruleOptions(api, ruleId),
     initialData: () => knownRule(queryClient, ruleId),
     initialDataUpdatedAt: 0,
   });
@@ -84,7 +90,7 @@ export function useChangeRule(ruleId: string) {
   return useMutation({
     mutationFn: (body: UpdateRuleInputBody) =>
       unwrap(api.PATCH('/rules/{ruleId}', { params: { path: { ruleId } }, body })),
-    onSuccess: (rule) => queryClient.setQueryData(ruleKeys.detail(ruleId), rule),
+    onSuccess: (rule) => queryClient.setQueryData(ruleOptions(api, ruleId).queryKey, rule),
     onSettled: () => refreshRules(queryClient),
   });
 }

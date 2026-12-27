@@ -1,5 +1,5 @@
-import { ApiError, type AgentAnswer, type AgentApproval } from '@tsynapse/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, type AgentAnswer, type AgentApproval, type Api } from '@tsynapse/api';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
@@ -26,9 +26,8 @@ function firstToExpire(left: AgentApproval, right: AgentApproval): number {
   return Date.parse(left.expiresAt) - Date.parse(right.expiresAt);
 }
 
-export function useWaitingApprovals() {
-  const { api } = useHub();
-  return useQuery({
+const waitingOptions = (api: Api) =>
+  queryOptions({
     queryKey: agentKeys.waitingApprovals,
     queryFn: ({ signal }) =>
       allPages((cursor) =>
@@ -39,6 +38,21 @@ export function useWaitingApprovals() {
           }),
         ),
       ),
+  });
+
+const approvalOptions = (api: Api, approvalId: string) =>
+  queryOptions({
+    queryKey: agentKeys.approval(approvalId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/agent-approvals/{approvalId}', { params: { path: { approvalId } }, signal }),
+      ),
+  });
+
+export function useWaitingApprovals() {
+  const { api } = useHub();
+  return useQuery({
+    ...waitingOptions(api),
     select: (approvals) => [...approvals].sort(firstToExpire),
     refetchInterval: usePollingWithoutEvents(listInterval),
   });
@@ -48,15 +62,9 @@ export function useApproval(approvalId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: agentKeys.approval(approvalId),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/agent-approvals/{approvalId}', { params: { path: { approvalId } }, signal }),
-      ),
+    ...approvalOptions(api, approvalId),
     initialData: () =>
-      queryClient
-        .getQueryData<readonly AgentApproval[]>(agentKeys.waitingApprovals)
-        ?.find(({ id }) => id === approvalId),
+      queryClient.getQueryData(waitingOptions(api).queryKey)?.find(({ id }) => id === approvalId),
     enabled,
     refetchOnMount: 'always',
     refetchInterval: ({ state }) => (state.data?.status === 'pending' ? checkInterval : false),
@@ -78,7 +86,7 @@ export function useDecide(approvalId: string) {
       ),
     onSuccess: async (decided) => {
       await queryClient.cancelQueries({ queryKey: agentKeys.approvals });
-      queryClient.setQueryData(agentKeys.approval(approvalId), decided);
+      queryClient.setQueryData(approvalOptions(api, approvalId).queryKey, decided);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.approvals }),
   });

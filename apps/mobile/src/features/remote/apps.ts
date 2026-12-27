@@ -1,5 +1,5 @@
-import type { ActOnAppInputBody, Device, DeviceApp, DeviceAppList } from '@tsynapse/api';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ActOnAppInputBody, Api, Device, DeviceApp } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
 import { isUnreachable } from '@/hub/failure';
@@ -29,11 +29,10 @@ export function findApps(apps: readonly DeviceApp[], search: string): readonly D
   );
 }
 
-export function useApps(deviceId: string) {
-  const { api } = useHub();
-  return useQuery({
+const appsOptions = (api: Api, deviceId: string) =>
+  queryOptions({
     queryKey: remoteKeys.apps(deviceId),
-    queryFn: ({ signal }): Promise<DeviceAppList> =>
+    queryFn: ({ signal }) =>
       unwrap(
         api.GET('/devices/{deviceId}/apps', {
           params: { path: { deviceId } },
@@ -41,6 +40,12 @@ export function useApps(deviceId: string) {
           fetch: hubFetchWithin(remoteLimit),
         }),
       ),
+  });
+
+export function useApps(deviceId: string) {
+  const { api } = useHub();
+  return useQuery({
+    ...appsOptions(api, deviceId),
     select: ({ items }) => items,
     staleTime: listLastsFor,
     retry: false,
@@ -65,7 +70,7 @@ export function useActOnApp(device: Device) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const checkConnection = useConnectionCheck(deviceId);
-  const queryKey = remoteKeys.apps(deviceId);
+  const { queryKey } = appsOptions(api, deviceId);
   const { mutate, isPending, variables } = useMutation({
     mutationKey: remoteKeys.appAction(deviceId),
     scope: { id: `adb-apps-${deviceId}` },
@@ -81,7 +86,7 @@ export function useActOnApp(device: Device) {
       showToast({ title: doneMessage(request, displayName) });
       if (request.action !== 'uninstall') return;
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<DeviceAppList>(
+      queryClient.setQueryData(
         queryKey,
         (list) =>
           list && {

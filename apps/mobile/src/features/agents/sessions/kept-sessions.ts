@@ -1,4 +1,4 @@
-import type { AgentProject, AgentSession, SessionNumbers } from '@tsynapse/api';
+import type { AgentProject, AgentSession, Api, SessionNumbers } from '@tsynapse/api';
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query';
 
 import { listedItems, withoutItem, type Pages } from '@/queries/pages';
@@ -6,6 +6,9 @@ import { listedItems, withoutItem, type Pages } from '@/queries/pages';
 import { agentKeys } from '../keys';
 import { isPinned } from '../overview/arrange-sessions';
 
+import { sessionOptions } from './session-options';
+
+type Hub = { readonly api: Api; readonly queryClient: QueryClient };
 type Change = (known: AgentSession | undefined) => AgentSession | undefined;
 type SessionPages = Pages<AgentSession>;
 type Projects = readonly AgentProject[];
@@ -155,17 +158,17 @@ function changeLists(queryClient: QueryClient, id: string, change: Change): read
   return changePagedLists(queryClient, id, change);
 }
 
-export function keepOpenSession(queryClient: QueryClient, session: AgentSession): void {
-  const { id } = session;
-  if (!queryClient.getQueryState(agentKeys.session(id))) return;
-  queryClient.setQueryData<AgentSession>(agentKeys.session(id), (known) =>
+export function keepOpenSession({ api, queryClient }: Hub, session: AgentSession): void {
+  const { queryKey } = sessionOptions(api, session.id);
+  if (!queryClient.getQueryState(queryKey)) return;
+  queryClient.setQueryData(queryKey, (known) =>
     known && isBefore(session.updatedAt, known.updatedAt) ? known : session,
   );
 }
 
-export function keepSession(queryClient: QueryClient, session: AgentSession): readonly QueryKey[] {
-  keepOpenSession(queryClient, session);
-  return changeLists(queryClient, session.id, (known) => {
+export function keepSession(hub: Hub, session: AgentSession): readonly QueryKey[] {
+  keepOpenSession(hub, session);
+  return changeLists(hub.queryClient, session.id, (known) => {
     if (!known) return session;
     if (isBefore(session.updatedAt, known.updatedAt)) return known;
     return { ...session, prompt: known.prompt };

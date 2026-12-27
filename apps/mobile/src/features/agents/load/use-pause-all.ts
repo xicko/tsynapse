@@ -1,4 +1,3 @@
-import type { AgentLoadLimitList } from '@tsynapse/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
@@ -13,7 +12,7 @@ import { agentKeys } from '../keys';
 import { asSentence } from '../left-out';
 import { useComputers } from '../use-computers';
 
-import { useLoadLimits, withChanged } from './limit-queries';
+import { loadLimitsOptions, useLoadLimits, withChanged } from './limit-queries';
 import { paused as still } from './limit-words';
 
 export function usePauseAll() {
@@ -38,9 +37,7 @@ export function usePauseAll() {
     mutationFn: (pauses: boolean) =>
       unwrap(pauses ? api.PUT('/agent-pause') : api.DELETE('/agent-pause')),
     onSuccess: ({ items }) => {
-      queryClient.setQueryData<AgentLoadLimitList>(agentKeys.loadLimits, (list) =>
-        withChanged(list, items),
-      );
+      queryClient.setQueryData(loadLimitsOptions(api).queryKey, (list) => withChanged(list, items));
       for (const { nodeId, problem } of items) {
         if (problem) {
           showToast({ title: nameOf(nodeId), message: asSentence(problem), tone: 'error' });

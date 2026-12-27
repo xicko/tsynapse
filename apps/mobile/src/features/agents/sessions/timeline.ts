@@ -1,6 +1,7 @@
 import type { AgentEvent, Api } from '@tsynapse/api';
 import { useEffect } from 'react';
 import {
+  queryOptions,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -27,6 +28,9 @@ type Timeline = {
   readonly removed: number;
   readonly events: readonly AgentEvent[];
 };
+
+const timelineAt = ({ keyFrom }: Pick<TimelineSource, 'keyFrom'>, from: number | undefined) =>
+  queryOptions<Timeline>({ queryKey: keyFrom(from) });
 
 type Reader = {
   readonly api: Api;
@@ -73,8 +77,8 @@ async function catchUp(
   reader: Reader,
   isFollowing: () => boolean,
 ): Promise<Timeline> {
-  const queryKey = reader.source.keyFrom(reader.from);
-  let timeline = queryClient.getQueryData<Timeline>(queryKey);
+  const { queryKey } = timelineAt(reader.source, reader.from);
+  let timeline = queryClient.getQueryData(queryKey);
   if (!timeline) {
     timeline = await open(reader);
     if (timeline.events.length < catchUpSize) return timeline;
@@ -100,7 +104,7 @@ function useNewestEvents(
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: source.keyFrom(from),
+    ...timelineAt(source, from),
     queryFn: ({ signal }) => catchUp(queryClient, { api, source, signal, from }, isFollowing),
     structuralSharing: false,
     refetchOnMount: 'always',
@@ -136,8 +140,8 @@ function useSmallAfterwards({ id, keyFrom }: TimelineSource, from: number | unde
     () => () => {
       queryClient.removeQueries({ queryKey: agentKeys.allEarlierEvents(id) });
       if (from !== undefined) return;
-      queryClient.setQueryData<Timeline>(
-        keyFrom(from),
+      queryClient.setQueryData(
+        timelineAt({ keyFrom }, from).queryKey,
         (timeline) => timeline && newestOf(timeline, openingSize),
       );
     },

@@ -5,7 +5,7 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
 import type { Page } from '@/queries/pages';
-import { useFeed } from '@/queries/use-feed';
+import { feedOptions, useFeed } from '@/queries/use-feed';
 
 import { notificationKeys } from './keys';
 import type { FilterQuery } from './notification-filter';
@@ -14,17 +14,19 @@ const pageSize = 50;
 
 export function useNotifications(filter: FilterQuery) {
   const { api } = useHub();
-  return useFeed<Notification>({
-    queryKey: notificationKeys.list(filter),
-    itemsComeLate: true,
-    fetchPage: (cursor, signal): Promise<Page<Notification>> =>
-      unwrap(
-        api.GET('/notifications', {
-          params: { query: { ...filter, limit: pageSize, cursor } },
-          signal,
-        }),
-      ),
-  });
+  return useFeed(
+    feedOptions({
+      queryKey: notificationKeys.list(filter),
+      itemsComeLate: true,
+      fetchPage: (cursor, signal): Promise<Page<Notification>> =>
+        unwrap(
+          api.GET('/notifications', {
+            params: { query: { ...filter, limit: pageSize, cursor } },
+            signal,
+          }),
+        ),
+    }),
+  );
 }
 
 export function useNotification(notificationId: string) {

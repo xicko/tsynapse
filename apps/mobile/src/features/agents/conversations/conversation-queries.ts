@@ -1,4 +1,3 @@
-import type { AgentSession } from '@tsynapse/api';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -6,6 +5,7 @@ import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
+import { sessionOptions } from '../sessions/session-options';
 
 const keptFor = 60_000;
 
@@ -69,8 +69,8 @@ export function useGoOn(nodeId: string, conversationId: string) {
           body: { nodeId, prompt },
         }),
       ),
-    onSuccess: (made: AgentSession) =>
-      queryClient.setQueryData(agentKeys.session(made.id), made, { updatedAt: 0 }),
+    onSuccess: (made) =>
+      queryClient.setQueryData(sessionOptions(api, made.id).queryKey, made, { updatedAt: 0 }),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: agentKeys.sessions }),
   });
 }

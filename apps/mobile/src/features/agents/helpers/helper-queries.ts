@@ -1,5 +1,5 @@
 import type { AgentHelper, Api } from '@tsynapse/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -43,13 +43,11 @@ async function readChanged({ api, sessionId, signal }: Reader, known: Helpers): 
 export function useHelpers(sessionId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
+  const list = queryOptions<Helpers>({ queryKey: agentKeys.helperList(sessionId) });
   return useQuery({
-    queryKey: agentKeys.helperList(sessionId),
+    ...list,
     queryFn: ({ signal }) =>
-      readChanged(
-        { api, sessionId, signal },
-        queryClient.getQueryData<Helpers>(agentKeys.helperList(sessionId)) ?? noHelpers,
-      ),
+      readChanged({ api, sessionId, signal }, queryClient.getQueryData(list.queryKey) ?? noHelpers),
     enabled,
     structuralSharing: false,
     refetchOnMount: 'always',

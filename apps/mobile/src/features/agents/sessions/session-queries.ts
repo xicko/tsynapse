@@ -2,7 +2,6 @@ import type { AgentSession } from '@tsynapse/api';
 import { useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
-import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import type { LineComment } from '../changes/comment-store';
@@ -13,6 +12,7 @@ import type { When } from '../queue/when-store';
 
 import { knownSession } from './kept-sessions';
 import { postMessage } from './message-request';
+import { sessionOptions } from './session-options';
 
 const checkInterval = 5_000;
 
@@ -20,9 +20,7 @@ export function useSession(sessionId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: agentKeys.session(sessionId),
-    queryFn: ({ signal }) =>
-      unwrap(api.GET('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, signal })),
+    ...sessionOptions(api, sessionId),
     initialData: () => knownSession(queryClient, sessionId),
     initialDataUpdatedAt: 0,
     enabled,
