@@ -15,6 +15,7 @@ const toast = jest.mocked(showToast);
 const agents = installFakeAgents();
 const { hub } = agents;
 const known: { todos: readonly AgentTodo[] } = { todos: [] };
+let longAfter = 0;
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const press = async (name: string | RegExp) => fireEvent.press(await button(name));
@@ -64,7 +65,7 @@ const undo = async () => {
   await act(() => Promise.resolve(action?.onPress()));
 };
 
-beforeEach(async () => {
+beforeEach(() => {
   known.todos = [];
   hub.answer('get', '/agent-todos', ({ query }) => ({
     items: known.todos.filter(
@@ -83,7 +84,8 @@ beforeEach(async () => {
       ...(laterUntil ? { laterUntil } : {}),
     });
   });
-  await agents.wait(doubleTap);
+  longAfter += 3_600_000;
+  jest.setSystemTime(Date.now() + longAfter);
 });
 
 test('a question is answered in the list with one press', async () => {
