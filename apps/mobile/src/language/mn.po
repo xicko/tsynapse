@@ -8462,7 +8462,7 @@ msgstr "{lastLook}-р ээлжээс хойших бүх зүйл"
 #: apps/mobile/src/features/agents/load/division-bar.tsx
 #, fuzzy
 msgid "Everything else"
-msgstr "Бусад бүх зүйл"
+msgstr "Бусад"
 
 #: apps/mobile/src/features/folders/folder-state.ts
 #, fuzzy
