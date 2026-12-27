@@ -8,6 +8,7 @@ import {
   showsWords,
   withLongWordsInLargeLetters,
 } from './accessibility/large-letters.mjs';
+import { knownSheets, nameOfSheet, openSheet, wayTo } from './accessibility/open-sheet.mjs';
 import { readByAxe } from './accessibility/read-by-axe.mjs';
 import { readTheOrder, readTheParts } from './accessibility/reading-order.mjs';
 import { onlyOnPhones, sheets } from './accessibility/sheets.mjs';
@@ -82,15 +83,14 @@ const inLargeLetters = (name) => () =>
     { size: highPhone, waits: showsWords, beforeOpening: withLongWordsInLargeLetters },
   );
 
-const onSheet =
-  ({ on, button }) =>
-  () =>
-    visit(on, 'phone', async (page) => {
-      const where = `${on}, "${button}"`;
-      await page.getByRole('button', { name: button }).filter({ visible: true }).first().click();
-      const sheet = page.locator(opened).filter({ visible: true }).last();
-      await sheet.waitFor();
-      await settles(page, changes);
+const onSheet = (way) => () =>
+  visit(
+    way.on,
+    way.size ?? 'phone',
+    async (page) => {
+      const where = wayTo(way);
+      const sheet = await openSheet(page, way);
+      openedSheets.add(await nameOfSheet(sheet));
       const isNamed = Boolean(await sheet.getAttribute('aria-label'));
       const unnamed = `${where}: this sheet has no name. Open it with BottomSheet from @tsynapse/ui`;
       return [...(await readInBothThemes(page, where)), ...(isNamed ? [] : [unnamed])];

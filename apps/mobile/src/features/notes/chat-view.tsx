@@ -11,7 +11,7 @@ import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { FeedList } from '@/queries/feed-list';
 import { useToldAsRead } from '@/reading/use-told-as-read';
-import { useNow } from '@/time/use-now';
+import { useToday } from '@/time/use-now';
 
 import { chatDraft } from './chat-draft';
 import type { ChatPlace } from './chat-places';
@@ -75,7 +75,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
   const unsent = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
   const waiting = unsent.filter(({ recipientId }) => recipientId === deviceId);
   const sentAs = useWaitingStore((state) => state.sentAs);
-  const now = useNow();
+  const today = useToday();
   useToldAsRead('note', notes.items, ownId, deviceId);
   useTellReceived(deviceId, notes.items);
   const framed = useHasSidebar();
@@ -103,7 +103,6 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
         recipient={deviceId === undefined ? undefined : name}
         startsRun={startsRun}
         endsRun={endsRun}
-        now={now}
       />
     );
   };
@@ -125,7 +124,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
                 ...waitingRows(waiting),
                 ...noteRows(
                   items.filter(({ id }) => !removed.has(id)),
-                  now,
+                  today,
                   sentAs,
                 ),
               ]}

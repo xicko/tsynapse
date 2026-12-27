@@ -33,7 +33,7 @@ export const NoteRow = memo(function NoteRow({
   startsRun,
   endsRun,
 }: NoteRowProps) {
-  const { id, body, deviceName, createdAt } = note;
+  const { id, body, deviceName, createdAt, deliveredAt } = note;
   const time = useClock((now) => timeInDay(createdAt, now));
   const deleteNote = useDeleteNote();
   const remove = () => deleteNote(id);
@@ -44,7 +44,6 @@ export const NoteRow = memo(function NoteRow({
     danger: true,
     run: remove,
   };
-  const time = timeInDay(createdAt, now);
   const waits = own && recipient !== undefined && !deliveredAt;
   const menu = useNoteMenu(body, [removal]);
 
@@ -57,7 +56,7 @@ export const NoteRow = memo(function NoteRow({
       room={room}
       startsRun={startsRun}
       endsRun={endsRun}
-      foot={endsRun ? time : undefined}
+      foot={endsRun ? (waits ? t`Waiting for ${recipient} · ${time}` : time) : undefined}
       menu={menu}
       tools={
         <>

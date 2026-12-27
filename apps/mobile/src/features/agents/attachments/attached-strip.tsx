@@ -14,6 +14,7 @@ import {
   scale,
   settleEasing,
   Text,
+  textBeforeAnEnd,
 } from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';

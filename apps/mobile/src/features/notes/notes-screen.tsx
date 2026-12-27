@@ -3,14 +3,11 @@ import { EmptyState, Reveal } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
-import { columnStyle } from '@/components/page-column';
-import { useDraft } from '@/drafts/use-draft';
-import { useHub } from '@/hub/hub-session';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
-import { FeedList } from '@/queries/feed-list';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
-import { useToldAsRead } from '@/reading/use-told-as-read';
-import { useToday } from '@/time/use-now';
+import { NeedsUpdate } from '@/components/needs-update';
+import { useTellPart } from '@/features/agents/overview/part-on-screen';
+import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { useHasDetails } from '@/navigation/layout-store';
+import { useTitleInPage } from '@/navigation/use-window-title';
 
 import { ChatLine } from './chat-line';
 import { ChatList } from './chat-list';
@@ -23,16 +20,12 @@ const noChat = { title: t`Choose a chat`, message: t`Its messages appear here.` 
 const choose = ({ deviceId }: ChatPlace) => router.setParams({ show: deviceId });
 
 export function NotesScreen() {
-  const { hubUrl } = useHub();
-  const notes = useNotes();
-  const removed = useRemovedNotes();
-  const { text, setText } = useDraft('note');
-  const waiting = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
-  const sentAs = useWaitingStore((state) => state.sentAs);
-  const { current, devices } = useTailnetDevices();
-  const today = useToday();
-  useToldAsRead('note', notes.items, current?.id);
-  const nameOf = (deviceId: string) => devices.find(({ id }) => id === deviceId)?.displayName;
+  const { show } = useLocalSearchParams<{ show?: string }>();
+  const hasDetails = useHasDetails();
+  const { places, placeOf, devices, ownId, isFirstLoad } = useChatPlaces();
+  const place = placeOf(show);
+  useTellPart(place?.deviceId === undefined ? page : `${page}/${place.deviceId}`, page);
+  useTitleInPage(place?.deviceId === undefined ? undefined : place.name);
 
   const isAlone = places.length === 1 && show === undefined;
   const choice = { places, shownId: place?.id, onChoose: choose };
@@ -44,59 +37,17 @@ export function NotesScreen() {
 
   if (hasDetails && !isAlone) {
     return (
-      <NoteRow
-        note={note}
-        sender={nameOf(note.deviceId)}
-        own={note.deviceId === current?.id}
-        startsRun={startsRun}
-        endsRun={endsRun}
-      />
+      <ListAndDetails shown={place?.id} nothing={noChat} details={(id) => chatIn(placeOf(id))}>
+        <ChatList {...choice} ownId={ownId} />
+      </ListAndDetails>
     );
   }
   return (
     <View flex={1} bg="$background">
-      <KeyboardFrame>
-        <View {...columnStyle('list')} flex={1} pb="$3">
-          <View
-            flex={1}
-            mb="$3"
-            rounded="$5"
-            borderWidth="$line.hairline"
-            borderColor="$borderColor"
-            overflow="hidden"
-            bg="$surface"
-          >
-            <FeedList
-              feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
-              newestAt="bottom"
-              loading="Loading notes…"
-              failed="Could not load notes"
-              empty={{
-                title: 'No notes yet',
-                message: 'What you write here reaches every device on your tailnet.',
-              }}
-              countNew={(count) => `${count} new note${count === 1 ? '' : 's'}`}
-              gap={0}
-              rowsOf={(items) => [
-                ...waitingRows(waiting),
-                ...noteRows(
-                  items.filter(({ id }) => !removed.has(id)),
-                  today,
-                  sentAs,
-                ),
-              ]}
-              keyOf={({ key }) => key}
-              renderRow={renderRow}
-            />
-          </View>
-          <NoteComposer
-            text={text}
-            full={waiting.length >= mostWaiting}
-            onChange={setText}
-            onSend={send}
-          />
-        </View>
-      </KeyboardFrame>
+      <Reveal open={!isAlone || isFirstLoad}>
+        <ChatLine {...choice} />
+      </Reveal>
+      {chatIn(place)}
     </View>
   );
 }

@@ -27,6 +27,7 @@ const designRules = {
   ...noBareValues(JSON.parse(readFileSync(values, 'utf8'))),
   ...picturesInRows,
   ...sidesForBrowsers,
+  ...linesWithAnEnd,
 };
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];

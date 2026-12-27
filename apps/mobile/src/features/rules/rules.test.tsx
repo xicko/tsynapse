@@ -1,5 +1,6 @@
 import type { Rule, RuleTrial } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { holdsTypedText } from '@tsynapse/ui';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';

@@ -1,13 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
-import type { DesktopState } from '@/desktop/desktop-shell';
-import { useDesktopStore } from '@/desktop/desktop-store';
-import { useHubStore } from '@/hub/hub-store';
 import { storage, storageKeys } from '@/storage/storage';
-import desktopState from '@/testing/desktop-state.json';
-import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
-import { createGate } from '@/testing/gate';
+import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { useThemeStore } from '@/theme/theme-store';
 

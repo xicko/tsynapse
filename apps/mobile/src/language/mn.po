@@ -5028,6 +5028,11 @@ msgstr "Хязгаараас гадуур: {facts}"
 msgid "Beyond the limits: started again, not read since"
 msgstr "Хязгаараас гадуур: дахин эхэлсэн, түүнээс хойш уншаагүй"
 
+#: apps/mobile/src/navigation/details/divider-line.web.tsx
+#, fuzzy
+msgid "Bigger"
+msgstr "Томруулах"
+
 #: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 msgid "Biometric lock"
 msgstr "Биометр түгжээ"
@@ -17681,7 +17686,6 @@ msgstr "хоёр дахь саналууд"
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 #: apps/mobile/src/palette/page-entries.ts
-#, fuzzy
 msgid "Security"
 msgstr "Аюулгүй байдал"
 

@@ -22,7 +22,7 @@ async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
     }),
     confirmLabel: t`Delete ${over}`,
     icon: 'delete',
-    destroys: true,
+    because: 'lost',
   });
 }
 

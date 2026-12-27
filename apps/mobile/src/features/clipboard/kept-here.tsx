@@ -24,6 +24,7 @@ function KeptRow({ shell, kept, now }: KeptRowProps) {
         icon="lock"
         title={t`Not sent, because it looks like ${{ secret: nameOfSecret(kept.kind) }}`}
         detail={t`This computer · ${since}`}
+        isLive
       >
         <Button
           look="outline"

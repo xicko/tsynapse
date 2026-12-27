@@ -1,8 +1,11 @@
 import type { AppTrial, HubStatus, ProblemList } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
+import type { DesktopState } from '@/desktop/desktop-shell';
+import { useDesktopStore } from '@/desktop/desktop-store';
 import { useHubStore } from '@/hub/hub-store';
+import desktopState from '@/testing/desktop-state.json';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
@@ -38,7 +41,6 @@ beforeEach(() => {
   hub.answer('get', '/hub/status', status);
   hub.answer('get', '/problems', problems);
   hub.fail('get', '/app-trial', 404);
-  hub.answer('patch', '/problem-kinds/{kind}', { kind: 'disk', label: '', muted: true });
 });
 
 test('the page leads from the settings and says how the hub is doing', async () => {
@@ -165,4 +167,25 @@ test('the hub address changes only after the new one was checked', async () => {
   hub.reachable = true;
   fireEvent.press(screen.getByText('Check and use'));
   await waitFor(() => expect(useHubStore.getState().hubUrl).toBe('http://other:7420'));
+});
+
+test('a computer where agents work changes its hub only after a yes', async () => {
+  hub.answer('get', '/settings', { alertsEnabled: true, wakeEnabled: true, updatedAt: '' });
+  await openApp(hub, '/hub');
+  const state = { ...(desktopState as DesktopState), node: true, agent: true };
+  act(() => useDesktopStore.setState({ state }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Address, / }));
+  fireEvent.changeText(await screen.findByLabelText('Hub address'), 'other');
+  const question = () => within(screen.getByTestId('confirm-sheet'));
+  for (const [answer, address] of [
+    ['Cancel', hub.url],
+    ['Change hub', 'http://other:7420'],
+  ] as const) {
+    fireEvent.press(screen.getByText('Check and use'));
+    expect(await screen.findByText('Use another hub?')).toBeOnTheScreen();
+    fireEvent.press(question().getByText(answer));
+    await waitFor(() => expect(screen.queryByText('Use another hub?')).not.toBeOnTheScreen());
+    await waitFor(() => expect(useHubStore.getState().hubUrl).toBe(address));
+  }
+  act(() => useDesktopStore.setState({ state: undefined }));
 });

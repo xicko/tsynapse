@@ -16,7 +16,6 @@ import { nothingHappens, type ShownProps } from '../example';
 
 function LongFields({ data }: ShownProps) {
   const [text, setText] = useState(data.text);
-  const shared = { minH: scale.size[11], mostLines: 8, onChangeText: setText };
   return (
     <MultilineField
       label={data.labels[0] ?? ''}
@@ -24,7 +23,7 @@ function LongFields({ data }: ShownProps) {
       value={text}
       onChangeText={setText}
       minH={threeLines}
-      tallest={200}
+      mostLines={8}
     />
   );
 }

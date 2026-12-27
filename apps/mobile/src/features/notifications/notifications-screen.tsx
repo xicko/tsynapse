@@ -72,7 +72,7 @@ export function NotificationsScreen() {
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
-  const query = filterQuery({ ...filter, search }, today);
+  const query = filterQuery({ ...filter, search });
   const ofOneDevice = query.deviceId?.length === 1;
   const list = useNotificationRows(query, away, today);
   const selection = useSelection(entriesIn(list.rows), shown);
@@ -119,8 +119,13 @@ export function NotificationsScreen() {
                 </XStack>
               )}
             </Swap>
-            <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
-            <SenderProblems />
+            <ActiveFilters
+              filter={filter}
+              devices={devices}
+              deviceName={nameOf}
+              now={today}
+              onChange={setFilter}
+            />
           </PageColumn>
           <NotificationList
             list={list}
@@ -133,7 +138,7 @@ export function NotificationsScreen() {
             onOnly={showOnly}
             onAway={(ids) => goOnWithout(ids)}
           />
-          <SenderProblems now={now} />
+          <SenderProblems />
         </View>
       </ArrivesTogether>
     </ListAndDetails>
