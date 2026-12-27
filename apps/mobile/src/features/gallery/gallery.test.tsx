@@ -18,6 +18,7 @@ const notShown: Readonly<Record<string, string>> = {
   RestsWhen: 'lets what moves inside rest, and draws nothing',
   RowClosed: 'a context for the row that is swiped away',
   ScrollbarHost: 'draws the scrollbars of the whole window',
+  UnseenWhile: 'keeps what is hidden from being read or pressed, and draws nothing',
 };
 
 type Files = {
