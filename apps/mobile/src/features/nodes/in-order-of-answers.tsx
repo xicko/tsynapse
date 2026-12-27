@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
+import { Reveal, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import {
   createContext,
@@ -12,7 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { inOneLine } from '@/features/devices/names';
 
