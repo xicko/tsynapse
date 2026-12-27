@@ -179,6 +179,26 @@ func TestACommandThatFailsSaysWhyAndASchedulesSuccessIsQuiet(t *testing.T) {
 	})
 }
 
+func TestACommandOfARuleTellsOnlyWhenItFailedAndOneOfATagAlways(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		job := hub.create(command(nil, ""))
+		start := func(kind core.SourceKind, result nodelink.TerminalRan) {
+			hub.shell.will(result, nil)
+			person := identity.WithCaller(hub.t.Context(), coretest.Caller)
+			if err := hub.service.Start(person, uuid.MustParse(job.ID), core.ActionSource{Kind: kind, Name: "Door"}); err != nil {
+				t.Fatal(err)
+			}
+			hub.lastRun(job.ID)
+		}
+		start(core.SourceRule, nodelink.TerminalRan{})
+		hub.wantPushes()
+		start(core.SourceRule, nodelink.TerminalRan{ExitCode: 3})
+		hub.wantPushes("Restart the shop: Failed on desk with code 3")
+		start(core.SourceTag, nodelink.TerminalRan{})
+		hub.wantPushes("Restart the shop: Done on desk")
+	})
+}
+
 func TestACommandFromAComputerRestsUntilAPhoneAllowsExactlyThisOne(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		hub.giver.refusal = "only a phone or tablet can allow this"
