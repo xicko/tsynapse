@@ -84,7 +84,7 @@ test('each computer with agents is asked, below what the hub found', async () =>
 test('many agents do not hide the computers, and one letter asks none of them', async () => {
   const sessions = Array.from({ length: 9 }, (_, index) => agents.session({ title: `t${index}` }));
   hub.answer('get', '/agent-search', { items: sessions.map((session) => ({ session })) });
-  answer({ desk: () => found([]), attic: () => Promise.reject(problem(503, 'it is away')) });
+  answer({ desk: () => found([]), attic: () => problem(503, { detail: 'it is away' }) });
   await agents.open('/agents?q=c');
   expect(await screen.findByRole('button', { name: /^t8/ })).toBeOnTheScreen();
   expect(screen.queryByText('On your computers')).toBeNull();
