@@ -35,7 +35,7 @@ func listProcesses(withMarks bool) ([]member, error) {
 			continue
 		}
 		if withMarks {
-			listed.mark = markOf(listed.id)
+			listed.mark, _ = markOf(listed.id)
 		}
 		found = append(found, listed)
 	}
@@ -47,12 +47,12 @@ func isStopped(id int) bool {
 	return err == nil && process.Proc.P_stat == stopped
 }
 
-func markOf(process int) string {
+func markOf(process int) (string, error) {
 	details, err := unix.SysctlRaw("kern.procargs2", process)
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("read the variables of a process: %w", err)
 	}
-	return markIn(details)
+	return markIn(details), nil
 }
 
 func markIn(details []byte) string {

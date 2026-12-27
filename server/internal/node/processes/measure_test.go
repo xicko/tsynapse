@@ -3,6 +3,7 @@
 package processes
 
 import (
+	"bufio"
 	"context"
 	"math"
 	"os"
@@ -76,6 +77,39 @@ func TestAProcessThatLeftIsMeasured(t *testing.T) {
 	spent := gone.hears(t, "burnt")
 	wantClose(t, "a process in a session of its own", gone.measure(t).Processor, spent)
 	until.Equal(t, "the number of processes after its parent has ended", 1, func() int { return gone.measure(t).Processes })
+}
+
+func TestAProcessIsFoundWhenItsParentEndedBeforeTheFirstLook(t *testing.T) {
+	t.Parallel()
+	parent := helper("leave", "wait")
+	parent.Env = append(parent.Env, Mark(t.Name()))
+	parent.Stdout = nil
+	output, err := parent.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	Prepare(parent)
+	if err := parent.Start(); err != nil {
+		t.Fatal(err)
+	}
+	leader := ProcessOf(parent.Process.Pid)
+	late := &Tree{mark: t.Name(), leader: leader.ID, orphans: orphans{since: leader.Started}}
+	t.Cleanup(late.Kill)
+	if _, err := bufio.NewReader(output).ReadString('\n'); err != nil {
+		t.Fatal(err)
+	}
+	if err := parent.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	for _, what := range []string{"the first look", "the next look"} {
+		seen, err := Look()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if members := late.Members(seen); len(members) != 1 {
+			t.Fatalf("%s finds %+v, want the process that was left behind", what, members)
+		}
+	}
 }
 
 func TestWorkIsFoundAfterItsShellHasEnded(t *testing.T) {

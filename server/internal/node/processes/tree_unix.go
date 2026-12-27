@@ -3,6 +3,7 @@
 package processes
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"sync"
@@ -38,10 +39,11 @@ type Tree struct {
 	mark   string
 	watch  *watch
 
-	mutex  sync.Mutex
-	known  family
-	seenAt time.Time
-	bill   bill
+	mutex   sync.Mutex
+	known   family
+	orphans orphans
+	seenAt  time.Time
+	bill    bill
 }
 
 func Prepare(command *exec.Cmd) {
@@ -57,7 +59,7 @@ func Follow(command *exec.Cmd, name string, remember func(processes map[int]int6
 	opened := &Tree{mark: name, seenAt: seen.at}
 	for _, process := range seen.processes {
 		if process.id == id {
-			opened.leader = id
+			opened.leader, opened.orphans.since = id, process.started
 			opened.known = family{}.with([]member{process})
 		}
 	}
@@ -112,7 +114,8 @@ func (t *Tree) sort(seen Snapshot) []member {
 			seen = again
 		}
 	}
-	found := related(seen.processes, t.known, t.mark, os.Getpid())
+	known := t.known.and(t.orphans.of(t.mark, seen.processes))
+	found := related(seen.processes, known, t.mark, os.Getpid())
 	if !seen.at.Before(t.seenAt) {
 		t.known, t.seenAt = t.known.with(found), seen.at
 	}
@@ -134,6 +137,18 @@ func (f family) with(found []member) family {
 		next.processes[process.id] = process.started
 	}
 	return next
+}
+
+func (f family) and(found []member) family {
+	if len(found) == 0 {
+		return f
+	}
+	processes := map[int]int64{}
+	maps.Copy(processes, f.processes)
+	for _, process := range found {
+		processes[process.id] = process.started
+	}
+	return family{processes: processes, groups: f.groups, sessions: f.sessions}
 }
 
 func (m member) ofGroup() int { return m.group }
