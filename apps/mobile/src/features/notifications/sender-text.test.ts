@@ -16,7 +16,7 @@ const sender: NotificationSender = {
 };
 
 test('a device that works is no problem', () => {
-  expect(senderFacts(sender, true, now)).toEqual({ state: 'Sent to the hub, last one 1 h ago' });
+  expect(senderFacts(sender, true, now)).toEqual({ state: 'Sent, last one 1 h ago' });
   expect(senderProblem(sender, true, now)).toBeUndefined();
 });
 

@@ -1,10 +1,10 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { ExternalLink } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { WideButton } from '@/components/wide-button';
 import { useHubAddress } from '@/hub/use-hub-address';
 
 import { openOnHub, type Outcome } from '../transfers/download-deeds';
@@ -39,9 +39,9 @@ export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
   };
   return (
     <YStack {...places[place]}>
-      <Button justify="flex-start" icon={ExternalLink} disabled={busy} onPress={() => void open()}>
+      <WideButton icon={ExternalLink} disabled={busy} onPress={() => void open()}>
         Open in another app
-      </Button>
+      </WideButton>
       <OutcomeLine outcome={outcome} centered={place === 'middle'} />
     </YStack>
   );

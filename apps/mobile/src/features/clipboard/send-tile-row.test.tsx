@@ -51,7 +51,7 @@ test('an older hub changes nothing on the phone', async () => {
 
 test('this phone can stay out of it', async () => {
   await openApp(hub, '/copied');
-  const taking = await screen.findByRole('switch', { name: 'Copy it to this phone, too' });
+  const taking = await screen.findByRole('switch', { name: 'Copy to this phone' });
   expect(taking).toBeChecked();
   fireEvent.press(taking);
   await waitFor(() => expect(taking).not.toBeChecked());

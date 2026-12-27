@@ -279,7 +279,7 @@ describe('remote desktop', () => {
       wakes();
       await openControls(desk);
       await hub.connect();
-      fireEvent.press(button('Wake and open Remote Desktop'));
+      fireEvent.press(button('Open Remote Desktop, Wakes it first'));
       expect(await screen.findByText(/Then its screen opens by itself\.$/)).toBeOnTheScreen();
       expect(openUrl).not.toHaveBeenCalled();
       comesOn();
@@ -293,7 +293,7 @@ describe('remote desktop', () => {
       wakes();
       await openControls(desk);
       await hub.connect();
-      fireEvent.press(button('Wake and open Remote Desktop'));
+      fireEvent.press(button('Open Remote Desktop, Wakes it first'));
       fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
       comesOn();
       expect(await screen.findByRole('button', { name: 'Open Remote Desktop' })).toBeEnabled();

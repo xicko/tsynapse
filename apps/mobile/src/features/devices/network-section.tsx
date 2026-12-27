@@ -30,7 +30,7 @@ function Place({ device, now }: NetworkProps) {
       ) : null}
       <FactRow
         canCopy
-        label={online ? 'Local address' : 'Last local address'}
+        label={online ? 'Local address' : 'Last address'}
         icon="localAddress"
         value={place.address}
       />
@@ -39,7 +39,7 @@ function Place({ device, now }: NetworkProps) {
       )}
       <FactRow
         canCopy={Boolean(beside)}
-        label="On the same network"
+        label="Same network"
         icon="nearby"
         value={beside === '' ? 'None of your devices' : beside}
       />
@@ -54,11 +54,11 @@ function MacAddress({ device }: DeviceProps) {
     <>
       <FactRow
         canCopy={address !== undefined}
-        label="MAC address"
+        label="MAC"
         icon="macAddress"
         value={address ?? 'Not known yet'}
       />
-      {origin ? <FactRow label="MAC address from" icon="origin" value={origin} /> : null}
+      {origin ? <FactRow label="MAC from" icon="origin" value={origin} /> : null}
     </>
   );
 }
@@ -68,9 +68,7 @@ export function NetworkSection({ device, now }: NetworkProps) {
   const way = wayTo(device);
   return (
     <FactSection title="Network">
-      {address ? (
-        <FactRow canCopy label="Tailscale address" icon="address" value={address} />
-      ) : null}
+      {address ? <FactRow canCopy label="Tailscale IP" icon="address" value={address} /> : null}
       <FactRow canCopy label="Short name" icon="rename" value={tailnetNameOf(device)} />
       <Place device={device} now={now} />
       {way ? <FactRow canCopy label="Connection" icon="connection" value={way} /> : null}

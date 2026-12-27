@@ -1,10 +1,11 @@
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Text } from '@tsynapse/ui';
+import { BottomSheet, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
+import { WideButton } from '@/components/wide-button';
 import { openSheet } from '@/sheets/open-sheet';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -49,14 +50,13 @@ function FoundFileDetails({ file, node }: Found) {
       <YStack gap="$3">
         {actions.map(({ name, label, icon, blocked, run: action }) => (
           <YStack key={name} gap="$1">
-            <Button
-              justify="flex-start"
+            <WideButton
               icon={icon}
               disabled={blocked !== undefined}
               onPress={() => void run(action)}
             >
               {label}
-            </Button>
+            </WideButton>
             {blocked ? (
               <Text px="$1" fontSize="$2" color="$textMuted">
                 {`${blocked}.`}

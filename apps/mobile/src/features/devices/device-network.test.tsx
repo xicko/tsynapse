@@ -58,17 +58,15 @@ test.each([400, 1280])(
     resizeWindow(width);
     await openApp(hub, '/devices/desk?tab=facts');
     expect(await screen.findByText('192.168.7.40')).toBeOnTheScreen();
-    expect(
-      await screen.findByRole('button', { name: 'Copy On the same network' }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Copy Same network' })).toBeOnTheScreen();
     expect(screen.getAllByText('mini')).toHaveLength(width === 400 ? 1 : 2);
     const open = [
-      'Tailscale address',
+      'Tailscale IP',
       'Short name',
-      'Last local address',
+      'Last address',
       'Last there',
-      'On the same network',
-      'MAC address',
+      'Same network',
+      'MAC',
     ];
     open.forEach(copies);
 
@@ -100,7 +98,7 @@ test.each([400, 1280])(
 test('a device whose neighbours are not known yet does not claim to be alone', async () => {
   hub.answer('get', '/devices', () => new Promise<never>(() => undefined));
   await openApp(hub, '/devices/desk?tab=facts');
-  expect(await screen.findByText('On the same network')).toBeOnTheScreen();
+  expect(await screen.findByText('Same network')).toBeOnTheScreen();
   expect(screen.queryByText('None of your devices')).toBeNull();
 });
 
@@ -109,7 +107,7 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
   expect(await screen.findByText('Through the relay nyc')).toBeOnTheScreen();
   copies('Connection');
   expect(screen.queryByText(/ocal address/)).toBeNull();
-  expect(screen.queryByText('On the same network')).toBeNull();
+  expect(screen.queryByText('Same network')).toBeNull();
 });
 
 test('a computer whose Tailscale lost its own server says so while that lasts', async () => {

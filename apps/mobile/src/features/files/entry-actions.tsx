@@ -1,6 +1,7 @@
 import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { Button, Problem } from '@tsynapse/ui';
+import { Problem } from '@tsynapse/ui';
 
+import { WideButton } from '@/components/wide-button';
 import { problemOf } from '@/hub/failure';
 
 import type { StoredEntry } from './file-entries';
@@ -17,15 +18,14 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
   const { download, isPending, error } = useDownloadWithBrowser(entry);
   return (
     <>
-      <Button
-        justify="flex-start"
+      <WideButton
         look={'file' in entry && entry.file.isPage ? 'outline' : 'primary'}
         icon={Download}
         busy={isPending}
         onPress={() => void download({ onSuccess: onStarted, saysProblem: true })}
       >
         {'group' in entry ? 'Download as a zip' : 'Download'}
-      </Button>
+      </WideButton>
       <Problem>{problemOf(error)}</Problem>
     </>
   );
@@ -37,14 +37,13 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
   const { askAndRemove, isPending, error } = useEntryRemoval(entry);
   return (
     <>
-      <Button
-        justify="flex-start"
+      <WideButton
         icon={Trash2}
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete(), saysProblem: true })}
       >
         Delete
-      </Button>
+      </WideButton>
       <Problem>{problemOf(error)}</Problem>
     </>
   );

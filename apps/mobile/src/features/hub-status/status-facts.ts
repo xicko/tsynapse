@@ -1,4 +1,5 @@
 import type { HubStatus } from '@tsynapse/api';
+import type { PictureName } from '@tsynapse/ui';
 
 import { timeAgo } from '@/time/format-time';
 
@@ -14,20 +15,24 @@ const ways: Readonly<Record<Way['state'], string>> = {
   refused: 'Refuses the key of the hub',
 };
 
-const stores: Readonly<Partial<Record<string, string>>> = {
-  files: 'Files',
-  backups: 'Backups',
-  notifications: 'Notifications',
-  agents: 'Agents',
-  jobs: 'Schedules',
-  notes: 'Chat',
-  devices: 'Devices',
-  audit: 'Audit log',
-  changes: 'Change log of the database',
-  database: 'Database itself',
-} satisfies Record<Stored['kind'], string>;
+type Store = { readonly label: string; readonly icon: PictureName };
 
-export const storedText = ({ kind }: Stored) => stores[kind] ?? 'Something else';
+const stores: Readonly<Partial<Record<string, Store>>> = {
+  files: { label: 'Files', icon: 'folder' },
+  backups: { label: 'Backups', icon: 'backup' },
+  notifications: { label: 'Notifications', icon: 'notifications' },
+  agents: { label: 'Agents', icon: 'agents' },
+  jobs: { label: 'Schedules', icon: 'schedule' },
+  notes: { label: 'Notes', icon: 'messages' },
+  devices: { label: 'Devices', icon: 'devices' },
+  audit: { label: 'Audit log', icon: 'security' },
+  changes: { label: 'Change log', icon: 'history' },
+  database: { label: 'Database itself', icon: 'table' },
+} satisfies Record<Stored['kind'], Store>;
+
+const somethingElse: Store = { label: 'Something else', icon: 'info' };
+
+export const storeOf = ({ kind }: Stored) => stores[kind] ?? somethingElse;
 
 export const wayText = ({ state }: Way) => ways[state];
 

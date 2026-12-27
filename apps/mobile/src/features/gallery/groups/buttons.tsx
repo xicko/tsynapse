@@ -12,6 +12,7 @@ import {
 import { View, XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
+import { WideButton } from '@/components/wide-button';
 
 import { InLine, nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
@@ -139,6 +140,25 @@ function ButtonsOfForms({ data }: ShownProps) {
   );
 }
 
+function WideButtons({ data }: ShownProps) {
+  const [label = ''] = data.labels;
+  return (
+    <YStack gap="$2">
+      {data.labels.slice(0, 4).map((words, index) => (
+        <WideButton key={index} icon={Monitor} onPress={nothingHappens}>
+          {words}
+        </WideButton>
+      ))}
+      <WideButton icon={Monitor} disabled>
+        {label}
+      </WideButton>
+      <WideButton icon={Monitor} busy>
+        {label}
+      </WideButton>
+    </YStack>
+  );
+}
+
 export const buttons: SpecimenGroup = {
   title: 'Buttons',
   specimens: [
@@ -148,5 +168,6 @@ export const buttons: SpecimenGroup = {
     { name: 'FloatingButtons', also: ['FloatingButton'], Shown: Floating },
     { name: 'SheetButtons', also: ['SheetButton'], Shown: ButtonsOfSheets },
     { name: 'FormButtons', Shown: ButtonsOfForms },
+    { name: 'WideButton', Shown: WideButtons },
   ],
 };

@@ -1,5 +1,5 @@
 import type { HubStatus } from '@tsynapse/api';
-import { Card, EmptyState, Section, Text, withoutPicture } from '@tsynapse/ui';
+import { Card, EmptyState, Section, Text } from '@tsynapse/ui';
 import { ScrollView, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -16,7 +16,7 @@ import { useNow } from '@/time/use-now';
 
 import { HubShape } from './hub-shape';
 import { useHubStatus } from './hub-status-queries';
-import { deviceLines, installedText, storedText, wayText } from './status-facts';
+import { deviceLines, installedText, storeOf, wayText } from './status-facts';
 
 function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly now: number }) {
   if (devices.length === 0) return null;
@@ -80,8 +80,7 @@ function Report({ status }: { readonly status: HubStatus }) {
             {storage.map((stored) => (
               <FactRow
                 key={stored.kind}
-                label={storedText(stored)}
-                icon={withoutPicture('a list of amounts, all the same')}
+                {...storeOf(stored)}
                 value={formatBytes(stored.sizeBytes)}
               />
             ))}

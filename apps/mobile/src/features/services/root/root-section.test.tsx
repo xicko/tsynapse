@@ -48,9 +48,7 @@ test('says what root does before the owner turns it on, and asks only then', asy
   expect(phone.rootCalls).toEqual([]);
   fireEvent.press(rootSwitch());
   await waitFor(() => expect(rootSwitch()).toBeChecked());
-  expect(
-    screen.getByRole('button', { name: 'Send notifications to the hub: Allowed' }),
-  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Send to the hub: Allowed' })).toBeOnTheScreen();
   expect(phone.rootCalls).toEqual(['turn on']);
   expect(await screen.findByText('tsynapse uses root now')).toBeOnTheScreen();
 });
@@ -174,12 +172,8 @@ describe('one-time codes', () => {
 test('missing access is set up with root, without the settings of Android', async () => {
   await openScreen(rootIs('on'), { mirrorAllowed: false });
   expect(screen.queryByRole('button', { name: 'App info' })).toBeNull();
-  fireEvent.press(
-    screen.getByRole('button', { name: 'Send notifications to the hub: Not allowed' }),
-  );
-  expect(
-    await screen.findByRole('button', { name: 'Send notifications to the hub: Allowed' }),
-  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Send to the hub: Not allowed' }));
+  expect(await screen.findByRole('button', { name: 'Send to the hub: Allowed' })).toBeOnTheScreen();
   expect(phone.calls).toEqual([]);
   expect(phone.rootCalls).toEqual(['set up access']);
 });

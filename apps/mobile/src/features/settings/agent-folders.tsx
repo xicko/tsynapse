@@ -2,6 +2,7 @@ import { Button, Text } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
 import { XStack, YStack } from 'tamagui';
 
+import { WideButton } from '@/components/wide-button';
 import type { DesktopShell } from '@/desktop/desktop-shell';
 
 import { useDesktopAction } from './use-desktop-action';
@@ -29,14 +30,9 @@ export function AgentFolders({ shell, folders }: AgentFoldersProps) {
           />
         </XStack>
       ))}
-      <Button
-        justify="flex-start"
-        icon={FolderPlus}
-        disabled={busy}
-        onPress={() => run(shell.addAgentFolder)}
-      >
-        Add a folder for agents
-      </Button>
+      <WideButton icon={FolderPlus} disabled={busy} onPress={() => run(shell.addAgentFolder)}>
+        Add a folder
+      </WideButton>
     </YStack>
   );
 }

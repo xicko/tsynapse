@@ -1,5 +1,6 @@
 import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
-import { Check, ClipboardCopy, X } from '@tamagui/lucide-icons';
+import { Check, Copy, X } from '@tamagui/lucide-icons';
+import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 
 import { putInClipboard } from '@/components/copy-text';
@@ -33,7 +34,7 @@ export function useCopy(label: string, text: string, isSecret = false) {
 
   return {
     caption: outcome === undefined ? label : results[outcome],
-    icon: outcome === undefined ? ClipboardCopy : icons[outcome],
+    icon: outcome === undefined ? Copy : icons[outcome],
     copy,
   };
 }

@@ -17,3 +17,5 @@ export const wordsOfAgentSettings = [
   'agents go on after a restart or a limit remove finished old tidy worktrees',
   'if reaches its limit go on with claude code codex hand over',
 ].join(' ');
+
+export const wordsOfCopied = 'share what i copy clipboard pictures add a tile to send copied texts';

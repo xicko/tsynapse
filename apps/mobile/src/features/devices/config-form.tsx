@@ -1,15 +1,14 @@
-import { BottomSheet, Button, showToast, Text, TextField } from '@tsynapse/ui';
-import { Check, Trash2 } from '@tamagui/lucide-icons';
+import type { Smartphone } from '@tamagui/lucide-icons';
+import { BottomSheet, SheetButton, SheetButtons, showToast, Text, TextField } from '@tsynapse/ui';
 import { SheetManager } from '@tsynapse/ui/sheets';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
+import { WideButton } from '@/components/wide-button';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
 import { useChangeConfig, type ConfigChange } from './device-config';
 import { useDevice } from './devices-queries';
-
-const half = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type Field = 'macAddress' | 'adbPort' | 'name';
 
@@ -20,7 +19,7 @@ export type ConfigSheet = {
 
 type Suggestion = {
   readonly title: string;
-  readonly icon: typeof Check;
+  readonly icon: typeof Smartphone;
   readonly values: ConfigChange;
 };
 
@@ -110,34 +109,28 @@ export function ConfigForm({
       {suggestions.length > 0 ? (
         <YStack gap="$2">
           {suggestions.map(({ title: suggested, icon, values }) => (
-            <Button
-              key={suggested}
-              justify="flex-start"
-              icon={icon}
-              onPress={() => void save(values, savedMessage)}
-            >
+            <WideButton key={suggested} icon={icon} onPress={() => void save(values, savedMessage)}>
               {suggested}
-            </Button>
+            </WideButton>
           ))}
         </YStack>
       ) : null}
-      <XStack gap="$3">
+      <SheetButtons>
         {current === undefined ? null : (
-          <Button
-            {...half}
-            icon={Trash2}
+          <SheetButton
+            icon={automatic ? 'again' : 'delete'}
             disabled={saving}
             onPress={() =>
               void save(removal, automatic ? `${label} is automatic again` : `${label} removed`)
             }
           >
             {automatic ? 'Use automatic' : 'Remove'}
-          </Button>
+          </SheetButton>
         )}
-        <Button {...half} look="primary" icon={Check} busy={saving} onPress={submit}>
+        <SheetButton look="primary" icon="agree" busy={saving} onPress={submit}>
           Save
-        </Button>
-      </XStack>
+        </SheetButton>
+      </SheetButtons>
     </BottomSheet>
   );
 }

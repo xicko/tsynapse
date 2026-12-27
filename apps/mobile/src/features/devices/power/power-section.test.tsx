@@ -43,7 +43,7 @@ let nodes: Node[];
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const isOn = 'Wake on LAN, The computer is on. The app can wake it again';
-const rest = 'Sleep, shut down, restart or lock';
+const rest = 'Sleep or shut down, Or restart or lock it';
 
 const sent = () =>
   hub.requests

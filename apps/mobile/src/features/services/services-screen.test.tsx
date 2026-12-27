@@ -21,12 +21,8 @@ const open = () => renderWithHub(hub, <ServicesScreen />);
 test('says that everything is set up', async () => {
   open();
   expect(screen.getByText('Reading the services…')).toBeOnTheScreen();
-  expect(
-    await screen.findByRole('button', { name: 'Send notifications to the hub: Allowed' }),
-  ).toBeOnTheScreen();
-  expect(
-    screen.getByRole('button', { name: 'Show notifications here: Allowed' }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Send to the hub: Allowed' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Show them here: Allowed' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Battery use: Not restricted' })).toBeOnTheScreen();
   expect(screen.getByRole('switch', { name: 'Stay connected' })).toBeChecked();
   expect(screen.queryByText(/restricted setting/i)).toBeNull();
@@ -37,7 +33,7 @@ test('says that everything is set up', async () => {
 test('leads to the setting that is missing', async () => {
   phone.state = { ...phone.state, mirrorAllowed: false, batteryUnrestricted: false };
   open();
-  const access = { name: 'Send notifications to the hub: Not allowed' };
+  const access = { name: 'Send to the hub: Not allowed' };
   await screen.findByRole('button', access);
   expect(screen.queryByText(/Allow restricted/)).toBeNull();
   fireEvent.press(screen.getByRole('button', access));
@@ -50,13 +46,9 @@ test('leads to the setting that is missing', async () => {
 test('shows a permission as soon as it is given', async () => {
   phone.state = { ...phone.state, notificationsAllowed: false };
   open();
-  fireEvent.press(
-    await screen.findByRole('button', { name: 'Show notifications here: Not allowed' }),
-  );
-  expect(
-    await screen.findByRole('button', { name: 'Show notifications here: Allowed' }),
-  ).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: 'Show notifications here: Allowed' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Show them here: Not allowed' }));
+  expect(await screen.findByRole('button', { name: 'Show them here: Allowed' })).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Show them here: Allowed' }));
   expect(phone.calls).toEqual(['notification settings']);
 });
 

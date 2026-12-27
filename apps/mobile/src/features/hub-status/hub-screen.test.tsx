@@ -68,7 +68,7 @@ test('the page says what takes the room, and an older hub leaves that out', asyn
   expect(await screen.findByText('What takes the room')).toBeOnTheScreen();
   expect(screen.getByText('Files')).toBeOnTheScreen();
   expect(screen.getByText('435 MB')).toBeOnTheScreen();
-  expect(screen.getByText('Change log of the database')).toBeOnTheScreen();
+  expect(screen.getByText('Change log')).toBeOnTheScreen();
   expect(screen.getByText('64 MB')).toBeOnTheScreen();
   screen.unmount();
 

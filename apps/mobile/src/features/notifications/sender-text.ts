@@ -20,7 +20,7 @@ function stateOf(sender: NotificationSender, online: boolean, now: number): stri
     return `Nothing heard since ${clockTime(sender.lastHeardAt, now)}`;
   }
   if (sender.lastShownAt === undefined) return 'Sent to the hub';
-  return `Sent to the hub, last one ${timeAgo(sender.lastShownAt, now)}`;
+  return `Sent, last one ${timeAgo(sender.lastShownAt, now)}`;
 }
 
 function waitingOf({ waiting, waitingSince }: NotificationSender, now: number): string | undefined {

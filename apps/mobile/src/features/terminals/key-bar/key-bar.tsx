@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ClipboardCopy,
+  Copy,
   ClipboardPaste,
   KeyboardOff,
 } from '@tamagui/lucide-icons';
@@ -109,9 +109,7 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
         label="Symbols"
         before={
           <>
-            {onCopy ? (
-              <KeyButton label="Copy" icon={ClipboardCopy} grows={false} onPress={onCopy} />
-            ) : null}
+            {onCopy ? <KeyButton label="Copy" icon={Copy} grows={false} onPress={onCopy} /> : null}
             {onPaste ? (
               <KeyButton label="Paste" icon={ClipboardPaste} grows={false} onPress={onPaste} />
             ) : null}

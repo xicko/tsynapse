@@ -60,7 +60,7 @@ export function FactRow({ label, icon, value, canCopy = false, onChange }: FactR
     <XStack items="center" gap="$2" minH={canCopy || onChange ? '$true' : '$6'}>
       <RowPicture icon={icon} />
       <XStack ref={words} flex={1} minW={0} items="center" gap="$2">
-        <Text shrink={0} maxW="50%" fontSize="$3" color="$textMuted">
+        <Text shrink={0} maxW="60%" fontSize="$3" color="$textMuted">
           {label}
         </Text>
         <Text flex={1} minW={0} fontSize="$3" fontWeight="500" text="right" select="text">

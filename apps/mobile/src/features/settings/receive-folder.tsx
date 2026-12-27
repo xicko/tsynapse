@@ -2,6 +2,7 @@ import { Button, Text } from '@tsynapse/ui';
 import { FolderInput } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
+import { WideButton } from '@/components/wide-button';
 import type { DesktopShell } from '@/desktop/desktop-shell';
 
 import { OpenReceiveFolder } from './open-receive-folder';
@@ -19,15 +20,14 @@ export function ReceiveFolder({ shell, folder }: ReceiveFolderProps) {
       <Text fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
         {folder}
       </Text>
-      <OpenReceiveFolder />
-      <Button
-        justify="flex-start"
+      <OpenReceiveFolder words="Open the folder" />
+      <WideButton
         icon={FolderInput}
         disabled={busy}
         onPress={() => run(() => shell.setReceive(true))}
       >
-        Choose another folder
-      </Button>
+        Another folder
+      </WideButton>
     </YStack>
   );
 }

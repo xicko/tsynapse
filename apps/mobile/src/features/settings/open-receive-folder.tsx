@@ -1,6 +1,7 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
+import { WideButton } from '@/components/wide-button';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 
@@ -12,13 +13,8 @@ export function OpenReceiveFolder() {
   const receives = useDesktopStore(({ state }) => Boolean(state?.receiveFolder));
   if (!shell || !receives) return null;
   return (
-    <Button
-      justify="flex-start"
-      icon={FolderOpen}
-      disabled={busy}
-      onPress={() => run(shell.openReceiveFolder)}
-    >
-      Open the folder for files
-    </Button>
+    <WideButton icon={FolderOpen} disabled={busy} onPress={() => run(shell.openReceiveFolder)}>
+      {words}
+    </WideButton>
   );
 }

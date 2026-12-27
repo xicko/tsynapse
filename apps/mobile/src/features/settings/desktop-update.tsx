@@ -1,6 +1,7 @@
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Group, Section, Text } from '@tsynapse/ui';
+import { Group, Section, Text } from '@tsynapse/ui';
 
+import { WideButton } from '@/components/wide-button';
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { ageText, compareReleases } from '@/releases/compare-releases';
@@ -49,14 +50,13 @@ function UpdateButton({ shell, state }: DesktopVersionProps) {
   if (isBusy(state.update)) return null;
   const installs = canBeInstalled(state.update);
   return (
-    <Button
-      justify="flex-start"
+    <WideButton
       icon={installs ? Download : RefreshCw}
       disabled={busy}
       onPress={() => run(installs ? shell.installUpdate : shell.checkForUpdate)}
     >
       {installs ? 'Install and start again' : 'Look for an update'}
-    </Button>
+    </WideButton>
   );
 }
 

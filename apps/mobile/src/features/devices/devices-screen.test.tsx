@@ -241,7 +241,7 @@ describe('details', () => {
       ],
     });
     await openPhone();
-    expect(await screen.findByText('Sent to the hub, last one 4 min ago')).toBeOnTheScreen();
+    expect(await screen.findByText('Sent, last one 4 min ago')).toBeOnTheScreen();
     expect(screen.getByText('3 wait on the device')).toBeOnTheScreen();
     expect(screen.getByText('1 was left out')).toBeOnTheScreen();
   });

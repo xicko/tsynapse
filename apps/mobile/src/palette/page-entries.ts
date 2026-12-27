@@ -43,7 +43,13 @@ import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
-import { sizeEntries } from './size-entries';
+import { wordsOfAgentSettings, wordsOfCopied, wordsOfSettings } from './words-of-settings';
+
+const searchedAs: Partial<Record<PlaceName, string>> = {
+  copied: `copied ${wordsOfCopied}`,
+  devices: 'devices computers',
+  settings: `settings ${wordsOfSettings}`,
+};
 
 export function usePageEntries(): readonly Entry[] {
   const pathname = usePathname();
