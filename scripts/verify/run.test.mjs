@@ -165,6 +165,50 @@ test('a test that failed by chance is named', async (t) => {
   );
 });
 
+function failing(project, name, { times, says = 'too slow' }) {
+  const runs = join(project.outside, `${name}.runs`);
+  const command = project.script(
+    name,
+    `import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+     const before = existsSync('${runs}') ? readFileSync('${runs}', 'utf8').length : 0;
+     appendFileSync('${runs}', '.');
+     if (before < ${times}) { console.log('${says}'); process.exit(1); }`,
+  );
+  const check = { name, commands: [command], again: true };
+  return { check, count: () => readFileSync(runs, 'utf8').length };
+}
+
+test('what failed beside others runs once more alone after everything else', async (t) => {
+  const project = await newProject(t);
+  const { check } = failing(project, 'hasty', { times: 1 });
+  const { passes, output, last } = await project.verify([install, [check], [good]]);
+  assert.equal(passes, true, output);
+  const words = output.match(/^(PASS|AGAIN) +\w+/gm).map((line) => line.replace(/ +/, ' '));
+  assert.deepEqual(words.slice(-4), ['AGAIN hasty', 'PASS good', 'PASS hasty', 'PASS clean']);
+  assert.match(output, /^AGAIN +hasty .*exit code 1, runs again alone at the end$/m);
+  assert.match(output, /\| too slow$/m);
+  assert.match(output, /^PASS +hasty .* alone, after it failed beside others$/m);
+  assert.match(last, /4 checks, failed beside others, passes alone: hasty$/);
+});
+
+test('what also fails alone is a failure, after one repeat', async (t) => {
+  const project = await newProject(t);
+  const { check, count } = failing(project, 'broken', { times: 9 });
+  const { passes, output, last } = await project.verify([install, [check, good]]);
+  assert.equal(passes, false);
+  assert.equal(last, 'VERIFY FAILED: broken');
+  assert.match(output, /^FAIL +broken .*also alone: .*exit code 1$/m);
+  assert.equal(count(), 2);
+});
+
+test('a data race is a failure at once', async (t) => {
+  const project = await newProject(t);
+  const { check, count } = failing(project, 'racing', { times: 1, says: 'WARNING: DATA RACE' });
+  const { last } = await project.verify([install, [check]]);
+  assert.equal(last, 'VERIFY FAILED: racing');
+  assert.equal(count(), 1);
+});
+
 test('an argument may hold spaces', async (t) => {
   const project = await newProject(t);
   const print = project.script('print', 'if (process.argv[2] !== "a b") process.exit(1);');

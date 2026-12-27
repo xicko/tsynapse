@@ -11,33 +11,51 @@ async function lastLines(log) {
 }
 
 export function openReport(write) {
-  const results = { passed: [], failed: [], skipped: [], untouched: [], byChance: [] };
+  const results = {
+    passed: [],
+    failed: [],
+    skipped: [],
+    untouched: [],
+    byChance: [],
+    onlyAlone: [],
+  };
   let isOpen = true;
   const say = (line) => isOpen && write(`${line}\n`);
   const record = (list, name) => isOpen && list.push(name);
   const detail = (lines) => lines.forEach((line) => say(`       ${line}`));
 
+  const tellFailure = async (word, name, reasons, { took = 0, log } = {}) => {
+    const [first, ...others] = reasons;
+    const shown = log ? await lastLines(log) : [];
+    say(`${word.padEnd(7)}${name.padEnd(width)}${seconds(took)}  ${first}`);
+    detail([...others, ...shown.map((line) => `| ${line}`)]);
+    if (log) detail([`all of it: ${log}`]);
+  };
+  const pass = (name, took, byChance = [], note = '') => {
+    record(results.passed, name);
+    say(`PASS   ${name.padEnd(width)}${seconds(took)}${note}`);
+    detail(byChance.map((test) => `failed by chance and passed alone: ${test}`));
+    for (const test of byChance) record(results.byChance, test);
+  };
+
   return {
     results,
     say,
     close: () => (isOpen = false),
-    pass(name, took, byChance = []) {
-      record(results.passed, name);
-      say(`PASS   ${name.padEnd(width)}${seconds(took)}`);
-      detail(byChance.map((test) => `failed by chance and passed alone: ${test}`));
-      for (const test of byChance) record(results.byChance, test);
+    pass: (name, took, byChance) => pass(name, took, byChance),
+    passAlone(name, took, byChance) {
+      record(results.onlyAlone, name);
+      pass(name, took, byChance, '  alone, after it failed beside others');
     },
     skip(name, reason, isUntouched = false) {
       record(isUntouched ? results.untouched : results.skipped, name);
       say(`SKIP   ${name.padEnd(width)}${reason}`);
     },
-    async fail(name, reasons, { took = 0, log } = {}) {
+    failOnce: (name, [first, ...others], run) =>
+      tellFailure('AGAIN', name, [`${first}, runs again alone at the end`, ...others], run),
+    async fail(name, reasons, run) {
       record(results.failed, name);
-      const [first, ...others] = reasons;
-      const shown = log ? await lastLines(log) : [];
-      say(`FAIL   ${name.padEnd(width)}${seconds(took)}  ${first}`);
-      detail([...others, ...shown.map((line) => `| ${line}`)]);
-      if (log) detail([`all of it: ${log}`]);
+      await tellFailure('FAIL', name, reasons, run);
     },
   };
 }
@@ -47,7 +65,8 @@ const nameOf = ({ quick, onlyStatic }) => {
   return quick ? 'QUICK CHECK' : 'VERIFY';
 };
 
-export function conclude({ passed, failed, skipped, untouched, byChance }, options) {
+export function conclude(results, options) {
+  const { passed, failed, skipped, untouched, byChance, onlyAlone } = results;
   const { stages, quick, tree, problem } = options;
   const name = nameOf(options);
   const settled = [...passed, ...failed, ...skipped, ...untouched];
@@ -60,6 +79,7 @@ export function conclude({ passed, failed, skipped, untouched, byChance }, optio
       `${passed.length} checks`,
       skipped.length > 0 && `${quick ? 'left out' : 'not needed'}: ${skipped.join(', ')}`,
       byChance.length > 0 && `failed by chance: ${byChance.join(', ')}`,
+      onlyAlone.length > 0 && `failed beside others, passes alone: ${onlyAlone.join(', ')}`,
     ];
     return {
       passes: true,

@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { markAsCache } from '../mark-cache.mjs';
@@ -14,6 +14,7 @@ import { buildPort, placesOf, takeTurn } from './turn.mjs';
 
 const shownFiles = 20;
 const showing = 'git update-index --no-skip-worktree --no-assume-unchanged <file>';
+const neverByChance = 'WARNING: DATA RACE';
 
 function describeFiles(files) {
   const rest = files.length - shownFiles;
@@ -89,19 +90,27 @@ async function perform(options, { report, environment, guard, sayWait }) {
   const run = async (check, log) => {
     const leave =
       check.heavy && (await takeTurn({ ports: [options.buildPort], holder, onWait: sayWait }));
+    const began = performance.now();
     try {
-      return await runCommands(check, { log, folder, environment, guard, signal });
+      const problem = await runCommands(check, { log, folder, environment, guard, signal });
+      return { problem, log, took: performance.now() - began };
     } finally {
       if (leave) leave();
     }
   };
+  const failedOnce = [];
   const start = async (check) => {
-    const began = performance.now();
-    const log = join(logs, `${check.name}.log`);
-    const problem = await run(check, log);
-    const took = performance.now() - began;
-    if (problem) await report.fail(check.name, [problem], { took, log });
-    else report.pass(check.name, took, await readChanceFailures(check, folder));
+    const { problem, log, took } = await run(check, join(logs, `${check.name}.log`));
+    if (!problem) return report.pass(check.name, took, await readChanceFailures(check, folder));
+    const isOpen = check.again && !(await readFile(log, 'utf8')).includes(neverByChance);
+    if (isOpen) failedOnce.push(check);
+    await (isOpen ? report.failOnce : report.fail)(check.name, [problem], { took, log });
+  };
+  const repeat = async (check) => {
+    const again = { ...check, heavy: true };
+    const { problem, log, took } = await run(again, join(logs, `${check.name}-alone.log`));
+    if (problem) return report.fail(check.name, [`also alone: ${problem}`], { took, log });
+    report.passAlone(check.name, took, await readChanceFailures(check, folder));
   };
 
   const [first, ...others] = stages;
@@ -115,6 +124,7 @@ async function perform(options, { report, environment, guard, sayWait }) {
     : await chooseByWorkflow(changed, options);
   const chosen = await choose(others, { select, environment, report });
   for (const stage of chosen) await runStage(stage, { capacity, start });
+  for (const check of failedOnce) await repeat(check);
 
   if (await isUnclean(repository, report)) return;
   if ((await repository.commit()) !== commit) {

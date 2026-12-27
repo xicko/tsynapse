@@ -53,6 +53,14 @@ test('a generator never runs beside a check that reads its files', () => {
   assert.equal(new Set(all).size, all.length);
 });
 
+test('what measures time or drives a browser runs beside nothing', () => {
+  const stages = plan({ base: 'origin/main', platform: 'darwin' });
+  for (const name of ['scripts', 'server-test', 'server-monterey', 'scrolling', 'accessibility']) {
+    const [stage] = stages.filter((checks) => checks.some((check) => check.name === name));
+    assert.deepEqual([stage.length, stage[0].again], [1, true], name);
+  }
+});
+
 test('the search for secrets reads the history of HEAD, not of every branch', () => {
   const checks = plan({ base: 'origin/main', platform: 'darwin' }).flat();
   const { commands } = checks.find(({ name }) => name === 'secrets');

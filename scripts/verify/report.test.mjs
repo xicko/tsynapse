@@ -10,6 +10,7 @@ const complete = {
   skipped: ['android'],
   untouched: [],
   byChance: [],
+  onlyAlone: [],
 };
 const outcome = (results, more) =>
   conclude({ ...complete, ...results }, { stages, tree: 'abc', ...more });

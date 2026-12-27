@@ -13,13 +13,6 @@ export function plan({ base, platform }) {
       { name: 'file-size', commands: ['pnpm check:size'] },
       { name: 'server-tidy', commands: ['make -C server tidy'], needs: ['make', 'go'] },
       {
-        name: 'server-test',
-        commands: ['make -C server test'],
-        needs: ['make', 'go', 'postgres'],
-        chance: ['server/bin/failed-by-chance.txt'],
-        cost: 5,
-      },
-      {
         name: 'apps-lint',
         commands: ['pnpm turbo run lint'],
         environment: { TURBO_CONCURRENCY: '2' },
@@ -41,12 +34,17 @@ export function plan({ base, platform }) {
       {
         name: 'apps-test',
         commands: ['pnpm turbo run test'],
-        environment: { TURBO_CONCURRENCY: '1', APP_TEST_HELPERS: '4' },
+        environment: {
+          TURBO_CONCURRENCY: '1',
+          APP_TEST_HELPERS: '4',
+          FAILED_TESTS: '.verify/failed-tests',
+        },
         cost: 9,
         minutes: 40,
+        again: true,
       },
       { name: 'server-lint', commands: ['make -C server lint'], needs: ['make', 'go'], cost: 5 },
-      { name: 'apps-build', commands: ['pnpm turbo run build'], cost: 3 },
+      { name: 'apps-build', commands: ['pnpm turbo run build'], cost: 3, again: true },
       { name: 'server-cross', commands: ['make -C server cross'], needs: ['make', 'go'], cost: 3 },
       {
         name: 'server-vulnerabilities',
@@ -54,7 +52,6 @@ export function plan({ base, platform }) {
         needs: ['make', 'go'],
         cost: 2,
       },
-      { name: 'scripts', commands: ['pnpm check:scripts'], cost: 2 },
       { name: 'shell', commands: ['pnpm check:shell'], needs: ['go'] },
       {
         name: 'powershell',
@@ -69,6 +66,16 @@ export function plan({ base, platform }) {
         needs: ['go'],
       },
     ],
+    [{ name: 'scripts', commands: ['pnpm check:scripts'], again: true }],
+    [
+      {
+        name: 'server-test',
+        commands: ['make -C server test'],
+        needs: ['make', 'go', 'postgres'],
+        chance: ['server/bin/failed-by-chance.txt'],
+        again: true,
+      },
+    ],
     [
       {
         name: 'server-monterey',
@@ -78,12 +85,21 @@ export function plan({ base, platform }) {
           'server/bin/monterey/failed-by-chance.txt',
           'server/bin/monterey/failed-by-chance-intel.txt',
         ],
+        again: true,
       },
-      { name: 'scrolling', commands: ['pnpm --filter @tsynapse/mobile check:scrolling'] },
+    ],
+    [
+      {
+        name: 'scrolling',
+        commands: ['pnpm --filter @tsynapse/mobile check:scrolling'],
+        again: true,
+      },
+    ],
+    [
       {
         name: 'accessibility',
         commands: ['pnpm --filter @tsynapse/mobile check:accessibility'],
-        cost: 2,
+        again: true,
       },
     ],
     [
