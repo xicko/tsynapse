@@ -8,7 +8,7 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { categories } from './catalog';
-import { examplesOf } from './examples-of';
+import {} from './examples-of';
 import { testIdOf } from './shelves';
 
 const notShown: Readonly<Record<string, string>> = {
@@ -59,7 +59,7 @@ const shared = categories
   .flatMap(({ id, components }) => components.map((component) => ({ id, ...component })))
   .filter(({ of }) => of === undefined);
 const shownNames = shared.flatMap(({ name, also = [] }) => [name, ...also]);
-const foldersWithStates = ['choices', 'content', 'dates', 'fields', 'popover', 'show'];
+const foldersOfParts = ['choices', 'content', 'dates', 'fields', 'popover', 'show'];
 
 const hub = installFakeHub();
 
@@ -68,7 +68,7 @@ afterEach(restoreWindow);
 
 test('every shared component is in one category, or it is said why not', () => {
   const ofTheApp = componentsIn(`${sources()}components`);
-  const ofFolders = foldersWithStates.flatMap((folder) => componentsIn(folderOf(folder)));
+  const ofFolders = foldersOfParts.flatMap((folder) => componentsIn(folderOf(folder)));
   expect(ofFolders).toContain('Switch');
   const all = [...componentsOfThePackage, ...ofTheApp, ...ofFolders];
   expect(all.length).toBeGreaterThan(40);
@@ -79,16 +79,6 @@ test('every shared component is in one category, or it is said why not', () => {
   const names = categories.flatMap(({ components }) => components.map(({ name }) => name));
   expect(new Set(names).size).toBe(names.length);
   expect(new Set(shownNames).size).toBe(shownNames.length);
-});
-
-test('a component of its own file says how it looks off, busy, wrong and empty', async () => {
-  const wanted = foldersWithStates.flatMap((folder) => componentsIn(folderOf(folder)));
-  const listed = await Promise.all(
-    shared.map(async ({ id, name }) => ({ name, ...(await examplesOf[id].load()).examples[name] })),
-  );
-  expect(
-    listed.filter(({ name, states }) => wanted.includes(name) && !states).map(({ name }) => name),
-  ).toEqual([]);
 });
 
 const leastTarget = 48;

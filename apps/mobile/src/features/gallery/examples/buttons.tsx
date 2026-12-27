@@ -56,17 +56,12 @@ function Buttons({ data }: ShownProps) {
           </XStack>
         </State>
       ))}
-      <State name="with a picture, pressed, disabled, busy">
+      <State name="with a picture, pressed">
         <XStack flexWrap="wrap" gap="$2">
           <Button icon={Monitor} onPress={nothingHappens}>
             {first}
           </Button>
           <Button forceStyle="press" onPress={nothingHappens}>
-            {first}
-          </Button>
-          <Button disabled>{first}</Button>
-          <Button busy>{first}</Button>
-          <Button busy icon={Monitor}>
             {first}
           </Button>
         </XStack>
@@ -84,8 +79,6 @@ function IconButtons() {
       ))}
       <IconButton {...shared} look="primary" large label="Larger" />
       <IconButton {...shared} look="secondary" forceStyle="press" label="Pressed" />
-      <IconButton {...shared} look="secondary" busy label="Busy" />
-      <IconButton {...shared} look="secondary" disabled label="Disabled" />
     </InLine>
   );
 }
@@ -94,7 +87,6 @@ function HeaderButtons() {
   return (
     <XStack>
       <HeaderButton label="Add" icon={Plus} onPress={nothingHappens} />
-      <HeaderButton label="Add, disabled" icon={Plus} disabled onPress={nothingHappens} />
     </XStack>
   );
 }
@@ -127,28 +119,17 @@ function ButtonsOfSheets({ data }: ShownProps) {
   );
 }
 
-function ButtonsOfForms({ data }: ShownProps) {
-  const [label = ''] = data.labels;
-  const shared = {
-    submitLabel: label,
-    icon: 'add',
-    onCancel: nothingHappens,
-    onSubmit: nothingHappens,
-  } as const;
-  return (
-    <YStack gap="$4">
-      <State name="usual">
-        <FormButtons {...shared} busy={false} />
-      </State>
-      <State name="busy">
-        <FormButtons {...shared} busy />
-      </State>
-      <State name="disabled, with a problem">
-        <FormButtons {...shared} busy={false} disabled problem={data.problem} />
-      </State>
-    </YStack>
-  );
-}
+const ofAForm = {
+  submitLabel: 'Add',
+  icon: 'add',
+  busy: false,
+  onCancel: nothingHappens,
+  onSubmit: nothingHappens,
+} as const;
+
+const ButtonsOfForms = ({ data }: ShownProps) => (
+  <FormButtons {...ofAForm} submitLabel={data.labels[0] ?? ''} />
+);
 
 const holds = ['off', 'once', 'locked'] as const;
 
@@ -164,9 +145,6 @@ function CardButtons({ data }: ShownProps) {
       </CardButton>
       <CardButton label={label} shown onPress={nothingHappens}>
         <Text>Shown beside the list</Text>
-      </CardButton>
-      <CardButton label={label} onPress={undefined}>
-        <Text>Cannot be pressed</Text>
       </CardButton>
     </YStack>
   );
@@ -336,7 +314,6 @@ function Links({ data }: ShownProps) {
 }
 
 function WideButtons({ data }: ShownProps) {
-  const [label = ''] = data.labels;
   return (
     <YStack gap="$2">
       {data.labels.slice(0, 4).map((words, index) => (
@@ -344,24 +321,108 @@ function WideButtons({ data }: ShownProps) {
           {words}
         </WideButton>
       ))}
-      <WideButton icon={Monitor} disabled>
-        {label}
-      </WideButton>
-      <WideButton icon={Monitor} busy>
-        {label}
-      </WideButton>
     </YStack>
   );
 }
 
+const saidBeside = 'what failed is said beside the button';
+const alwaysNamed = 'it always has a picture and a name';
+
 export const examples: Examples<'buttons'> = {
-  Button: { Shown: Buttons },
-  IconButton: { Shown: IconButtons },
-  HeaderButton: { Shown: HeaderButtons },
-  FloatingButtons: { Shown: Floating },
-  SheetButtons: { Shown: ButtonsOfSheets },
-  FormButtons: { Shown: ButtonsOfForms },
-  WideButton: { Shown: WideButtons },
+  Button: {
+    Shown: Buttons,
+    states: {
+      disabled: ({ data }) => <Button disabled>{data.labels[0]}</Button>,
+      busy: ({ data }) => (
+        <InLine>
+          <Button busy>{data.labels[0]}</Button>
+          <Button busy icon={Monitor}>
+            {data.labels[0]}
+          </Button>
+        </InLine>
+      ),
+      error: saidBeside,
+      empty: 'a button without words is an IconButton',
+    },
+  },
+  IconButton: {
+    Shown: IconButtons,
+    states: {
+      disabled: () => <IconButton disabled look="secondary" label="Not now" icon={Pencil} />,
+      busy: () => <IconButton busy look="secondary" label="Being changed" icon={Pencil} />,
+      error: saidBeside,
+      empty: alwaysNamed,
+    },
+  },
+  HeaderButton: {
+    Shown: HeaderButtons,
+    states: {
+      disabled: () => (
+        <XStack>
+          <HeaderButton disabled label="Add, not now" icon={Plus} onPress={nothingHappens} />
+        </XStack>
+      ),
+      busy: 'it opens a page or a menu, so there is nothing to wait for',
+      error: 'what it opens says what is wrong',
+      empty: alwaysNamed,
+    },
+  },
+  FloatingButtons: {
+    Shown: Floating,
+    states: {
+      disabled: 'where nothing can be added it is not there',
+      busy: 'it opens a form, and the button of the form waits',
+      error: 'the form that it opens says what is wrong',
+      empty: alwaysNamed,
+    },
+  },
+  SheetButtons: {
+    Shown: ButtonsOfSheets,
+    states: {
+      disabled: () => (
+        <SheetButtons>
+          <SheetButton disabled look="primary" icon="delete">
+            Not now
+          </SheetButton>
+        </SheetButtons>
+      ),
+      busy: () => (
+        <SheetButtons>
+          <SheetButton busy look="primary" icon="delete">
+            Being deleted
+          </SheetButton>
+        </SheetButtons>
+      ),
+      error: 'the sheet says above them what is wrong',
+      empty: 'a sheet without buttons does not draw them',
+    },
+  },
+  FormButtons: {
+    Shown: ButtonsOfForms,
+    states: {
+      disabled: () => <FormButtons {...ofAForm} disabled />,
+      busy: () => <FormButtons {...ofAForm} busy />,
+      error: ({ data }) => <FormButtons {...ofAForm} problem={data.problem} />,
+      empty: 'a form can always be sent and left',
+    },
+  },
+  WideButton: {
+    Shown: WideButtons,
+    states: {
+      disabled: ({ data }) => (
+        <WideButton disabled icon={Monitor}>
+          {data.labels[0]}
+        </WideButton>
+      ),
+      busy: ({ data }) => (
+        <WideButton busy icon={Monitor}>
+          {data.labels[0]}
+        </WideButton>
+      ),
+      error: saidBeside,
+      empty: 'it is for words, so it always has some',
+    },
+  },
   ButtonGroup: {
     Shown: Groups,
     states: {
@@ -406,6 +467,26 @@ export const examples: Examples<'buttons'> = {
       empty: () => <Link to={page}>{''}</Link>,
     },
   },
-  CardButton: { Shown: CardButtons },
-  'Small buttons': { Shown: SmallButtons },
+  CardButton: {
+    Shown: CardButtons,
+    states: {
+      disabled: () => (
+        <CardButton label="Cannot be opened" onPress={undefined}>
+          <Text>Cannot be opened</Text>
+        </CardButton>
+      ),
+      busy: 'what is on the card says what goes on',
+      error: 'what is on the card says what is wrong',
+      empty: 'a card always has something on it',
+    },
+  },
+  'Small buttons': {
+    Shown: SmallButtons,
+    states: {
+      disabled: 'copying and the keys are always possible',
+      busy: 'copying and the keys take no time',
+      error: 'the words of a copy button say it for a moment',
+      empty: 'each of them has a name of its own',
+    },
+  },
 };

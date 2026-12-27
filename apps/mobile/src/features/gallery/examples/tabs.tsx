@@ -192,7 +192,15 @@ function ShowMores({ data }: ShownProps) {
 const rowsAtFirst = 2;
 
 export const examples: Examples<'tabs'> = {
-  PageTabs: { Shown: Tabs },
+  PageTabs: {
+    Shown: Tabs,
+    states: {
+      disabled: 'a tab that cannot be opened is not there',
+      busy: 'the page below it says that it loads',
+      error: 'the page below it says what is wrong',
+      empty: 'a page without parts has no tabs',
+    },
+  },
   Breadcrumb: {
     Shown: Breadcrumbs,
     states: {
@@ -277,6 +285,6 @@ export const examples: Examples<'tabs'> = {
       empty: 'the page says that there is nothing',
     },
   },
-  PageColumn: { Shown: Column },
-  GivingWay: { Shown: Giving },
+  PageColumn: { Shown: Column, states: 'only shows' },
+  GivingWay: { Shown: Giving, states: 'only shows' },
 };

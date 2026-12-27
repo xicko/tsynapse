@@ -242,7 +242,7 @@ const wayToSearch = [['Ctrl', 'K']];
 const manyWays = [['⌘', '⇧', 'P'], ['/'], ['Shift', 'F10']];
 
 export const examples: Examples<'marks'> = {
-  Text: { Shown: Texts },
+  Text: { Shown: Texts, states: 'only shows' },
   Keys: {
     Shown: () => (
       <InLine>
@@ -252,10 +252,10 @@ export const examples: Examples<'marks'> = {
     ),
     states: 'only shows',
   },
-  Badge: { Shown: Badges },
-  StatusDot: { Shown: Dots },
-  StateRing: { Shown: Rings },
-  ChosenMark: { Shown: () => <ChosenMark size={large} /> },
+  Badge: { Shown: Badges, states: 'only shows' },
+  StatusDot: { Shown: Dots, states: 'only shows' },
+  StateRing: { Shown: Rings, states: 'only shows' },
+  ChosenMark: { Shown: () => <ChosenMark size={large} />, states: 'only shows' },
   Avatar: {
     Shown: Avatars,
     states: {
@@ -265,11 +265,11 @@ export const examples: Examples<'marks'> = {
       empty: () => <Avatar name="" />,
     },
   },
-  PlatformIcon: { Shown: Platforms },
-  'Icon sizes': { Shown: Icons },
-  FileBadge: { Shown: FileBadges },
-  AppIcon: { Shown: AppIcons },
-  Character: { Shown: Characters },
-  DeviceMark: { Shown: DeviceMarks },
-  OnlineBadge: { Shown: OnlineBadges },
+  PlatformIcon: { Shown: Platforms, states: 'only shows' },
+  'Icon sizes': { Shown: Icons, states: 'only shows' },
+  FileBadge: { Shown: FileBadges, states: 'only shows' },
+  AppIcon: { Shown: AppIcons, states: 'only shows' },
+  Character: { Shown: Characters, states: 'only shows' },
+  DeviceMark: { Shown: DeviceMarks, states: 'only shows' },
+  OnlineBadge: { Shown: OnlineBadges, states: 'only shows' },
 };

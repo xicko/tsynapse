@@ -121,9 +121,33 @@ function Popovers({ data }: ShownProps) {
 }
 
 export const examples: Examples<'sheets'> = {
-  BottomSheet: { Shown: Sheets },
-  confirm: { Shown: Questions },
-  showMenu: { Shown: Menus },
+  BottomSheet: {
+    Shown: Sheets,
+    states: {
+      disabled: 'the button that opens it is off instead',
+      busy: 'what it holds says so',
+      error: 'what it holds says so',
+      empty: 'without content it is not opened',
+    },
+  },
+  confirm: {
+    Shown: Questions,
+    states: {
+      disabled: 'a question can always be answered',
+      busy: 'it closes with the answer, and the button that asked waits',
+      error: 'what failed is said where it was asked',
+      empty: 'a question always has words',
+    },
+  },
+  showMenu: {
+    Shown: Menus,
+    states: {
+      disabled: 'a line that is off says why, as the second one here',
+      busy: 'it closes with the choice, and the page says what goes on',
+      error: 'it closes with the choice, and a message says what failed',
+      empty: 'without a line there is no button for it',
+    },
+  },
   Popover: {
     Shown: Popovers,
     states: {

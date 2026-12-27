@@ -270,5 +270,13 @@ export const inRows = {
     Shown: Lists,
     states: { disabled: DisabledLists, busy: BusyList, error: WrongList, empty: EmptyList },
   },
-  TileChoice: { Shown: TileChoices },
+  TileChoice: {
+    Shown: TileChoices,
+    states: {
+      disabled: 'where it cannot be used it is not there',
+      busy: 'it waits only while the phone asks',
+      error: 'a message says how to add the tile by hand',
+      empty: 'it always names one computer',
+    },
+  },
 } satisfies SomeExamples<'choices'>;

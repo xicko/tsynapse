@@ -25,24 +25,28 @@ function Switches({ data }: ShownProps) {
         />
       ))}
       <SwitchRow label="Off" icon="power" value={false} onChange={setOn} />
-      <SwitchRow label="Saving" icon="refresh" value={isOn} saving onChange={setOn} />
-      <SwitchRow label="Disabled" icon="lock" value={isOn} disabled onChange={setOn} />
+    </Group>
+  );
+}
+
+function WrongSwitches({ data }: ShownProps) {
+  return (
+    <Group>
       <SwitchRow
         label="Wrong"
         icon="problem"
         problem={data.problem}
-        value={isOn}
-        onChange={setOn}
+        value
+        onChange={nothingHappens}
       />
       <SwitchRow
         label="Wrong, with more to read"
         icon="info"
         problem={data.problem}
-        value={isOn}
+        value
         onInfo={explains('connection')}
-        onChange={setOn}
+        onChange={nothingHappens}
       />
-      <SwitchRow label="Not known" icon="question" value={undefined} onChange={setOn} />
     </Group>
   );
 }
@@ -52,7 +56,6 @@ function Tracks() {
     <XStack gap="$3">
       <ToggleTrack on />
       <ToggleTrack on={false} />
-      <ToggleTrack on busy />
     </XStack>
   );
 }
@@ -71,25 +74,11 @@ function Sliders({ data }: ShownProps) {
         step={5}
         onChoose={setValue}
       />
-      <Slider
-        label="At its end"
-        error={data.problem}
-        value={100}
-        shown="100%"
-        step={5}
-        onChoose={setValue}
-      />
-      <Slider
-        disabled
-        label="Not now"
-        value={start}
-        shown={`${start}%`}
-        step={5}
-        onChoose={setValue}
-      />
     </YStack>
   );
 }
+
+const atItsEnd = { value: 100, shown: '100%', step: 5 };
 
 function BareSwitches({ data }: ShownProps) {
   const [on, setOn] = useState(true);
@@ -152,9 +141,41 @@ export const onAndOff = {
       empty: 'it is always on or off',
     },
   },
-  SwitchRow: { Shown: Switches },
-  ToggleTrack: { Shown: Tracks },
-  Slider: { Shown: Sliders },
+  SwitchRow: {
+    Shown: Switches,
+    states: {
+      disabled: () => (
+        <SwitchRow disabled label="Not now" icon="lock" value onChange={nothingHappens} />
+      ),
+      busy: () => (
+        <SwitchRow saving label="Being saved" icon="refresh" value onChange={nothingHappens} />
+      ),
+      error: WrongSwitches,
+      empty: () => (
+        <SwitchRow label="Not known" icon="question" value={undefined} onChange={nothingHappens} />
+      ),
+    },
+  },
+  ToggleTrack: {
+    Shown: Tracks,
+    states: {
+      disabled: 'the row around it is paler',
+      busy: () => <ToggleTrack on busy />,
+      error: 'the row around it says what went wrong',
+      empty: 'it is always on or off',
+    },
+  },
+  Slider: {
+    Shown: Sliders,
+    states: {
+      disabled: () => <Slider {...atItsEnd} disabled label="Not now" onChoose={nothingHappens} />,
+      busy: 'what it changes shows the wait',
+      error: ({ data }) => (
+        <Slider {...atItsEnd} label="At its end" error={data.problem} onChoose={nothingHappens} />
+      ),
+      empty: 'it always stands on one value',
+    },
+  },
   RangeSlider: {
     Shown: Spans,
     states: {

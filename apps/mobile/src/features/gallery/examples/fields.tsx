@@ -16,38 +16,27 @@ import { nothingHappens, type ShownProps } from '../example';
 
 function LongFields({ data }: ShownProps) {
   const [text, setText] = useState(data.text);
-  const shared = { minH: scale.size[11], tallest: 200, onChangeText: setText };
   return (
-    <YStack gap="$4">
-      <MultilineField {...shared} label={data.labels[0] ?? ''} hint={data.line} value={text} />
-      <MultilineField {...shared} label="Wrong" error={data.problem} value="" />
-    </YStack>
+    <MultilineField
+      label={data.labels[0] ?? ''}
+      hint={data.line}
+      value={text}
+      onChangeText={setText}
+      minH={threeLines}
+      tallest={200}
+    />
   );
 }
 
 function TextFields({ data }: ShownProps) {
   const [text, setText] = useState(data.address);
   const [label = ''] = data.labels;
-  return (
-    <YStack gap="$4">
-      <TextField label={label} hint={data.line} value={text} onChangeText={setText} />
-      <TextField label="Empty" placeholder={data.line} value="" onChangeText={setText} />
-      <TextField label="Wrong" error={data.problem} value={text} onChangeText={setText} />
-      <TextField label="Disabled" disabled value={text} onChangeText={setText} />
-    </YStack>
-  );
+  return <TextField label={label} hint={data.line} value={text} onChangeText={setText} />;
 }
 
 function SearchFields({ data }: ShownProps) {
   const [text, setText] = useState(data.address);
-  return (
-    <YStack gap="$3">
-      <SearchField label="Search" value="" onChange={setText} />
-      <SearchField label="Search what is typed" value={text} onChange={setText} />
-      <SearchField busy label="Searching" value={text} onChange={setText} />
-      <SearchField disabled label="Search, not now" value={text} onChange={setText} />
-    </YStack>
-  );
+  return <SearchField label="Search" value={text} onChange={setText} />;
 }
 
 function Notes({ data }: ShownProps) {
@@ -157,7 +146,15 @@ const someCode = '481920';
 const whatHoldsIt = 'the button that saves it shows the wait';
 
 export const examples: Examples<'fields'> = {
-  TextField: { Shown: TextFields },
+  TextField: {
+    Shown: TextFields,
+    states: {
+      disabled: ({ data }) => <TextField disabled label="Not now" value={data.line} />,
+      busy: whatHoldsIt,
+      error: ({ data }) => <TextField label="Wrong" error={data.problem} value={data.line} />,
+      empty: ({ data }) => <TextField label="Nothing yet" placeholder={data.line} value="" />,
+    },
+  },
   TextBox: {
     Shown: Boxes,
     states: {
@@ -173,8 +170,34 @@ export const examples: Examples<'fields'> = {
       ),
     },
   },
-  MultilineField: { Shown: LongFields },
-  SearchField: { Shown: SearchFields },
+  MultilineField: {
+    Shown: LongFields,
+    states: {
+      disabled: ({ data }) => (
+        <MultilineField disabled label="Not now" value={data.line} minH={threeLines} />
+      ),
+      busy: whatHoldsIt,
+      error: ({ data }) => (
+        <MultilineField label="Wrong" error={data.problem} value="" minH={threeLines} />
+      ),
+      empty: ({ data }) => (
+        <MultilineField label="Nothing yet" placeholder={data.line} value="" minH={threeLines} />
+      ),
+    },
+  },
+  SearchField: {
+    Shown: SearchFields,
+    states: {
+      disabled: ({ data }) => (
+        <SearchField disabled label="Not now" value={data.line} onChange={nothingHappens} />
+      ),
+      busy: ({ data }) => (
+        <SearchField busy label="Searching" value={data.line} onChange={nothingHappens} />
+      ),
+      error: 'the list below it says what is wrong',
+      empty: () => <SearchField label="Nothing typed" value="" onChange={nothingHappens} />,
+    },
+  },
   SearchLine: {
     Shown: Lines,
     states: {
@@ -275,5 +298,5 @@ export const examples: Examples<'fields'> = {
       ),
     },
   },
-  FieldNote: { Shown: Notes },
+  FieldNote: { Shown: Notes, states: 'only shows' },
 };

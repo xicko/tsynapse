@@ -166,16 +166,23 @@ function Notes({ data }: ShownProps) {
   );
 }
 
+const opensAlways = {
+  disabled: 'it can always be opened',
+  busy: 'what it opens says that it loads',
+  error: 'what it opens says what is wrong',
+  empty: 'without content it is not there',
+};
+
 export const examples: Examples<'agents'> = {
-  SessionCard: { Shown: Cards },
-  StateLine: { Shown: Lines },
-  AnswerText: { Shown: Answers },
-  FoldableText: { Shown: Foldable },
-  StepRow: { Shown: Steps },
-  LetterRow: { Shown: Letters },
-  DiffView: { Shown: Diffs },
-  PageCard: { Shown: Pages },
-  PictureCard: { Shown: Pictures },
-  SessionTasks: { Shown: Tasks },
-  NoteBubble: { Shown: Notes },
+  SessionCard: { Shown: Cards, states: opensAlways },
+  StateLine: { Shown: Lines, states: 'only shows' },
+  AnswerText: { Shown: Answers, states: 'only shows' },
+  FoldableText: { Shown: Foldable, states: opensAlways },
+  StepRow: { Shown: Steps, states: opensAlways },
+  LetterRow: { Shown: Letters, states: opensAlways },
+  DiffView: { Shown: Diffs, states: 'only shows' },
+  PageCard: { Shown: Pages, states: opensAlways },
+  PictureCard: { Shown: Pictures, states: opensAlways },
+  SessionTasks: { Shown: Tasks, states: opensAlways },
+  NoteBubble: { Shown: Notes, states: 'only shows' },
 };

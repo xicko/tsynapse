@@ -146,12 +146,27 @@ function Toasts({ data }: ShownProps) {
   );
 }
 
+const asksAgain = {
+  disabled: 'one can always ask again',
+  busy: 'the page shows that it loads',
+  error: 'it is the error itself',
+  empty: 'without a problem it is not there',
+};
+
 export const examples: Examples<'messages'> = {
-  showToast: { Shown: Toasts },
-  Notice: { Shown: Notices },
-  Problem: { Shown: Problems },
-  StaleNotice: { Shown: Stale },
-  LoadingState: { Shown: Loading },
+  showToast: {
+    Shown: Toasts,
+    states: {
+      disabled: 'it is there for a moment, or not at all',
+      busy: 'one says that something began, and the next how it ended',
+      error: 'it has a tone for a problem',
+      empty: 'it always has a title',
+    },
+  },
+  Notice: { Shown: Notices, states: 'only shows' },
+  Problem: { Shown: Problems, states: 'only shows' },
+  StaleNotice: { Shown: Stale, states: asksAgain },
+  LoadingState: { Shown: Loading, states: 'only shows' },
   Waiting: {
     Shown: ({ data }) => (
       <YStack gap="$3">
@@ -198,9 +213,9 @@ export const examples: Examples<'messages'> = {
     ),
     states: 'only shows',
   },
-  EmptyState: { Shown: Empty },
-  EmptyPage: { Shown: EmptyPages },
-  ErrorState: { Shown: Failed },
-  OfflineState: { Shown: Offline },
-  NeedsUpdate: { Shown: TooOld },
+  EmptyState: { Shown: Empty, states: 'only shows' },
+  EmptyPage: { Shown: EmptyPages, states: 'only shows' },
+  ErrorState: { Shown: Failed, states: asksAgain },
+  OfflineState: { Shown: Offline, states: asksAgain },
+  NeedsUpdate: { Shown: TooOld, states: 'only shows' },
 };

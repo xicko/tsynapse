@@ -131,12 +131,12 @@ function Bodies({ data }: ShownProps) {
 }
 
 export const examples: Examples<'movement'> = {
-  Reveal: { Shown: Reveals },
-  SmoothHeight: { Shown: Heights },
-  Swap: { Shown: Swaps },
-  RollingText: { Shown: Rolling },
-  FadeIn: { Shown: Fading },
-  SteadyCaption: { Shown: Captions },
-  ScrollingBody: { Shown: Bodies },
-  Fades: { Shown: Fades },
+  Reveal: { Shown: Reveals, states: 'only shows' },
+  SmoothHeight: { Shown: Heights, states: 'only shows' },
+  Swap: { Shown: Swaps, states: 'only shows' },
+  RollingText: { Shown: Rolling, states: 'only shows' },
+  FadeIn: { Shown: Fading, states: 'only shows' },
+  SteadyCaption: { Shown: Captions, states: 'only shows' },
+  ScrollingBody: { Shown: Bodies, states: 'only shows' },
+  Fades: { Shown: Fades, states: 'only shows' },
 };

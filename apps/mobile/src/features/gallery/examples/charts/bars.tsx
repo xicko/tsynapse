@@ -59,7 +59,6 @@ function Progress({ data }: ShownProps) {
         <ProgressBar percent={percent} tone="quiet" />
         <ProgressBar percent={percent} tone="success" />
         <ProgressBar percent={percent} tone="success" thin />
-        <ProgressBar percent={undefined} label="Without a known end" />
       </State>
       <State name="how much is used">
         {levels.map((level) => (
@@ -165,8 +164,16 @@ function Rings({ data }: ShownProps) {
 }
 
 export const bars = {
-  ProgressBar: { Shown: Progress },
-  Meter: { Shown: Meters },
+  ProgressBar: {
+    Shown: Progress,
+    states: {
+      disabled: 'it only shows',
+      busy: () => <ProgressBar percent={undefined} label="Without a known end" />,
+      error: 'the row around it says what went wrong',
+      empty: () => <ProgressBar percent={0} label="Not begun" />,
+    },
+  },
+  Meter: { Shown: Meters, states: 'only shows' },
   ProgressRing: {
     Shown: Rings,
     states: {
@@ -176,10 +183,10 @@ export const bars = {
       empty: () => <ProgressRing percent={0} label="Not begun" />,
     },
   },
-  DivisionBar: { Shown: Division },
-  LimitBars: { Shown: Limits },
-  RoomRing: { Shown: RoomRings },
-  BatteryBar: { Shown: BatteryBars },
-  LevelMark: { Shown: LevelMarks },
-  VitalRow: { Shown: VitalRows },
+  DivisionBar: { Shown: Division, states: 'only shows' },
+  LimitBars: { Shown: Limits, states: 'only shows' },
+  RoomRing: { Shown: RoomRings, states: 'only shows' },
+  BatteryBar: { Shown: BatteryBars, states: 'only shows' },
+  LevelMark: { Shown: LevelMarks, states: 'only shows' },
+  VitalRow: { Shown: VitalRows, states: 'only shows' },
 } satisfies SomeExamples<'charts'>;

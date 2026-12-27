@@ -34,7 +34,6 @@ function DeviceFacts({ data }: ShownProps) {
     <FactSection title={data.labels[0] ?? ''}>
       <FactRow label="Name" icon="rename" value={data.items[0]?.title} canCopy />
       <FactRow label="Address" icon="address" value={data.address} onChange={nothingHappens} />
-      <FactRow label="Nothing known" icon="info" value={undefined} />
     </FactSection>
   );
 }
@@ -75,12 +74,9 @@ function Rows({ data }: ShownProps) {
           ))}
         </Group>
       </State>
-      <State name="one line, busy, disabled, with a problem, dangerous, with a mark">
+      <State name="one line, dangerous, with a mark">
         <Group>
           <Row {...shared} titleLines={1} icon="computer" />
-          <Row {...shared} busy icon="refresh" />
-          <Row {...shared} disabled icon="lock" />
-          <Row {...shared} problem={data.problem} icon="problem" />
           <Row {...shared} danger icon="delete" />
           <Row {...shared} icon="info" trailing={<Badge tone="success">{data.line}</Badge>} />
         </Group>
@@ -146,12 +142,6 @@ function RowButtons({ data }: ShownProps) {
       </RowButton>
       <RowButton title={title} chosen onPress={nothingHappens}>
         <Text flex={1}>Chosen</Text>
-      </RowButton>
-      <RowButton title={title} busy onPress={nothingHappens}>
-        <Text flex={1}>Busy</Text>
-      </RowButton>
-      <RowButton title={title} disabled onPress={nothingHappens}>
-        <Text flex={1}>Disabled</Text>
       </RowButton>
     </Group>
   );
@@ -273,19 +263,81 @@ function LinesBetween({ data }: ShownProps) {
   );
 }
 
+const alwaysTitled = 'a row always has a title';
+
 export const examples: Examples<'rows'> = {
-  Row: { Shown: Rows },
-  InfoRow: { Shown: WithPictures },
-  RowButton: { Shown: RowButtons },
-  GroupPart: { Shown: Parts },
-  Name: { Shown: Names },
-  Section: { Shown: Sections },
-  Card: { Shown: Cards },
-  Facts: { Shown: FactLines },
-  ActionLine: { Shown: Lines },
-  SwipeAway: { Shown: Swiped },
+  Row: {
+    Shown: Rows,
+    states: {
+      disabled: ({ data }) => (
+        <Group>
+          <Row disabled title="Not now" detail={data.line} icon="lock" onPress={nothingHappens} />
+        </Group>
+      ),
+      busy: ({ data }) => (
+        <Group>
+          <Row busy title="At work" detail={data.line} icon="refresh" onPress={nothingHappens} />
+        </Group>
+      ),
+      error: ({ data }) => (
+        <Group>
+          <Row title="Wrong" problem={data.problem} icon="problem" onPress={nothingHappens} />
+        </Group>
+      ),
+      empty: alwaysTitled,
+    },
+  },
+  InfoRow: { Shown: WithPictures, states: 'only shows' },
+  RowButton: {
+    Shown: RowButtons,
+    states: {
+      disabled: () => (
+        <Group>
+          <RowButton disabled title="Not now" onPress={nothingHappens}>
+            <Text flex={1}>Not now</Text>
+          </RowButton>
+        </Group>
+      ),
+      busy: () => (
+        <Group>
+          <RowButton busy title="At work" onPress={nothingHappens}>
+            <Text flex={1}>At work</Text>
+          </RowButton>
+        </Group>
+      ),
+      error: 'what it holds says what is wrong',
+      empty: alwaysTitled,
+    },
+  },
+  GroupPart: { Shown: Parts, states: 'only shows' },
+  Name: { Shown: Names, states: 'only shows' },
+  Section: { Shown: Sections, states: 'only shows' },
+  Card: { Shown: Cards, states: 'only shows' },
+  Facts: { Shown: FactLines, states: 'only shows' },
+  ActionLine: { Shown: Lines, states: 'only shows' },
+  SwipeAway: {
+    Shown: Swiped,
+    states: {
+      disabled: 'a row that has to stay is drawn without it',
+      busy: 'the row is gone as soon as it is let go',
+      error: 'a message says what failed',
+      empty: 'it always holds a row',
+    },
+  },
   Line: { Shown: LinesBetween, states: 'only shows' },
-  FactSection: { Shown: DeviceFacts },
-  FileRow: { Shown: Files },
-  Shadows: { Shown: Shadows },
+  FactSection: {
+    Shown: DeviceFacts,
+    states: {
+      disabled: 'a fact that cannot be changed is no button',
+      busy: 'the sheet that changes a fact says so',
+      error: 'the sheet that changes a fact says what is wrong',
+      empty: () => (
+        <FactSection title="Nothing known">
+          <FactRow label="Address" icon="address" value={undefined} />
+        </FactSection>
+      ),
+    },
+  },
+  FileRow: { Shown: Files, states: 'only shows' },
+  Shadows: { Shown: Shadows, states: 'only shows' },
 };

@@ -29,7 +29,7 @@ export type ShelvesProps = {
 };
 
 function OtherStates({ data, states }: ShownProps & Pick<Example, 'states'>) {
-  if (!states || states === 'only shows') return null;
+  if (states === 'only shows') return null;
   return stateNames.map((name) => {
     const Shown = states[name];
     return typeof Shown === 'string' ? null : (

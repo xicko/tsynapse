@@ -15,7 +15,7 @@ type States = Readonly<
 
 export type Example = {
   readonly Shown: ComponentType<ShownProps>;
-  readonly states?: States | 'only shows';
+  readonly states: States | 'only shows';
 };
 
 export type ExamplesByName = Readonly<Record<string, Example>>;

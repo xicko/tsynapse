@@ -29,20 +29,14 @@ function Choices({ data }: ShownProps) {
           onChange={setSeveral}
         />
       </State>
-      <State name="busy, disabled, and with a problem">
-        <ChoiceGroup label="Busy" choices={choices} busy selected={one} onSelect={setOne} />
-        <ChoiceGroup label="Disabled" choices={choices} disabled selected={one} onSelect={setOne} />
-        <ChoiceGroup
-          label="Wrong"
-          choices={choices}
-          error={data.problem}
-          selected={undefined}
-          onSelect={setOne}
-        />
-      </State>
     </YStack>
   );
 }
+
+const threeTimes = {
+  choices: ['Day', 'Week', 'Month'].map((label, value) => ({ value, label })),
+  selected: 0,
+};
 
 const mostSegments = 4;
 
@@ -291,5 +285,26 @@ export const inLine = {
       empty: EmptyChipGroup,
     },
   },
-  ChoiceGroup: { Shown: Choices },
+  ChoiceGroup: {
+    Shown: Choices,
+    states: {
+      disabled: () => (
+        <ChoiceGroup {...threeTimes} disabled label="Not now" onSelect={nothingHappens} />
+      ),
+      busy: () => (
+        <ChoiceGroup {...threeTimes} busy label="Being saved" onSelect={nothingHappens} />
+      ),
+      error: ({ data }) => (
+        <ChoiceGroup {...threeTimes} label="Wrong" error={data.problem} onSelect={nothingHappens} />
+      ),
+      empty: () => (
+        <ChoiceGroup
+          {...threeTimes}
+          label="None of them yet"
+          selected={undefined}
+          onSelect={nothingHappens}
+        />
+      ),
+    },
+  },
 } satisfies SomeExamples<'choices'>;
