@@ -12,14 +12,15 @@ import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
-import expo.modules.tsynapsenative.clipboard.SharedClipboard
-import expo.modules.tsynapsenative.connection.ConnectionNotice
-import expo.modules.tsynapsenative.connection.EarlyLook
-import expo.modules.tsynapsenative.connection.HubWatch
+import expo.modules.tsynapsenative.chat.ChatApi
+import expo.modules.tsynapsenative.clipboard.Arrivals
+import expo.modules.tsynapsenative.clipboard.ClipApi
+import expo.modules.tsynapsenative.clipboard.TrustedApps
+import expo.modules.tsynapsenative.clipboard.WaysToSend
+import expo.modules.tsynapsenative.commands.Commands
+import expo.modules.tsynapsenative.connection.HubConnection
 import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
-import expo.modules.tsynapsenative.connection.TailscaleRescue
-import expo.modules.tsynapsenative.connection.answersOnTailnet
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.documents.Documents
@@ -143,7 +144,6 @@ internal class Services(
 ) {
   private val database = ServiceDatabase(context)
   private val schedule = WorkSchedule(context)
-  private val notice = ConnectionNotice(context)
   private val tunnel = TailscaleTunnel(context)
 
   val settings = ServiceSettings(database)
@@ -236,18 +236,7 @@ internal class Services(
     deliverLater = schedule::deliver,
   )
   private val network: NetworkWatch = NetworkWatch(context, News())
-  private val rescue = TailscaleRescue(
-    settings = settings,
-    hub = hub,
-    tailnet = tailnet,
-    root = root,
-    memory = rootMemory,
-    tailscale = AppOnPhone(Tailscale.PACKAGE, thisApp.uid),
-    hasInternet = network::hasInternet,
-    answers = ::answersOnTailnet,
-  )
-  val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice, rescue)
-  val earlyLook = EarlyLook(tailnet, schedule::lookForTheHub)
+  val connection = HubConnection(context, settings, hub, tailnet, root, rootMemory, thisApp, network::hasInternet)
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   private val screenshotMemory = ScreenshotMemory(database)
   val transfers: Transfers = Transfers(
@@ -329,9 +318,9 @@ internal class Services(
     scope.launch(Dispatchers.IO) { updates.processStarted() }
   }
 
-  fun useHub(hubUrl: String, before: String? = null) {
-    if (settings.useHub(hubUrl, before)) {
-      notice.hide()
+  fun useHub(hubUrl: String) {
+    if (settings.useHub(hubUrl)) {
+      connection.hubChanged()
       kept.forgetAll()
       atWork.forget()
       shareTargets.clear()
@@ -363,7 +352,7 @@ internal class Services(
   }
 
   fun showMessage(message: PushedMessage) {
-    if (message.saysThatTheHubIsBack && !watch.endsAnOutage()) return
+    if (message.saysThatTheHubIsBack && !connection.watch.endsAnOutage()) return
     val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
     if (isOnPage) message.asRead()?.let(readMessages::wasRead)
     if (isOnPage || showInShade(message)) receipts.arrived(message)
@@ -442,7 +431,7 @@ internal class Services(
 
   fun startAfterRestart(isNewVersion: Boolean = false) {
     if (isNewVersion) updates.wasReplaced()
-    watch.forget()
+    connection.watch.forget()
     updates.phoneStarted()
     schedule.showMessagesAgain(delayMillis = if (isNewVersion) UNTIL_ANDROID_HAS_TIDIED_UP else 0)
     transfers.tellAgain()
@@ -462,13 +451,13 @@ internal class Services(
 
   fun useConnectionService(enabled: Boolean) {
     settings.connectionServiceEnabled = enabled
-    if (!enabled) watch.forget()
+    if (!enabled) connection.watch.forget()
     start()
   }
 
   fun useConnectionNotices(enabled: Boolean) {
     settings.connectionNoticesEnabled = enabled
-    if (!enabled) watch.forget()
+    if (!enabled) connection.watch.forget()
   }
 
   fun letLargeFilesUseMobileData(enabled: Boolean) {

@@ -108,15 +108,18 @@ internal open class ConnectionWorker(context: Context, parameters: WorkerParamet
   protected open val isEarly = false
 
   override suspend fun run(services: Services): Boolean {
-    if (services.watch.check(isEarly) != Connection.OK) return true
+    if (services.connection.watch.check() != Connection.OK) return true
     services.transfers.engine.wake()
     services.deliver()
     return true
   }
 }
 
-internal class EarlyConnectionWorker(context: Context, parameters: WorkerParameters) : ConnectionWorker(context, parameters) {
-  override val isEarly = true
+internal class HubAwayWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.connection.watch.checkWhatAnotherSaw()
+    return true
+  }
 }
 
 internal class WidgetWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {

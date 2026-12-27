@@ -144,7 +144,7 @@ class LostMessagesTest {
   fun `a phone that was sent away stops asking`() {
     services.current.settings.messagesLostSince = now
     services.hub.respond = { TestHub.problem(403) }
-    runBlocking { services.current.watch.check() }
+    runBlocking { services.current.connection.watch.check() }
     assertFalse(services.current.lostMessages.areDue)
   }
 
