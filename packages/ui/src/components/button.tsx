@@ -11,7 +11,7 @@ import {
 import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
-import { hintName } from '../hint/watch-hints';
+import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
 import { appFont } from '../theme/font';
 
@@ -58,7 +58,7 @@ const pictureScale = pictureSize / appFont.size.true;
 export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
-  return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
+  return label && !children ? hintFor(label) : {};
 }
 
 type IconProps = { readonly flexShrink?: number; readonly size?: number };

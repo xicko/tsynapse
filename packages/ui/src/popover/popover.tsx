@@ -4,8 +4,10 @@ import { Modal, Platform, ScrollView, StyleSheet, type LayoutChangeEvent } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, YStack } from 'tamagui';
 
+import { boxOf } from '../components/measured';
 import { placeBeside, type Box } from '../components/place-beside';
 import { reachable } from '../components/pressable';
+import { HintHostInside } from '../hint/hint-host';
 import { scale } from '../theme/scale';
 import { shadow } from '../theme/shadows';
 
@@ -38,11 +40,6 @@ type OpenedProps = Pick<PopoverProps, 'title' | 'children'> & {
 
 type Size = Pick<Box, 'width' | 'height'>;
 type Room = Size & { readonly opener: Box };
-type Measured = { readonly getBoundingClientRect: () => Box };
-
-function isMeasured(element: object | null): element is Measured {
-  return element !== null && 'getBoundingClientRect' in element;
-}
 
 function Opened({ title, from, onClose, children }: OpenedProps) {
   const direction = useDirection();
@@ -63,7 +60,7 @@ function Opened({ title, from, onClose, children }: OpenedProps) {
     setRoom({
       width: layout.width,
       height: layout.height,
-      opener: isMeasured(from) ? from.getBoundingClientRect() : nowhere,
+      opener: boxOf(from) ?? nowhere,
     });
   };
 
@@ -100,6 +97,7 @@ function Opened({ title, from, onClose, children }: OpenedProps) {
         </YStack>
       ) : null}
       <View {...beside} testID="beside-popover" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <HintHostInside />
     </View>
   );
 }

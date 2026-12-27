@@ -4,6 +4,7 @@ import { useTheme, View, YStack } from 'tamagui';
 import { SmoothHeight } from '../components/reveal';
 import { motion } from '../theme/motion';
 import { scale } from '../theme/scale';
+import { HintHostInside } from '../hint/hint-host';
 import { ToastHost } from '../toast/toast';
 import type { SheetFrameProps } from './sheet-frame-props';
 
@@ -11,8 +12,47 @@ const maxWidth = scale.width.wide;
 const corner = scale.radius[7];
 const calmly = { duration: motion.standard, dampingRatio: 1, overshootClamping: true } as const;
 
-export function SheetFrame({ id, header, children }: SheetFrameProps) {
+const overTheSheet = (
+  <>
+    <ToastHost />
+    <HintHostInside />
+  </>
+);
+
+type SheetFrameProps = {
+  readonly id: string;
+  readonly inWideWindow: DialogForm;
+  readonly header: ReactNode;
+  readonly children: ReactNode;
+  readonly onClose: () => void;
+};
+
+export function SheetFrame({ id, inWideWindow, header, children, onClose }: SheetFrameProps) {
   const theme = useTheme();
+  const showsDialogs = useShowsDialogs();
+  if (showsDialogs) {
+    return (
+      <ActionSheet
+        id={id}
+        animated={false}
+        gestureEnabled={false}
+        disableElevation
+        overdrawEnabled={false}
+        containerStyle={wholeWindow}
+        testIDs={{ modal: `${id}-window`, sheet: id }}
+        ExtraOverlayComponent={overTheSheet}
+      >
+        <DialogFrame
+          form={inWideWindow}
+          backdropId={`${id}-backdrop`}
+          header={header}
+          onClose={onClose}
+        >
+          {children}
+        </DialogFrame>
+      </ActionSheet>
+    );
+  }
   return (
     <ActionSheet
       id={id}
@@ -31,7 +71,7 @@ export function SheetFrame({ id, header, children }: SheetFrameProps) {
         maxWidth,
       }}
       testIDs={{ modal: `${id}-window`, sheet: id, backdrop: `${id}-backdrop` }}
-      ExtraOverlayComponent={<ToastHost />}
+      ExtraOverlayComponent={overTheSheet}
     >
       <View px="$4" pt="$2">
         {header}
