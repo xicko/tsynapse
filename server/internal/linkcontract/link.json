@@ -6059,6 +6059,22 @@
         },
         "type": "object"
       },
+      "TerminalPart": {
+        "additionalProperties": true,
+        "properties": {
+          "leftOut": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "TerminalPictureKept": {
         "additionalProperties": true,
         "properties": {
@@ -6144,6 +6160,9 @@
           "seconds": {
             "format": "int64",
             "type": "integer"
+          },
+          "watched": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -10572,6 +10591,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TerminalRan"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.run/stream": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalPart"
                 }
               }
             },

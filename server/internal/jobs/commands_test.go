@@ -23,16 +23,29 @@ type shellStandIn struct {
 	answer nodelink.TerminalRan
 	err    error
 	takes  time.Duration
+	prints string
 }
 
-func (s *shellStandIn) run(_ string, parameters any) (any, error) {
+func (s *shellStandIn) ask(ctx context.Context, _ string, request nodelink.TerminalRun, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
 	s.mutex.Lock()
-	request, _ := parameters.(nodelink.TerminalRun)
 	s.asked = append(s.asked, request)
-	answer, err, takes := s.answer, s.err, s.takes
+	answer, err, takes, prints := s.answer, s.err, s.takes, s.prints
 	s.mutex.Unlock()
-	<-time.After(takes)
-	return answer, err
+	if prints != "" {
+		hear(nodelink.TerminalPart{Text: prints})
+	}
+	select {
+	case <-time.After(takes):
+		return answer, err
+	case <-ctx.Done():
+		return nodelink.TerminalRan{}, ctx.Err()
+	}
+}
+
+func (s *shellStandIn) work(text string, takes time.Duration) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.prints, s.takes = text, takes
 }
 
 func (s *shellStandIn) will(answer nodelink.TerminalRan, err error) {
@@ -143,7 +156,7 @@ func TestACommandThatFailsSaysWhyAndASchedulesSuccessIsQuiet(t *testing.T) {
 		}
 		hub.wantPushes("Restart the shop: Failed on desk with code 3")
 
-		hub.shell.will(nodelink.TerminalRan{TimedOut: true}, nil)
+		hub.shell.will(nodelink.TerminalRan{TimedOut: true, Milliseconds: 600_020}, nil)
 		hub.runNow(job.ID)
 		hub.lastRun(job.ID)
 		hub.wantPushes("Restart the shop: Stopped on desk after 10 minutes")
@@ -266,5 +279,53 @@ func TestACommandOfALoginThatIsNoLongerAllowedDoesNotRun(t *testing.T) {
 			t.Fatalf("the run is %+v", run)
 		}
 		hub.wantNothingRun()
+	})
+}
+
+func (h *harness) output(jobID, runID string) JobOutput {
+	h.t.Helper()
+	response := h.api.Get("/jobs/" + jobID + "/runs/" + runID + "/output")
+	coretest.WantStatus(h.t, response.Code, http.StatusOK)
+	return coretest.Decode[JobOutput](h.t, response.Body.Bytes())
+}
+
+func TestACommandShowsWhatItPrintsWhileItRunsAndCanBeStopped(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.shell.work("copied 1 of 9\n", time.Hour)
+		job := hub.create(command(nil, ""))
+		run := hub.runNow(job.ID)
+		hub.sleep(time.Minute)
+		if got := hub.output(job.ID, run.ID); got.Text != "copied 1 of 9" {
+			t.Fatalf("while it runs it shows %+v", got)
+		}
+		stop := "/jobs/" + job.ID + "/runs/" + run.ID + "/stop"
+		machine := coretest.Serve(hub.t, hub.service, identity.Caller{DeviceID: "n2", Tags: []string{"tag:server"}})
+		coretest.WantStatus(t, machine.Post(stop).Code, http.StatusForbidden)
+		coretest.WantStatus(t, hub.api.Post(stop).Code, http.StatusNoContent)
+		if ended := hub.lastRun(job.ID); ended.Status != "failed" || ended.Message != "it was stopped" || ended.ExitCode != nil || !ended.HasOutput {
+			t.Fatalf("the stopped run is %+v", ended)
+		}
+		if got := hub.output(job.ID, run.ID); got.Text != "copied 1 of 9" {
+			t.Fatalf("after the stop it shows %+v", got)
+		}
+		hub.wantPushes()
+		coretest.WantStatus(t, hub.api.Post(stop).Code, http.StatusConflict)
+	})
+}
+
+func TestACommandWhoseConnectionBrokeKeepsWhatWasSeen(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.shell.work("half done", time.Minute)
+		hub.shell.will(nodelink.TerminalRan{}, errBroke)
+		job := hub.create(command(nil, ""))
+		run := hub.runNow(job.ID)
+		hub.sleep(2 * time.Minute)
+		if ended := hub.lastRun(job.ID); ended.Status != "failed" || !strings.Contains(ended.Message, "desk broke") || !ended.HasOutput {
+			t.Fatalf("the run is %+v", ended)
+		}
+		if got := hub.output(job.ID, run.ID); got.Text != "half done" {
+			t.Fatalf("it shows %+v", got)
+		}
+		hub.wantPushes("Restart the shop: Broke off on desk")
 	})
 }

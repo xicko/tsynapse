@@ -5,7 +5,7 @@ import "time"
 type JobCommand struct {
 	NodeID    string `json:"nodeId" minLength:"1" maxLength:"64" doc:"The computer that runs it. It needs trust in terminal"`
 	Folder    string `json:"folder,omitempty" maxLength:"1000" doc:"Where it runs. Without it, in the home folder"`
-	Line      string `json:"line" minLength:"1" maxLength:"4000" doc:"What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest"`
+	Line      string `json:"line" minLength:"1" maxLength:"4000" doc:"What sh runs, or PowerShell on Windows. It ends after 6 hours at the latest"`
 	Icon      string `json:"icon,omitempty" enum:"play,power,restart,stop,server,database,globe,backup,download,upload,update,clean,light,music,lock,build"`
 	AsksFirst bool   `json:"asksFirst,omitempty" doc:"Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask"`
 }
@@ -36,6 +36,6 @@ type OutputInput struct {
 }
 
 type JobOutput struct {
-	Text    string `json:"text"`
+	Text    string `json:"text" doc:"While the command runs, what it printed so far"`
 	LeftOut int64  `json:"leftOut,omitempty" doc:"How many bytes came before this text and are not kept"`
 }

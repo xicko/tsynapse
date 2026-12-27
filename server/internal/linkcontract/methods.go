@@ -87,7 +87,7 @@ var methods = map[string]method{
 	nodelink.MethodTerminalFolders: call(nodelink.TerminalFolders{}, nodelink.TerminalFolderList{}),
 	nodelink.MethodTerminalPicture: call(nothing{}, nodelink.TerminalPictureKept{}).carrying(nodelink.BuildPart{}, nodelink.BuildTaken{}),
 	nodelink.MethodFileSearch:      call(nodelink.FileSearch{}, nodelink.FoundFiles{}),
-	nodelink.MethodTerminalRun:     call(nodelink.TerminalRun{}, nodelink.TerminalRan{}),
+	nodelink.MethodTerminalRun:     call(nodelink.TerminalRun{}, nodelink.TerminalRan{}).carrying(nothing{}, nodelink.TerminalPart{}),
 	nodelink.MethodFileRequest:     call(nodelink.FileRequest{}, nodelink.FilePromised{}),
 	nodelink.MethodFileNotSent:     call(nodelink.FileNotSent{}, nothing{}),
 	nodelink.MethodPackages:        call(nothing{}, nodelink.PackageLists{}),

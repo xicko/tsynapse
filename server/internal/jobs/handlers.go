@@ -216,7 +216,7 @@ func (s *Service) listRuns(ctx context.Context, input *RunsInput) (*core.Output[
 		return nil, fmt.Errorf("list the runs of a job: %w", err)
 	}
 	page := core.NewPage(rows, input.Limit, s.presentRun, func(row store.JobRun) uuid.UUID { return row.ID })
-	if err := s.markOutputs(ctx, []uuid.UUID{job.ID}, page.Items); err != nil {
+	if err := s.markOutputs(ctx, commandsAmong(job), page.Items); err != nil {
 		return nil, err
 	}
 	return &core.Output[core.Page[JobRun]]{Body: page}, nil

@@ -101,6 +101,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 - **It is one line of the owner for `sh` or PowerShell.** The hub puts nothing into it, and hidden characters are refused.
 - **A device that may not [trust a computer](#trust-from-the-app) cannot make one that runs.** What it saves or changes waits for a yes from one that may, and that yes counts only for the command as it was read. Only a pause and a deletion need none. So an agent, which reaches the hub as its computer, cannot give itself a button. It can press one that is allowed.
 - **"Ask first" guards against a slip,** not against an agent. The hub refuses a press without that yes, also from an NFC tag.
+- **It ends** by itself, with a stop by a person, with the connection of its computer, when `terminal` is taken back, or after 6 hours. Then everything ends that it started.
 - **The command and the end of what it printed are stored** on the hub, for the last 10 runs and at most 64 KiB each, and so they are in the backups. Neither is logged or in a push message. The audit log names the job, and who allowed, changed or pressed it.
 
 ### Terminals

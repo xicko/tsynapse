@@ -42,7 +42,7 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
       <QueryView query={job} loading="Loading the job…" failed="Could not load the job">
         {(found) => (
           <JobRuns
-            jobId={jobId}
+            job={found}
             now={now}
             header={<JobCard job={found} now={now} onDelete={onDelete} />}
           />

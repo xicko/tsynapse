@@ -1,6 +1,6 @@
 import type { Job, JobRun, Node } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
@@ -172,6 +172,28 @@ test('the newest run shows what it printed, an older one after a press', async (
   expect(hub.countOf('get', output)).toBe(1);
   fireEvent.press(screen.getByRole('button', { name: 'Output', expanded: false }));
   expect(await screen.findByText('printed by run-1')).toBeOnTheScreen();
+});
+
+test('while it runs the page follows what it prints, and stops it after a question', async () => {
+  jest.useFakeTimers();
+  jobs = [restart()];
+  runs = [createRun({ id: 'run-9', status: 'running', startedAt: new Date().toISOString() })];
+  let printed = '';
+  hub.answer('get', output, () => ({ text: printed }));
+  hub.answer('post', '/jobs/{jobId}/runs/{runId}/stop', () => undefined);
+  showPage();
+  expect(await screen.findByText('It printed nothing yet')).toBeOnTheScreen();
+  printed = 'copied 1 of 9';
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(screen.getByText('copied 1 of 9')).toBeOnTheScreen();
+  sure.mockResolvedValueOnce(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Stop Restart the shop' }));
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(sent('POST')).toHaveLength(0);
+  fireEvent.press(screen.getByRole('button', { name: 'Stop Restart the shop' }));
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(sent('POST').map(({ path }) => path)).toEqual(['/jobs/job-1/runs/run-9/stop']);
+  jest.useRealTimers();
 });
 
 test('a computer that offers no shell and has no command says nothing about them', async () => {

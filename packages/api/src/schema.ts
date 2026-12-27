@@ -2702,6 +2702,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/jobs/{jobId}/runs/{runId}/stop': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Stop the command of a run */
+    readonly post: operations['stop-job-run'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/jobs/{jobId}/yes': {
     readonly parameters: {
       readonly query?: never;
@@ -6856,7 +6873,7 @@ export interface components {
         | 'music'
         | 'lock'
         | 'build';
-      /** @description What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest */
+      /** @description What sh runs, or PowerShell on Windows. It ends after 6 hours at the latest */
       readonly line: string;
       /** @description The computer that runs it. It needs trust in terminal */
       readonly nodeId: string;
@@ -6879,6 +6896,7 @@ export interface components {
        * @description How many bytes came before this text and are not kept
        */
       readonly leftOut?: number;
+      /** @description While the command runs, what it printed so far */
       readonly text: string;
     };
     readonly JobParameters: {
@@ -15373,6 +15391,36 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['JobOutput'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-job-run': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+        readonly runId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

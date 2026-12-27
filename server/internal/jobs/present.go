@@ -27,7 +27,7 @@ func (s *Service) present(ctx context.Context, rows ...store.Job) ([]presented, 
 	for index, run := range runs {
 		shown[index] = s.presentRun(run)
 	}
-	if err := s.markOutputs(ctx, jobIDs, shown); err != nil {
+	if err := s.markOutputs(ctx, commandsAmong(rows...), shown); err != nil {
 		return nil, err
 	}
 	lastRuns := make(map[uuid.UUID]JobRun, len(runs))
@@ -46,6 +46,16 @@ func (s *Service) present(ctx context.Context, rows ...store.Job) ([]presented, 
 		items = append(items, presented{id: row.ID, job: job})
 	}
 	return items, nil
+}
+
+func commandsAmong(rows ...store.Job) []uuid.UUID {
+	var found []uuid.UUID
+	for _, row := range rows {
+		if row.Kind == kindCommand {
+			found = append(found, row.ID)
+		}
+	}
+	return found
 }
 
 func (s *Service) presentJob(row store.Job) (Job, error) {

@@ -134,3 +134,29 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 	time.Sleep(endPatience)
 	until.True(t, "what the command started ends after the request was given up", isStill)
 }
+
+func TestAWatchedCommandSendsWhatItPrintsAndNoHalfLetters(t *testing.T) {
+	t.Parallel()
+	computer := connect(t, config.Node{Shell: "/bin/sh"})
+	line := `printf 'first \303'; sleep 1.5; printf '\251 second'; sleep 1.5; echo ' third'`
+	stream, err := computer.hub.Open(t.Context(), nodelink.MethodTerminalRun, nodelink.TerminalRun{Command: shellCommand(line), Watched: true, Seconds: 700})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	var parts []string
+	for {
+		var part nodelink.TerminalPart
+		if stream.Receive(t.Context(), &part) != nil {
+			break
+		}
+		parts = append(parts, part.Text)
+	}
+	var ran nodelink.TerminalRan
+	if err := stream.Result(t.Context(), &ran); err != nil || ran.Output != "first é second third\n" {
+		t.Fatalf("ran %+v, %v", ran, err)
+	}
+	if len(parts) < 2 || parts[0] != "first " || !strings.HasPrefix(ran.Output, strings.Join(parts, "")) {
+		t.Fatalf("it sent %q", parts)
+	}
+}

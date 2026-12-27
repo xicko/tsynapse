@@ -31,9 +31,13 @@ func (a *activeRuns) claim(ctx context.Context, jobID uuid.UUID) (claimed contex
 }
 
 func (a *activeRuns) cancelDeleted(jobID uuid.UUID) {
+	a.cancel(jobID, core.ErrNotFound)
+}
+
+func (a *activeRuns) cancel(jobID uuid.UUID, cause error) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	if cancel, found := a.cancels[jobID]; found {
-		cancel(core.ErrNotFound)
+		cancel(cause)
 	}
 }

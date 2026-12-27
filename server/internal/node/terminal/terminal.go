@@ -116,8 +116,8 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodTerminalPicture: func(ctx context.Context, _ json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.takePicture(ctx, stream)
 		},
-		nodelink.MethodTerminalRun: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return e.run(ctx, body)
+		nodelink.MethodTerminalRun: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+			return e.run(ctx, body, stream)
 		},
 		nodelink.MethodFileSearch:  filesearch.Handle,
 		nodelink.MethodPackages:    packages.Handle,

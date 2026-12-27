@@ -28,7 +28,7 @@ const (
 	commandMarker = "command-"
 )
 
-func (e *Executor) run(ctx context.Context, body json.RawMessage) (any, error) {
+func (e *Executor) run(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	var request nodelink.TerminalRun
 	if err := json.Unmarshal(body, &request); err != nil || len(request.Command) == 0 || request.Command[0] == "" || request.Seconds < 0 || holdsNul(request) {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the command is not valid")
@@ -42,11 +42,16 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage) (any, error) {
 	}
 	closed := e.usage.open(true)
 	defer closed()
-	limit := usualCommand
-	if request.Seconds > 0 {
-		limit = min(time.Duration(request.Seconds)*time.Second, nodelink.LongestCommand)
+	limit, longest := usualCommand, nodelink.LongestCommand
+	output := &lastOutput{}
+	if request.Watched {
+		longest = nodelink.LongestWatchedCommand
+		defer output.follow(ctx, stream)()
 	}
-	return runToEnd(ctx, plan, limit)
+	if request.Seconds > 0 {
+		limit = min(time.Duration(request.Seconds)*time.Second, longest)
+	}
+	return runToEnd(ctx, plan, limit, output)
 }
 
 func holdsNul(request nodelink.TerminalRun) bool {
@@ -93,10 +98,9 @@ func prepare(ctx context.Context, program string, arguments []string) *exec.Cmd 
 	return command
 }
 
-func runToEnd(ctx context.Context, plan launch, limit time.Duration) (nodelink.TerminalRan, error) {
+func runToEnd(ctx context.Context, plan launch, limit time.Duration, output *lastOutput) (nodelink.TerminalRan, error) {
 	limited, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	output := &lastOutput{}
 	mark := commandMarker + uuid.NewString()
 	command := prepare(context.WithoutCancel(ctx), plan.path, plan.arguments)
 	command.Dir = plan.directory

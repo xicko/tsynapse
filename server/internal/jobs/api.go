@@ -112,5 +112,6 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("allow-job", http.MethodPut, "/jobs/{jobId}/yes", tag, "Allow a command that waits for a yes", http.StatusOK), s.allow)
 	huma.Register(api, core.Operation("list-job-runs", http.MethodGet, "/jobs/{jobId}/runs", tag, "List the runs of a job, newest first", http.StatusOK), s.listRuns)
 	huma.Register(api, core.Operation("run-job", http.MethodPost, "/jobs/{jobId}/runs", tag, "Run a job now", http.StatusAccepted), s.runNow)
+	huma.Register(api, core.Operation("stop-job-run", http.MethodPost, "/jobs/{jobId}/runs/{runId}/stop", tag, "Stop the command of a run", http.StatusNoContent), s.stopRun)
 	huma.Register(api, core.Operation("get-job-output", http.MethodGet, "/jobs/{jobId}/runs/{runId}/output", tag, "Read what the command of a run printed", http.StatusOK), s.readOutput)
 }

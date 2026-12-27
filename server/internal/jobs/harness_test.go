@@ -21,7 +21,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -207,7 +206,6 @@ func newHarness(t *testing.T, start string) *harness {
 	hub.computer = &computerStandIn{Devices: fixture.Devices}
 	hub.dependencies.Devices = hub.computer
 	hub.shell = &shellStandIn{}
-	fixture.Nodes.Handlers[nodelink.MethodTerminalRun] = hub.shell.run
 	t.Cleanup(hub.stop)
 	hub.keepRunsMinutesApart()
 	return hub
@@ -223,7 +221,7 @@ func (h *harness) start() {
 	h.t.Helper()
 	h.service = New(h.dependencies, h.computer)
 	h.service.UseGivers(&h.giver)
-	h.service.TellMoments(h.moments.note)
+	h.service.ask = h.shell.ask
 	h.service.probe = h.site.probe
 	h.api = coretest.Serve(h.t, h.service, coretest.Caller)
 	ctx, cancel := context.WithCancel(context.Background())

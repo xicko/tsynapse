@@ -26,7 +26,7 @@ const (
 var errNobody = huma.Error403Forbidden("a command belongs to a person, and this device has no login")
 
 type commandEnd struct {
-	exitCode int64
+	exitCode *int64
 	output   string
 	leftOut  int64
 }
@@ -96,7 +96,7 @@ func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRu
 	if run.Trigger == triggerSchedule {
 		s.noteCommand(ctx, commandAction, job.ID)
 	}
-	result, told := s.commandOutcome(ctx, job, wanted)
+	result, told := s.commandOutcome(ctx, job, run.ID, wanted)
 	if ctx.Err() != nil || run.Trigger == triggerSchedule && !result.failed {
 		return result
 	}
@@ -106,7 +106,7 @@ func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRu
 	return result
 }
 
-func (s *Service) commandOutcome(ctx context.Context, job store.Job, wanted *JobCommand) (result outcome, told string) {
+func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.UUID, wanted *JobCommand) (result outcome, told string) {
 	failed := func(reason string) (outcome, string) {
 		return outcome{failed: true, message: reason}, "Did not run: " + reason
 	}
@@ -122,25 +122,40 @@ func (s *Service) commandOutcome(ctx context.Context, job store.Job, wanted *Job
 		return failed("its computer could not be read")
 	}
 	name := core.ShortName(computer.Name)
-	ran, err := s.callComputer(ctx, computer, wanted)
-	switch {
-	case ctx.Err() != nil:
-		return failed(stoppedMessage)
-	case err != nil:
-		return failed(whyNotRun(err, name))
+	live, end := s.live.begin(runID)
+	defer end()
+	ran, err := s.callComputer(ctx, computer, wanted, live.hear)
+	if err == nil {
+		return outcomeOf(ran, name)
 	}
-	return outcomeOf(ran, name)
+	reason := whyNotRun(err, name)
+	if ctx.Err() != nil {
+		reason = whyStopped(ctx)
+	}
+	result, told = failed(reason)
+	if printed := live.shown(); printed.Text != "" {
+		result.command = &commandEnd{output: printed.Text, leftOut: printed.LeftOut}
+		told = "Broke off on " + name
+	}
+	return result, told
 }
 
-func (s *Service) callComputer(ctx context.Context, computer core.Device, wanted *JobCommand) (ran nodelink.TerminalRan, err error) {
-	ctx, cancel := context.WithTimeout(ctx, nodelink.LongestCommand+answerPatience)
+func whyStopped(ctx context.Context) string {
+	if errors.Is(context.Cause(ctx), errStoppedByHand) {
+		return "it was stopped"
+	}
+	return stoppedMessage
+}
+
+func (s *Service) callComputer(ctx context.Context, computer core.Device, wanted *JobCommand, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
+	ctx, cancel := context.WithTimeout(ctx, nodelink.LongestWatchedCommand+answerPatience)
 	defer cancel()
-	err = s.dependencies.Nodes.Call(ctx, computer.ID, nodelink.MethodTerminalRun, nodelink.TerminalRun{
+	return s.ask(ctx, computer.ID, nodelink.TerminalRun{
 		Folder:  wanted.Folder,
 		Command: inShell(computer.OS, wanted.Line),
-		Seconds: int(nodelink.LongestCommand / time.Second),
-	}, &ran)
-	return ran, err
+		Seconds: int(nodelink.LongestWatchedCommand / time.Second),
+		Watched: true,
+	}, hear)
 }
 
 func inShell(system, line string) []string {
@@ -155,6 +170,8 @@ func whyNotRun(err error, name string) string {
 	switch {
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return name + " is not connected"
+	case errors.Is(err, errBroke):
+		return "the connection to " + name + " broke, and with it the command ended"
 	case errors.Is(err, context.DeadlineExceeded):
 		return name + " did not answer"
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
@@ -166,13 +183,21 @@ func whyNotRun(err error, name string) string {
 	}
 }
 
+func longTime(took time.Duration) string {
+	if hours := took.Round(time.Hour); hours >= 2*time.Hour {
+		return fmt.Sprintf("%d hours", hours/time.Hour)
+	}
+	return fmt.Sprintf("%d minutes", took.Round(time.Minute)/time.Minute)
+}
+
 func outcomeOf(ran nodelink.TerminalRan, name string) (result outcome, told string) {
 	text := plainText(ran.Output)
-	end := commandEnd{exitCode: int64(ran.ExitCode), output: text, leftOut: ran.LeftOut}
+	exitCode := int64(ran.ExitCode)
+	end := commandEnd{exitCode: &exitCode, output: text, leftOut: ran.LeftOut}
 	result = outcome{message: lastLine(text), command: &end}
 	switch {
 	case ran.TimedOut:
-		limit := fmt.Sprintf("after %d minutes", nodelink.LongestCommand/time.Minute)
+		limit := "after " + longTime(time.Duration(ran.Milliseconds)*time.Millisecond)
 		result.failed, result.message = true, "it was stopped "+limit
 		return result, "Stopped on " + name + " " + limit
 	case ran.ExitCode != 0:

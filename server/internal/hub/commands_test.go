@@ -8,7 +8,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -95,6 +99,29 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	if lines := strings.Fields(printed); len(lines) != 2 || lines[0] != "2" || !strings.HasSuffix(lines[1], folder) {
 		t.Fatalf("it printed %q", printed)
 	}
+
+	slow, err := json.Marshal(map[string]any{"parameters": map[string]any{
+		"command": map[string]any{"nodeId": home.DeviceID, "folder": folder, "line": "echo begun; echo $$ >process; sleep 600"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask[jobs.Job](t, joined, owner, http.MethodPatch, "/jobs/"+saved.ID, string(slow), http.StatusOK)
+	long := ask[jobs.JobRun](t, joined, owner, http.MethodPost, runs, "", http.StatusAccepted)
+	until.True(t, "it shows what it prints while it runs", func() bool {
+		return ask[jobs.JobOutput](t, joined, owner, http.MethodGet, runs+"/"+long.ID+"/output", "", http.StatusOK).Text == "begun"
+	})
+	written, err := os.ReadFile(filepath.Join(folder, "process"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	process, err := strconv.Atoi(strings.TrimSpace(string(written)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	coretest.WantStatus(t, joined.send(t, owner, http.MethodPost, runs+"/"+long.ID+"/stop", ""), http.StatusNoContent)
+	until.True(t, "the stopped command is gone", func() bool { return syscall.Kill(process, 0) != nil })
+	until.True(t, "its run is over", func() bool { last := ended(); return last != nil && last.ID == long.ID })
 
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodDelete, trust, ""), http.StatusNoContent)
 	again := ask[jobs.JobRun](t, joined, owner, http.MethodPost, runs, "", http.StatusAccepted)

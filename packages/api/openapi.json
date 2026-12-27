@@ -7443,7 +7443,7 @@
             "type": "string"
           },
           "line": {
-            "description": "What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest",
+            "description": "What sh runs, or PowerShell on Windows. It ends after 6 hours at the latest",
             "maxLength": 4000,
             "minLength": 1,
             "type": "string"
@@ -7488,6 +7488,7 @@
             "type": "integer"
           },
           "text": {
+            "description": "While the command runs, what it printed so far",
             "type": "string"
           }
         },
@@ -22073,6 +22074,50 @@
           }
         },
         "summary": "Read what the command of a run printed",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{jobId}/runs/{runId}/stop": {
+      "post": {
+        "operationId": "stop-job-run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop the command of a run",
         "tags": [
           "jobs"
         ]

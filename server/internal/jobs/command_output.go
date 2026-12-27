@@ -47,8 +47,10 @@ func (s *Service) storeEnd(ctx context.Context, queries *store.Queries, jobID, r
 	if end == nil {
 		return nil
 	}
-	if err := queries.StoreExitCode(ctx, store.StoreExitCodeParams{JobID: jobID, ID: runID, ExitCode: end.exitCode}); err != nil {
-		return fmt.Errorf("store how a command ended: %w", err)
+	if end.exitCode != nil {
+		if err := queries.StoreExitCode(ctx, store.StoreExitCodeParams{JobID: jobID, ID: runID, ExitCode: *end.exitCode}); err != nil {
+			return fmt.Errorf("store how a command ended: %w", err)
+		}
 	}
 	if end.output == "" {
 		return nil
@@ -63,14 +65,12 @@ func (s *Service) storeEnd(ctx context.Context, queries *store.Queries, jobID, r
 }
 
 func (s *Service) markOutputs(ctx context.Context, jobIDs []uuid.UUID, runs []JobRun) error {
-	var ended []uuid.UUID
-	for _, run := range runs {
-		if run.ExitCode != nil {
-			ended = append(ended, uuid.MustParse(run.ID))
-		}
-	}
-	if len(ended) == 0 {
+	if len(jobIDs) == 0 || len(runs) == 0 {
 		return nil
+	}
+	ended := make([]uuid.UUID, 0, len(runs))
+	for _, run := range runs {
+		ended = append(ended, uuid.MustParse(run.ID))
 	}
 	kept, err := s.queries.ListKeptOutputs(ctx, store.ListKeptOutputsParams{JobIds: jobIDs, RunIds: ended})
 	if err != nil {
@@ -93,6 +93,9 @@ func (s *Service) readOutput(ctx context.Context, input *OutputInput) (*core.Out
 	runID, err := parseID(input.RunID)
 	if err != nil {
 		return nil, err
+	}
+	if live, found := s.live.of(runID); found {
+		return &core.Output[JobOutput]{Body: live.shown()}, nil
 	}
 	kept, err := s.queries.GetOutput(ctx, store.GetOutputParams{JobID: jobID, RunID: runID})
 	if errors.Is(err, pgx.ErrNoRows) {

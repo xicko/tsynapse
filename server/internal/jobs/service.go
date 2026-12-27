@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
@@ -35,6 +36,8 @@ type Service struct {
 	probe        func(ctx context.Context, address string) health
 	checking     chan struct{}
 	active       activeRuns
+	live         livePrints
+	ask          func(ctx context.Context, nodeID string, request nodelink.TerminalRun, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error)
 	changed      chan struct{}
 	requests     chan startRequest
 	stopped      chan struct{}
@@ -44,19 +47,22 @@ type Service struct {
 
 func New(dependencies core.Dependencies, waker core.PromptWaker) *Service {
 	dependencies.Now = wallClock(dependencies.Now)
-	return &Service{
+	service := &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		waker:        waker,
 		probe:        newChecker(webaddress.IsRefused, checkTimeout).check,
 		checking:     make(chan struct{}, simultaneousChecks),
 		active:       activeRuns{cancels: map[uuid.UUID]context.CancelCauseFunc{}},
+		live:         livePrints{runs: map[uuid.UUID]*printing{}},
 		changed:      make(chan struct{}, 1),
 		requests:     make(chan startRequest),
 		stopped:      make(chan struct{}),
 		prompted:     make(chan struct{}, 1),
 		tell:         func(core.Moment) {},
 	}
+	service.ask = service.askComputer
+	return service
 }
 
 func wallClock(now func() time.Time) func() time.Time {

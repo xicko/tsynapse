@@ -1,11 +1,12 @@
-import type { JobRun } from '@tsynapse/api';
-import { GroupPart } from '@tsynapse/ui';
+import type { Job, JobRun } from '@tsynapse/api';
+import { FadeIn, GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { QueryList } from '@/queries/query-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
+import { isCommand } from './commands';
 import { deliveryText } from './delivery-text';
 import { runLabel, runLength, runState, runTime } from './job-text';
 import { useJobRuns } from './jobs-queries';
@@ -17,19 +18,21 @@ const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
 type RunRowProps = {
-  readonly jobId: string;
+  readonly job: Job;
   readonly run: JobRun;
   readonly newest: boolean;
   readonly now: number;
   readonly delivery: string | undefined;
 };
 
-function RunRow({ jobId, run, newest, now, delivery }: RunRowProps) {
+function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const { exitCode } = run;
   const code = exitCode ? `Code ${exitCode}` : undefined;
   const facts = [triggers[run.trigger], wokenText(run), code, runLength(run)]
     .filter(Boolean)
     .join(' · ');
+  const printsNow = isCommand(job) && run.status === 'running';
+  const saysMore = run.status !== 'succeeded' || !run.hasOutput;
   return (
     <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
@@ -43,8 +46,10 @@ function RunRow({ jobId, run, newest, now, delivery }: RunRowProps) {
       <Text fontSize="$2" color="$textMuted">
         {runTime(run, now)}
       </Text>
-      {run.message && !run.hasOutput ? <Text select="text">{run.message}</Text> : null}
-      {run.hasOutput ? <RunOutput jobId={jobId} runId={run.id} opens={newest} /> : null}
+      {run.message && saysMore ? <Text select="text">{run.message}</Text> : null}
+      {run.hasOutput || printsNow ? (
+        <RunOutput jobId={job.id} name={job.name} run={run} opens={newest} />
+      ) : null}
       {delivery ? (
         <Text fontSize="$2" color="$textMuted">
           {delivery}
@@ -60,12 +65,13 @@ function RunRow({ jobId, run, newest, now, delivery }: RunRowProps) {
 }
 
 type JobRunsProps = {
-  readonly jobId: string;
+  readonly job: Job;
   readonly now: number;
   readonly header: ReactElement;
 };
 
-export function JobRuns({ jobId, now, header }: JobRunsProps) {
+export function JobRuns({ job, now, header }: JobRunsProps) {
+  const { id: jobId } = job;
   const runs = useJobRuns(jobId);
   const { nameOf } = useTailnetDevices();
   const { data } = runs;
@@ -78,7 +84,7 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
         <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
           <GroupPart first={row === data?.[0]} last={row === data?.at(-1)}>
             <RunRow
-              jobId={jobId}
+              job={job}
               run={row}
               newest={row === data?.[0]}
               now={now}
