@@ -46,7 +46,7 @@ beforeEach(() => {
 test('a slash lists the commands of the agent, and a press writes one', async () => {
   await openSession();
   type('/');
-  expect(await option('/review')).toBeOnTheScreen();
+  expect(await option('/review')).toHaveStyle({ height: 48 });
   type('/com');
   await waitFor(() =>
     expect(screen.queryByRole('option', { name: '/review' })).not.toBeOnTheScreen(),

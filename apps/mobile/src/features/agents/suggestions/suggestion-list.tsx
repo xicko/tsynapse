@@ -12,7 +12,7 @@ import { keepsFocus } from './keeps-focus';
 import type { Suggestion } from './suggestion';
 import type { Suggestions } from './use-suggestions';
 
-const rowHeight = scale.size.true;
+const rowHeight = scale.size[8];
 const frame = scale.line.hairline;
 const inset = scale.space[1];
 const mostRowsAbove = 7;
