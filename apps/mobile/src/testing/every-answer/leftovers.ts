@@ -40,5 +40,14 @@ export const leftoverAnswers = {
         unread: true,
       },
     ],
+    removed: [
+      {
+        folder: '/projects/.worktrees/search-in-the-shop',
+        repository: '/projects/shop',
+        branch: 'feat/search-in-the-shop',
+        removedAt: at(-2_900),
+        sizeBytes: 2_300_000_000,
+      },
+    ],
   },
 } satisfies Partial<EveryAnswer>;

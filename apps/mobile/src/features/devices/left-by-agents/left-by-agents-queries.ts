@@ -1,11 +1,15 @@
-import type { Node } from '@tsynapse/api';
-import { useQuery } from '@tanstack/react-query';
+import type { Node, RemovedWorktree } from '@tsynapse/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { showToast } from '@tsynapse/ui';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 
 import { deviceKeys } from '../keys';
+
+import { nameOf } from './left-by-agents-words';
 
 const lookingLimit = 60_000;
 const lastsFor = 60_000;
@@ -27,5 +31,25 @@ export function useLeftByAgents(nodeId: Node['id'], enabled: boolean) {
     staleTime: lastsFor,
     refetchInterval: ({ state }) => (state.data?.weighing ? whileWeighing : false),
     retry: false,
+  });
+}
+
+export function useBringBack(nodeId: Node['id'], removed: RemovedWorktree) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const name = nameOf(removed);
+  return useMutation({
+    mutationKey: deviceKeys.bringBack(nodeId),
+    mutationFn: async () => {
+      await api.POST('/agent-leftovers/bring-back', {
+        body: { nodeId, folder: removed.folder },
+        fetch: hubFetchWithin(lookingLimit),
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: deviceKeys.leftByAgents(nodeId) });
+      showToast({ title: `${name} is back`, message: 'Its branch and its files are as before.' });
+    },
+    onError: (error) => showFailure(`Could not bring back ${name}`, error),
   });
 }

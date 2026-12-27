@@ -8,6 +8,7 @@ import { ScrollView, Text, View } from 'tamagui';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useSettings } from '@/features/settings/settings-queries';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -16,6 +17,7 @@ import { ComputerName } from '../computer-name';
 
 import { useLeftByAgents } from './left-by-agents-queries';
 import { detailOf, inOrder, nameOf, sizeText, summaryOf } from './left-by-agents-words';
+import { RemovedWorktrees } from './removed-worktrees';
 import { useLeftMenu } from './use-left-menu';
 
 const noAgents: Obstacle = {
@@ -23,48 +25,55 @@ const noAgents: Obstacle = {
   help: 'A computer with Claude Code or Codex shows here what they left.',
 };
 
+const goesByItself =
+  'A finished worktree goes by itself when nothing in it changed for a day and no session goes on in it. Everything else stays.';
+
 type WorktreesProps = { readonly node: Node; readonly list: AgentLeftoverList };
+
+function AboutWorktrees({ node, list }: WorktreesProps) {
+  const { settings } = useSettings();
+  const isRemoving = settings?.removeDoneWorktrees === true && node.os !== 'windows';
+  return (
+    <Text px="$1" fontSize="$2" color="$textMuted">
+      {[
+        list.items.length > 0
+          ? 'These are the Git worktrees in its folders for agents.'
+          : 'There is no worktree in its folders for agents now.',
+        isRemoving ? goesByItself : 'Nothing here is deleted by itself.',
+        ...(list.complete ? [] : ['There was more than the computer could look at.']),
+      ].join(' ')}
+    </Text>
+  );
+}
 
 function Worktrees({ node, list }: WorktreesProps) {
   const now = useNow();
   const menuOf = useLeftMenu(node);
-  if (list.items.length === 0) {
-    return (
-      <EmptyState title="No worktrees" message="There is none in the folders for agents there." />
-    );
-  }
+  if (list.items.length === 0) return null;
   return (
-    <>
-      <Group>
-        {inOrder(list).map((left) => {
-          const actions = menuOf(left);
-          const name = nameOf(left);
-          return (
-            <Row
-              key={left.folder}
-              icon={Folder}
-              title={name}
-              titleLines={2}
-              detail={detailOf(left, now)}
-              label={[name, sizeText(left), detailOf(left, now)].filter(Boolean).join(', ')}
-              trailing={
-                <Text fontSize="$2" color="$textMuted">
-                  {sizeText(left)}
-                </Text>
-              }
-              actions={actions}
-              onPress={(event) => showMenu(name, actions, event)}
-            />
-          );
-        })}
-      </Group>
-      <Text px="$1" fontSize="$2" color="$textMuted">
-        {[
-          'These are the Git worktrees in its folders for agents. Nothing here is deleted by itself.',
-          ...(list.complete ? [] : ['There was more than the computer could look at.']),
-        ].join(' ')}
-      </Text>
-    </>
+    <Group>
+      {inOrder(list).map((left) => {
+        const actions = menuOf(left);
+        const name = nameOf(left);
+        return (
+          <Row
+            key={left.folder}
+            icon={Folder}
+            title={name}
+            titleLines={2}
+            detail={detailOf(left, now)}
+            label={[name, sizeText(left), detailOf(left, now)].filter(Boolean).join(', ')}
+            trailing={
+              <Text fontSize="$2" color="$textMuted">
+                {sizeText(left)}
+              </Text>
+            }
+            actions={actions}
+            onPress={(event) => showMenu(name, actions, event)}
+          />
+        );
+      })}
+    </Group>
   );
 }
 
@@ -83,6 +92,8 @@ function LeftOn({ node }: { readonly node: Node }) {
           <PageColumn kind="text" flex={1} pt={pageEdge} pb={spaceBelow} gap="$4">
             <ComputerName deviceId={node.id} summary={summaryOf(list)} />
             <Worktrees node={node} list={list} />
+            <AboutWorktrees node={node} list={list} />
+            <RemovedWorktrees node={node} removed={list.removed ?? []} />
           </PageColumn>
         </ScrollView>
       )}

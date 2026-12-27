@@ -11,5 +11,6 @@ export const deviceKeys = {
   vitals: (deviceId: string) => ['devices', 'vitals', deviceId],
   vitalHistory: (deviceId: string) => ['devices', 'vitals', deviceId, 'history'],
   leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
+  bringBack: (deviceId: string) => ['devices', 'bring-back', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],
 } as const;
