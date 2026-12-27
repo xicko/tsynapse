@@ -1,5 +1,5 @@
 import type { Notification } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { oneLineOrTwo, Text } from '@tsynapse/ui';
 import { ScrollView, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -23,7 +23,7 @@ function Heading({ notification }: { readonly notification: Notification }) {
         <Text role="heading" fontSize="$7" fontWeight="700" letterSpacing="$7" numberOfLines={3}>
           {headingOf(notification)}
         </Text>
-        <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {appName}
         </Text>
       </YStack>
