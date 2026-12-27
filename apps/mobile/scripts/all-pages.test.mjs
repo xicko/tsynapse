@@ -5,16 +5,23 @@ import { test } from 'node:test';
 import { ids } from '../src/testing/every-answer/index.ts';
 import { emptyAnswer, fullAnswer } from './all-pages/answers.mjs';
 import { categories } from './all-pages/gallery.mjs';
-import { leftOut, pages } from './all-pages/pages.mjs';
+import { leftOut, onlyFromOutside, pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
+import { linksOf, readSources, stepsFrom } from './all-pages/ways.mjs';
 
 const app = new URL('../src/app/', import.meta.url).pathname;
 const notFound = '/+not-found';
 
-const routes = globSync('**/*.tsx', { cwd: app })
-  .filter((file) => !file.endsWith('_layout.tsx'))
-  .map((file) => `/${file.replace(/\.tsx$/, '')}`.replace(/\/\([^)]+\)/g, ''))
-  .map((route) => route.replace(/\/index$/, '') || '/');
+const fileOfRoute = new Map(
+  globSync('**/*.tsx', { cwd: app })
+    .filter((file) => !file.endsWith('_layout.tsx'))
+    .map((file) => {
+      const path = `/${file.replace(/\.tsx$/, '')}`.replace(/\/\([^)]+\)/g, '');
+      return [path.replace(/\/index$/, '') || '/', `app/${file}`];
+    }),
+);
+const routes = Array.from(fileOfRoute.keys());
+const sources = readSources(`${app}../`);
 
 const parametersIn = (route) => route.split('[').length;
 const routeOf = ({ path }) =>
@@ -23,6 +30,11 @@ const routeOf = ({ path }) =>
       new RegExp(`^${route.replace(/\[[^\]]+\]/g, '[^/]+')}$`).test(path.split('?')[0]),
     )
     .toSorted((one, other) => parametersIn(one) - parametersIn(other))[0] ?? notFound;
+
+const changedTwice = {
+  agentPolicies: 'the start of an agent offers to keep what was chosen there',
+  agentPolicyExceptions: 'a computer that is gone has no page, so the list forgets its choice',
+};
 
 const bodyOf = ({ body }) => JSON.parse(body);
 
@@ -38,11 +50,7 @@ test('every route of the app has a page in the list, or a reason why not', () =>
 });
 
 test('a page stands at one address, and what shows it elsewhere is a link', () => {
-  const src = `${app}../`;
-  const sources = globSync('**/*.{ts,tsx}', { cwd: src })
-    .filter((file) => !/\.test\.tsx?$/.test(file))
-    .map((file) => ({ file, text: readFileSync(src + file, 'utf8') }));
-  const pagesInRoutes = sources.flatMap(({ file, text }) =>
+  const pagesInRoutes = Array.from(sources).flatMap(([file, text]) =>
     Array.from(
       text.matchAll(/^export \{ (\w+) as default \} from '@\/(.+)';$/gm),
       ([, page, home]) => ({
@@ -54,11 +62,44 @@ test('a page stands at one address, and what shows it elsewhere is a link', () =
   );
   assert.ok(pagesInRoutes.length > 20);
   const twice = pagesInRoutes.flatMap(({ route, page, home }) =>
-    sources
-      .filter(({ file, text }) => file !== route && file !== home && text.includes(`<${page}`))
-      .map(({ file }) => `${page} is the page of ${route} and stands in ${file} too`),
+    Array.from(sources)
+      .filter(([file, text]) => file !== route && file !== home && text.includes(`<${page}`))
+      .map(([file]) => `${page} is the page of ${route} and stands in ${file} too`),
   );
   assert.deepEqual(twice, []);
+});
+
+test('every page is at most two steps from the bar or from the settings', () => {
+  const linksIn = linksOf(sources, routeOf);
+  const places = routes.filter((route) => fileOfRoute.get(route).includes('/(tabs)/'));
+  assert.ok(places.length > 5);
+  const steps = stepsFrom([...places, '/settings'], (route) => linksIn(fileOfRoute.get(route)));
+  const reasons = { ...leftOut, ...onlyFromOutside, [notFound]: 'is no page' };
+  const tooFar = routes.filter((route) => !reasons[route] && !(steps.get(route) <= 2));
+  assert.deepEqual(tooFar, []);
+  assert.deepEqual(
+    Object.keys(onlyFromOutside).filter((route) => steps.has(route)),
+    [],
+  );
+});
+
+test('a setting of the hub is changed on one page', () => {
+  const change = sources.get('features/settings/settings-change.ts');
+  const settings = Array.from(change.matchAll(/^ {2}\| '(\w+)'$/gm), ([, setting]) => setting);
+  assert.ok(settings.length > 10);
+  const placesOf = (setting) => {
+    const changes = new RegExp(`\\b(?:save|mutate|onChange)\\(\\{\\s*${setting}\\b`);
+    return Array.from(sources).flatMap(([file, text]) => (changes.test(text) ? [file] : []));
+  };
+  const found = Object.fromEntries(settings.map((setting) => [setting, placesOf(setting)]));
+  const wrong = Object.entries(found).filter(
+    ([setting, files]) => files.length !== 1 && !changedTwice[setting],
+  );
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(
+    Object.keys(changedTwice).filter((setting) => found[setting]?.length !== 2),
+    [],
+  );
 });
 
 test('every category of the gallery is a page of the list', () => {

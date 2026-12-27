@@ -96,3 +96,7 @@ export const leftOut = {
   '/nodes': 'leads to the devices',
   '/panel': 'leads to the copied texts, except in the desktop app',
 };
+
+export const onlyFromOutside = {
+  '/agents/in-tmux': 'opens from the message of an agent in tmux',
+};

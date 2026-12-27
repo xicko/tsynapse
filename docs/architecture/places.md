@@ -6,7 +6,8 @@ Read this before you add something that can be seen. The questions of the pull r
 
 - **A thing has one page.** A second way there is a link, never a second page or a sheet with the same part. `all-pages.test.mjs` refuses a page that stands at an address and inside of another page.
 - **A new feature first shapes a page that is there.** A page of its own needs a job that no page has.
-- **A setting stands where its effect is seen.** The page Settings holds only what belongs to no other page, and a setting that the app can decide by itself is not one.
+- **A setting stands where its effect is seen.** The page Settings has no switch, it only leads on, and a setting that the app can decide by itself is not one. The same test refuses a setting of the hub that two pages change.
+- **A page is at most two steps from the bar or from Settings.** The test follows the links in the code and names each page that is farther away, or that nothing leads to.
 - **The bar at the bottom has at most eight places.** What shows one device opens from that device.
 - **What the hub happens to know is no reason to show it.** Say which question of a person it answers.
 
