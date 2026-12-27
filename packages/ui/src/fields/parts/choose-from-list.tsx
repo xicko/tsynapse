@@ -8,6 +8,7 @@ import { closestFirst } from '../../components/closest-first';
 import { FadeIn } from '../../components/fade-in';
 import { Problem } from '../../components/problem';
 import { SearchField } from '../../components/search-field';
+import { scale } from '../../theme/scale';
 
 import { keysOfList } from './keys-of-list';
 import { chosenFirst, useListed, type Listed, type ListedSource } from './listed';
@@ -127,7 +128,7 @@ export function ChooseFromList({
         }}
       />
       <View
-        minH={Math.max(tallest, 96)}
+        minH={Math.max(tallest, scale.size[11])}
         justify={shown.length > 0 ? 'flex-start' : 'center'}
         onLayout={({ nativeEvent }) => measure(nativeEvent.layout.height)}
       >

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '../../components/pressable';
+import { scale } from '../../theme/scale';
 
 import type { Listed } from './listed';
 
@@ -76,8 +77,8 @@ export function ListedLine({ entry, pointedAt, onChoose, ...said }: ListedLinePr
           </Text>
         ) : null}
       </YStack>
-      <View width={18} shrink={0}>
-        {said.chosen ? <Check size={18} color="$accentText" /> : null}
+      <View width={scale.icon.standard} shrink={0}>
+        {said.chosen ? <Check size={scale.icon.standard} color="$accentText" /> : null}
       </View>
     </Line>
   );

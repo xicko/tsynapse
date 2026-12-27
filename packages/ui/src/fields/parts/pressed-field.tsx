@@ -4,7 +4,9 @@ import { Spinner, styled, Text, View, XStack } from 'tamagui';
 
 import { FadeIn } from '../../components/fade-in';
 import { FieldFrame, useFieldWords, type FieldWords } from '../../components/field-frame';
-import { focusRing, reachable } from '../../components/pressable';
+import { reachable } from '../../components/pressable';
+import { focusRing } from '../../theme/focus-ring';
+import { scale } from '../../theme/scale';
 
 const Pressed = styled(XStack, {
   tag: 'button',
@@ -16,7 +18,7 @@ const Pressed = styled(XStack, {
   minH: '$8',
   px: '$3',
   py: '$2',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: '$borderColor',
   rounded: '$4',
   bg: '$field',
@@ -93,7 +95,7 @@ export function PressedField({
               <Spinner aria-hidden size="small" color="$textMuted" />
             </FadeIn>
           ) : (
-            <ChevronDown size={18} color="$textMuted" />
+            <ChevronDown size={scale.icon.standard} color="$textMuted" />
           )}
         </View>
       </Pressed>
