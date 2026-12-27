@@ -53,12 +53,17 @@ func (b *bench) environment() []string {
 
 func (b *bench) git(folder string, arguments ...string) string {
 	b.t.Helper()
+	return b.gitAt("", folder, arguments...)
+}
+
+func (b *bench) gitAt(date, folder string, arguments ...string) string {
+	b.t.Helper()
 	command := exec.CommandContext(b.t.Context(), b.path, arguments...)
 	command.Dir = folder
 	command.Env = append(b.environment(),
 		"GIT_AUTHOR_NAME=Someone", "GIT_AUTHOR_EMAIL=someone@example.com",
 		"GIT_COMMITTER_NAME=Someone", "GIT_COMMITTER_EMAIL=someone@example.com",
-		"GIT_ALLOW_PROTOCOL=file")
+		"GIT_COMMITTER_DATE="+date, "GIT_ALLOW_PROTOCOL=file")
 	output, err := command.CombinedOutput()
 	if err != nil {
 		b.t.Fatalf("git %v: %v\n%s", arguments, err, output)

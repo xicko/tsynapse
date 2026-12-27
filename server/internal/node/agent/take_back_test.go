@@ -115,6 +115,32 @@ func TestWhatChangedSinceTheLookIsLookedAtAgain(t *testing.T) {
 	b.expectText(filepath.Join(place, "b.txt"), "one\n")
 }
 
+func TestATurnThatTookOverMainLeavesTheWorkOfOthers(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", "theirs.txt": "one\n"})
+	request := b.request(claudeName, folder, "run echo two >> a.txt")
+	place, id := b.apart(request).Directory, request.SessionID
+	b.turnsEnd(id, 1)
+	agenttest.Write(t, filepath.Join(folder, "theirs.txt"), "two\n")
+	agenttest.Write(t, filepath.Join(folder, "new.txt"), "two\n")
+	b.computer.Git(folder, "add", "-A")
+	b.computer.Git(folder, "commit", "-qm", "theirs")
+	b.say(id, "run echo three >> a.txt && git -c user.name=Agent -c user.email=agent@example.com commit -qam mine && git -c user.name=Agent -c user.email=agent@example.com merge -q --no-edit main")
+	b.turnsEnd(id, 2)
+
+	look := b.takeBack(id, "")
+	if !slices.Equal(namesOf(look.Changes), []string{"change a.txt"}) || look.Arrived != 2 || look.Commits != 2 || len(look.Stays) != 0 {
+		t.Fatalf("the look gives %+v", look)
+	}
+	if done := b.takeBack(id, look.State); !done.Done {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	if left := b.computer.Git(place, "status", "--short"); left != " M a.txt\n" {
+		t.Fatalf("after it Git says %q", left)
+	}
+}
+
 func TestNoTurnIsTakenBackWhereItMustNot(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

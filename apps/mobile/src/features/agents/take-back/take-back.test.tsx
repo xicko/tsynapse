@@ -76,6 +76,7 @@ async function openChanges(fields: Partial<AgentSession> = {}) {
 test('shows what would change, takes the turn back and offers the way back', async () => {
   shown = look({
     stays: [{ path: 'film.mp4', reason: 'large' }],
+    arrived: 640,
     commits: 2,
     pushed: 1,
   });
@@ -86,6 +87,7 @@ test('shows what would change, takes the turn back and offers the way back', asy
   expect(screen.getByText('Goes back · src')).toBeOnTheScreen();
   expect(screen.getByText('Goes away · src')).toBeOnTheScreen();
   expect(screen.getByText('Too large to be kept')).toBeOnTheScreen();
+  expect(screen.getByText('640 files from commits made elsewhere stay.')).toBeOnTheScreen();
   expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();
   expect(sent()).toHaveLength(0);
   fireEvent.press(await button('Undo'));

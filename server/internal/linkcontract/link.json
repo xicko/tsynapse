@@ -3563,6 +3563,10 @@
       "AgentTakeBack": {
         "additionalProperties": true,
         "properties": {
+          "arrived": {
+            "format": "int64",
+            "type": "integer"
+          },
           "began": {
             "format": "date-time",
             "type": "string"

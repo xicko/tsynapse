@@ -21,9 +21,11 @@ var (
 )
 
 type Return struct {
-	Now    Snapshot
-	Wanted Snapshot
-	Stays  []Omitted
+	Now     Snapshot
+	Wanted  Snapshot
+	Stays   []Omitted
+	Arrived int64
+	Commits Commits
 }
 
 func (r *Return) IsNothing() bool {
@@ -45,8 +47,27 @@ func (p Program) PlanReturn(ctx context.Context, directory string, baseline Base
 	if err != nil {
 		return Return{}, asGone(err)
 	}
-	plan := Return{Now: now, Stays: largeOnes(from.Large, reached.Large, now.Large)}
+	commits, err := p.commitsBetween(ctx, baseline.Folder, from, now)
+	if err != nil {
+		return Return{}, asGone(err)
+	}
+	arrived, err := p.touchedBy(ctx, baseline.Folder, commits.elsewhere)
+	if err != nil {
+		return Return{}, asGone(err)
+	}
+	plan := Return{Now: now, Commits: commits}
+	for _, large := range largeOnes(from.Large, reached.Large, now.Large) {
+		if arrived[baseline.Prefix+large.Path] {
+			plan.Arrived++
+		} else {
+			plan.Stays = append(plan.Stays, large)
+		}
+	}
 	back := slices.DeleteFunc(backwards(turned, later), func(one entry) bool {
+		if arrived[one.path] {
+			plan.Arrived++
+			return true
+		}
 		reason, stays := reasonToStay(one, baseline.Prefix, later, from.Large, reached.Large, now.Large)
 		if stays {
 			plan.stay(strings.TrimPrefix(one.path, baseline.Prefix), reason)
@@ -230,22 +251,4 @@ func (g ground) willBeEmpty(folder string) bool {
 		return err
 	})
 	return err == nil
-}
-
-type Commits struct {
-	Made   int64
-	Pushed int64
-}
-
-func (p Program) CommitsSince(ctx context.Context, baseline Baseline, from Snapshot) (Commits, error) {
-	if from.Commit == "" {
-		return Commits{}, nil
-	}
-	sinceThen := []string{"--first-parent", "HEAD", "--not", from.Commit}
-	made, err := p.countCommits(ctx, baseline.Folder, sinceThen...)
-	if err != nil || made == 0 {
-		return Commits{}, err
-	}
-	loose, err := p.countCommits(ctx, baseline.Folder, append(sinceThen, "--remotes")...)
-	return Commits{Made: made, Pushed: made - loose}, err
 }

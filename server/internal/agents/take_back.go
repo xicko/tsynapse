@@ -47,7 +47,8 @@ type AgentTakeBack struct {
 	Removed       int64              `json:"removed"`
 	Stays         []AgentStayingFile `json:"stays" nullable:"false" doc:"Files of the turn that stay as they are"`
 	StaysUnlisted int64              `json:"staysUnlisted" doc:"How many more files stay"`
-	Commits       int64              `json:"commits" doc:"Commits since the turn began. They stay"`
+	Arrived       int64              `json:"arrived,omitempty" doc:"How many files stay because commits from elsewhere changed them during the turn, for example when the agent took over the main branch"`
+	Commits       int64              `json:"commits" doc:"Commits that were made in the worktree since the turn began. They stay"`
 	Pushed        int64              `json:"pushed" doc:"How many of them a remote has"`
 }
 
@@ -154,7 +155,7 @@ func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[Agen
 		Turn: max(found.Turn, 0), TakesBack: max(found.TakesBack, 0), Prompt: shortened(found.Prompt, turnPromptMax),
 		Files: changes.Files, Unlisted: changes.Unlisted, Added: changes.Added, Removed: changes.Removed,
 		Stays: []AgentStayingFile{}, StaysUnlisted: max(found.StaysUnlisted, 0),
-		Commits: max(found.Commits, 0), Pushed: max(found.Pushed, 0),
+		Arrived: max(found.Arrived, 0), Commits: max(found.Commits, 0), Pushed: max(found.Pushed, 0),
 	}
 	if !found.Began.IsZero() {
 		answer.BeganAt = &found.Began

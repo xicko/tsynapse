@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -248,12 +249,81 @@ func TestCommitsOfATurnAreCounted(t *testing.T) {
 	b.git(b.folder, "push", "-q", "origin", "main")
 	between := b.snapshot(baseline)
 	b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "third")
+	now := b.snapshot(baseline)
 	for _, one := range []struct {
 		from   Snapshot
 		wanted Commits
-	}{{baseline.Snapshot(), Commits{Made: 2, Pushed: 1}}, {between, Commits{Made: 1}}, {b.snapshot(baseline), Commits{}}, {Snapshot{}, Commits{}}} {
-		if found, err := b.program.CommitsSince(t.Context(), baseline, one.from); err != nil || found != one.wanted {
+	}{{baseline.Snapshot(), Commits{Made: 2, Pushed: 1}}, {between, Commits{Made: 1}}, {now, Commits{}}, {Snapshot{}, Commits{}}} {
+		if found, err := b.program.commitsBetween(t.Context(), b.folder, one.from, now); err != nil || !reflect.DeepEqual(found, one.wanted) {
 			t.Errorf("since %+v the commits are %+v, %v", one.from, found, err)
 		}
+	}
+}
+
+func TestWhatCameFromElsewhereStays(t *testing.T) {
+	const first, last = "first\n", "last\n"
+	middle := strings.Repeat("the same\n", 10)
+	for name, one := range map[string]struct {
+		join func(b *bench)
+		made int64
+	}{
+		"a merge": {func(b *bench) {
+			b.git(b.folder, "commit", "-qam", "mine")
+			b.git(b.folder, "merge", "-q", "--no-edit", "elsewhere")
+		}, 2},
+		"a rebase": {func(b *bench) {
+			b.git(b.folder, "commit", "-qam", "mine")
+			b.git(b.folder, "rebase", "-q", "elsewhere")
+			b.git(b.folder, "commit", "-q", "--amend", "-m", "mine again")
+		}, 1},
+		"another branch": {func(b *bench) {
+			b.git(b.folder, "stash", "-q")
+			b.git(b.folder, "switch", "-q", "--detach", "elsewhere")
+			b.git(b.folder, "stash", "pop", "-q")
+		}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t)
+			b.repository(map[string]string{"mine.txt": "one\n", "both.txt": first + middle + last, "theirs.txt": "one\n", "gone.txt": "one\n"})
+			elsewhere := filepath.Join(b.home, "elsewhere")
+			b.git(b.folder, "worktree", "add", "-q", "-b", "elsewhere", elsewhere)
+			for path, content := range map[string]string{"both.txt": first + middle + "theirs\n", "theirs.txt": "two\n", "new.txt": "two\n"} {
+				b.write(filepath.Join("..", "home", "elsewhere", path), content)
+			}
+			b.git(elsewhere, "rm", "-q", "gone.txt")
+			b.git(elsewhere, "add", "-A")
+			b.gitAt("2026-01-02T03:04:05Z", elsewhere, "commit", "-qm", "theirs")
+			baseline := b.begin()
+			from := b.snapshot(baseline)
+			b.write("mine.txt", "two\n")
+			b.write("both.txt", "mine\n"+middle+last)
+			one.join(b)
+			to := b.snapshot(baseline)
+			if plan := b.plan(baseline, from, &to); plan.Arrived != 4 || plan.Commits.Made != one.made {
+				t.Fatalf("%d files arrived and %d commits were made", plan.Arrived, plan.Commits.Made)
+			}
+			wanted := b.contents()
+			b.takeBack(baseline, from, to)
+			if content, err := os.ReadFile(filepath.Join(b.folder, "mine.txt")); err != nil || string(content) != "one\n" {
+				t.Fatalf("the file of the turn holds %q, %v", content, err)
+			}
+			b.write("mine.txt", "two\n")
+			b.expectContents("apart from the file of the turn", wanted)
+		})
+	}
+}
+
+func TestWithoutAJournalEveryCommitBelongsToTheTurn(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n"})
+	b.git(b.folder, "config", "core.logAllRefUpdates", "false")
+	b.remove(".git/logs")
+	baseline := b.begin()
+	from := b.snapshot(baseline)
+	b.write("a.txt", "two\n")
+	b.git(b.folder, "commit", "-qam", "second")
+	to := b.snapshot(baseline)
+	if plan := b.plan(baseline, from, &to); plan.Arrived != 0 || plan.Commits.Made != 1 || plan.IsNothing() {
+		t.Fatalf("the plan is %+v", plan)
 	}
 }

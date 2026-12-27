@@ -3630,12 +3630,17 @@
             "format": "int64",
             "type": "integer"
           },
+          "arrived": {
+            "description": "How many files stay because commits from elsewhere changed them during the turn, for example when the agent took over the main branch",
+            "format": "int64",
+            "type": "integer"
+          },
           "beganAt": {
             "format": "date-time",
             "type": "string"
           },
           "commits": {
-            "description": "Commits since the turn began. They stay",
+            "description": "Commits that were made in the worktree since the turn began. They stay",
             "format": "int64",
             "type": "integer"
           },

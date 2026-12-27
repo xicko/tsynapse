@@ -35,6 +35,7 @@ type AgentTakeBack struct {
 	Changes       AgentChanges   `json:"changes"`
 	Stays         []AgentStaying `json:"stays,omitempty"`
 	StaysUnlisted int64          `json:"staysUnlisted,omitempty"`
+	Arrived       int64          `json:"arrived,omitempty"`
 	Commits       int64          `json:"commits,omitempty"`
 	Pushed        int64          `json:"pushed,omitempty"`
 }

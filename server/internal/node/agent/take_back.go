@@ -101,14 +101,10 @@ func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeB
 	if err != nil {
 		return nodelink.AgentTakeBack{}, err
 	}
-	commits, err := n.program.CommitsSince(ctx, n.baseline, last.From)
-	if err != nil {
-		n.tracker.logger.Warn("the commits of a turn are not counted", "session", n.sessionID, "error", withoutPath(err))
-	}
 	answer := nodelink.AgentTakeBack{
 		State: fmt.Sprintf("%d.%s.%s", last.Number, plan.Now.Tree, plan.Wanted.Tree),
 		Turn:  last.Number, TakesBack: last.TakesBack, Prompt: last.Prompt, Began: last.Began,
-		Changes: listed(found, last.Began), Commits: commits.Made, Pushed: commits.Pushed,
+		Changes: listed(found, last.Began), Commits: plan.Commits.Made, Pushed: plan.Commits.Pushed, Arrived: plan.Arrived,
 	}
 	for _, staying := range plan.Stays[:min(len(plan.Stays), staysListed)] {
 		answer.Stays = append(answer.Stays, nodelink.AgentStaying{Path: staying.Path, Reason: stayReasons[staying.Why]})

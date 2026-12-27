@@ -20,6 +20,7 @@ const look: AgentTakeBack = {
   removed: 6,
   stays: [{ path: 'films/checkout.mp4', reason: 'large' }],
   staysUnlisted: 0,
+  arrived: 12,
   commits: 2,
   pushed: 1,
 };

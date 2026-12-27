@@ -52,14 +52,14 @@ func TestATurnIsTakenBackAfterALook(t *testing.T) {
 			Done: request.State == "2.a.b", State: "2.a.b", Turn: 2, Prompt: strings.Repeat("ä", turnPromptMax+1), Began: began,
 			Changes: nodelink.AgentChanges{Files: []nodelink.AgentChangedFile{{Kind: "delete", Path: "a.go", Removed: 4}}, Removed: 4},
 			Stays:   []nodelink.AgentStaying{{Path: "film.mp4", Reason: nodelink.StaysLarge}, {Path: "b.go", Reason: "a new reason"}},
-			Commits: 2, Pushed: 1,
+			Arrived: 640, Commits: 2, Pushed: 1,
 		}, nil
 	}
 	wanted := AgentTakeBack{
 		State: "2.a.b", Turn: 2, Prompt: strings.Repeat("ä", turnPromptMax-1) + "…", BeganAt: &began,
 		Files: []AgentChangedFile{{Kind: "delete", Path: "a.go", Removed: 4}}, Removed: 4,
 		Stays:   []AgentStayingFile{{Path: "film.mp4", Reason: "large"}, {Path: "b.go", Reason: "in_the_way"}},
-		Commits: 2, Pushed: 1,
+		Arrived: 640, Commits: 2, Pushed: 1,
 	}
 	if look := b.takeBack(id, ""); !reflect.DeepEqual(look, wanted) {
 		t.Fatalf("the look is %+v", look)

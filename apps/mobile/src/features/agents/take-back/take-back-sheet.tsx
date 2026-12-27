@@ -22,6 +22,7 @@ import { useTakeBackLook, useTakeTurnBack } from './take-back-queries';
 import {
   commitsStay,
   filesChange,
+  othersStay,
   reasons,
   whatHappens,
   whyItStays,
@@ -124,7 +125,7 @@ function Look({ sessionId, step, look }: LookProps) {
   const { obstacle, state, turn } = look;
   const isAnother = !obstacle && turn !== step.turn;
   const isChanged = data?.takenBack === false && !obstacle;
-  const commits = commitsStay(look);
+  const left = [othersStay(look), commitsStay(look)].filter((line) => line !== undefined);
 
   const close = async () => {
     if (open.current) await SheetManager.hide(sheetId);
@@ -152,11 +153,11 @@ function Look({ sessionId, step, look }: LookProps) {
           <Files look={look} />
         )}
         <Stays look={look} />
-        {commits ? (
-          <Text fontSize="$2" color="$textMuted">
-            {commits}
+        {left.map((line) => (
+          <Text key={line} fontSize="$2" color="$textMuted">
+            {line}
           </Text>
-        ) : null}
+        ))}
       </SheetScroll>
       <FormButtons
         submitLabel={words.submit}

@@ -5441,11 +5441,16 @@ export interface components {
     readonly AgentTakeBack: {
       /** Format: int64 */
       readonly added: number;
+      /**
+       * Format: int64
+       * @description How many files stay because commits from elsewhere changed them during the turn, for example when the agent took over the main branch
+       */
+      readonly arrived?: number;
       /** Format: date-time */
       readonly beganAt?: string;
       /**
        * Format: int64
-       * @description Commits since the turn began. They stay
+       * @description Commits that were made in the worktree since the turn began. They stay
        */
       readonly commits: number;
       /** @description What happens to the files when the turn is taken back */

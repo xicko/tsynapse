@@ -89,6 +89,11 @@ export function filesChange({ files, unlisted }: AgentTakeBack): string {
   return `${filesText(count)} ${count === 1 ? 'changes' : 'change'}`;
 }
 
+export function othersStay({ arrived = 0 }: AgentTakeBack): string | undefined {
+  if (arrived === 0) return undefined;
+  return `${filesText(arrived)} from commits made elsewhere ${arrived === 1 ? 'stays' : 'stay'}.`;
+}
+
 export function commitsStay({ commits, pushed }: AgentTakeBack): string | undefined {
   if (commits === 0) return undefined;
   const made = commits === 1 ? '1 commit stays' : `${commits.toLocaleString('en')} commits stay`;
