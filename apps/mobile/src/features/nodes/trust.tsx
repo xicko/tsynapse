@@ -1,27 +1,60 @@
+import { t } from '@lingui/core/macro';
 import type { Node, WithheldCapability } from '@tsynapse/api';
 import { Button, confirm } from '@tsynapse/ui';
 
 import { ownerAgrees } from '@/lock/authenticate';
 import { timeAgo } from '@/time/format-time';
 
-import {
-  capabilityIcon,
-  capabilityName,
-  howToTrust,
-  sentence,
-  type TrustedCapability,
-} from './capabilities';
+import { capabilityIcon, howToTrust, sentence, type TrustedCapability } from './capabilities';
 import { NodeNote } from './node-note';
 import { useTrust } from './trust-queries';
 
 type Given = NonNullable<Node['trust']>['given'][number];
 
-const uses: Readonly<Record<TrustedCapability, string>> = {
-  adb: 'control phones',
-  terminal: 'open a terminal',
-  agent: 'run coding agents',
-  backup: 'keep copies of the backups',
-  folders: 'sync folders',
+type Said = {
+  readonly allow: (name: string) => string;
+  readonly ask: (name: string) => string;
+  readonly allowed: string;
+  readonly withheld: string;
+  readonly takeBack: (name: string) => string;
+};
+
+const said: Readonly<Record<TrustedCapability, Said>> = {
+  adb: {
+    allow: (name) => t`Allow ${name} to control phones`,
+    ask: (name) => t`Allow ${name} to control phones?`,
+    allowed: t`May control phones`,
+    withheld: t`Not allowed to control phones yet`,
+    takeBack: (name) => t`Take back phone control over adb from ${name}`,
+  },
+  terminal: {
+    allow: (name) => t`Allow ${name} to open a terminal`,
+    ask: (name) => t`Allow ${name} to open a terminal?`,
+    allowed: t`May open a terminal`,
+    withheld: t`Not allowed to open a terminal yet`,
+    takeBack: (name) => t`Take back shell from ${name}`,
+  },
+  agent: {
+    allow: (name) => t`Allow ${name} to run coding agents`,
+    ask: (name) => t`Allow ${name} to run coding agents?`,
+    allowed: t`May run coding agents`,
+    withheld: t`Not allowed to run coding agents yet`,
+    takeBack: (name) => t`Take back agents from ${name}`,
+  },
+  backup: {
+    allow: (name) => t`Allow ${name} to keep copies of the backups`,
+    ask: (name) => t`Allow ${name} to keep copies of the backups?`,
+    allowed: t`May keep copies of the backups`,
+    withheld: t`Not allowed to keep copies of the backups yet`,
+    takeBack: (name) => t`Take back copies of the backups from ${name}`,
+  },
+  folders: {
+    allow: (name) => t`Allow ${name} to sync folders`,
+    ask: (name) => t`Allow ${name} to sync folders?`,
+    allowed: t`May sync folders`,
+    withheld: t`Not allowed to sync folders yet`,
+    takeBack: (name) => t`Take back synced folders from ${name}`,
+  },
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
@@ -34,19 +67,27 @@ const consequences: Readonly<Record<TrustedCapability, string>> = {
     'Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.',
 };
 
-const endings: Readonly<Partial<Record<TrustedCapability, string>>> = {
-  terminal: 'Every terminal on this computer ends at once, with what runs in it.',
-  agent: 'Every agent on this computer ends at once.',
+type Ending = { readonly ask: (name: string) => string; readonly message: string };
+
+const endings: Readonly<Partial<Record<TrustedCapability, Ending>>> = {
+  terminal: {
+    ask: (name) => t`Take back shell from ${name}?`,
+    message: t`Every terminal on this computer ends at once, with what runs in it.`,
+  },
+  agent: {
+    ask: (name) => t`Take back agents from ${name}?`,
+    message: t`Every agent on this computer ends at once.`,
+  },
 };
 
 async function agrees(name: string, capability: TrustedCapability): Promise<boolean> {
   const agreed = await confirm({
-    title: `Allow ${name} to ${uses[capability]}?`,
+    title: said[capability].ask(name),
     message: consequences[capability],
     confirmLabel: 'Allow',
     icon: 'agree',
   });
-  return agreed && (await ownerAgrees(`Allow ${name} to ${uses[capability]}`));
+  return agreed && (await ownerAgrees(said[capability].allow(name)));
 }
 
 type TrustButtonProps = {
@@ -65,7 +106,7 @@ export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonPr
       size="$3"
       minH="$true"
       busy={isPending}
-      aria-label={`Allow ${node.displayName} to ${uses[capability]}`}
+      aria-label={said[capability].allow(node.displayName)}
       onPress={() => void allow()}
     >
       {label}
@@ -73,14 +114,27 @@ export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonPr
   );
 }
 
-export function TakeBackButton({ node, capability, label = 'Take back' }: TrustButtonProps) {
-  const { mutate, isPending } = useTrust(node.id, capability);
+type TakeBackButtonProps = TrustButtonProps & { readonly spoken?: string };
+
+export function TakeBackButton({
+  node: { id, displayName },
+  capability,
+  label = t`Take back`,
+  spoken = said[capability].takeBack(displayName),
+}: TakeBackButtonProps) {
+  const { mutate, isPending } = useTrust(id, capability);
   const takeBack = async () => {
-    const message = endings[capability];
-    const title = `${label} ${capabilityName(capability)} from ${node.displayName}?`;
-    const question = { title, confirmLabel: label, icon: 'takeBack', destroys: true } as const;
-    if (message && !(await confirm({ ...question, message }))) return;
-    mutate(false);
+    const ending = endings[capability];
+    const agreed =
+      !ending ||
+      (await confirm({
+        title: ending.ask(displayName),
+        message: ending.message,
+        confirmLabel: label,
+        icon: 'takeBack',
+        destroys: true,
+      }));
+    if (agreed) mutate(false);
   };
   return (
     <Button
@@ -88,7 +142,7 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
       minH="$true"
       look="outline"
       busy={isPending}
-      aria-label={`${label} ${capabilityName(capability)} from ${node.displayName}`}
+      aria-label={spoken}
       onPress={() => void takeBack()}
     >
       {label}
@@ -109,25 +163,21 @@ export function Withheld({ node, withheld }: WithheldProps) {
   const { capability } = withheld;
   const mayAllow = node.trust?.mayAllow === true;
   return (
-    <XStack gap="$3" items="center">
-      <YStack flex={1} minW={0} gap="$1">
-        <Text fontSize="$2" fontWeight="500" color="$warningText">
-          {`Not allowed to ${uses[capability]} yet`}
-        </Text>
-        {mayAllow ? null : (
-          <Text fontSize="$2" color="$textMuted" select="text">
-            {howElse(node, withheld)}
-          </Text>
-        )}
-      </YStack>
+    <NodeNote
+      icon={capabilityIcon(capability)}
+      title={said[capability].withheld}
+      tone="$warningText"
+      detail={mayAllow ? undefined : howElse(node, withheld)}
+    >
       {mayAllow ? <AllowButton node={node} capability={capability} /> : null}
     </XStack>
   );
 }
 
 function whoAllowed({ source, by, at }: Given, now: number): string {
-  if (source === 'setting') return 'Set on the hub, with hub.sh trust';
-  return `Allowed by ${by ?? 'another device'}${at ? `, ${timeAgo(at, now)}` : ''}`;
+  if (source === 'setting') return t`Set on the hub, with hub.sh trust`;
+  const allowed = by ? t`Allowed by ${by}` : t`Allowed by another device`;
+  return at ? `${allowed}, ${timeAgo(at, now)}` : allowed;
 }
 
 type AllowedProps = { readonly node: Node; readonly given: Given; readonly now: number };
@@ -137,7 +187,7 @@ export function Allowed({ node, given, now }: AllowedProps) {
   return (
     <NodeNote
       icon={capabilityIcon(capability)}
-      title={`May ${uses[capability]}`}
+      title={said[capability].allowed}
       detail={whoAllowed(given, now)}
     >
       {source === 'app' ? <TakeBackButton node={node} capability={capability} /> : null}

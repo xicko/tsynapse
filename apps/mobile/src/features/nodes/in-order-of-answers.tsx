@@ -38,28 +38,30 @@ export function useTellAnswer(id: string, hasAnswered: boolean): boolean {
   return hasAnswered || answered.includes(id);
 }
 
-type LooksProps = {
-  readonly looking: string;
-  readonly looked: string;
+export type LooksWords = {
+  readonly looking: (names: string) => string;
+  readonly looked: (count: number) => string;
+};
+
+type LooksProps = LooksWords & {
   readonly computers: readonly Computer[];
   readonly awaited: readonly Computer[];
 };
 
 function WhoStillLooks({ looking, looked, computers, awaited }: LooksProps) {
   const isDone = awaited.length === 0;
-  const howMany = `${computers.length} ${computers.length === 1 ? 'computer' : 'computers'}`;
   const names = awaited.map(({ displayName }) => displayName);
   return (
     <XStack items="center" gap="$2" px="$1" minH="$6">
       <Text role="status" flex={1} fontSize="$2" color="$textMuted" numberOfLines={1}>
-        {isDone ? `${looked} ${howMany}` : `${looking} ${inOneLine(names)}…`}
+        {isDone ? looked(computers.length) : looking(inOneLine(names))}
       </Text>
       {isDone ? null : <Waiting />}
     </XStack>
   );
 }
 
-type InOrderOfAnswersProps<Item> = Pick<LooksProps, 'looking' | 'looked'> & {
+type InOrderOfAnswersProps<Item> = LooksWords & {
   readonly round?: string;
   readonly items: readonly Item[];
   readonly computerOf: (item: Item) => Computer;

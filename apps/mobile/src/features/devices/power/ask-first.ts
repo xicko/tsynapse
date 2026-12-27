@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -36,7 +37,7 @@ function aboutWaking({ device, action }: Question): string | undefined {
 export function agrees(question: Question, ends: Ends | undefined): Promise<boolean> {
   const { device, action, force } = question;
   const name = actionNames[action];
-  const label = force ? `${name} anyway` : name;
+  const label = force ? t`${name} anyway` : name;
   const parts = [sentenceAbout(action, ends), aboutPrograms(question), aboutWaking(question)];
   return confirm({
     title: `${label}: ${device.displayName}?`,

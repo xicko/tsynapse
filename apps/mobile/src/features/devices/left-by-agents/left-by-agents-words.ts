@@ -1,7 +1,7 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentLeftover, AgentLeftoverList } from '@tsynapse/api';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
-import { filesText } from '@/features/agents/changes/counts';
 import { formatBytes } from '@/features/files/file-facts';
 import { lastPart } from '@/features/terminals/known-folders';
 import { timeAgo } from '@/time/format-time';
@@ -28,36 +28,41 @@ export const inOrder = ({ items, weighing }: AgentLeftoverList): readonly AgentL
 
 function whatIsOnlyThere({ files, commits, ignoredCount }: AgentLeftover): readonly string[] {
   return [
-    ...(files > 0 ? [`${filesText(files)} not committed`] : []),
-    ...(commits
-      ? [`${commits.toLocaleString('en')} ${commits === 1 ? 'commit' : 'commits'} not merged`]
-      : []),
-    ...(ignoredCount > 0 ? [`${filesText(ignoredCount)} that Git ignores`] : []),
-    ...(commits === undefined ? ['no main branch to compare with'] : []),
-  ];
+    plural(files, { 0: '', one: '# file not committed', other: '# files not committed' }),
+    commits === undefined
+      ? t`no main branch to compare with`
+      : plural(commits, { 0: '', one: '# commit not merged', other: '# commits not merged' }),
+    plural(ignoredCount, {
+      0: '',
+      one: '# file that Git ignores',
+      other: '# files that Git ignores',
+    }),
+  ].filter(Boolean);
 }
 
 export function whyItStays(left: AgentLeftover): string {
   const { sessionId, locked, unread } = left;
   const reasons = [
-    ...(sessionId ? ['a session uses it'] : []),
-    ...(locked ? ['locked in Git'] : []),
-    ...(unread ? ['could not be read'] : whatIsOnlyThere(left)),
+    ...(sessionId ? [t`a session uses it`] : []),
+    ...(locked ? [t`locked in Git`] : []),
+    ...(unread ? [t`could not be read`] : whatIsOnlyThere(left)),
   ];
-  const text = reasons.length > 0 ? reasons.join(', ') : 'all of it is merged';
+  const text = reasons.length > 0 ? reasons.join(', ') : t`all of it is merged`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export const detailOf = (left: AgentLeftover, now: number) =>
-  `${whyItStays(left)} · changed ${timeAgo(left.changedAt, now)}`;
+export function detailOf(left: AgentLeftover, now: number): string {
+  const time = timeAgo(left.changedAt, now);
+  return [whyItStays(left), t`changed ${time}`].join(' · ');
+}
 
 export function summaryOf({ items, weighing }: AgentLeftoverList): string {
-  if (items.length === 0) return 'No worktrees';
-  const count = items.length === 1 ? '1 worktree' : `${items.length} worktrees`;
+  if (items.length === 0) return t`No worktrees`;
+  const count = plural({ count: items.length }, { one: '# worktree', other: '# worktrees' });
   const bytes = items.reduce((sum, item) => sum + sizeOf(item), 0);
-  if (weighing)
-    return bytes > 0 ? `${count}, ${formatBytes(bytes)} so far` : `${count}, measuring…`;
-  return `${count}, ${formatBytes(bytes)}`;
+  const size = formatBytes(bytes);
+  if (!weighing) return `${count}, ${size}`;
+  return [count, bytes > 0 ? t`${size} so far` : t`measuring…`].join(', ');
 }
 
 export function largestOf({ items, weighing }: AgentLeftoverList): string | undefined {

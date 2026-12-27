@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Row, type MenuItem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -20,6 +21,26 @@ type DeviceRowProps = {
   readonly now: number;
   readonly shown?: boolean | undefined;
 };
+
+function workOf(agents: number): string {
+  return plural(agents, { one: '# agent is working', other: '# agents are working' });
+}
+
+function factsOf({ device, usualOwner, now }: DeviceRowProps, agents: number): string {
+  const { online, facts: said, lastSeenAt, config, inUseSince } = device;
+  const seen = lastSeenAt ? `Seen ${timeAgo(lastSeenAt, now)}` : 'Never seen';
+  const isWaking = wakeResultOf(device)?.open === true;
+  const about = said?.model
+    ? [said.model, systemOf(device)]
+    : [systemOf(device), mainAddress(device)];
+  const doing = [inUseSince && inUseNow, ...(agents > 0 ? [workOf(agents)] : about)];
+  const powerState = powerStateOf(device);
+  const facts = powerState ? [powerState] : online ? doing : [isWaking ? 'Waking…' : seen];
+  const hasOtherOwner = usualOwner !== undefined && ownerOf(device) !== usualOwner;
+  if (device.belongsToOther || hasOtherOwner) facts.push(ownerOf(device));
+  if (!config.batterySyncEnabled && hasBattery(device)) facts.push('Battery sync off');
+  return facts.filter(Boolean).join(' · ');
+}
 
 type DeviceLineProps = DeviceRowProps & {
   readonly actions?: readonly MenuItem[];

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,10 @@ function tell({ state, reason, automatic }: Update, connected: boolean): Told | 
       return { title, detail: connected ? detail : undefined, tone: '$textMuted' };
     }
     case 'failed':
-      return { title: `Update failed: ${reason ?? 'no reason given'}`, tone: '$dangerText' };
+      return {
+        title: reason ? t`Update failed: ${reason}` : t`Update failed`,
+        tone: '$dangerText',
+      };
     case 'manual':
       return { title: 'Does not update by itself', detail, tone: '$warningText' };
     case 'off':

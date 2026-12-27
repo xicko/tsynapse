@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, WakeHelp } from '@tsynapse/api';
 
 import { timeAgo } from '@/time/format-time';
@@ -8,9 +9,9 @@ type Asleep = Pick<Device, 'displayName' | 'wakeHelp'>;
 type Named = Pick<Device, 'id' | 'displayName'>;
 
 const whyNobodyCan: Readonly<Partial<Record<WakeHelp['chance'], string>>> = {
-  'no-card': 'No network card of it is known',
-  'no-node': 'No other computer is on that can wake it',
-  'turned-off': 'Waking is turned off in the settings',
+  'no-card': t`No network card of it is known`,
+  'no-node': t`No other computer is on that can wake it`,
+  'turned-off': t`Waking is turned off in the settings`,
 };
 
 export function whyNobodyWakes({ wakeHelp }: Pick<Asleep, 'wakeHelp'>): string | undefined {
@@ -26,10 +27,10 @@ export function whoIsMissing(
   const [name] = last ? namesOf([last.deviceId], devices) : [];
   if (!last || !name) return undefined;
   if (last.stillThere) {
-    return `${name} is on in the network of ${displayName}, but tsynapse does not answer there`;
+    return t`${name} is on in the network of ${displayName}, but tsynapse does not answer there`;
   }
-  const seen = `Last seen there: ${name}, ${timeAgo(last.seenAt, now)}`;
-  return `No computer in the network of ${displayName} is on. ${seen}`;
+  const time = timeAgo(last.seenAt, now);
+  return t`No computer in the network of ${displayName} is on. Last seen there: ${name}, ${time}`;
 }
 
 export function whoWakes(
@@ -44,8 +45,9 @@ export function whoWakes(
   if (nobody) return missing ?? nobody;
   const helpers = inOneLine(namesOf(wakeHelp.helpers, devices));
   if (wakeHelp.chance === 'likely') {
-    return helpers ? `${helpers} will wake it` : 'A computer on its network will wake it';
+    return helpers ? t`${helpers} will wake it` : t`A computer on its network will wake it`;
   }
-  const empty = missing ?? `No computer in the network of ${displayName} is on`;
-  return `${empty}. ${helpers || 'Another computer'} will try`;
+  const empty = missing ?? t`No computer in the network of ${displayName} is on`;
+  const tries = helpers ? t`${helpers} will try` : t`Another computer will try`;
+  return `${empty}. ${tries}`;
 }

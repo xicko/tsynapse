@@ -30,7 +30,7 @@ export function useWakeAndStart(wish: StartWish): WakingToStart {
     about: JSON.stringify([asked, choices]),
     here,
     then: count > 1 ? 'Then the agents start by themselves.' : 'Then the agent starts by itself.',
-    missing: 'the agent that you chose does not answer there.',
+    missing: 'The agent that you chose does not answer there.',
     hindrance,
     go,
   });

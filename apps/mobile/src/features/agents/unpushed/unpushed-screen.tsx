@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { EmptyState, Text } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -68,8 +69,10 @@ export function UnpushedScreen() {
                 />
               ) : null}
               <InOrderOfAnswers
-                looking="Looking at"
-                looked="Looked at"
+                looking={(names) => t`Looking at ${names}…`}
+                looked={(count) =>
+                  plural(count, { one: 'Looked at # computer', other: 'Looked at # computers' })
+                }
                 items={here}
                 computerOf={itself}
                 renderItem={(node) => <ComputerWork node={node} />}

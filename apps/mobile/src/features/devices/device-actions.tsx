@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Ellipsis, Power, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { IconButton, showMenu, type MenuItem } from '@tsynapse/ui';
@@ -23,12 +24,17 @@ export function mayWake(device: Device): boolean {
   return !whyNobodyWakes(device) || wakeResultOf(device)?.open === true || isRestarting(device);
 }
 
+function wakeLabel(name: string, now: { restarting: boolean; waking: boolean }): string {
+  if (now.restarting) return t`Restarting ${name}`;
+  return now.waking ? t`Waking ${name}` : t`Wake ${name}`;
+}
+
 export function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
   const restarting = isRestarting(device);
   const { data: devices = [] } = useDevices();
   const now = useNow();
-  const action = `${restarting ? 'Restarting' : waking ? 'Waking' : 'Wake'} ${device.displayName}`;
+  const action = wakeLabel(device.displayName, { restarting, waking });
   const helper = restarting || waking ? undefined : whoWakes(device, devices, now);
   const label = [action, helper].filter(Boolean).join('. ');
   return <IconButton label={label} icon={Power} busy={waking || restarting} onPress={wake} />;

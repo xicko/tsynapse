@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Device, NotBackThing } from '@tsynapse/api';
 import { Cog, Ellipsis, Play, Plug, SquareTerminal, X } from '@tamagui/lucide-icons';
 import { type MenuItem, Reveal, Row, Section, showMenu, Text } from '@tsynapse/ui';
@@ -14,10 +15,13 @@ import { useChooseNotBack, useNotBack } from './not-back-queries';
 const fewThings = 5;
 const icons = { service: Cog, tmux: SquareTerminal, port: Plug } as const;
 
-function detailOf({ kind, port, windows }: NotBackThing): string {
-  if (kind === 'service') return 'Service';
-  if (kind === 'port') return `Held port ${port}`;
-  return windows.length === 1 ? 'tmux session' : `tmux session, ${windows.length} windows`;
+function detailOf({ kind, port = 0, windows }: NotBackThing): string {
+  if (kind === 'service') return t`Service`;
+  if (kind === 'port') return t`Held port ${port}`;
+  return plural(
+    { count: windows.length },
+    { 1: 'tmux session', one: 'tmux session, # window', other: 'tmux session, # windows' },
+  );
 }
 
 type ThingRowProps = { readonly deviceId: string; readonly thing: NotBackThing };

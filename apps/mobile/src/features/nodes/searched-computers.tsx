@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { useIsFocused } from 'expo-router';
 import type { ReactElement } from 'react';
 
@@ -15,8 +16,10 @@ type SearchedComputersProps = {
 export function SearchedComputers({ hosts, words, renderAnswer }: SearchedComputersProps) {
   return (
     <InOrderOfAnswers
-      looking="Searching"
-      looked="Searched"
+      looking={(names) => t`Searching ${names}…`}
+      looked={(count) =>
+        plural(count, { one: 'Searched # computer', other: 'Searched # computers' })
+      }
       round={words}
       items={hosts}
       computerOf={({ node }) => node}

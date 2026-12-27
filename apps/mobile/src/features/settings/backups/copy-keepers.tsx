@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
 import { Group, InfoRow, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -43,7 +44,8 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
                 <TakeBackButton
                   node={{ id: keeper.nodeId, displayName: keeper.name }}
                   capability="backup"
-                  label="Stop"
+                  label={t`Stop`}
+                  spoken={t`Stop copies of the backups from ${keeper.name}`}
                 />
               )}
             </InfoRow>

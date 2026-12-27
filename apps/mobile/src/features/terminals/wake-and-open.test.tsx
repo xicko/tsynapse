@@ -200,7 +200,7 @@ test('after a long time in the background the app asks again', async () => {
   tell();
   await pass(5_000);
   expect(opened()).toBe(0);
-  expect(screen.getByText(/^desk is on now. You asked a while ago/)).toBeOnTheScreen();
+  expect(screen.getByText(/^desk is on\. You asked a while ago/)).toBeOnTheScreen();
   fireEvent.press(await screen.findByRole('button', { name: 'Open a terminal on desk' }));
   await waitFor(() => expect(opened()).toBe(1));
 });

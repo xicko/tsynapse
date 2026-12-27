@@ -217,7 +217,7 @@ test('after a long time in the background nothing starts, and the app asks again
   await agents.wait(30 * minute);
   appState.change('active');
   tell();
-  expect(await screen.findByText(/^desk is on now\. You asked a while ago/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^desk is on\. You asked a while ago/)).toBeOnTheScreen();
   expect(started()).toHaveLength(0);
   expect(field().props['value']).toBe(prompt);
   press('Start');
@@ -233,7 +233,7 @@ test('a computer that comes without its agent says so, and nothing starts', asyn
   await agents.wait(1_000);
   await agents.wait(minute + 1_000);
   expect(
-    await screen.findByText('desk is on, but the agent that you chose does not answer there.'),
+    await screen.findByText('desk is on. The agent that you chose does not answer there.'),
   ).toBeOnTheScreen();
   expect(started()).toHaveLength(0);
 });

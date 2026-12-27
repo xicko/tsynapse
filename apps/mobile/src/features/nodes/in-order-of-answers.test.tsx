@@ -14,8 +14,8 @@ function Answer({ name, answer }: Computer) {
 
 const page = (computers: readonly Computer[], words?: string) => (
   <InOrderOfAnswers
-    looking="Searching"
-    looked="Searched"
+    looking={(names) => `Searching ${names}…`}
+    looked={(count) => `Searched ${count} computers`}
     round={words}
     items={computers}
     computerOf={({ name }) => ({ id: name, displayName: name })}

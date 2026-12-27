@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device, RunningProgram } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
@@ -19,7 +20,11 @@ const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
   confirm({
     title: `End ${name}?`,
     message: [
-      processes > 1 && `All ${processes} of its processes end.`,
+      processes > 1 &&
+        plural(processes, {
+          one: 'All # of its processes end.',
+          other: 'All # of its processes end.',
+        }),
       'What is not saved there can be lost.',
       hostsHub && 'The hub runs on this computer. If it needs this program, it goes offline.',
     ]

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Node, WakeCheck } from '@tsynapse/api';
 
 import { lackOf, sentence } from '@/features/nodes/capabilities';
@@ -17,19 +18,27 @@ function systemOf({ os }: Pick<Device, 'os'>): System {
   return name === 'linux' ? 'linux' : 'other';
 }
 
-const cardOf = ({ card }: WakeCheck) => card ?? 'the network card';
 const plainName = /^[\w.:-]+$/;
 
-const inDeviceManager = (card: string) =>
-  `Open Device Manager > Network adapters and the properties of ${card}.`;
+const inDeviceManager = ({ card }: WakeCheck) =>
+  card
+    ? t`Open Device Manager > Network adapters and the properties of ${card}.`
+    : t`Open Device Manager > Network adapters and the properties of the network card.`;
 
 const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
   windows: (check) => ({
-    title: `${cardOf(check)} does not listen for the wake packet`,
-    help: `${inDeviceManager(cardOf(check))} Under Advanced, set "Wake on Magic Packet" to Enabled. With Modern Standby its name ends with "S0ix power state".`,
+    title: check.card
+      ? t`${check.card} does not listen for the wake packet`
+      : t`The network card does not listen for the wake packet`,
+    help: [
+      inDeviceManager(check),
+      t`Under Advanced, set "Wake on Magic Packet" to Enabled. With Modern Standby its name ends with "S0ix power state".`,
+    ].join(' '),
   }),
   linux: (check) => ({
-    title: `Wake on LAN is off for ${cardOf(check)}`,
+    title: check.card
+      ? t`Wake on LAN is off for ${check.card}`
+      : t`Wake on LAN is off for the network card`,
     help: 'It lasts until the next start. To keep it, set wakeonlan in netplan or 802-3-ethernet.wake-on-lan in NetworkManager.',
     ...(check.card && plainName.test(check.card)
       ? { command: `sudo ethtool -s ${check.card} wol g` }
@@ -38,7 +47,7 @@ const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
 };
 
 const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix | undefined>> = {
-  cable: (check, system) =>
+  cable: ({ card = 'Wi-Fi' }, system) =>
     system === 'mac'
       ? {
           title: 'It is on Wi-Fi',
@@ -46,7 +55,10 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
         }
       : {
           title: 'It has no network cable',
-          help: `It uses ${check.card ?? 'Wi-Fi'}. Connect it to the router with a cable, because waking over Wi-Fi rarely works.`,
+          help: [
+            t`It uses ${card}.`,
+            t`Connect it to the router with a cable, because waking over Wi-Fi rarely works.`,
+          ].join(' '),
         },
   'network-access': () => ({
     title: 'Wake for network access is off',
@@ -55,8 +67,13 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
   }),
   'magic-packet': (check, system) => magicPacket[system]?.(check),
   'may-wake': (check) => ({
-    title: `${cardOf(check)} may not wake the computer`,
-    help: `${inDeviceManager(cardOf(check))} Under Power Management, turn on "Allow this device to wake the computer".`,
+    title: check.card
+      ? t`${check.card} may not wake the computer`
+      : t`The network card may not wake the computer`,
+    help: [
+      inDeviceManager(check),
+      t`Under Power Management, turn on "Allow this device to wake the computer".`,
+    ].join(' '),
   }),
   'fast-startup': () => ({
     title: 'Fast Startup is on',

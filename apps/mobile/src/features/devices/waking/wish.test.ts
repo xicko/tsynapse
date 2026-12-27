@@ -61,7 +61,7 @@ describe('what happens to a wish', () => {
     const again = 'You asked a while ago, so nothing starts by itself. Press again.';
     const seen = { devices: [asleep()], isReady: () => false };
     expect(lateText(['desk'], seen)).toBe(again);
-    expect(lateText(['desk'], { ...seen, isReady: () => true })).toBe(`desk is on now. ${again}`);
+    expect(lateText(['desk'], { ...seen, isReady: () => true })).toBe(`desk is on. ${again}`);
   });
 
   test('a wake that failed ends it, but not one from before', () => {
@@ -86,7 +86,7 @@ describe('what happens to a wish', () => {
       ending: {
         ids: ['desk'],
         tone: 'problem',
-        text: 'desk is on, but tsynapse does not answer there.',
+        text: 'desk is on. tsynapse does not answer there.',
       },
     });
   });

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { DevicePackages, Node, PackageList } from '@tsynapse/api';
 
 import { obstacleTo, sentence, type Obstacle } from '@/features/nodes/capabilities';
@@ -46,6 +47,14 @@ export function listsOf({ items, others }: DevicePackages): readonly ShownList[]
   return [...items, { ...told, manager: 'none', packages: names.map((name) => ({ name })) }];
 }
 
+export const programsText = (count: number) =>
+  plural(count, { one: '# program', other: '# programs' });
+
+export function readText(count: number, readAt: string, now: number): string {
+  const time = timeAgo(readAt, now);
+  return [programsText(count), t`read ${time}`].join(', ');
+}
+
 export const countOf = (lists: readonly ShownList[]) =>
   lists.reduce((sum, { packages }) => sum + packages.length, 0);
 
@@ -53,9 +62,7 @@ export const kindOf = ({ kind }: Package) => (kind ? kindNames[kind] : undefined
 
 export function summaryOf(programs: DevicePackages, now: number): string | undefined {
   const { readAt } = programs;
-  if (!readAt) return undefined;
-  const count = countOf(listsOf(programs));
-  return `${count === 1 ? '1 program' : `${count} programs`}, read ${timeAgo(readAt, now)}`;
+  return readAt && readText(countOf(listsOf(programs)), readAt, now);
 }
 
 export function titleOf({ manager, packages }: ShownList): string {
@@ -69,7 +76,8 @@ export function troubleOf(
 ): string | undefined {
   if (!problem) return undefined;
   const said = sentence(problem);
-  return readAt === lastReadAt ? said : `${said} This list was read ${timeAgo(readAt, now)}.`;
+  const time = timeAgo(readAt, now);
+  return readAt === lastReadAt ? said : [said, t`This list was read ${time}.`].join(' ');
 }
 
 export function withWords(lists: readonly ShownList[], typed: string): readonly ShownList[] {
