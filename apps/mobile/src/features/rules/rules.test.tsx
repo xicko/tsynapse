@@ -35,7 +35,7 @@ const bodies = (method: string) =>
 async function chooseProblem(name: string) {
   fireEvent.press(await screen.findByRole('button', { name: /^Which problem, / }));
   fireEvent.press(await screen.findByRole('radio', { name }));
-  await sheetToClose('Which problem');
+  await waitFor(() => expect(screen.queryByRole('radio', { name })).not.toBeOnTheScreen());
 }
 
 beforeEach(() => {
@@ -268,7 +268,7 @@ test('the form offers what can work, and what the rule has already', async () =>
   });
   const rule = createRule({
     trigger: { kind: 'problem' },
-    actions: [{ kind: 'wake', deviceId: 'old' }],
+    actions: [{ kind: 'wake', deviceId: 'old', targetName: 'old' }],
   });
   rules = [rule];
   await openRules();
@@ -285,6 +285,8 @@ test('the form offers what can work, and what the rule has already', async () =>
   pick('checkbox', 'Start an agent');
   expect(await screen.findByRole('radio', { name: 'desk' })).toBeOnTheScreen();
   expect(screen.queryByRole('radio', { name: 'cloud' })).toBeNull();
+  press('Cancel');
+  await sheetToClose('Edit rule');
 });
 
 test('a problem runs a job, and a job that fails sends a message', async () => {

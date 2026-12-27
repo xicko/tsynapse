@@ -263,3 +263,20 @@ test('a rule keeps the task of its agent apart from its message', () => {
     problems: { task: 'Enter what it should do.' },
   });
 });
+
+test('the page and the task stay when their computer is gone', () => {
+  const { page, screens, task, agentOn } = draftOf(
+    createRule({
+      actions: [
+        { kind: 'send-page', deviceId: 'gone', url: 'https://example.com' },
+        { kind: 'start-agent', deviceId: 'gone', task: 'Look what fills it' },
+      ],
+    }),
+  );
+  expect({ page, screens, task, agentOn }).toEqual({
+    page: 'https://example.com',
+    screens: [],
+    task: 'Look what fills it',
+    agentOn: undefined,
+  });
+});
