@@ -865,6 +865,79 @@
         ],
         "type": "object"
       },
+      "AgentConversationPart": {
+        "additionalProperties": true,
+        "properties": {
+          "before": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "conversation": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "from": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "said": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSaid"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "said",
+          "provider",
+          "conversation",
+          "title",
+          "directory",
+          "startedAt",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentConversationSearch": {
+        "additionalProperties": true,
+        "properties": {
+          "except": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
       "AgentConversationTokens": {
         "additionalProperties": true,
         "properties": {
@@ -884,6 +957,35 @@
         "required": [
           "sessionId",
           "spans"
+        ],
+        "type": "object"
+      },
+      "AgentConversationWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "before": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conversation": {
+            "type": "string"
+          },
+          "from": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "limit": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "conversation",
+          "limit"
         ],
         "type": "object"
       },
@@ -1375,6 +1477,69 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AgentFoundConversation": {
+        "additionalProperties": true,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "conversation": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "hit": {
+            "$ref": "#/components/schemas/AgentSaid"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "conversation",
+          "title",
+          "directory",
+          "startedAt",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentFoundConversations": {
+        "additionalProperties": true,
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/AgentFoundConversation"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "elsewhere": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversations",
+          "complete"
+        ],
         "type": "object"
       },
       "AgentGone": {
@@ -2081,6 +2246,39 @@
         },
         "required": [
           "model"
+        ],
+        "type": "object"
+      },
+      "AgentSaid": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cut": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "position": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "steps": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "kind",
+          "text",
+          "at"
         ],
         "type": "object"
       },
@@ -6708,6 +6906,32 @@
         }
       }
     },
+    "/agent.conversations": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentConversationSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFoundConversations"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew": {
       "post": {
         "requestBody": {
@@ -8026,6 +8250,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BuildPart"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.readConversation": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentConversationWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConversationPart"
                 }
               }
             },
@@ -9926,6 +10176,7 @@
                   "manager",
                   "may-wake",
                   "merged",
+                  "message",
                   "message_manager",
                   "message_worker",
                   "missing",
@@ -9962,6 +10213,7 @@
                   "power",
                   "press_key",
                   "program",
+                  "prompt",
                   "question",
                   "queue",
                   "read",

@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/agent/conversations"
 	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/agent/tokens"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
@@ -82,6 +83,7 @@ type Executor struct {
 	skillAbility   *answers[bool]
 	meter          *processes.Meter
 	tokens         *tokens.Book
+	library        *conversations.Library
 	simulated      *simulated.Phones
 	limit          *limitKeeper
 	queue          *heavy.Queue
@@ -137,6 +139,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		sessions: map[string]*session{},
 		boxes:    map[string]*outbox{},
 	}
+	executor.library = conversations.NewLibrary(conversationHome, executor.isForAgents)
 	executor.locate, executor.locateGit, executor.locateGitHub = executor.findProgram, executor.findGit, executor.findGitHub
 	executor.listed = newFileLists(executor.listFiles)
 	executor.limit.pause = executor.pauseSessions
