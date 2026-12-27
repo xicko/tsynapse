@@ -16,7 +16,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/straight"
 )
 
-const contentPath = "GET /api/v1/files/{fileId}/content"
+const (
+	contentPath = "GET /api/v1/files/{fileId}/content"
+	mostRepeats = 3
+)
 
 var (
 	errNoAddress = errors.New("this computer has no address on the tailnet")
@@ -58,6 +61,8 @@ type readyFile struct {
 	interrupt   context.CancelCauseFunc
 	serving     int
 	reached     int64
+	furthest    int64
+	repeats     int
 	whenMoved   context.CancelCauseFunc
 	isOnHub     bool
 }
@@ -223,6 +228,8 @@ func (h *handedOut) Read(target []byte) (int, error) {
 	_ = h.controller.SetWriteDeadline(time.Now().Add(h.visit.file.shelf.silence))
 	if h.hasBegun {
 		h.visit.file.handed(h.position)
+	} else {
+		h.visit.file.beginsAt(h.position)
 	}
 	h.hasBegun = true
 	count, err := h.ReadSeeker.Read(target)
@@ -233,9 +240,20 @@ func (h *handedOut) Read(target []byte) (int, error) {
 	return count, err
 }
 
+func (f *readyFile) beginsAt(position int64) {
+	f.shelf.mutex.Lock()
+	defer f.shelf.mutex.Unlock()
+	if position < f.furthest {
+		f.repeats++
+	}
+}
+
 func (f *readyFile) handed(reached int64) {
 	f.shelf.mutex.Lock()
-	if reached <= f.reached {
+	if reached > f.furthest {
+		f.furthest, f.repeats = reached, 0
+	}
+	if f.repeats > mostRepeats {
 		f.shelf.mutex.Unlock()
 		return
 	}

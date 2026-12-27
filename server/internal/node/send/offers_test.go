@@ -195,6 +195,20 @@ func TestAPhoneThatOnlyFetchesTheBeginningHoldsNothingBack(t *testing.T) {
 	}
 }
 
+func TestAPhoneThatBeginsAgainIsNotSilent(t *testing.T) {
+	t.Parallel()
+	b := newOfferBench(t)
+	done := b.send(Parcel{Path: write(t, someContent(300_000))})
+	offered := b.next()
+	for turn := range 1 + mostRepeats + 1 {
+		if counts, want := b.movesWith(offered), turn <= mostRepeats; counts != want {
+			t.Errorf("fetching it for the %d. time counts as movement: %v, want %v", turn+1, counts, want)
+		}
+	}
+	b.become(offered.ID, offerTaken, nil)
+	b.want(done, Direct)
+}
+
 func TestAnOfferEndsWithoutTheHub(t *testing.T) {
 	t.Parallel()
 	b := newOfferBench(t)

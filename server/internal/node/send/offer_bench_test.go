@@ -258,6 +258,24 @@ func (b *offerBench) fetch(from standOffer, offset, count int64) []byte {
 	return content
 }
 
+func (b *offerBench) movesWith(from standOffer) bool {
+	b.t.Helper()
+	ready := b.sender.ready
+	ready.mutex.Lock()
+	file := ready.files[from.ID]
+	ready.movedAt[pocket] = past
+	ready.mutex.Unlock()
+	b.fetch(from, 0, from.size)
+	until.True(b.t, "the sender ends the visit", func() bool {
+		ready.mutex.Lock()
+		defer ready.mutex.Unlock()
+		return file.serving == 0
+	})
+	ready.mutex.Lock()
+	defer ready.mutex.Unlock()
+	return !ready.movedAt[pocket].Equal(past)
+}
+
 type sent struct {
 	way Way
 	err error
