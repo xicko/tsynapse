@@ -1,4 +1,5 @@
 import { Search, X } from '@tamagui/lucide-icons';
+import { Platform, type TextInputProps } from 'react-native';
 import { Spinner, View } from 'tamagui';
 
 import { faded } from '../theme/faded';
@@ -7,6 +8,12 @@ import { BoxedInput } from './boxed-input';
 import { FadeIn } from './fade-in';
 import { IconButton } from './icon-button';
 
+type ListBelow = {
+  readonly id: string;
+  readonly pointedAt: string | undefined;
+  readonly onKeyPress: NonNullable<TextInputProps['onKeyPress']>;
+};
+
 type SearchFieldProps = {
   readonly label: string;
   readonly value: string;
@@ -14,10 +21,24 @@ type SearchFieldProps = {
   readonly autoFocus?: boolean;
   readonly busy?: boolean;
   readonly disabled?: boolean;
+  readonly list?: ListBelow;
   readonly onChange: (text: string) => void;
 };
 
 const iconSize = scale.icon.standard;
+
+function asCombobox({ id, pointedAt, onKeyPress }: ListBelow): object {
+  if (Platform.OS !== 'web') return {};
+  const opened = pointedAt === undefined ? {} : { 'aria-controls': id };
+  return {
+    role: 'combobox',
+    'aria-autocomplete': 'list',
+    'aria-expanded': pointedAt !== undefined,
+    'aria-activedescendant': pointedAt,
+    ...opened,
+    onKeyPress,
+  };
+}
 
 export function SearchField({
   label,
@@ -26,6 +47,7 @@ export function SearchField({
   autoFocus = false,
   busy = false,
   disabled = false,
+  list,
   onChange,
 }: SearchFieldProps) {
   return (
@@ -45,6 +67,7 @@ export function SearchField({
         autoCorrect={false}
         autoCapitalize="none"
         px="$2.5"
+        {...(list ? asCombobox(list) : {})}
         before={
           <View width={iconSize} height={iconSize} ml="$3" justify="center" pointerEvents="none">
             {busy ? (

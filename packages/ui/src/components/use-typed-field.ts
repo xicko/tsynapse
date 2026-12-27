@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-const textFields = 'textarea, input:not([type=checkbox]):not([type=radio])';
+const textFields =
+  'textarea, input:not([type=checkbox], [type=radio], [role=searchbox], [role=combobox])';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 

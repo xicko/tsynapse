@@ -1,6 +1,6 @@
 import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
-import { PickerSheet } from '@tsynapse/ui/dates/picker-sheet';
-import { SheetRegister } from '@tsynapse/ui/sheets';
+import { ComboboxSheet } from '@tsynapse/ui/fields/combobox-sheet';
+import { SheetRegister } from 'react-native-actions-sheet';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
 import { ExplainedSheet } from '@/explained/explained-sheet';
@@ -66,6 +66,7 @@ export const sheets = {
   'ask-opinion-sheet': AskOpinionSheet,
   'backup-sheet': BackupSheet,
   'character-sheet': CharacterSheet,
+  'combobox-sheet': ComboboxSheet,
   'command-history-sheet': CommandHistorySheet,
   'computer-policy-sheet': ComputerPolicySheet,
   'confirm-sheet': ConfirmSheet,

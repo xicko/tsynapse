@@ -1,13 +1,17 @@
 import { ArrowUp, Send } from '@tamagui/lucide-icons';
 import { Button, IconButton, scale } from '@tsynapse/ui';
 import { CodeField } from '@tsynapse/ui/fields/code-field';
+import { Combobox } from '@tsynapse/ui/fields/combobox';
+import { ComboboxOfSeveral } from '@tsynapse/ui/fields/combobox-of-several';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
+import { SelectField } from '@tsynapse/ui/fields/select-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import type { MockData } from '../mock-data';
 import { nothingHappens, type Family, type ShownProps } from '../specimen';
 
 const threeLines = scale.size[11];
@@ -80,6 +84,59 @@ function Numbers({ data }: ShownProps) {
 function Codes({ data }: ShownProps) {
   const [code, setCode] = useState(String(data.count));
   return <CodeField label="Code" hint={data.line} value={code} onChange={setCode} />;
+}
+
+const offeredIn = ({ items }: MockData) =>
+  items.map(({ key, title, detail }) => ({ value: key, label: title, detail }));
+
+const neverLoads = () => Promise.reject(new Error('Not in the gallery'));
+
+function Selects({ data }: ShownProps) {
+  const [chosen, setChosen] = useState('0');
+  return (
+    <SelectField
+      label={data.line}
+      hint={data.line}
+      value={chosen}
+      offers={offeredIn(data)}
+      onChange={setChosen}
+    />
+  );
+}
+
+function Comboboxes({ data }: ShownProps) {
+  const [chosen, setChosen] = useState<string | undefined>('0');
+  return (
+    <YStack gap="$4">
+      <Combobox
+        canBeEmpty
+        label="Computer"
+        hint={data.line}
+        value={chosen}
+        choices={offeredIn(data)}
+        onChange={setChosen}
+      />
+      <Combobox
+        label="A list that does not load"
+        value={undefined}
+        choices={neverLoads}
+        onChange={nothingHappens}
+      />
+    </YStack>
+  );
+}
+
+function SeveralAtOnce({ data }: ShownProps) {
+  const [chosen, setChosen] = useState<readonly string[]>(['0']);
+  return (
+    <ComboboxOfSeveral
+      label="Computers"
+      hint={data.line}
+      values={chosen}
+      choices={offeredIn(data)}
+      onChange={setChosen}
+    />
+  );
 }
 
 const someCode = '481920';
@@ -204,6 +261,130 @@ export const fields: Family = {
           />
         ),
         empty: () => <CodeField label="Nothing yet" value="" onChange={nothingHappens} />,
+      },
+    },
+    {
+      name: 'SelectField',
+      Shown: Selects,
+      states: {
+        disabled: ({ data }) => (
+          <SelectField
+            disabled
+            label="Not now"
+            value={'0'}
+            offers={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        busy: ({ data }) => (
+          <SelectField
+            busy
+            label="Being saved"
+            value={'0'}
+            offers={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        error: ({ data }) => (
+          <SelectField
+            label="Wrong"
+            error={data.problem}
+            value={'0'}
+            offers={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        empty: ({ data }) => (
+          <SelectField
+            label="Nothing yet"
+            value={undefined}
+            offers={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+      },
+    },
+    {
+      name: 'Combobox',
+      also: ['ComboboxSheet'],
+      Shown: Comboboxes,
+      states: {
+        disabled: ({ data }) => (
+          <Combobox
+            disabled
+            label="Not now"
+            value={'0'}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        busy: ({ data }) => (
+          <Combobox
+            busy
+            label="Being saved"
+            value={'0'}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        error: ({ data }) => (
+          <Combobox
+            label="Wrong"
+            error={data.problem}
+            value={'0'}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        empty: ({ data }) => (
+          <Combobox
+            label="Nothing yet"
+            value={undefined}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+      },
+    },
+    {
+      name: 'ComboboxOfSeveral',
+      Shown: SeveralAtOnce,
+      states: {
+        disabled: ({ data }) => (
+          <ComboboxOfSeveral
+            disabled
+            label="Not now"
+            values={['0']}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        busy: ({ data }) => (
+          <ComboboxOfSeveral
+            busy
+            label="Being saved"
+            values={['0']}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        error: ({ data }) => (
+          <ComboboxOfSeveral
+            label="Wrong"
+            error={data.problem}
+            values={['0']}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
+        empty: ({ data }) => (
+          <ComboboxOfSeveral
+            label="Nothing yet"
+            values={[]}
+            choices={offeredIn(data)}
+            onChange={nothingHappens}
+          />
+        ),
       },
     },
   ],
