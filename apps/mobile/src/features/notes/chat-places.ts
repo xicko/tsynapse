@@ -3,7 +3,7 @@ import type { Device, Note } from '@tsynapse/api';
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
-import { useReadThrough } from '@/reading/read-mark';
+import { useReadMarks } from '@/reading/read-mark';
 
 import { firstLabel } from './first-label';
 import { useChats, useNewestNote } from './notes-queries';
@@ -17,46 +17,60 @@ export type ChatPlace = {
   readonly device?: Device | undefined;
   readonly latest?: Note | undefined;
   readonly takesMessages: boolean;
+  readonly isNew: boolean;
 };
+
+type KnownPlace = Omit<ChatPlace, 'isNew'>;
+
+function isFromOther({ deviceId, latest }: KnownPlace, ownId: string | undefined): boolean {
+  if (!latest) return false;
+  if (deviceId !== undefined) return latest.deviceId === deviceId;
+  return ownId !== undefined && latest.deviceId !== ownId;
+}
 
 export function useChatPlaces() {
   const { devices, current, nameOf } = useTailnetDevices();
   const chats = useChats();
-  const newest = useNewestNote().data;
+  const newest = useNewestNote();
   useTellMissing(chats, 'chats with one device');
 
-  const everyone: ChatPlace = {
+  const everyone: KnownPlace = {
     id: everyoneId,
     name: 'Everyone',
-    latest: newest,
+    latest: newest.data,
     takesMessages: true,
   };
   const deviceWith = (wanted: string) => devices.find(({ id }) => id === wanted);
-  const places = [
+  const known = [
     everyone,
-    ...(chats.data ?? []).map(({ deviceId, deviceName, latest, takesMessages }): ChatPlace => {
+    ...(chats.data ?? []).map(({ deviceId, deviceName, latest, takesMessages }): KnownPlace => {
       const device = deviceWith(deviceId);
       const name = device?.displayName ?? firstLabel(deviceName);
       return { id: deviceId, deviceId, name, device, latest, takesMessages };
     }),
   ];
+  const marks = useReadMarks(
+    'note',
+    known.map(({ deviceId }) => deviceId),
+  );
+  const places = known.map((place, index): ChatPlace => {
+    const isAfterMark = (place.latest?.id ?? '') > (marks[index] ?? '');
+    return { ...place, isNew: isAfterMark && isFromOther(place, current?.id) };
+  });
   const placeOf = (wanted: string | undefined): ChatPlace => {
-    const known = places.find(({ id }) => id === wanted);
-    if (known) return known;
-    if (!wanted || wanted === current?.id || isMissing(chats.error)) return everyone;
+    const [toEveryone = { ...everyone, isNew: false }] = places;
+    const found = places.find(({ id }) => id === wanted);
+    if (found) return found;
+    if (!wanted || wanted === current?.id || isMissing(chats.error)) return toEveryone;
     return {
       id: wanted,
       deviceId: wanted,
       name: nameOf(wanted) ?? 'This device',
       device: deviceWith(wanted),
       takesMessages: chats.data === undefined,
+      isNew: false,
     };
   };
-  return { places, placeOf, devices, ownId: current?.id };
-}
-
-export function useIsNew({ deviceId, latest }: ChatPlace, ownId: string | undefined): boolean {
-  const through = useReadThrough('note', deviceId);
-  if (!latest || ownId === undefined || latest.deviceId === ownId) return false;
-  return latest.id > through;
+  const isFirstLoad = [chats, newest].some(({ isLoading, isFetched }) => isLoading && !isFetched);
+  return { places, placeOf, devices, ownId: current?.id, isFirstLoad };
 }

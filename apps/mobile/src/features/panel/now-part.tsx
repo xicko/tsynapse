@@ -10,11 +10,13 @@ import { useKnownAccounts } from '@/features/agents/accounts/account-queries';
 import { useRunningSessions } from '@/features/agents/overview/overview-queries';
 import { SessionLine } from '@/features/agents/projects/project-session-row';
 import { useDevices } from '@/features/devices/devices-queries';
+import { useChatPlaces } from '@/features/notes/chat-places';
 import { QueryView } from '@/queries/query-view';
 import { together } from '@/queries/together';
 import { useNow } from '@/time/use-now';
 
 import { LimitsAndDevices } from './limits-and-devices';
+import { MessagesPart } from './messages-part';
 import { QuietLine } from './quiet-line';
 
 type WaitingProps = { readonly waiting: readonly AgentApproval[] };
@@ -69,19 +71,22 @@ export function NowPart({ shell }: { readonly shell: DesktopShell }) {
   const now = useNow();
   const limits = useKnownAccounts(now);
   const devices = useDevices();
+  const chats = useChatPlaces();
+  const work = together({ waiting, running });
   const open = (page: string) => void shell.openFromPanel(page);
   return (
     <YStack flex={1} minH={0}>
       <QueryView
-        query={together({ waiting, running })}
+        query={{ ...work, data: chats.isFirstLoad ? undefined : work.data }}
         loading="Asking the hub…"
         failed="Could not load what goes on"
       >
-        {(work) => (
+        {(shown) => (
           <ScrollView flex={1} minH={0}>
             <YStack p="$3" gap="$4">
-              <Requests waiting={work.waiting} />
-              <AtWork {...work} showAll={() => open('page agents')} />
+              <Requests waiting={shown.waiting} />
+              <MessagesPart chats={chats} now={now} />
+              <AtWork {...shown} showAll={() => open('page agents')} />
               <LimitsAndDevices
                 limits={limits}
                 devices={devices}

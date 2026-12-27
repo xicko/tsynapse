@@ -6,7 +6,7 @@ import { pageEdge } from '@/components/page-column';
 import { arrowKeys } from '@/navigation/arrow-keys';
 
 import { ChatFace, chatFaceSize } from './chat-face';
-import { useIsNew, type ChatPlace } from './chat-places';
+import type { ChatPlace } from './chat-places';
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const itemWidth = scale.space[9];
@@ -14,14 +14,13 @@ const beside = pageEdge / 2;
 
 type ChatItemProps = {
   readonly place: ChatPlace;
-  readonly ownId: string | undefined;
   readonly shown: boolean;
   readonly onWidth: (width: number) => void;
   readonly onPress: () => void;
 };
 
-function ChatItem({ place, ownId, shown, onWidth, onPress }: ChatItemProps) {
-  const isNew = useIsNew(place, ownId) && !shown;
+function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
+  const isNew = place.isNew && !shown;
   return (
     <View
       {...reachable}
@@ -74,12 +73,11 @@ function ChatItem({ place, ownId, shown, onWidth, onPress }: ChatItemProps) {
 
 type ChatLineProps = {
   readonly places: readonly ChatPlace[];
-  readonly ownId: string | undefined;
   readonly shownId: string;
   readonly onChoose: (place: ChatPlace) => void;
 };
 
-export function ChatLine({ places, ownId, shownId, onChoose }: ChatLineProps) {
+export function ChatLine({ places, shownId, onChoose }: ChatLineProps) {
   const { row, setWidth } = useChosenInView(
     places.map(({ id }) => id),
     shownId,
@@ -100,7 +98,6 @@ export function ChatLine({ places, ownId, shownId, onChoose }: ChatLineProps) {
           <ChatItem
             key={place.id}
             place={place}
-            ownId={ownId}
             shown={place.id === shownId}
             onWidth={(width) => setWidth(place.id, width)}
             onPress={() => onChoose(place)}

@@ -6,7 +6,7 @@ import { timeInDay } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ChatFace, chatFaceSize } from './chat-face';
-import { useIsNew, type ChatPlace } from './chat-places';
+import type { ChatPlace } from './chat-places';
 
 const enoughForALine = 200;
 
@@ -14,13 +14,13 @@ type ChatRowProps = {
   readonly place: ChatPlace;
   readonly ownId: string | undefined;
   readonly now: number;
-  readonly shown: boolean;
+  readonly shown?: boolean;
   readonly onPress: () => void;
 };
 
-function ChatRow({ place, ownId, now, shown, onPress }: ChatRowProps) {
+export function ChatRow({ place, ownId, now, shown = false, onPress }: ChatRowProps) {
   const { name, latest } = place;
-  const isNew = useIsNew(place, ownId) && !shown;
+  const isNew = place.isNew && !shown;
   const body = latest?.body.slice(0, enoughForALine).replaceAll(/\s+/g, ' ');
   const said = latest?.deviceId === ownId ? `You: ${body}` : body;
   return (

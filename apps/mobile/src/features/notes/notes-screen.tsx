@@ -23,7 +23,7 @@ export function NotesScreen() {
   useTellPart(place.deviceId === undefined ? page : `${page}/${place.deviceId}`, page);
 
   const isAlone = places.length === 1 && place.deviceId === undefined;
-  const choice = { places, ownId, shownId: place.id, onChoose: choose };
+  const choice = { places, shownId: place.id, onChoose: choose };
   const chatIn = (id: string) => (
     <ChatView key={id} place={placeOf(id)} devices={devices} ownId={ownId} />
   );
@@ -31,7 +31,7 @@ export function NotesScreen() {
   if (hasDetails && !isAlone) {
     return (
       <ListAndDetails shown={place.id} nothing={noChat} details={chatIn}>
-        <ChatList {...choice} />
+        <ChatList {...choice} ownId={ownId} />
       </ListAndDetails>
     );
   }
