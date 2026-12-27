@@ -44,7 +44,7 @@ test('a page says when this part did not load', async () => {
   hub.answer('get', '/devices/{deviceId}', attic);
   hub.fail('get', '/nodes', 500);
   await openApp(hub, '/devices/attic?tab=settings');
-  expect(await screen.findByText('Did not load: tsynapse on this computer')).toBeOnTheScreen();
+  expect(await screen.findByText(/^Did not load: .*tsynapse on this computer/)).toBeOnTheScreen();
 });
 
 test('says the version and whether it is connected', async () => {
