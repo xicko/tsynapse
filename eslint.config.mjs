@@ -75,7 +75,7 @@ const statesByHand = {
 };
 const doesNotAskTheHub = [
   'apps/mobile/src/features/files/view/document/document-pages.tsx',
-  'apps/mobile/src/features/gallery/groups/states.tsx',
+  'apps/mobile/src/features/gallery/examples/messages.tsx',
   'apps/mobile/src/features/page-view/{noisy-page,page-frame}.tsx',
   'apps/mobile/src/features/services/services-screen.tsx',
 ];

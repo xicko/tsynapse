@@ -4,11 +4,12 @@ import { StyleSheet, type ViewProps } from 'react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { families } from './families';
+import { categories } from './catalog';
+import { examplesOf } from './examples-of';
 import { testIdOf } from './shelves';
-import { specimenGroups } from './specimen-groups';
 
 const notShown: Readonly<Record<string, string>> = {
   AppErrorBoundary: 'the page of a crash, which ends everything around it',
@@ -52,40 +53,41 @@ const componentsOfThePackage = Object.keys(ui).filter(
   (name) => /^[A-Z]/.test(name) || functionsThatShow.includes(name),
 );
 
-const shownNames = specimenGroups
-  .flatMap(({ specimens }) => specimens)
-  .filter(({ of }) => of === undefined)
-  .flatMap(({ name, also = [] }) => [name, ...also]);
+const shared = categories
+  .flatMap(({ id, components }) => components.map((component) => ({ id, ...component })))
+  .filter(({ of }) => of === undefined);
+const shownNames = shared.flatMap(({ name, also = [] }) => [name, ...also]);
+const foldersWithStates = ['choices', 'content', 'dates', 'fields', 'popover', 'show'];
 
 const hub = installFakeHub();
 
 beforeEach(() => hub.answer('get', '/devices', { items: [] }));
+afterEach(restoreWindow);
 
-test('every shared component is in the gallery, or it is said why not', () => {
+test('every shared component is in one category, or it is said why not', () => {
   const ofTheApp = componentsIn(`${sources()}components`);
-  const ofFamilies = families.flatMap(({ folder }) => componentsIn(folderOf(folder)));
-  expect(ofFamilies).toContain('Switch');
-  const all = [...componentsOfThePackage, ...ofTheApp, ...ofFamilies];
+  const ofFolders = foldersWithStates.flatMap((folder) => componentsIn(folderOf(folder)));
+  expect(ofFolders).toContain('Switch');
+  const all = [...componentsOfThePackage, ...ofTheApp, ...ofFolders];
   expect(all.length).toBeGreaterThan(40);
   expect(all.filter((name) => !shownNames.includes(name) && !(name in notShown))).toEqual([]);
   expect([...shownNames, ...Object.keys(notShown)].filter((name) => !all.includes(name))).toEqual(
     [],
   );
+  const names = categories.flatMap(({ components }) => components.map(({ name }) => name));
+  expect(new Set(names).size).toBe(names.length);
   expect(new Set(shownNames).size).toBe(shownNames.length);
 });
 
-test.each(['data=small', 'data=usual', 'data=lots', 'data=breaking', 'direction=rtl'])(
-  'all of them can be drawn with %s',
-  async (address) => {
-    await openApp(hub, `/settings/components?${address}`);
-    expect(await screen.findByTestId('specimen-Button-all')).toBeOnTheScreen();
-    for (const { specimens } of specimenGroups) {
-      for (const specimen of specimens) {
-        expect(screen.getByTestId(testIdOf(specimen))).toBeOnTheScreen();
-      }
-    }
-  },
-);
+test('a component of its own file says how it looks off, busy, wrong and empty', async () => {
+  const wanted = foldersWithStates.flatMap((folder) => componentsIn(folderOf(folder)));
+  const listed = await Promise.all(
+    shared.map(async ({ id, name }) => ({ name, ...(await examplesOf[id].load()).examples[name] })),
+  );
+  expect(
+    listed.filter(({ name, states }) => wanted.includes(name) && !states).map(({ name }) => name),
+  ).toEqual([]);
+});
 
 const leastTarget = 48;
 
@@ -95,33 +97,92 @@ function heightsToHit({ style, hitSlop }: ViewProps): readonly number[] {
   return typeof drawn === 'number' ? [drawn + 2 * (typeof hitSlop === 'number' ? hitSlop : 0)] : [];
 }
 
-test('a finger finds 48 dp wherever something can be pressed or moved', async () => {
-  await openApp(hub, '/settings/components');
-  await screen.findByTestId('specimen-Button-all');
-  const heights = (['button', 'tab', 'slider'] as const)
-    .flatMap((role) => screen.getAllByRole(role))
-    .flatMap(({ props }) => heightsToHit(props));
-  expect(heights.length).toBeGreaterThan(100);
-  expect(heights.filter((height) => height < leastTarget)).toEqual([]);
+const tooSmall = () =>
+  (['button', 'tab', 'slider'] as const)
+    .flatMap((role) => screen.queryAllByRole(role))
+    .flatMap(({ props }) => heightsToHit(props))
+    .filter((height) => height < leastTarget);
+
+const usualBar = 'data=usual&theme=system&direction=ltr';
+const amount = (name: string) => screen.getByRole('radio', { name });
+const button = (name: RegExp) => screen.getByRole('button', { name });
+
+test.each(categories)(
+  '$title can be drawn with all data and from both sides, and a finger finds 48 dp',
+  async ({ id, components }) => {
+    await openApp(hub, `/settings/components/${id}?${usualBar}`);
+    const [first] = components;
+    expect(await screen.findByTestId(testIdOf(first?.name ?? ''))).toBeOnTheScreen();
+    expect(tooSmall()).toEqual([]);
+    for (const name of ['Small', 'A lot', 'Breaking']) {
+      fireEvent.press(amount(name));
+      await waitFor(() => expect(amount(name)).toBeChecked());
+      expect(screen.getAllByTestId(/^shelf-/)).toHaveLength(components.length);
+    }
+    fireEvent.press(button(/^Direction: left to right/));
+    expect(
+      await screen.findByRole('button', { name: /^Direction: right to left/ }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^shelf-/)).toHaveLength(components.length);
+  },
+);
+
+test('the bar keeps its choice for the next category, and changes neither the app nor the hub', async () => {
+  const before = useThemeStore.getState();
+  await openApp(hub, `/settings/components/movement?${usualBar}`);
+  await screen.findByTestId(testIdOf('Reveal'));
+  const asked = new Set(hub.requests.map(({ path }) => path));
+  fireEvent.press(amount('Small'));
+  await waitFor(() => expect(amount('Small')).toBeChecked());
+  fireEvent.press(button(/^Theme: as the system/));
+  expect(await screen.findByRole('button', { name: /^Theme: light/ })).toBeOnTheScreen();
+  fireEvent.press(button(/^Back$/));
+  fireEvent.press(await screen.findByRole('button', { name: /^Text and marks/ }));
+  await screen.findByTestId(testIdOf('Badge'));
+  expect(amount('Small')).toBeChecked();
+  expect(button(/^Theme: light/)).toBeOnTheScreen();
+  expect(useThemeStore.getState()).toBe(before);
+  expect(new Set(hub.requests.map(({ path }) => path))).toEqual(asked);
 });
 
-test('the bar changes the data, the theme and the direction of this page only, without the hub', async () => {
-  const before = useThemeStore.getState();
+test.each([
+  ['dropdown', 'SelectField', 'choices'],
+  ['modal', 'BottomSheet', 'sheets'],
+  ['toast', 'showToast', 'messages'],
+  ['text field', 'TextField', 'fields'],
+])('a search for %s finds %s and opens %s', async (typed, name, category) => {
   const app = await openApp(hub, '/settings/components');
-  const small = await screen.findByRole('radio', { name: 'Small' });
-  const asked = hub.requests.length;
-  expect(screen.getByRole('radio', { name: 'Usual' })).toBeChecked();
-  fireEvent.press(small);
-  await waitFor(() => expect(screen.getByRole('radio', { name: 'Small' })).toBeChecked());
-  fireEvent.press(screen.getByRole('button', { name: /^Theme: as the system/ }));
-  expect(await screen.findByRole('button', { name: /^Theme: light/ })).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: /^Direction: left to right/ }));
-  expect(
-    await screen.findByRole('button', { name: /^Direction: right to left/ }),
-  ).toBeOnTheScreen();
+  fireEvent.changeText(await screen.findByRole('searchbox'), typed);
+  const [first] = await screen.findAllByRole('button', { name: new RegExp(`^${name}`) });
+  if (first) fireEvent.press(first);
   await waitFor(() =>
-    expect(app.getSearchParams()).toEqual({ data: 'small', theme: 'light', direction: 'rtl' }),
+    expect(app.getPathnameWithParams()).toBe(`/settings/components/${category}?view=${name}`),
   );
-  expect(useThemeStore.getState()).toBe(before);
-  expect(hub.requests).toHaveLength(asked);
+  expect(await screen.findByTestId(testIdOf(name))).toBeOnTheScreen();
+});
+
+test('a search without an answer says so', async () => {
+  await openApp(hub, '/settings/components');
+  fireEvent.changeText(await screen.findByRole('searchbox'), 'xylophone');
+  expect(await screen.findByText('Nothing found')).toBeOnTheScreen();
+});
+
+test('a wide window opens the category beside the list, also from a link', async () => {
+  resizeWindow(1280);
+  const app = await openApp(hub, '/settings/components/sheets?view=Popover');
+  expect(await screen.findByTestId(testIdOf('Popover'))).toBeOnTheScreen();
+  expect(app.getPathname()).toBe('/settings/components');
+  expect(app.getSearchParams()).toMatchObject({ show: 'sheets', view: 'Popover' });
+  fireEvent.press(button(/^Movement/));
+  expect(await screen.findByTestId(testIdOf('Reveal'))).toBeOnTheScreen();
+  expect(screen.queryByTestId(testIdOf('Popover'))).toBeNull();
+  expect(app.getSearchParams()['show']).toBe('movement');
+  expect(app.getSearchParams()['view']).toBeUndefined();
+});
+
+test('a link to a category that is gone leads to all of them', async () => {
+  const app = await openApp(hub, '/settings/components/specimens');
+  fireEvent.press(await screen.findByRole('button', { name: 'Show all components' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/settings/components'));
+  expect(await screen.findByRole('button', { name: /^Movement/ })).toBeOnTheScreen();
 });

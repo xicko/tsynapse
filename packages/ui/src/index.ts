@@ -24,6 +24,7 @@ export { RowPicture, useLinesInRoom, withoutPicture, type RowIcon } from './comp
 export { endGoesBelow, textBeforeAnEnd } from './components/row-shape';
 export { Name } from './components/name';
 export { fullnessOf } from './components/fullness';
+export { boxOf } from './components/measured';
 export { ProgressBar } from './components/progress-bar';
 export { Problem } from './components/problem';
 export { PageTabs, type PageTab } from './components/page-tabs';

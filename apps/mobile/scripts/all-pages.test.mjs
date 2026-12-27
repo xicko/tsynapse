@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { ids } from '../src/testing/every-answer/index.ts';
 import { emptyAnswer, fullAnswer } from './all-pages/answers.mjs';
+import { categories } from './all-pages/gallery.mjs';
 import { leftOut, pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
 
@@ -34,6 +35,12 @@ test('every route of the app has a page in the list, or a reason why not', () =>
     [],
   );
   assert.equal(new Set(pages.map(({ name }) => name)).size, pages.length);
+});
+
+test('every category of the gallery is a page of the list', () => {
+  const catalog = readFileSync(`${app}../features/gallery/catalog.ts`, 'utf8');
+  const ids = Array.from(catalog.matchAll(/^ {4}id: '(\w+)',$/gm), ([, id]) => id);
+  assert.deepEqual(ids, categories);
 });
 
 test('one thing is the one that was asked for', () => {

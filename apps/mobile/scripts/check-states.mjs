@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
+import { galleryPages } from './all-pages/gallery.mjs';
 import { inTurns } from './all-pages/in-turns.mjs';
 import { isShown, openPage } from './all-pages/open-page.mjs';
 import { pages } from './all-pages/pages.mjs';
@@ -75,7 +76,9 @@ async function withoutOne(browser, origin, { one, operation, lines }) {
 const { origin, close } = await serveExport(root);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const asked = pages.filter(({ name }) => !chosen || chosen.split(',').includes(name));
+  const asked = pages.filter((one) =>
+    chosen ? chosen.split(',').includes(one.name) : !galleryPages.includes(one),
+  );
   const tryAll = async (pairs, atOnce) =>
     inTurns(
       pairs.map((pair) => async () => {

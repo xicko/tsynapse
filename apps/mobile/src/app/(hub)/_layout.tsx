@@ -79,6 +79,10 @@ function BackToNotifications() {
   return <BackOrTo fallback="/notifications" />;
 }
 
+function BackToComponents() {
+  return <BackOrTo fallback="/settings/components" />;
+}
+
 function agentPage(title: string) {
   return { title, headerLeft: BackToAgents };
 }
@@ -107,7 +111,11 @@ function HubPages() {
       <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
       <Stack.Screen name="settings/agent-apps" options={page('Apps for agents')} />
       <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
-      <Stack.Screen name="settings/components" options={page('Components')} />
+      <Stack.Screen name="settings/components/index" options={page('Components')} />
+      <Stack.Screen
+        name="settings/components/[category]"
+        options={{ ...page('Components'), headerLeft: BackToComponents }}
+      />
       <Stack.Screen name="settings/licenses" options={page('Licenses')} />
       <Stack.Screen name="settings/noted" options={page('What is noted')} />
       <Stack.Screen name="settings/security" options={page('Security')} />

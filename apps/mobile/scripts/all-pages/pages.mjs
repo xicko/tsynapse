@@ -1,4 +1,5 @@
 import { ids } from '../../src/testing/every-answer/index.ts';
+import { galleryPages } from './gallery.mjs';
 
 const { session, project, helper, approval, agentPage, job, file, conversation } = ids;
 
@@ -64,7 +65,8 @@ export const pages = [
   { name: 'settings-agents', path: '/settings/agents', shows: 'laptop' },
   { name: 'agent-apps', path: '/settings/agent-apps', shows: 'Gallery' },
   { name: 'allowed-commands', path: '/settings/allowed-commands', shows: 'pnpm test' },
-  { name: 'components', path: '/settings/components', shows: 'Button' },
+  { name: 'components', path: '/settings/components', shows: 'Dates and times' },
+  ...galleryPages,
   { name: 'licenses', path: '/settings/licenses', shows: 'The libraries inside' },
   { name: 'noted', path: '/settings/noted', shows: 'What each computer notices' },
   { name: 'security', path: '/settings/security', shows: 'Failed logins on server' },

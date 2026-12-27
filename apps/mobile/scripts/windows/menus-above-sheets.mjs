@@ -22,7 +22,7 @@ export async function checkMenus(browser, origin) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     page.setDefaultTimeout(patience);
     await meetsTheHub(page);
-    await page.goto(`${origin}/settings/components`);
+    await page.goto(`${origin}/settings/components/sheets`);
     await page.getByRole('button', { name: 'Open a sheet' }).click();
     await choosesFromTheMenu(page, 'Open the page');
     await page.getByRole('button', { name: 'Open a sheet above it' }).click();

@@ -1,16 +1,34 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Text } from '@tsynapse/ui';
-import { memo } from 'react';
-import { H4, YStack } from 'tamagui';
+import { memo, type ComponentRef, type RefObject } from 'react';
+import { YStack } from 'tamagui';
 
+import type { Component, KnownCategory } from './catalog';
+import { State, stateNames, type Example, type ExamplesByName, type ShownProps } from './example';
 import { dataFor, type Amount } from './mock-data';
-import { State, stateNames, type ShownProps, type Specimen, type SpecimenGroup } from './specimen';
 
-export const testIdOf = ({ name, of = 'all' }: Pick<Specimen, 'name' | 'of'>): string =>
-  `specimen-${name}-${of}`;
+const asksNobody = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
 
-type WithAmount = { readonly amount: Amount };
+export const testIdOf = (name: string): string => `shelf-${name}`;
 
-function OtherStates({ data, states }: ShownProps & Pick<Specimen, 'states'>) {
+export type PlaceOfShelf = ComponentRef<typeof YStack> | null;
+export type Places = RefObject<Map<string, PlaceOfShelf>>;
+
+type ShelfProps = {
+  readonly component: Component;
+  readonly example: Example | undefined;
+  readonly amount: Amount;
+  readonly places: Places | undefined;
+};
+
+export type ShelvesProps = {
+  readonly category: KnownCategory;
+  readonly examples: ExamplesByName;
+  readonly amount: Amount;
+  readonly places?: Places;
+};
+
+function OtherStates({ data, states }: ShownProps & Pick<Example, 'states'>) {
   if (!states || states === 'only shows') return null;
   return stateNames.map((name) => {
     const Shown = states[name];
@@ -22,14 +40,16 @@ function OtherStates({ data, states }: ShownProps & Pick<Specimen, 'states'>) {
   });
 }
 
-const Shelf = memo(function Shelf({ specimen, amount }: WithAmount & { specimen: Specimen }) {
-  const { name, also = [], of, Shown, states } = specimen;
+const Shelf = memo(function Shelf({ component, example, amount, places }: ShelfProps) {
+  if (!example) return null;
+  const { name, also = [], of } = component;
+  const { Shown, states } = example;
   const about = [of && `of ${of}`, also.length > 0 && `with ${also.join(', ')}`].filter(Boolean);
   const data = dataFor(amount);
   return (
-    <YStack gap="$3" testID={testIdOf(specimen)}>
+    <YStack ref={(shelf) => void places?.current.set(name, shelf)} gap="$3" testID={testIdOf(name)}>
       <YStack>
-        <Text role="heading" aria-level={5} fontSize="$4" fontWeight="600">
+        <Text role="heading" aria-level={3} fontSize="$4" fontWeight="600">
           {name}
         </Text>
         {about.length > 0 ? (
@@ -44,13 +64,18 @@ const Shelf = memo(function Shelf({ specimen, amount }: WithAmount & { specimen:
   );
 });
 
-export function Shelves({ group, amount }: WithAmount & { readonly group: SpecimenGroup }) {
+export function Shelves({ category, examples, amount, places }: ShelvesProps) {
   return (
-    <YStack gap="$5">
-      <H4>{group.title}</H4>
-      {group.specimens.map((specimen) => (
-        <Shelf key={testIdOf(specimen)} specimen={specimen} amount={amount} />
+    <QueryClientProvider client={asksNobody}>
+      {category.components.map((component) => (
+        <Shelf
+          key={component.name}
+          component={component}
+          example={examples[component.name]}
+          amount={amount}
+          places={places}
+        />
       ))}
-    </YStack>
+    </QueryClientProvider>
   );
 }

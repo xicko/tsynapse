@@ -5,7 +5,7 @@ import { useHasDetails } from '../layout-store';
 import type { ShownAs } from './shown-item';
 
 type BesideListProps = {
-  readonly list: '/devices' | '/crons' | '/agents' | '/storage';
+  readonly list: '/devices' | '/crons' | '/agents' | '/storage' | '/settings/components';
   readonly itemId: string;
   readonly as?: ShownAs;
   readonly within?: string;
