@@ -38,15 +38,7 @@ function sameSkill(one: SkillRowProps, other: SkillRowProps): boolean {
 export const SkillRow = memo(function SkillRow({ skill, onChoose }: SkillRowProps) {
   if (skill.leftOut) {
     return (
-      <YStack
-        px="$4"
-        py="$2.5"
-        minH="$row"
-        gap="$0.5"
-        borderTopWidth="$line.hairline"
-        borderColor="$borderColor"
-        bg="$surface"
-      >
+      <LinedRow flexDirection="column" items="stretch" minH="$row" gap="$0.5" bg="$surface">
         <Text fontSize="$3" fontWeight="500">
           {skill.name}
         </Text>

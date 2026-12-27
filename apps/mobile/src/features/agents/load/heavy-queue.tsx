@@ -32,7 +32,7 @@ const stateOf = ({ work: { state, since }, now }: WorkRowProps) =>
 
 function OwnWork({ work, now }: WorkRowProps) {
   return (
-    <YStack px="$4" py="$2.5" gap="$0.5" borderTopWidth="$line.hairline" borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch" gap="$0.5">
       <Text fontSize="$3" fontWeight="500" numberOfLines={2}>
         {revealHidden(work.command)}
       </Text>

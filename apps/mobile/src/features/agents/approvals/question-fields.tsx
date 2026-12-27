@@ -1,5 +1,4 @@
 import type { AgentQuestion } from '@tsynapse/api';
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, scale } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
@@ -78,7 +77,8 @@ export function OneTapChoices({ sending, disabled, onTake, ...fields }: OneTapPr
         ))}
         <Row
           title={ownWords}
-          trailing={<Chevron size={scale.icon.standard} color="$textFaint" />}
+          expanded={given.usesWords}
+          trailing={<FoldArrow open={given.usesWords} />}
           disabled={disabled}
           onPress={() => onChange({ ...given, usesWords: !given.usesWords })}
         />

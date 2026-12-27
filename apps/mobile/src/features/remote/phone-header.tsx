@@ -74,11 +74,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
       >
         <XStack items="center" gap="$2.5" maxW="100%">
           <View width="$5" items="center">
-            {waits ? (
-              <Spinner size="small" color="$color" />
-            ) : (
-              <StatusDot tone={tones[connection.kind]} />
-            )}
+            {waits ? <Waiting atOnce /> : <StatusDot tone={tones[connection.kind]} />}
           </View>
           <YStack shrink={1} minW={0}>
             <Text fontWeight="600" numberOfLines={1}>

@@ -23,23 +23,25 @@ type VitalWordsProps = {
 
 export function VitalWords({ label, value, said, isKnown = true, line }: VitalWordsProps) {
   return (
-    <XStack items="center" gap="$3" minH={lines > 1 ? '$8' : '$7'}>
+    <XStack items="center" gap="$3" minH="$7">
       <Text width="$11" shrink={0} fontSize="$3" color="$textMuted">
         {label}
       </Text>
-      {line ? <LastHour {...line} /> : <View flex={1} />}
-      <Text
-        width="$12"
-        shrink={0}
-        text="right"
-        fontSize="$3"
-        fontWeight={isKnown ? '500' : '400'}
-        color={isKnown ? '$color' : '$textMuted'}
-        fontVariant={['tabular-nums']}
-        aria-label={said}
-      >
-        {value}
-      </Text>
+      {line ? <Before {...line} /> : <View flex={1} />}
+      {value ? (
+        <Text
+          shrink={0}
+          minW="$11"
+          text="right"
+          fontSize="$3"
+          fontWeight={isKnown ? '500' : '400'}
+          color={isKnown ? '$color' : '$textMuted'}
+          fontVariant={['tabular-nums']}
+          aria-label={said}
+        >
+          {value}
+        </Text>
+      ) : null}
     </XStack>
   );
 }

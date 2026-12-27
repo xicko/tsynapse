@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import {
   Button,
   FadeIn,
@@ -9,6 +8,7 @@ import {
   scale,
   StateRing,
 } from '@tsynapse/ui';
+import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
@@ -77,7 +77,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
             </View>
             {thoughts ? (
               <FadeIn>
-                <Chevron size={scale.icon.standard} color="$textMuted" />
+                <FoldArrow open={thoughts.isOpen} />
               </FadeIn>
             ) : null}
           </XStack>

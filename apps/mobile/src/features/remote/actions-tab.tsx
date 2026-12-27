@@ -1,5 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Button, scale } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { H4, Text, View, XStack, YStack } from 'tamagui';
 
@@ -44,7 +45,7 @@ function QuickActionButton({
 
 function SendingStatus({ sending }: { readonly sending: number }) {
   return (
-    <XStack role="status" height={scale.lineHeight[2]} items="center" gap="$2">
+    <View minH={scale.lineHeight[2]}>
       {sending > 0 ? (
         <Waiting label={sending > 1 ? `Sending, ${sending} waiting…` : 'Sending…'} />
       ) : null}

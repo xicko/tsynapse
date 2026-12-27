@@ -1,6 +1,5 @@
-import { scale } from '@tsynapse/ui';
-import type { ReactElement } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Button } from '@tsynapse/ui';
+import { Text, YStack } from 'tamagui';
 
 import type { ShownItem } from '@/navigation/details/shown-item';
 
@@ -18,22 +17,6 @@ import { ListedSession } from './listed-session';
 import type { OverviewRow } from './overview-rows';
 import { SessionCard } from './session-card';
 import { TmuxAgentCard } from './tmux-agent-card';
-
-const gap = scale.space[3];
-
-type CardRowProps = { readonly columns: number; readonly children: readonly ReactElement[] };
-
-function CardRow({ columns, children }: CardRowProps) {
-  return (
-    <XStack gap={gap}>
-      {Array.from({ length: columns }, (_, column) => (
-        <View key={children[column]?.key ?? column} grow={1} shrink={1} flexBasis={0} minW={0}>
-          {children[column]}
-        </View>
-      ))}
-    </XStack>
-  );
-}
 
 export type RowProps = {
   readonly row: OverviewRow;

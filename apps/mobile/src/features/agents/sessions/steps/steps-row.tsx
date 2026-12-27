@@ -1,5 +1,6 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { Button, FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
+import { FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useLayoutEffect, useRef } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 

@@ -13,6 +13,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
 import { scale } from '../theme/scale';
+import { useUnseen } from '../motion/unseen';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 

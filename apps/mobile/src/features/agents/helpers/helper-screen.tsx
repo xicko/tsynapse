@@ -1,6 +1,7 @@
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { IconButton, scale, StateRing } from '@tsynapse/ui';
+import { IconButton, StateRing } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View, XStack } from 'tamagui';
 
@@ -47,7 +48,7 @@ function Summary({ sessionId, helper }: SummaryProps) {
           <WorkOf helper={helper} />
         </XStack>
       </PageColumn>
-      <View height={scale.line.hairline} bg="$borderColor" />
+      <Line />
     </>
   );
 }

@@ -96,7 +96,7 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
   });
   return (
     <View mr="$1">
-      <Character character={character} state={stateOf(device, workingAgents)} />
+      <Character character={character} state={state} />
       <View position="absolute" r="$-2" b={0}>
         <PlatformIcon platform={device.os} size={systemSize} />
       </View>

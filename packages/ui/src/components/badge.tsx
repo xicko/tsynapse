@@ -36,6 +36,17 @@ export function Badge({ tone = 'neutral', children }: BadgeProps) {
   );
 }
 
-export function StatusDot({ tone = 'neutral' }: { readonly tone?: BadgeTone }) {
-  return <View width="$2" height="$2" rounded="$round" bg={toneOf(tone).dot} />;
+type StatusDotProps = { readonly tone?: BadgeTone; readonly label?: string };
+
+export function StatusDot({ tone = 'neutral', label }: StatusDotProps) {
+  return (
+    <View
+      width="$2"
+      height="$2"
+      shrink={0}
+      rounded="$round"
+      bg={toneOf(tone).dot}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+    />
+  );
 }

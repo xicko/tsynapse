@@ -1,5 +1,4 @@
-import { Copy } from '@tamagui/lucide-icons';
-import { Button, FadeIn, scale } from '@tsynapse/ui';
+import { FadeIn, scale } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { useAnswerForks } from '../../forks/answer-forks';

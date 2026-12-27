@@ -1,6 +1,4 @@
 import type { AgentChangedFile } from '@tsynapse/api';
-import { ChevronDown, ChevronRight } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -90,56 +88,19 @@ export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {
   const { open, comments, onToggle, ...file } = props;
   const { hidden } = file.file;
   return (
-    <YStack borderBottomWidth="$line.hairline" borderColor="$borderColor">
-      <Button
-        look="ghost"
-        height="auto"
-        minH="$bar"
-        mx="$-2"
-        px="$2"
-        py="$2"
-        justify="flex-start"
-        aria-label={[
-          revealHidden(path),
-          kinds[kind],
-          `${added} added`,
-          `${removed} removed`,
-          comments > 0 ? commentsText(comments) : '',
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        aria-expanded={open}
-        onPress={() => onToggle(path)}
-      >
-        <XStack flex={1} minW={0} items="center" gap="$2">
-          <Chevron size={scale.icon.standard} color="$textMuted" />
-          <YStack flex={1} minW={0} items="flex-start">
-            <Text maxW="100%" fontSize="$3" color="$color" numberOfLines={1}>
-              {revealHidden(name)}
-            </Text>
-            <Text maxW="100%" fontSize="$1" color="$textMuted" numberOfLines={1}>
-              {revealHidden(about)}
-            </Text>
-          </YStack>
-          {comments > 0 ? (
-            <Text fontSize="$1" fontWeight="600" color="$warningText">
-              {commentsText(comments)}
-            </Text>
-          ) : null}
-          <LineCounts added={added} removed={removed} />
-        </XStack>
-      </Button>
-      <Reveal open={open}>
-        <YStack pb="$3">
-          {hidden ? (
-            <Text fontSize="$2" color="$textMuted">
-              {hiddenText[hidden]}
-            </Text>
-          ) : (
-            <FileDiff {...file} />
-          )}
-        </YStack>
-      </Reveal>
-    </YStack>
+    <FileFold
+      file={file.file}
+      open={open}
+      note={comments > 0 ? commentsText(comments) : undefined}
+      onToggle={onToggle}
+    >
+      {hidden ? (
+        <Text fontSize="$2" color="$textMuted">
+          {hiddenText[hidden]}
+        </Text>
+      ) : (
+        <FileDiff {...file} />
+      )}
+    </FileFold>
   );
 });

@@ -1,4 +1,5 @@
 import { Button, Problem, scale } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
 import { Text, YStack } from 'tamagui';
 

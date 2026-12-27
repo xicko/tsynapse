@@ -150,40 +150,15 @@ export function PanelList({ shell, state }: PanelListProps) {
 
   return (
     <>
-      <XStack
-        shrink={0}
-        items="center"
-        gap="$3"
-        px="$4"
-        borderBottomWidth="$line.hairline"
-        borderColor="$borderColor"
-      >
-        <Search size="$icon.standard" color="$textMuted" />
-        <Input
-          ref={field as never}
-          unstyled
-          flex={1}
-          minW={0}
-          height="$8"
-          fontFamily="$body"
-          fontSize="$4"
-          color="$color"
-          placeholderTextColor="$textMuted"
-          placeholder="Search what you copied"
-          role="combobox"
-          aria-label="Search what you copied"
-          aria-expanded
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={chosen ? optionIdOf(place) : undefined}
-          autoCorrect={false}
-          autoCapitalize="none"
-          maxLength={100}
-          value={typed}
-          onChangeText={type}
-          style={{ outlineStyle: 'none' as never }}
-        />
-      </XStack>
+      <SearchLine
+        label="Search what you copied"
+        maxLength={100}
+        value={typed}
+        listId={listId}
+        pointedAt={chosen ? optionIdOf(place) : undefined}
+        field={field}
+        onChange={type}
+      />
       <PanelStrips shell={shell} state={state} />
       <ScrollView flex={1} minH={0}>
         <YStack

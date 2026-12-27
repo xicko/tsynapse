@@ -16,7 +16,6 @@ import { useChosenInView } from './chosen-in-view';
 const rowHeight = scale.size.true;
 const insideTab = scale.space[3];
 const besideTabs = scale.space[1];
-const nextOnePeeks = 40;
 const widestLabel = scale.width.short;
 const aboveTheLine = oneOff(-6, 'the line below the chosen tab stays free');
 const showsRealFocus = { forceStyle: undefined };

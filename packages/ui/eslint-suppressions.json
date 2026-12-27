@@ -1,9 +1,4 @@
 {
-  "src/components/dialog-frame.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/hint/hint-host.web.tsx": {
     "no-restricted-syntax": {
       "count": 3

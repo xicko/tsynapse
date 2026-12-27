@@ -35,7 +35,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
   const printsNow = isCommand(job) && run.status === 'running';
   const saysMore = run.status !== 'succeeded' || !run.hasOutput;
   return (
-    <YStack px="$4" py="$3" gap="$1" borderTopWidth="$line.hairline" borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch" gap="$1">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
         <Text fontWeight="600" color={runState(run).color}>
           {runLabel(run)}

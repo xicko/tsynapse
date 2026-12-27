@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
-import { scale } from '../theme/scale';
 import { oneOff } from '../theme/one-off';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
@@ -17,16 +16,9 @@ import { insideRow, rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
-const insideRow = { items: 'center', gap: '$3', minH: '$row', px: '$4', py: '$2.5' } as const;
-
 const RowFrame = styled(XStack, {
   ...rowShape,
   tag: 'button',
-  width: '100%',
-  borderWidth: 0,
-  borderTopWidth: '$line.hairline',
-  borderColor: '$borderColor',
-  bg: '$surface',
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
@@ -280,7 +272,7 @@ export function Row({
     >
       {Icon ? (
         <View shrink={0}>
-          <Icon size={scale.icon.large} color={danger || problem ? '$dangerText' : '$textMuted'} />
+          <Icon size={rowIcon} color={danger || problem ? '$dangerText' : '$textMuted'} />
         </View>
       ) : null}
       {leading}

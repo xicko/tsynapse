@@ -11,9 +11,9 @@ import { motion } from '../theme/motion';
 
 const wordsAtTheStart: object = Platform.OS === 'web' ? { style: { textAlign: 'start' } } : {};
 
-type FoldArrowProps = { readonly open: boolean; readonly size?: number };
+type FoldArrowProps = { readonly open: boolean };
 
-export function FoldArrow({ open, size = 18 }: FoldArrowProps) {
+export function FoldArrow({ open }: FoldArrowProps) {
   const isCalm = useReducedMotion();
   return (
     <Animated.View
@@ -26,7 +26,7 @@ export function FoldArrow({ open, size = 18 }: FoldArrowProps) {
         transitionTimingFunction: settleCurve,
       }}
     >
-      <ChevronDown size={size} color="$textMuted" />
+      <ChevronDown size="$icon.standard" color="$textMuted" />
     </Animated.View>
   );
 }
@@ -72,7 +72,7 @@ export function FoldHead({
             children
           )}
         </View>
-        <FoldArrow open={open} {...(dense ? { size: 16 } : {})} />
+        <FoldArrow open={open} />
       </XStack>
     </Button>
   );

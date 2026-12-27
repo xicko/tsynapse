@@ -84,7 +84,6 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
 function RecognizingPart({ voice }: { readonly voice: Voice }) {
   return (
     <XStack items="center" gap="$2" minH="$true">
-      <Spinner size="small" color="$textMuted" />
       <View flex={1}>
         <Waiting atOnce label="Turning it into text…" />
       </View>

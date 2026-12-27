@@ -73,26 +73,37 @@ export function Slider({
   });
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View
-        {...reachable}
-        role="slider"
-        aria-label={label}
-        aria-valuemin={least}
-        aria-valuemax={most}
-        aria-valuenow={now}
-        aria-valuetext={shown}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
-          choose(bounded(value + (nativeEvent.actionName === 'increment' ? step : -step)))
-        }
-        height="$true"
-        justify="center"
-        collapsable={false}
-        onLayout={({ nativeEvent }: LayoutChangeEvent) => setWidth(nativeEvent.layout.width)}
-      >
-        <SliderLook share={(now - least) / (most - least)} />
-      </View>
-    </GestureDetector>
+    <FieldFrame
+      {...words}
+      noteId={noteId}
+      shown={shown}
+      labelShown={labelShown}
+      disabled={disabled}
+    >
+      <GestureDetector gesture={gesture}>
+        <View
+          {...reachable}
+          {...said}
+          role="slider"
+          aria-valuemin={least}
+          aria-valuemax={most}
+          aria-valuenow={held ?? value}
+          aria-valuetext={shown}
+          accessibilityActions={disabled ? [] : steps}
+          onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
+            choose(
+              between(value + (nativeEvent.actionName === 'increment' ? step : -step), least, most),
+            )
+          }
+          height="$true"
+          justify="center"
+          collapsable={false}
+          onLayout={({ nativeEvent }: LayoutChangeEvent) => width.set(nativeEvent.layout.width)}
+        >
+          <SliderTrack to={share} width={width} />
+          <SliderThumb at={share} width={width} />
+        </View>
+      </GestureDetector>
+    </FieldFrame>
   );
 }

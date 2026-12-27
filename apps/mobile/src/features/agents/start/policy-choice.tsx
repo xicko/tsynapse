@@ -27,30 +27,18 @@ type ChosenProps = {
 function Chosen({ policy, onPress }: ChosenProps) {
   const { title, explanation } = policies.find(({ value }) => value === policy) ?? differs;
   return (
-    <Button
-      look="ghost"
-      height="auto"
-      minH="$true"
-      p="$2"
-      justify="flex-start"
-      aria-label={`What it may do: ${title}. ${explanation} Choose another`}
-      aria-expanded={false}
-      onPress={onPress}
+    <FoldHead
+      open={false}
+      name={`What it may do: ${title}. ${explanation} Choose another`}
+      onToggle={onPress}
     >
-      <XStack flex={1} minW={0} items="center" gap="$3">
-        <YStack flex={1} minW={0}>
-          <Text text="left" fontSize="$4" color="$color">
-            {title}
-          </Text>
-          <Text text="left" fontSize="$2" color="$textMuted">
-            {explanation}
-          </Text>
-        </YStack>
-        <View shrink={0}>
-          <ChevronDown size="$icon.standard" color="$textMuted" />
-        </View>
-      </XStack>
-    </Button>
+      <Text fontSize="$4" color="$color">
+        {title}
+      </Text>
+      <Text fontSize="$2" color="$textMuted">
+        {explanation}
+      </Text>
+    </FoldHead>
   );
 }
 

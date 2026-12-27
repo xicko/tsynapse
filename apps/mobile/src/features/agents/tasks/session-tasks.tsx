@@ -4,7 +4,6 @@ import {
   ProgressBar,
   Reveal,
   RollingText,
-  scale,
   settleCurve,
   StateRing,
 } from '@tsynapse/ui';
@@ -73,18 +72,9 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
     .filter(Boolean)
     .join('. ');
   return (
-    <PageColumn kind="text" px={0}>
-      <Button
-        look="ghost"
-        height="auto"
-        minH="$true"
-        px="$4"
-        justify="flex-start"
-        aria-label={label}
-        aria-expanded={open}
-        onPress={onToggle}
-      >
-        <XStack flex={1} minW={0} items="center" gap="$3">
+    <PageColumn kind="text" px="$2">
+      <FoldHead dense open={open} name={label} onToggle={onToggle}>
+        <XStack items="center" gap="$3">
           <View shrink={0}>
             <RollingText
               fontSize="$2"
@@ -96,7 +86,6 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
           <View flex={1} minW={0}>
             <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={doing} />
           </View>
-          <Chevron size={scale.icon.standard} />
         </XStack>
       </FoldHead>
     </PageColumn>

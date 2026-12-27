@@ -113,7 +113,11 @@ const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
     case 'table':
       return <TableBlock table={block} />;
     case 'rule':
-      return <View role="separator" height={scale.line.hairline} my="$1" bg="$borderStrong" />;
+      return (
+        <View my="$1">
+          <Line tone="strong" />
+        </View>
+      );
   }
 });
 

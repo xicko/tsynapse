@@ -8,7 +8,7 @@ import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 
 const thickness = scale.line.strong;
-const onePoint = oneOff(1, 'it is stretched to the width of its tab');
+const widthBeforeStretching = oneOff(100, 'one point would be rounded to whole pixels');
 
 export type TabPlace = { readonly left: number; readonly width: number };
 
@@ -27,7 +27,7 @@ export function TabLine({ at, place: { left, width } }: TabLineProps) {
         position: 'absolute',
         bottom: 0,
         left: 0,
-        width: onePoint,
+        width: widthBeforeStretching,
         height: thickness,
         backgroundColor: theme.accentText.val,
         transformOrigin: 'left',

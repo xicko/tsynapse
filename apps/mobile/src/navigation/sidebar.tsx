@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
 import { motion, scale, settleCurve, StatusDot } from '@tsynapse/ui';
+import { Line } from '@tsynapse/ui/show/line';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -96,7 +97,9 @@ function Pages() {
           />
         ) : null}
         {dailyTabs.map(row)}
-        <Separator my="$2" mx="$4" borderColor="$borderColor" />
+        <View my="$2" mx="$4">
+          <Line />
+        </View>
         {otherTabs.map(row)}
       </ScrollView>
       <View gap="$0.5" pt="$2">

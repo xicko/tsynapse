@@ -61,11 +61,12 @@ export function Slider({
   }, [value, onSlide, onChoose]);
 
   return (
-    <View
-      height="$true"
-      justify="center"
-      rounded="$round"
-      {...(isMarked ? { ...focusRing, outlineOffset: 0 } : {})}
+    <FieldFrame
+      {...words}
+      noteId={noteId}
+      shown={shown}
+      labelShown={labelShown}
+      disabled={disabled}
     >
       <View
         height="$true"
