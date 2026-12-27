@@ -39,13 +39,6 @@ export const explained = {
     'Folders like .ssh and .config in it never leave their computer.',
     'Do not keep keys or passwords in a synced folder.',
   ],
-  chats: [
-    'What you write to Everyone reaches every device on your tailnet.',
-    'A chat with one device is listed on these two only, and only there it rings.',
-    'That keeps order, it is no secret. The hub and its backups hold the text readable.',
-    'A device that is off gets the message later.',
-    'A deleted message is gone on all devices.',
-  ],
   copied: [
     'A computer with the app sends each copy by itself. On a phone or in a browser you press Send.',
     'An Android phone also sends from the share menu, the menu of a marked text and a tile.',

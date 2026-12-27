@@ -1,10 +1,21 @@
 import type { Device } from '@tsynapse/api';
-import { Copy, Info, Pencil, Power, ScreenShare, Send, Smartphone } from '@tamagui/lucide-icons';
+import {
+  Copy,
+  Info,
+  MessageCircle,
+  Pencil,
+  Power,
+  ScreenShare,
+  Send,
+  Smartphone,
+} from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
+import { useHasChat } from '@/features/notes/notes-queries';
+import { openChat } from '@/features/notes/open-chat';
 import { openShell } from '@/features/remote/open-shell';
 import { ruleItem } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
@@ -30,13 +41,14 @@ type Abilities = {
   readonly wake: () => void;
   readonly waking: boolean;
   readonly takesFiles: boolean;
+  readonly hasChat: boolean;
   readonly changePower: ChangePower;
   readonly ways: WaysToScreens;
 };
 
 export function deviceMenu(
   device: Device,
-  { wake, waking, takesFiles, changePower, ways }: Abilities,
+  { wake, waking, takesFiles, hasChat, changePower, ways }: Abilities,
 ): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
@@ -45,6 +57,9 @@ export function deviceMenu(
   const items: MenuItem[] = [
     { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
   ];
+  if (hasChat) {
+    items.push({ name: 'chat', label: 'Chat', icon: MessageCircle, run: () => openChat(id) });
+  }
   if (takesFiles) {
     const run = () => openUploadSheet([], id);
     items.push({ name: 'send', label: 'Send files', icon: Send, run });
@@ -84,10 +99,11 @@ export function deviceMenu(
 
 export function useDeviceMenu(device: Device): readonly MenuItem[] {
   const takesFiles = useRecipients().some(({ id }) => id === device.id);
+  const hasChat = useHasChat()(device.id);
   const abilities = {
     ...useWake(device),
     changePower: useChangePower(),
     ways: useWaysToScreens(),
   };
-  return deviceMenu(device, { ...abilities, takesFiles });
+  return deviceMenu(device, { ...abilities, takesFiles, hasChat });
 }

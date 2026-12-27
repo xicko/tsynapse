@@ -36,7 +36,7 @@ const draftOf = ({ deviceId }: ChatPlace) => (deviceId === undefined ? 'note' : 
 const reachOf = ({ deviceId, name }: ChatPlace) =>
   deviceId === undefined
     ? 'What you write here reaches every device on your tailnet.'
-    : `Only ${name} gets what you write here.`;
+    : `Only ${name} gets what you write here. The hub and its backups keep the text readable.`;
 
 const whyNot = ({ device, name }: ChatPlace) =>
   device

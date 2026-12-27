@@ -63,7 +63,7 @@ afterEach(() => restoreWindow());
 test('a message goes to the chosen device alone, and says that it waits for it', async () => {
   await openApp(hub, '/message');
   fireEvent.press(await tab('Dr. Desk'));
-  await screen.findByText('Only Dr. Desk gets what you write here.');
+  await screen.findByText(/^Only Dr\. Desk gets what you write here\./);
   fireEvent.changeText(composer(), 'Only for you');
   fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   expect(await screen.findByText(/^Waiting for Dr\. Desk/)).toBeOnTheScreen();

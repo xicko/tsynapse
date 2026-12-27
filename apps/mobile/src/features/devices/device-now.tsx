@@ -6,7 +6,7 @@ import { YStack } from 'tamagui';
 
 import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { useNode } from '@/features/nodes/nodes-queries';
-import { useChats } from '@/features/notes/notes-queries';
+import { useHasChat } from '@/features/notes/notes-queries';
 import { openAddress } from '@/features/notes/open-address';
 import { openChat } from '@/features/notes/open-chat';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
@@ -71,8 +71,7 @@ function PowerWithoutProgram({ device }: DeviceProps) {
 }
 
 function ChatRow({ device }: DeviceProps) {
-  const canChat = useChats().data?.some(({ deviceId }) => deviceId === device.id) ?? false;
-  if (!canChat) return null;
+  if (!useHasChat()(device.id)) return null;
   return <Row title="Chat" icon={MessageCircle} onPress={() => openChat(device.id)} />;
 }
 

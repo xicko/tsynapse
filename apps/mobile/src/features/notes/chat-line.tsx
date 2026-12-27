@@ -1,25 +1,26 @@
-import { Info } from '@tamagui/lucide-icons';
-import { faded, focusRing, IconButton, scale, StatusDot, Text } from '@tsynapse/ui';
+import { faded, focusRing, scale, StatusDot, Text, useChosenInView } from '@tsynapse/ui';
 import { Platform, ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
-import { explains } from '@/explained/explained-sheet';
+import { arrowKeys } from '@/navigation/arrow-keys';
 
 import { ChatFace, chatFaceSize } from './chat-face';
 import { useIsNew, type ChatPlace } from './chat-places';
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const itemWidth = scale.space[9];
+const beside = pageEdge / 2;
 
 type ChatItemProps = {
   readonly place: ChatPlace;
   readonly ownId: string | undefined;
   readonly shown: boolean;
+  readonly onWidth: (width: number) => void;
   readonly onPress: () => void;
 };
 
-function ChatItem({ place, ownId, shown, onPress }: ChatItemProps) {
+function ChatItem({ place, ownId, shown, onWidth, onPress }: ChatItemProps) {
   const isNew = useIsNew(place, ownId) && !shown;
   return (
     <View
@@ -40,6 +41,7 @@ function ChatItem({ place, ownId, shown, onPress }: ChatItemProps) {
       hoverStyle={{ opacity: faded.hovered }}
       pressStyle={{ opacity: faded.pressed }}
       focusVisibleStyle={focusRing}
+      onLayout={({ nativeEvent }) => onWidth(nativeEvent.layout.width)}
       onPress={onPress}
     >
       <View
@@ -78,32 +80,33 @@ type ChatLineProps = {
 };
 
 export function ChatLine({ places, ownId, shownId, onChoose }: ChatLineProps) {
+  const { row, setWidth } = useChosenInView(
+    places.map(({ id }) => id),
+    shownId,
+    beside,
+  );
   return (
     <ScrollView
+      {...row}
       horizontal
+      scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: pageEdge / 2, alignItems: 'center' }}
+      contentContainerStyle={{ paddingHorizontal: beside }}
     >
-      <XStack role="tablist" aria-label="Chats">
+      <XStack role="tablist" aria-label="Chats" {...arrowKeys}>
         {places.map((place) => (
           <ChatItem
             key={place.id}
             place={place}
             ownId={ownId}
             shown={place.id === shownId}
+            onWidth={(width) => setWidth(place.id, width)}
             onPress={() => onChoose(place)}
           />
         ))}
       </XStack>
-      <IconButton
-        label="About chats"
-        icon={Info}
-        iconColor="$textMuted"
-        aria-haspopup="dialog"
-        onPress={() => explains('chats')('Chats')}
-      />
     </ScrollView>
   );
 }

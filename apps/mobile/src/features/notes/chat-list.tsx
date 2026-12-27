@@ -1,8 +1,7 @@
-import { Group, Row, StatusDot, Text, WithInfo } from '@tsynapse/ui';
+import { Group, Row, StatusDot, Text } from '@tsynapse/ui';
 import { ScrollView, XStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { explains } from '@/explained/explained-sheet';
 import { timeInDay } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -59,12 +58,7 @@ export function ChatList({ places, ownId, shownId, onChoose }: ChatListProps) {
   const now = useNow();
   return (
     <ScrollView flex={1}>
-      <PageColumn kind="list" pt={pageEdge} pb={spaceBelow} gap="$2">
-        <WithInfo label="chats" onInfo={() => explains('chats')('Chats')}>
-          <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
-            Chats
-          </Text>
-        </WithInfo>
+      <PageColumn kind="list" pt={pageEdge} pb={spaceBelow}>
         <Group>
           {places.map((place) => (
             <ChatRow

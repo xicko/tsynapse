@@ -6,6 +6,7 @@ export { BottomSheet } from './components/bottom-sheet';
 export { Button, type ButtonLook, type ButtonProps } from './components/button';
 export { Card } from './components/card';
 export { ChosenMark } from './components/chosen-mark';
+export { useChosenInView } from './components/chosen-in-view';
 export { closestFirst } from './components/closest-first';
 export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-group';
 export { confirm, ConfirmSheet } from './components/confirm-sheet';

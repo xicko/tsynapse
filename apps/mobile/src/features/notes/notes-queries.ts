@@ -44,6 +44,11 @@ export function useChats() {
   });
 }
 
+export function useHasChat(): (deviceId: string) => boolean {
+  const { data = [] } = useChats();
+  return (wanted) => data.some(({ deviceId }) => deviceId === wanted);
+}
+
 export function refreshNotes(queryClient: QueryClient): void {
   for (const queryKey of [...feeds, noteKeys.newest, noteKeys.chats]) {
     void queryClient.invalidateQueries({ queryKey });

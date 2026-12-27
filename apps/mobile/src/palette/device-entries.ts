@@ -10,6 +10,7 @@ import { openDevice } from '@/features/devices/open-device';
 import { deviceMenu } from '@/features/devices/use-device-menu';
 import { useWaker } from '@/features/devices/use-wake';
 import { useRecipients } from '@/features/files/use-recipients';
+import { useHasChat } from '@/features/notes/notes-queries';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
@@ -18,6 +19,7 @@ import type { Entry } from './entry';
 import type { Part } from './part';
 
 const sentences: Readonly<Record<string, string>> = {
+  chat: 'Chat with',
   send: 'Send files to',
   shell: 'Phone control of',
   screen: 'Open the screen of',
@@ -50,10 +52,12 @@ export function useDeviceEntries(): Part {
   const changePower = useChangePower();
   const targets = useRecipients();
   const ways = useWaysToScreens();
+  const hasChat = useHasChat();
   const actionsOf = (device: Device) =>
     deviceMenu(device, {
       wake: () => wake(device),
       waking: isWaking(device),
+      hasChat: hasChat(device.id),
       takesFiles: targets.some(({ id }) => id === device.id),
       changePower,
       ways,
