@@ -4,6 +4,7 @@ import { View } from 'tamagui';
 import { useTellPart } from '@/features/agents/overview/part-on-screen';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useHasDetails } from '@/navigation/layout-store';
+import { useTitleInPage } from '@/navigation/use-window-title';
 
 import { ChatLine } from './chat-line';
 import { ChatList } from './chat-list';
@@ -21,6 +22,7 @@ export function NotesScreen() {
   const { places, placeOf, devices, ownId } = useChatPlaces();
   const place = placeOf(show);
   useTellPart(place.deviceId === undefined ? page : `${page}/${place.deviceId}`, page);
+  useTitleInPage(place.deviceId === undefined ? undefined : place.name);
 
   const isAlone = places.length === 1 && place.deviceId === undefined;
   const choice = { places, shownId: place.id, onChoose: choose };
