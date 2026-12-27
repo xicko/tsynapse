@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
+import { Dimensions } from 'react-native';
 
 import { renderThemed } from '../testing/render';
 import { WithSheets } from '../testing/sheets';
@@ -90,4 +91,15 @@ test('what cannot be read stays to be corrected and is never handed on', async (
   expect(told).not.toHaveBeenCalled();
   fireEvent.press(screen.getByRole('button', { name: 'Clear' }));
   await waitFor(() => expect(told.mock.calls).toEqual([[undefined]]));
+});
+
+test('the month stays whole in large text, with a short name', async () => {
+  const usual = Dimensions.get('window');
+  Dimensions.set({ window: { ...usual, fontScale: 2 } });
+  await open(DateField, '2031-12-26', 'When, Friday, 26 December 2031');
+  expect(screen.getByText('Dec 2031')).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', { name: 'December 2031. Choose another month' }),
+  ).toBeOnTheScreen();
+  Dimensions.set({ window: usual });
 });

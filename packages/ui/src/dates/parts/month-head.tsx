@@ -1,13 +1,17 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
+import { useWindowDimensions } from 'react-native';
 import { XStack } from 'tamagui';
 
 import { Button } from '../../components/button';
 import { IconButton } from '../../components/icon-button';
 import { Text } from '../../components/text';
 
+const largeText = 1.3;
+
 type MonthHeadProps = {
   readonly title: string;
+  readonly short?: string;
   readonly unit: 'month' | 'year';
   readonly hasBefore: boolean;
   readonly hasAfter: boolean;
@@ -19,6 +23,7 @@ type MonthHeadProps = {
 
 export function MonthHead({
   title,
+  short = title,
   unit,
   hasBefore,
   hasAfter,
@@ -29,6 +34,8 @@ export function MonthHead({
 }: MonthHeadProps) {
   const isMirrored = useDirection() === 'rtl';
   const picksDay = unit === 'month';
+  const isLarge = useWindowDimensions().fontScale > largeText;
+  const shown = isLarge ? short : title;
   return (
     <XStack items="center" justify="space-between" gap="$2">
       <IconButton
@@ -43,7 +50,7 @@ export function MonthHead({
           look="ghost"
           shrink={1}
           minH="$8"
-          px="$3"
+          px={isLarge ? '$1' : '$3'}
           disabled={disabled}
           aria-label={picksDay ? `${title}. Choose another month` : `${title}. Back to the days`}
           aria-expanded={!picksDay}
@@ -57,12 +64,12 @@ export function MonthHead({
             numberOfLines={1}
             aria-live="polite"
           >
-            {title}
+            {shown}
           </Button.Text>
         </Button>
       ) : (
         <Text shrink={1} fontSize="$4" fontWeight="600" numberOfLines={1} aria-live="polite">
-          {title}
+          {shown}
         </Text>
       )}
       <IconButton
