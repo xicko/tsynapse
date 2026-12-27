@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
@@ -238,10 +240,8 @@ func (p *Phones) reach(ctx context.Context, held *phone) error {
 		if held.drive.ConnectTo(ctx, held.serial) == nil {
 			return nil
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, reachPause) {
 			return errUnready
-		case <-time.After(reachPause):
 		}
 	}
 }

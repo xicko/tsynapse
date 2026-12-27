@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -203,10 +205,8 @@ func (e *Executor) compare(ctx context.Context, hub node.Caller) (unwanted []str
 			return result.Close, err
 		}
 		e.logger.Debug("compare the open terminals with the hub", "error", err)
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, delay) {
 			return nil, ctx.Err()
-		case <-time.After(delay):
 		}
 	}
 }

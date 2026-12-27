@@ -19,6 +19,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -39,7 +41,7 @@ func (k *Keeper) withKey(ctx context.Context, seen session) nodelink.Login {
 	ctx, cancel := context.WithTimeout(ctx, keyLimit)
 	defer cancel()
 	if login.Key = k.acceptedFor(ctx, seen); login.Key == "" && k.seesJournal() {
-		pause(ctx, untilWritten)
+		tstime.Sleep(ctx, untilWritten)
 		login.Key = k.acceptedFor(ctx, seen)
 	}
 	return login

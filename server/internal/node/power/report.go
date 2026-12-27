@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -31,10 +33,8 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 				pause = retryInterval
 			}
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, pause) {
 			return nil
-		case <-time.After(pause):
 		}
 	}
 }

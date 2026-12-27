@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/bell"
@@ -185,10 +187,7 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 			v.say("still waiting for %s", names)
 			waitsFor = names
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(v.pause):
-		}
+		tstime.Sleep(ctx, v.pause)
 	}
 }
 

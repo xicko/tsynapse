@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -39,10 +41,8 @@ func (c *computer) read(ctx context.Context, ask asker, now func() time.Time) (C
 	before := c.told
 	if before == nil || !canCompare(*before, told) {
 		first := told
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, freshFor) {
 			return ComputerVitals{}, ctx.Err()
-		case <-time.After(freshFor):
 		}
 		if told, err = ask(ctx); err != nil {
 			return ComputerVitals{}, err

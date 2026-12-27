@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -64,10 +66,8 @@ func (k keeper) pause(ctx context.Context, delay time.Duration) (isWorthATry boo
 	before := k.standing(ctx, delay)
 	for delay > 0 && ctx.Err() == nil {
 		step := min(delay, lookInterval)
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, step) {
 			return false
-		case <-time.After(step):
 		}
 		delay -= step
 		if naps.After(step) > 0 {

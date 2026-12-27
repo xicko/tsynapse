@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/node/running"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 )
@@ -36,7 +38,7 @@ func askAndSend(ctx context.Context, chosen sendOptions, input io.Reader, output
 		return chooseRecipient(ctx, whatIsSent(chosen.files), takers, answers, output)
 	})
 	if err == nil {
-		wait(ctx, readFor)
+		tstime.Sleep(ctx, readFor)
 		return nil
 	}
 	if ctx.Err() == nil {
@@ -74,13 +76,6 @@ func nextLine(ctx context.Context, lines <-chan string) (string, error) {
 			return "", errNoChoice
 		}
 		return line, nil
-	}
-}
-
-func wait(ctx context.Context, duration time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(duration):
 	}
 }
 

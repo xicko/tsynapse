@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -51,10 +53,8 @@ func (e *Executor) keepReporting(ctx context.Context, what string, interval time
 			e.logger.Warn("report "+what, "error", err)
 		}
 		problem = current
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, pause) {
 			return
-		case <-time.After(pause):
 		}
 	}
 }

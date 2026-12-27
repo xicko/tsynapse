@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -42,7 +44,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 			problem = err.Error()
 			e.logger.Warn("notifications wait for the hub", "error", err)
 		}
-		pause(ctx, delay)
+		tstime.Sleep(ctx, delay)
 		delay = min(delay*2, longestDelay)
 	}
 	return nil

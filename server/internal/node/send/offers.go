@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
@@ -229,10 +231,8 @@ func (f *readyFile) waitUntilQuiet(ctx context.Context, waits waits) error {
 		if left <= 0 {
 			return context.Cause(ctx)
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, left) {
 			return context.Cause(ctx)
-		case <-time.After(left):
 		}
 	}
 }

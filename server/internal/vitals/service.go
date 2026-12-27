@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -74,10 +75,8 @@ func (s *Service) Run(ctx context.Context) error {
 			s.report(ctx, "delete old minutes of computers", s.clean(ctx, now))
 		}
 		next := now.Truncate(time.Minute).Add(time.Minute)
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, next.Sub(now)) {
 			return ctx.Err()
-		case <-time.After(next.Sub(now)):
 		}
 		s.report(ctx, "keep a minute of the computers", s.keep(ctx, next))
 	}

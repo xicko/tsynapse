@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/filelock"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
@@ -124,10 +126,8 @@ func (q *Queue) Wait(ctx context.Context, work Work, tell func(Line)) (*Turn, er
 			told = counts
 			tell(line)
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, q.lookAgain) {
 			return nil, errors.Join(context.Cause(ctx), turn.End())
-		case <-time.After(q.lookAgain):
 		}
 	}
 }

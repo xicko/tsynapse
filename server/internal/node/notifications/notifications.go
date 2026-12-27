@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -125,7 +126,7 @@ func (e *Executor) Watch(ctx context.Context) {
 		if clock.AwakeSince(started) > stableAfter {
 			delay = firstDelay
 		}
-		pause(ctx, delay)
+		tstime.Sleep(ctx, delay)
 		delay = min(delay*2, longestDelay)
 	}
 }
@@ -133,7 +134,7 @@ func (e *Executor) Watch(ctx context.Context) {
 func (e *Executor) expireOften(ctx context.Context) {
 	for ctx.Err() == nil {
 		e.outbox.expire()
-		pause(ctx, expireInterval)
+		tstime.Sleep(ctx, expireInterval)
 	}
 }
 
@@ -143,13 +144,6 @@ func (e *Executor) accept(post posted) {
 		return
 	}
 	e.outbox.add(post.content(e.platform))
-}
-
-func pause(ctx context.Context, delay time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(delay):
-	}
 }
 
 type sourceState struct {

@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -248,9 +249,7 @@ func (s *Service) giveBack(ctx context.Context, user core.PhoneUser) (core.Phone
 }
 
 func (s *Service) show(ctx context.Context, held hold, after time.Duration) (core.PhoneAnswer, error) {
-	select {
-	case <-time.After(after):
-	case <-ctx.Done():
+	if !tstime.Sleep(ctx, after) {
 		return core.PhoneAnswer{}, ctx.Err()
 	}
 	look, err := held.hands.LookForAgent(ctx, held.deviceID)

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -78,10 +79,8 @@ func (h *hubLink) ask(ctx context.Context, asked nodelink.AgentApproval) (nodeli
 		if isRefusal(err) {
 			return nodelink.AgentDecision{}, err
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, askAgainAfter) {
 			return nodelink.AgentDecision{}, ctx.Err()
-		case <-time.After(askAgainAfter):
 		}
 	}
 }

@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
@@ -163,10 +165,8 @@ func (k *limitKeeper) follow(ctx context.Context) {
 
 func (k *limitKeeper) keep(hasAgents func() bool) {
 	for {
-		select {
-		case <-k.working.Done():
+		if !tstime.Sleep(k.working, ownerLook) {
 			return
-		case <-time.After(ownerLook):
 		}
 		if hasAgents() {
 			k.follow(k.working)
@@ -234,10 +234,8 @@ func (e *Executor) followLimit(ctx context.Context, hub node.Caller) {
 			e.logger.Warn("the hub does not tell the limit of the agents, the last one stays for now", "error", err)
 			wait, delay = delay, min(delay*2, longestRetry)
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, wait) {
 			return
-		case <-time.After(wait):
 		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"tailscale.com/tstime"
 )
 
 const (
@@ -286,10 +287,8 @@ func (p *Peer) movesOn(ctx context.Context, began *atomic.Int64) bool {
 	seen := piece
 	for waited := writeTimeout; waited < longestWrite && p.lastHeard.Load() > seen; waited += writeTimeout {
 		seen = int64(p.age())
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, writeTimeout) {
 			return true
-		case <-time.After(writeTimeout):
 		}
 		if began.Load() != piece {
 			return true

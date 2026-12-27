@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
@@ -79,7 +81,7 @@ func (k *Keeper) followSessions(ctx context.Context) {
 		}
 		k.look(func(sees *nodelink.LoginSight) { sees.Logins = false })
 		problem = k.note("logins from other computers are not seen here", problem, err)
-		pause(ctx, wait)
+		tstime.Sleep(ctx, wait)
 		wait = min(wait*2, longestPause)
 	}
 }
@@ -100,14 +102,7 @@ func (k *Keeper) readFailures(ctx context.Context) {
 		if wait = min(wait*2, longestPause); err == nil {
 			wait = lookEvery
 		}
-		pause(ctx, wait)
-	}
-}
-
-func pause(ctx context.Context, wait time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(wait):
+		tstime.Sleep(ctx, wait)
 	}
 }
 

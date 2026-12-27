@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
@@ -136,10 +137,8 @@ func (s *Service) startRun(ctx context.Context, request startRequest) (job store
 
 func retry(ctx context.Context, attempt func() (done bool)) {
 	for wait := shortestRetry; !attempt(); wait = min(2*wait, longestRetry) {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, wait) {
 			return
-		case <-time.After(wait):
 		}
 	}
 }

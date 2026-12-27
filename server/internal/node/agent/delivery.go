@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -126,12 +128,10 @@ func (e *Executor) deliver(ctx context.Context, hub node.Caller, box *outbox) er
 			e.abandon(box)
 			return nil
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, delay) {
 			return ctx.Err()
-		case <-time.After(delay):
-			delay = min(delay*2, longestRetry)
 		}
+		delay = min(delay*2, longestRetry)
 	}
 }
 
@@ -214,11 +214,9 @@ func (e *Executor) compare(ctx context.Context, hub node.Caller, report nodelink
 			e.logger.Warn("the hub does not compare running agents", "error", err)
 			return result, nil
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, delay) {
 			return result, ctx.Err()
-		case <-time.After(delay):
-			delay = min(delay*2, longestRetry)
 		}
+		delay = min(delay*2, longestRetry)
 	}
 }

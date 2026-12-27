@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/installed"
@@ -186,9 +188,7 @@ func (u *Updater) look(ctx context.Context, computer Computer) (wait time.Durati
 		return u.pace.Look
 	}
 	u.say(nodelink.UpdateRunning, "")
-	select {
-	case <-ctx.Done():
-	case <-time.After(u.pace.Farewell):
+	if tstime.Sleep(ctx, u.pace.Farewell) {
 		u.isReady = true
 	}
 	return 0

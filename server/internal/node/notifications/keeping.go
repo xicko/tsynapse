@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
@@ -55,7 +57,7 @@ func (o *outbox) keepSaving(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 		case <-o.disk.unsaved:
-			pause(ctx, saveAfter)
+			tstime.Sleep(ctx, saveAfter)
 			o.saveOld()
 		}
 	}

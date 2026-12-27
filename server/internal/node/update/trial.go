@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -110,10 +112,8 @@ func (u *Updater) prove(ctx context.Context) (*child, error) {
 		if errors.Is(problem, errNotLinked) {
 			return nil, problem
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, u.pace.Trial.Pause) {
 			return nil, ctx.Err()
-		case <-time.After(u.pace.Trial.Pause):
 		}
 	}
 	return nil, problem

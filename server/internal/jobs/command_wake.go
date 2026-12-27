@@ -8,6 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -72,10 +73,8 @@ func (s *Service) callAwake(ctx context.Context, call commandCall, hear func(nod
 	awake := sync.OnceFunc(func() { s.sayWhatItWaitsFor(ctx, job.ID, runID, "") })
 	begun := s.dependencies.Now()
 	for s.dependencies.Now().Sub(begun) < patience {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, betweenAsks) {
 			return ran, &stillAsleepError{reason: wording.Say("the hub stopped during this run")}
-		case <-time.After(betweenAsks):
 		}
 		ran, err = s.callOnce(ctx, call, func(part nodelink.TerminalPart) {
 			awake()

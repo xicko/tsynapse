@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -115,7 +116,7 @@ func (s *Service) endInterruptedRuns(ctx context.Context) {
 			return
 		}
 		s.dependencies.Logger.Error("the jobs wait until the runs of the last start are ended", "error", err)
-		pause(ctx, reloadWait)
+		tstime.Sleep(ctx, reloadWait)
 	}
 }
 

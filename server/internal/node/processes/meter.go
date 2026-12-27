@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
@@ -53,12 +55,8 @@ func (m *Meter) Read(ctx context.Context, trees map[string]*Tree) (Reading, erro
 		}
 		m.last, m.reading = first, nil
 	}
-	select {
-	case <-ctx.Done():
-	case <-time.After(firstLook - clock.Since(m.last.at)):
-	}
-	if err := ctx.Err(); err != nil {
-		return Reading{}, err
+	if !tstime.Sleep(ctx, firstLook-clock.Since(m.last.at)) {
+		return Reading{}, ctx.Err()
 	}
 	next, err := lookAt(ctx, trees)
 	if err != nil {

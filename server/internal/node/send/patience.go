@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/clock"
 )
@@ -83,10 +85,8 @@ func isWorthRepeating(err error) bool {
 }
 
 func sleep(ctx context.Context, delay time.Duration) error {
-	select {
-	case <-ctx.Done():
+	if !tstime.Sleep(ctx, delay) {
 		return ctx.Err()
-	case <-time.After(delay):
-		return nil
 	}
+	return nil
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/clock"
@@ -88,10 +89,8 @@ func (h *Hub) Tell(ctx context.Context, finished Finished) error {
 		if delay == firstDelay {
 			h.onWait(err)
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, delay/2+chance.UpTo(delay/2)) {
 			return err
-		case <-time.After(delay/2 + chance.UpTo(delay/2)):
 		}
 	}
 }

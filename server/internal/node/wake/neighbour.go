@@ -14,6 +14,7 @@ import (
 	"tailscale.com/client/local"
 	"tailscale.com/net/tsaddr"
 	"tailscale.com/tailcfg"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -44,10 +45,8 @@ func (t tailnet) pathTo(ctx context.Context, address netip.Addr) (directPath, er
 	}
 	for attempt := range pingAttempts {
 		if attempt > 0 {
-			select {
-			case <-ctx.Done():
+			if !tstime.Sleep(ctx, pingPause) {
 				return directPath{}, ctx.Err()
-			case <-time.After(pingPause):
 			}
 		}
 		pinging, cancel := context.WithTimeout(ctx, pingTimeout)

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"time"
+
+	"tailscale.com/tstime"
 )
 
 const lookAgain = 100 * time.Millisecond
@@ -17,10 +19,8 @@ func Wait(ctx context.Context, file *os.File) error {
 		if !errors.Is(err, ErrHeld) {
 			return err
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, lookAgain) {
 			return context.Cause(ctx)
-		case <-time.After(lookAgain):
 		}
 	}
 }

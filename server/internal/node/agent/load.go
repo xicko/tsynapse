@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -64,10 +66,8 @@ func (s *session) tree() *processes.Tree {
 
 func (e *Executor) keepMeasuring(ctx context.Context) {
 	for {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, loadPace) {
 			return
-		case <-time.After(loadPace):
 		}
 		trees := e.trees()
 		if len(trees) == 0 {

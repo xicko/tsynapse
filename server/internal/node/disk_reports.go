@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -49,10 +51,8 @@ func (r *diskReports) keep(ctx context.Context) error {
 			return err
 		}
 		r.note(err)
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, measureDisksEvery) {
 			return ctx.Err()
-		case <-time.After(measureDisksEvery):
 		}
 	}
 }

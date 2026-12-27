@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
@@ -129,10 +131,8 @@ func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
 	began, followed := time.Now(), t.follow(ctx, told)
 	var seen time.Time
 	for wait := min(t.Settle, told.Unless); ; wait = min(t.Pause, told.Unless-clock.AwakeSince(began)) {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, wait) {
 			return false
-		case <-time.After(wait):
 		}
 		now := lastChange(told.Transcript)
 		if seen.IsZero() {
@@ -188,10 +188,7 @@ func (t *Teller) untilHeard(ctx context.Context, told Told, own note) error {
 				heard, failures = current.state, 0
 			}
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(t.Pause):
-		}
+		tstime.Sleep(ctx, t.Pause)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
+	"tailscale.com/tstime"
 )
 
 const (
@@ -49,10 +50,8 @@ func untilItRuns(ctx context.Context, ask func() (svc.Status, error)) error {
 		case now.State == svc.Stopped:
 			return errStopped
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, lookAgain) {
 			return fmt.Errorf("wait for a service: %w", ctx.Err())
-		case <-time.After(lookAgain):
 		}
 	}
 }

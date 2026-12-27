@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
@@ -88,10 +90,8 @@ func (s *Servers) Look(ctx context.Context, areReady func(listed string) bool) (
 		if clock.AwakeSince(found.started) >= patience || seen.Listed != "" && areReady(seen.Listed) {
 			return seen, nil
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, lookPause) {
 			return Seen{}, ctx.Err()
-		case <-time.After(lookPause):
 		}
 	}
 }

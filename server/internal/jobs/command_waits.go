@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
@@ -64,7 +65,7 @@ func (s *Service) runWaits(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-s.returned:
-			pause(ctx, followPause)
+			tstime.Sleep(ctx, followPause)
 		case <-again:
 		}
 	}

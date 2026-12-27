@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/poke"
@@ -153,10 +154,8 @@ func (s *Service) Run(ctx context.Context) error {
 	defer refuse()
 	stopWatching := context.AfterFunc(ctx, func() {
 		time.AfterFunc(s.pace.lastOrders, refuse)
-		select {
-		case <-time.After(s.pace.drain):
+		if tstime.Sleep(work, s.pace.drain) {
 			abort()
-		case <-work.Done():
 		}
 	})
 	defer stopWatching()
@@ -181,10 +180,7 @@ func (s *Service) Run(ctx context.Context) error {
 				s.dependencies.Logger.Warn("push messages wait for the database", "error", err)
 			}
 			s.putBack(next)
-			select {
-			case <-time.After(s.pace.storeDelay):
-			case <-accepting.Done():
-			}
+			tstime.Sleep(accepting, s.pace.storeDelay)
 		}
 		waitsForStore = err != nil
 	}
@@ -211,9 +207,7 @@ func (s *Service) dispatchInTime(work context.Context, courier *courier, outgoin
 		if err == nil {
 			return nil
 		}
-		select {
-		case <-time.After(s.pace.storeDelay):
-		case <-work.Done():
+		if !tstime.Sleep(work, s.pace.storeDelay) {
 			return err
 		}
 	}

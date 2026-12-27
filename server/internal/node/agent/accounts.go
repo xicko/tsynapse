@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -138,10 +140,8 @@ func (e *Executor) tellAccounts(ctx context.Context, hub node.Caller) {
 			return
 		case <-e.limits.news:
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, e.accounts.pause) {
 			return
-		case <-time.After(e.accounts.pause):
 		}
 		e.accounts.answers.forget()
 		err := hub.Call(ctx, nodelink.MethodAgentAccountsTold, e.readAccounts(ctx), nil)

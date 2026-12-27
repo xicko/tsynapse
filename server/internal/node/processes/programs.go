@@ -10,6 +10,8 @@ import (
 	"time"
 	"unicode"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
@@ -54,10 +56,8 @@ func (p *Programs) Largest(ctx context.Context) ([]Program, error) {
 			return nil, err
 		}
 	}
-	select {
-	case <-ctx.Done():
+	if !tstime.Sleep(ctx, firstLook-clock.Since(p.at)) {
 		return nil, ctx.Err()
-	case <-time.After(firstLook - clock.Since(p.at)):
 	}
 	before, at := p.before, p.at
 	if err := p.look(); err != nil {

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/poke"
+	"tailscale.com/tstime"
 )
 
 const (
@@ -125,10 +125,8 @@ func (k *Keeper) Run(ctx context.Context) {
 	}
 	wait := k.settles
 	for {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, wait) {
 			return
-		case <-time.After(wait):
 		}
 		k.note(ctx, k.look(ctx))
 		wait = k.every

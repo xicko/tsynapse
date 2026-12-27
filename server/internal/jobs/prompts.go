@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"tailscale.com/tstime"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -62,7 +63,7 @@ func (s *Service) runPrompts(ctx context.Context) {
 			return
 		case <-s.prompted:
 		case <-s.promptsMoved():
-			pause(ctx, followPause)
+			tstime.Sleep(ctx, followPause)
 		case <-time.After(wait):
 		}
 	}
@@ -73,13 +74,6 @@ func (s *Service) promptsMoved() <-chan struct{} {
 		return nil
 	}
 	return s.dependencies.Prompts.PromptsMoved()
-}
-
-func pause(ctx context.Context, length time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(length):
-	}
 }
 
 func (s *Service) sweepPrompts(ctx context.Context, running *sync.WaitGroup) (time.Duration, error) {

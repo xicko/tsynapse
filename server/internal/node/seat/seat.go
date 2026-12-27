@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/filelock"
 )
@@ -147,7 +149,7 @@ func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 		case free >= s.pace.quiet:
 			s.sayNobody(quiet - free)
 		}
-		if !wait(ctx, s.pace.look) {
+		if !tstime.Sleep(ctx, s.pace.look) {
 			return false
 		}
 	}
@@ -174,7 +176,7 @@ func (s *Seat) sitUntilServiceComes(ctx context.Context, work Work) (gaveWay boo
 	noticed := make(chan bool, 1)
 	go func() {
 		defer leave()
-		for wait(ctx, s.pace.look) {
+		for tstime.Sleep(ctx, s.pace.look) {
 			if s.serviceRuns() {
 				noticed <- true
 				return
@@ -216,7 +218,7 @@ func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
 		if clock.AwakeSince(started) >= s.pace.grace {
 			s.say(name)
 		}
-		wait(ctx, s.pace.retry)
+		tstime.Sleep(ctx, s.pace.retry)
 	}
 	return nil, false
 }
@@ -249,13 +251,4 @@ func (s *Seat) sayNobody(left time.Duration) {
 	}
 	s.waitsFor = &nobody
 	s.logger.Warn("the hub link is down", "retry", left, "reason", "the installed tsynapse stopped more than once, so this app waits before it takes over")
-}
-
-func wait(ctx context.Context, duration time.Duration) bool {
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(duration):
-		return true
-	}
 }

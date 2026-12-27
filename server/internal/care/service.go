@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -43,10 +45,7 @@ func New(dependencies core.Dependencies, checks []core.Check) *Service {
 func (s *Service) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		s.report(ctx, "", s.Look(ctx))
-		select {
-		case <-ctx.Done():
-		case <-time.After(lookEvery):
-		}
+		tstime.Sleep(ctx, lookEvery)
 	}
 	return nil
 }

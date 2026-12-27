@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -175,10 +177,8 @@ func (d *deliveries) download(ctx context.Context, taken *part, file nodelink.Wa
 		if failures == mostAttempts {
 			return errors.Join(errNoAnswer, err)
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, restBetween) {
 			return ctx.Err()
-		case <-time.After(restBetween):
 		}
 	}
 	return nil

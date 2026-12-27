@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -52,10 +54,8 @@ func (a *Apprentice) Care(ctx context.Context, computer Computer) (leaves bool) 
 	}
 	a.say(nodelink.UpdateNone, "")
 	for computer.Rest() != "" {
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, a.look) {
 			return false
-		case <-time.After(a.look):
 		}
 	}
 	return true

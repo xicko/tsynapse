@@ -20,6 +20,8 @@ import (
 	"strings"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -192,10 +194,8 @@ func waitUntilGone(ctx context.Context, left client) {
 		if _, err := left.status(ctx); err != nil {
 			return
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, 100*time.Millisecond) {
 			return
-		case <-time.After(100 * time.Millisecond):
 		}
 	}
 }

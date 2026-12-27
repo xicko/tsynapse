@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"tailscale.com/tstime"
+
 	"github.com/xicko/tsynapse/server/internal/logfile"
 )
 
@@ -73,10 +75,8 @@ func (c Computer) waitForLink(ctx context.Context, log string, started time.Time
 		if seen.linked {
 			return seen
 		}
-		select {
-		case <-ctx.Done():
+		if !tstime.Sleep(ctx, progressPause) {
 			return seen
-		case <-time.After(progressPause):
 		}
 	}
 }
