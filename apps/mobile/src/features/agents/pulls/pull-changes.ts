@@ -25,9 +25,9 @@ export type PullPlace = {
 };
 
 export type LoadedPullRequest = AgentWholePullRequest &
-  Pick<AgentPullRequestAnswer, 'mayChange' | 'mergeWhenReady'>;
+  Pick<AgentPullRequestAnswer, 'mayChange' | 'mergeWhenReady' | 'repairByItself'>;
 
-function useLookAgain({ projectId, number }: PullPlace) {
+export function useLookAgain({ projectId, number }: PullPlace) {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({

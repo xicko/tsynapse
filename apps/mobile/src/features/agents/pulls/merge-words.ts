@@ -92,9 +92,14 @@ const waits: Readonly<Partial<Record<Missing, (pull: AgentWholePullRequest) => s
   discussions: () => 'Waits: a discussion is open',
   behind: ({ base }) => `Waits: it is behind ${revealHidden(base)}`,
   blocked: () => 'Waits: a rule of GitHub holds it back',
-  checks_missing: () => 'Waits: checks have not begun yet',
-  quiet: () => 'Merges in a few minutes',
+  quiet: () => 'Merges in a moment',
+  repair: () => 'Waits: an agent repairs it',
 };
+
+type TurnedOn = { readonly by?: string | undefined; readonly since?: string | undefined };
+
+export const turnedOnText = ({ by, since }: TurnedOn, now: number): string =>
+  by && since ? `Turned on by ${revealHidden(by)}, ${shortTime(since, now)}` : '';
 
 export function whenReadyHint(pull: Waiting, now: number): string {
   const { on, by, since, atGitHub, waitsFor = 'quiet' } = pull.mergeWhenReady ?? { on: false };
@@ -104,6 +109,5 @@ export function whenReadyHint(pull: Waiting, now: number): string {
   const state = atGitHub
     ? 'GitHub merges it by its rules'
     : (waits[waitsFor]?.(pull) ?? 'Waits: GitHub still looks');
-  const who = by && since ? `Turned on by ${revealHidden(by)}, ${shortTime(since, now)}` : '';
-  return [state, who].filter(Boolean).join('\n');
+  return [state, turnedOnText({ by, since }, now)].filter(Boolean).join('\n');
 }

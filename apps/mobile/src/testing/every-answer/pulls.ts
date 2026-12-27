@@ -1,7 +1,7 @@
 import type { AgentOpenPullRequest, AgentWholePullRequest } from '@tsynapse/api';
 
 import type { EveryAnswer } from './answer-types.ts';
-import { at } from './basics.ts';
+import { at, ids } from './basics.ts';
 
 const url = 'https://github.com/example/shop/pull';
 
@@ -87,7 +87,16 @@ export const pullAnswers = {
     nodeId: 'laptop',
     directory: '/projects/shop',
     mayChange: true,
-    mergeWhenReady: { on: true, by: 'phone', since: at(-20), waitsFor: 'conflicts' },
+    mergeWhenReady: { on: true, by: 'phone', since: at(-20), waitsFor: 'repair' },
+    repairByItself: {
+      on: true,
+      by: 'phone',
+      since: at(-30),
+      repairs: 1,
+      most: 3,
+      running: true,
+      sessionId: ids.session,
+    },
     pullRequest: whole,
   },
   '/agent-projects/{projectId}/pull-requests/{number}/files': {

@@ -98,7 +98,10 @@ export function usePull({ projectId, number }: OnePull, { follows }: Wish = {}) 
     gcTime: aDay,
     subscribed: follows ?? true,
     refetchInterval: ({ state: { data } }) =>
-      follows && (data?.mergeWhenReady?.on || isRunning(data?.pullRequest)) ? whileItMoves : false,
+      follows &&
+      (data?.mergeWhenReady?.on || data?.repairByItself?.on || isRunning(data?.pullRequest))
+        ? whileItMoves
+        : false,
     retry: false,
   });
 }

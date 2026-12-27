@@ -28,6 +28,12 @@ export const agentKeys = {
   ],
   allowGitHub: (nodeId: string) => ['agents', 'allow-github', nodeId],
   mergePull: (projectId: string, number: number) => ['agents', 'merge-pull', projectId, number],
+  repairByItself: (projectId: string, number: number) => [
+    'agents',
+    'repair-by-itself',
+    projectId,
+    number,
+  ],
   mergeWhenReady: (projectId: string, number: number) => [
     'agents',
     'merge-when-ready',
