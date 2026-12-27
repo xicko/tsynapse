@@ -34,6 +34,7 @@ function navigationTheme(theme: ThemeName, colors: ThemeColors) {
 
 export const headerOptions = {
   headerTitleStyle: { fontFamily: headerFontFamily },
+  headerTitleAllowFontScaling: false,
   headerTitleAlign: 'center',
   headerShadowVisible: false,
 } as const;

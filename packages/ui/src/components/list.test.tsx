@@ -1,11 +1,13 @@
 import { screen, userEvent } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { PixelRatio, Text } from 'react-native';
 
 import { renderThemed } from '../testing/render';
 import { Group } from './group';
 import { Row, RowButton, SwitchRow } from './list';
 
 const toggle = () => screen.getByRole('switch', { name: 'Alerts' });
+
+afterEach(() => jest.restoreAllMocks());
 
 test('a row reads its title and detail and opens', async () => {
   const open = jest.fn();
@@ -108,6 +110,7 @@ test('a switch that waits for its value is busy and says nothing yet', () => {
 });
 
 test('a switch can cut a long hint and show marks below it', () => {
+  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
   renderThemed(
     <SwitchRow
       icon="notifications"

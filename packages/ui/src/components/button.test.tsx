@@ -1,11 +1,13 @@
 import { screen, userEvent } from '@testing-library/react-native';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { PixelRatio, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { inTheme, renderThemed } from '../testing/render';
 import { themes } from '../theme/themes';
 import { Button } from './button';
 
 const button = () => screen.getByRole('button', { name: 'Save' });
+
+afterEach(() => jest.restoreAllMocks());
 
 test('a tap calls the handler once', async () => {
   const save = jest.fn();
@@ -52,6 +54,7 @@ test.each([
   ['outline', 2],
   ['secondary', 1],
 ] as const)('gives long words in the look %s %i lines', (look, lines) => {
+  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
   renderThemed(<Button look={look}>Save</Button>);
   expect(screen.getByText('Save')).toHaveProp('numberOfLines', lines);
 });

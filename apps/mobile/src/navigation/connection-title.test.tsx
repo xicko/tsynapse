@@ -52,3 +52,13 @@ test('a page tells once how old its oldest part is, and hidden pages do not coun
   );
   expect(screen.getByRole('heading')).toHaveTextContent('Computers');
 });
+
+test('the title stays as large as the native titles, which do not grow with the letters', () => {
+  renderWithHub(
+    hub,
+    <ConnectionWatch>
+      <ConnectionTitle>Computers</ConnectionTitle>
+    </ConnectionWatch>,
+  );
+  expect(screen.getByRole('heading')).toHaveProp('allowFontScaling', false);
+});

@@ -61,7 +61,12 @@ export function ConnectionTitle({ children }: { readonly children: string }) {
       minH="$true"
       maxW={beside ? '100%' : width - besideTheTitle}
     >
-      <HeaderTitle style={headerOptions.headerTitleStyle}>{children}</HeaderTitle>
+      <HeaderTitle
+        style={headerOptions.headerTitleStyle}
+        allowFontScaling={headerOptions.headerTitleAllowFontScaling}
+      >
+        {children}
+      </HeaderTitle>
       <ConnectionLine />
       {missing ? <ShowWhatToDo /> : null}
     </View>
