@@ -45,8 +45,11 @@ export function TimelineList<Row extends { readonly kind: string }>({
         offset: (positionAtIndex?.(start + index) ?? 0) - scroll,
       }));
     },
-    putAt: ({ key, offset }) =>
-      void list.current?.scrollToKey({ key, viewOffset: offset, animated: false }),
+    putAt: ({ key, offset }) => {
+      const position = list.current?.getState().positionByKey(key);
+      if (position === undefined) return;
+      void list.current?.scrollToOffset({ offset: position - offset, animated: false });
+    },
   }));
   const { hasLanded, ready, look } = useLanding(() => {
     const { distanceFromEnd = 0, isFollowingEnd = false } = list.current?.getState() ?? {};
