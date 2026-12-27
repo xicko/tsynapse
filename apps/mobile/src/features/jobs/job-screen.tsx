@@ -10,6 +10,7 @@ import { useNow } from '@/time/use-now';
 import { isCommand } from './commands';
 import { JobCard } from './job-card';
 import { JobRuns } from './job-runs';
+import { JobShape } from './job-shape';
 import { useJob } from './jobs-queries';
 
 const listPath = '/crons';
@@ -39,7 +40,12 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
   }
   return (
     <View flex={1} bg="$background">
-      <QueryView query={job} loading="Loading the job…" failed="Could not load the job">
+      <QueryView
+        query={job}
+        loading="Loading the job…"
+        shape={<JobShape />}
+        failed="Could not load the job"
+      >
         {(found) => (
           <JobRuns
             job={found}

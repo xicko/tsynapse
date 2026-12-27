@@ -18,6 +18,7 @@ import { useOpenPulls } from './pull-queries';
 import { openText, pullDetail } from './pull-words';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
+import { PullsShape } from './pulls-shape';
 
 type PullRowProps = {
   readonly projectId: string;
@@ -73,6 +74,7 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
         <GroupedList
           query={withRows(query, data?.items)}
           loading="Asking GitHub…"
+          shape={<PullsShape />}
           failed="Could not load the pull requests"
           empty={{
             title: 'No open pull request',

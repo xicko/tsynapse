@@ -1,6 +1,7 @@
 import type { Job, JobRun } from '@tsynapse/api';
 import { GroupPart } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import type { ReactElement } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -90,6 +91,8 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
         </YStack>
       }
       loading="Loading the history…"
+      shape={<SkeletonGroup />}
+      shapes={1}
       failed="Could not load the history"
       empty={{ title: 'This job never ran', message: 'Each run is listed here with its result.' }}
       renderItem={(run) => (

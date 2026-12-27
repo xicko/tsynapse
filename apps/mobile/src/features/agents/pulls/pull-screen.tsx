@@ -34,6 +34,7 @@ import { usePull, usePullFiles } from './pull-queries';
 import { standingText } from './pull-words';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
+import { PullShape } from './pulls-shape';
 
 const none: ReadonlySet<string> = new Set();
 const noFiles: readonly AgentPullRequestFile[] = [];
@@ -187,7 +188,12 @@ export function PullPage({ projectId, number }: PageProps) {
           look={query.refetch}
         />
       ) : (
-        <QueryView query={query} loading="Asking GitHub…" failed="Could not load the pull request">
+        <QueryView
+          query={query}
+          loading="Asking GitHub…"
+          shape={<PullShape />}
+          failed="Could not load the pull request"
+        >
           {({ pullRequest, mayChange, nodeId = '', directory = '' }) =>
             pullRequest ? (
               <LoadedPull

@@ -1,8 +1,10 @@
 import { ApiError, type RuleRun } from '@tsynapse/api';
 import { Button, EmptyState } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { JobShape } from '@/features/jobs/job-shape';
 import { BesideList } from '@/navigation/details/beside-list';
 import { GroupedList } from '@/queries/grouped-list';
 import { QueryView } from '@/queries/query-view';
@@ -59,7 +61,12 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
   }
   return (
     <View flex={1} bg="$background">
-      <QueryView query={rule} loading="Loading the rule…" failed="Could not load the rule">
+      <QueryView
+        query={rule}
+        loading="Loading the rule…"
+        shape={<JobShape />}
+        failed="Could not load the rule"
+      >
         {(found) => (
           <GroupedList
             query={runs}
@@ -69,6 +76,7 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
               </YStack>
             }
             loading="Loading its history…"
+            shape={<SkeletonGroup heading />}
             failed="Could not load its history"
             empty={{ title: 'It never ran', message: 'What it does, and why not, appears here.' }}
             keyOf={(run) => run.id}
