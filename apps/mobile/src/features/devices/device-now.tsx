@@ -20,6 +20,7 @@ import { DiskSection } from './disk-section';
 import { FactFold, FactRow, FactSection } from './fact-section';
 import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
+import { NotBackSection } from './not-back/not-back-section';
 import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
@@ -119,6 +120,7 @@ export function DeviceNow({ device, now }: NowProps) {
     <YStack gap="$4">
       <KeyWarning device={device} now={now} />
       <LostLineNote device={device} />
+      <NotBackSection device={device} now={now} />
       <Reveal open={hasPower && (!device.online || offersPower(device, node))} inGap="$4">
         <PowerSection device={device} node={node} />
       </Reveal>

@@ -20,6 +20,7 @@ export const deviceKeys = {
   diskHistory: (deviceId: string, period: string) => ['devices', 'disks', deviceId, period],
   runningPrograms: (deviceId: string) => ['devices', 'running-programs', deviceId],
   endProgram: (deviceId: string) => ['devices', 'end-program', deviceId],
+  notBack: (deviceId: string) => ['devices', 'not-back', deviceId],
   leftByAgents: (deviceId: string) => ['devices', 'left-by-agents', deviceId],
   bringBack: (deviceId: string) => ['devices', 'bring-back', deviceId],
   power: (deviceId: string) => ['devices', 'power', deviceId],
