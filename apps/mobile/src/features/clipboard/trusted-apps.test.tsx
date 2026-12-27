@@ -14,11 +14,19 @@ const reader = { packageName: 'com.example.reader', name: 'Reader' };
 beforeEach(() => {
   resetPhone();
   hub.answer('get', '/devices', { items: [] });
+  hub.answer('get', '/clips', { items: [] });
+  hub.answer('get', '/clips/pins', { items: [] });
+  hub.answer('get', '/settings', {
+    alertsEnabled: true,
+    wakeEnabled: true,
+    clipboardShared: true,
+    updatedAt: new Date().toISOString(),
+  });
 });
 
-test('an app that may send without asking can be taken back in the settings', async () => {
+test('an app that may send without asking can be taken back where the clipboard is shared', async () => {
   phone.trustedApps = [browser, reader];
-  await openApp(hub, '/settings');
+  await openApp(hub, '/copied');
   fireEvent.press(await screen.findByRole('button', { name: row }));
   const sheet = within(await screen.findByTestId('trusted-apps-sheet'));
   fireEvent.press(await sheet.findByRole('button', { name: 'Ask again for Browser' }));
@@ -27,8 +35,8 @@ test('an app that may send without asking can be taken back in the settings', as
   expect(phone.trustedApps).toEqual([reader]);
 });
 
-test('the settings say nothing about it while no app may do it', async () => {
-  await openApp(hub, '/settings');
-  await screen.findByRole('button', { name: /^Change hub address/ });
+test('nothing is said about it while no app may do it', async () => {
+  await openApp(hub, '/copied');
+  await screen.findByRole('switch', { name: 'Share clipboard' });
   expect(screen.queryByRole('button', { name: row })).toBeNull();
 });

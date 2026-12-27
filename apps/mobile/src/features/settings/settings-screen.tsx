@@ -8,7 +8,6 @@ import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { findShell } from '@/desktop/shell';
-import { TrustedAppsRow } from '@/features/clipboard/trusted-apps-row';
 import { NeedsAttention } from '@/features/problems/needs-attention';
 import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
@@ -86,7 +85,6 @@ function Settings() {
             {canUseTags() ? (
               <Row title={t`NFC tags`} icon="tags" onPress={() => router.push('/settings/tags')} />
             ) : null}
-            <TrustedAppsRow />
             <PushMessagesRow />
           </Group>
           <YStack pt="$2" gap="$3">

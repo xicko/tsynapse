@@ -7,6 +7,7 @@ import { explains } from '@/explained/explained-sheet';
 import { useChangeSettings, useSettings } from '@/features/settings/settings-queries';
 
 import { PicturesSwitch } from './pictures-switch';
+import { TrustedAppsRow } from './trusted-apps-row';
 
 export function ShareSwitch({ settings }: { readonly settings: Settings }) {
   const { unsaved, waits } = useSettings();
@@ -24,6 +25,7 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
         onChange={(clipboardShared) => save({ clipboardShared })}
       />
       <PicturesSwitch settings={settings} />
+      <TrustedAppsRow />
     </Group>
   );
 }
