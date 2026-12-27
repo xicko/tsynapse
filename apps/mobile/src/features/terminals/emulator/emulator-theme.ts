@@ -1,20 +1,19 @@
-import { tamaguiConfig, terminalColors, type ThemeName } from '@tsynapse/ui';
+import { terminalColors, type ThemeColors, type ThemeName } from '@tsynapse/ui';
 import type { ITheme } from '@xterm/xterm';
 
-export function emulatorTheme(name: ThemeName): ITheme {
-  const { background, color, borderStrong, control, accentBorder, textFaint } =
-    tamaguiConfig.themes[name];
+export function emulatorTheme(name: ThemeName, colors: ThemeColors): ITheme {
+  const { background, color, borderStrong, control, accentBorder, textFaint } = colors;
   return {
     ...terminalColors[name],
-    foreground: color.val,
-    cursor: color.val,
-    cursorAccent: background.val,
-    selectionBackground: accentBorder.val,
-    selectionInactiveBackground: control.val,
-    scrollbarSliderBackground: borderStrong.val,
-    scrollbarSliderHoverBackground: textFaint.val,
-    scrollbarSliderActiveBackground: textFaint.val,
-    background: background.val,
-    overviewRulerBorder: background.val,
+    foreground: color,
+    cursor: color,
+    cursorAccent: background,
+    selectionBackground: accentBorder,
+    selectionInactiveBackground: control,
+    scrollbarSliderBackground: borderStrong,
+    scrollbarSliderHoverBackground: textFaint,
+    scrollbarSliderActiveBackground: textFaint,
+    background: background,
+    overviewRulerBorder: background,
   };
 }

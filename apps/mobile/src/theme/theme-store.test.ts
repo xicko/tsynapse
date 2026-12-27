@@ -5,13 +5,17 @@ import type * as Storage from '@/storage/storage';
 
 import type * as ThemeStore from './theme-store';
 
+const mockShowColor = jest.fn();
+
+jest.mock('@tsynapse/ui', () => ({ usualColor: 'indigo', showColor: mockShowColor }));
+
 type Listener = Parameters<typeof ReactNative.Appearance.addChangeListener>[0];
 type Scheme = 'light' | 'dark';
 
 let system: Scheme = 'light';
 const listeners: Listener[] = [];
 
-function load(saved?: string) {
+function load(saved?: string, color?: string) {
   let store!: typeof ThemeStore.useThemeStore;
   jest.isolateModules(() => {
     const native = jest.requireActual<typeof ReactNative>('react-native');
@@ -22,6 +26,7 @@ function load(saved?: string) {
     });
     const { storage, storageKeys } = jest.requireActual<typeof Storage>('@/storage/storage');
     if (saved) storage.set(storageKeys.theme, saved);
+    if (color) storage.set(storageKeys.color, color);
     ({ useThemeStore: store } = jest.requireActual<typeof ThemeStore>('./theme-store'));
   });
   return store;
@@ -61,4 +66,14 @@ test.each([
   ['blue', 'system'],
 ])('a saved “%s” means %s', (saved, choice) => {
   expect(load(saved).getState().choice).toBe(choice);
+});
+
+test.each([
+  ['teal', 'teal'],
+  ['mauve', 'indigo'],
+  [undefined, 'indigo'],
+])('a saved color “%s” opens in %s', (saved, color) => {
+  mockShowColor.mockClear();
+  expect(load(undefined, saved).getState().color).toBe(color);
+  expect(mockShowColor.mock.calls).toEqual(color === 'indigo' ? [] : [[color]]);
 });

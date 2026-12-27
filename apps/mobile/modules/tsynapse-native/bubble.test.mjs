@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { neutrals, tones, white } from '../../../../packages/ui/src/theme/palette.ts';
+import { accents, neutrals, tones } from '../../../../packages/ui/src/theme/palette.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const resources = 'android/src/main/res';
@@ -19,7 +19,8 @@ for (const [theme, folder] of [
 ]) {
   test(`a bubble has the ${theme} colors of the app`, () => {
     const neutral = neutrals[theme];
-    const { accent, danger } = tones[theme];
+    const { danger } = tones[theme];
+    const { solid, on } = accents[theme].indigo;
     assert.deepEqual(bubbleColors(folder), {
       surface: neutral.surface,
       raised: neutral.surfaceHover,
@@ -29,21 +30,24 @@ for (const [theme, folder] of [
       line: neutral.line,
       text: neutral.text,
       muted: neutral.textMuted,
-      accent: accent.solid,
+      accent: solid[0],
       danger: danger.text,
       danger_surface: danger.surface,
       danger_line: danger.border,
-      on_accent: white,
+      on_accent: on,
     });
   });
 }
 
 test('the icons have solid colors of the app that a white letter can be read on', () => {
   const icons = [...read(`${resources}/values/bubble.xml`).matchAll(/<item>(#\w+)<\/item>/g)];
-  const { accent, info, success, warning, violet, cyan } = tones.light;
+  const { info, success, warning, violet, cyan } = tones.light;
   assert.deepEqual(
     icons.map(([, color]) => color.toLowerCase()),
-    [accent, info, success, warning, violet, cyan].map(({ solid }) => solid),
+    [
+      accents.light.indigo.solid[0],
+      ...[info, success, warning, violet, cyan].map(({ solid }) => solid),
+    ],
   );
 });
 

@@ -1,5 +1,5 @@
 import type { Terminal } from '@tsynapse/api';
-import { showToast, tamaguiConfig } from '@tsynapse/ui';
+import { showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
@@ -8,6 +8,7 @@ import { revealHidden } from '@/features/agents/text/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboard-frame';
 import { useThemeStore } from '@/theme/theme-store';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 import { useStream, useStreamAddress } from '../connection/use-stream';
 import { emulatorTheme } from '../emulator/emulator-theme';
@@ -85,6 +86,7 @@ export function TerminalPane({
   const { connection, holds, view, run } = session;
   const state = useStream(connection, onEnd);
   const themeName = useThemeStore(({ theme }) => theme);
+  const colors = useThemeColors();
   const screenReader = useScreenReader();
   const fontSize = useTextSize();
   const keyboardShown = useKeyboardShown();
@@ -159,8 +161,8 @@ export function TerminalPane({
             dom={webView}
             fillsWindow={Platform.OS !== 'web'}
             settings={{
-              theme: emulatorTheme(themeName),
-              focusColor: tamaguiConfig.themes[themeName].outlineColor.val,
+              theme: emulatorTheme(themeName, colors),
+              focusColor: colors.outlineColor,
               fontSize,
               label: `Terminal on ${computer}`,
               touch,

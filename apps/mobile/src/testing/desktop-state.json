@@ -2,6 +2,7 @@
   "hub": null,
   "hubDevice": null,
   "theme": "system",
+  "color": "indigo",
   "sizePercent": 100,
   "language": "en",
   "node": true,

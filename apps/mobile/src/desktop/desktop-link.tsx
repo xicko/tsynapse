@@ -32,6 +32,7 @@ function TellChoices({ shell }: LinkProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const others = useOtherAddresses(hubUrl);
   const theme = useThemeStore((state) => state.choice);
+  const color = useThemeStore((state) => state.color);
   useKeepUnfinishedWork();
 
   useEffect(() => {
@@ -42,14 +43,22 @@ function TellChoices({ shell }: LinkProps) {
     shell.setTheme(theme).catch(report);
   }, [shell, theme]);
 
+  useEffect(() => {
+    shell.setColor(color).catch(report);
+  }, [shell, color]);
+
   return null;
 }
 
 function FollowTheme() {
   const theme = useDesktopStore(({ state }) => state?.theme);
+  const color = useDesktopStore(({ state }) => state?.color);
   useEffect(() => {
     if (theme) useThemeStore.getState().choose(theme);
   }, [theme]);
+  useEffect(() => {
+    if (color) useThemeStore.getState().chooseColor(color);
+  }, [color]);
 
   return null;
 }

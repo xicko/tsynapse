@@ -45,7 +45,7 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
   if (!isCode && !isStrong && !isEmphasis && !isDeleted && !isLink) return shown;
   return (
     <TextPart
-      color={isLink ? '$infoText' : '$color'}
+      color={isLink ? '$accentText' : '$color'}
       fontWeight={isStrong ? '700' : weight}
       fontStyle={isEmphasis ? 'italic' : 'normal'}
       textDecorationLine={lineOf(isLink, isDeleted)}

@@ -20,7 +20,7 @@ const shell = installFakeShell();
 
 beforeEach(() => jest.mocked(usePathname).mockReturnValue('/devices'));
 
-test('the desktop app follows the hub and the theme of the page', async () => {
+test('the desktop app follows the hub, the theme and the color of the page', async () => {
   act(() => useHubStore.getState().saveHubUrl('http://one.test:7420'));
   renderInApp(<DesktopLink />);
   await waitFor(() => expect(useDesktopStore.getState().state?.hub).toBe('http://one.test:7420'));
@@ -29,6 +29,8 @@ test('the desktop app follows the hub and the theme of the page', async () => {
   await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe('system'));
   act(() => useThemeStore.getState().choose('light'));
   await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe('light'));
+  act(() => useThemeStore.getState().chooseColor('teal'));
+  await waitFor(() => expect(useDesktopStore.getState().state?.color).toBe('teal'));
   expect(shell.calls.watch).toHaveBeenCalledTimes(1);
 });
 
@@ -59,10 +61,13 @@ test('a refused hub is said, not swallowed', async () => {
   expect(await screen.findByText(/the disk is full/)).toBeOnTheScreen();
 });
 
-test('the panel hears the state, and chooses neither hub nor theme', async () => {
+test('the panel hears the state, takes its color, and chooses neither hub nor theme', async () => {
   jest.mocked(usePathname).mockReturnValue('/panel');
   renderInApp(<DesktopLink />);
   await waitFor(() => expect(useDesktopStore.getState().state).toBeDefined());
   expect(shell.calls.setHub).not.toHaveBeenCalled();
   expect(shell.calls.setTheme).not.toHaveBeenCalled();
+  expect(shell.calls.setColor).not.toHaveBeenCalled();
+  await act(() => shell.show({ color: 'orange' }));
+  expect(useThemeStore.getState().color).toBe('orange');
 });

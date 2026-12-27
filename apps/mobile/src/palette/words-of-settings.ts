@@ -1,5 +1,5 @@
 export const wordsOfSettings = [
-  'theme light dark bottom bar order security noted watch hub is away address wake on lan',
+  'theme light dark color of the app bottom bar order security noted watch hub is away address wake on lan',
   'tell me when devices come and go or online offline alerts',
   'quiet while at a computer is in use ring only where i am on the phone in use',
   'sum up late notifications ones let agents read them apps',

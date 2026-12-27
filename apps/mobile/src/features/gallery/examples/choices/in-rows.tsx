@@ -1,38 +1,17 @@
 import { Laptop } from '@tamagui/lucide-icons';
-import { Group } from '@tsynapse/ui';
+import type { ColorName } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { ColorSpots } from '@tsynapse/ui/choices/color-spots';
 import { Radio, RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import { useState } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { TileChoice } from '@/components/tile-choice';
+import { colorChoices } from '@/theme/theme-store';
 
-import type { SomeExamples } from '../../catalog';
-import { nothingHappens, type ShownProps } from '../../example';
-import type { MockData } from '../../mock-data';
-
-const noTile = {
-  chosen: () => null,
-  choose: () => Promise.resolve('there' as const),
-};
-
-function TileChoices({ data }: ShownProps) {
-  const [first] = data.items;
-  return (
-    <Group>
-      <TileChoice
-        tiles={noTile}
-        tileName={first?.title ?? ''}
-        id="example"
-        name={first?.title ?? ''}
-        does={data.line}
-        offers={data.text}
-      />
-    </Group>
-  );
-}
+import type { MockData } from '../mock-data';
+import { nothingHappens, type ShownProps, type SpecimenOfFamily } from '../specimen';
 
 function Checkboxes({ data }: ShownProps) {
   const [chosen, setChosen] = useState<readonly string[]>(['0']);
@@ -153,6 +132,35 @@ function TileRow({ label, names, detail, busy = false, ...group }: TilesProps) {
 }
 
 const fewTiles = ['Cat', 'Fox', 'Owl'];
+
+export const radioTile: SpecimenOfFamily = {
+  name: 'RadioTile',
+  Shown: ({ data }) => <TileRow label="Which picture" names={data.labels} detail={data.line} />,
+  states: {
+    disabled: () => <TileRow disabled label="All are off" names={fewTiles} />,
+    busy: () => <TileRow busy label="Being saved" names={fewTiles} />,
+    error: ({ data }) => <TileRow label="Not right" names={fewTiles} error={data.problem} />,
+    empty: 'a tile always stands for one value',
+  },
+};
+
+type SpotsProps = Pick<TilesProps, 'label' | 'disabled' | 'error'>;
+
+function Spots(group: SpotsProps) {
+  const [chosen, setChosen] = useState<ColorName>('teal');
+  return <ColorSpots {...group} choices={colorChoices} selected={chosen} onSelect={setChosen} />;
+}
+
+export const colorSpots: SpecimenOfFamily = {
+  name: 'ColorSpots',
+  Shown: () => <Spots label="Which color" />,
+  states: {
+    disabled: () => <Spots disabled label="All are off" />,
+    busy: 'a color is there at once',
+    error: ({ data }) => <Spots label="Not right" error={data.problem} />,
+    empty: 'a spot always stands for one color',
+  },
+};
 
 const listed = ({ items }: MockData) =>
   items.map(({ key, title, detail }) => ({ value: key, label: title, explanation: detail }));

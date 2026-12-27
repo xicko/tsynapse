@@ -1,4 +1,10 @@
-import { DirectionProvider, headerFontFamily, tamaguiConfig, type ThemeName } from '@tsynapse/ui';
+import {
+  DirectionProvider,
+  headerFontFamily,
+  tamaguiConfig,
+  type ThemeColors,
+  type ThemeName,
+} from '@tsynapse/ui';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -8,19 +14,20 @@ import { TamaguiProvider } from 'tamagui';
 
 import { useThemeStore } from './theme-store';
 import { tintSystemParts } from './tint-system-parts';
+import { useThemeColors } from './use-theme-colors';
 
-function navigationTheme(theme: ThemeName) {
+function navigationTheme(theme: ThemeName, colors: ThemeColors) {
   const base = theme === 'dark' ? DarkTheme : DefaultTheme;
-  const { background, color, borderColor, accentText } = tamaguiConfig.themes[theme];
+  const { background, color, borderColor, accentText } = colors;
   return {
     ...base,
     colors: {
       ...base.colors,
-      background: background.val,
-      card: background.val,
-      text: color.val,
-      border: borderColor.val,
-      primary: accentText.val,
+      background: background,
+      card: background,
+      text: color,
+      border: borderColor,
+      primary: accentText,
     },
   };
 }
@@ -33,7 +40,7 @@ export const headerOptions = {
 
 export function AppTheme({ children }: { readonly children: ReactNode }) {
   const theme = useThemeStore((state) => state.theme);
-  const navigation = navigationTheme(theme);
+  const navigation = navigationTheme(theme, useThemeColors());
   const { background } = navigation.colors;
 
   useEffect(() => {

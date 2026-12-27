@@ -1,13 +1,13 @@
 import type { Device } from '@tsynapse/api';
 import { Eye } from '@tamagui/lucide-icons';
-import { Button, EmptyState, faded, FadeIn, scale, tamaguiConfig } from '@tsynapse/ui';
+import { Button, EmptyState, faded, FadeIn, scale } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { View, YStack } from 'tamagui';
 
 import { usesTouch } from '@/features/terminals/uses-touch';
 import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboard-frame';
-import { useThemeStore } from '@/theme/theme-store';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 import { useRemoteStore } from '../remote-store';
 
@@ -32,7 +32,7 @@ const webView = {
 function LiveScreen({ device }: { readonly device: Device }) {
   const { player, connection, state, run, send, forward } = useScreen(device);
   const leaveScreen = useRemoteStore((store) => store.leaveScreen);
-  const themeName = useThemeStore(({ theme }) => theme);
+  const { outlineColor } = useThemeColors();
   const isKeyboardShown = useKeyboardShown();
   const [touch] = useState(usesTouch);
   const [isShown, setShown] = useState(false);
@@ -64,7 +64,7 @@ function LiveScreen({ device }: { readonly device: Device }) {
             fillsWindow={Platform.OS !== 'web'}
             settings={{
               label: `Screen of ${device.displayName}`,
-              focusColor: tamaguiConfig.themes[themeName].outlineColor.val,
+              focusColor: outlineColor,
               touch,
               corner: scale.radius[4],
             }}

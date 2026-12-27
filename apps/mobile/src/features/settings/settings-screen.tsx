@@ -1,7 +1,8 @@
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
+import { ColorSpots } from '@tsynapse/ui/choices/color-spots';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
-import { ScrollView, View } from 'tamagui';
+import { ScrollView, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -12,7 +13,7 @@ import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { ArrivesTogether } from '@/queries/arrives-together';
 import { openSheet } from '@/sheets/open-sheet';
-import { useThemeStore } from '@/theme/theme-store';
+import { colorChoices, useThemeStore } from '@/theme/theme-store';
 
 import { AndroidApp } from './android-app';
 import { AppActions } from './app-actions';
@@ -40,6 +41,8 @@ export function SettingsScreen() {
 function Settings() {
   const choice = useThemeStore((state) => state.choice);
   const choose = useThemeStore((state) => state.choose);
+  const color = useThemeStore((state) => state.color);
+  const chooseColor = useThemeStore((state) => state.chooseColor);
   const hasSidebar = useHasSidebar();
   return (
     <ScrollView bg="$background">
@@ -84,9 +87,15 @@ function Settings() {
             <TrustedAppsRow />
             <PushMessagesRow />
           </Group>
-          <View pt="$2">
+          <YStack pt="$2" gap="$3">
             <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
-          </View>
+            <ColorSpots
+              label="Color"
+              choices={colorChoices}
+              selected={color}
+              onSelect={chooseColor}
+            />
+          </YStack>
         </Section>
         <NeedsAttention onlyIf="late" />
         <HubSettings />

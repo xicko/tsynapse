@@ -1,17 +1,32 @@
-import type { ThemeName } from '@tsynapse/ui';
+import { showColor, usualColor, type ColorName, type ThemeName } from '@tsynapse/ui';
 import { Appearance } from 'react-native';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
 
+import { fadeOver } from './fade-over';
+
 export const themeChoices = ['system', 'light', 'dark'] as const;
+
+export const colorChoices = [
+  { value: 'indigo', label: 'Indigo' },
+  { value: 'blue', label: 'Blue' },
+  { value: 'teal', label: 'Teal' },
+  { value: 'green', label: 'Green' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'pink', label: 'Pink' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'graphite', label: 'Graphite' },
+] as const satisfies readonly { readonly value: ColorName; readonly label: string }[];
 
 export type ThemeChoice = (typeof themeChoices)[number];
 
 type ThemeState = {
   readonly choice: ThemeChoice;
   readonly theme: ThemeName;
+  readonly color: ColorName;
   readonly choose: (choice: ThemeChoice) => void;
+  readonly chooseColor: (color: ColorName) => void;
 };
 
 const systemTheme = (): ThemeName => (Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
@@ -21,14 +36,29 @@ const themeOf = (choice: ThemeChoice): ThemeName => (choice === 'system' ? syste
 const savedChoice = (): ThemeChoice =>
   themeChoices.find((choice) => choice === storage.getString(storageKeys.theme)) ?? 'system';
 
-export const useThemeStore = create<ThemeState>((set) => ({
+const savedColor = (): ColorName =>
+  colorChoices.find(({ value }) => value === storage.getString(storageKeys.color))?.value ??
+  usualColor;
+
+export const useThemeStore = create<ThemeState>((set, get) => ({
   choice: savedChoice(),
   theme: themeOf(savedChoice()),
+  color: savedColor(),
   choose: (choice) => {
     storage.set(storageKeys.theme, choice);
     set({ choice, theme: themeOf(choice) });
   },
+  chooseColor: (color) => {
+    if (color === get().color) return;
+    storage.set(storageKeys.color, color);
+    fadeOver(() => {
+      showColor(color);
+      set({ color });
+    });
+  },
 }));
+
+if (useThemeStore.getState().color !== usualColor) showColor(useThemeStore.getState().color);
 
 Appearance.addChangeListener(() =>
   useThemeStore.setState(({ choice }) => ({ theme: themeOf(choice) })),

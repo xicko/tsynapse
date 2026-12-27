@@ -19,6 +19,7 @@ const shell: DesktopShell = {
   findHubs: () => call<readonly FoundHub[]>('find_hubs'),
   setHub: (address, others) => call('set_hub', { address, others }),
   setTheme: (theme) => call('set_theme', { theme }),
+  setColor: (color) => call('set_color', { color }),
   setSize: (percent) => call('set_size', { percent }),
   setLanguage: (language) => call('set_language', { language }),
   setNode: (on) => call('set_node', { on }),

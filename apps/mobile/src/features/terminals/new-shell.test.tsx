@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { colorsOf, usualColor } from '@tsynapse/ui';
 
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { useThemeStore } from '@/theme/theme-store';
@@ -37,7 +38,7 @@ beforeEach(() => {
 });
 
 test.each(['dark', 'light'] as const)('a program hears of the %s theme', async (choice) => {
-  const { foreground, background } = emulatorTheme(choice);
+  const { foreground, background } = emulatorTheme(choice, colorsOf(choice, usualColor));
   act(() => useThemeStore.getState().choose(choice));
   await openTerminalTab(hub);
   await pressLater('Open a terminal on desk');

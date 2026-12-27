@@ -15,7 +15,6 @@ export function NoteTextParts({ body }: { readonly body: string }) {
         key={`${index} ${link}`}
         inText
         external
-        tone="accent"
         to={link}
         {...(opensByItself ? {} : { onPress: () => void openAddress(link) })}
       >

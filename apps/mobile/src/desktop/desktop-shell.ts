@@ -1,3 +1,4 @@
+import type { ColorName } from '@tsynapse/ui';
 import type { OpenedMessage } from 'tsynapse-native';
 
 import type { ThemeChoice } from '@/theme/theme-store';
@@ -54,6 +55,7 @@ export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
   readonly theme: ThemeChoice;
+  readonly color: ColorName;
   readonly sizePercent: number;
   readonly language: ShellLanguage;
   readonly node: boolean;
@@ -117,6 +119,7 @@ export type DesktopShell = {
   readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null, others: readonly string[]) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;
+  readonly setColor: (color: ColorName) => Promise<void>;
   readonly setSize: (percent: number) => Promise<void>;
   readonly setLanguage: (language: ShellLanguage) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;

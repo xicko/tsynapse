@@ -1,4 +1,5 @@
 import { ApiError } from '@tsynapse/api';
+import { colorsOf } from '@tsynapse/ui';
 
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -12,7 +13,8 @@ type ShellWish = {
 };
 
 function wishFromHere(): ShellWish {
-  const { foreground, background } = emulatorTheme(useThemeStore.getState().theme);
+  const { theme, color } = useThemeStore.getState();
+  const { foreground, background } = emulatorTheme(theme, colorsOf(theme, color));
   return {
     ...(foreground && background ? { foreground, background } : {}),
     ...(useTerminalStore.getState().outlivesNode ? {} : { withoutTmux: true }),
