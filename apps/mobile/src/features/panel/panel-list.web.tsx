@@ -1,6 +1,6 @@
-import { Search } from '@tamagui/lucide-icons';
+import { SearchLine } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Input, ScrollView, Text, XStack, YStack } from 'tamagui';
+import { ScrollView, Text, YStack } from 'tamagui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 
@@ -149,40 +149,15 @@ export function PanelList({ shell, state }: PanelListProps) {
 
   return (
     <>
-      <XStack
-        shrink={0}
-        items="center"
-        gap="$3"
-        px="$4"
-        borderBottomWidth={1}
-        borderColor="$borderColor"
-      >
-        <Search size={18} color="$textMuted" />
-        <Input
-          ref={field as never}
-          unstyled
-          flex={1}
-          minW={0}
-          height={48}
-          fontFamily="$body"
-          fontSize="$4"
-          color="$color"
-          placeholderTextColor="$textMuted"
-          placeholder="Search what you copied"
-          role="combobox"
-          aria-label="Search what you copied"
-          aria-expanded
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={chosen ? optionIdOf(place) : undefined}
-          autoCorrect={false}
-          autoCapitalize="none"
-          maxLength={100}
-          value={typed}
-          onChangeText={type}
-          style={{ outlineStyle: 'none' as never }}
-        />
-      </XStack>
+      <SearchLine
+        label="Search what you copied"
+        maxLength={100}
+        value={typed}
+        listId={listId}
+        pointedAt={chosen ? optionIdOf(place) : undefined}
+        field={field}
+        onChange={type}
+      />
       <PanelStrips shell={shell} state={state} />
       <ScrollView flex={1} minH={0}>
         <YStack

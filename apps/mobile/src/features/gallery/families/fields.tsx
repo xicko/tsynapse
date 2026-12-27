@@ -6,11 +6,12 @@ import { ComboboxOfSeveral } from '@tsynapse/ui/fields/combobox-of-several';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
 import { RangeSlider } from '@tsynapse/ui/fields/range-slider';
+import { SearchLine } from '@tsynapse/ui/fields/search-line';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { SelectField } from '@tsynapse/ui/fields/select-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { useState } from 'react';
-import { YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
 import type { MockData } from '../mock-data';
 import { nothingHappens, type Family, type ShownProps } from '../specimen';
@@ -86,6 +87,26 @@ function Codes({ data }: ShownProps) {
   const [code, setCode] = useState(String(data.count));
   return <CodeField label="Code" hint={data.line} value={code} onChange={setCode} />;
 }
+
+function Lines({ data }: ShownProps) {
+  const [typed, setTyped] = useState('');
+  return (
+    <View bg="$raised">
+      <SearchLine
+        label={data.line}
+        value={typed}
+        listId={shownBelow}
+        pointedAt={undefined}
+        onChange={setTyped}
+      />
+      <Text id={shownBelow} p="$4" color="$textMuted">
+        {data.line}
+      </Text>
+    </View>
+  );
+}
+
+const shownBelow = 'found-in-the-gallery';
 
 const hourInWords = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 const wholeDay = { least: 0, most: 24, step: 1, inWords: hourInWords } as const;
@@ -429,6 +450,16 @@ export const fields: Family = {
           />
         ),
         empty: 'a span always has two ends',
+      },
+    },
+    {
+      name: 'SearchLine',
+      Shown: Lines,
+      states: {
+        disabled: 'a window that is for searching has nothing else',
+        busy: 'the list below it says that it looks',
+        error: 'the list below it says what is missing',
+        empty: 'it is empty at first',
       },
     },
   ],

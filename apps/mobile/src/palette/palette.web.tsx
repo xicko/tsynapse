@@ -1,8 +1,8 @@
-import { Search } from '@tamagui/lucide-icons';
-import { ScrollingBody, shadow } from '@tsynapse/ui';
+import { ScrollingBody } from '@tsynapse/ui';
+import { SearchLine } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
-import { Input, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
 import { closeSheets } from '@/navigation/close-sheets';
 
@@ -109,39 +109,16 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         overflow="hidden"
         boxShadow={shadow.dialog}
       >
-        <XStack items="center" shrink={0} px="$4" gap="$3">
-          <Search size={20} color="$textMuted" />
-          <Input
-            ref={field as never}
-            unstyled
-            flex={1}
-            minW={0}
-            height={56}
-            fontSize="$4"
-            color="$color"
-            placeholderTextColor="$textMuted"
-            placeholder="Search pages, devices, files and actions"
-            role="combobox"
-            aria-label="Search"
-            aria-expanded
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={shown.length > 0 ? optionIdOf(chosen) : undefined}
-            autoCorrect={false}
-            autoCapitalize="none"
-            maxLength={200}
-            value={typed}
-            onChangeText={type}
-            style={{ outlineStyle: 'none' as never }}
-          />
-        </XStack>
-        <ScrollingBody
-          id={listId}
-          role={'listbox' as never}
-          aria-label="Entries"
-          borderTopWidth={1}
-          borderColor="$borderColor"
-        >
+        <SearchLine
+          tall
+          label="Search pages, devices, files and actions"
+          value={typed}
+          listId={listId}
+          pointedAt={shown.length > 0 ? optionIdOf(chosen) : undefined}
+          field={field}
+          onChange={type}
+        />
+        <ScrollingBody id={listId} role={'listbox' as never} aria-label="Entries">
           <YStack px="$2" pb="$2">
             {groups.map(({ title, entries }) => (
               <YStack key={title ?? 'found'} role="group" aria-label={title ?? 'Found'} pt="$2">
