@@ -1,5 +1,5 @@
 import { Copy } from '@tamagui/lucide-icons';
-import { type MenuItem, RowButton, Text } from '@tsynapse/ui';
+import { type MenuItem, oneLineOrTwo, RowButton, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View, YStack } from 'tamagui';
 
@@ -29,7 +29,7 @@ export function TextRow(props: TextRowProps) {
         <Text text="left" fontSize="$3" numberOfLines={3}>
           {shown}
         </Text>
-        <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
+        <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {facts}
         </Text>
       </YStack>

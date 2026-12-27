@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Card, Text } from '@tsynapse/ui';
+import { Card, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
@@ -20,7 +20,7 @@ export function UnusableComputer({ node, obstacle, notOffered, outlook }: Unusab
       <XStack gap="$3" items="center">
         <ComputerMark id={node.id} os={node.os} />
         <YStack flex={1} minW={0}>
-          <Text fontWeight="600" color="$textMuted" numberOfLines={1}>
+          <Text fontWeight="600" color="$textMuted" numberOfLines={oneLineOrTwo()}>
             {node.displayName}
           </Text>
           <Text fontSize="$2" fontWeight="500" color="$warningText">

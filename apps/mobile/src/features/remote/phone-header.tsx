@@ -1,7 +1,15 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { type BadgeTone, Button, Reveal, showMenu, StatusDot, Text } from '@tsynapse/ui';
+import {
+  type BadgeTone,
+  Button,
+  oneLineOrTwo,
+  Reveal,
+  showMenu,
+  StatusDot,
+  Text,
+} from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useIsFocused } from 'expo-router';
 import { View, XStack, YStack } from 'tamagui';
@@ -81,7 +89,12 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
             <Text fontWeight="600" numberOfLines={1}>
               {device.displayName}
             </Text>
-            <Text aria-live="polite" fontSize="$1" color="$textMuted" numberOfLines={1}>
+            <Text
+              aria-live="polite"
+              fontSize="$1"
+              color="$textMuted"
+              numberOfLines={oneLineOrTwo()}
+            >
               {state}
             </Text>
           </YStack>

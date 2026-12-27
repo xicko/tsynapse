@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { faded, reachable, Text } from '@tsynapse/ui';
+import { faded, oneLineOrTwo, reachable, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { DeviceFace } from '@/features/devices/device-face';
@@ -27,7 +27,7 @@ export function SenderName({ name, device }: SenderNameProps) {
     : {};
   return (
     <View maxW="100%" px="$2" py="$0.5" {...opens}>
-      <Text fontSize="$2" fontWeight="600" color="$textMuted" numberOfLines={1}>
+      <Text fontSize="$2" fontWeight="600" color="$textMuted" numberOfLines={oneLineOrTwo()}>
         {name}
       </Text>
     </View>

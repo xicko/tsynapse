@@ -3,6 +3,7 @@ import type { Node, UnfinishedCode } from '@tsynapse/api';
 import { Folder, GitBranch } from '@tamagui/lucide-icons';
 import {
   Button,
+  endGoesBelow,
   FadeIn,
   Group,
   type MenuItem,
@@ -12,6 +13,7 @@ import {
   showMenu,
   SmoothHeight,
   Text,
+  textBeforeAnEnd,
 } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { Waiting } from '@tsynapse/ui/show/waiting';
@@ -116,13 +118,20 @@ export function ComputerWork({ node }: { readonly node: Node }) {
     <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} />
-        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={oneLineOrTwo()}>
-          {node.displayName}
-        </Text>
-        {isFetching ? <Waiting /> : null}
-        <Text aria-live="polite" fontSize="$2" color="$textMuted">
-          {answer}
-        </Text>
+        <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$2">
+          <Text
+            {...textBeforeAnEnd()}
+            role="heading"
+            fontWeight="600"
+            numberOfLines={oneLineOrTwo()}
+          >
+            {node.displayName}
+          </Text>
+          {isFetching ? <Waiting /> : null}
+          <Text aria-live="polite" fontSize="$2" color="$textMuted">
+            {answer}
+          </Text>
+        </XStack>
       </XStack>
       <SmoothHeight>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>

@@ -1,5 +1,5 @@
 import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
-import { Button, Reveal, Text } from '@tsynapse/ui';
+import { Button, oneLineOrTwo, Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { openOnTab } from '@/navigation/places';
@@ -20,7 +20,8 @@ export function TodosLine({ onlyIf }: { readonly onlyIf: WhenItComes }) {
       <Button
         look="ghost"
         width="100%"
-        height="$true"
+        height="auto"
+        minH="$true"
         px="$1"
         justify="flex-start"
         aria-label={words}
@@ -28,7 +29,7 @@ export function TodosLine({ onlyIf }: { readonly onlyIf: WhenItComes }) {
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
           <ListTodo size="$icon.standard" color="$textMuted" />
-          <Text shrink={1} fontSize="$2" color="$color" numberOfLines={1}>
+          <Text shrink={1} text="left" fontSize="$2" color="$color" numberOfLines={oneLineOrTwo()}>
             {words}
           </Text>
           <ChevronRight size="$icon.standard" color="$textFaint" />

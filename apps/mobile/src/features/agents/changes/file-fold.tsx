@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentChange } from '@tsynapse/api';
-import { Reveal, Text } from '@tsynapse/ui';
+import { oneLineOrTwo, Reveal, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -38,7 +38,13 @@ export function FileFold({ file, open, note, onToggle, children }: FileFoldProps
             <Text maxW="100%" fontSize="$3" color="$color" numberOfLines={1}>
               {revealHidden(name)}
             </Text>
-            <Text maxW="100%" fontSize="$1" color="$textMuted" numberOfLines={1}>
+            <Text
+              maxW="100%"
+              text="left"
+              fontSize="$1"
+              color="$textMuted"
+              numberOfLines={oneLineOrTwo()}
+            >
               {revealHidden(about)}
             </Text>
           </YStack>

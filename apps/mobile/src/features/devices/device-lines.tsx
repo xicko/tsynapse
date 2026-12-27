@@ -12,7 +12,7 @@ import { hasBattery, inUseNow, mainAddress, ownerOf, systemOf } from './device-f
 import { powerStateOf } from './power/power-view';
 import { wakeResultOf } from './wake-result';
 
-const quiet = { fontSize: '$2', color: '$textMuted', numberOfLines: 1 } as const;
+const quiet = { fontSize: '$2', color: '$textMuted', text: 'left' } as const;
 const isSaid = (part: string | false | undefined): part is string => Boolean(part);
 const heightOfALine = () => scale.lineHeight['2'] * PixelRatio.getFontScale();
 
@@ -49,18 +49,20 @@ function aboutOf(device: Device, usualOwner: string | undefined, now: number): r
 }
 
 function OnlyWhole({ parts }: { readonly parts: readonly string[] }) {
+  const lines = oneLineOrTwo();
   return (
     <XStack
       flex={1}
       minW={0}
-      height={heightOfALine()}
+      minH={heightOfALine()}
+      maxH={lines * heightOfALine()}
       flexWrap="wrap"
       content="flex-start"
       columnGap="$1"
       overflow="hidden"
     >
       {parts.map((part, index) => (
-        <Text key={part} {...quiet} maxW="100%">
+        <Text key={part} {...quiet} numberOfLines={lines} maxW="100%">
           {index === 0 ? part : `· ${part}`}
         </Text>
       ))}

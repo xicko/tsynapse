@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Reveal, Text } from '@tsynapse/ui';
+import { oneLineOrTwo, Reveal, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import {
   createContext,
@@ -53,7 +53,7 @@ function WhoStillLooks({ looking, looked, computers, awaited }: LooksProps) {
   const names = awaited.map(({ displayName }) => displayName);
   return (
     <XStack items="center" gap="$2" px="$1" minH="$6">
-      <Text role="status" flex={1} fontSize="$2" color="$textMuted" numberOfLines={1}>
+      <Text role="status" flex={1} fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
         {isDone ? looked(computers.length) : looking(inOneLine(names))}
       </Text>
       {isDone ? null : <Waiting />}

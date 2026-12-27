@@ -1,6 +1,16 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { Button, FadeIn, PlatformIcon, scale, SmoothHeight, Text } from '@tsynapse/ui';
+import {
+  Button,
+  endGoesBelow,
+  FadeIn,
+  oneLineOrTwo,
+  PlatformIcon,
+  scale,
+  SmoothHeight,
+  Text,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -45,13 +55,20 @@ export function ComputerAnswer<Data>({
     <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} size={scale.icon.standard} />
-        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
-          {node.displayName}
-        </Text>
-        {isFetching ? <Waiting /> : null}
-        <Text aria-live="polite" fontSize="$2" color="$textMuted">
-          {isFetching ? t`Searching…` : status}
-        </Text>
+        <XStack {...endGoesBelow} flex={1} minW={0} items="center" columnGap="$2">
+          <Text
+            {...textBeforeAnEnd()}
+            role="heading"
+            fontWeight="600"
+            numberOfLines={oneLineOrTwo()}
+          >
+            {node.displayName}
+          </Text>
+          {isFetching ? <Waiting /> : null}
+          <Text aria-live="polite" fontSize="$2" color="$textMuted">
+            {isFetching ? t`Searching…` : status}
+          </Text>
+        </XStack>
       </XStack>
       <SmoothHeight>
         <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>

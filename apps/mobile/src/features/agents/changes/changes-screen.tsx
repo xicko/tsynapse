@@ -6,7 +6,7 @@ import type {
   AgentSessionBranch,
   AgentTurn,
 } from '@tsynapse/api';
-import { Button, EmptyState, Reveal, Swap, Text } from '@tsynapse/ui';
+import { Button, EmptyState, oneLineOrTwo, Reveal, Swap, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
@@ -78,7 +78,7 @@ function Summary(props: SummaryProps) {
   return (
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
-        <Text flex={1} minW={0} fontSize="$4" fontWeight="600" numberOfLines={1}>
+        <Text flex={1} minW={0} fontSize="$4" fontWeight="600" numberOfLines={oneLineOrTwo()}>
           {plural(countOfFiles(changes), {
             one: `# file in ${place} on ${computer}`,
             other: `# files in ${place} on ${computer}`,
