@@ -10,27 +10,16 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/xicko/tsynapse/server/internal/node/wts"
 )
 
 const (
 	currentServer = 0
-
-	askUser    = 5
-	askDetails = 25
-
-	firstLevel  = 1
-	stateLocked = 0
+	askUser       = 5
 
 	lockTaskName = "tsynapse lock"
 )
-
-var querySession = windows.NewLazySystemDLL("wtsapi32.dll").NewProc("WTSQuerySessionInformationW")
-
-type sessionDetails struct {
-	level uint32
-	_     [3]uint32
-	flags int32
-}
 
 type session struct {
 	found  bool
@@ -53,44 +42,22 @@ func ownSession() (session, error) {
 		if listed.State != windows.WTSActive || !belongsTo(listed.SessionID, user) {
 			continue
 		}
-		details, err := detailsOf(listed.SessionID)
+		details, err := wts.DetailsOf(listed.SessionID)
 		if err != nil {
 			return session{}, err
 		}
-		return session{found: true, id: listed.SessionID, locked: details.flags == stateLocked}, nil
+		return session{found: true, id: listed.SessionID, locked: details.IsLocked()}, nil
 	}
 	return session{}, nil
 }
 
 func belongsTo(id uint32, user string) bool {
 	loggedIn := ""
-	err := ask(id, askUser, func(answer *uint16, _ uint32) error {
+	err := wts.Ask(id, askUser, func(answer *uint16, _ uint32) error {
 		loggedIn = windows.UTF16PtrToString(answer)
 		return nil
 	})
 	return err == nil && strings.EqualFold(loggedIn, user)
-}
-
-func ask[T any](id uint32, question uintptr, use func(answer *T, size uint32) error) error {
-	var answer *T
-	var size uint32
-	done, _, err := querySession.Call(currentServer, uintptr(id), question, uintptr(unsafe.Pointer(&answer)), uintptr(unsafe.Pointer(&size)))
-	if done == 0 {
-		return fmt.Errorf("look at the session: %w", err)
-	}
-	defer windows.WTSFreeMemory(uintptr(unsafe.Pointer(answer)))
-	return use(answer, size)
-}
-
-func detailsOf(id uint32) (details sessionDetails, err error) {
-	err = ask(id, askDetails, func(answer *sessionDetails, size uint32) error {
-		if uintptr(size) < unsafe.Sizeof(sessionDetails{}) || answer.level != firstLevel {
-			return errors.New("the answer has an unknown form")
-		}
-		details = *answer
-		return nil
-	})
-	return details, err
 }
 
 func ownSID() (*windows.SID, error) {

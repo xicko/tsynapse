@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ebitengine/purego"
+	"github.com/xicko/tsynapse/server/internal/node/systemlibrary"
 )
 
 const (
@@ -35,18 +35,10 @@ type usageReader struct {
 }
 
 var openUsageReader = sync.OnceValues(func() (*usageReader, error) {
-	library, err := purego.Dlopen(systemLibrary, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-	if err != nil {
-		return nil, fmt.Errorf("open the system library: %w", err)
-	}
 	opened := &usageReader{}
 	var readRate func(rate *clockRate) int32
-	for name, function := range map[string]any{"proc_pid_rusage": &opened.read, "mach_timebase_info": &readRate} {
-		symbol, err := purego.Dlsym(library, name)
-		if err != nil {
-			return nil, fmt.Errorf("find %s: %w", name, err)
-		}
-		purego.RegisterFunc(function, symbol)
+	if err := systemlibrary.Open(systemLibrary, map[string]any{"proc_pid_rusage": &opened.read, "mach_timebase_info": &readRate}); err != nil {
+		return nil, err
 	}
 	if failed := readRate(&opened.rate); failed != 0 || opened.rate.denominator == 0 {
 		return nil, fmt.Errorf("read the rate of the clock: error %d", failed)
