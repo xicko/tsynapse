@@ -388,6 +388,28 @@ func TestOneRunThatWaitsKeepsItsTimeWhenTheLinkBreaksAgain(t *testing.T) {
 	})
 }
 
+func TestOneRunThatWaitsOutlastsTheNextTimeOfItsSchedule(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.goesAway()
+		job := hub.create(command(nil, "0 9 * * *"))
+		hub.sleepUntil("2026-03-02T09:00:30Z")
+		hub.wantEnded(job.ID, "failed", "desk is not connected")
+		hub.goesAway()
+		run := hub.letWaitOnce(job.ID)
+		hub.sleepUntil("2026-03-03T09:00:10Z")
+		if now := hub.lastRun(job.ID); now.ID != run.ID || now.WaitUntil == nil || !now.WaitUntil.Equal(*run.WaitUntil) {
+			t.Fatalf("after the next time of the schedule the run is %+v", now)
+		}
+		hub.shell.taken()
+		hub.comesBack()
+		hub.wantRanOnce(job.ID, run.ID)
+		hub.sleepUntil("2026-03-04T09:00:30Z")
+		if now := hub.lastRun(job.ID); now.ID == run.ID || now.Trigger != "schedule" || now.Status != "succeeded" {
+			t.Fatalf("the time after that gives %+v", now)
+		}
+	})
+}
+
 func TestOneRunThatWaitsAlsoAsksFirst(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		jobID, _ := hub.failsWhileAway(map[string]any{"asksFirst": true})

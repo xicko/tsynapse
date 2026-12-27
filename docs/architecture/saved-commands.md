@@ -11,7 +11,7 @@ A saved command is a job of the kind `command`: one line for the shell of one co
 How it waits (`command_waits.go`):
 
 - **The run stays open** with `wait_until` in `job_runs`, so it is still there after a restart of the hub. The app shows until when, and "Take off" ends it.
-- **There is one waiting run for each command.** Another press tries it again now. The next time of a schedule replaces it, so a computer that was away for a week does not do seven backups.
+- **There is one waiting run for each command.** Another press tries it again now. The next time of a schedule replaces it, or is left out when only this one run waits, so a computer that was away for a week does not do seven backups.
 - **It never runs twice.** One statement takes the run out of waiting before the command is sent. When the hub or the link breaks off after that, the run fails and is not repeated.
 - **A command that asks first asks again.** When the computer is back a message asks, and the run goes on waiting for the yes until its time is over.
 - **What ends it:** its time, "Take off", a change of the command, the pause of its schedule, or its deletion. A changed name or time does not. The history says which it was.

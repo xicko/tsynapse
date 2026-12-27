@@ -161,12 +161,19 @@ func (s *Service) waitingRunFor(ctx context.Context, queries *store.Queries, job
 		return run, false, nil
 	case err != nil:
 		return run, false, fmt.Errorf("read the run that waits: %w", err)
+	case trigger == triggerSchedule && !waitsByItself(job):
+		return run, false, errAlreadyRunning
 	case trigger == triggerSchedule:
 		_, err = s.endWait(ctx, queries, job.ID, run.ID, statusSkipped, nextTimeCame)
 		return run, false, err
 	default:
 		return run, true, nil
 	}
+}
+
+func waitsByItself(job store.Job) bool {
+	wanted, err := parametersOf(job)
+	return err == nil && wanted.Command != nil && wanted.Command.WaitHours > 0
 }
 
 func (s *Service) endChangedWait(ctx context.Context, queries *store.Queries, before, after store.Job) (ended bool, err error) {
