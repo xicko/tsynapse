@@ -39,7 +39,7 @@ function AboutWorktrees({ node, list }: WorktreesProps) {
         list.items.length > 0
           ? 'These are the Git worktrees in its folders for agents.'
           : 'There is no worktree in its folders for agents now.',
-        isRemoving ? goesByItself : 'Nothing here is deleted by itself.',
+        ...(settings ? [isRemoving ? goesByItself : 'Nothing here is deleted by itself.'] : []),
         ...(list.complete ? [] : ['There was more than the computer could look at.']),
       ].join(' ')}
     </Text>
