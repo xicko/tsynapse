@@ -2,10 +2,13 @@ package news
 
 import (
 	"context"
+	"slices"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/events"
 )
+
+var changesNames = []events.Type{events.Ready, events.DeviceUpdated, events.DevicesSynced}
 
 type deviceNames struct {
 	hub     hub
@@ -15,13 +18,13 @@ type deviceNames struct {
 }
 
 func (d *deviceNames) receive(event events.Type) {
-	switch event {
-	case events.Ready, events.DeviceUpdated, events.DevicesSynced:
-		d.mutex.Lock()
-		defer d.mutex.Unlock()
-		d.known = nil
-		d.changes++
+	if !slices.Contains(changesNames, event) {
+		return
 	}
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.known = nil
+	d.changes++
 }
 
 func (d *deviceNames) read(ctx context.Context) (map[string]string, error) {

@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -21,9 +22,7 @@ type follower struct {
 func ask(t *testing.T, api humatest.TestAPI, query url.Values, known string) NotificationPage {
 	t.Helper()
 	asked := url.Values{"known": {known}}
-	for name, values := range query {
-		asked[name] = values
-	}
+	maps.Copy(asked, query)
 	response := api.Get("/notifications?" + asked.Encode())
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	return coretest.Decode[NotificationPage](t, response.Body.Bytes())

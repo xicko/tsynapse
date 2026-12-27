@@ -58,6 +58,8 @@ The [settings](../settings.md) name what each service needs. Without any of them
 
 A computer has no push service. `tsyn news` reads the lists of the hub instead: notes, files, notifications, jobs, agents and their requests. **What no list has is announced:** the feature marks such a message with `OnlyPushed`, and the hub keeps it in `GET /announcements` until its end. So a computer that was off for a day does not hear of a device that was away for an hour. A test finds a message without a way to a computer. Computers show every message without a sound. It writes in the language that the app told the hub for this computer, and asks for it once a minute at most.
 
+**It asks only after an event, and only for what is new.** Along with the question for the notifications goes `known`, which stands for what it has of the page. The hub answers with the order of the page and with what is new or changed. The names of the devices are asked for again after one of them changed.
+
 **After a break** a computer goes on where it stopped. It keeps the last id of each list and the last state of each agent and health check, no text. What came in the last week is told, and many from one source become one message. An agent that ended in the meantime counts too, also one that began while the computer was off, or that rested before and rests again after another task. One that somebody read on another device does not, and neither does one that goes on by itself after a restart.
 
 ## Taking messages back
