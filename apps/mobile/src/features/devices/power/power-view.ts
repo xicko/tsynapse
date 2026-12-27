@@ -7,14 +7,13 @@ import { macAddressOf } from '../mac-address';
 import { whyNobodyWakes } from '../wake-help';
 import { failures, leavingNames, wakeHints, type LeavingAction } from './power-words';
 
-type Shown = {
+export type PowerRow = {
   readonly title: string;
   readonly detail?: string | undefined;
   readonly busy?: boolean;
   readonly disabled?: boolean;
 };
 
-export type PowerRow = Shown & { readonly does: 'menu' | 'help' };
 export type Notice = { readonly text: string; readonly anyway?: LeavingAction | undefined };
 
 const waitsThere = 'A program there may be waiting for an answer, for example with unsaved work.';
@@ -44,7 +43,7 @@ export function powerStateOf(device: Device): string | undefined {
   return action === 'sleep' ? `Asleep since ${time}` : `Off since ${time}`;
 }
 
-export function wakeRowOf(device: Device, waking: boolean, helper: string | undefined): Shown {
+export function wakeRowOf(device: Device, waking: boolean, helper: string | undefined): PowerRow {
   const row = { title: 'Wake on LAN' };
   if (device.online || device.current) {
     const hint = device.power && wakeHints[device.power.wakeUp];
@@ -64,15 +63,14 @@ export function wakeRowOf(device: Device, waking: boolean, helper: string | unde
   return { ...row, detail, disabled: whyNobodyWakes(device) !== undefined };
 }
 
-export function powerRowOf(device: Device, allowed: boolean): PowerRow {
+export function powerRowOf(device: Device): PowerRow {
   const { powerChange, online, power } = device;
-  if (online && !allowed) return { does: 'help', title: 'Turn on sleep and shutdown' };
   if (powerChange && (isLeaving(device) || isRestarting(device))) {
-    return { does: 'menu', title: leavingNames[powerChange.action], busy: true };
+    return { title: leavingNames[powerChange.action], busy: true };
   }
   const detail = online && !power ? 'Asking what it can do' : undefined;
   const disabled = !online || !power;
-  return { does: 'menu', title: 'Sleep, shut down, restart or lock', detail, disabled };
+  return { title: 'Sleep, shut down, restart or lock', detail, disabled };
 }
 
 export function noticeOf(device: Device): Notice | undefined {

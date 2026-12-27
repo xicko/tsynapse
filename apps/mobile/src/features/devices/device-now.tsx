@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Package, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
-import { Button, Group, Problem, Row } from '@tsynapse/ui';
+import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
@@ -21,6 +21,7 @@ import { LostLineNote } from './lost-line-note';
 import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
+import { offersPower } from './power/power-view';
 import { RemoteDesktopRow } from './remote-desktop-row';
 import { RingRows } from './ring-rows';
 import { VitalSection } from './vitals/vital-section';
@@ -109,7 +110,9 @@ export function DeviceNow({ device, now }: NowProps) {
     <YStack gap="$4">
       <KeyWarning device={device} now={now} />
       <LostLineNote device={device} />
-      {hasPower ? <PowerSection device={device} node={node} /> : null}
+      <Reveal open={hasPower && (!device.online || offersPower(device, node))} inGap="$4">
+        <PowerSection device={device} node={node} />
+      </Reveal>
       <Group>
         {isAndroid(device) ? <PhoneRows device={device} /> : null}
         {isComputer(device) ? (

@@ -15,6 +15,8 @@ import { ConfigChoice } from './config-choice';
 import { ConfigSwitches } from './config-switches';
 import { adbAddress, adbPortOf, isAndroid, isComputer } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { TurnOnPower } from './power/turn-on-power';
+import { TellUseSwitch } from './tell-use-switch';
 import { TileRow } from './waking/tile-row';
 
 type DeviceProps = { readonly device: Device };
@@ -71,6 +73,7 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
         <ConfigChoice device={device} question={agentUse} selected={config.agentUse} />
       ) : null}
       <TestPhoneSwitch device={device} />
+      <TurnOnPower device={device} />
       <ComputerSection device={device} now={now} />
     </YStack>
   );

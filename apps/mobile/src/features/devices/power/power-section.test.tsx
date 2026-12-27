@@ -55,10 +55,10 @@ const changed = (powerChange: Partial<NonNullable<Device['powerChange']>>): Devi
   powerChange: { action: 'sleep', forced: false, startedAt, state: 'leaving', ...powerChange },
 });
 
-async function open(shown: Device) {
+async function open(shown: Device, tab = 'now') {
   device = shown;
-  await openApp(hub, '/devices/desk');
-  await screen.findByRole('button', { name: 'Copy IP' });
+  await openApp(hub, `/devices/desk?tab=${tab}`);
+  await screen.findByRole('button', { name: tab === 'now' ? 'Copy IP' : 'Rename' });
   await hub.connect();
 }
 
@@ -254,7 +254,7 @@ test('a refusal says why and can be tried again', async () => {
   await waitFor(() => expect(button(rest)).toBeEnabled());
 });
 
-test('a computer without it shows how to turn it on', async () => {
+test('a computer without it shows how to turn it on in its settings, and Now only once it is off', async () => {
   nodes = [
     {
       ...node,
@@ -262,14 +262,19 @@ test('a computer without it shows how to turn it on', async () => {
       withheldCapabilities: [{ capability: 'terminal', reason: 'not trusted' }],
     },
   ];
-  await open({ ...on, power: undefined });
-  expect(button('Wake on LAN, The computer is on')).toBeDisabled();
+  await open({ ...on, power: undefined }, 'settings');
   fireEvent.press(button('Turn on sleep and shutdown'));
   expect(
     await screen.findByText(/tsyn\.exe" install --capabilities battery,terminal,power$/),
   ).toBeOnTheScreen();
   expect(screen.getByText(/run this command in PowerShell as administrator/)).toBeOnTheScreen();
   expect(button('Copy the command')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('tab', { name: 'Now' }));
+  await screen.findByRole('button', { name: 'Copy IP' });
+  expect(screen.queryByRole('button', { name: /^Wake on LAN/ })).toBeNull();
+  update({ ...off, wakeHelp: { chance: 'likely', helpers: [] } });
+  expect(await screen.findByRole('button', { name: /^Wake on LAN, It is off/ })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: rest })).toBeNull();
 });
 
 test('a computer that is off keeps both places, also without a known card', async () => {
