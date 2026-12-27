@@ -128,10 +128,11 @@ class SendingTest {
     clipboard.setPrimaryClip(clip)
   }
 
-  private fun copyPicture(content: ByteArray, isSensitive: Boolean = false) {
+  private fun copyPicture(content: ByteArray, isSensitive: Boolean = false, words: String? = null) {
     val address = Uri.parse("content://$OTHER/picture")
     shadowOf(context.contentResolver).registerInputStreamSupplier(address, content::inputStream)
     val clip = ClipData("", arrayOf("image/png"), ClipData.Item(address))
+    words?.let { clip.addItem(ClipData.Item(it)) }
     if (isSensitive) clip.description.extras = PersistableBundle().apply { putBoolean(IS_SENSITIVE, true) }
     clipboard.setPrimaryClip(clip)
   }
@@ -220,6 +221,14 @@ class SendingTest {
     assertNotNull(sentPictures.single().idempotencyKey)
     answerToPicture = { TestHub.problem(409).setBody("""{"status":409,"detail":"Pictures are not shared."}""") }
     pressTile().says("Pictures are not shared.")
+  }
+
+  @Test
+  fun `when words were copied with a picture, only the words go`() {
+    copyPicture("a picture".toByteArray(), words = "its words")
+    pressTile().says(DONE)
+    assertEquals("its words", sent.single().json.getString("text"))
+    assertEquals(emptyList<ReceivedRequest>(), sentPictures)
   }
 
   @Test
