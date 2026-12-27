@@ -24,7 +24,7 @@ type toldMessages struct {
 	} `json:"items"`
 }
 
-func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
+func TestAnAgentInTmuxTellsTheHub(t *testing.T) {
 	if apart.Ran(t) {
 		return
 	}
