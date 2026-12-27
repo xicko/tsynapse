@@ -428,11 +428,10 @@ impl Desktop {
         tokio::join!(self.node.end(), self.news.end(), self.deliveries.end());
     }
 
-    pub fn start_programs_again(&self) {
-        let state = self.lock();
-        self.node.begin_again();
-        self.news.begin_again();
+    pub async fn start_programs_again(&self) {
+        tokio::join!(self.node.begin_again(), self.news.begin_again());
         self.deliveries.begin_again();
+        let state = self.lock();
         self.run_programs(&state.view.settings);
     }
 

@@ -266,7 +266,7 @@ fn an_update_that_failed_brings_the_node_back() {
     block_on(desktop.end_programs());
     let views = watch(&desktop);
     views.recv().unwrap();
-    desktop.start_programs_again();
+    block_on(desktop.start_programs_again());
     until(&views, |view| {
         view["nodeReport"]["status"]["state"] == "starting"
     });

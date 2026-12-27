@@ -148,7 +148,7 @@ impl Shop {
         if self.rests.swap(false, Ordering::SeqCst) {
             self.desktop.end_programs().await;
         }
-        self.desktop.start_programs_again();
+        self.desktop.start_programs_again().await;
         tray::show_or_log(&self.app, self.desktop.settings().tray);
     }
 }

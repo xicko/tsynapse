@@ -161,6 +161,28 @@ fn a_node_that_says_nothing_is_not_taken_for_resting() {
 }
 
 #[test]
+fn a_node_that_rests_when_nobody_waits_for_it_any_more_is_started_again() {
+    let pace = Pace {
+        answer: Duration::from_millis(100),
+        ..QUICK
+    };
+    let rests = r#"echo '{"level":"INFO","msg":"the node rests, so the app can change to a new version"}' >&2"#;
+    let (bench, folder) = script(
+        &format!("{LINKED}\nread wish\nsleep 0.4\n{rests}\ncat"),
+        pace,
+    );
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    assert_eq!(
+        block_on(bench.supervisor.rest()),
+        Some(Reason::NodeSilent.said())
+    );
+    bench.until(linked);
+    assert_eq!(starts(&folder), 2);
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn a_node_that_does_not_listen_is_ended() {
     let pace = Pace {
         patience: Duration::from_millis(100),
@@ -275,13 +297,31 @@ fn a_node_that_was_ended_for_nothing_can_begin_again() {
     bench.supervisor.want(launch("http://hub.test"));
     bench.until(linked);
     block_on(bench.supervisor.end());
-    bench.supervisor.begin_again();
+    block_on(bench.supervisor.begin_again());
     bench.supervisor.want(launch("http://hub.test"));
     bench.until(linked);
     assert_eq!(starts(&folder), 2);
-    bench.supervisor.begin_again();
+    block_on(bench.supervisor.begin_again());
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(starts(&folder), 2, "it was running");
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn whoever_ends_the_node_does_not_wait_for_the_one_that_begins_again() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat\nsleep 0.4"), QUICK);
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    let supervisor = &bench.supervisor;
+    std::thread::scope(|scope| {
+        let ending = scope.spawn(|| block_on(async { timeout(SOON, supervisor.end()).await }));
+        std::thread::sleep(Duration::from_millis(100));
+        block_on(supervisor.begin_again());
+        supervisor.want(launch("http://hub.test"));
+        assert!(ending.join().unwrap().is_ok(), "it waits for ever");
+    });
+    bench.until(linked);
+    assert_eq!(starts(&folder), 2);
     block_on(bench.supervisor.end());
 }
 

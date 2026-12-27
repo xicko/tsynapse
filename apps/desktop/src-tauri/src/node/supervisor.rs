@@ -1,10 +1,4 @@
-use std::{
-    env,
-    ops::ControlFlow,
-    path::PathBuf,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::Duration,
-};
+use std::{env, ops::ControlFlow, path::PathBuf, sync::Arc, time::Duration};
 
 use serde_json::json;
 use tauri::async_runtime::{self, JoinHandle};
@@ -94,7 +88,7 @@ pub struct Supervisor {
     words: mpsc::UnboundedSender<Word>,
     order: watch::Sender<Order>,
     keeper: Arc<Keeper>,
-    task: Mutex<Task>,
+    task: Turn<Task>,
 }
 
 impl Supervisor {
@@ -118,7 +112,7 @@ impl Supervisor {
         Self {
             words,
             order,
-            task: Mutex::new(Some(follow(&keeper, orders))),
+            task: Turn::new(Some(follow(&keeper, orders))),
             keeper,
         }
     }
@@ -157,24 +151,20 @@ impl Supervisor {
     }
 
     pub async fn end(&self) {
+        let mut task = self.task.lock().await;
         self.give(Order::End);
-        let task = self.task().take();
-        if let Some(task) = task {
+        if let Some(task) = task.take() {
             let _ = task.await;
         }
     }
 
-    pub fn begin_again(&self) {
-        let mut task = self.task();
+    pub async fn begin_again(&self) {
+        let mut task = self.task.lock().await;
         let ended = *self.order.borrow() == Order::End;
         if ended {
             self.order.send_replace(Order::Rest);
             *task = Some(follow(&self.keeper, self.order.subscribe()));
         }
-    }
-
-    fn task(&self) -> MutexGuard<'_, Task> {
-        self.task.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn give(&self, order: Order) {
@@ -193,6 +183,35 @@ struct Keeper {
     pace: Pace,
     tell: Box<dyn Fn(Event) + Send + Sync>,
     said: Turn<mpsc::UnboundedReceiver<Word>>,
+}
+
+#[derive(Default)]
+struct Asked {
+    rest: Option<Question>,
+    could_rest: Option<Question>,
+    work: Option<QuestionAboutWork>,
+}
+
+impl Asked {
+    fn answer(&mut self, reader: &mut Reader) -> bool {
+        if let Some(obstacle) = reader.could_rest.take()
+            && let Some(question) = self.could_rest.take()
+        {
+            drop(question.send(obstacle));
+        }
+        if let Some(work) = reader.ends.take()
+            && let Some(question) = self.work.take()
+        {
+            drop(question.send(work));
+        }
+        let Some(obstacle) = reader.rest.take() else {
+            return false;
+        };
+        let rests = obstacle.is_none();
+        let question = self.rest.take();
+        let is_heard = question.is_some_and(|question| question.send(obstacle).is_ok());
+        rests && !is_heard
+    }
 }
 
 struct Wishes<'a> {
@@ -288,9 +307,7 @@ impl Keeper {
             Err(error) => return ControlFlow::Continue(error.to_string()),
         };
         let mut reader = Reader::new(launch.command());
-        let mut waits_for_rest: Option<Question> = None;
-        let mut asks_about_rest: Option<Question> = None;
-        let mut asks_about_work: Option<QuestionAboutWork> = None;
+        let mut asked = Asked::default();
         loop {
             tokio::select! {
                 output = process.next() => match output {
@@ -298,20 +315,11 @@ impl Keeper {
                         if reader.read(&line) {
                             (self.tell)(Event::Report(reader.report.clone()));
                         }
-                        if let Some(obstacle) = reader.rest.take()
-                            && let Some(question) = waits_for_rest.take()
-                        {
-                            drop(question.send(obstacle));
-                        }
-                        if let Some(obstacle) = reader.could_rest.take()
-                            && let Some(question) = asks_about_rest.take()
-                        {
-                            drop(question.send(obstacle));
-                        }
-                        if let Some(work) = reader.ends.take()
-                            && let Some(question) = asks_about_work.take()
-                        {
-                            drop(question.send(work));
+                        let rests_for_nobody = asked.answer(&mut reader);
+                        if rests_for_nobody {
+                            log::warn!("{} rests for nobody and starts again", launch.command());
+                            process.stop(self.pace.patience).await;
+                            return ControlFlow::Break(());
                         }
                     }
                     Output::News(line) => match serde_json::from_str::<News>(&line) {
@@ -325,15 +333,15 @@ impl Keeper {
                 Some(word) = wishes.words.recv() => match word {
                     Word::Rest(question) => {
                         let is_told = process.tell(&request(REST, words::spoken())).await;
-                        waits_for_rest = is_told.then_some(question);
+                        asked.rest = is_told.then_some(question);
                     }
                     Word::CouldRest(question) => {
                         let is_told = process.tell(&request(COULD_REST, words::spoken())).await;
-                        asks_about_rest = is_told.then_some(question);
+                        asked.could_rest = is_told.then_some(question);
                     }
                     Word::Ends(question) => {
                         let is_told = process.tell(&request(ENDS, words::spoken())).await;
-                        asks_about_work = is_told.then_some(question);
+                        asked.work = is_told.then_some(question);
                     }
                     Word::Line(line) => {
                         if !process.tell(&line).await {
