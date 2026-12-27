@@ -1,17 +1,18 @@
 import { DateField } from '@tsynapse/ui/dates/date-field';
+import { SheetHost } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { SheetProvider, SheetRegister } from '@tsynapse/ui/sheets';
 
 import { sheets } from '@/sheets/app-sheets';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 const told = jest.fn();
+const untilClosed = 300;
 
 function Shown() {
   const [day, setDay] = useState<string | undefined>('2031-12-26');
   return (
-    <SheetProvider>
-      <SheetRegister sheets={sheets} />
+    <>
+      <SheetHost sheets={sheets} />
       <DateField
         label="Last day"
         value={day}
@@ -20,7 +21,7 @@ function Shown() {
           setDay(next);
         }}
       />
-    </SheetProvider>
+    </>
   );
 }
 
@@ -70,7 +71,7 @@ test('the keys move through days, weeks and months, and the choice goes back to 
   expect(focused()).toBe('Saturday, 29 November 2031');
   await press('PageDown', { shiftKey: true });
   expect(focused()).toBe('Monday, 29 November 2032');
-  await doing(() => (document.activeElement as HTMLElement).click());
+  await doing(() => (document.activeElement as HTMLElement).click(), untilClosed);
   expect(told.mock.calls).toEqual([['2032-11-29']]);
   expect(field().value).toBe('Mon 29 Nov 2032');
   expect(document.activeElement).toBe(button);
