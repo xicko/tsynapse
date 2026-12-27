@@ -117,10 +117,13 @@ run_once() {
 start() {
   mkdir -p "$home/credentials" "$home/macos"
   chmod -R u=rwX,go=rX "$home/credentials" "$home/macos"
+  read_log
   if compose up --detach --wait --wait-timeout 180 --remove-orphans; then
     recovery=''
+    keep_log
     return
   fi
+  keep_log
   recovery=''
   compose logs --no-log-prefix --tail 20 hub >&2 || true
   return 1
@@ -362,7 +365,7 @@ remove() {
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true
   done
   forget_loose_images
-  for name in releases backups credentials macos macos.old hub.env hub.sh backups.sh image.sh macos.sh .env .lock; do
+  for name in releases backups logs credentials macos macos.old hub.env hub.sh backups.sh image.sh macos.sh .env .lock; do
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true

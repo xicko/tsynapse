@@ -1,5 +1,6 @@
 reserve=524288
 missing=''
+replaced=''
 
 forget_unfinished() {
   rm -f "$home"/backups/tsynapse-*.tar.part
@@ -140,4 +141,30 @@ keep() {
   is_count "${1:-}" || fail 'name how many backups to keep, from 1 to 9999: hub.sh keep 30'
   put_in "$settings" TSYNAPSE_KEEP_BACKUPS "$1"
   say "backups to keep from the next one on: $1"
+}
+
+read_log() {
+  keep_log
+  present=$(compose ps --all --quiet hub 2>/dev/null) || present=''
+  if [ -n "$present" ] && mkdir -p "$home/logs" 2>/dev/null; then
+    replaced=$present
+    compose logs --no-log-prefix --tail 100000 hub 2>/dev/null | gzip >"$home/logs/hub.part" || true
+  fi
+}
+
+keep_log() {
+  if [ -n "$replaced" ] && [ "$(compose ps --all --quiet hub 2>/dev/null)" != "$replaced" ]; then
+    mv -f "$home/logs/hub.part" "$home/logs/hub-$(date -u +%Y-%m-%dT%H%M%SZ).log.gz" || true
+    for log in $(names_of_logs | tail -n +3); do
+      rm -f "$home/logs/$log"
+    done
+  fi
+  replaced=''
+  rm -f "$home/logs/hub.part" 2>/dev/null || true
+}
+
+names_of_logs() {
+  for log in "$home"/logs/hub-*.log.gz; do
+    [ ! -f "$log" ] || basename "$log"
+  done | LC_ALL=C sort -r
 }

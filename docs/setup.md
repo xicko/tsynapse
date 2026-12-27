@@ -461,6 +461,7 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status`, which also says how much room Docker takes for the hub |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
+| Something went wrong before the last update of the hub | `~/tsynapse/logs` keeps the logs of the last two hubs before this one. Read them with `zcat` or `zgrep` |
 | No device finds the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
 | The app on the phone does not update | **Settings > Version** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |

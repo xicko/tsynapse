@@ -112,16 +112,27 @@ async function compose() {
     if (!state.running) stop('service "hub" is not running');
     console.log(`${rest.join(' ')} of ${state.running}`);
   }
+  if (action === 'ps' && rest.includes('--quiet') && state.hub) console.log(state.hub.id);
+  if (action === 'logs' && state.hub) console.log(`what ${state.hub.version} said`);
   if (action === 'stop') state.running = null;
   if (action === 'down') {
     state.running = null;
+    state.hub = null;
     if (rest.includes('--volumes')) state.data = null;
   }
   if (action === 'up' && rest.at(-1) !== 'database') {
     migrate(version);
+    startHub(version);
+    save();
     if (state.broken.includes(version)) stop('the hub is not healthy');
     state.running = version;
   }
+}
+
+function startHub(version) {
+  const settings = readFileSync(join(optionAfter('--project-directory'), 'hub.env'), 'utf8');
+  if (state.hub?.version === version && state.hub.settings === settings) return;
+  state.hub = { id: randomBytes(4).toString('hex'), version, settings };
 }
 
 function pack() {
