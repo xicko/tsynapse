@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 
 import { idsOf, useRemoval, useRemoved, type Removed } from '@/changes/removals';
@@ -15,8 +16,12 @@ type Ids = readonly string[];
 
 const mostAtOnce = 500;
 
-function titleOf({ length }: Ids): string {
-  return length === 1 ? 'Notification deleted' : `${length} notifications deleted`;
+function titleOf({ length: count }: Ids): string {
+  return plural(count, {
+    1: 'Notification deleted',
+    one: '# notification deleted',
+    other: '# notifications deleted',
+  });
 }
 
 async function deleteOneByOne(api: Api, ids: Ids): Promise<void> {
@@ -55,9 +60,15 @@ export function notificationRemoval(session: HubSession) {
       for (const id of idsOf(removed)) queryClient.setQueriesData(lists, withoutItem(id));
     },
     onError: (error, removed) => {
-      const { length } = idsOf(removed);
-      const what = length === 1 ? 'Notification' : `${length} notifications`;
-      showFailure(`${what} not deleted`, error);
+      const title = plural(
+        { count: idsOf(removed).length },
+        {
+          1: 'Notification not deleted',
+          one: '# notification not deleted',
+          other: '# notifications not deleted',
+        },
+      );
+      showFailure(title, error);
     },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) === 1) void queryClient.invalidateQueries(lists);

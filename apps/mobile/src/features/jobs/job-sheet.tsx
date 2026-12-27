@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Job } from '@tsynapse/api';
 
 import {
@@ -105,15 +106,16 @@ function JobForm({ job, commandOn }: JobFormProps) {
     void form.save(async () => {
       if (!job) {
         const created = await createJob({ ...body, kind: draft.kind, enabled: true });
+        const { name } = created;
         return {
-          title: `${created.name} ${isCommand ? 'saved' : 'created'}`,
+          title: isCommand ? t`${name} saved` : t`${name} created`,
           message: nextOf(created),
         };
       }
       const changes = changesOf(job, body);
       if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
       const changed = await changeJob(changes);
-      return { title: `${changed.name} saved`, message: nextOf(changed) };
+      return { title: t`${changed.name} saved`, message: nextOf(changed) };
     });
   };
 

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentPrompt, Job, JobRun } from '@tsynapse/api';
 
 import { dateWithYear } from '@/time/format-time';
@@ -39,7 +40,7 @@ type Open = Pick<JobRun, 'status' | 'message' | 'asksSince'>;
 
 export function waitText({ status, message, asksSince }: Open) {
   if (status !== 'running' || asksSince) return undefined;
-  return message ? `waits, because ${message}` : 'running now';
+  return message ? t`waits, because ${message}` : t`running now`;
 }
 
 export function wokenText({ status, message, wokenAt }: JobRun): string | undefined {
@@ -49,6 +50,12 @@ export function wokenText({ status, message, wokenAt }: JobRun): string | undefi
 
 export function limitText({ limits, runsMade = 0 }: Pick<Job, 'limits' | 'runsMade'>) {
   const { endsAt, mostRuns } = limits ?? {};
-  if (mostRuns) return `Ran ${runsMade} of ${mostRuns} times`;
-  return endsAt ? `Until ${dateWithYear(endsAt)}` : undefined;
+  if (mostRuns) {
+    return plural(mostRuns, {
+      one: `Ran ${runsMade} of # time`,
+      other: `Ran ${runsMade} of # times`,
+    });
+  }
+  const day = endsAt && dateWithYear(endsAt);
+  return day && t`Until ${day}`;
 }

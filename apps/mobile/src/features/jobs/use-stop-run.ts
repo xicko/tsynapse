@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm } from '@tsynapse/ui';
 
@@ -39,7 +40,8 @@ export function useStopRun({ jobId, runId, name, waits = false }: RunToStop) {
     mutationKey: jobKeys.stop(runId),
     mutationFn: () =>
       unwrap(api.POST('/jobs/{jobId}/runs/{runId}/stop', { params: { path: { jobId, runId } } })),
-    onError: (error) => showFailure(`${name} was not ${waits ? 'taken off' : 'stopped'}`, error),
+    onError: (error) =>
+      showFailure(waits ? t`${name} was not taken off` : t`${name} was not stopped`, error),
     onSettled: () => refreshJobs(queryClient),
   });
   const stop = async () => {

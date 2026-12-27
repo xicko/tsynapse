@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Rule } from '@tsynapse/api';
 import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
@@ -32,7 +33,11 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
       {name === asName(sentence) ? null : <Text color="$textMuted">{sentence}</Text>}
       {gone ? <Problem>{gone}</Problem> : null}
       <Text fontSize="$2" color="$textMuted">
-        {`At most ${mostPerHour === 1 ? 'once' : `${mostPerHour} times`} an hour`}
+        {plural(mostPerHour, {
+          1: 'At most once an hour',
+          one: 'At most # time an hour',
+          other: 'At most # times an hour',
+        })}
       </Text>
       <Reveal open={trial.data !== undefined && !trial.isPending} inGap="$3">
         {trial.data ? <TrialResult trial={trial.data} /> : null}

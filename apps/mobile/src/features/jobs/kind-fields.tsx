@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text, TextField } from '@tsynapse/ui';
 import { DateField } from '@tsynapse/ui/dates/date-field';
 
@@ -11,6 +12,12 @@ type KindFieldsProps = {
   readonly isNew: boolean;
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
+
+function exampleOfDays({ message, since }: Pick<JobDraft, 'message' | 'since'>): string {
+  const [words, day] = [message.trim(), since.trim()];
+  if (words) return t`Sends “12 ${words}”.`;
+  return day ? t`Sends “12 days since ${day}”.` : t`Sends “12 days since the date”.`;
+}
 
 export function KindFields(props: KindFieldsProps) {
   const { draft, problems, onChange } = props;
@@ -39,7 +46,7 @@ export function KindFields(props: KindFieldsProps) {
           <TextField
             label="Text after the number (optional)"
             placeholder="days without coffee"
-            hint={`Sends “12 ${draft.message.trim() || `days since ${draft.since.trim() || 'the date'}`}”.`}
+            hint={exampleOfDays(draft)}
             error={problems['parameters.message']}
             value={draft.message}
             onChangeText={(message) => onChange({ message }, 'parameters.message')}

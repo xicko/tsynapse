@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession, Job } from '@tsynapse/api';
 import { shortWeekday } from '@tsynapse/ui/dates/names';
 
@@ -25,8 +26,8 @@ const daysUntil = (time: Date, now: number) => -daysBetween(time, now);
 
 function dayWords(time: Date, now: number): string {
   const ahead = daysUntil(time, now);
-  if (ahead === 0) return 'Today';
-  if (ahead === 1) return 'Tomorrow';
+  if (ahead === 0) return t`Today`;
+  if (ahead === 1) return t`Tomorrow`;
   const weekday = shortWeekday(time.getDay());
   if (ahead > 0 && ahead < daysOffered) return weekday;
   return `${weekday} ${dateText(time)}`;
@@ -35,7 +36,8 @@ function dayWords(time: Date, now: number): string {
 export function momentWords(at: string | Date, now: number): string {
   const time = new Date(at);
   const isTonight = daysUntil(time, now) === 0 && time.getHours() >= 18;
-  return `${isTonight ? 'Tonight' : dayWords(time, now)} ${clockOf(time)}`;
+  const clock = clockOf(time);
+  return isTonight ? t`Tonight ${clock}` : `${dayWords(time, now)} ${clock}`;
 }
 
 export function dateText(time: Date): string {

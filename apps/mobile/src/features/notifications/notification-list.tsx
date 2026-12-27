@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -20,10 +21,19 @@ const nothingFound = {
 };
 
 function countNew(waiting: number, late: number): string {
-  const notifications = waiting === 1 ? 'notification' : 'notifications';
-  if (late === 0) return `${waiting} new ${notifications}`;
-  if (late === waiting) return `${late} older ${notifications} arrived`;
-  return `${waiting} new ${notifications}, ${late} of them older`;
+  if (late === 0) {
+    return plural(waiting, { one: '# new notification', other: '# new notifications' });
+  }
+  if (late === waiting) {
+    return plural(late, {
+      one: '# older notification arrived',
+      other: '# older notifications arrived',
+    });
+  }
+  return plural(waiting, {
+    one: `# new notification, ${late} of them older`,
+    other: `# new notifications, ${late} of them older`,
+  });
 }
 
 function DayHeading({ children }: { readonly children: string }) {

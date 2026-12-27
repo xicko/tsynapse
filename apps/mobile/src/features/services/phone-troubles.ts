@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { RootStep, ServiceState } from 'tsynapse-native';
 
 import { clockTime } from '@/time/format-time';
@@ -57,9 +58,13 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
     });
   }
   if (waiting > 0 && waitingSince !== null && now - waitingSince > longWait) {
+    const time = clockTime(waitingSince, now);
     troubles.push({
       kind: 'waiting',
-      title: `${waiting} ${waiting === 1 ? 'notification waits' : 'notifications wait'} since ${clockTime(waitingSince, now)}`,
+      title: plural(waiting, {
+        one: `# notification waits since ${time}`,
+        other: `# notifications wait since ${time}`,
+      }),
       reason: 'The phone tries again by itself.',
       action: 'Send now',
       repair: sendWaiting,

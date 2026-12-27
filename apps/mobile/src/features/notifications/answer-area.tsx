@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Notification, NotificationButton } from '@tsynapse/api';
 import { Send } from '@tamagui/lucide-icons';
 import { Button, confirm, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
@@ -29,8 +30,10 @@ type AnswerProblemProps = {
 function wordsForError(error: unknown) {
   const isRefused = wasRefused(error);
   return {
-    title: isRefused ? 'Nothing was sent' : 'Not confirmed',
-    message: `${failureMessage(error)}${isRefused ? '' : ' Send it again, it arrives only once.'}`,
+    title: isRefused ? t`Nothing was sent` : t`Not confirmed`,
+    message: isRefused
+      ? failureMessage(error)
+      : [failureMessage(error), t`Send it again, it arrives only once.`].join(' '),
   };
 }
 
@@ -51,7 +54,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
   const { notificationId, deviceId, answerable, buttons } = offer;
   const { nameOf } = useTailnetDevices();
   const deviceName = nameOf(deviceId);
-  const there = `on ${deviceName ?? 'the phone'}`;
+  const place = deviceName ?? t`the phone`;
   const { text, setText, forgetIfStill, keyFor, renewKey } = useDraft(`answer-${notificationId}`);
   const answer = useAnswer(notificationId);
   const shown = useStillShown();
@@ -80,7 +83,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
 
   const send = async () => {
     if (isPending || text.trim() === '') return;
-    const outcome = await give({ key: keyFor(text), body: { text } }, `Answered ${there}`);
+    const outcome = await give({ key: keyFor(text), body: { text } }, t`Answered on ${place}`);
     if (outcome === 'done') forgetIfStill(text);
     else if (outcome) renewKey();
   };
@@ -91,23 +94,24 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
   };
 
   const press = async ({ title, harmless }: NotificationButton) => {
+    const app = appNameOf(notification);
     const isWanted =
       harmless ||
       (await confirm({
-        title: `Press “${title}”?`,
-        message: `The app ${appNameOf(notification)} gets it ${there}. What it does there cannot be undone here.`,
+        title: t`Press “${title}”?`,
+        message: t`The app ${app} gets it on ${place}. What it does there cannot be undone here.`,
         confirmLabel: 'Press',
         icon: 'agree',
       }));
     if (!isWanted) return;
     const given = { key: keyToPress(title), body: { button: title } };
-    await give(given, `“${title}” pressed ${there}`);
+    await give(given, t`“${title}” pressed on ${place}`);
   };
 
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        {`On ${deviceName ?? 'the phone'}`}
+        {t`On ${place}`}
       </Text>
       {answerable ? <ChatAround notificationId={notificationId} /> : null}
       {answerable ? (

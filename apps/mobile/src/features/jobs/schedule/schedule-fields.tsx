@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { ChoiceGroup, MultiChoiceGroup, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
 import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { YStack } from 'tamagui';
@@ -15,12 +16,12 @@ import {
 
 const hourChoices = hourSteps.map((step) => ({
   value: step,
-  label: step === 1 ? 'Every hour' : `${step} hours`,
+  label: plural(step, { 1: 'Every hour', one: '# hour', other: '# hours' }),
 }));
 
 const minuteChoices = minuteSteps.map((step) => ({
   value: step,
-  label: step === 1 ? 'Every minute' : `${step} minutes`,
+  label: plural(step, { 1: 'Every minute', one: '# minute', other: '# minutes' }),
 }));
 
 type ScheduleFieldsProps = {

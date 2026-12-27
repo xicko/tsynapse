@@ -1,4 +1,7 @@
+import { plural, t } from '@lingui/core/macro';
 import type { DeliveryTarget, JobRun } from '@tsynapse/api';
+
+import { firstInAList } from '@/language/in-a-list';
 
 const justStarted = 10_000;
 const mostNamed = 3;
@@ -7,16 +10,15 @@ type NameOf = (deviceId: string) => string | undefined;
 
 function named(targets: readonly DeliveryTarget[], nameOf: NameOf): string {
   const names = targets.map(({ deviceId }) => (deviceId ? (nameOf(deviceId) ?? '…') : 'ntfy'));
-  const others = names.length - mostNamed;
-  if (others <= 0) return names.join(', ');
-  return `${names.slice(0, mostNamed).join(', ')} and ${others} more`;
+  return firstInAList(names, mostNamed);
 }
 
-function counted(targets: readonly DeliveryTarget[]): string {
+function sentTo(targets: readonly DeliveryTarget[]): string {
   const devices = targets.filter(({ deviceId }) => deviceId).length;
-  const amount = devices === 1 ? '1 device' : `${devices} devices`;
-  if (devices === targets.length) return amount;
-  return devices === 0 ? 'ntfy' : `${amount} and ntfy`;
+  if (devices === 0) return t`Sent to ntfy`;
+  return devices === targets.length
+    ? plural(devices, { one: 'Sent to # device', other: 'Sent to # devices' })
+    : plural(devices, { one: 'Sent to # device and ntfy', other: 'Sent to # devices and ntfy' });
 }
 
 export function deliveryText(
@@ -26,15 +28,16 @@ export function deliveryText(
 ): string | undefined {
   if (!delivery) return undefined;
   const { targets } = delivery;
-  if (targets.length === 0) return 'No phone is set up for messages';
+  if (targets.length === 0) return t`No phone is set up for messages`;
   const inState = (wanted: DeliveryTarget['state']) =>
     targets.filter(({ state }) => state === wanted);
   const [sent, waiting, dropped] = [inState('sent'), inState('waiting'), inState('dropped')];
-  if (waiting.length > 0 && now - Date.parse(startedAt) < justStarted) return 'Sending…';
+  if (waiting.length > 0 && now - Date.parse(startedAt) < justStarted) return t`Sending…`;
+  const [awaited, left] = [named(waiting, nameOf), named(dropped, nameOf)];
   return [
-    sent.length > 0 && `Sent to ${counted(sent)}`,
-    waiting.length > 0 && `Waits for ${named(waiting, nameOf)}`,
-    dropped.length > 0 && `Not sent to ${named(dropped, nameOf)}`,
+    sent.length > 0 && sentTo(sent),
+    awaited && t`Waits for ${awaited}`,
+    left && t`Not sent to ${left}`,
   ]
     .filter(Boolean)
     .join(' · ');

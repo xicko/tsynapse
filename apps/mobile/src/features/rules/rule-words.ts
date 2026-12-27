@@ -1,5 +1,7 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Rule, RuleAction, RuleRun, RuleTrigger } from '@tsynapse/api';
 
+import { inAList } from '@/language/in-a-list';
 import { exactTime, timeAgo } from '@/time/format-time';
 
 export type TriggerKind = RuleTrigger['kind'];
@@ -7,68 +9,66 @@ export type ActionKind = Exclude<RuleAction['kind'], 'start-rules'>;
 
 export const longestName = 100;
 
-const newer = 'something that this app does not know yet';
-
-const orLost = (device: string | undefined) => device ?? 'a device that is gone';
-const orLostTag = (tag: string | undefined) => tag ?? 'a tag that is gone';
-const orLostJob = (job: string | undefined) => job ?? 'a job that is gone';
 const inside = (sentence: string) => `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
 
 type Happening = (name: string | undefined, words: string | undefined) => string;
 
 const happenings: Readonly<Record<string, Happening>> = {
-  home: (phone) => `${orLost(phone)} comes home`,
-  away: (phone) => `${orLost(phone)} leaves home`,
-  'device-on': (device) => `${orLost(device)} goes on`,
-  'device-off': (device) => `${orLost(device)} goes off`,
-  message: (app, words) =>
-    ['a message', app && `of ${app}`, words && `with “${words}”`, 'comes']
-      .filter(Boolean)
-      .join(' '),
-  problem: (problem) => (problem ? inside(problem) : 'there is a problem'),
-  'job-done': (job) => `${orLostJob(job)} is done`,
-  'job-failed': (job) => `${orLostJob(job)} fails`,
-  'agent-done': (computer) => `an agent${computer ? ` on ${computer}` : ''} is done`,
-  tag: (tag) => `${orLostTag(tag)} is tapped`,
+  home: (phone) => (phone ? t`${phone} comes home` : t`a device that is gone comes home`),
+  away: (phone) => (phone ? t`${phone} leaves home` : t`a device that is gone leaves home`),
+  'device-on': (device) => (device ? t`${device} goes on` : t`a device that is gone goes on`),
+  'device-off': (device) => (device ? t`${device} goes off` : t`a device that is gone goes off`),
+  message: (app, words) => {
+    if (app && words) return t`a message of ${app} with “${words}” comes`;
+    if (app) return t`a message of ${app} comes`;
+    return words ? t`a message with “${words}” comes` : t`a message comes`;
+  },
+  problem: (problem) => (problem ? inside(problem) : t`there is a problem`),
+  'job-done': (job) => (job ? t`${job} is done` : t`a job that is gone is done`),
+  'job-failed': (job) => (job ? t`${job} fails` : t`a job that is gone fails`),
+  'agent-done': (computer) => (computer ? t`an agent on ${computer} is done` : t`an agent is done`),
+  tag: (tag) => (tag ? t`${tag} is tapped` : t`a tag that is gone is tapped`),
 } satisfies Record<TriggerKind, Happening>;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
-  wake: (computer) => `wake ${computer}`,
-  'run-job': (job) => `run ${job}`,
-  message: (text) => `send “${text}”`,
-  ring: (phone) => `ring ${phone}`,
-  'send-page': (page) => `send ${page}`,
-  'start-agent': (task) => `ask an agent ${task}`,
-  'pause-agents': (agents) => `pause ${agents}`,
-  'resume-agents': (agents) => `let ${agents} go on`,
+  wake: (computer) => t`wake ${computer}`,
+  'run-job': (job) => t`run ${job}`,
+  message: (text) => t`send “${text}”`,
+  ring: (phone) => t`ring ${phone}`,
+  'send-page': (page) => t`send ${page}`,
+  'start-agent': (task) => t`ask an agent ${task}`,
+  'pause-agents': (agents) => t`pause ${agents}`,
+  'resume-agents': (agents) => t`let ${agents} go on`,
 } satisfies Record<ActionKind, (target: string) => string>;
 
 const lost: Readonly<Record<string, string>> = {
-  wake: 'wake a computer that is gone',
-  'run-job': 'run a job that is gone',
-  message: 'send a message',
-  ring: 'ring a phone that is gone',
-  'send-page': 'send a page to a computer that is gone',
-  'start-agent': 'ask an agent on a computer that is gone',
-  'pause-agents': 'pause all agents',
-  'resume-agents': 'let all agents go on',
+  wake: t`wake a computer that is gone`,
+  'run-job': t`run a job that is gone`,
+  message: t`send a message`,
+  ring: t`ring a phone that is gone`,
+  'send-page': t`send a page to a computer that is gone`,
+  'start-agent': t`ask an agent on a computer that is gone`,
+  'pause-agents': t`pause all agents`,
+  'resume-agents': t`let all agents go on`,
 } satisfies Record<ActionKind, string>;
 
 export function triggerWords(
   { kind, words }: Pick<RuleTrigger, 'kind' | 'words'>,
   name: string | undefined,
 ): string {
-  return happenings[kind]?.(name, words) ?? `there is ${newer}`;
+  return happenings[kind]?.(name, words) ?? t`there is something that this app does not know yet`;
 }
 
 export function actionWords(kind: RuleAction['kind'], target: string | undefined): string {
-  return (target === undefined ? lost[kind] : deeds[kind]?.(target)) ?? `do ${newer}`;
+  return (
+    (target === undefined ? lost[kind] : deeds[kind]?.(target)) ??
+    t`do something that this app does not know yet`
+  );
 }
 
 export function inOneSentence(happens: string, does: readonly string[]): string {
-  const last = does.at(-1) ?? 'do nothing';
-  const before = does.slice(0, -1).join(', ');
-  return `When ${happens}, ${before ? `${before} and ${last}` : last}`;
+  const deeds = inAList(does) || t`do nothing`;
+  return t`When ${happens}, ${deeds}`;
 }
 
 export function sentenceOf({
@@ -90,11 +90,11 @@ export function whatIsGone({
   triggerName,
   actions,
 }: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string | undefined {
-  if (triggerName === undefined && trigger.deviceId) return 'The device that starts it is gone';
-  if (triggerName === undefined && trigger.jobId) return 'The job that starts it is gone';
-  if (triggerName === undefined && trigger.tagId) return 'The tag that starts it is gone';
+  if (triggerName === undefined && trigger.deviceId) return t`The device that starts it is gone`;
+  if (triggerName === undefined && trigger.jobId) return t`The job that starts it is gone`;
+  if (triggerName === undefined && trigger.tagId) return t`The tag that starts it is gone`;
   return actions.some(({ targetName }) => targetName === undefined)
-    ? 'Something that it was for is gone'
+    ? t`Something that it was for is gone`
     : undefined;
 }
 
@@ -106,13 +106,21 @@ export const runStates = {
 
 export function runTime({ at, count }: RuleRun, now: number): string {
   const when = `${exactTime(at, now)} (${timeAgo(at, now)})`;
-  return count ? `${count.toLocaleString('en')} times in a row, last ${when}` : when;
+  return count
+    ? plural(count, {
+        one: `# time in a row, last ${when}`,
+        other: `# times in a row, last ${when}`,
+      })
+    : when;
 }
 
 export function lastRunWords({ lastRun, lastRanAt }: Rule, now: number): string {
-  if (lastRun?.state === 'skipped')
-    return `not run ${timeAgo(lastRun.at, now)}: ${lastRun.message}`;
-  return lastRanAt ? `ran ${timeAgo(lastRanAt, now)}` : 'never ran';
+  if (lastRun?.state === 'skipped') {
+    const [time, reason] = [timeAgo(lastRun.at, now), lastRun.message];
+    return t`not run ${time}: ${reason}`;
+  }
+  const time = lastRanAt && timeAgo(lastRanAt, now);
+  return time ? t`ran ${time}` : t`never ran`;
 }
 
 export const isFailing = ({ enabled, lastRun }: Pick<Rule, 'enabled' | 'lastRun'>): boolean =>

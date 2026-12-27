@@ -17,7 +17,7 @@ test.each([
   [[to('', 'sent')], 'Sent to ntfy'],
   [[to('', 'sent'), to('n1', 'sent'), to('n2', 'sent')], 'Sent to 2 devices and ntfy'],
   [[to('n1', 'waiting'), to('n2', 'sent')], 'Sent to 1 device · Waits for Pixel'],
-  [[to('n1', 'dropped'), to('n9', 'dropped')], 'Not sent to Pixel, Removed device'],
+  [[to('n1', 'dropped'), to('n9', 'dropped')], 'Not sent to Pixel and Removed device'],
   [
     ['n1', 'n2', 'n3', 'n4', 'n5'].map((deviceId) => to(deviceId, 'waiting')),
     'Waits for Pixel, Tablet, Removed device and 2 more',

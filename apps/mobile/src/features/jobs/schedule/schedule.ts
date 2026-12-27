@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { shortWeekday } from '@tsynapse/ui/dates/names';
 
 import { formatClock, partsOfClock } from './clock-time';
@@ -68,8 +69,12 @@ function atTime(time: string, days: string): Result {
 function customExpression(typed: string): Result {
   const fields = typed.split(/\s+/).filter(Boolean);
   if (fields.length === 5) return { expression: fields.join(' ') };
-  const found = fields.length === 0 ? '' : ` This one has ${fields.length}.`;
-  return refuse('schedule', `Enter five fields, such as 0 9 * * 1-5.${found}`);
+  const found = plural(
+    { count: fields.length },
+    { 0: '', one: 'This one has #.', other: 'This one has #.' },
+  );
+  const wanted = t`Enter five fields, such as 0 9 * * 1-5.`;
+  return refuse('schedule', [wanted, found].filter(Boolean).join(' '));
 }
 
 export function toExpression(draft: ScheduleDraft): Result {
@@ -93,10 +98,10 @@ export function toExpression(draft: ScheduleDraft): Result {
       const hours = draft.everyHours === 1 ? '*' : `*/${draft.everyHours}`;
       return { expression: `${minute} ${hours} * * *` };
     }
-    case 'minutes':
-      return {
-        expression: `${draft.everyMinutes === 1 ? '*' : `*/${draft.everyMinutes}`} * * * *`,
-      };
+    case 'minutes': {
+      const minutes = draft.everyMinutes === 1 ? '*' : `*/${draft.everyMinutes}`;
+      return { expression: `${minutes} * * * *` };
+    }
     case 'custom':
       return customExpression(draft.expression);
   }
@@ -134,30 +139,39 @@ export function toDraft(expression: string): ScheduleDraft {
   return same ? draft : { ...defaultSchedule, choice: 'custom', expression };
 }
 
-function every(count: number, unit: string): string {
-  return count === 1 ? `Every ${unit}` : `Every ${count} ${unit}s`;
+function everyFewHours({ everyHours: hours, minute }: ScheduleDraft): string {
+  return minute === '0'
+    ? plural(hours, { 1: 'Every hour', one: 'Every # hour', other: 'Every # hours' })
+    : plural(hours, {
+        1: `Every hour at minute ${minute}`,
+        one: `Every # hour at minute ${minute}`,
+        other: `Every # hours at minute ${minute}`,
+      });
 }
 
 export function describeSchedule(expression: string): string {
   const draft = toDraft(expression);
+  const { time, dayOfMonth } = draft;
   switch (draft.choice) {
     case 'daily':
-      return `Every day at ${draft.time}`;
+      return t`Every day at ${time}`;
     case 'weekdays':
-      return `Weekdays at ${draft.time}`;
+      return t`Weekdays at ${time}`;
     case 'weekly': {
-      const names = weekdays.filter(({ value }) => draft.days.includes(value));
-      return `${names.map(({ label }) => label).join(', ')} at ${draft.time}`;
+      const chosen = weekdays.filter(({ value }) => draft.days.includes(value));
+      const days = chosen.map(({ label }) => label).join(', ');
+      return t`${days} at ${time}`;
     }
     case 'monthly':
-      return `Day ${draft.dayOfMonth} of every month at ${draft.time}`;
-    case 'hourly': {
-      const past = draft.minute === '0' ? '' : ` at minute ${draft.minute}`;
-      return `${every(draft.everyHours, 'hour')}${past}`;
-    }
+      return t`Day ${dayOfMonth} of every month at ${time}`;
+    case 'hourly':
+      return everyFewHours(draft);
     case 'minutes':
-      return every(draft.everyMinutes, 'minute');
+      return plural(
+        { minutes: draft.everyMinutes },
+        { 1: 'Every minute', one: 'Every # minute', other: 'Every # minutes' },
+      );
     case 'custom':
-      return `Cron ${expression}`;
+      return t`Cron ${expression}`;
   }
 }

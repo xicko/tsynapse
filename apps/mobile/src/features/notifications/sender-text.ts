@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { NotificationSender } from '@tsynapse/api';
 
 import { clockTime, timeAgo } from '@/time/format-time';
@@ -5,34 +6,45 @@ import { clockTime, timeAgo } from '@/time/format-time';
 const hour = 3_600_000;
 const quietFor = 26 * hour;
 
-const problems = {
-  off: 'Switched off on this device',
-  'no-access': 'Notification access is off',
-  'reader-failed': 'The system hands over no notifications',
-} as const;
-
 function stateOf(sender: NotificationSender, online: boolean, now: number): string {
-  if (sender.state === 'off') return problems.off;
+  if (sender.state === 'off') return t`Switched off on this device`;
   if (sender.state !== 'ok') {
-    return `${problems[sender.state]} since ${clockTime(sender.stateSince, now)}`;
+    const time = clockTime(sender.stateSince, now);
+    return sender.state === 'no-access'
+      ? t`Notification access is off since ${time}`
+      : t`The system hands over no notifications since ${time}`;
   }
   if (online && now - Date.parse(sender.lastHeardAt) > quietFor) {
-    return `Nothing heard since ${clockTime(sender.lastHeardAt, now)}`;
+    const time = clockTime(sender.lastHeardAt, now);
+    return t`Nothing heard since ${time}`;
   }
-  if (sender.lastShownAt === undefined) return 'Sent to the hub';
-  return `Sent, last one ${timeAgo(sender.lastShownAt, now)}`;
+  if (sender.lastShownAt === undefined) return t`Sent to the hub`;
+  const time = timeAgo(sender.lastShownAt, now);
+  return t`Sent, last one ${time}`;
 }
 
 function waitingOf({ waiting, waitingSince }: NotificationSender, now: number): string | undefined {
   if (waiting === 0) return undefined;
-  const oldest = waitingSince ? `, the oldest from ${clockTime(waitingSince, now)}` : '';
-  return `${waiting} ${waiting === 1 ? 'waits' : 'wait'} on the device${oldest}`;
+  if (!waitingSince) {
+    return plural(waiting, { one: '# waits on the device', other: '# wait on the device' });
+  }
+  const time = clockTime(waitingSince, now);
+  return plural(waiting, {
+    one: `# waits on the device, the oldest from ${time}`,
+    other: `# wait on the device, the oldest from ${time}`,
+  });
 }
 
 function leftOutOf({ leftOut, leftOutSince }: NotificationSender, now: number): string | undefined {
   if (leftOut === 0) return undefined;
-  const since = leftOutSince ? ` since ${clockTime(leftOutSince, now)}` : '';
-  return `${leftOut} ${leftOut === 1 ? 'was' : 'were'} left out${since}`;
+  if (!leftOutSince) {
+    return plural(leftOut, { one: '# was left out', other: '# were left out' });
+  }
+  const time = clockTime(leftOutSince, now);
+  return plural(leftOut, {
+    one: `# was left out since ${time}`,
+    other: `# were left out since ${time}`,
+  });
 }
 
 export function senderFacts(sender: NotificationSender, online: boolean, now: number) {
