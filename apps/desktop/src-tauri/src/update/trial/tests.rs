@@ -10,6 +10,8 @@ const QUICK: Pace = Pace {
     look: Duration::from_millis(10),
 };
 
+const GOES_BACK: [&str; 3] = ["open new", "end new", "open old"];
+
 struct Bench {
     folder: TempDir,
     bundle: PathBuf,
@@ -43,20 +45,34 @@ impl Bench {
     }
 
     fn accompany(&self, open: impl Fn(&Path) -> io::Result<()>) -> Vec<String> {
-        let opened = RefCell::new(Vec::new());
+        let (steps, ended) = self.try_to_accompany(open);
+        ended.unwrap();
+        steps
+    }
+
+    fn try_to_accompany(
+        &self,
+        open: impl Fn(&Path) -> io::Result<()>,
+    ) -> (Vec<String>, io::Result<()>) {
+        let steps = RefCell::new(Vec::new());
+        let step = |step: &str, bundle: &Path| {
+            assert_eq!(bundle, self.bundle);
+            steps
+                .borrow_mut()
+                .push(format!("{step} {}", self.installed()));
+        };
         let trial = self.app();
-        accompany(
+        let ended = accompany(
             trial.folder(),
             io::empty(),
             |bundle| {
-                assert_eq!(bundle, self.bundle);
-                opened.borrow_mut().push(self.installed());
+                step("open", bundle);
                 open(bundle)
             },
+            |bundle| step("end", bundle),
             QUICK,
-        )
-        .unwrap();
-        opened.into_inner()
+        );
+        (steps.into_inner(), ended)
     }
 
     fn nothing_is_left(&self) {
@@ -87,7 +103,7 @@ fn a_new_version_that_reaches_the_hub_stays() {
         app.reached_the_hub();
         Ok(())
     });
-    assert_eq!(opened, ["new"]);
+    assert_eq!(opened, ["open new"]);
     assert_eq!(bench.installed(), "new");
     bench.nothing_is_left();
 }
@@ -96,7 +112,7 @@ fn a_new_version_that_reaches_the_hub_stays() {
 fn a_new_version_that_never_starts_gives_way_to_the_old_one() {
     let bench = Bench::new();
     bench.update();
-    assert_eq!(bench.accompany(|_| Ok(())), ["new", "old"]);
+    assert_eq!(bench.accompany(|_| Ok(())), GOES_BACK);
     bench.came_back(Reason::DidNotStart);
 }
 
@@ -108,8 +124,32 @@ fn a_new_version_that_macos_does_not_open_gives_way_at_once() {
         "new" => Err(io::Error::other("it needs a newer macOS")),
         _ => Ok(()),
     });
-    assert_eq!(opened, ["new", "old"]);
+    assert_eq!(opened, GOES_BACK);
     bench.came_back(Reason::DidNotOpen);
+}
+
+#[test]
+fn a_new_version_that_runs_stays_when_opening_it_never_ended() {
+    let bench = Bench::new();
+    bench.update();
+    let opened = bench.accompany(|_| {
+        let app = bench.app();
+        app.arrive("2.0.0");
+        app.reached_the_hub();
+        Err(ErrorKind::TimedOut.into())
+    });
+    assert_eq!(opened, ["open new"]);
+    assert_eq!(bench.installed(), "new");
+}
+
+#[test]
+fn an_app_is_opened_also_when_the_old_one_cannot_come_back() {
+    let bench = Bench::new();
+    bench.update();
+    fs::remove_dir_all(bench.app().folder().join("previous")).unwrap();
+    let (steps, ended) = bench.try_to_accompany(|_| Ok(()));
+    assert_eq!(steps, ["open new", "end new", "open new"]);
+    assert!(ended.is_err());
 }
 
 #[test]
@@ -122,7 +162,7 @@ fn a_new_version_that_crashes_before_it_reaches_the_hub_gives_way() {
         }
         Ok(())
     });
-    assert_eq!(opened, ["new", "old"]);
+    assert_eq!(opened, GOES_BACK);
     bench.came_back(Reason::Stopped);
 }
 
@@ -138,7 +178,7 @@ fn a_new_version_without_a_hub_runs_on_and_keeps_the_old_one() {
                 proof: Duration::from_millis(200),
                 ..QUICK
             };
-            accompany(trial.folder(), io::empty(), |_| Ok(()), pace).unwrap();
+            accompany(trial.folder(), io::empty(), |_| Ok(()), |_| (), pace).unwrap();
         });
         assert_eq!(app.arrive("2.0.0"), None);
         watcher.join().unwrap();
@@ -159,7 +199,7 @@ fn a_new_version_that_is_quit_is_not_a_failure() {
         app.leave();
         Ok(())
     });
-    assert_eq!(opened, ["new"]);
+    assert_eq!(opened, ["open new"]);
     assert_eq!(bench.installed(), "new");
 }
 

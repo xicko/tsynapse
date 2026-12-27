@@ -12,13 +12,13 @@ use tauri::{AppHandle, Manager, async_runtime::spawn_blocking};
 use tauri_plugin_updater::{Error as UpdaterError, Update};
 
 use super::{
+    bundle::{end, open},
     follower::Failure,
     trial::{PACE, Trial, accompany},
 };
 use crate::{
     error::{Error, Result},
     login::stays_there,
-    window::HIDDEN,
 };
 
 const HAND_OVER: &str = "--hand-over";
@@ -34,25 +34,12 @@ pub fn folder_to_watch(arguments: impl IntoIterator<Item = OsString>) -> Option<
 }
 
 pub fn watch(folder: &Path) -> ExitCode {
-    match accompany(folder, io::stdin(), open, PACE) {
+    match accompany(folder, io::stdin(), open, end, PACE) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("the version before could not be brought back: {error}");
             ExitCode::FAILURE
         }
-    }
-}
-
-fn open(bundle: &Path) -> io::Result<()> {
-    let opened = Command::new("/usr/bin/open")
-        .arg("-g")
-        .arg(bundle)
-        .args(["--args", HIDDEN])
-        .status()?;
-    if opened.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other(opened.to_string()))
     }
 }
 

@@ -71,7 +71,7 @@ macOS lets no app read the notifications of others. Linux does over D-Bus, but n
 The app follows its hub when it was built with `pnpm release --desktop`, or with `--only-macos` on a Mac, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm app` has no key and offers no update.
 
 - **On macOS it installs by itself** while nothing is unfinished, if it can replace itself without a password. **On Linux and Windows it only offers the press,** because a new version that does not start could not be taken back there.
-- **The way back on macOS:** the old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds, the old one is put back and says so.
+- **The way back on macOS:** the old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds, it is ended, and the old one is put back and says so.
 - **The app has no certificate, for macOS or for Windows.** macOS refuses a copy from another computer until you allow it under Privacy & Security, or until the app is [signed and notarised](https://v2.tauri.app/distribute/sign/macos/). Notarising needs the hardened runtime, so take `hardenedRuntime` out of `src-tauri/tauri.conf.json` then.
 
 ## Memory

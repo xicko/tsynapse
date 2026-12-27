@@ -1,8 +1,7 @@
 use std::{
     fs::{self, File, TryLockError},
-    io::{self, Read},
+    io::{self, ErrorKind, Read},
     path::{Path, PathBuf},
-    process::Command,
     sync::{Mutex, PoisonError},
     thread::sleep,
     time::{Duration, Instant},
@@ -10,7 +9,7 @@ use std::{
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use super::follower::Failure;
+use super::{bundle::copy, follower::Failure};
 use crate::words::{Language, Reason, spoken};
 
 #[derive(Clone, Copy)]
@@ -161,6 +160,7 @@ pub fn accompany(
     folder: &Path,
     mut until_it_ends: impl Read,
     open: impl Fn(&Path) -> io::Result<()>,
+    end: impl Fn(&Path),
     pace: Pace,
 ) -> io::Result<()> {
     let folder = Folder(folder.into());
@@ -169,22 +169,28 @@ pub fn accompany(
         return Ok(());
     };
     let problem = match open(&attempt.bundle) {
-        Ok(()) => watch(&folder, pace),
-        Err(_) => Some(Reason::DidNotOpen),
+        Err(error) if error.kind() != ErrorKind::TimedOut => Some(Reason::DidNotOpen),
+        _ => watch(&folder, pace),
     };
     let Some(reason) = problem else {
         return Ok(());
     };
+    end(&attempt.bundle);
+    let went_back = go_back(&folder, &attempt, reason);
+    open(&attempt.bundle).and(went_back)
+}
+
+fn go_back(folder: &Folder, attempt: &Attempt, reason: Reason) -> io::Result<()> {
     put_back(&folder.kept(&attempt.bundle), &attempt.bundle)?;
-    write(
+    let told = write(
         &folder.returned(),
         &Return {
-            release: attempt.release,
+            release: attempt.release.clone(),
             reason: (attempt.language.words().reason)(reason).into(),
         },
-    )?;
+    );
     folder.forget();
-    open(&attempt.bundle)
+    told
 }
 
 fn watch(folder: &Folder, pace: Pace) -> Option<Reason> {
@@ -219,7 +225,9 @@ fn put_back(kept: &Path, bundle: &Path) -> io::Result<()> {
             fs::remove_dir_all(leftover)?;
         }
     }
-    copy(kept, &fresh)?;
+    if fs::rename(kept, &fresh).is_err() {
+        copy(kept, &fresh)?;
+    }
     let was_there = bundle.exists();
     if was_there {
         fs::rename(bundle, &broken)?;
@@ -234,16 +242,6 @@ fn put_back(kept: &Path, bundle: &Path) -> io::Result<()> {
         fs::remove_dir_all(broken)?;
     }
     Ok(())
-}
-
-fn copy(from: &Path, to: &Path) -> io::Result<()> {
-    let copied = Command::new("/usr/bin/ditto").arg(from).arg(to).output()?;
-    if copied.status.success() {
-        return Ok(());
-    }
-    Err(io::Error::other(
-        String::from_utf8_lossy(&copied.stderr).trim().to_owned(),
-    ))
 }
 
 fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {

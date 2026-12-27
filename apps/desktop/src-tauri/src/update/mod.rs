@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod bundle;
 mod follower;
 #[cfg(not(target_os = "macos"))]
 mod installers;
