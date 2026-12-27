@@ -24,6 +24,8 @@ type offered struct {
 	efforts []string
 	auto    bool
 	forks   forkAbility
+
+	suggests bool
 }
 
 func (o offered) offers() []string {
@@ -68,7 +70,10 @@ func (claude) models(ctx context.Context, program, version string) (offered, err
 	for index := range known {
 		known[index].Efforts = efforts
 	}
-	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: claudeForksWith(string(help), version)}, nil
+	return offered{
+		models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: claudeForksWith(string(help), version),
+		suggests: hasOption(string(help), claudeSuggests),
+	}, nil
 }
 
 func effortsIn(help string) []string {

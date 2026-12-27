@@ -55,6 +55,7 @@ type session struct {
 	limits        *limitBoard
 	tracker       *tracker
 	withoutAuto   string
+	suggests      bool
 	skills        givenSkills
 	limit         *limitKeeper
 	queueProgram  string
@@ -166,6 +167,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		resumeToken: request.ResumeToken,
 		startsAnew:  request.Recap != "",
 		withoutAuto: s.withoutAuto,
+		suggests:    s.suggests,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,

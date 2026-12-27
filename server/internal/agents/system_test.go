@@ -47,16 +47,17 @@ func TestMain(m *testing.M) {
 }
 
 type system struct {
-	t       *testing.T
-	pool    *pgxpool.Pool
-	log     *lockedBuffer
-	logger  *slog.Logger
-	current atomic.Pointer[runningHub]
-	phone   *httptest.Server
-	window  time.Duration
-	trusted []string
-	folder  string
-	adapt   func(executor node.Executor) node.Executor
+	t        *testing.T
+	pool     *pgxpool.Pool
+	log      *lockedBuffer
+	logger   *slog.Logger
+	current  atomic.Pointer[runningHub]
+	phone    *httptest.Server
+	window   time.Duration
+	trusted  []string
+	folder   string
+	adapt    func(executor node.Executor) node.Executor
+	suggests bool
 }
 
 type runningHub struct {
@@ -120,6 +121,7 @@ func (s *system) startHub() {
 	fixture.Dependencies.Nodes = registry
 	fixture.Dependencies.Logger = s.logger
 	fixture.Contents.Directory = s.folder
+	fixture.Settings.Values.AgentsSuggestMessages = s.suggests
 	fixture.Dependencies.Config.AllowedLogins = []string{owner}
 	service := agents.New(fixture.Dependencies)
 	agents.AnswerWithin(service, s.window)

@@ -78,6 +78,7 @@ func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (
 func (d describedSessions) listed(row store.AgentSession) AgentSession {
 	session := d.session(row)
 	session.Prompt = shortened(session.Prompt, listedPrompt)
+	session.SuggestedMessage = ""
 	return session
 }
 

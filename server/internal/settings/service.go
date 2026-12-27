@@ -67,6 +67,8 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 
 		RemoveDoneWorktrees: row.RemoveDoneWorktrees,
 
+		AgentsSuggestMessages: row.AgentsSuggestMessages,
+
 		AgentPolicies:         plainPolicies(byAgent),
 		AgentPolicyExceptions: plainPolicies(byNode),
 	}, nil
@@ -97,6 +99,8 @@ func toSettings(row store.Setting) (Settings, error) {
 		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
 		RemoveDoneWorktrees: row.RemoveDoneWorktrees,
+
+		AgentsSuggestMessages: row.AgentsSuggestMessages,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,

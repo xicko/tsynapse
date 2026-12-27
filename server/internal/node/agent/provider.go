@@ -62,6 +62,7 @@ type run struct {
 	queueProgram string
 
 	withoutAuto string
+	suggests    bool
 	planning    *atomic.Bool
 	attachments string
 	skills      givenSkills
@@ -105,6 +106,7 @@ type reporter interface {
 	fail(reason string)
 	room(used, size int64)
 	shortened()
+	suggested(text string)
 	runs(model, effort string)
 	acts(policy, because string)
 	stoppedBy(agent, reason string)

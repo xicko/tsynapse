@@ -362,6 +362,7 @@ type AgentStart struct {
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 	MessageID      string `json:"messageId,omitempty"`
 	GoOn           bool   `json:"goOn,omitempty"`
+	Suggests       bool   `json:"suggests,omitempty"`
 	Asks           bool   `json:"asks,omitempty"`
 	Plans          bool   `json:"plans,omitempty"`
 	DeviceID       string `json:"deviceId,omitempty"`
@@ -469,6 +470,8 @@ type AgentEvent struct {
 	Names []AgentNamedFile `json:"names,omitempty"`
 
 	Unknown *AgentUnknown `json:"unknown,omitempty"`
+
+	SuggestedMessage string `json:"suggestedMessage,omitempty"`
 }
 
 type AgentEvents struct {

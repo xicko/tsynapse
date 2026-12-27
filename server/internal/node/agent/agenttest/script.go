@@ -140,6 +140,10 @@ func perform(actor actor, script string) {
 				must(errors.New("this agent has no messages of its own"))
 			}
 			inventive.invent(rest)
+		case "suggest":
+			if claude, isClaude := actor.(*fakeClaude); isClaude {
+				claude.suggested = rest
+			}
 		case "variables":
 			actor.say(strings.Join(variableNames(), " "))
 		case "arguments":

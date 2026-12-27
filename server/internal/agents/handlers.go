@@ -435,6 +435,8 @@ func toSession(row store.AgentSession) AgentSession {
 		Worktree:       toWorktree(row),
 		Tasks:          tasksOf(row, false),
 		Question:       row.IsQuestion,
+
+		SuggestedMessage: row.SuggestedMessage,
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

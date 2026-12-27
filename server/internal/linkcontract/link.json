@@ -1361,6 +1361,9 @@
           "state": {
             "type": "string"
           },
+          "suggestedMessage": {
+            "type": "string"
+          },
           "tasks": {
             "$ref": "#/components/schemas/AgentTasks"
           },
@@ -3603,6 +3606,9 @@
               "array",
               "null"
             ]
+          },
+          "suggests": {
+            "type": "boolean"
           },
           "worktree": {
             "$ref": "#/components/schemas/AgentWorktreeWish"

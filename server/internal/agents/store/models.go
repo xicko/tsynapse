@@ -339,6 +339,7 @@ type AgentSession struct {
 	OpinionOn         *uuid.UUID
 	ConversationFrom  string
 	TitleBy           string
+	SuggestedMessage  string
 }
 
 type AgentTodo struct {

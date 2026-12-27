@@ -117,6 +117,7 @@ SET state = $2,
     helpers = $35,
     helpers_revision = $36,
     directory = $37,
+    suggested_message = $38,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1

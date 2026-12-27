@@ -190,7 +190,10 @@ func (n *notedReport) stoppedBy(agent, reason string) { n.stops = append(n.stops
 func (n *notedReport) tasks(told nodelink.AgentTasks) {
 	n.noted = append(n.noted, fmt.Sprintf("tasks %v", told.Items))
 }
-func (n *notedReport) shortened()      { n.noted = append(n.noted, "shortened") }
+func (n *notedReport) shortened() { n.noted = append(n.noted, "shortened") }
+func (n *notedReport) suggested(text string) {
+	n.noted = append(n.noted, "suggested "+text)
+}
 func (n *notedReport) holds(time.Time) { n.noted = append(n.noted, "holds") }
 func (n *notedReport) rests(time.Time) { n.noted = append(n.noted, "rests") }
 

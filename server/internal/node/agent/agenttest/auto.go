@@ -51,7 +51,7 @@ func isMarked(suffix string) bool {
 
 func helpOfClaude() string {
 	if isMarked(outdatedSuffix) {
-		return strings.ReplaceAll(claudeHelp, `"auto", `, "")
+		return strings.NewReplacer(`"auto", `, "", "--prompt-suggestions", "").Replace(claudeHelp)
 	}
 	return claudeHelp
 }

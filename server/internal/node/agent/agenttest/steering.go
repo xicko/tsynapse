@@ -32,6 +32,7 @@ Options:
                                         (choices: "acceptEdits", "auto", "manual",
                                         "plan")
   --permission-prompts <target>         Who answers permission prompts
+  --prompt-suggestions [value]          Turn on prompt suggestions
 `
 )
 

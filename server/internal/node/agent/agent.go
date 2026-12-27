@@ -407,6 +407,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 		e.limit.tell(opened)
 		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
+		opened.suggests = request.Suggests && e.suggests(ctx, provider, program)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
 			e.release(opened)

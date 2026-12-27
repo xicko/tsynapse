@@ -43,6 +43,9 @@ type fakeClaude struct {
 	answered []string
 	ended    bool
 
+	suggests  bool
+	suggested string
+
 	hosted  bool
 	blocked int
 	ways    []string
@@ -120,6 +123,7 @@ func runClaude(arguments []string) int {
 	resumed := flags.String("resume", "", "")
 	forks := flags.Bool("fork-session", false, "")
 	through := flags.String("resume-session-at", "", "")
+	suggests := flags.String("prompt-suggestions", "", "")
 	if err := flags.Parse(arguments); err != nil || flags.NArg() > 0 {
 		fmt.Fprintln(os.Stderr, "error: unknown option")
 		return 1
@@ -128,9 +132,14 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
+	if *suggests != "" && isMarked(outdatedSuffix) {
+		fmt.Fprintln(os.Stderr, "error: unknown option '--prompt-suggestions'")
+		return 1
+	}
 	agent := &fakeClaude{
 		dials: claudeDials{Mode: *mode, Model: *model, Effort: *effort}, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100),
 		partial: *partial, unsaved: *unsaved, hosted: *host == "stdio", replies: map[string]chan claudeReplied{},
+		suggests: *suggests == "true",
 	}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
@@ -258,7 +267,15 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	}
 	if len(c.input) == 0 {
 		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "idle"})
+		c.suggest()
 	}
+}
+
+func (c *fakeClaude) suggest() {
+	if c.suggests && c.suggested != "" {
+		c.emit(map[string]any{"type": "prompt_suggestion", "suggestion": c.suggested, "uuid": uuid.NewString()})
+	}
+	c.suggested = ""
 }
 
 func (c *fakeClaude) result(details map[string]any) {

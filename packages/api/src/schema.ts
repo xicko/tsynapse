@@ -5885,6 +5885,8 @@ export interface components {
        * @enum {string}
        */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
+      /** @description What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions */
+      readonly suggestedMessage?: string;
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
       readonly tasks?: components['schemas']['AgentTasks'];
       readonly title: string;
@@ -9330,6 +9332,8 @@ export interface components {
       readonly agentsGoOn?: boolean;
       /** @description An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any */
       readonly agentsReadNotifications?: boolean;
+      /** @description After an answer an agent suggests the next message. Its program asks the model once more for that, which counts toward the usage limits */
+      readonly agentsSuggestMessages?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
       /** @description Copied pictures go along, too, while clipboardShared is on. The hub keeps the last 5 in memory for an hour */
@@ -9815,6 +9819,7 @@ export interface components {
       readonly agentsGoOn?: boolean;
       /** @description Only a device that may trust computers can turn this on, usually a phone */
       readonly agentsReadNotifications?: boolean;
+      readonly agentsSuggestMessages?: boolean;
       readonly alertsEnabled?: boolean;
       readonly clipboardPictures?: boolean;
       readonly clipboardPicturesByThemselves?: boolean;

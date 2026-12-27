@@ -294,3 +294,20 @@ func TestOnlyATrustedDeviceLetsAgentsReadNotifications(t *testing.T) {
 		t.Fatalf("the audit log has %+v", entries)
 	}
 }
+
+func TestAgentsSuggestNoMessageUntilTheOwnerTurnsItOn(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{false, true} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).AgentsSuggestMessages; shown != want || current.AgentsSuggestMessages != want {
+			t.Fatalf("agents suggest messages: shown %v, used %t, want %t", shown, current.AgentsSuggestMessages, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsSuggestMessages": true}).Code, http.StatusOK)
+	}
+}

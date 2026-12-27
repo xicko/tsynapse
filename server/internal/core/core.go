@@ -247,6 +247,8 @@ type SettingsValues struct {
 	RingsOnPhoneInUse   bool
 	RemoveDoneWorktrees bool
 
+	AgentsSuggestMessages bool
+
 	AgentPolicies         map[string]string
 	AgentPolicyExceptions map[string]string
 }

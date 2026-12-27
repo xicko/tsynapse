@@ -17,13 +17,7 @@ func (e *Executor) withoutAuto(ctx context.Context, provider provider, program, 
 	if policy != policyAuto || provider.name() != claudeName {
 		return ""
 	}
-	ctx, cancel := context.WithTimeout(ctx, e.autoPatience)
-	defer cancel()
-	version, err := e.versions.whenTold(ctx, program)
-	if err != nil {
-		return nodelink.AgentRefusesAuto
-	}
-	known, err := e.modelsWhenTold(ctx, provider, program, version)
+	known, err := e.offeredWithin(ctx, e.autoPatience, provider, program)
 	switch {
 	case err != nil:
 		return nodelink.AgentRefusesAuto
@@ -31,6 +25,16 @@ func (e *Executor) withoutAuto(ctx context.Context, provider provider, program, 
 		return nodelink.AgentProgramHasNoAuto
 	}
 	return ""
+}
+
+func (e *Executor) offeredWithin(ctx context.Context, patience time.Duration, provider provider, program string) (offered, error) {
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
+	version, err := e.versions.whenTold(ctx, program)
+	if err != nil {
+		return offered{}, err
+	}
+	return e.modelsWhenTold(ctx, provider, program, version)
 }
 
 func (s *session) acts(policy, because string) {

@@ -82,6 +82,7 @@ func (c claude) launch(run run) (launch, error) {
 	}
 	arguments = append(arguments, run.claudeCrew()...)
 	arguments = append(arguments, run.claudeOptions()...)
+	arguments = append(arguments, run.claudeSuggestions()...)
 	if run.model != "" {
 		arguments = append(arguments, "--model", run.model)
 	}
@@ -264,6 +265,8 @@ func (c *claudeConversation) receive(line []byte) {
 		c.system(event)
 	case "rate_limit_event":
 		c.limited(line)
+	case "prompt_suggestion":
+		c.suggested(line)
 	case "assistant", "user":
 		c.content(event)
 		c.makesSureOfAuto()

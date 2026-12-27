@@ -38,6 +38,8 @@ type change struct {
 	noted     bool
 	left      bool
 	helpers   helperWork
+
+	maySuggest bool
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {
@@ -98,7 +100,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
-		c.session.Helpers != before.Helpers
+		c.session.Helpers != before.Helpers || c.session.SuggestedMessage != before.SuggestedMessage
 	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
@@ -145,6 +147,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		Helpers:           c.session.Helpers,
 		HelpersRevision:   c.session.HelpersRevision,
 		Directory:         c.session.Directory,
+		SuggestedMessage:  c.session.SuggestedMessage,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -171,7 +174,7 @@ func (c *change) note(state, tool, detail string) {
 }
 
 func (c *change) beginTurn() {
-	c.session.LastTool = ""
+	c.session.LastTool, c.session.SuggestedMessage = "", ""
 	c.session.ToldQuiet, c.session.ToldAway = false, false
 	c.leaveDoneTasks()
 }
@@ -185,7 +188,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	}
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
-	c.session.Failure, c.session.Unanswered, c.session.Background = "", "", 0
+	c.session.Failure, c.session.Unanswered, c.session.Background, c.session.SuggestedMessage = "", "", 0, ""
 	c.session.QueueHeld = state
 	c.goOnNever()
 	c.outcome = outcome{text: stoppedOutcome}

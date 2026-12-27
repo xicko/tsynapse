@@ -57,8 +57,9 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 	}
 	isInterrupted := slices.ContainsFunc(batch.Events, func(event nodelink.AgentEvent) bool { return event.Interrupted })
 	mayGoOn := isInterrupted && n.service.agentsGoOn(ctx)
+	maySuggest := slices.ContainsFunc(batch.Events, func(event nodelink.AgentEvent) bool { return event.SuggestedMessage != "" }) && n.service.agentsSuggest(ctx)
 	session, err := n.service.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		made.mayGoOn = mayGoOn
+		made.mayGoOn, made.maySuggest = mayGoOn, maySuggest
 		if made.session.NodeID != n.nodeID {
 			return errUnknownSession
 		}
@@ -111,6 +112,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.countBackground(event)
 		c.takeRoom(event.Room)
 		c.takeRunning(event.Running)
+		c.takeSuggestion(event.SuggestedMessage)
 		c.takeActing(event.Acting, c.moment(event.At))
 		if err := c.takeTasks(event.Tasks); err != nil {
 			return err

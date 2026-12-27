@@ -3748,6 +3748,10 @@
             ],
             "type": "string"
           },
+          "suggestedMessage": {
+            "description": "What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions",
+            "type": "string"
+          },
           "tasks": {
             "$ref": "#/components/schemas/AgentTasks",
             "description": "The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn"
@@ -12408,6 +12412,10 @@
             "description": "An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any",
             "type": "boolean"
           },
+          "agentsSuggestMessages": {
+            "description": "After an answer an agent suggests the next message. Its program asks the model once more for that, which counts toward the usage limits",
+            "type": "boolean"
+          },
           "alertsEnabled": {
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
@@ -13710,6 +13718,9 @@
           },
           "agentsReadNotifications": {
             "description": "Only a device that may trust computers can turn this on, usually a phone",
+            "type": "boolean"
+          },
+          "agentsSuggestMessages": {
             "type": "boolean"
           },
           "alertsEnabled": {

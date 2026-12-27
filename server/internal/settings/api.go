@@ -35,6 +35,8 @@ type Settings struct {
 	RingsOnPhoneInUse   bool `json:"ringsOnPhoneInUse" required:"false" doc:"While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them"`
 	RemoveDoneWorktrees bool `json:"removeDoneWorktrees" required:"false" doc:"Once a day each computer removes the Git worktrees that are surely done. They can be brought back for 30 days"`
 
+	AgentsSuggestMessages bool `json:"agentsSuggestMessages" required:"false" doc:"After an answer an agent suggests the next message. Its program asks the model once more for that, which counts toward the usage limits"`
+
 	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
 	AgentPolicyExceptions map[string]AgentPolicy `json:"agentPolicyExceptions" required:"false" doc:"The same for all agents of a single computer, by the id of its node. It goes before agentPolicies"`
 }
@@ -59,6 +61,8 @@ type UpdateSettingsInput struct {
 
 		RingsOnPhoneInUse   *bool `json:"ringsOnPhoneInUse,omitempty"`
 		RemoveDoneWorktrees *bool `json:"removeDoneWorktrees,omitempty"`
+
+		AgentsSuggestMessages *bool `json:"agentsSuggestMessages,omitempty"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -116,6 +120,8 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		RingsOnPhoneInUse:       input.Body.RingsOnPhoneInUse,
 
 		RemoveDoneWorktrees: input.Body.RemoveDoneWorktrees,
+
+		AgentsSuggestMessages: input.Body.AgentsSuggestMessages,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,
