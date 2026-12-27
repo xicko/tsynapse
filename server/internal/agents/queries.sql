@@ -59,7 +59,8 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on
+    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on,
+    conversation_from
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
@@ -67,7 +68,8 @@ INSERT INTO agent_sessions (
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
     sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
     sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags'),
-    sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on')
+    sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on'),
+    sqlc.arg('conversation_from')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -1133,7 +1135,7 @@ SELECT
     session.resume_token,
     session.created_at,
     session.updated_at,
-    (session.forked_from IS NOT NULL)::boolean AS is_fork,
+    (session.forked_from IS NOT NULL OR session.conversation_from <> '')::boolean AS is_fork,
     ARRAY(SELECT helper.key FROM agent_helpers AS helper WHERE helper.session_id = session.id)::text[] AS helpers
 FROM agent_sessions AS session
 WHERE session.node_id = sqlc.arg('node_id')

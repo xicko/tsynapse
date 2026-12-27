@@ -92,8 +92,9 @@ type AgentSession struct {
 	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What the session is in its project. Missing for another conversation"`
 	Moved     bool   `json:"moved,omitempty" doc:"The owner moved it to this project, whatever folder it works in"`
 
-	ForkedFrom *AgentForkLink  `json:"forkedFrom,omitempty" doc:"The answer of another session from which this one went on. Missing when that session was deleted"`
-	Forks      []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
+	ForkedFrom       *AgentForkLink  `json:"forkedFrom,omitempty" doc:"The answer of another session from which this one went on. Missing when that session was deleted"`
+	ConversationFrom string          `json:"conversationFrom,omitempty" doc:"The conversation on the same computer of which this session began as a copy, for example one from a terminal"`
+	Forks            []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
 
 	OpinionOf *AgentForkLink `json:"opinionOf,omitempty" doc:"The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"`
 	Opinions  int64          `json:"opinions,omitempty" doc:"How many second opinions there are on what this session planned and answered. Missing without one"`

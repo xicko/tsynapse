@@ -78,6 +78,7 @@ type AgentConversationPart struct {
 
 func (s *Service) registerConversations(api huma.API) {
 	huma.Register(api, core.Operation("search-agent-conversations", http.MethodGet, "/agent-conversations", tag, "Search one computer for conversations with an agent that were not started here, for example in a terminal", http.StatusOK), s.searchConversations)
+	huma.Register(api, core.Operation("continue-agent-conversation", http.MethodPost, "/agent-conversations/{conversationId}/sessions", tag, "Go on with a conversation in a new session, which begins as a copy of it. The conversation itself stays as it is", http.StatusCreated), s.continueConversation)
 	huma.Register(api, core.Operation("read-agent-conversation", http.MethodGet, "/agent-conversations/{conversationId}", tag, "Read a part of a conversation that a computer keeps", http.StatusOK), s.readConversation)
 }
 

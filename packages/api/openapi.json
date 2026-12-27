@@ -2953,6 +2953,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "conversationFrom": {
+            "description": "The conversation on the same computer of which this session began as a copy, for example one from a terminal",
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -5107,6 +5111,46 @@
         },
         "required": [
           "way"
+        ],
+        "type": "object"
+      },
+      "ContinueConversationInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "Without it the session gets what the settings say for its node or its agent, and ask if they say nothing",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "attachments": {
+            "description": "The ids of the uploaded pictures and files that go with the prompt",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "nodeId": {
+            "description": "The computer that keeps the conversation",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Empty only together with attachments",
+            "maxLength": 100000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "prompt"
         ],
         "type": "object"
       },
@@ -13493,6 +13537,68 @@
           }
         },
         "summary": "Read a part of a conversation that a computer keeps",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-conversations/{conversationId}/sessions": {
+      "post": {
+        "operationId": "continue-agent-conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Made up by the client for one new session. The same request sent again with it answers with the session that it started already",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one new session. The same request sent again with it answers with the session that it started already",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinueConversationInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Go on with a conversation in a new session, which begins as a copy of it. The conversation itself stays as it is",
         "tags": [
           "agents"
         ]

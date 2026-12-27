@@ -91,20 +91,23 @@ func (s *Service) checkedForkPoint(ctx context.Context, session store.AgentSessi
 	if err != nil || obstacle != "" {
 		return point, obstacle, err
 	}
+	obstacle, err = s.forkObstacle(ctx, session.NodeID, nodelink.AgentForkCheck{Provider: session.Provider, Fork: point, Worktree: session.WorktreeFrom != ""})
+	return point, obstacle, err
+}
+
+func (s *Service) forkObstacle(ctx context.Context, nodeID string, asked nodelink.AgentForkCheck) (string, error) {
 	var told nodelink.AgentForkChecked
-	err = s.call(ctx, checkForkTimeout, session.NodeID, nodelink.MethodAgentCheckFork, nodelink.AgentForkCheck{
-		Provider: session.Provider, Fork: point, Worktree: session.WorktreeFrom != "",
-	}, &told)
+	err := s.call(ctx, checkForkTimeout, nodeID, nodelink.MethodAgentCheckFork, asked, &told)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return point, "", errNoForks
+		return "", errNoForks
 	}
 	if err != nil {
-		return point, "", err
+		return "", err
 	}
 	if _, isKnown := forkRefusals[told.Obstacle]; told.Obstacle != "" && !isKnown {
-		return point, forkUnknown, nil
+		return forkUnknown, nil
 	}
-	return point, told.Obstacle, nil
+	return told.Obstacle, nil
 }
 
 func (s *Service) fork(ctx context.Context, sourceID uuid.UUID, sequence int64, asked order) (store.AgentSession, error) {

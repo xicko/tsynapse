@@ -124,16 +124,17 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				WorktreeFrom:   storable(target.WorktreeFrom),
 				BegunBy:        order.begunBy,
 
-				ProjectID:     order.fork.project,
-				ProjectChosen: order.fork.project != nil,
-				ForkedFrom:    order.fork.source,
-				ForkedAt:      order.fork.sequence,
-				IsQuestion:    target.Question,
-				AskedLogin:    order.caller.Login,
-				AskedTags:     append([]string{}, order.caller.Tags...),
-				OpinionOf:     order.judges,
-				OpinionAt:     order.about.sequence,
-				OpinionOn:     order.about.approval,
+				ProjectID:        order.fork.project,
+				ProjectChosen:    order.fork.project != nil,
+				ForkedFrom:       order.fork.source,
+				ForkedAt:         order.fork.sequence,
+				ConversationFrom: order.fork.conversation,
+				IsQuestion:       target.Question,
+				AskedLogin:       order.caller.Login,
+				AskedTags:        append([]string{}, order.caller.Tags...),
+				OpinionOf:        order.judges,
+				OpinionAt:        order.about.sequence,
+				OpinionOn:        order.about.approval,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated

@@ -249,6 +249,7 @@ type AgentSession struct {
 	OpinionOf         *uuid.UUID
 	OpinionAt         int64
 	OpinionOn         *uuid.UUID
+	ConversationFrom  string
 }
 
 type AgentTodo struct {

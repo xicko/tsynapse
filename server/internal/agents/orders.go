@@ -34,14 +34,16 @@ type order struct {
 }
 
 type forkOrder struct {
-	source   *uuid.UUID
-	sequence int64
-	project  *uuid.UUID
-	wish     *nodelink.AgentFork
+	source       *uuid.UUID
+	sequence     int64
+	conversation string
+	project      *uuid.UUID
+	wish         *nodelink.AgentFork
 }
 
 func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool {
-	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) || (session.OpinionOf == nil) != (o.judges == nil) {
+	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) || (session.OpinionOf == nil) != (o.judges == nil) ||
+		session.ConversationFrom != o.fork.conversation {
 		return false
 	}
 	if session.OpinionOf != nil {
