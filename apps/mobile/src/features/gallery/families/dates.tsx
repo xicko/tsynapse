@@ -31,7 +31,13 @@ function Days({ data }: ShownProps) {
 
 function Times({ data }: ShownProps) {
   const [time, setTime] = useState<string | undefined>(aTime);
-  return <TimeField label="Time" hint={data.line} value={time} onChange={setTime} />;
+  const [hour, setHour] = useState<string | undefined>('04:00');
+  return (
+    <YStack gap="$4">
+      <TimeField label="Time" hint={data.line} value={time} onChange={setTime} />
+      <TimeField wholeHours label="Every night at" value={hour} onChange={setHour} />
+    </YStack>
+  );
 }
 
 function OneMonth() {
