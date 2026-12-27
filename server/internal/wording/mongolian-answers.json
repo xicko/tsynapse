@@ -400,7 +400,7 @@
   "name one thing, either from the list or by its content": "жагсаалтаас эсвэл агуулгаар нь нэг зүйлийг заана уу",
   "names something that does not exist": "байхгүй зүйлийг нэрлэсэн байна",
   "newer messages needed its place": "шинэ мессежүүдэд зай нь хэрэг болсон",
-  "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers": "энэ төхөөрөмжийн ADB порт мэдэгдэхгүй байна. Тэнд утасгүй ADB-г нээх эсвэл портыг бичнэ үү. Android 10 ба түүнээс шинэ утсыг аль нэг компьютертойгоо кабелиар холбосон үед порт хэрэггүй",
+  "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers": "энэ төхөөрөмжийн ADB порт мэдэгдэхгүй байна. Тэнд утасгүй ADB-г нээх эсвэл портыг бичнэ үү. Android 10 ба түүнээс шинэ утсыг аль нэг компьютертэйгээ кабелиар холбосон үед порт хэрэггүй",
   "no agent can start now: %s": "одоогоор агент эхлэх боломжгүй: %s",
   "no allowed computer reaches the device over adb": "зөвшөөрөгдсөн аль ч компьютер adb-ээр төхөөрөмжид хүрч чадахгүй байна",
   "no answer reached this computer": "энэ компьютерт хариу ирсэнгүй",
