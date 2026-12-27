@@ -8,7 +8,7 @@ import { PlanBar } from './plan-bar';
 import { doubleTap, isCut } from './request';
 import { RequestPage, type RequestProps } from './request-page';
 import { RequestPlace } from './request-place';
-import { useAsker, whyItCannotHear } from './use-asker';
+import { goesOutLater, useAsker, whyItCannotHear } from './use-asker';
 import { useReadToEnd } from './use-read-to-end';
 
 const shorterPlan = 'This plan is too long for me to read. Make it shorter.';
@@ -24,7 +24,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
   const asker = useAsker(session);
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
   const ready = useOpenFor(doubleTap);
-  const decide = useDecide(approval.id);
+  const decide = useDecide(approval.id, asker.isAway);
   const cut = isCut(approval.summary);
 
   const blocked = () => {
@@ -39,6 +39,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
       approval={approval}
       session={session}
       title="Plan"
+      computer={asker.name}
       decide={decide}
       scroller={scroller}
       endMarker={endMarker}
@@ -48,7 +49,9 @@ export function PlanRequest({ approval, session }: RequestProps) {
           decide={decide}
           ready={ready}
           blocked={blocked()}
-          afterwards={afterwards[session.runningPolicy ?? session.approvalPolicy]}
+          afterwards={
+            goesOutLater(asker) ?? afterwards[session.runningPolicy ?? session.approvalPolicy]
+          }
           suggestedChange={cut ? shorterPlan : ''}
         />
       }

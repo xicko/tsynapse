@@ -15,7 +15,7 @@ import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { sequenceOf } from '../agent-routes';
-import { useWaitingApprovals } from '../approvals/approval-queries';
+import { useKeptAnswers, useWaitingApprovals } from '../approvals/approval-queries';
 import { isOfWorkerIn } from '../approvals/new-requests';
 import { WaitingCard } from '../approvals/waiting-card';
 import { ChatAndArtifacts } from '../artifacts/chat-and-artifacts';
@@ -64,9 +64,11 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const waiting = useWaitingApprovals();
   useTellMissing(waiting, 'requests of agents');
   const approvals = waiting.data ?? [];
+  const { data: kept = [] } = useKeptAnswers();
   const approval =
     approvals.find(({ sessionId }) => sessionId === session.id) ??
-    (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined);
+    (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined) ??
+    kept.find(({ sessionId }) => sessionId === session.id);
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>

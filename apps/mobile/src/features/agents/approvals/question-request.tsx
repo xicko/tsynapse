@@ -18,7 +18,7 @@ import { doubleTap } from './request';
 import { RequestPage, type RequestProps } from './request-page';
 import { RequestPlace } from './request-place';
 import { answerDraft, useAnswerAttachments } from './use-answer-attachments';
-import { useAsker, whyItCannotHear } from './use-asker';
+import { goesOutLater, useAsker, whyItCannotHear } from './use-asker';
 
 const notUploaded = 'Not every picture or file is uploaded yet.';
 
@@ -26,11 +26,12 @@ export function QuestionRequest({ approval, session }: RequestProps) {
   const { questions = [], answers } = approval;
   const asker = useAsker(session);
   const ready = useOpenFor(doubleTap);
-  const decide = useDecide(approval.id);
+  const decide = useDecide(approval.id, asker.isAway);
   const [given, setGiven] = useState<readonly Given[]>(() => questions.map(() => nothingGiven));
   useTypedText(given.map(({ words }) => words).join(''));
 
   const pending = approval.status === 'pending';
+  const isOpen = pending && !approval.keptAnswer;
   const attachments = useAnswerAttachments(approval.id, questions.length, pending);
   const deaf = whyItCannotHear(asker);
   const held = attachments.isUploaded ? undefined : notUploaded;
@@ -66,12 +67,13 @@ export function QuestionRequest({ approval, session }: RequestProps) {
       approval={approval}
       session={session}
       title={questions.length > 1 ? 'Questions' : 'Question'}
+      computer={asker.name}
       decide={decide}
       bar={
         <AnswerBar
           approval={approval}
           decide={decide}
-          note={deaf ?? held ?? progress}
+          note={deaf ?? held ?? progress ?? goesOutLater(asker)}
           canSend={!deaf && !held && complete !== undefined}
           hasSend={!oneTap || !attachments.isEmpty || given.some(({ usesWords }) => usesWords)}
           onSend={send}
@@ -83,8 +85,8 @@ export function QuestionRequest({ approval, session }: RequestProps) {
     >
       <RequestPlace approval={approval} session={session} computer={asker.name} />
       {pending ? <AskerNotices asker={asker} /> : null}
-      <Swap at={pending ? 'question' : 'outcome'}>
-        {pending ? (
+      <Swap at={isOpen ? 'question' : 'outcome'}>
+        {isOpen ? (
           <YStack gap="$6">
             {questions.map((question, index) => {
               const fields = {
@@ -114,14 +116,14 @@ export function QuestionRequest({ approval, session }: RequestProps) {
             })}
           </YStack>
         ) : (
-          <AskedAnswers questions={questions} answers={answers} />
+          <AskedAnswers questions={questions} answers={approval.keptAnswer?.answers ?? answers} />
         )}
       </Swap>
     </RequestPage>
   );
   if (questions.length > 1 || !questions[0]?.takesAttachments) return page;
   return (
-    <AttachArea draftName={answerDraft(approval.id, 0)} to="your answer" closed={!pending}>
+    <AttachArea draftName={answerDraft(approval.id, 0)} to="your answer" closed={!isOpen}>
       {page}
     </AttachArea>
   );

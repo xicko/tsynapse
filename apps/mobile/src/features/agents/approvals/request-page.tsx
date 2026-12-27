@@ -12,12 +12,14 @@ import { BottomBar, PageWithBar } from '../bottom-bar';
 import { returnToSession } from '../open-agent';
 
 import { wasAnsweredBefore, type useDecide } from './approval-queries';
+import { KeptBar } from './kept-bar';
 import { OutcomeBar } from './outcome-bar';
 
 export type RequestProps = { readonly approval: AgentApproval; readonly session: AgentSession };
 
 type RequestPageProps = RequestProps & {
   readonly title: string;
+  readonly computer: string;
   readonly decide: ReturnType<typeof useDecide>;
   readonly bar: ReactNode;
   readonly scroller?: ComponentProps<typeof ScrollView>;
@@ -31,6 +33,7 @@ export function RequestPage({
   approval,
   session,
   title,
+  computer,
   decide,
   bar,
   scroller,
@@ -39,6 +42,7 @@ export function RequestPage({
 }: RequestPageProps) {
   const pending = approval.status === 'pending';
   const [wasPending] = useState(pending);
+  const pendingBar = approval.keptAnswer ? 'kept' : 'question';
   return (
     <PageWithBar head={<PageTitle>{title}</PageTitle>}>
       <ScrollView
@@ -61,9 +65,13 @@ export function RequestPage({
         </Button>
       </ScrollView>
       <BottomBar>
-        <Swap at={pending ? 'question' : 'outcome'}>
+        <Swap at={pending ? pendingBar : 'outcome'}>
           {pending ? (
-            bar
+            approval.keptAnswer ? (
+              <KeptBar approval={approval} computer={computer} />
+            ) : (
+              bar
+            )
           ) : (
             <OutcomeBar
               approval={approval}

@@ -15,7 +15,7 @@ import { AskerNotices } from './asker-notices';
 import { DecisionBar } from './decision-bar';
 import { doubleTap, inParts, isCut, requestSize } from './request';
 import { RequestPage, type RequestProps } from './request-page';
-import { useAsker } from './use-asker';
+import { goesOutLater, useAsker } from './use-asker';
 import { useReadToEnd } from './use-read-to-end';
 
 const splitRequest = 'This is too long for me to read before I allow it. Do it in smaller steps.';
@@ -52,15 +52,13 @@ export function PermissionRequest({ approval, session }: RequestProps) {
   const asker = useAsker(session);
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
   const ready = useOpenFor(doubleTap);
-  const decide = useDecide(approval.id);
+  const decide = useDecide(approval.id, asker.isAway);
   const cut = isCut(approval.summary);
 
   const blocked = () => {
     if (cut) return 'It is too long to show here in full, so it can only be denied.';
     if (asker.isLoading) return 'Looking up which computer asks…';
     if (asker.isUnknown) return 'Without the computer it can only be denied.';
-    if (asker.isAway)
-      return `${asker.name} is not connected and cannot hear a yes. A no waits for it.`;
     if (!reachedEnd || !ready) return 'Read the request to its end to allow it.';
     return undefined;
   };
@@ -70,6 +68,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
       approval={approval}
       session={session}
       title="Request"
+      computer={asker.name}
       decide={decide}
       scroller={scroller}
       endMarker={endMarker}
@@ -80,6 +79,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
           decide={decide}
           ready={ready}
           blocked={blocked()}
+          later={goesOutLater(asker)}
           suggestedReason={cut ? splitRequest : ''}
         />
       }

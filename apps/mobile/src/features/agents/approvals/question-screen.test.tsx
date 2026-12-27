@@ -96,14 +96,16 @@ describe('one question with choices', () => {
     expect(answers()).toEqual([{ decision: 'deny' }]);
   });
 
-  test('cannot be answered while the computer is away', async () => {
+  test('its answer waits for a computer that is away, and stays readable', async () => {
     agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
     await openQuestion(store);
     expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
     fireEvent.press(button('SQLite'));
-    await agents.wait(500);
-    expect(answers()).toEqual([]);
-    expect(button('Let it decide')).toBeEnabled();
+    expect(await screen.findByText('Your answer goes out when desk is back')).toBeOnTheScreen();
+    expect(screen.getByText('SQLite')).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow', answers: [{ choices: [1] }], keep: true }]);
+    fireEvent.press(button('Take it back'));
+    expect(await screen.findByRole('button', { name: 'SQLite' })).toBeOnTheScreen();
   });
 
   test('says when somebody else was faster', async () => {

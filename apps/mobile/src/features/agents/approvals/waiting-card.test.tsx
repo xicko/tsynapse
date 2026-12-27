@@ -37,6 +37,19 @@ test.each([
   expect(card()).toBeNull();
 });
 
+test('an answer that waits for its computer stays in the session, and is no open request', async () => {
+  const approval = await openWaiting();
+  const givenAt = new Date().toISOString();
+  agents.settle(approval, { keptAnswer: { decision: 'allow', givenBy: 'phone', givenAt } });
+  agents.announceApproval(approval);
+  const waits = await screen.findByRole('button', { name: /^Your yes waits for the computer/ });
+  expect(screen.getAllByText('Answered, waits for its computer')).not.toHaveLength(0);
+  expect(card()).toBeNull();
+  fireEvent.press(waits);
+  await agents.wait(300);
+  expect(screen).toHavePathname(`/agents/approvals/${approval.id}`);
+});
+
 test('a card that is answered cannot be pressed any more', async () => {
   const approval = await openWaiting();
   decide(approval, 'allowed');

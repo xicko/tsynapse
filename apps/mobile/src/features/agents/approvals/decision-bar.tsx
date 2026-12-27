@@ -20,6 +20,7 @@ type DecisionBarProps = {
   readonly decide: ReturnType<typeof useDecide>;
   readonly ready: boolean;
   readonly blocked: string | undefined;
+  readonly later: string | undefined;
   readonly suggestedReason: string;
 };
 
@@ -29,6 +30,7 @@ export function DecisionBar({
   decide,
   ready,
   blocked,
+  later,
   suggestedReason,
 }: DecisionBarProps) {
   const [reason, setReason] = useState(suggestedReason);
@@ -72,9 +74,9 @@ export function DecisionBar({
           minH={scale.size[10]}
         />
       ) : null}
-      {blocked ? (
+      {(blocked ?? later) ? (
         <Text fontSize="$2" color="$color">
-          {blocked}
+          {blocked ?? later}
         </Text>
       ) : null}
       <AnswerRow

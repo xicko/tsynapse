@@ -411,10 +411,19 @@ export function installFakeAgents() {
       ),
     );
     hub.answer('get', '/agent-approvals/{approvalId}', approvalIn);
+    hub.answer('delete', '/agent-approvals/{approvalId}/decision', (request) => {
+      agents.settle(approvalIn(request), { keptAnswer: undefined });
+      return approvalIn(request);
+    });
     hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
-      const { decision, reason, forSession, always, answers } =
-        request.body as DecideApprovalInputBody;
+      const { keep, ...given } = request.body as DecideApprovalInputBody;
+      const { decision, reason, forSession, answers } = given;
       const approval = approvalIn(request);
+      if (keep) {
+        const givenAt = new Date().toISOString();
+        agents.settle(approval, { keptAnswer: { ...given, givenBy: 'phone', givenAt } });
+        return approvalIn(request);
+      }
       agents.settle(approval, {
         status: decision === 'allow' ? 'allowed' : 'denied',
         decidedBy: 'phone',

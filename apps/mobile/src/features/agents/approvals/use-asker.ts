@@ -17,8 +17,10 @@ export function useAsker({ nodeId }: AgentSession) {
 
 export type Asker = ReturnType<typeof useAsker>;
 
-export function whyItCannotHear({ name, isLoading, isUnknown, isAway }: Asker): string | undefined {
+export function whyItCannotHear({ isLoading, isUnknown }: Asker): string | undefined {
   if (isLoading) return 'Looking up which computer asks…';
-  if (isUnknown) return 'Without the computer it cannot be answered.';
-  return isAway ? `${name} is not connected and cannot hear an answer.` : undefined;
+  return isUnknown ? 'Without the computer it cannot be answered.' : undefined;
 }
+
+export const goesOutLater = ({ name, isAway }: Asker): string | undefined =>
+  isAway ? `Goes out when ${name} is back.` : undefined;

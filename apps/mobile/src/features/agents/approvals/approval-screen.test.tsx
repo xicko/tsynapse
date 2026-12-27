@@ -259,14 +259,54 @@ describe('allowing', () => {
     expect(button('Allow')).toBeEnabled();
   });
 
-  test('is not possible while the computer is away, but a no is', async () => {
+  test('waits for a computer that is away, and can be taken back until then', async () => {
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    const { approval } = ask({ repeatable: true });
+    await openApproval(approval);
+    expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
+    expect(button('Allow')).toBeDisabled();
+    layOut(300);
+    expect(screen.getByText('Goes out when desk is back.')).toBeOnTheScreen();
+    fireEvent.press(button('Allow for this session'));
+    expect(await screen.findByText('Your yes goes out when desk is back')).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow', forSession: true, keep: true }]);
+    fireEvent.press(button('Take it back'));
+    await waitFor(() => expect(button('Allow')).toBeEnabled());
+    expect(screen.queryByText(/^Your yes goes out/)).not.toBeOnTheScreen();
+  });
+
+  test('a yes that is already on its way cannot be taken back, and says what became of it', async () => {
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    const { approval } = ask();
+    await openApproval(approval);
+    layOut(300);
+    fireEvent.press(button('Allow'));
+    expect(await screen.findByText('Your yes goes out when desk is back')).toBeOnTheScreen();
+    hub.fail('delete', decisionPath, 409, { detail: 'no answer waits any more' });
+    agents.settle(approval, { status: 'allowed', decidedBy: 'phone', keptAnswer: undefined });
+    fireEvent.press(button('Take it back'));
+    expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
+  });
+
+  test('an older hub that keeps no answer says that it needs an update', async () => {
     agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
     await openApproval(ask().approval);
     layOut(300);
-    expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
-    expect(button('Allow')).toBeDisabled();
-    fireEvent.press(button('Deny'));
-    expect(await screen.findByText(/^Denied from/)).toBeOnTheScreen();
+    hub.fail('post', decisionPath, 422, {
+      errors: [{ message: 'unexpected property', location: 'body.keep' }],
+    });
+    fireEvent.press(button('Allow'));
+    expect(await screen.findByText('The hub needs an update for this.')).toBeOnTheScreen();
+  });
+
+  test.each([
+    [{ status: 'expired' }, 'Your yes came too late'],
+    [{ status: 'denied' }, 'Your yes was not needed any more'],
+  ] as const)('one that did not arrive says so: %o', async (settled, words) => {
+    const givenAt = new Date().toISOString();
+    const keptAnswer = { decision: 'allow', givenBy: 'phone', givenAt } as const;
+    await openApproval(ask({ ...settled, keptAnswer }).approval);
+    expect(await screen.findByText(words)).toBeOnTheScreen();
   });
 
   test('offers to wake the computer that is away, but never the one of the hub', async () => {

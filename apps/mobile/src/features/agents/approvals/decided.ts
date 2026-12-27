@@ -25,12 +25,19 @@ function decisionOf(approval: AgentApproval): string {
   }
 }
 
-const withoutAsking = 'Allowed without asking you';
-
-const isByRule = ({ status, decidedBy, ruleId }: AgentApproval) =>
-  status === 'allowed' && !decidedBy && ruleId !== undefined;
+export function keptAnswerName(approval: AgentApproval): string {
+  const { decision, reason } = approval.keptAnswer ?? {};
+  const kind = kindOf(approval);
+  if (kind === 'plan' && decision === 'deny' && reason) return 'Your change';
+  if (decision === 'deny') return 'Your no';
+  return kind === 'question' ? 'Your answer' : 'Your yes';
+}
 
 export function outcomeOf(approval: AgentApproval, device: string): string {
+  if (approval.keptAnswer) {
+    const why = approval.status === 'expired' ? 'came too late' : 'was not needed any more';
+    return `${keptAnswerName(approval)} ${why}`;
+  }
   if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
   if (isByRule(approval)) return withoutAsking;
   if (!approval.decidedBy) return 'Closed without an answer';
@@ -39,8 +46,8 @@ export function outcomeOf(approval: AgentApproval, device: string): string {
 
 export function outcomeInShort(approval: AgentApproval): string | undefined {
   if (approval.status === 'pending') return undefined;
-  if (approval.status === 'expired') return 'Not answered in time';
-  if (isByRule(approval)) return withoutAsking;
+  if (approval.status === 'expired')
+    return approval.keptAnswer ? 'Too late' : 'Not answered in time';
   return approval.decidedBy ? decisionOf(approval) : 'Closed';
 }
 

@@ -16,7 +16,7 @@ import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 import { kindOf, previewOf, whatWaits } from './asked-kind';
-import { outcomeInShort, signOfOutcome } from './decided';
+import { keptAnswerName, outcomeInShort, signOfOutcome } from './decided';
 import { TimeLeft } from './time-left';
 
 const preview = { lines: 2, characters: 200 };
@@ -24,6 +24,13 @@ const actions = { permission: 'Review', question: 'Answer', plan: 'Read' } as co
 
 function Action({ approval }: { readonly approval: AgentApproval }) {
   const outcome = outcomeInShort(approval);
+  if (outcome === undefined && approval.keptAnswer) {
+    return (
+      <Text fontSize="$2" color="$textMuted">
+        {`${keptAnswerName(approval)} waits`}
+      </Text>
+    );
+  }
   if (outcome === undefined) {
     return (
       <Text fontSize="$2" fontWeight="600" color="$warningText">
@@ -66,13 +73,14 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
       : '…';
   const kind = kindOf(approval);
   const title = whatWaits(approval);
-  const label =
-    kind === 'permission'
+  const label = approval.keptAnswer
+    ? `${keptAnswerName(approval)} waits for the computer, ${title}, ${place}`
+    : kind === 'permission'
       ? `Review the request for ${title}, ${place}`
       : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
   return (
     <CardButton
-      urgent={!isClosed}
+      urgent={!isClosed && !approval.keptAnswer}
       label={label}
       shown={shown}
       onPress={isClosed ? undefined : () => openApproval(approval.id)}
@@ -90,7 +98,7 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         <PlainText fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1} select="none">
           {place}
         </PlainText>
-        <Swap at={approval.status} quick>
+        <Swap at={approval.keptAnswer ? 'kept' : approval.status} quick>
           <Action approval={approval} />
         </Swap>
       </XStack>

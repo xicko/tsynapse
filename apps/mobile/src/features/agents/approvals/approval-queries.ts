@@ -9,6 +9,8 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { hubTooOld } from '@/hub/needs-update';
+import { hasUnknownProperty } from '@/hub/unknown-property';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
@@ -56,14 +58,25 @@ const approvalOptions = (api: Api, approvalId: string) =>
       ),
   });
 
-export function useWaitingApprovals() {
+const isAnswered = ({ keptAnswer }: AgentApproval) => keptAnswer !== undefined;
+
+function usePendingApprovals(select: (approvals: readonly AgentApproval[]) => AgentApproval[]) {
   const { api } = useHub();
   return useQuery({
     ...waitingOptions(api),
-    select: (approvals) => [...approvals].sort(firstToExpire),
+    select,
     refetchInterval: usePollingWithoutEvents(listInterval),
   });
 }
+
+const unanswered = (approvals: readonly AgentApproval[]) =>
+  approvals.filter((approval) => !isAnswered(approval)).sort(firstToExpire);
+
+const answered = (approvals: readonly AgentApproval[]) => approvals.filter(isAnswered);
+
+export const useWaitingApprovals = () => usePendingApprovals(unanswered);
+
+export const useKeptAnswers = () => usePendingApprovals(answered);
 
 export function useApproval(approvalId: string, enabled = true) {
   const { api } = useHub();
@@ -78,27 +91,51 @@ export function useApproval(approvalId: string, enabled = true) {
   });
 }
 
-export function useDecide(approvalId: string) {
+function useShowing(approvalId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
+  return {
+    onSuccess: async (changed: AgentApproval) => {
+      await queryClient.cancelQueries({ queryKey: agentKeys.approvals });
+      queryClient.setQueryData(approvalOptions(api, approvalId).queryKey, changed);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: agentKeys.approvals }),
+  };
+}
+
+function explainOlderHub(error: unknown): never {
+  if (!hasUnknownProperty(error)) throw error;
+  throw new ApiError(422, { type: 'about:blank', detail: hubTooOld });
+}
+
+export function useDecide(approvalId: string, isAway: boolean) {
+  const { api } = useHub();
   return useSingleMutation({
     mutationKey: agentKeys.decide(approvalId),
     mutationFn: (decision: Decision) =>
       unwrap(
         api.POST('/agent-approvals/{approvalId}/decision', {
           params: { path: { approvalId } },
-          body: decision,
+          body: isAway ? { ...decision, keep: true } : decision,
+          fetch: hubFetchWithin(answerLimit),
+        }),
+      ).catch(explainOlderHub),
+    ...useShowing(approvalId),
+  });
+}
+
+export function useTakeBackAnswer(approvalId: string) {
+  const { api } = useHub();
+  return useSingleMutation({
+    mutationKey: agentKeys.takeBackAnswer(approvalId),
+    mutationFn: () =>
+      unwrap(
+        api.DELETE('/agent-approvals/{approvalId}/decision', {
+          params: { path: { approvalId } },
           fetch: hubFetchWithin(answerLimit),
         }),
       ),
-    onSuccess: async (decided) => {
-      await queryClient.cancelQueries({ queryKey: agentKeys.approvals });
-      queryClient.setQueryData(approvalOptions(api, approvalId).queryKey, decided);
-    },
-    onSettled: (_, __, { always }) => {
-      if (always) void queryClient.invalidateQueries({ queryKey: agentKeys.allowedCommands });
-      return queryClient.invalidateQueries({ queryKey: agentKeys.approvals });
-    },
+    ...useShowing(approvalId),
   });
 }
 

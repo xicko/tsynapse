@@ -10,11 +10,8 @@ export function AskerNotices({ asker }: { readonly asker: Asker }) {
   if (asker.isAway) {
     return (
       <YStack gap="$2">
-        <Notice
-          title={`${asker.name} is not connected`}
-          message="The agent waits for it to be back."
-        />
-        <WakeOffer computer={asker.computer} inGap="$2" then="Then you can answer." />
+        <Notice title={`${asker.name} is not connected`} />
+        <WakeOffer computer={asker.computer} inGap="$2" then="Then it hears your answer." />
       </YStack>
     );
   }
