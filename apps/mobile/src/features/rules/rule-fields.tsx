@@ -1,8 +1,9 @@
-import { ChoiceGroup, MultiChoiceGroup, Reveal, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, MultiChoiceGroup, Reveal, Section, TextField } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { Text, YStack } from 'tamagui';
 
 import type { RuleDraft, RuleField, RuleProblems } from './rule-draft';
-import { isAboutHome, type RuleTargets } from './rule-targets';
+import { isAboutHome, isAboutJob, type RuleTargets } from './rule-targets';
 import type { ActionKind, TriggerKind } from './rule-words';
 
 const triggers = [
@@ -11,6 +12,9 @@ const triggers = [
   { value: 'device-on', label: 'A device goes on' },
   { value: 'device-off', label: 'A device goes off' },
   { value: 'message', label: 'A message comes' },
+  { value: 'problem', label: 'There is a problem' },
+  { value: 'job-done', label: 'A job is done' },
+  { value: 'job-failed', label: 'A job fails' },
 ] as const satisfies readonly { readonly value: TriggerKind; readonly label: string }[];
 
 const deeds = [
@@ -35,6 +39,7 @@ function Nothing({ children }: { readonly children: string }) {
   );
 }
 
+const noJobs = 'There is no job yet. Make one under Jobs first.';
 const anyApp = 'any';
 
 function MessageFields({ draft, problems, onChange }: Omit<RuleFieldsProps, 'targets'>) {
@@ -86,6 +91,42 @@ function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   );
 }
 
+function ProblemField({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  return (
+    <Section label="Which problem">
+      <ChoiceList
+        label="Which problem"
+        choices={[{ value: undefined, label: 'Any problem' }, ...targets.problems]}
+        selected={draft.problem}
+        error={problems['trigger.problem']}
+        hint="One that comes and goes counts once a day."
+        onSelect={(problem) => onChange({ problem }, 'trigger.problem')}
+      />
+    </Section>
+  );
+}
+
+function JobField({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  if (targets.areKnown && targets.jobs.length === 0) return <Nothing>{noJobs}</Nothing>;
+  return (
+    <ChoiceGroup
+      label="Job"
+      choices={targets.jobs}
+      selected={draft.endedJob}
+      error={problems['trigger.jobId']}
+      hint="A health check counts when its result changes."
+      onSelect={(endedJob) => onChange({ endedJob }, 'trigger.jobId')}
+    />
+  );
+}
+
+function DetailFields(props: RuleFieldsProps) {
+  const { trigger } = props.draft;
+  if (trigger === 'message') return <MessageFields {...props} />;
+  if (trigger === 'problem') return <ProblemField {...props} />;
+  return isAboutJob(trigger) ? <JobField {...props} /> : <DeviceField {...props} />;
+}
+
 export function TriggerFields(props: RuleFieldsProps) {
   const { draft, onChange } = props;
   const choose = (trigger: TriggerKind) =>
@@ -96,11 +137,12 @@ export function TriggerFields(props: RuleFieldsProps) {
       },
       'trigger.deviceId',
       'trigger.words',
+      'trigger.jobId',
     );
   return (
     <YStack gap="$4">
       <ChoiceGroup label="When" choices={triggers} selected={draft.trigger} onSelect={choose} />
-      {draft.trigger === 'message' ? <MessageFields {...props} /> : <DeviceField {...props} />}
+      <DetailFields {...props} />
     </YStack>
   );
 }
@@ -135,7 +177,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('run-job')} follows inGap="$4">
         {isKnown && targets.jobs.length === 0 ? (
-          <Nothing>There is no job yet. Make one under Jobs first.</Nothing>
+          <Nothing>{noJobs}</Nothing>
         ) : (
           <MultiChoiceGroup
             label="Jobs"

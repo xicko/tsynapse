@@ -5,12 +5,14 @@ import { useDevices } from '@/features/devices/devices-queries';
 import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
+import { useProblems } from '@/features/problems/problems-queries';
 
 import { chosenApp, type RuleDraft } from './rule-draft';
 import { actionWords, triggerWords, type TriggerKind } from './rule-words';
 
 type Choice = { readonly value: string; readonly label: string };
 
+export const isAboutJob = (kind: TriggerKind) => kind === 'job-done' || kind === 'job-failed';
 export const isAboutHome = (kind: TriggerKind) => kind === 'home' || kind === 'away';
 
 const named = ({ id, displayName }: Device): Choice => ({ value: id, label: displayName });
@@ -20,6 +22,7 @@ const labelOf = (choices: readonly Choice[], id: string) =>
 export function useRuleTargets() {
   const { data: devices } = useDevices();
   const { data: jobs } = useJobs();
+  const { kinds } = useProblems();
   const all = devices ?? [];
   const wakeable = all.filter((device) => isComputer(device) && !device.hostsHub);
   return {
@@ -29,6 +32,7 @@ export function useRuleTargets() {
     computers: wakeable.map(named),
     ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
+    problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),
     whyNot: (ids: readonly string[]) =>
       wakeable
         .filter(({ id }) => ids.includes(id))
@@ -42,15 +46,22 @@ export function useRuleTargets() {
 
 export type RuleTargets = ReturnType<typeof useRuleTargets>;
 
-function happensIn(draft: RuleDraft, { devices }: RuleTargets): string | undefined {
-  const { trigger: kind, deviceId } = draft;
+function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
+  const { trigger: kind, deviceId, problem, endedJob } = draft;
   if (kind === 'message') {
     const words = draft.words.trim();
     const app = chosenApp(draft);
     return words || app ? triggerWords({ kind, words }, app?.name) : undefined;
   }
-  const device = deviceId ? labelOf(devices, deviceId) : undefined;
-  return device ? triggerWords({ kind }, device) : undefined;
+  if (kind === 'problem' && !problem) return triggerWords({ kind }, undefined);
+  const [choices, id] =
+    kind === 'problem'
+      ? [targets.problems, problem]
+      : isAboutJob(kind)
+        ? [targets.jobs, endedJob]
+        : [targets.devices, deviceId];
+  const name = id ? labelOf(choices, id) : undefined;
+  return name ? triggerWords({ kind }, name) : undefined;
 }
 
 export function wordsOf(draft: RuleDraft, targets: RuleTargets) {

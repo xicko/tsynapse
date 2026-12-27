@@ -57,8 +57,19 @@ const urgent: Rule = {
   createdAt: at(-7_000),
 };
 
+const full: Rule = {
+  id: idOf(713),
+  name: 'When the disk of a computer is full, run The shop answers',
+  trigger: { kind: 'problem', problem: 'computer-disk' },
+  triggerName: 'The disk of a computer is full',
+  actions: [{ kind: 'run-job', jobId: ids.job, targetName: 'The shop answers' }],
+  mostPerHour: 6,
+  enabled: true,
+  createdAt: at(-6_000),
+};
+
 export const ruleAnswers = {
-  '/rules': { items: [arrive, urgent, lost] },
+  '/rules': { items: [arrive, urgent, full, lost] },
   '/rules/{ruleId}': arrive,
   '/rules/{ruleId}/runs': { items: [ran] },
 } satisfies Partial<EveryAnswer>;

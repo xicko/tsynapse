@@ -10,6 +10,8 @@ export const longestName = 100;
 const newer = 'something that this app does not know yet';
 
 const orLost = (device: string | undefined) => device ?? 'a device that is gone';
+const orLostJob = (job: string | undefined) => job ?? 'a job that is gone';
+const inside = (sentence: string) => `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
 
 type Happening = (name: string | undefined, words: string | undefined) => string;
 
@@ -22,6 +24,9 @@ const happenings: Readonly<Record<string, Happening>> = {
     ['a message', app && `of ${app}`, words && `with “${words}”`, 'comes']
       .filter(Boolean)
       .join(' '),
+  problem: (problem) => (problem ? inside(problem) : 'there is a problem'),
+  'job-done': (job) => `${orLostJob(job)} is done`,
+  'job-failed': (job) => `${orLostJob(job)} fails`,
 } satisfies Record<TriggerKind, Happening>;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
@@ -74,7 +79,8 @@ export function whatIsGone({
   triggerName,
   actions,
 }: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string | undefined {
-  if (trigger.deviceId && triggerName === undefined) return 'The device that starts it is gone';
+  if (triggerName === undefined && trigger.deviceId) return 'The device that starts it is gone';
+  if (triggerName === undefined && trigger.jobId) return 'The job that starts it is gone';
   return actions.some(({ targetName }) => targetName === undefined)
     ? 'Something that it was for is gone'
     : undefined;

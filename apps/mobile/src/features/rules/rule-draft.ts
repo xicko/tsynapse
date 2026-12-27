@@ -15,6 +15,8 @@ export type RuleDraft = {
   readonly words: string;
   readonly app: RuleApp | undefined;
   readonly onlyApp: boolean;
+  readonly problem: string | undefined;
+  readonly endedJob: string | undefined;
   readonly does: readonly ActionKind[];
   readonly computers: readonly string[];
   readonly jobs: readonly string[];
@@ -27,6 +29,8 @@ export const ruleFields = [
   'name',
   'trigger.deviceId',
   'trigger.words',
+  'trigger.problem',
+  'trigger.jobId',
   'actions',
   'computers',
   'jobs',
@@ -49,6 +53,8 @@ export function newDraft(app?: RuleApp): RuleDraft {
     words: '',
     app,
     onlyApp: app !== undefined,
+    problem: undefined,
+    endedJob: undefined,
     does: [],
     computers: [],
     jobs: [],
@@ -72,6 +78,8 @@ export function draftOf(rule: Rule): RuleDraft {
     words: trigger.words ?? '',
     app: appId ? { id: appId, name: triggerName ?? appId } : undefined,
     onlyApp: appId !== undefined,
+    problem: trigger.problem,
+    endedJob: trigger.jobId,
     does: [...new Set(actions.map(({ kind }) => kind))],
     computers: devicesFor(actions, 'wake'),
     phones: devicesFor(actions, 'ring'),
@@ -84,13 +92,29 @@ export function draftOf(rule: Rule): RuleDraft {
 export const chosenApp = ({ app, onlyApp }: Pick<RuleDraft, 'app' | 'onlyApp'>) =>
   onlyApp ? app : undefined;
 
-function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
-  const { trigger: kind, deviceId } = draft;
-  if (kind !== 'message') return deviceId ? { kind, deviceId } : undefined;
+function messageTrigger(draft: RuleDraft): RuleTrigger | undefined {
   const words = draft.words.trim();
   const app = chosenApp(draft);
   if (!words && !app) return undefined;
-  return { kind, ...(words ? { words } : {}), ...(app ? { appId: app.id } : {}) };
+  return { kind: 'message', ...(words ? { words } : {}), ...(app ? { appId: app.id } : {}) };
+}
+
+function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
+  const { trigger: kind, deviceId, problem, endedJob: jobId } = draft;
+  switch (kind) {
+    case 'message':
+      return messageTrigger(draft);
+    case 'problem':
+      return { kind, ...(problem ? { problem } : {}) };
+    case 'job-done':
+    case 'job-failed':
+      return jobId ? { kind, jobId } : undefined;
+    case 'home':
+    case 'away':
+    case 'device-on':
+    case 'device-off':
+      return deviceId ? { kind, deviceId } : undefined;
+  }
 }
 
 export function actionsOf({ does, computers, jobs, phones, text }: RuleDraft): Action[] {
@@ -111,17 +135,20 @@ export function actionsOf({ does, computers, jobs, phones, text }: RuleDraft): A
 const isAllowed = (perHour: number | undefined): perHour is number =>
   perHour !== undefined && Number.isInteger(perHour) && perHour >= 1 && perHour <= mostPerHour;
 
-const missingIn = {
-  device: { 'trigger.deviceId': 'Choose a device.' },
+const noDevice: RuleProblems = { 'trigger.deviceId': 'Choose a device.' };
+const noJob: RuleProblems = { 'trigger.jobId': 'Choose a job.' };
+const missingIn: Partial<Record<TriggerKind, RuleProblems>> = {
   message: { 'trigger.words': 'Enter a word.' },
-} as const satisfies Record<string, RuleProblems>;
+  'job-done': noJob,
+  'job-failed': noJob,
+};
 
 export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
   const { name, does, computers, jobs, phones, text, perHour } = draft;
   const trigger = triggerOf(draft);
   const actions = actionsOf(draft);
   const problems: RuleProblems = {
-    ...(trigger ? {} : missingIn[draft.trigger === 'message' ? 'message' : 'device']),
+    ...(trigger ? {} : (missingIn[draft.trigger] ?? noDevice)),
     ...(does.length === 0 ? { actions: 'Choose what it does.' } : {}),
     ...(does.includes('wake') && computers.length === 0 ? { computers: 'Choose a computer.' } : {}),
     ...(does.includes('run-job') && jobs.length === 0 ? { jobs: 'Choose a job.' } : {}),

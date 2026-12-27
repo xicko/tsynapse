@@ -1,5 +1,15 @@
 import type { Rule } from '@tsynapse/api';
-import { Bell, House, LogOut, Power, PowerOff, Workflow } from '@tamagui/lucide-icons';
+import {
+  Bell,
+  CircleCheck,
+  CircleX,
+  House,
+  LogOut,
+  Power,
+  PowerOff,
+  TriangleAlert,
+  Workflow,
+} from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
@@ -20,6 +30,9 @@ const icons: Readonly<Record<string, typeof House>> = {
   'device-on': Power,
   'device-off': PowerOff,
   message: Bell,
+  problem: TriangleAlert,
+  'job-done': CircleCheck,
+  'job-failed': CircleX,
 } satisfies Record<TriggerKind, typeof House>;
 
 type RuleRowProps = {

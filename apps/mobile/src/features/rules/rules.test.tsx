@@ -43,6 +43,10 @@ beforeEach(() => {
     return undefined;
   });
   hub.answer('get', '/jobs', { items: [createJob({ id: 'report', name: 'Report' })] });
+  hub.answer('get', '/problems', {
+    items: [],
+    kinds: [{ kind: 'computer-disk', label: 'The disk of a computer is full', muted: false }],
+  });
   hub.answer('get', '/devices', {
     items: [
       createDevice({ id: 'phone', displayName: 'phone', os: 'android' }),
@@ -151,6 +155,42 @@ test('a message of one app rings a phone', async () => {
         enabled: true,
       },
     ]),
+  );
+  await sheetToClose('New rule');
+});
+
+test('a problem runs a job, and a job that fails sends a message', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  pick('radio', 'There is a problem');
+  pick('checkbox', 'Run a job');
+  fireEvent.press(await screen.findByRole('checkbox', { name: 'Report' }));
+  expect(screen.getByText('When there is a problem, run Report')).toBeOnTheScreen();
+  fireEvent.press(await screen.findByRole('radio', { name: 'The disk of a computer is full' }));
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toMatchObject([
+      {
+        name: 'When the disk of a computer is full, run Report',
+        trigger: { kind: 'problem', problem: 'computer-disk' },
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+  press('New rule');
+  pick('radio', 'A job fails');
+  pick('checkbox', 'Send me a message');
+  fireEvent.changeText(screen.getByLabelText('Message'), 'Look');
+  press('Turn on');
+  expect(await screen.findByText('Choose a job.')).toBeOnTheScreen();
+  pick('radio', 'Report');
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')[1]).toMatchObject({
+      name: 'When Report fails, send “Look”',
+      trigger: { kind: 'job-failed', jobId: 'report' },
+    }),
   );
   await sheetToClose('New rule');
 });

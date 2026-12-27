@@ -69,6 +69,33 @@ test('a rule for every app is not one that lost its app', () => {
   expect(whatIsGone(rule)).toBeUndefined();
 });
 
+test('a rule for a problem or for the end of a job stays what it is', () => {
+  const full = createRule({
+    trigger: { kind: 'problem', problem: 'computer-disk' },
+    triggerName: 'The disk of a computer is full',
+  });
+  expect(sentenceOf(full)).toBe('When the disk of a computer is full, wake desk');
+  expect(checkDraft(draftOf(full), '')).toMatchObject({ body: { trigger: full.trigger } });
+  const failed = createRule({
+    trigger: { kind: 'job-failed', jobId: 'copy' },
+    triggerName: 'Nightly copy',
+  });
+  expect(sentenceOf(failed)).toBe('When Nightly copy fails, wake desk');
+  expect(checkDraft(draftOf(failed), '')).toMatchObject({ body: { trigger: failed.trigger } });
+  expect(checkDraft({ ...draftOf(failed), endedJob: undefined }, '')).toEqual({
+    problems: { 'trigger.jobId': 'Choose a job.' },
+  });
+});
+
+test('a rule for every problem lost nothing, one for a deleted job did', () => {
+  const { triggerName: _, ...rule } = createRule({ trigger: { kind: 'problem' } });
+  expect(sentenceOf(rule)).toBe('When there is a problem, wake desk');
+  expect(whatIsGone(rule)).toBeUndefined();
+  const ofJob = { ...rule, trigger: { kind: 'job-done', jobId: 'copy' } } as const;
+  expect(sentenceOf(ofJob)).toBe('When a job that is gone is done, wake desk');
+  expect(whatIsGone(ofJob)).toBe('The job that starts it is gone');
+});
+
 test('what is no longer chosen is not done', () => {
   expect(actionsOf({ ...whole, does: ['message'] })).toEqual([{ kind: 'message', text: 'Hello' }]);
 });
