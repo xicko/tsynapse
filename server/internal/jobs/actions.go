@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,6 +23,8 @@ var usefulFor = map[string]time.Duration{
 }
 
 const unsentMessage = "the push message could not be sent"
+
+var readFromTheList = []string{kindReminder, kindDayCount, kindHealthCheck}
 
 type outcome struct {
 	failed  bool
@@ -59,14 +62,15 @@ func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body
 	sending, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	err := s.dependencies.Push.Send(sending, core.Message{
-		Title:     job.Name,
-		Body:      body,
-		Category:  pushCategory,
-		Key:       endKey(job.ID),
-		Reference: referenceTo(job.ID, runID),
-		Urgent:    true,
-		ExpiresAt: s.dependencies.Now().Add(usefulFor[job.Kind]),
-		Data:      map[string]string{"jobId": job.ID.String()},
+		Title:      job.Name,
+		Body:       body,
+		Category:   pushCategory,
+		Key:        "job:" + job.ID.String(),
+		Reference:  referenceTo(job.ID, runID),
+		Urgent:     true,
+		ExpiresAt:  s.dependencies.Now().Add(usefulFor[job.Kind]),
+		Data:       map[string]string{"jobId": job.ID.String()},
+		OnlyPushed: !slices.Contains(readFromTheList, job.Kind),
 	})
 	if err == nil {
 		return outcome{message: message}

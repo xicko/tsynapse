@@ -16,10 +16,11 @@ func TestAComputerTellsWhatOnlyPhonesWereToldBefore(t *testing.T) {
 	const (
 		alert = `{"id":"1","key":"device:n9","title":"printer","body":"went offline","category":"devices","data":{"deviceId":"n9"},"announcedAt":"2026-01-01T00:00:00Z"}`
 		full  = `{"id":"2","key":"problem:disk:hub","title":"The disk is full","body":"Delete something","category":"problems","announcedAt":"2026-01-01T00:01:00Z"}`
+		rule  = `{"id":"3","key":"rule:r1","title":"Arrive","body":"The door is open","category":"rules","data":{"ruleId":"r1"},"announcedAt":"2026-01-01T00:02:00Z"}`
 	)
-	d.hub.answers["/announcements"] = `{"items":[` + full + `,` + alert + `]}`
+	d.hub.answers["/announcements"] = `{"items":[` + rule + `,` + full + `,` + alert + `]}`
 	pieces, failed := d.reader.read(t.Context(), []topic{announced})
-	if len(pieces) != 2 || len(failed) != 0 {
+	if len(pieces) != 3 || len(failed) != 0 {
 		t.Fatalf("found %v and %v", pieces, failed)
 	}
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -27,6 +28,9 @@ func TestAComputerTellsWhatOnlyPhonesWereToldBefore(t *testing.T) {
 		t.Fatalf("the oldest is %+v", first)
 	}
 	if second := pieces[1]; second.About != (About{Category: "problems"}) || second.name != "problem:disk:hub" {
-		t.Fatalf("the newest is %+v", second)
+		t.Fatalf("the second is %+v", second)
+	}
+	if third := pieces[2]; third.About != (About{Category: "rules", RuleID: "r1"}) || third.name != "rule:r1" {
+		t.Fatalf("the newest is %+v", third)
 	}
 }

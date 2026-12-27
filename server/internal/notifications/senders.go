@@ -182,11 +182,12 @@ func (s *Service) tellAbout(ctx context.Context, sender store.NotificationSender
 	}
 	if settings.AlertsEnabled && device.AlertsEnabled {
 		message := core.Message{
-			Title:    device.DisplayName(),
-			Body:     problemTexts[sender.State],
-			Category: deviceCategory,
-			Key:      mirrorKey + device.ID,
-			Data:     map[string]string{"deviceId": device.ID},
+			Title:      device.DisplayName(),
+			Body:       problemTexts[sender.State],
+			Category:   deviceCategory,
+			Key:        mirrorKey + device.ID,
+			OnlyPushed: true,
+			Data:       map[string]string{"deviceId": device.ID},
 		}
 		if err := s.push.Send(ctx, message); err != nil {
 			return fmt.Errorf("tell that a device stopped sending: %w", err)

@@ -105,6 +105,7 @@ func (s *Service) settleYes(ctx context.Context, job store.Job, before *time.Tim
 		Category:        pushCategory,
 		Key:             yesKey(job.ID),
 		Urgent:          true,
+		OnlyPushed:      true,
 		ExcludeDeviceID: caller.DeviceID,
 		ExpiresAt:       s.dependencies.Now().Add(usefulFor[kindCommand]),
 		Data:            map[string]string{"jobId": job.ID.String()},

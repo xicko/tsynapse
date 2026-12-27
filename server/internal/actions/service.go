@@ -185,13 +185,14 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return core.Deed{Said: "Let " + target.Name + " go on"}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
 		return core.Deed{Said: "Sent a message", Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
-			Title:     source.Name,
-			Body:      action.Text,
-			Category:  messageCategory,
-			Key:       source.Key,
-			Data:      source.Data,
-			Urgent:    true,
-			ExpiresAt: s.now().Add(messageUsefulFor),
+			Title:      source.Name,
+			Body:       action.Text,
+			Category:   messageCategory,
+			Key:        source.Key,
+			Data:       source.Data,
+			Urgent:     true,
+			OnlyPushed: true,
+			ExpiresAt:  s.now().Add(messageUsefulFor),
 		})
 	}
 }

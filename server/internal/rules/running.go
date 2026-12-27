@@ -198,7 +198,7 @@ func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain
 	body := stopped.inOrderFor(row.Login) + ". The last one did not run. Press to change it."
 	err := s.dependencies.Push.Send(ctx, core.Message{
 		Title: title, Body: body, Category: messageCategory, Key: "circle:" + row.ID.String(),
-		Data: map[string]string{"ruleId": row.ID.String()}, ExpiresAt: now.Add(tellAgainAfter),
+		Data: map[string]string{"ruleId": row.ID.String()}, OnlyPushed: true, ExpiresAt: now.Add(tellAgainAfter),
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("tell that rules go in a circle", "rule", row.ID, "error", err)
