@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 import { ESLint, Linter } from 'eslint';
+
+import { aboutOurWork } from './lint/words.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd: root });
@@ -23,6 +26,11 @@ const refused = {
   'a setting of the hub': '<Text>Add it to TSYN_TRUSTED_NODES</Text>;',
   'what an older hub cannot do':
     "const text = 'It runs an older version of tsynapse, which has none.';",
+  'what nobody of us has done': "const hint = 'Nobody has checked the Mongolian yet';",
+  'how far our work is': 'const hint = t`Mongolian, not tested on a phone yet`;',
+  'a build of ours': '<Text>This is a test build</Text>;',
+  'what the app will learn': "const hint = 'Something that this app does not know yet';",
+  'a state of the app that passes': 'const text = t`The app uses ${address} for now`;',
   'a failure that begins with the thing': "const title = 'The file could not be opened';",
   'news of an old hub in its own words': '<EmptyState title="The hub needs an update" />;',
   'a text of three lines':
@@ -61,6 +69,9 @@ const allowed = {
     "const text = 'https://example.com/workspaces/acme/projects/launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved&sort=newest&page=2';",
   'one line below a switch':
     '<SwitchRow label="Sum up" hint="The texts go to Anthropic or OpenAI" />;',
+  'what the user has not done yet': "const text = 'Not allowed to sync folders yet';",
+  'what others have not begun yet': "const text = 'Waits: checks have not begun yet';",
+  'who did not answer': "const text = 'Nobody answered in time';",
   'the names of other programs': "const label = 'Approvals during Do Not Disturb';",
   'a name in letters of its own': "const label = 'Open on GitHub over Wi-Fi with ADB';",
   'a failure that begins with "Could not"': "const title = 'Could not open the file';",
@@ -97,3 +108,28 @@ test('a test may repeat what an older hub says', async () => {
   const code = "const detail = 'the node is not connected';";
   assert.deepEqual(await faultsIn('apps/mobile/src/features/nodes/trust.test.tsx', code), []);
 });
+
+const read = (path) => readFileSync(`${root}${path}`, 'utf8');
+const textsOf = {
+  'the hub': () =>
+    ['mongolian', 'mongolian-answers'].flatMap((name) =>
+      Object.keys(JSON.parse(read(`server/internal/wording/${name}.json`))),
+    ),
+  Android: () =>
+    read('apps/mobile/modules/tsynapse-native/android/src/main/res/values/strings.xml').split('\n'),
+  'the desktop app': () =>
+    read('apps/desktop/src-tauri/src/words/english.rs')
+      .replace(/\\\n\s*/g, '')
+      .split('\n'),
+};
+
+for (const [name, texts] of Object.entries(textsOf)) {
+  test(`a text of ${name} is about the user, not about our work`, () => {
+    const all = texts();
+    assert.ok(all.length > 100);
+    assert.deepEqual(
+      all.filter((text) => new RegExp(aboutOurWork).test(text)),
+      [],
+    );
+  });
+}

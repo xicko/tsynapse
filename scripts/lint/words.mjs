@@ -12,6 +12,16 @@ const names = [
   'Git|Google|Homebrew|Linux|Mac|Mongolian|Not|Play|Remote|Startup|Stop|Store|Tab|Tailscale|Wake|Wi',
 ].join('|');
 
+const lookedAt = '(checked|tested|translated|proofread)';
+
+export const aboutOurWork = [
+  `\\b${lookedAt}\\b.*\\byet\\b`,
+  `\\byet\\b.*\\b${lookedAt}\\b`,
+  '\\b([Nn]obody|[Nn]o one) has (checked|tested|translated|proofread|read|reviewed|tried)\\b',
+  '\\b([Uu]ntested|[Uu]ntranslated|[Ff]or now|[Tt]est build|[Tt]his build|[Nn]ot possible yet)\\b',
+  '\\b[Tt]his app (can|does|has|is)\\b[^.]* yet\\b',
+].join('|');
+
 export const words = [
   ...sentencesInParts,
   ...textsWith(
@@ -25,6 +35,10 @@ export const words = [
   ...textsWith(
     '^(The|These|This|What|Its|Your) [^.:]*(could not be [a-z]+|did not open)\\b',
     'What failed begins with "Could not", as in "Could not open the file".',
+  ),
+  ...textsWith(
+    aboutOurWork,
+    'A text is about the user, never about our own work. Say what they have or what they can do, such as "Update the hub for this", or leave it out.',
   ),
   {
     selector:
