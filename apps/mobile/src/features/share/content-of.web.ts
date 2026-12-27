@@ -1,2 +1,4 @@
-export const contentOf = (address: string): Promise<Uint8Array<ArrayBuffer>> =>
-  Promise.reject(new Error(`Nothing is shared with a page in a browser: ${address}`));
+export async function contentOf(address: string): Promise<Uint8Array<ArrayBuffer>> {
+  const answer = await fetch(address);
+  return new Uint8Array(await answer.arrayBuffer());
+}
