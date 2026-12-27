@@ -1,8 +1,10 @@
-import type { Device, Job } from '@tsynapse/api';
+import type { Job } from '@tsynapse/api';
+import type { ReactElement } from 'react';
 
 import { useComputersWithAgents } from '@/features/agents/conversations/computers-with-agents';
 import { isComputer } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
+import { chipOf } from '@/features/devices/face-in-chip';
 import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
@@ -13,12 +15,11 @@ import { useProblems } from '@/features/problems/problems-queries';
 import { aboutAgents, chosenApp, type RuleDraft } from './rule-draft';
 import { actionWords, triggerWords, type TriggerKind } from './rule-words';
 
-type Choice = { readonly value: string; readonly label: string };
+type Choice = { readonly value: string; readonly label: string; readonly icon?: ReactElement };
 
 export const isAboutJob = (kind: TriggerKind) => kind === 'job-done' || kind === 'job-failed';
 export const isAboutHome = (kind: TriggerKind) => kind === 'home' || kind === 'away';
 
-const named = ({ id, displayName }: Device): Choice => ({ value: id, label: displayName });
 const labelOf = (choices: readonly Choice[], id: string) =>
   choices.find(({ value }) => value === id)?.label;
 
@@ -46,17 +47,16 @@ export function useRuleTargets(before: RuleDraft) {
   );
   return {
     areKnown: devices !== undefined && jobs !== undefined,
-    phones: phonesOf(all).map(named),
-    devices: all.map(named),
-    goOnAndOff: all.filter(({ id, hostsHub }) => !hostsHub || id === before.deviceId).map(named),
+    phones: phonesOf(all).map(chipOf),
+    devices: all.map(chipOf),
     agentComputers: computers
       .filter(
         ({ id }) =>
           id === agentWas || id === before.agentOn || withAgents.some(({ node }) => node.id === id),
       )
-      .map(named),
-    computers: wakeable.map(named),
-    ringing: ringing.map(named),
+      .map(chipOf),
+    computers: wakeable.map(chipOf),
+    ringing: ringing.map(chipOf),
     aboutRinging:
       ringing.length < androids.length
         ? `Only phones with the tsynapse app. ${ringsLoudly}`
@@ -66,7 +66,7 @@ export function useRuleTargets(before: RuleDraft) {
         ({ id }) =>
           before.screens.includes(id) || shown?.items.some(({ deviceId }) => deviceId === id),
       )
-      .map(named),
+      .map(chipOf),
     screensAreKnown: devices !== undefined && shown !== undefined,
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),

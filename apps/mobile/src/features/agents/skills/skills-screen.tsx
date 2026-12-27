@@ -7,6 +7,8 @@ import { View, XStack } from 'tamagui';
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge } from '@/components/page-column';
+import { useDevices } from '@/features/devices/devices-queries';
+import { FaceInChip } from '@/features/devices/face-in-chip';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
@@ -27,11 +29,16 @@ type ComputersProps = {
 };
 
 function Computers({ nodes, chosen, onChoose }: ComputersProps) {
+  const { data: devices } = useDevices();
   return (
     <ChoiceGroup
       label="Computer"
       labelShown={false}
-      choices={nodes.map(({ id, displayName }) => ({ value: id, label: displayName }))}
+      choices={nodes.map((node) => ({
+        value: node.id,
+        label: node.displayName,
+        icon: <FaceInChip device={devices?.find(({ id }) => id === node.id)} />,
+      }))}
       selected={chosen}
       onSelect={onChoose}
     />

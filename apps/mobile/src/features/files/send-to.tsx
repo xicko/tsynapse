@@ -1,6 +1,7 @@
 import { ChoiceGroup } from '@tsynapse/ui';
 
-import { ComputerMark } from '@/features/devices/computer-mark';
+import { useDevices } from '@/features/devices/devices-queries';
+import { FaceInChip } from '@/features/devices/face-in-chip';
 
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
@@ -53,13 +54,14 @@ type SendToProps = {
 };
 
 export function SendTo({ targets, selected, choice, firstId, waiting, onSelect }: SendToProps) {
+  const { data: devices } = useDevices();
   if (targets.length === 0 && choice !== undefined) return null;
   const choices = [
     { value: everyDevice, label: 'Every device' },
     ...targets.map(({ id, name }) => ({
       value: id,
       label: name,
-      icon: <ComputerMark id={id} place="line" />,
+      icon: <FaceInChip device={devices?.find((device) => device.id === id)} />,
     })),
   ];
   const isFirst = ({ value }: { readonly value: string }) => value === firstId;

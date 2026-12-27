@@ -1,5 +1,7 @@
 import type { Device } from '@tsynapse/api';
 
+import { chipOf, FaceInChip } from '@/features/devices/face-in-chip';
+
 import { platforms, type Platform } from './notification-filter';
 
 function platformOf({ os }: Pick<Device, 'os'>): Platform | undefined {
@@ -19,7 +21,11 @@ export function deviceChoices(
   );
   const gone = chosen.filter((deviceId) => !devices.some(({ id }) => id === deviceId));
   return [
-    ...shown.map(({ id, displayName }) => ({ value: id, label: displayName || id })),
-    ...gone.map((id) => ({ value: id, label: 'Removed device' })),
+    ...shown.map(chipOf),
+    ...gone.map((id) => ({
+      value: id,
+      label: 'Removed device',
+      icon: <FaceInChip device={undefined} />,
+    })),
   ];
 }

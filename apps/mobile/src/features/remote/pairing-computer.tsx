@@ -4,6 +4,8 @@ import { ChoiceGroup, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { useDevices } from '@/features/devices/devices-queries';
+import { FaceInChip } from '@/features/devices/face-in-chip';
 import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -56,6 +58,7 @@ type PairingComputerProps = { readonly choice: PairingChoice; readonly busy?: bo
 
 export function PairingComputer({ choice, busy = false }: PairingComputerProps) {
   const { computers, computer, gone, error, retry, choose } = choice;
+  const { data: devices } = useDevices();
   if (!computer && error) {
     const text = sentence(failureMessage(error));
     return <ObstacleLine text={text} wayOut={{ label: 'Try again', onPress: retry }} />;
@@ -68,6 +71,7 @@ export function PairingComputer({ choice, busy = false }: PairingComputerProps) 
           choices={computers.map(({ nodeId, displayName }) => ({
             value: nodeId,
             label: displayName,
+            icon: <FaceInChip device={devices?.find(({ id }) => id === nodeId)} />,
           }))}
           selected={computer?.nodeId}
           disabled={busy}

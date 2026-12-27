@@ -7,6 +7,7 @@ import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { useDevices } from './devices-queries';
+import { chipOf } from './face-in-chip';
 import { phonesOf, presenceSentence, stateNames, useCarry, usePresence } from './presence';
 
 const sheetId = 'presence-sheet';
@@ -31,10 +32,7 @@ function PresenceFacts({ presence, devices }: FactsProps) {
       <Text fontSize="$3">{presenceSentence(presence, phone, now)}</Text>
       <ChoiceGroup
         label="Which phone do you carry?"
-        choices={[
-          { value: automatic, label: 'Automatic' },
-          ...phonesOf(devices).map(({ id, displayName }) => ({ value: id, label: displayName })),
-        ]}
+        choices={[{ value: automatic, label: 'Automatic' }, ...phonesOf(devices).map(chipOf)]}
         selected={isPending ? variables : chosen}
         hint="Automatic: the phone that last left or came home"
         error={error ? failureMessage(error) : undefined}
