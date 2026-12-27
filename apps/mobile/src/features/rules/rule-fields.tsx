@@ -1,4 +1,4 @@
-import { ChoiceGroup, MultiChoiceGroup, Reveal, scale, Text, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, FieldNote, MultiChoiceGroup, Reveal, scale, TextField } from '@tsynapse/ui';
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { YStack } from 'tamagui';
 
@@ -39,12 +39,10 @@ type RuleFieldsProps = {
   readonly onChange: (part: Partial<RuleDraft>, ...fields: readonly RuleField[]) => void;
 };
 
-function Nothing({ children }: { readonly children: string }) {
-  return (
-    <Text fontSize="$3" color="$textMuted">
-      {children}
-    </Text>
-  );
+type NothingProps = { readonly error: string | undefined; readonly children: string };
+
+function Nothing({ error, children }: NothingProps) {
+  return <FieldNote hint={children} error={error && children} />;
 }
 
 const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'task', 'text'] as const;
@@ -89,7 +87,11 @@ function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   const aboutHome = isAboutHome(draft.trigger);
   const choices = aboutHome ? targets.phones : targets.goOnAndOff;
   if (targets.areKnown && choices.length === 0) {
-    return <Nothing>No phone of yours is in the tailnet yet.</Nothing>;
+    return (
+      <Nothing error={problems['trigger.deviceId']}>
+        No phone of yours is in the tailnet yet.
+      </Nothing>
+    );
   }
   return (
     <ChoiceGroup
@@ -122,7 +124,9 @@ function ProblemField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 }
 
 function JobField({ draft, targets, problems, onChange }: RuleFieldsProps) {
-  if (targets.areKnown && targets.jobs.length === 0) return <Nothing>{noJobs}</Nothing>;
+  if (targets.areKnown && targets.jobs.length === 0) {
+    return <Nothing error={problems['trigger.jobId']}>{noJobs}</Nothing>;
+  }
   return (
     <ChoiceGroup
       label="Job"
@@ -152,7 +156,11 @@ function AgentField({ draft, targets, problems, onChange }: RuleFieldsProps) {
 
 function TagField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.tags?.length === 0) {
-    return <Nothing>There is no tag yet. Make one under Settings, NFC tags first.</Nothing>;
+    return (
+      <Nothing error={problems['trigger.tagId']}>
+        There is no tag yet. Make one under Settings, NFC tags first.
+      </Nothing>
+    );
   }
   return (
     <ChoiceGroup
@@ -198,7 +206,11 @@ export function TriggerFields(props: RuleFieldsProps) {
 
 function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.screensAreKnown && targets.screens.length === 0) {
-    return <Nothing>No computer shows messages yet. Open the tsynapse app on one first.</Nothing>;
+    return (
+      <Nothing error={problems.screens}>
+        No computer shows messages yet. Open the tsynapse app on one first.
+      </Nothing>
+    );
   }
   return (
     <YStack gap="$4">
@@ -266,7 +278,9 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       />
       <Reveal open={does.includes('wake')} follows inGap="$4">
         {isKnown && targets.computers.length === 0 ? (
-          <Nothing>No computer here can be woken. The computer of the hub always stays on.</Nothing>
+          <Nothing error={problems.computers}>
+            No computer here can be woken. The computer of the hub always stays on.
+          </Nothing>
         ) : (
           <MultiChoiceGroup
             label="Computers"
@@ -280,7 +294,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('run-job')} follows inGap="$4">
         {isKnown && targets.jobs.length === 0 ? (
-          <Nothing>{noJobs}</Nothing>
+          <Nothing error={problems.jobs}>{noJobs}</Nothing>
         ) : (
           <MultiChoiceGroup
             label="Jobs"
@@ -293,7 +307,9 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('ring')} follows inGap="$4">
         {isKnown && targets.ringing.length === 0 ? (
-          <Nothing>Only a phone with Android and the tsynapse app can ring.</Nothing>
+          <Nothing error={problems.phones}>
+            Only a phone with Android and the tsynapse app can ring.
+          </Nothing>
         ) : (
           <MultiChoiceGroup
             label="Phones"

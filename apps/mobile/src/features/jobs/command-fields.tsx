@@ -1,5 +1,14 @@
 import { ChevronRight } from '@tamagui/lucide-icons';
-import { Group, Row, scale, Section, showMenu, SwitchRow, Text, TextField } from '@tsynapse/ui';
+import {
+  FieldNote,
+  Group,
+  Row,
+  scale,
+  Section,
+  showMenu,
+  SwitchRow,
+  TextField,
+} from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 
@@ -20,6 +29,9 @@ type CommandFieldsProps = {
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 
+const noComputer =
+  'No computer may run commands yet. Allow a terminal in the settings of one, under Devices.';
+
 const plainTyping = {
   autoCapitalize: 'none',
   autoCorrect: false,
@@ -39,11 +51,8 @@ function Computers({
     ({ obstacle, sleeps, node }) => !obstacle || sleeps || node.id === nodeId,
   );
   if (nodes.data && usable.length === 0) {
-    return (
-      <Text color="$textMuted">
-        No computer may run commands yet. Allow a terminal in the settings of one, under Devices.
-      </Text>
-    );
+    const error = problems['parameters.command.nodeId'];
+    return <FieldNote hint={noComputer} error={error && noComputer} />;
   }
   const label = fieldLabels['parameters.command.nodeId'];
   return (

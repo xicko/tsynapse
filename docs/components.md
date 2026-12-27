@@ -24,6 +24,7 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 - **It has every state:** disabled, busy, error, focus, pressed, and empty where that can happen. A state that cannot happen has its reason in the gallery.
 - **It keeps the focus.** A button that goes off because of its own press, such as the arrow at the last page, takes `keepsFocus`. A busy button does it by itself. Otherwise a browser starts again at the top of the page.
 - **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser. What appears by itself stands in `Spoken`, otherwise a phone does not say it.
+- **It says what is wrong in `FieldNote`,** also when a sentence stands in place of the field because there is nothing to choose. The button of a form in a sheet, `FormButtons`, leads to the topmost one.
 - **It can be hit:** the target is 48 dp, also when the drawing is smaller.
 - **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use `start` and `end` instead of left and right.
 - **Letters that are typed have 16 px at least** (`typedLook`). Safari on an iPhone zooms into a field with smaller ones.

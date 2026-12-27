@@ -119,9 +119,6 @@ function JobForm({ job, commandOn }: JobFormProps) {
     });
   };
 
-  const marked = jobFields
-    .filter((field) => form.problems[field])
-    .map((field) => fieldLabels[field]);
   const runs = summary(draft);
 
   return (
@@ -204,10 +201,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
         submitLabel={isPrompt ? 'Go on' : job || isCommand ? 'Save' : 'Create job'}
         icon={isPrompt ? 'next' : job ? 'agree' : 'add'}
         busy={form.busy}
-        problem={
-          form.formProblem ??
-          (marked.length > 0 ? `Please check: ${marked.join(', ')}.` : undefined)
-        }
+        problem={form.formProblem}
         onCancel={form.cancel}
         onSubmit={submit}
       />

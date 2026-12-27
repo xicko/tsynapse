@@ -149,7 +149,6 @@ test('missing fields are marked before the hub is asked', async () => {
   await openNew();
   fireEvent.press(button('Create job'));
   expect(invalidFields()).toEqual(['Name', 'Message']);
-  expect(screen.getByText('Please check: Name, Message.')).toBeOnTheScreen();
   fill('Name', 'Stand up');
   expect(invalidFields()).toEqual(['Message']);
   expect(bodies('POST')).toEqual([]);
@@ -164,16 +163,15 @@ async function fillEverything() {
 }
 
 test.each([
-  ['name', 'Name', 'Name'],
-  ['schedule', 'Cron expression', 'Schedule'],
-  ['parameters.message', 'Text after the number (optional)', 'Message'],
-])('an error of the hub on %s shows on that field only', async (location, label, name) => {
+  ['name', 'Name'],
+  ['schedule', 'Cron expression'],
+  ['parameters.message', 'Text after the number (optional)'],
+])('an error of the hub on %s shows on that field only', async (location, label) => {
   await openNew();
   await fillEverything();
   await refuse({ errors: [{ location: `body.${location}`, message: 'the hub says no' }] });
   expect(invalidFields()).toEqual([label]);
   expect(screen.getAllByText('the hub says no')).toHaveLength(1);
-  expect(screen.getByText(`Please check: ${name}.`)).toBeOnTheScreen();
   expect(valueOf('Name')).toBe('Stand up');
   fill(label, 'something else');
   expect(screen.queryByRole('alert')).toBeNull();
@@ -185,7 +183,6 @@ test('an error of the hub on the time zone shows there, until another one is cho
   await refuse({ errors: [{ location: 'body.timeZone', message: 'the hub says no' }] });
   expect(invalidFields()).toEqual([]);
   expect(screen.getAllByText('the hub says no')).toHaveLength(1);
-  expect(screen.getByText('Please check: Time zone.')).toBeOnTheScreen();
   await chooseZone('utc', 'UTC, Without summer time');
   expect(screen.queryByRole('alert')).toBeNull();
 });

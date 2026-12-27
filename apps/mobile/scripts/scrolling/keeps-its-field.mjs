@@ -48,7 +48,7 @@ export const crowded = {
   '/agent-approvals': { items: [approval] },
 };
 
-async function placesAtRest(page, parts) {
+export async function placesAtRest(page, parts) {
   const handles = await Promise.all(parts.map((part) => part.elementHandle()));
   return page.evaluate(
     ([elements, wanted]) =>

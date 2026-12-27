@@ -6,6 +6,7 @@ import { answers } from '../src/testing/example-hub.ts';
 import { longLists } from './long-lists.mjs';
 import { checkField, crowded } from './scrolling/keeps-its-field.mjs';
 import { checkPlaces } from './scrolling/keeps-its-place.mjs';
+import { checkWrongField } from './scrolling/leads-to-what-is-wrong.mjs';
 import { needlessScrolling } from './scrolling/needless.mjs';
 import { checkScrollbar } from './scrolling/scrollbar.mjs';
 import { checkEnd } from './scrolling/shows-the-end.mjs';
@@ -31,6 +32,7 @@ try {
   await checkEnd(browser, origin);
   await checkField(browser, { usual: origin, crowd: crowd.origin });
   await checkMenus(browser, origin);
+  await checkWrongField(browser, origin);
 } finally {
   await browser.close();
   close();

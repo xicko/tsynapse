@@ -345,6 +345,21 @@ test('a problem runs a job, and a job that fails sends a message', async () => {
   await sheetToClose('New rule');
 });
 
+test('a rule that needs a tag says that there is none, instead of staying silent', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  await screen.findByRole('radio', { name: 'phone' });
+  pick('radio', 'An NFC tag is tapped');
+  const reason = await screen.findByText(/^There is no tag yet/);
+  expect(reason).not.toHaveProp('role', 'alert');
+  press('Turn on');
+  expect(screen.getByText(/^There is no tag yet/)).toHaveProp('role', 'alert');
+  expect(bodies('POST')).toEqual([]);
+  press('Cancel');
+  await sheetToClose('New rule');
+});
+
 test('a device of one choice is forgotten with another', async () => {
   rules = [];
   await openRules();
