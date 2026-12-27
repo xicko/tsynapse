@@ -183,6 +183,7 @@ function ThisApp({ shell, state }: DesktopProps) {
       {state.canPaste ? (
         <DesktopSwitch
           label="Paste a chosen text at once"
+          icon="paste"
           hint="Into the program in front, no passwords"
           value={state.paste}
           change={shell.setPaste}

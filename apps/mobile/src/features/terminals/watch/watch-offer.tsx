@@ -19,6 +19,7 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
       title: 'Tell you when they wait?',
       message: `You hear when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
       confirmLabel: 'Tell me',
+      icon: 'ring',
     });
     if (!agrees) return;
     for (const nodeId of silent) await mutateAsync({ nodeId, on: true }).catch(() => undefined);

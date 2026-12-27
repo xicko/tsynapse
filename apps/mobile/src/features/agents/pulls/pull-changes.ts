@@ -149,6 +149,7 @@ export function useMergeWhenReady(place: PullPlace, pull: LoadedPullRequest) {
         title: `Merge #${number} when it is ready?`,
         message: whenReadyText(pull, nameOf(nodeId)),
         confirmLabel: 'Turn on',
+        icon: 'merge',
       });
       if (!sure) return;
     }
