@@ -129,7 +129,9 @@ updates:
       - dependency-name: postgres
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/setup-node
     schedule:
       interval: weekly
     commit-message:
