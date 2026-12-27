@@ -69,7 +69,7 @@ test('a group has one bar, pauses as one and says what stays when it is stopped'
   });
   expect(screen.queryByText('b.jpg')).toBeNull();
   press('Pause Trip');
-  expect(await screen.findByText('Paused at 1 of 3 files, 1 KB of 3 KB.')).toBeOnTheScreen();
+  expect(await screen.findByText('Paused, 1 of 3 files, 1 KB of 3 KB.')).toBeOnTheScreen();
   press('Remove Trip');
   expect(await screen.findByText('1 of 3 files of "Trip" are sent and stay.')).toBeOnTheScreen();
   files.beforeAppend = () => undefined;

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 
 import { fullTime, spanUntil, timeAgo, timeUntil } from '@/time/format-time';
@@ -22,38 +23,48 @@ export function formatBytes(bytes: number): string {
 export const formatSpeed = (bytesPerSecond: number) => `${formatBytes(bytesPerSecond)}/s`;
 
 export function expiryOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number) {
-  return expiresAt && `Expires ${timeUntil(expiresAt, now)}`;
+  const time = expiresAt && timeUntil(expiresAt, now);
+  return time && t`Expires ${time}`;
 }
 
 export function timeLeftOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number) {
-  return expiresAt && `${spanUntil(expiresAt, now)} left`;
+  const span = expiresAt && spanUntil(expiresAt, now);
+  return span && t`${span} left`;
 }
 
 export function expiresSoon({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number): boolean {
   return expiresAt !== undefined && Date.parse(expiresAt) - now < aDay;
 }
 
+export const forWhom = (recipientName: string | undefined) =>
+  recipientName ? t`For ${recipientName}` : t`For one device`;
+
 type Delivery = Pick<HubFile, 'recipientId' | 'deliveredAt' | 'deliveryProblem' | 'expiresAt'>;
 
 export function deliveryOf(file: Delivery, recipientName: string | undefined) {
   if (!file.recipientId) return undefined;
-  const target = `For ${recipientName ?? 'one device'}`;
-  if (file.deliveredAt) return `${target}, delivered`;
-  return file.deliveryProblem ? `${target}, not taken yet` : `${target}, waiting`;
+  const state = file.deliveryProblem ? t`not taken yet` : t`waiting`;
+  return [forWhom(recipientName), file.deliveredAt ? t`delivered` : state].join(', ');
 }
 
 export function deliveryDetails(file: Delivery, recipientName: string | undefined, now: number) {
   if (!file.recipientId) return undefined;
   const { deliveredAt, deliveryProblem, expiresAt } = file;
-  const name = recipientName ?? 'The other device';
+  const name = recipientName ?? t`The other device`;
   if (deliveredAt) {
-    return `${name} has it since ${fullTime(deliveredAt, now)} (${timeAgo(deliveredAt, now)})`;
+    const [time, passed] = [fullTime(deliveredAt, now), timeAgo(deliveredAt, now)];
+    return t`${name} has it since ${time} (${passed})`;
   }
-  const limit = expiresAt ? ', unless the file expires first' : '';
   if (deliveryProblem) {
-    return `${name} could not take it: ${deliveryProblem}. The hub keeps it for ${name}${limit}.`;
+    const problem = t`${name} could not take it: ${deliveryProblem}.`;
+    const kept = expiresAt
+      ? t`The hub keeps it for that device until the file expires.`
+      : t`The hub keeps it for that device.`;
+    return [problem, kept].join(' ');
   }
-  return `${name} takes it as soon as it is connected${limit}.`;
+  return expiresAt
+    ? t`${name} takes it as soon as it is connected, unless the file expires first.`
+    : t`${name} takes it as soon as it is connected.`;
 }
 
 export function percentOf(done: number, total: number): number {

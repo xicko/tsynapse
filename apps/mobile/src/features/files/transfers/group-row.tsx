@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { Folder } from '@tamagui/lucide-icons';
 import { Card, confirm, Reveal, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -26,17 +27,29 @@ type GroupRowProps = {
 
 const isLeftAlone = (transfer: Transfer) => isSent(transfer) || isSaved(transfer);
 
+function whatIsSent({ name, count }: SentGroup, done: number): string {
+  if (done === 0) return t`Nothing of "${name}" is sent yet.`;
+  return plural(count, {
+    one: `${done} of # file of "${name}" is sent and stays.`,
+    other: `${done} of # files of "${name}" are sent and stay.`,
+  });
+}
+
+function whatIsThere({ name, count }: SentGroup, done: number): string {
+  if (done === 0) return t`Nothing of "${name}" is downloaded yet.`;
+  return plural(count, {
+    one: `${done} of # file of "${name}" is downloaded and stays.`,
+    other: `${done} of # files of "${name}" are downloaded and stay.`,
+  });
+}
+
 function stopQuestion(group: SentGroup, transfers: readonly Transfer[]) {
   const isUpload = transfers[0]?.record.kind === 'upload';
-  const { files } = progressOf(group, transfers);
-  const what = isUpload ? 'upload' : 'download';
-  const done = isUpload ? 'sent' : 'downloaded';
-  const start = files === 0 ? 'Nothing' : `${files} of ${group.count} files`;
-  const stay = files === 0 ? `is ${done} yet` : `are ${done} and stay`;
+  const { files: done } = progressOf(group, transfers);
   return {
-    title: `Stop this ${what}?`,
-    message: `${start} of "${group.name}" ${stay}.`,
-    confirmLabel: `Stop ${what}`,
+    title: isUpload ? t`Stop this upload?` : t`Stop this download?`,
+    message: isUpload ? whatIsSent(group, done) : whatIsThere(group, done),
+    confirmLabel: isUpload ? t`Stop upload` : t`Stop download`,
     icon: 'stop',
     destroys: true,
   } as const;

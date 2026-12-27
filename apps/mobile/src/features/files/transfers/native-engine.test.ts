@@ -94,10 +94,10 @@ test.each([
 
 test.each([
   [{ phase: 'waiting-for-wifi' }, 'Waits for Wi-Fi, 380 MB of 1.46 GB'],
-  [{ phase: 'paused' }, 'Paused at 380 MB of 1.46 GB.'],
+  [{ phase: 'paused' }, 'Paused, 380 MB of 1.46 GB.'],
   [
     { phase: 'paused', problem: 'app-stopped' },
-    'Paused at 380 MB of 1.46 GB, because you stopped the app.',
+    'Paused, 380 MB of 1.46 GB, because you stopped the app.',
   ],
 ] as const)('says why a transfer does not move: %j', (change, text) => {
   const engine = start();
@@ -260,7 +260,9 @@ describe('what is sent together', () => {
       { ...file, ...saved, id: 'a', savedIn: 'Download/tsynapse/Trip/maps' },
       { ...file, ...saved, id: 'b', savedIn: 'Pictures/tsynapse' },
     );
-    expect(textOf(engine)).toBe('2 of 40 files saved in Download/tsynapse/Trip, Pictures/tsynapse');
+    expect(textOf(engine)).toBe(
+      '2 of 40 files saved in Download/tsynapse/Trip and Pictures/tsynapse',
+    );
   });
 
   test('tells its end once, with its name', () => {

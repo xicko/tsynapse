@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Platform } from 'react-native';
 
 import { spanUntil } from '@/time/format-time';
@@ -5,78 +6,101 @@ import { spanUntil } from '@/time/format-time';
 import { formatBytes, formatSpeed, percentOf } from '../file-facts';
 import type { Transfer, TransferRecord, UploadRecord } from './transfer';
 
-function progressOf({ doneBytes, sizeBytes }: TransferRecord): string {
-  return `${formatBytes(doneBytes)} of ${formatBytes(sizeBytes)}`;
+export function bytesOf({
+  doneBytes,
+  sizeBytes,
+}: Pick<TransferRecord, 'doneBytes' | 'sizeBytes'>): string {
+  const [done, size] = [formatBytes(doneBytes), formatBytes(sizeBytes)];
+  return t`${done} of ${size}`;
 }
 
 function keptUntil(record: TransferRecord, now: number): string {
   if (record.kind !== 'upload' || !record.discardedAt) return '';
   if (Date.parse(record.discardedAt) <= now) return '';
-  return ` The hub keeps it for ${spanUntil(record.discardedAt, now)}.`;
+  const span = spanUntil(record.discardedAt, now);
+  return t`The hub keeps it for ${span}.`;
 }
 
 export function recipientOf(record: TransferRecord): string {
-  return (record.kind === 'upload' && record.recipientName) || 'the other device';
+  return (record.kind === 'upload' && record.recipientName) || t`the other device`;
 }
 
-export function awaitedBy(record: TransferRecord): string {
+export function describeWaiting(record: TransferRecord, ...facts: readonly string[]): string {
+  const name = recipientOf(record);
   const isDirect = record.kind === 'upload' && record.way === 'direct';
-  return isDirect ? `the connection to ${recipientOf(record)}` : 'the hub';
+  const state = isDirect ? t`Waiting for the connection to ${name}` : t`Waiting for the hub`;
+  return `${[state, ...facts].join(', ')}. ${t`It goes on by itself.`}`;
 }
 
 export function describeMovement(record: TransferRecord): string {
-  if (record.kind === 'download') return 'Downloading';
-  if (record.way === 'direct') return `Sending straight to ${recipientOf(record)}`;
-  return record.recipientId ? `Uploading to the hub for ${recipientOf(record)}` : 'Uploading';
+  if (record.kind === 'download') return t`Downloading`;
+  const name = recipientOf(record);
+  if (record.way === 'direct') return t`Sending straight to ${name}`;
+  return record.recipientId ? t`Uploading to the hub for ${name}` : t`Uploading`;
+}
+
+export function describeConnecting(record: TransferRecord): string {
+  const name = recipientOf(record);
+  return t`Connecting to ${name}`;
 }
 
 function describeArrival(record: UploadRecord): string {
   const name = recipientOf(record);
-  if (record.way === 'direct') return `Arrived on ${name}. It went straight there.`;
+  if (record.way === 'direct') return t`Arrived on ${name}. It went straight there.`;
   const triedDirectly = record.triedDirectly ?? record.directKey !== undefined;
-  if (!triedDirectly) return `On the hub. ${name} takes it from there.`;
-  return `On the hub, because ${name} could not be reached directly. ${name} takes it from there.`;
+  if (!triedDirectly) return t`On the hub. ${name} takes it from there.`;
+  return [
+    t`On the hub, because ${name} could not be reached directly.`,
+    t`${name} takes it from there.`,
+  ].join(' ');
+}
+
+function savedIn({ savedIn: place }: TransferRecord & { kind: 'download' }): string {
+  return place ? t`Saved in ${place}` : t`Downloaded to this device`;
 }
 
 export function describeTransfer({ record, phase }: Transfer, now: number): string {
   const uploading = record.kind === 'upload';
   switch (phase.name) {
     case 'queued':
-      return 'Waiting for its turn';
+      return t`Waiting for its turn`;
     case 'checking': {
       const percent = percentOf(phase.bytes, record.sizeBytes);
-      return `${uploading ? 'Reading the file' : 'Checking the download'}, ${percent}%`;
+      return uploading ? t`Reading the file, ${percent}%` : t`Checking the download, ${percent}%`;
     }
     case 'connecting':
-      return `Connecting to ${recipientOf(record)}`;
+      return describeConnecting(record);
     case 'moving':
-      return `${describeMovement(record)}, ${progressOf(record)}`;
+      return [describeMovement(record), bytesOf(record)].join(', ');
     case 'waiting':
-      return `Waiting for ${awaitedBy(record)} at ${progressOf(record)}. It goes on by itself.`;
+      return describeWaiting(record, bytesOf(record));
     case 'waiting-for-wifi':
-      return `Waits for Wi-Fi, ${progressOf(record)}`;
+      return [t`Waits for Wi-Fi`, bytesOf(record)].join(', ');
     case 'paused': {
-      const reason = phase.reason ? `, ${phase.reason}` : '';
-      return `Paused at ${progressOf(record)}${reason}.${keptUntil(record, now)}`;
+      const state = [t`Paused`, bytesOf(record), phase.reason].filter(Boolean).join(', ');
+      return [`${state}.`, keptUntil(record, now)].filter(Boolean).join(' ');
     }
     case 'needs-file': {
       const reason =
-        phase.problem ?? (Platform.OS === 'web' ? 'A browser cannot reopen a file by itself.' : '');
-      const next = `Choose the same file again to go on from ${formatBytes(record.doneBytes)}.`;
-      return `${reason} ${next}${keptUntil(record, now)}`.trim();
+        phase.problem ??
+        (Platform.OS === 'web' ? t`A browser cannot reopen a file by itself.` : '');
+      const done = formatBytes(record.doneBytes);
+      const next = t`Choose the same file again to go on from ${done}.`;
+      return [reason, next, keptUntil(record, now)].filter(Boolean).join(' ');
     }
     case 'stopped':
       return phase.problem;
     case 'finished':
       if (uploading) return describeArrival(record);
-      return record.savedIn ? `Saved in ${record.savedIn}` : 'Downloaded to this device';
+      return savedIn(record);
   }
 }
 
 export function paceOf(leftBytes: number, bytesPerSecond: number | undefined, now: number): string {
-  if (!bytesPerSecond) return 'Measuring the speed';
+  if (!bytesPerSecond) return t`Measuring the speed`;
   const ready = new Date(now + (leftBytes / bytesPerSecond) * 1_000).toISOString();
-  return `${formatSpeed(bytesPerSecond)}, ${spanUntil(ready, now)} left`;
+  const span = spanUntil(ready, now);
+  return [formatSpeed(bytesPerSecond), t`${span} left`].join(', ');
 }
 
 export function describePace({ record, phase }: Transfer, now: number): string | undefined {

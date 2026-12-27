@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -33,6 +34,7 @@ export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
     then,
     ...(send ? { go: send.go } : {}),
   });
+  const { names } = waking;
   const offered = waking.waiting || (canBeWoken(device) && !isThere);
   return (
     <Reveal open={offered || waking.note !== undefined} inGap={inGap}>
@@ -40,8 +42,8 @@ export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
         {offered ? (
           <WakeThenButton
             waking={waking}
-            wake={`Wake ${waking.names}${send ? ' and send' : ''}`}
-            join={send && 'Send when it is on'}
+            wake={send ? t`Wake ${names} and send` : t`Wake ${names}`}
+            join={send && t`Send when it is on`}
           />
         ) : null}
         <WakingNote waking={waking} />

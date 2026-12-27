@@ -113,14 +113,14 @@ test('stops and goes on as one, also after the app was away', async () => {
   await until(() => engine.store.getState().transfers.length === 3);
   expect(textOf(engine)).toBe('Uploading, 1 of 4 files, 1 KB of 4 KB');
   engine.pause(...onlyGroup(engine).transfers.map(({ record }) => record.id));
-  expect(textOf(engine)).toBe('Paused at 1 of 4 files, 1 KB of 4 KB.');
+  expect(textOf(engine)).toBe('Paused, 1 of 4 files, 1 KB of 4 KB.');
   engine.stop();
   gate.open();
   files.beforeAppend = () => undefined;
 
   const next = startEngine(hub);
   await until(() => next.engine.store.getState().transfers.length === 3);
-  expect(textOf(next.engine)).toBe('Paused at 1 of 4 files, 1 KB of 4 KB.');
+  expect(textOf(next.engine)).toBe('Paused, 1 of 4 files, 1 KB of 4 KB.');
   next.engine.resume(...onlyGroup(next.engine).transfers.map(({ record }) => record.id));
   await until(isEmpty(next.engine));
   expect(new Set(wanted().map(({ group }) => group?.key)).size).toBe(1);

@@ -51,7 +51,7 @@ test('a delivery that can come too late says so', () => {
     'desk takes it as soon as it is connected, unless the file expires first.',
   );
   expect(deliveryDetails({ ...file, deliveryProblem: 'it is full' }, 'desk', now)).toBe(
-    'desk could not take it: it is full. The hub keeps it for desk, unless the file expires first.',
+    'desk could not take it: it is full. The hub keeps it for that device until the file expires.',
   );
   expect(deliveryDetails({ recipientId: 'desk-1' }, undefined, now)).toBe(
     'The other device takes it as soon as it is connected.',

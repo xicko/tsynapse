@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FolderOpen, Pause, Play, RotateCcw, Server, Signal, X } from '@tamagui/lucide-icons';
 import { Button, IconButton, Reveal } from '@tsynapse/ui';
 
@@ -144,6 +145,10 @@ type RemoveButtonProps = {
 
 export function RemoveButton({ name, settled, onPress }: RemoveButtonProps) {
   return (
-    <IconButton icon={X} label={`${settled ? 'Dismiss' : 'Remove'} ${name}`} onPress={onPress} />
+    <IconButton
+      icon={X}
+      label={settled ? t`Dismiss ${name}` : t`Remove ${name}`}
+      onPress={onPress}
+    />
   );
 }

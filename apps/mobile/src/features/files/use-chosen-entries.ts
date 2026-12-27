@@ -1,10 +1,11 @@
+import { plural } from '@lingui/core/macro';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 
 import { showFailure } from '@/hub/show-failure';
 import { useSelection, type Selection } from '@/selection/use-selection';
 
-import { countOf, deletionQuestion, filesIn } from './entry-text';
+import { deletionQuestion, filesIn } from './entry-text';
 import { nameOf, type StoredEntry } from './file-entries';
 import { useDeleteFiles } from './file-removal';
 import { useBrowserDownload } from './files-queries';
@@ -63,10 +64,17 @@ export function useChosenEntries(
     });
     if (!sure) return;
     selection.clear();
-    const count = countOf(filesIn(chosen));
+    const count = filesIn(chosen);
     await removal.mutateAsync(chosen).then(
-      () => showToast({ title: `${count} deleted` }),
-      (error: unknown) => showFailure(`${count} not deleted`, error),
+      () =>
+        showToast({
+          title: plural(count, { one: '# file deleted', other: '# files deleted' }),
+        }),
+      (error: unknown) =>
+        showFailure(
+          plural(count, { one: '# file not deleted', other: '# files not deleted' }),
+          error,
+        ),
     );
   };
 

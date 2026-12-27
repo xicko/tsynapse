@@ -381,7 +381,7 @@ describe('a file for one computer', () => {
     [
       'not taken yet',
       { deliveryProblem: 'it has no room for this file' },
-      'desk could not take it: it has no room for this file. The hub keeps it for desk.',
+      'desk could not take it: it has no room for this file. The hub keeps it for that device.',
     ],
     ['delivered', { deliveredAt: '2026-01-02T03:04:05Z' }, /^desk has it since /],
   ])('is shown as %s', async (state, details, explanation) => {

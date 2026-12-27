@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { FileGroup, File as HubFile } from '@tsynapse/api';
 import { Download } from '@tamagui/lucide-icons';
 import { Button, Problem, Row, Text } from '@tsynapse/ui';
@@ -13,7 +14,7 @@ import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
-import { countOf, groupCount, groupDelivery } from './entry-text';
+import { groupCount, groupDelivery } from './entry-text';
 import { groupEntryId, type StoredEntry } from './file-entries';
 import { formatBytes } from './file-facts';
 import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
@@ -101,7 +102,12 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
       <Fact label="Missing" icon="missing">
-        {missing > 0 ? `${countOf(missing)} did not arrive yet` : undefined}
+        {missing > 0
+          ? plural(missing, {
+              one: '# file did not arrive yet',
+              other: '# files did not arrive yet',
+            })
+          : undefined}
       </Fact>
       <Fact label="From" icon="devices">
         {from}

@@ -1,7 +1,7 @@
+import { plural, t } from '@lingui/core/macro';
 import { ExternalLink, FolderDown, PanelsTopLeft, Share2, X } from '@tamagui/lucide-icons';
 import { confirm, type MenuItem } from '@tsynapse/ui';
 
-import { countOf } from '../entry-text';
 import { downloadStore } from '../on-device/downloads';
 import { mayBePage, openReceivedPage } from '../page/copy-on-phone';
 import { openDownload, saveDownload, shareDownload } from '../transfers/download-deeds';
@@ -11,11 +11,21 @@ import { openKept, run, type Arrived } from './open-kept';
 
 function removalQuestion(kept: readonly Arrived[]) {
   const [first] = kept;
-  const what = kept.length === 1 && first ? `"${first.record.name}"` : countOf(kept.length);
+  const name = first?.record.name ?? '';
   return {
-    title: kept.length === 1 ? 'Remove this file?' : `Remove ${countOf(kept.length)}?`,
-    message: `This deletes the copy of ${what} that the app keeps on this device.`,
-    confirmLabel: 'Remove',
+    title: plural(
+      { count: kept.length },
+      { 1: 'Remove this file?', one: 'Remove # file?', other: 'Remove # files?' },
+    ),
+    message: plural(
+      { count: kept.length },
+      {
+        1: `This deletes the copy of "${name}" that the app keeps on this device.`,
+        one: 'This deletes the copy of # file that the app keeps on this device.',
+        other: 'This deletes the copies of # files that the app keeps on this device.',
+      },
+    ),
+    confirmLabel: t`Remove`,
     icon: 'delete',
     destroys: true,
   } as const;

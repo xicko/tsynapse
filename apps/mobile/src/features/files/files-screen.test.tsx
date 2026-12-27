@@ -223,7 +223,7 @@ describe('uploading', () => {
     ).toHaveAccessibilityValue({ min: 0, max: 100, now: 50 });
     press('Pause film.mp4');
     expect(
-      await screen.findByText(/^Paused at 100 B of 200 B\. The hub keeps it for/),
+      await screen.findByText(/^Paused, 100 B of 200 B\. The hub keeps it for/),
     ).toBeOnTheScreen();
     press('Continue film.mp4');
     expect(await screen.findByText('Uploading, 100 B of 200 B')).toBeOnTheScreen();

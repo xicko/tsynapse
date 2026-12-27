@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { safeFileName } from '@/features/files/on-device/safe-file-name';
 
 import { removeHidden } from '@/features/agents/text/plain-text';
@@ -18,8 +19,9 @@ const reachesNothing = [
 const lock = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${reachesNothing}">`;
 
 export function lockedFile(title: string, html: string): PageFile {
+  const name = removeHidden(title).trim() || t`Page`;
   return {
-    name: safeFileName(`${removeHidden(title).trim() || 'Page'}.html`),
+    name: safeFileName(`${name}.html`),
     html: lock + html.replace(/^\ufeff/, ''),
   };
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button } from '@tsynapse/ui';
 import { ExternalLink, FolderDown, Share2 } from '@tamagui/lucide-icons';
 import { useState, type ComponentProps } from 'react';
@@ -52,24 +53,24 @@ export function DownloadActions({ transfer, opensHere = false }: DownloadActions
         {saved ? (
           <ActionButton
             icon={ExternalLink}
-            text={opensHere ? 'Open in another app' : 'Open'}
-            label={`Open ${name}${opensHere ? ' in another app' : ''}`}
+            text={opensHere ? t`Open in another app` : t`Open`}
+            label={opensHere ? t`Open ${name} in another app` : t`Open ${name}`}
             disabled={busy}
             onPress={() => void act(openDownload)}
           />
         ) : null}
         <ActionButton
           icon={Share2}
-          text={saved ? 'Share' : 'Open or share'}
-          label={`${saved ? 'Share' : 'Open or share'} ${name}`}
+          text={saved ? t`Share` : t`Open or share`}
+          label={saved ? t`Share ${name}` : t`Open or share ${name}`}
           disabled={busy}
           onPress={() => void act(shareDownload)}
         />
         {downloadStore?.saveToFolder ? (
           <ActionButton
             icon={FolderDown}
-            text={saved ? 'Save somewhere else' : 'Save to a folder'}
-            label={`Save ${name} ${saved ? 'somewhere else' : 'to a folder'}`}
+            text={saved ? t`Save somewhere else` : t`Save to a folder`}
+            label={saved ? t`Save ${name} somewhere else` : t`Save ${name} to a folder`}
             disabled={busy}
             onPress={() => void act(saveDownload)}
           />
