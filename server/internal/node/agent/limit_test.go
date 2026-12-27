@@ -66,7 +66,7 @@ func TestTheLimitComesFromTheHubAndHoldsAfterARestart(t *testing.T) {
 func TestAgentsGoOnWhenTheFirstAnswerOfTheHubIsMissing(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, agenttest.Install(t), limited(nil))
-	b.limit(at(throttle.Paused))
+	b.limit(new(throttle.Paused))
 	b.hub.limit, b.hub.noLimit = &nodelink.AgentLimitChoice{}, 1
 	b.link()
 	until.True(t, "the pause ends although the hub failed once", func() bool { return b.load().Limit.Percent == throttle.Unlimited })
@@ -75,7 +75,7 @@ func TestAgentsGoOnWhenTheFirstAnswerOfTheHubIsMissing(t *testing.T) {
 func TestAgentsGoOnWhenTheComputerDidNotHearOfIt(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, agenttest.Install(t), limited(func(executor *Executor) { executor.limit.askAgain = 20 * time.Millisecond }))
-	b.hub.limit = &nodelink.AgentLimitChoice{Percent: at(throttle.Paused)}
+	b.hub.limit = &nodelink.AgentLimitChoice{Percent: new(throttle.Paused)}
 	b.link()
 	until.True(t, "the pause of the hub holds", func() bool { return b.load().Limit.Percent == throttle.Paused })
 	b.hub.set(func() { b.hub.limit = &nodelink.AgentLimitChoice{} })
