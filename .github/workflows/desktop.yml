@@ -36,6 +36,7 @@ on:
       - 'server/internal/livetext/**'
       - 'server/internal/node/**'
       - 'server/internal/nodelink/**'
+      - 'server/internal/papers/**'
       - 'server/internal/release/**'
       - 'server/internal/scrollback/**'
       - 'server/internal/secrecy/**'

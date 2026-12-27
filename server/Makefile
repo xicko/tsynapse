@@ -77,8 +77,9 @@ $(1) --rerun-fails=1 --rerun-fails-max-failures=5 --rerun-fails-abort-on-data-ra
 	--rerun-fails-report=$(2) --packages="$(3)" -- $(4) -race -timeout 600s
 endef
 
+test: here = $(shell go list -e -f '{{if or (not .IgnoredGoFiles) .GoFiles .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES))
 test:
-	$(call test-and-repeat,$(TEST),bin/failed-by-chance.txt,$(PACKAGES))
+	$(call test-and-repeat,$(TEST),bin/failed-by-chance.txt,$(here))
 
 tidy: monterey-tidy
 	go mod tidy -diff
