@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { faded, focusRing, scale, StatusDot, Text, useChosenInView } from '@tsynapse/ui';
 import { Platform, ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
@@ -27,7 +28,7 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
       tag="button"
       role="tab"
       aria-selected={shown}
-      aria-label={isNew ? `${place.name}, new message` : place.name}
+      aria-label={isNew ? t`${{ name: place.name }}, new message` : place.name}
       items="center"
       p={0}
       borderWidth={0}
@@ -93,7 +94,7 @@ export function ChatLine({ places, shownId, onChoose }: ChatLineProps) {
       style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ paddingHorizontal: beside }}
     >
-      <XStack role="tablist" aria-label="Chats" {...arrowKeys}>
+      <XStack role="tablist" aria-label={t`Chats`} {...arrowKeys}>
         {places.map((place) => (
           <ChatItem
             key={place.id}

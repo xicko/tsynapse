@@ -77,8 +77,8 @@ describe.each(goofyOnes)('$name', (character) => {
     expect(poseOf(goofy, 'online', { plays: 'nothing' })).toBe(poses.online);
   });
 
-  test('works, hops and wakes up like all others', () => {
-    for (const state of ['working', 'glad', 'waking'] as const) {
+  test('is in use, works, hops and wakes up like all others', () => {
+    for (const state of ['inUse', 'working', 'glad', 'waking'] as const) {
       expect(poseOf(goofy, state, { plays: 'close' })).toBe(poses[state]);
     }
   });

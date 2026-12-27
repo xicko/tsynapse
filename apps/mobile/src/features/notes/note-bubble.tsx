@@ -93,7 +93,7 @@ export function NoteBubble({
           {...(endsRun ? { [near]: tight } : {})}
           bg={own ? '$accentSurface' : '$control'}
           {...pressable(own ? t`You: ${body}` : `${sender}: ${body}`, body)}
-          {...menuTrigger(own ? 'Your message' : `Message from ${sender}`, menu)}
+          {...menuTrigger(own ? t`Your message` : t`Message from ${sender}`, menu)}
         >
           <Text
             fontSize="$3"

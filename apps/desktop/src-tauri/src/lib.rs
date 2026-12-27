@@ -26,7 +26,6 @@ mod page;
 mod panel;
 mod permission;
 mod screen;
-mod sending;
 mod session_window;
 mod settings;
 mod shown;

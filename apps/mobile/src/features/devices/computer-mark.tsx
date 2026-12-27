@@ -45,7 +45,7 @@ export function ComputerMark({ id, os, place = 'row', isAtWork = false, moves = 
         character={character}
         state={state}
         small={place}
-        moves={moves || state !== 'online'}
+        moves={moves || !isStanding}
         asleepSince={look.asleepSince}
       />
       {os ? (

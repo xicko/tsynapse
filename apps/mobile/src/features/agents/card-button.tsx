@@ -7,6 +7,7 @@ const leftAligned = Platform.OS === 'web' ? { style: { textAlign: 'left' as cons
 
 type CardButtonProps = {
   readonly label: string;
+  readonly described?: { readonly ids: string; readonly words: string };
   readonly onPress: ((event: unknown) => void) | undefined;
   readonly urgent?: boolean;
   readonly framed?: boolean;

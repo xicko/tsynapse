@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
 
 import { timeAgo, timeUntil } from '@/time/format-time';

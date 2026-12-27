@@ -39,7 +39,7 @@ export function useNoteMenu(body: string, others: readonly MenuItem[]): readonly
   const elsewhere = usePageEntries(links);
   return [
     ...links.map((link) => ({
-      name: `open ${link}`,
+      name: t`open ${link}`,
       label: links.length > 1 ? openWords(new URL(link).host) : t`Open the link`,
       icon: ExternalLink,
       run: () => void openAddress(link),

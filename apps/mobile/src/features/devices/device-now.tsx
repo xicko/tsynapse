@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { MessageCircle, Package, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';

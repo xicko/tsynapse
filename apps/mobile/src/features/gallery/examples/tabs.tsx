@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Folder, Inbox, Send } from '@tamagui/lucide-icons';
 import { Button, PageTabs, Row, showToast, Text } from '@tsynapse/ui';
 import { Breadcrumb } from '@tsynapse/ui/content/breadcrumb';
@@ -167,7 +168,8 @@ const oneIsOff = [
   { value: 'off', title: 'It does not open', disabled: true, children: 'Never seen.' },
 ];
 
-const lines = ['line', 'lines'] as const;
+const showLines = (lines: number) =>
+  plural(lines, { one: 'Show # more line', other: 'Show # more lines' });
 
 function ShowMores({ data }: ShownProps) {
   const [open, setOpen] = useState(false);
@@ -175,7 +177,7 @@ function ShowMores({ data }: ShownProps) {
     <YStack gap="$2">
       <ShowMore
         more={data.count}
-        unit={lines}
+        inWords={showLines}
         open={open}
         of={data.address}
         onPress={() => setOpen(!open)}

@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { scale, StatusDot, Text } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
@@ -16,7 +17,7 @@ const isSaid = (part: string | false | undefined): part is string => Boolean(par
 const heightOfALine = () => scale.lineHeight['2'] * PixelRatio.getFontScale();
 
 export function workOf(agents: number): string {
-  return agents === 1 ? '1 agent is working' : `${agents} agents are working`;
+  return plural(agents, { one: '# agent is working', other: '# agents are working' });
 }
 
 function stateOf(device: Device, agents: number, now: number): string {
@@ -28,7 +29,8 @@ function stateOf(device: Device, agents: number, now: number): string {
     return lastSeenAt ? `Seen ${timeAgo(lastSeenAt, now)}` : 'Never seen';
   }
   if (!inUseSince) return agents > 0 ? workOf(agents) : 'Online';
-  return agents > 0 ? `${inUseNow} · ${agents} ${agents === 1 ? 'agent' : 'agents'}` : inUseNow;
+  const work = agents > 0 && plural(agents, { one: '# agent', other: '# agents' });
+  return [inUseNow, work].filter(Boolean).join(' · ');
 }
 
 function aboutOf(device: Device, usualOwner: string | undefined, now: number): readonly string[] {

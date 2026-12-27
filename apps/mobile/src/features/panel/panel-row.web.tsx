@@ -99,8 +99,9 @@ function Thumbnail({ id, picture }: ThumbnailProps) {
 
 export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
   const { entry, place, chosen, loading, canPin, onPointer, onTake, onPin, onDelete } = props;
-  const { line, clip } = entry;
-  const facts = loading ? 'Loading…' : entry.facts;
+  const { line, clip, isSensitive } = entry;
+  const facts = loading ? t`Loading…` : entry.facts;
+  const name = isSensitive ? t`Hidden text` : line;
 
   useEffect(() => {
     if (chosen) document.getElementById(optionIdOf(place))?.scrollIntoView({ block: 'nearest' });

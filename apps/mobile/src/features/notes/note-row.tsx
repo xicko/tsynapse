@@ -24,10 +24,6 @@ type NoteRowProps = {
   readonly now: number;
 };
 
-function firstLabel(deviceName: string): string {
-  return deviceName.split('.')[0] || t`Unknown device`;
-}
-
 export const NoteRow = memo(function NoteRow({
   note,
   device,
@@ -43,7 +39,7 @@ export const NoteRow = memo(function NoteRow({
   const remove = () => deleteNote(id);
   const removal = {
     name: 'delete',
-    label: t`Delete`,
+    label: recipient === undefined ? t`Delete` : t`Delete for both`,
     icon: Trash2,
     danger: true,
     run: remove,
@@ -61,12 +57,16 @@ export const NoteRow = memo(function NoteRow({
       room={room}
       startsRun={startsRun}
       endsRun={endsRun}
-      foot={endsRun ? (waits ? `Waiting for ${recipient} · ${time}` : time) : undefined}
+      foot={endsRun ? (waits ? t`Waiting for ${recipient} · ${time}` : time) : undefined}
       menu={menu}
       tools={
         <>
           <CopyButton iconOnly label={t`Copy message`} text={body} />
-          <IconButton icon={Trash2} label={t`Delete message`} onPress={remove} />
+          <IconButton
+            icon={Trash2}
+            label={recipient === undefined ? t`Delete message` : t`Delete message for both`}
+            onPress={remove}
+          />
         </>
       }
     />

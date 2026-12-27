@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Row, StatusDot, Text } from '@tsynapse/ui';
 import { ScrollView, XStack } from 'tamagui';
 
@@ -29,7 +30,7 @@ export function ChatRow({ place, ownId, now, shown = false, onPress }: ChatRowPr
       titleLines={1}
       detail={latest ? said : undefined}
       detailLines={1}
-      label={[name, isNew && 'new message', latest && said].filter(Boolean).join('. ')}
+      label={[name, isNew && t`new message`, latest && said].filter(Boolean).join('. ')}
       shown={shown}
       leading={<ChatFace place={place} size={chatFaceSize} />}
       trailing={

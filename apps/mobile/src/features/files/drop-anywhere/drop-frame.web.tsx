@@ -1,5 +1,5 @@
 import { FolderDown, Send } from '@tamagui/lucide-icons';
-import { scale, Text } from '@tsynapse/ui';
+import { scale, Spoken, Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -45,9 +45,10 @@ export function DropFrame({ targetId, box }: Hovered) {
     <div style={wholeWindow}>
       <View position="absolute" borderWidth="$line.strong" borderColor="$accentText" {...place} />
       <XStack position="absolute" l={0} r={0} b="$6" justify="center">
-        <XStack
+        <Spoken
           theme="accent"
           role="status"
+          flexDirection="row"
           items="center"
           gap="$2"
           px="$4"
@@ -60,7 +61,7 @@ export function DropFrame({ targetId, box }: Hovered) {
           <Text color="$color" fontWeight="600">
             {label}
           </Text>
-        </XStack>
+        </Spoken>
       </XStack>
     </div>
   );

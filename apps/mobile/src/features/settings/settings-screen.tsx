@@ -90,10 +90,14 @@ function Settings() {
           </Group>
           <YStack pt="$2" gap="$3">
             <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
-          </View>
-          <View pt="$2">
+            <ColorSpots
+              label="Color"
+              choices={colorChoices}
+              selected={color}
+              onSelect={chooseColor}
+            />
             <LanguageSetting />
-          </View>
+          </YStack>
         </Section>
         <NeedsAttention onlyIf="late" />
         <HubSettings />

@@ -17,6 +17,7 @@ use crate::{
     page::Stage,
     to_send::ToSend,
     window::{self, LABEL, bring_forward, create},
+    words::Reason,
 };
 
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
@@ -140,13 +141,13 @@ pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
     is_gone
 }
 
-pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
+pub async fn in_use(app: &AppHandle) -> Option<Reason> {
     if window::is_visible(app) {
-        return Some("the window is open");
+        return Some(Reason::WindowOpen);
     }
     for window in window::all(app) {
         if holds_something(app, &window).await {
-            return Some("the page holds something unfinished");
+            return Some(Reason::PageUnfinished);
         }
     }
     None

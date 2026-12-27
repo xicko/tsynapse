@@ -30,8 +30,6 @@ use crate::{
     words::{self, Language, words},
 };
 
-pub mod sending;
-
 type App<'a> = State<'a, Arc<Desktop>>;
 
 #[tauri::command]
@@ -68,6 +66,15 @@ pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Resul
     if before.theme != theme {
         panel::set_theme(window.app_handle(), theme)?;
     }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_color(desktop: App<'_>, color: Color) -> Result<()> {
+    desktop.change(|settings| {
+        settings.color = color;
+        Ok(())
+    })?;
     Ok(())
 }
 

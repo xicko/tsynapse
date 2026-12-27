@@ -28,7 +28,7 @@ export function whatIsLost(left: AgentWorktreeRemoval): string {
     other: '# commits that are on no branch',
   });
   const parts = [...(files > 0 ? [changed] : []), ...(commits > 0 ? [onNoBranch] : [])];
-  const holds = parts.length > 0 ? `It holds ${joined(parts)}.` : undefined;
+  const holds = parts.length > 0 ? `It holds ${inAList(parts)}.` : undefined;
   return [holds, ignoredText(left), 'This cannot be undone.'].filter(Boolean).join(' ');
 }
 

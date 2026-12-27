@@ -37,8 +37,9 @@ class FactsReporterTest {
     assertEquals("Android 16", request.json.getString("system"))
     assertFalse(request.json.getBoolean("receivesFiles"))
     assertFalse(request.json.getBoolean("receivesCopies"))
+    assertFalse(request.json.getBoolean("receivesChats"))
     assertFalse(request.json.getBoolean("fetchesStraight"))
-    assertEquals(8, request.json.length())
+    assertEquals(9, request.json.length())
     assertTrue(report())
     assertEquals(1, received().size)
   }
@@ -73,7 +74,7 @@ class FactsReporterTest {
     facts = facts.copy(receivesFiles = true)
     assertTrue(report())
     assertTrue(report())
-    assertEquals(listOf(8, 7, 6, 5), received().map { it.json.length() })
+    assertEquals(listOf(9, 8, 7, 6, 5), received().map { it.json.length() })
     assertEquals("Acme Phone 6", received().last().json.getString("model"))
   }
 
@@ -84,7 +85,7 @@ class FactsReporterTest {
     }
     facts = facts.copy(receivesFiles = true, receivesCopies = true)
     assertTrue(report())
-    assertEquals(listOf(8, 7, 6), received().map { it.json.length() })
+    assertEquals(listOf(9, 8, 7, 6), received().map { it.json.length() })
     assertTrue(received().last().json.getBoolean("receivesFiles"))
   }
 
@@ -107,9 +108,13 @@ class FactsReporterTest {
     }
     facts = facts.copy(receivesFiles = true, receivesCopies = true, fetchesStraight = true)
     assertTrue(report())
-    assertEquals(listOf(8, 7), received().map { it.json.length() })
+    assertTrue(received().last().json.has("receivesChats"))
+    assertEquals(listOf(9, 8), received().map { it.json.length() })
     assertTrue(received().last().json.getBoolean("receivesCopies"))
   }
+
+  @Test
+  fun `this app takes chats`() = assertTrue(PhoneFacts.read(context, receivesFiles = false, receivesCopies = false).receivesChats)
 
   @Test
   fun `says that it takes files as soon as that changes`() {

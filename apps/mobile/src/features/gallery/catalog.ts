@@ -82,6 +82,7 @@ const catalog = [
       { name: 'Checkbox', words: 'tick' },
       { name: 'Radio', words: 'option' },
       { name: 'RadioTile', words: 'option card' },
+      { name: 'ColorSpots', words: 'color picker swatch palette' },
       { name: 'ChoiceList', words: 'radio options select' },
       { name: 'ChoiceGroup', also: ['MultiChoiceGroup'], words: 'radio options' },
       { name: 'Segments', words: 'segmented control' },
@@ -153,7 +154,7 @@ const catalog = [
     inside: 'Tabs, steps, parts that fold',
     icon: PanelsTopLeft,
     components: [
-      { name: 'PageTabs', words: 'tab bar' },
+      { name: 'PageTabs', also: ['InsteadOfTabs'], words: 'tab bar' },
       { name: 'Breadcrumb', words: 'path trail navigation' },
       { name: 'Pagination', words: 'pager next previous' },
       { name: 'PageDots', words: 'pager indicator' },
@@ -183,7 +184,7 @@ const catalog = [
       { name: 'LimitBars', of: 'agents', words: 'quota usage' },
       { name: 'RoomRing', of: 'agents', words: 'context donut' },
       { name: 'BatteryBar', of: 'devices', words: 'charge' },
-      { name: 'BatteryMark', of: 'devices', words: 'charge' },
+      { name: 'LevelMark', of: 'devices', words: 'battery charge' },
       { name: 'VitalRow', of: 'devices', words: 'processor memory sparkline' },
     ],
   },
@@ -220,7 +221,7 @@ const catalog = [
   {
     id: 'sheets',
     title: 'Sheets and menus',
-    inside: 'Dialogs, questions, menus, popovers',
+    inside: 'Dialogs, questions, popovers',
     icon: PanelBottomOpen,
     components: [
       { name: 'BottomSheet', words: 'modal dialog drawer popup' },

@@ -99,7 +99,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
         <DoneWithRoot done={done} />
       </Reveal>
       <Reveal open={note !== undefined} inGap="$2">
-        <Text aria-live="polite" px="$4" fontSize="$2" color="$color">
+        <Text role="status" px="$4" fontSize="$2" color="$color">
           {note}
         </Text>
       </Reveal>

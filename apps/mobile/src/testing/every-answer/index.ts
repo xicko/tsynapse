@@ -4,6 +4,7 @@ import type { EveryAnswer } from './answer-types.ts';
 import { answersOfSaving, artifactAnswers } from './artifacts.ts';
 import { batteryAnswers } from './battery.ts';
 import { chatAnswers } from './chat.ts';
+import { answersOfOneChat, chatsAnswers } from './chats.ts';
 import { conversationAnswers } from './conversations.ts';
 import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
@@ -22,6 +23,7 @@ import { takeBackAnswers } from './take-back.ts';
 
 export { ids, now } from './basics.ts';
 export const answersOfOne: Readonly<Record<string, unknown>> = {
+  ...answersOfOneChat,
   ...answersOfOneDevice,
   ...answersOfSaving,
 };
@@ -32,6 +34,7 @@ export const everyAnswer: EveryAnswer = {
   ...artifactAnswers,
   ...batteryAnswers,
   ...chatAnswers,
+  ...chatsAnswers,
   ...conversationAnswers,
   ...dayAnswers,
   ...deviceAnswers,

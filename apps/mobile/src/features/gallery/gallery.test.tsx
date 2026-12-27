@@ -22,6 +22,7 @@ const notShown: Readonly<Record<string, string>> = {
   RestsWhen: 'lets what moves inside rest, and draws nothing',
   RowClosed: 'a context for the row that is swiped away',
   ScrollbarHost: 'draws the scrollbars of the whole window',
+  Spoken: 'lets a phone say what appears in it, and draws nothing',
   UnseenWhile: 'keeps what is hidden from being read or pressed, and draws nothing',
 };
 
@@ -104,17 +105,24 @@ const tooSmall = () =>
     .flatMap(({ props }) => heightsToHit(props))
     .filter((height) => height < leastTarget);
 
+const deafToKeys = () =>
+  (['button', 'tab', 'switch', 'checkbox', 'radio'] as const)
+    .flatMap((role) => screen.queryAllByRole(role))
+    .filter(({ props }) => props['focusable'] !== true && props['aria-disabled'] !== true)
+    .map(({ props }) => props['aria-label'] as unknown);
+
 const usualBar = 'data=usual&theme=system&direction=ltr';
 const amount = (name: string) => screen.getByRole('radio', { name });
 const button = (name: RegExp) => screen.getByRole('button', { name });
 
 test.each(categories)(
-  '$title can be drawn with all data and from both sides, and a finger finds 48 dp',
+  '$title can be drawn with all data and from both sides, and a finger and the keys reach it',
   async ({ id, components }) => {
     await openApp(hub, `/settings/components/${id}?${usualBar}`);
     const [first] = components;
     expect(await screen.findByTestId(testIdOf(first?.name ?? ''))).toBeOnTheScreen();
     expect(tooSmall()).toEqual([]);
+    expect(deafToKeys()).toEqual([]);
     for (const name of ['Small', 'A lot', 'Breaking']) {
       fireEvent.press(amount(name));
       await waitFor(() => expect(amount(name)).toBeChecked());
@@ -146,20 +154,12 @@ test('the bar keeps its choice for the next category, and changes neither the ap
   expect(new Set(hub.requests.map(({ path }) => path))).toEqual(asked);
 });
 
-test('the keys of a keyboard reach on a phone whatever can be pressed', async () => {
-  await openApp(hub, '/settings/components');
-  await screen.findByTestId('specimen-Button-all');
-  const parts = (['button', 'tab', 'switch', 'checkbox', 'radio'] as const).flatMap((role) =>
-    screen.getAllByRole(role),
-  );
-  expect(parts.length).toBeGreaterThan(100);
-  const isDeaf = ({ props }: (typeof parts)[number]) =>
-    props['focusable'] !== true && props['aria-disabled'] !== true;
-  expect(parts.filter(isDeaf).map(({ props }) => props['aria-label'] as unknown)).toEqual([]);
-});
-
-test('the bar changes the data, the theme and the direction of this page only, without the hub', async () => {
-  const before = useThemeStore.getState();
+test.each([
+  ['dropdown', 'SelectField', 'choices'],
+  ['modal', 'BottomSheet', 'sheets'],
+  ['toast', 'showToast', 'messages'],
+  ['text field', 'TextField', 'fields'],
+])('a search for %s finds %s and opens %s', async (typed, name, category) => {
   const app = await openApp(hub, '/settings/components');
   fireEvent.changeText(await screen.findByRole('searchbox'), typed);
   const [first] = await screen.findAllByRole('button', { name: new RegExp(`^${name}`) });

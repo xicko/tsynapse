@@ -143,7 +143,15 @@ pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
 
 pub fn path_in_front(app: &AppHandle) -> Option<String> {
     let address = in_front(app)?.url().ok()?;
-    Some(address.path().to_owned())
+    Some(page_at(&address))
+}
+
+fn page_at(address: &Url) -> String {
+    let page = address.path();
+    address
+        .query_pairs()
+        .find(|(name, _)| name == SHOWN_BESIDE)
+        .map_or_else(|| page.to_owned(), |(_, item)| format!("{page}/{item}"))
 }
 
 pub fn starts_hidden(arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {

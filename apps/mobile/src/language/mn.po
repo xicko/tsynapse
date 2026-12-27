@@ -602,7 +602,7 @@ msgstr "{count, plural, one {# сарын өмнө} other {# сарын өмнө
 msgid "{count, plural, one {# month} other {# months}}"
 msgstr "{count, plural, one {# сар} other {# сар}}"
 
-#: apps/mobile/src/features/notes/notes-screen.tsx
+#: apps/mobile/src/features/notes/chat-view.tsx
 #, fuzzy
 msgid "{count, plural, one {# new message} other {# new messages}}"
 msgstr "{count, plural, one {# шинэ мессеж} other {# шинэ мессеж}}"
@@ -2102,7 +2102,7 @@ msgstr "уншиж чадсангүй"
 msgid "Could not copy"
 msgstr "Хуулж чадсангүй"
 
-#: apps/mobile/src/features/notes/notes-screen.tsx
+#: apps/mobile/src/features/notes/chat-view.tsx
 #, fuzzy
 msgid "Could not load messages"
 msgstr "Мессежүүдийг ачаалж чадсангүй"
@@ -2166,6 +2166,11 @@ msgstr "Устгах"
 #, fuzzy
 msgid "Delete {over}"
 msgstr "{over}-г устгах"
+
+#: apps/mobile/src/features/notes/note-row.tsx
+#, fuzzy
+msgid "Delete for both"
+msgstr "Хоёуланд нь устгах"
 
 #: apps/mobile/src/features/notes/note-row.tsx
 #, fuzzy
@@ -2768,6 +2773,11 @@ msgstr "хэмжиж байна…"
 #, fuzzy
 msgid "Message"
 msgstr "Мессеж"
+
+#: apps/mobile/src/features/notes/notes-queries.ts
+#, fuzzy
+msgid "Message deleted"
+msgstr "Мессежийг устгалаа"
 
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #, fuzzy
@@ -4817,7 +4827,7 @@ msgstr "Power Management дотор \"Allow this device to wake the computer\"-�
 msgid "Undo"
 msgstr "Буцаах"
 
-#: apps/mobile/src/features/notes/note-row.tsx
+#: apps/mobile/src/features/notes/first-label.ts
 #, fuzzy
 msgid "Unknown device"
 msgstr "Үл мэдэгдэх төхөөрөмж"

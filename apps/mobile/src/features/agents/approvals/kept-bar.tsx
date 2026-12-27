@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
-import { Button, StateRing, Text } from '@tsynapse/ui';
+import { Button, Spoken, StateRing, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
@@ -36,7 +36,7 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
       {error && !wasAnsweredBefore(error) ? (
         <Notice tone="error" title="It was not taken back" message={failureMessage(error)} />
       ) : null}
-      <YStack role="status" gap="$1">
+      <Spoken role="status" gap="$1">
         <XStack items="center" gap="$2">
           <StateRing state="waiting" />
           <Text shrink={1} fontWeight="600">
@@ -53,7 +53,7 @@ export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProp
             ? t`It counts until ${until}, and then for this session.`
             : t`It counts until ${until}.`}
         </Text>
-      </YStack>
+      </Spoken>
       <XStack>
         <Button look="outline" icon={Undo2} busy={isPending} onPress={takeBack}>
           Take it back

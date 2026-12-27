@@ -29,7 +29,8 @@ import { deviceWith } from '../mock-parts';
 
 const systems = ['windows', 'macOS', 'linux', 'android', 'iOS'];
 
-const characterStates = ['online', 'working', 'offline', 'glad', 'waking'] as const;
+const nights = [0, 1, 2, 3, 4].map((second) => `2026-12-27T10:00:0${second}Z`);
+const characterStates = ['online', 'inUse', 'working', 'offline', 'glad', 'waking'] as const;
 
 function FileBadges({ data }: ShownProps) {
   return (
@@ -72,6 +73,13 @@ function Characters() {
           small={index < 3 ? 'row' : 'line'}
         />
       ))}
+      {characters
+        .slice(0, 1)
+        .flatMap((character) =>
+          nights.map((night) => (
+            <Character key={night} character={character} state="offline" asleepSince={night} />
+          )),
+        )}
     </InLine>
   );
 }

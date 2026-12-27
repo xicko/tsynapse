@@ -23,7 +23,7 @@ export function PageComputerRows({ computers, onChoose }: PageComputerRowsProps)
           key={computer.id}
           title={computer.name}
           detail={detailOf(computer)}
-          icon={Monitor}
+          icon="computer"
           onPress={() => onChoose(computer)}
         />
       ))}

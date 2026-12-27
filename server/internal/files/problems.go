@@ -24,7 +24,7 @@ var (
 	errBusy          = huma.Error409Conflict("another chunk of this upload is still arriving")
 	errWrongOffset   = huma.Error409Conflict("the upload continues at another offset")
 	errTooLong       = huma.NewError(http.StatusRequestEntityTooLarge, "the chunk is longer than the upload or the chunk limit allows")
-	errWrongType     = huma.Error415UnsupportedMediaType("a chunk is sent as " + chunkType)
+	errWrongType     = huma.Error415UnsupportedMediaType(fmt.Sprintf("a chunk is sent as %s", chunkType))
 	errNoThumbnail   = huma.Error404NotFound("there is no thumbnail of this file")
 	errNotSender     = huma.Error403Forbidden("only the device that sent the file can add its thumbnail")
 	errNoView        = huma.Error415UnsupportedMediaType("there is no view of this kind of file, download it instead")
@@ -45,6 +45,7 @@ var (
 	errNoLength      = huma.NewError(http.StatusLengthRequired, "say how long the content is")
 	errNoContent     = huma.Error422UnprocessableEntity("the content is empty")
 	errTooLarge      = huma.NewError(http.StatusRequestEntityTooLarge, "the content is larger than allowed")
+	errNoCopy        = huma.Error404NotFound("this is no longer on the hub")
 )
 
 func atOffset(problem error, offset int64) error {

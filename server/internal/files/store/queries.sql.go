@@ -746,6 +746,56 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 	return items, nil
 }
 
+const findKeptContent = `-- name: FindKeptContent :one
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder, preview_id, preview_bytes, preview_sha256, project_name FROM files
+WHERE sha256 = $1::bytea
+  AND size_bytes = $2
+  AND group_id IS NULL
+  AND completed_at IS NOT NULL
+  AND expires_at IS NULL
+ORDER BY id DESC
+LIMIT 1
+`
+
+type FindKeptContentParams struct {
+	Sha256    []byte
+	SizeBytes int64
+}
+
+func (q *Queries) FindKeptContent(ctx context.Context, arg FindKeptContentParams) (File, error) {
+	row := q.db.QueryRow(ctx, findKeptContent, arg.Sha256, arg.SizeBytes)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+		&i.KeepSeconds,
+		&i.IdempotencyKey,
+		&i.RecipientID,
+		&i.DeliveredAt,
+		&i.DeliveryProblem,
+		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
+		&i.PreviewID,
+		&i.PreviewBytes,
+		&i.PreviewSha256,
+		&i.ProjectName,
+	)
+	return i, err
+}
+
 const findOfferID = `-- name: FindOfferID :one
 SELECT id FROM file_offers
 WHERE sender_id = $1 AND transfer_key = $2

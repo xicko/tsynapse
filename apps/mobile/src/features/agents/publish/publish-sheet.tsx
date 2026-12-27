@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, scale, Text } from '@tsynapse/ui';

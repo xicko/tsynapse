@@ -1,4 +1,3 @@
-import { t } from '@lingui/core/macro';
 import { Reveal, Spoken, Swap, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';

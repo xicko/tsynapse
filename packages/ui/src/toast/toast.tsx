@@ -45,7 +45,7 @@ const moves = {
 
 function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
   const { icon: Icon, color, live } = looks[tone];
-  const region = useLiveRegion(live);
+  useEffect(() => countToastDown, []);
   return (
     <XStack
       width="92%"
@@ -64,7 +64,7 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
       <Pressable
         role="alert"
         aria-live={live}
-        {...region}
+        {...useLiveRegion(live)}
         focusable={false}
         onPress={hideToast}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}

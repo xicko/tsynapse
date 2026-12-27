@@ -219,7 +219,7 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 		return reply{status: http.StatusOK}
 	}
 	running.start(t)
-	running.push(t, core.Message{Title: "Hello"})
+	running.push(t, core.Message{Title: wording.AsIs("Hello")})
 	first, second := <-times, <-times
 	if waited := second.Sub(first); waited < time.Second {
 		t.Fatalf("tried again after %v", waited)

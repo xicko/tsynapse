@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const secret = "Summer2026!"

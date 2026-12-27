@@ -36,6 +36,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if err != nil {
 		return nil, err
 	}
+	outgoing.language = languageOf(ctx, s.dependencies.Devices, input.DeviceID)
 	limited, cancel := context.WithTimeout(ctx, trialPatience)
 	defer cancel()
 	if input.Provider == providerBark {

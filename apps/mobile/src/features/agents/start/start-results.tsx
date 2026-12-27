@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
 import { Button, Card, Text } from '@tsynapse/ui';

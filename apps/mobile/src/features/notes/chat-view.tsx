@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
@@ -36,13 +36,13 @@ const draftOf = ({ deviceId }: ChatPlace) => (deviceId === undefined ? 'note' : 
 
 const reachOf = ({ deviceId, name }: ChatPlace) =>
   deviceId === undefined
-    ? 'What you write here reaches every device on your tailnet.'
-    : `Only ${name} gets what you write here. The hub and its backups keep the text readable.`;
+    ? t`What you write here reaches every device on your tailnet.`
+    : t`Only ${name} gets what you write here. The hub and its backups keep the text readable.`;
 
 const whyNot = ({ device, name }: ChatPlace) =>
   device
-    ? `${name} cannot show messages yet. Open the tsynapse app there once.`
-    : `${name} is no longer on your tailnet.`;
+    ? t`${name} cannot show messages yet. Open the tsynapse app there once.`
+    : t`${name} is no longer on your tailnet.`;
 
 function DayName({ children }: { readonly children: string }) {
   return (
@@ -117,9 +117,9 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
             <FeedList
               feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
               newestAt="bottom"
-              loading="Loading messages…"
-              failed="Could not load messages"
-              empty={{ title: 'No messages yet', message: reachOf(place) }}
+              loading={t`Loading messages…`}
+              failed={t`Could not load messages`}
+              empty={{ title: t`No messages yet`, message: reachOf(place) }}
               countNew={(count) => plural(count, { one: '# new message', other: '# new messages' })}
               gap={0}
               rowsOf={(items) => [

@@ -4,6 +4,7 @@ import {
   Reveal,
   SheetButton,
   SheetButtons,
+  Spoken,
   Swap,
   Text,
 } from '@tsynapse/ui';
@@ -66,9 +67,9 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
   return (
     <>
       <Swap at={phase}>
-        <YStack gap="$2" aria-live="polite">
+        <Spoken role="status" gap="$2">
           <Text>{text}</Text>
-        </YStack>
+        </Spoken>
       </Swap>
       <Reveal open={percent !== undefined}>
         <ProgressBar label="Download of the new version" percent={percent ?? 100} />

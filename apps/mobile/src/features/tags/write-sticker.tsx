@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
+import { Check, Nfc } from '@tamagui/lucide-icons';
 import { Problem, scale, SheetButton, SheetButtons, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View, YStack } from 'tamagui';

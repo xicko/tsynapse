@@ -273,47 +273,19 @@ function LinesBetween({ data }: ShownProps) {
   );
 }
 
-const noTile = {
-  chosen: () => null,
-  choose: () => Promise.resolve('there' as const),
-};
-
-function TileChoices({ data }: ShownProps) {
-  const [first] = data.items;
-  return (
-    <Group>
-      <TileChoice
-        tiles={noTile}
-        tileName={first?.title ?? ''}
-        id="example"
-        name={first?.title ?? ''}
-        does={data.line}
-        offers={data.text}
-      />
-    </Group>
-  );
-}
-
-export const rows: SpecimenGroup = {
-  title: 'Rows and cards',
-  specimens: [
-    { name: 'Row', also: ['Group'], Shown: Rows },
-    {
-      name: 'InfoRow',
-      also: ['BelowRow', 'RowPicture', 'RoomForPictures'],
-      Shown: WithPictures,
-    },
-    { name: 'Name', Shown: Names },
-    { name: 'RowButton', Shown: RowButtons },
-    { name: 'GroupPart', Shown: Parts },
-    { name: 'Card', Shown: Cards },
-    { name: 'Facts', also: ['Fact'], Shown: FactLines },
-    { name: 'Section', also: ['WithInfo'], Shown: Sections },
-    { name: 'ActionLine', Shown: Lines },
-    { name: 'TileChoice', Shown: TileChoices },
-    { name: 'PageTabs', also: ['InsteadOfTabs'], Shown: Tabs },
-    { name: 'SwipeAway', Shown: Swiped },
-    { name: 'PageColumn', Shown: Column },
-    { name: 'GivingWay', Shown: Giving },
-  ],
+export const examples: Examples<'rows'> = {
+  Row: { Shown: Rows },
+  InfoRow: { Shown: WithPictures },
+  RowButton: { Shown: RowButtons },
+  GroupPart: { Shown: Parts },
+  Name: { Shown: Names },
+  Section: { Shown: Sections },
+  Card: { Shown: Cards },
+  Facts: { Shown: FactLines },
+  ActionLine: { Shown: Lines },
+  SwipeAway: { Shown: Swiped },
+  Line: { Shown: LinesBetween, states: 'only shows' },
+  FactSection: { Shown: DeviceFacts },
+  FileRow: { Shown: Files },
+  Shadows: { Shown: Shadows },
 };

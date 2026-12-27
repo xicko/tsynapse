@@ -28,7 +28,12 @@ function SpokenText({ telling, ...rest }: TextProps & { readonly telling: Heard 
 }
 
 export function Text({ fontSize = '$3', ...rest }: TextProps) {
-  const text = { fontSize, ...lineOf(fontSize), ...rest };
+  const text = {
+    fontSize,
+    ...lineOf(fontSize),
+    ...(rest.role === 'heading' ? belowTheTitleOfThePage : {}),
+    ...rest,
+  };
   const telling = tellingOf(rest);
   return telling ? <SpokenText telling={telling} {...text} /> : <TextPart {...text} />;
 }

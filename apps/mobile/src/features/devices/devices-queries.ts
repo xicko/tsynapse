@@ -44,6 +44,7 @@ export function useLookOf(deviceId: string) {
         character: config.character,
         online,
         isWaking: wakeResultOf(device)?.open === true,
+        isInUse: device.inUseSince !== undefined,
         asleepSince: online ? undefined : device.lastSeenAt,
       };
     },

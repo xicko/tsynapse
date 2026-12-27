@@ -135,6 +135,7 @@ type Device struct {
 	Battery         int
 	Charging        bool
 	OwnerLogin      string
+	Language        wording.Language
 
 	BelongsToOther bool
 }

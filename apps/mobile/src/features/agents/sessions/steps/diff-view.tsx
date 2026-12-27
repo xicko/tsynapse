@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentChange } from '@tsynapse/api';
 import { faded, reachable, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -90,10 +90,10 @@ const Line = memo(
   (before, after) => before.line === after.line && before.mark === after.mark,
 );
 
-const linesAdded = (count: number) =>
-  plural(count, { one: '# line added', other: '# lines added' });
-const linesRemoved = (count: number) =>
-  plural(count, { one: '# line removed', other: '# lines removed' });
+const addedLines = (lines: number) =>
+  plural(lines, { one: '# line added', other: '# lines added' });
+const removedLines = (lines: number) =>
+  plural(lines, { one: '# line removed', other: '# lines removed' });
 
 type LineCountsProps = Pick<AgentChange, 'added' | 'removed'>;
 
@@ -101,12 +101,12 @@ export function LineCounts({ added, removed }: LineCountsProps) {
   return (
     <XStack gap="$1.5">
       {added > 0 ? (
-        <Text fontSize="$1" color="$infoText" aria-label={linesAdded(added)}>
+        <Text fontSize="$1" color="$infoText" aria-label={addedLines(added)}>
           {`+${added.toLocaleString('en')}`}
         </Text>
       ) : null}
       {removed > 0 ? (
-        <Text fontSize="$1" color="$dangerText" aria-label={linesRemoved(removed)}>
+        <Text fontSize="$1" color="$dangerText" aria-label={removedLines(removed)}>
           {`−${removed.toLocaleString('en')}`}
         </Text>
       ) : null}
@@ -121,7 +121,11 @@ const kinds: Readonly<Record<AgentChange['kind'], string>> = {
   move: 'Moved',
 };
 
-const lineOrLines = ['line', 'lines'] as const;
+const notSent = (lines: number) =>
+  plural(lines, {
+    one: '# more line in this change, which the computer did not send',
+    other: '# more lines in this change, which the computer did not send',
+  });
 
 type DiffViewProps = {
   readonly id: string;
@@ -176,10 +180,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         <ShowMore more={left} step={linesAtOnce} inWords={showLines} onPress={takeMore} />
       ) : omitted > 0 ? (
         <Text fontSize="$1" color="$textMuted">
-          {plural(omitted, {
-            one: '# more line in this change, which the computer did not send',
-            other: '# more lines in this change, which the computer did not send',
-          })}
+          {notSent(omitted)}
         </Text>
       ) : null}
     </YStack>

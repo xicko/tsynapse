@@ -1,5 +1,4 @@
 import type { Bark } from '@tsynapse/api';
-import { BellRing, Download, Unplug } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Section, Spoken, SwitchRow } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 import { YStack } from 'tamagui';

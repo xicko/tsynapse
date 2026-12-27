@@ -1,4 +1,4 @@
-import { focusRing, fullTarget, motion, Spoken } from '@tsynapse/ui';
+import { focusRing, fullTarget, motion, reachable, Spoken } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';

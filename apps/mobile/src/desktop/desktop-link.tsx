@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useOtherAddresses } from '@/hub/saved-route';
+import { chosenLanguage } from '@/language/language';
 import { isOwnWindow } from '@/navigation/own-window';
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -46,7 +47,7 @@ function KeepWhatIsSent() {
   return null;
 }
 
-function TellTheme({ shell }: LinkProps) {
+function TellLook({ shell }: LinkProps) {
   const theme = useThemeStore((state) => state.choice);
   const color = useThemeStore((state) => state.color);
   const known = useDesktopStore(({ state }) => state?.language);
@@ -92,7 +93,7 @@ export function DesktopLink() {
       ) : (
         <>
           {isOwnWindow() ? <KeepWhatIsSent /> : <TellHub shell={shell} />}
-          <TellTheme shell={shell} />
+          <TellLook shell={shell} />
         </>
       )}
     </>

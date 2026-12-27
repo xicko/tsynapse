@@ -4,7 +4,7 @@ import type { UnfinishedCodePush } from '@tsynapse/api';
 import { inAList } from '@/language/in-a-list';
 
 import { filesText } from '../changes/counts';
-import { joined, namedFirst } from '../text/named-first';
+import { namedFirst } from '../text/named-first';
 import { revealHidden } from '../text/plain-text';
 
 const reasons = {

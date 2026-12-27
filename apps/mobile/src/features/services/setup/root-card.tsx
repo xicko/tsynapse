@@ -21,7 +21,7 @@ export function RootCard({ phoneRoot, root }: RootCardProps) {
         Use root
       </Button>
       <Reveal open={note !== undefined} inGap="$3">
-        <Text aria-live="polite" fontSize="$2" color="$color">
+        <Text role="status" fontSize="$2" color="$color">
           {note}
         </Text>
       </Reveal>

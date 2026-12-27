@@ -111,6 +111,9 @@ pub fn create(app: &AppHandle) -> Result<()> {
     for new in &list.new {
         file = file.item(&item(app, new, true)?);
     }
+    let close = MenuItemBuilder::with_id(CLOSE, names.close)
+        .accelerator("CmdOrCtrl+W")
+        .build(app)?;
     let edit = SubmenuBuilder::new(app, names.edit)
         .undo_with_text(names.undo)
         .redo_with_text(names.redo)
@@ -148,12 +151,7 @@ pub fn create(app: &AppHandle) -> Result<()> {
         .build()?;
     let menu = MenuBuilder::new(app)
         .item(&program)
-        .item(
-            &file
-                .separator()
-                .close_window_with_text(names.close)
-                .build()?,
-        )
+        .item(&file.separator().item(&close).build()?)
         .item(&edit)
         .item(
             &view

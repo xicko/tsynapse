@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { Group, SwitchRow } from '@tsynapse/ui';
+import { Group, Spoken, SwitchRow } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { View } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
@@ -76,9 +75,9 @@ export function UpdateNote({ node: { update, connected } }: NodeProps) {
   const told = update && tell(update, connected);
   if (!told) return null;
   return (
-    <View aria-live="polite">
+    <Spoken role="status" onlyChanges>
       <NodeNote icon="refresh" {...told} />
-    </View>
+    </Spoken>
   );
 }
 

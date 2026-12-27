@@ -38,7 +38,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
         </YStack>
       ) : null}
       <Reveal open={obstacle !== null} inGap="$3">
-        <Text aria-live="polite" px="$4" fontSize="$2" color="$color">
+        <Text role="status" px="$4" fontSize="$2" color="$color">
           {obstacle ? obstacleText(obstacle, name) : null}
         </Text>
       </Reveal>

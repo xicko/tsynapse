@@ -10123,6 +10123,8 @@ export interface components {
       readonly name: string;
       /** @description Where the sender keeps the file ready. The hub does not have it then */
       readonly offer?: components['schemas']['OfferSource'];
+      /** @description The project of the agent that made it. Absent when no agent did */
+      readonly projectName?: string;
       /** @description The computer or phone that the file is for. Absent when it is for every device */
       readonly recipientId?: string;
       /** @description Lowercase hex */

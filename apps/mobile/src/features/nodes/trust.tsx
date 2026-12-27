@@ -170,7 +170,7 @@ export function Withheld({ node, withheld }: WithheldProps) {
       detail={mayAllow ? undefined : howElse(node, withheld)}
     >
       {mayAllow ? <AllowButton node={node} capability={capability} /> : null}
-    </XStack>
+    </NodeNote>
   );
 }
 

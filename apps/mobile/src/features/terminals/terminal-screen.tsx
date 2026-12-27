@@ -25,6 +25,7 @@ import {
   type Pane,
 } from './panes';
 import { usePlaceName } from './places';
+import { showInPage } from './shown-terminals';
 import { useSplit } from './split/use-split';
 import { shownTabs } from './tabs/shown-tabs';
 import { tabAfter, tabBeside } from './tabs/tabs';
@@ -50,6 +51,8 @@ import {
   type OnPhone,
 } from './terminals-queries';
 import { TerminalsShape } from './terminals-shape';
+
+type NamedPane = Pick<Pane, 'terminal' | 'title'>;
 
 const nameOfLine = (direction: Direction) =>
   direction === 'right' ? 'Width of the left terminals' : 'Height of the upper terminals';
@@ -191,6 +194,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     ]
       .filter(Boolean)
       .join(' · ');
+  useTitleInPage(active && nameOf(active));
   const nameBeside = (pane: NamedPane) =>
     [nameOf(pane), !pane.title && !pane.terminal.tmux && pane.terminal.directory]
       .filter(Boolean)
@@ -272,6 +276,21 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
           onEnd={() => markEnded(id)}
         />
       ))}
+      {hasHiddenTab ? (
+        <TerminalTabs
+          tabs={shownTabs(tabs.ids, { terminals, panes: next, nameOfPlace })}
+          activeId={activeId}
+          onShow={(id) => {
+            place(id);
+            returnToTerminal();
+          }}
+          onClose={(id) => {
+            leave(id);
+            returnToTerminal();
+          }}
+          onNew={() => void openNext()}
+        />
+      ) : null}
       <SplitView
         split={split}
         panes={viewed}

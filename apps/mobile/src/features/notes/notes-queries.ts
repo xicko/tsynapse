@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { Api, Note } from '@tsynapse/api';
 
@@ -67,14 +68,14 @@ export function noteRemoval(session: HubSession) {
         queryClient.setQueriesData({ queryKey }, withoutItem(noteId));
       }
     },
-    onError: (error) => showFailure('Message not deleted', error),
+    onError: (error) => showFailure(t`Message not deleted`, error),
     onSettled: () => refreshNotes(queryClient),
   });
 }
 
 export function useDeleteNote() {
   const remove = useRemoval(noteRemoval(useHub()));
-  return (noteId: string) => remove(noteId, 'Message deleted');
+  return (noteId: string) => remove(noteId, t`Message deleted`);
 }
 
 export const useRemovedNotes = () => useRemoved(noteKeys.remove);

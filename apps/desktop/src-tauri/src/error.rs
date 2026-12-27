@@ -53,7 +53,7 @@ pub enum Error {
     #[error("the file did not arrive: it was interrupted")]
     DeliveryInterrupted,
     #[error("{0}")]
-    Mirror(&'static str),
+    Mirror(Reason),
     #[error("that did not reach the clipboard: {0}")]
     Clipboard(String),
     #[error("these keys cannot open the panel: {0}")]

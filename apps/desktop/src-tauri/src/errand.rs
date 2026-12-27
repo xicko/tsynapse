@@ -6,7 +6,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use crate::{error::Result, node::About, window};
+use crate::{error::Result, node::About, window, words::Language};
 
 const MENU: &str = include_str!("../menu.json");
 

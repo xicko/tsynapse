@@ -9,6 +9,7 @@ export const storageKeys = {
   hubRoute: 'hub-route',
   theme: 'theme',
   language: 'language',
+  color: 'color',
   biometricLock: 'biometric-lock',
   lockAfter: 'lock-after',
   agentsSeen: 'agents-seen',

@@ -8,8 +8,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const noInstalls = "An older version of tsyn runs on %s, which cannot install a build. It has to be updated."
-
 func (s *Service) InstallForAgent(ctx context.Context, deviceID string, file core.PhoneFile) (note string, err error) {
 	build, err := file.Open(ctx)
 	if err != nil {

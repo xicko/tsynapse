@@ -1,5 +1,5 @@
 import type { Paperclip } from '@tamagui/lucide-icons';
-import { FadeIn, scale, Text } from '@tsynapse/ui';
+import { FadeIn, scale, Spoken, Text } from '@tsynapse/ui';
 import { StyleSheet } from 'react-native';
 import { View, XStack } from 'tamagui';
 
@@ -24,9 +24,10 @@ export function DropHint({ icon: Icon, children }: DropHintProps) {
         rounded="$6"
       />
       <XStack flex={1} items="center" justify="center">
-        <XStack
+        <Spoken
           theme="accent"
           role="status"
+          flexDirection="row"
           items="center"
           gap="$2"
           px="$4"
@@ -38,7 +39,7 @@ export function DropHint({ icon: Icon, children }: DropHintProps) {
           <Text color="$color" fontWeight="600">
             {children}
           </Text>
-        </XStack>
+        </Spoken>
       </XStack>
     </FadeIn>
   );

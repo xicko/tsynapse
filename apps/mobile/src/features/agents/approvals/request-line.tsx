@@ -1,6 +1,6 @@
 import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
-import { focusRing, reachable, Reveal, scale, Text } from '@tsynapse/ui';
+import { focusRing, reachable, Reveal, scale, Spoken, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 

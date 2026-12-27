@@ -129,6 +129,14 @@ const bareText = [
       'Use Text of @tsynapse/ui, which has a size and its line height, or TextPart inside of a text.',
   },
 ];
+const silentOnPhones = [
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^(View|XStack|YStack)$/]:not(:has(> JSXAttribute[name.name='aria-label'])) > JSXAttribute:matches([name.name='role'][value.value=/^(status|alert)$/], [name.name='aria-live'][value.value=/^(polite|assertive)$/])",
+    message:
+      'A phone does not say what appears in here. Use Spoken of @tsynapse/ui, or a Text with this role.',
+  },
+];
 const opensNoFold = [
   'apps/mobile/src/components/app-error-boundary.tsx',
   'apps/mobile/src/features/agents/{beside/beside-buttons,live/activity}.tsx',
@@ -374,9 +382,12 @@ export default defineConfig([
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, bareText, code, drawnByHand, foldedByHand, ...movement),
+    rules: forbid(words, bareText, silentOnPhones, code, drawnByHand, foldedByHand, ...movement),
   },
-  { files: opensNoFold, rules: forbid(words, bareText, code, drawnByHand, ...movement) },
+  {
+    files: opensNoFold,
+    rules: forbid(words, bareText, silentOnPhones, code, drawnByHand, ...movement),
+  },
   {
     files: [
       'packages/ui/src/{choices,components,show}/**/*.tsx',
@@ -384,13 +395,14 @@ export default defineConfig([
       'packages/ui/src/fields/parts/listed-line.tsx',
     ],
     ignores: tests,
-    rules: forbid(words, bareText, code, ...movement),
+    rules: forbid(words, bareText, silentOnPhones, code, ...movement),
   },
   {
     files: movesWhatIsBeside,
     rules: forbid(
       words,
       bareText,
+      silentOnPhones,
       code,
       drawnByHand,
       foldedByHand,
@@ -401,7 +413,15 @@ export default defineConfig([
   },
   {
     files: isAskedAbove,
-    rules: forbid(words, bareText, code, outsideOfJavaScript, underTheFinger, withoutLayout),
+    rules: forbid(
+      words,
+      bareText,
+      silentOnPhones,
+      code,
+      outsideOfJavaScript,
+      underTheFinger,
+      withoutLayout,
+    ),
   },
   {
     files: ['**/*.test.tsx'],
@@ -448,7 +468,7 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, bareText, code, foldedByHand, ...movement, {
+    rules: forbid(words, bareText, silentOnPhones, code, foldedByHand, ...movement, {
       selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
       message:
         'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',

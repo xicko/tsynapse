@@ -14223,6 +14223,10 @@
             "$ref": "#/components/schemas/OfferSource",
             "description": "Where the sender keeps the file ready. The hub does not have it then"
           },
+          "projectName": {
+            "description": "The project of the agent that made it. Absent when no agent did",
+            "type": "string"
+          },
           "recipientId": {
             "description": "The computer or phone that the file is for. Absent when it is for every device",
             "type": "string"

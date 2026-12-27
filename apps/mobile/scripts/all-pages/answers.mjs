@@ -40,11 +40,11 @@ const answersBySchema = new Map(
   ]),
 );
 
-function valueOf(template, path, schema) {
+function valueOf(template, path, schema, chat) {
   const list = everyAnswer[template.replace(/\/\{[^}]+\}$/, '')];
   const id = path.split('/').at(-1);
   return (
-    answersOfOne[path] ??
+    answersOfOne[chat ? `${path}?with=${chat}` : path] ??
     list?.items?.find((item) => item.id === id) ??
     everyAnswer[template] ??
     answersBySchema.get(schema) ??
@@ -83,7 +83,7 @@ function answerTo({ path, method = 'GET', search }, change) {
   if (documents[type]) return { status, contentType: type, body: documents[type] };
   if (type !== 'application/json') return problem(404, 'there is no such file');
   const everything = onlyOfList(
-    valueOf(template, path, schema),
+    valueOf(template, path, schema, search?.get('with')),
     template,
     search?.get('show') ?? 'review',
   );

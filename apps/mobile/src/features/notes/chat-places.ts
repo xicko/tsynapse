@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, Note } from '@tsynapse/api';
 
 import { isMissing } from '@/hub/is-missing';
@@ -36,7 +37,7 @@ export function useChatPlaces() {
 
   const everyone: KnownPlace = {
     id: everyoneId,
-    name: 'Everyone',
+    name: t`Everyone`,
     latest: newest.data,
     takesMessages: true,
   };
@@ -65,7 +66,7 @@ export function useChatPlaces() {
     return {
       id: wanted,
       deviceId: wanted,
-      name: nameOf(wanted) ?? 'This device',
+      name: nameOf(wanted) ?? t`This device`,
       device: deviceWith(wanted),
       takesMessages: chats.data === undefined,
       isNew: false,

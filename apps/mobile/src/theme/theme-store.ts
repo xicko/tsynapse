@@ -58,12 +58,16 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   chooseColor: (color) => {
     if (color === get().color) return;
     storage.set(storageKeys.color, color);
-    fadeOver(() => {
-      wear(color);
-      set({ color });
-    });
+    changeColor(color);
   },
 }));
+
+function changeColor(color: ColorName) {
+  fadeOver(() => {
+    wear(color);
+    useThemeStore.setState({ color });
+  });
+}
 
 if (useThemeStore.getState().color !== usualColor) wear(useThemeStore.getState().color);
 
@@ -72,6 +76,7 @@ Appearance.addChangeListener(() =>
 );
 
 whenChangedElsewhere((key) => {
+  if (key === storageKeys.color) changeColor(savedColor());
   if (key !== storageKeys.theme) return;
   const choice = savedChoice();
   useThemeStore.setState({ choice, theme: themeOf(choice) });

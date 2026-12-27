@@ -73,28 +73,8 @@ const senderOf = (deviceId: string, state: NotificationSender['state']): Notific
   waiting: 0,
 });
 
-const chatNote: Note = {
-  id: idOf(520),
-  deviceId: 'laptop',
-  deviceName: 'laptop.example.test',
-  recipientId: 'phone',
-  createdAt: at(-8),
-  body: words,
-};
-
 export const messageAnswers = {
   '/notes': { items: listOf(20, noteOf) },
-  '/chats': {
-    items: [
-      {
-        deviceId: 'laptop',
-        deviceName: 'laptop.example.test',
-        takesMessages: true,
-        latest: chatNote,
-      },
-      { deviceId: 'desktop', deviceName: 'desktop.example.test', takesMessages: true },
-    ],
-  },
   '/clips': { items: [copiedPicture, ...listOf(20, clipOf).slice(1)] },
   '/clips/latest': copiedPicture,
   '/clips/pins': { items: listOf(3, pinOf) },

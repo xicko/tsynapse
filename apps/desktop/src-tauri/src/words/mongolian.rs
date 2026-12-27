@@ -283,11 +283,12 @@ fn problem(error: &Error) -> String {
         Error::NotDelivered(cause) => format!("файл энэ замаар хүрсэнгүй: {cause}"),
         Error::DeliveryInterrupted => "файл хүрсэнгүй: илгээж байхад тасалдсан".into(),
         Error::Mirror(cause) => reason(*cause).into(),
-        Error::Clipboard(cause) => format!("текстийг clipboard-д хуулж чадсангүй: {cause}"),
+        Error::Clipboard(cause) => format!("clipboard-д хуулж чадсангүй: {cause}"),
         Error::Keys(cause) => format!("эдгээр товчоор самбарыг нээх боломжгүй: {cause}"),
         Error::PlainKey => "Ctrl, Alt эсвэл Cmd товчийг өөр товчтой хамт дарна уу".into(),
         Error::KeysOfTheOtherPart => "эдгээр товч самбарын нөгөө хэсгийг нээдэг".into(),
         Error::OutsideTailnet => "энэ хаяг tailnet дотор алга".into(),
+        Error::NoSession => "энэ бол агентын session биш".into(),
         Error::NoScreenProgram => "энэ компьютерын дэлгэцийг нээх програм энд алга".into(),
         #[cfg(windows)]
         Error::RemoteDesktop(cause) => format!("Remote Desktop эхэлсэнгүй: {cause}"),
