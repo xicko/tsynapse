@@ -181,7 +181,7 @@ test('a backup made by hand shows when it is done', async () => {
 test('a hub that fails says so and the choices wait', async () => {
   hub.fail('get', '/backup-state', 500, { detail: 'the database is away' });
   renderWithHub(hub, <BackupSection />);
-  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  expect(await screen.findByText('The database is away.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Backup choices' })).toBeDisabled();
   hub.answer('get', '/backup-state', () => state);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
