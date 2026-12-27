@@ -1,0 +1,51 @@
+# Vocabulary
+
+One name for each thing. The app, the hub and its messages use plain words, because their reader may not be a developer. Code and documents use the usual technical terms.
+
+## Things
+
+| In the app | In code and documents | What it is |
+| --- | --- | --- |
+| hub | hub | the server of one person. It connects all devices and stores what they share |
+| device | device | any phone, tablet or computer in the tailnet |
+| computer | node | a computer on which `tsyn node` runs. The app never says "node" |
+| what a computer offers, and what you allow | capability, trust | a function of a node that the hub may use, such as `terminal`, and the approval for it |
+| agent | agent, `provider` | Claude Code or Codex at work. `provider` says which of the two |
+| session | session | everything between you and one agent, from the first prompt on |
+| turn | turn, `run` | the work of an agent from one message until it waits for the next one |
+| request | `approval` | what an agent needs from you before it continues: a permission, an answer to a question, or the approval of a plan |
+| project | project | the sessions that work in one repository or folder |
+| manager, worker | manager, crew | an agent that leads a project, and one that it started |
+| helper | subagent | an agent inside of a session, started by the agent itself |
+| usage limit | limit | how much of a subscription an agent has used |
+| job | job | something that the hub does at a time or when you press it: a reminder, a check, a command, a prompt. The page is called **Schedules** |
+| rule | rule | "when this happens, do that" |
+| notification | notification | what an app on one of your devices shows, and tsynapse shows on the others |
+| message | push message, note, prompt | a text that somebody sends: you in a chat or to an agent, or the hub to you |
+| copied text | clip | a text or picture in the shared clipboard |
+
+## Actions
+
+| Word | Use it for | Not |
+| --- | --- | --- |
+| continue | work that was interrupted or waits | go on |
+| turn on, turn off | a device, a switch | go on, go off |
+| delete | something is destroyed | go, go away |
+| remove | something leaves a list and still exists | take off |
+| send | a message, a file, an answer | go out |
+| allow, deny | a permission | let through |
+| stop | a turn, a recording, a transfer | end, unless a program closes |
+| check | see whether something is right | look, look whether |
+| log in | an account | sign in |
+
+## States
+
+| Word | What it says | Not |
+| --- | --- | --- |
+| online, offline | whether a device can be reached | away, gone |
+| at home, away | where a person with a phone is | |
+| deleted | it no longer exists | gone |
+| free space | on a disk | room |
+| usage left | of a usage limit | room |
+
+A new word belongs into this table before it belongs into the app. The Mongolian of each word is in `apps/mobile/src/language/mn.po`.

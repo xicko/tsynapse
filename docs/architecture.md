@@ -25,6 +25,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 
 | Page | About |
 | --- | --- |
+| [words.md](words.md) | which word the app uses for each thing, and which one the code uses |
 | [places.md](architecture/places.md) | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
 | [devices.md](architecture/devices.md) | devices, places, waking and turning off |

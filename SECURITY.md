@@ -2,10 +2,10 @@
 
 tsynapse can run commands on phones and computers, so a mistake here can be serious. Thank you for looking.
 
-**Report it in private:** open the tab **Security** of this repository and choose **Report a vulnerability**. Please do not open an issue for it.
+**Report vulnerabilities privately:** open the tab **Security** of this repository and choose **Report a vulnerability**. Please do not open an issue for it.
 
-Write down which part it is, what somebody needs for it (a device in the tailnet, an allowed login, nothing at all), the steps, and the version from **Settings > About**. Leave out real names, addresses and keys. This is the project of one person, so an answer can take some days.
+Describe the affected component, the required access (a device in the tailnet, an allowed login, none), the steps to reproduce, and the version from **Settings > About**. Do not include real names, addresses or keys. This project has one maintainer, so an answer can take some days.
 
-**Only the newest release gets fixes.** Hubs, computers and apps follow it by themselves.
+**Only the latest release receives fixes.** Nodes and apps update automatically from the hub.
 
-What tsynapse protects, how, and what it does not protect is in [docs/security.md](docs/security.md), and for coding agents in [docs/security-of-agents.md](docs/security-of-agents.md). Known limits are written there and need no report, for example that everybody in `TSYN_ALLOWED_LOGINS` can do everything.
+The threat model is in [docs/security.md](docs/security.md), and for coding agents in [docs/security-of-agents.md](docs/security-of-agents.md). Please do not report the known limitations listed there, for example that everyone in `TSYN_ALLOWED_LOGINS` has full access.

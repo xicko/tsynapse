@@ -2,9 +2,9 @@
 
 Thank you for helping. A bug report with clear steps is worth as much as code.
 
-- **A bug or an idea:** open an issue. For a hole in the security, see [SECURITY.md](SECURITY.md).
+- **A bug or an idea:** open an issue. For a vulnerability, see [SECURITY.md](SECURITY.md).
 - **A small fix:** open a pull request.
-- **Something bigger:** open an issue first, so that nobody builds what does not fit.
+- **A larger change:** open an issue first to discuss whether it fits the project.
 
 ## Start
 
@@ -17,32 +17,32 @@ pnpm server:hub                             # a hub on http://127.0.0.1:7420
 pnpm --filter @tsynapse/mobile web          # the app in a browser
 ```
 
-`go env -w GOFLAGS=-trimpath` lets several worktrees share what Go has compiled.
+`go env -w GOFLAGS=-trimpath` lets several worktrees share the Go build cache.
 
-The app asks for the address of a hub: `http://127.0.0.1:7420`. The hub of `pnpm server:hub` listens only on this computer and takes everybody here for its owner. When Tailscale runs on this computer, the app shows the real devices of your tailnet, but none of them links to this hub.
+The app asks for the address of a hub: `http://127.0.0.1:7420`. The hub of `pnpm server:hub` listens only on localhost and treats every local caller as its owner. If Tailscale runs on this computer, the app shows the real devices of your tailnet, but none of them connects to this hub.
 
 ## Before a pull request
 
 ```bash
-pnpm verify --quick                         # everything that your change touches
+pnpm verify --quick                         # all checks that your change affects
 pnpm check                                  # types, lint, format and the tests of the apps
 pnpm server:test                            # the tests of the server, with Postgres
 pnpm generate                               # after a change of an api.go or a queries.sql
 ```
 
-Running only what belongs to your change is fine. Say in the pull request what you ran and what you did not.
+You can run only the checks for your change. Say in the pull request what you ran and what you did not.
 
 ## What fits
 
-[AGENTS.md](AGENTS.md) has the rules for people and for coding agents. These surprise most often:
+[AGENTS.md](AGENTS.md) has the rules for people and for coding agents. These are the least common ones:
 
 - **No comments in the code.** `pnpm check:comments` fails on one. The reason for a change belongs in the commit or in `docs/`.
-- **No switched off checks,** such as `eslint-disable`, `nolint` or `@ts-ignore`.
-- **Commits** look like `fix(server): keep the address of a phone`, and a repair says below why it was needed.
-- **Examples use invented names** and addresses such as `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. No real device, login or key goes into code, tests, pictures or issues. `pnpm check:private <file>` looks through a text.
+- **No suppressed checks,** such as `eslint-disable`, `nolint` or `@ts-ignore`.
+- **Commits** look like `fix(server): keep the address of a phone`, and a fix explains the cause in the body.
+- **Examples use fictional names** and addresses such as `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. Do not put real devices, logins or keys into code, tests, screenshots or issues. `pnpm check:private <file>` scans a text for them.
 
-[docs/architecture.md](docs/architecture.md) explains how the parts work together, [docs/security.md](docs/security.md) what must stay safe.
+[docs/architecture.md](docs/architecture.md) explains the architecture, and [docs/security.md](docs/security.md) the security model.
 
-You may use a coding agent. You answer for the result, so read it before you send it.
+You may use a coding agent. You are responsible for the result, so review it before you open a pull request.
 
-Your contribution is under the [MIT license](LICENSE), like the rest.
+Contributions are licensed under the [MIT license](LICENSE).
