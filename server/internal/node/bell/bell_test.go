@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type house struct {
@@ -78,7 +79,7 @@ func TestANodeRestsOnlyWhileSomebodyHoldsTheBell(t *testing.T) {
 			if err != nil || len(work) != 0 {
 				t.Fatalf("a node without work does not rest: %+v, %v", work, err)
 			}
-			<-asked.slept
+			until.Received(t, asked.slept)
 			select {
 			case <-asked.woke:
 				t.Fatal("the node woke while the bell was held")

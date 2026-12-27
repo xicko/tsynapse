@@ -51,7 +51,7 @@ func TestTheLockIsHeardUntilTheEnd(t *testing.T) {
 			}
 		}
 		stop()
-		if err := <-ended; !errors.Is(err, context.Canceled) {
+		if err := until.Received(t, ended); !errors.Is(err, context.Canceled) {
 			t.Fatalf("Follow() = %v", err)
 		}
 	}

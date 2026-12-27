@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/picture"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (r *rig) paste(login, terminalID, mediaType string, content []byte, want int) []byte {
@@ -61,7 +62,7 @@ func TestAPictureReachesTheComputerOfTheTerminal(t *testing.T) {
 	opened, _ := r.open()
 	pixels := bytes.Repeat([]byte("pixels"), 1<<20)
 	answer := coretest.Decode[PastedPicture](t, r.paste(me, opened.ID, picture.BinaryType, pixels, http.StatusCreated))
-	if content := <-arrived; answer.Text != "/cache/picture.png" || !bytes.Equal(content, pixels) {
+	if content := until.Received(t, arrived); answer.Text != "/cache/picture.png" || !bytes.Equal(content, pixels) {
 		t.Fatalf("the computer got %d bytes, and the app hears %q", len(content), answer.Text)
 	}
 

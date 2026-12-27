@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func startNamed(t *testing.T, work string) (name string) {
@@ -42,7 +44,7 @@ func startNamed(t *testing.T, work string) (name string) {
 	}()
 	t.Cleanup(func() {
 		_ = command.Process.Kill()
-		<-ended
+		until.Received(t, ended)
 	})
 	return name
 }

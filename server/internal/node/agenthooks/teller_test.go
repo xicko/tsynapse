@@ -129,7 +129,7 @@ func TestAnAnswerInTheTerminalTakesTheMessageBack(t *testing.T) {
 	if err := os.Chtimes(transcript, time.Now(), time.Now().Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-ended; err != nil {
+	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
 	}
 	if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
@@ -220,7 +220,7 @@ func TestNoMessageOutlivesItsAgent(t *testing.T) {
 			}()
 			until.Equal(t, "what the hub heard", 1, func() int { return len(hub.states()) })
 			end(waiting)
-			if err := <-ended; err != nil {
+			if err := until.Received(t, ended); err != nil {
 				t.Fatal(err)
 			}
 			if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
@@ -270,7 +270,7 @@ func TestAnEndThatTheHubDidNotHearIsToldByTheHelper(t *testing.T) {
 	}
 	hub.isAway(false)
 	isThere.Store(false)
-	if err := <-ended; err != nil {
+	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
 	}
 	if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {

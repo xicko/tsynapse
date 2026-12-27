@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func connect(t *testing.T, hubHandlers, nodeHandlers map[string]Handler) (*Peer, *Peer) {
@@ -43,9 +45,9 @@ func connect(t *testing.T, hubHandlers, nodeHandlers map[string]Handler) (*Peer,
 	}()
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
-	return <-hubPeers, node
+	return until.Received(t, hubPeers), node
 }
 
 func TestCallsWorkInBothDirections(t *testing.T) {
@@ -144,9 +146,9 @@ func TestDisconnectFailsPendingCalls(t *testing.T) {
 	})
 	failed := make(chan error, 1)
 	go func() { failed <- hub.Call(t.Context(), "wait", nil, nil) }()
-	<-started
+	until.Received(t, started)
 	_ = node.connection.CloseNow()
-	if err := <-failed; !errors.Is(err, ErrDisconnected) {
+	if err := until.Received(t, failed); !errors.Is(err, ErrDisconnected) {
 		t.Fatalf("error = %v, want ErrDisconnected", err)
 	}
 }

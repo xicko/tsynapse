@@ -67,7 +67,7 @@ func runFor(t *testing.T, battery *fakeBattery, hub *fakeHub, script func()) []s
 	script()
 	synctest.Wait()
 	stop()
-	if err := <-finished; err != nil {
+	if err := until.Received(t, finished); err != nil {
 		t.Fatalf("Run() = %v, which would drop the hub link", err)
 	}
 	return hub.reports

@@ -41,7 +41,7 @@ func TestAFileStopsWhenTheHubNoLongerTrustsThisComputer(t *testing.T) {
 	if _, err := executor.Handlers(hub)[nodelink.MethodFileRequest](t.Context(), body, nil); err != nil {
 		t.Fatal(err)
 	}
-	<-begun
+	until.Received(t, begun)
 	if busy, holds := executor.Busy(), executor.Holds(); busy != "a file is sent" || holds != busy {
 		t.Fatalf("while a file is sent the computer is busy with %q and holds %q", busy, holds)
 	}

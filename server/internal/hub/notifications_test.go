@@ -20,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/notifications"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type mirroringExecutor struct {
@@ -60,7 +61,7 @@ func tell[T any](ctx context.Context, listener chan<- T, news T) {
 func (e mirroringExecutor) mirror(t *testing.T, app, body string) {
 	t.Helper()
 	e.sent <- nodelink.MirroredNotification{Platform: "linux", AppID: app, Title: "Ann", Body: body, PostedAt: time.Now()}
-	if err := <-e.answers; err != nil {
+	if err := until.Received(t, e.answers); err != nil {
 		t.Fatalf("the hub answered %v", err)
 	}
 }
@@ -119,10 +120,10 @@ func TestALinkedComputerHandsOverALargeBatchOnce(t *testing.T) {
 	}
 	for range 2 {
 		executor.batches <- batch
-		if err := <-executor.answers; err != nil {
+		if err := until.Received(t, executor.answers); err != nil {
 			t.Fatalf("the hub answered %v", err)
 		}
-		if receipt := <-executor.receipt; receipt.LastSequence != 100 || receipt.Refused != 0 {
+		if receipt := until.Received(t, executor.receipt); receipt.LastSequence != 100 || receipt.Refused != 0 {
 			t.Fatalf("receipt = %+v", receipt)
 		}
 	}

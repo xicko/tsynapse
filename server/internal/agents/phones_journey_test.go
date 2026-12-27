@@ -50,7 +50,7 @@ func (s *system) startPhone(nodeID string) *adbtest.Phone {
 	}()
 	s.t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(s.t, finished)
 	})
 	until.True(s.t, nodeID+" can run ADB", func() bool {
 		return slices.Contains(s.current.Load().fixture.Dependencies.Nodes.WithCapability(nodelink.CapabilityADB), nodeID)

@@ -198,7 +198,7 @@ func TestSweepDuringUploadsLosesNothing(t *testing.T) {
 		h.wantContent(h.store("a", content).ID, content)
 	}
 	stop()
-	if err := <-swept; err != nil {
+	if err := until.Received(t, swept); err != nil {
 		t.Fatal(err)
 	}
 	if h.rows() != 40 || len(h.storedFiles()) != 40 {
@@ -220,7 +220,7 @@ func TestRunCleansUpAtStart(t *testing.T) {
 	go func() { stopped <- h.service.Run(ctx) }()
 	until.True(h.t, "the expired file and the orphan are gone", func() bool { return len(h.storedFiles()) == 0 })
 	stop()
-	if err := <-stopped; err != nil {
+	if err := until.Received(t, stopped); err != nil {
 		t.Fatal(err)
 	}
 	if h.events.count(events.FileDeleted, expired.ID) != 1 {

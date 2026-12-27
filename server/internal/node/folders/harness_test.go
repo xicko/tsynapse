@@ -24,6 +24,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const patience = 30 * time.Second
@@ -128,7 +129,7 @@ func (b *bench) start() {
 
 func (b *bench) end() {
 	b.stop()
-	<-b.finished
+	until.Received(b, b.finished)
 	b.keeper.close()
 }
 

@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const family = `
@@ -302,7 +303,7 @@ func TestALargePasteArrivesWhole(t *testing.T) {
 		}
 		opened.shown.Write(output.Data)
 	}
-	if err := <-failed; err != nil {
+	if err := until.Received(t, failed); err != nil {
 		t.Fatal(err)
 	}
 }

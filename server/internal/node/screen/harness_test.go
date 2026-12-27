@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/screen/screentest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -72,9 +73,9 @@ func computerFor(t *testing.T, phone *screentest.Phone) (*Screens, *nodelink.Pee
 	}()
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
-	return screens, <-hubs
+	return screens, until.Received(t, hubs)
 }
 
 func look(t *testing.T, hub *nodelink.Peer, request nodelink.ScreenOpen) *viewer {

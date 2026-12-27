@@ -29,6 +29,17 @@ func Equal[T comparable](t testing.TB, what string, want T, read func() T) {
 	}
 }
 
+func Received[T any](t testing.TB, from <-chan T) T {
+	t.Helper()
+	var got T
+	select {
+	case got = <-from:
+	case <-time.After(patience):
+		t.Fatalf("waited %s in vain for this channel", patience)
+	}
+	return got
+}
+
 func StillAfter(duration time.Duration) {
 	time.Sleep(duration)
 	synctest.Wait()

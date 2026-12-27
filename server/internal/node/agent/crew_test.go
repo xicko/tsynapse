@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const managerTools = "You are the list_computers list_workers message_worker read_worker start_worker stop_worker wait_for_workers"
@@ -51,7 +52,7 @@ func TestAToolGoesToTheHubWithTheSessionThatAsks(t *testing.T) {
 	request.Crew = nodelink.CrewManager
 	sessionID := b.start(request)
 	b.waitForText(sessionID, "answered: it works on laptop")
-	ask := <-asked
+	ask := until.Received(t, asked)
 	if ask.SessionID != sessionID || ask.Run != 1 || ask.Tool != nodelink.CrewStartWorker || string(ask.Arguments) != `{"computer":"laptop","task":"fix it","name":"fix"}` {
 		t.Fatalf("the hub was asked %+v with %s", ask, ask.Arguments)
 	}

@@ -59,7 +59,7 @@ func (n tailnet) followDevices(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
 }
 
@@ -89,7 +89,7 @@ func TestAPhonePutsAComputerToSleepThroughItsLink(t *testing.T) {
 
 	coretest.WantStatus(t, joined.post(t, owner, path, `{"action":"sleep"}`), http.StatusAccepted)
 	coretest.WantStatus(t, joined.post(t, owner, path, `{"action":"sleep"}`), http.StatusAccepted)
-	if change := <-executor.asked; change != (nodelink.PowerChange{Action: nodelink.PowerSleep}) || len(executor.asked) != 0 {
+	if change := until.Received(t, executor.asked); change != (nodelink.PowerChange{Action: nodelink.PowerSleep}) || len(executor.asked) != 0 {
 		t.Fatalf("the computer was asked for %+v and %d more", change, len(executor.asked))
 	}
 	if change := seen().PowerChange; change == nil || change.State != "leaving" || !seen().Online {

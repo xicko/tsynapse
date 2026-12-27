@@ -216,7 +216,7 @@ func (h *harness) shelveSlowly(size int64, last io.Reader) (id string, body *slo
 		defer response.Body.Close()
 		result <- response.StatusCode
 	}()
-	<-body.reached
+	until.Received(h.t, body.reached)
 	h.eventuallyWritten(id, 100)
 	return id, body, result
 }
@@ -228,7 +228,7 @@ func TestAContentThatStillArrivesIsNoOrphan(t *testing.T) {
 	h.sweep()
 	h.wantOnDisk(id, true)
 	close(body.goOn)
-	if status := <-result; status != http.StatusNoContent {
+	if status := until.Received(t, result); status != http.StatusNoContent {
 		t.Fatalf("status = %d", status)
 	}
 	h.sweep()
@@ -244,7 +244,7 @@ func TestAContentThatStopsHalfwayIsRemoved(t *testing.T) {
 	h := newShelf(t)
 	id, body, result := h.shelveSlowly(200, brokenReader{})
 	close(body.goOn)
-	<-result
+	until.Received(t, result)
 	until.True(h.t, "the half content is gone", func() bool {
 		_, err := os.Stat(h.path(id))
 		return os.IsNotExist(err)
@@ -258,7 +258,7 @@ func TestAContentThatStandsStillIsRemoved(t *testing.T) {
 	h.service.idle = 50 * time.Millisecond
 	id, body, result := h.shelveSlowly(200, bytes.NewReader(pattern(100, 2)))
 	defer close(body.goOn)
-	if status := <-result; status != http.StatusRequestTimeout {
+	if status := until.Received(t, result); status != http.StatusRequestTimeout {
 		t.Fatalf("status = %d", status)
 	}
 	h.wantNothingOf(id)

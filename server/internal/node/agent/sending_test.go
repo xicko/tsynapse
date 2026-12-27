@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/send"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var sendQuestion = nodelink.AgentCrewQuestion{Title: "Send a file", Text: "file: out/report.pdf\nsize: 6 B\ndevice: pocket (android)"}
@@ -77,7 +78,7 @@ func TestAnAgentSendsAFileAfterTheYes(t *testing.T) {
 		b := newSendingBench(t, send.Through, nil, true)
 		sessionID := b.startWithDevices(provider, policy, `crew send_file {"path":"out/report.pdf","device":"pocket"}`)
 		b.waitForText(sessionID, "answered: out/report.pdf is on the hub, and pocket fetches it when it is on.")
-		if wanted := <-b.asked; wanted != (nodelink.DeviceSendAsk{Device: "pocket", Path: "out/report.pdf", SizeBytes: 6}) {
+		if wanted := until.Received(t, b.asked); wanted != (nodelink.DeviceSendAsk{Device: "pocket", Path: "out/report.pdf", SizeBytes: 6}) {
 			t.Errorf("%s: the hub is asked %+v", provider, wanted)
 		}
 		if asked := b.hub.requests(); len(asked) != 1 || asked[0].Summary != sendQuestion.Text {
@@ -95,7 +96,7 @@ func TestAnAgentSendsAFolder(t *testing.T) {
 	b := newSendingBench(t, send.Direct, nil, true)
 	sessionID := b.startWithDevices("claude", policyAuto, `crew send_file {"path":"out","device":"pocket","again":true}`)
 	b.waitForText(sessionID, "answered: out is on pocket now.")
-	if wanted := <-b.asked; wanted.Files != 1 || wanted.Path != "out" || wanted.SizeBytes != 6 {
+	if wanted := until.Received(t, b.asked); wanted.Files != 1 || wanted.Path != "out" || wanted.SizeBytes != 6 {
 		t.Errorf("the hub is asked %+v", wanted)
 	}
 	if sent := b.carried.all(); len(sent) != 1 || !sent[0].IsGroup() || !sent[0].Parcels[0].Again || sent[0].Parcels[0].Recipient.ID != "n4" {

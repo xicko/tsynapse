@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var wakeQuestion = nodelink.AgentCrewQuestion{Title: "Wake a device", Text: "device: attic (linux)"}
@@ -156,7 +157,7 @@ func TestACommandOnAnotherComputerEndsWithTheTurn(t *testing.T) {
 		}
 	})
 	sessionID := b.startWithDevices("claude", policyAsk, `crew run_command {"device":"attic","command":["make"]}`)
-	<-begun
+	until.Received(t, begun)
 	if err := b.call(nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: sessionID, Run: 1}, nil); err != nil {
 		t.Fatal(err)
 	}

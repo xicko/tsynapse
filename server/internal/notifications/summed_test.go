@@ -88,7 +88,7 @@ func TestTheEndOfTheHubEndsAQuestion(t *testing.T) {
 		a.arrive(t, 0, arrivedOften("Chat", 40, time.Hour)...)
 		a.after(t, settleAfterLast, 1)
 		a.end()
-		if err := <-agent.ending; err == nil {
+		if err := until.Received(t, agent.ending); err == nil {
 			t.Fatal("the question went on")
 		}
 		a.arrive(t, 0, arrivedOften("Chat", 40, time.Hour)...)

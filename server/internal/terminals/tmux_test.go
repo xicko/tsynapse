@@ -193,7 +193,7 @@ func TestATerminalShowsATmuxSession(t *testing.T) {
 	}
 	r.request(stranger, http.MethodPatch, "/terminals/"+opened.ID, map[string]any{"tmux": map[string]any{}}, http.StatusNotFound)
 	news := nodelink.TmuxView{SessionID: workSession, Name: "renamed"}
-	if err := (<-computer.streams).Send(t.Context(), nodelink.TerminalOutput{Tmux: &news}); err != nil {
+	if err := until.Received(t, computer.streams).Send(t.Context(), nodelink.TerminalOutput{Tmux: &news}); err != nil {
 		t.Fatal(err)
 	}
 	until.True(t, "the terminal has its new name", func() bool {

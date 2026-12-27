@@ -41,7 +41,7 @@ func (n tailnet) runTerminals(t *testing.T) (stop func()) {
 	}
 	stop = func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	}
 	t.Cleanup(stop)
 	return stop
@@ -86,7 +86,7 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 	}()
 	t.Cleanup(func() {
 		unlink()
-		<-finished
+		until.Received(t, finished)
 	})
 	until.True(t, "the computer is linked", func() bool { return joined.lists(t, home) })
 
@@ -111,7 +111,7 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 	joined.runTerminals(t)
 	use(joined.handlerFor(home))
 	for len(connections) > 0 {
-		_ = (<-connections).Close()
+		_ = until.Received(t, connections).Close()
 	}
 	until.True(t, "the terminal is back after a restart of the hub", func() bool {
 		items := listed().Items

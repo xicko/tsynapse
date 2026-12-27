@@ -232,7 +232,7 @@ func TestTheHubWatchesWhileAWakeIsOpen(t *testing.T) {
 	bench.wake(http.StatusAccepted)
 	until.True(t, "somebody notices that the device is online", func() bool { return bench.lastWake().FinishedAt != nil })
 	stop()
-	if err := <-ended; err != nil {
+	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
 	}
 	coretest.WantStatus(t, bench.api.Post("/devices/"+serverID+"/wake").Code, http.StatusTooManyRequests)

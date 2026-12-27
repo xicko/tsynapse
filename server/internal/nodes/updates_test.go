@@ -124,7 +124,7 @@ func TestAComputerCanBeToldNotToFollow(t *testing.T) {
 	h.follow(phone, laptop.DeviceID, `{}`, http.StatusUnprocessableEntity)
 	h.follow(phone, server.DeviceID, `{"automatic":false}`, http.StatusNotFound)
 	h.follow(phone, laptop.DeviceID, `{"automatic":false}`, http.StatusNoContent)
-	if heard := <-told; heard != (nodelink.HubRelease{Version: hubRelease, Hold: true}) {
+	if heard := until.Received(t, told); heard != (nodelink.HubRelease{Version: hubRelease, Hold: true}) {
 		t.Fatalf("the node hears %+v", heard)
 	}
 	h.wantUpdate(laptop, updateOff, "")
@@ -139,7 +139,7 @@ func TestAComputerCanBeToldNotToFollow(t *testing.T) {
 	}
 
 	h.follow(phone, laptop.DeviceID, `{"automatic":true}`, http.StatusNoContent)
-	if heard := <-told; heard != (nodelink.HubRelease{Version: hubRelease, Retry: true}) {
+	if heard := until.Received(t, told); heard != (nodelink.HubRelease{Version: hubRelease, Retry: true}) {
 		t.Fatalf("the node hears %+v", heard)
 	}
 	h.wantUpdate(laptop, updateWaiting, "")

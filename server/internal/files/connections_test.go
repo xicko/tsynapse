@@ -251,7 +251,7 @@ func (h *harness) run() func() {
 	return func() {
 		h.t.Helper()
 		cancel()
-		if err := <-stopped; err != nil {
+		if err := until.Received(h.t, stopped); err != nil {
 			h.t.Fatal(err)
 		}
 	}

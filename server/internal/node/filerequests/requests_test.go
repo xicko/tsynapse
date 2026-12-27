@@ -116,7 +116,7 @@ func TestOnlyANormalFileIsSent(t *testing.T) {
 			t.Errorf("%s = %+v, %v", name, promised, err)
 			continue
 		}
-		if parcel := <-sent; parcel.Path != test.path || parcel.Recipient.ID != "n1" || parcel.Keep != time.Minute || parcel.Request != "one" {
+		if parcel := until.Received(t, sent); parcel.Path != test.path || parcel.Recipient.ID != "n1" || parcel.Keep != time.Minute || parcel.Request != "one" {
 			t.Errorf("%s was sent as %+v", name, parcel)
 		}
 	}
@@ -288,7 +288,7 @@ func TestAFullHubGetsNothingOfTheFile(t *testing.T) {
 	if _, err := ask(t, requests, nodelink.FileRequest{Key: "one", Path: path, RecipientID: "n1"}); err != nil {
 		t.Fatal(err)
 	}
-	if told := <-hub.told; told.Reason != "there is not enough free space on the hub" || received.Load() > 0 {
+	if told := until.Received(t, hub.told); told.Reason != "there is not enough free space on the hub" || received.Load() > 0 {
 		t.Fatalf("the hub heard %+v and got %d parts", told, received.Load())
 	}
 }

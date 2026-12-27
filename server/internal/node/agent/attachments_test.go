@@ -331,11 +331,11 @@ func TestAStopEndsAFetchThatWaits(t *testing.T) {
 	})
 	result := make(chan error, 1)
 	go func() { result <- b.sendWith(id, "message-1", "say more", shot) }()
-	<-reached
+	until.Received(t, reached)
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-result; !nodelink.HasCode(err, nodelink.CodeNotFound) {
+	if err := until.Received(t, result); !nodelink.HasCode(err, nodelink.CodeNotFound) {
 		t.Fatalf("a message to a stopped agent = %v", err)
 	}
 }

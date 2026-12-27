@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestTheOwnerTakesThePhoneBackAtOnce(t *testing.T) {
@@ -32,7 +33,7 @@ func TestTheOwnerTakesThePhoneBackAtOnce(t *testing.T) {
 		_, err := r.use(session, nodelink.PhoneOpen, `{"app":"`+app+`"}`)
 		stopped <- err
 	}()
-	<-began
+	until.Received(t, began)
 	go func() {
 		_, err := r.use(session, nodelink.PhonePress, `{"key":"home"}`)
 		stopped <- err
@@ -40,7 +41,7 @@ func TestTheOwnerTakesThePhoneBackAtOnce(t *testing.T) {
 	r.clock.advance(time.Minute)
 	coretest.WantStatus(t, r.desk.Delete("/test-phones/"+bench+"/use").Code, http.StatusNoContent)
 	for range 2 {
-		if err := <-stopped; err == nil || !strings.Contains(err.Error(), "The owner took the phone back") {
+		if err := until.Received(t, stopped); err == nil || !strings.Contains(err.Error(), "The owner took the phone back") {
 			t.Fatalf("the step ended with %v", err)
 		}
 	}

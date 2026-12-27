@@ -176,7 +176,7 @@ func TestCancellingKillsTheWholeProcessGroup(t *testing.T) {
 	}()
 	child := waitForChild(t, phone)
 	cancel()
-	if err := <-failed; err == nil || nodelink.HasCode(err, nodelink.CodeInternal) || ctx.Err() == nil {
+	if err := until.Received(t, failed); err == nil || nodelink.HasCode(err, nodelink.CodeInternal) || ctx.Err() == nil {
 		t.Fatalf("error = %v, want a cancellation", err)
 	}
 	until.True(t, "the child process ends", func() bool { return syscall.Kill(child, 0) != nil })

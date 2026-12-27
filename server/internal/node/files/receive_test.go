@@ -166,7 +166,7 @@ func TestAChunkThatDoesNotFitIsRefused(t *testing.T) {
 	endless.ContentLength = -1
 	sent.want(sent.send(endless), http.StatusLengthRequired)
 	huge := sent.startAppend(40, maxChunk+1)
-	if err := <-huge.answered; err == nil && huge.got.status != http.StatusRequestEntityTooLarge {
+	if err := until.Received(t, huge.answered); err == nil && huge.got.status != http.StatusRequestEntityTooLarge {
 		t.Fatalf("a chunk that is too long got %d", huge.got.status)
 	}
 	sent.wantAppended(sent.append(40, content[40:]), 100, "complete")

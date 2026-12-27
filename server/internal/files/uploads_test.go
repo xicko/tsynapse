@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestUploadInChunks(t *testing.T) {
@@ -216,7 +217,7 @@ func TestSimultaneousUploadsCannotShareTheSameSpace(t *testing.T) {
 	}
 	accepted := 0
 	for range cap(statuses) {
-		switch status := <-statuses; status {
+		switch status := until.Received(t, statuses); status {
 		case http.StatusCreated:
 			accepted++
 		case http.StatusInsufficientStorage:

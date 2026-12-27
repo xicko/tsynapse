@@ -470,7 +470,7 @@ func TestTheHubWatchesWhileAComputerLeaves(t *testing.T) {
 	bench.change(http.StatusAccepted, "sleep")
 	until.Equal(t, "the state of the computer that leaves", powerGone, func() powerState { return bench.device(serverID).PowerChange.State })
 	stop()
-	if err := <-ended; err != nil {
+	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
 	}
 }

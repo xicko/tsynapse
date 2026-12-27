@@ -100,7 +100,7 @@ func (b *liveBench) linkWith(handlers map[string]nodelink.Handler) {
 	}()
 	b.unlink = sync.OnceFunc(func() {
 		cancel()
-		<-finished
+		until.Received(b.t, finished)
 		until.True(b.t, "the hub notices", func() bool { return len(b.registry.NodeIDs()) == 0 })
 	})
 	b.t.Cleanup(cancel)

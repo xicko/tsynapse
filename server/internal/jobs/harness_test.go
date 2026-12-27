@@ -243,7 +243,7 @@ func (h *harness) stop() {
 	}
 	h.cancel()
 	h.cancel = nil
-	if err := <-h.finished; err != nil && !errors.Is(err, context.Canceled) {
+	if err := until.Received(h.t, h.finished); err != nil && !errors.Is(err, context.Canceled) {
 		h.t.Errorf("Run() = %v", err)
 	}
 	if left := h.service.active.count(); left != 0 {

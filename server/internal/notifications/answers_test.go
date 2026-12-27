@@ -76,7 +76,7 @@ func (h *harness) waitsFor(t *testing.T, api humatest.TestAPI) WaitingAnswer {
 
 func wantEnd(t *testing.T, answered <-chan asked, want string) {
 	t.Helper()
-	got := <-answered
+	got := until.Received(t, answered)
 	coretest.WantStatus(t, got.status, http.StatusOK)
 	if outcome := coretest.Decode[AnswerResult](t, got.body).Outcome; outcome != want {
 		t.Fatalf("it ended as %q, want %q", outcome, want)
@@ -223,7 +223,7 @@ func TestAHubThatStartedAgainKnowsWhatThePhoneFetched(t *testing.T) {
 	if again := h.takes(t, phoneAPI); len(again) != 0 {
 		t.Fatalf("the phone took it twice: %+v", again)
 	}
-	coretest.WantStatus(t, (<-h.ask(t, other, map[string]any{"text": "secrettext"})).status, http.StatusConflict)
+	coretest.WantStatus(t, until.Received(t, h.ask(t, other, map[string]any{"text": "secrettext"})).status, http.StatusConflict)
 	coretest.WantStatus(t, phoneAPI.Put(waitingAt+"/"+firstKey, map[string]any{"outcome": "done"}).Code, http.StatusNoContent)
 	wantEnd(t, h.ask(t, id, map[string]any{"text": "secrettext"}), "done")
 

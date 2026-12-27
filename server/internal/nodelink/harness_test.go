@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const patience = time.Minute
@@ -55,7 +57,7 @@ func connectClient(t *testing.T, handlers map[string]Handler) *client {
 	}
 	connection.SetReadLimit(readLimit)
 	t.Cleanup(func() { _ = connection.CloseNow() })
-	return &client{t: t, connection: connection, peer: <-peers, ended: ended}
+	return &client{t: t, connection: connection, peer: until.Received(t, peers), ended: ended}
 }
 
 type wire struct {

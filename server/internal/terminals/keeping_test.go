@@ -100,7 +100,7 @@ func (c *computer) restartHub(between func()) {
 		c.service.leave()
 	}()
 	between()
-	<-stopped
+	until.Received(c.t, stopped)
 	c.unlink()
 	c.startHub()
 	c.run(time.Minute, time.Minute, time.Minute)

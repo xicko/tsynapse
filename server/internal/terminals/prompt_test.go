@@ -9,6 +9,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const command = "brew bundle install --file='/Users/me/Application Support/Brewfile'"
@@ -16,7 +17,7 @@ const command = "brew bundle install --file='/Users/me/Application Support/Brewf
 func (r *rig) openWith(typed string) (Terminal, *shell) {
 	r.t.Helper()
 	answer := r.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "typed": typed}, http.StatusCreated)
-	return coretest.Decode[Terminal](r.t, answer), <-r.shells
+	return coretest.Decode[Terminal](r.t, answer), until.Received(r.t, r.shells)
 }
 
 func (s *shell) wantNoInput(t *testing.T) {

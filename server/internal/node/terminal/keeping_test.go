@@ -158,7 +158,7 @@ func (e *Executor) sync(t *testing.T, hub *fakeHub) nodelink.TerminalSync {
 	}()
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
 	select {
 	case asked := <-hub.asked:
@@ -413,7 +413,7 @@ func TestAnAbandonedOpenIsNotKept(t *testing.T) {
 		t.Fatal("a terminal nobody waits for is kept")
 	}
 	opened.end(errClosed)
-	<-opened.over
+	until.Received(t, opened.over)
 	executor.wantKept(t, 0)
 }
 

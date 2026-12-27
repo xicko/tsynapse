@@ -24,6 +24,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const phone, laptop = "nPHONE", "nLAPTOP"
@@ -346,11 +347,11 @@ func TestTheProgramSeesOnlyItsOwnCookies(t *testing.T) {
 	for round := range 2 {
 		address := b.open(wish)
 		ask(t, client, address)
-		if first := <-seen; round == 0 && first != "" {
+		if first := until.Received(t, seen); round == 0 && first != "" {
 			t.Fatalf("at first the program saw %q", first)
 		}
 		ask(t, client, originOf(t, address)+"/", "Cookie", `session=of another service; other=1; choice={"size":"big"}; choice={"size":"small"}`)
-		if got := <-seen; got != `choice={"size":"big"}; session=mine` {
+		if got := until.Received(t, seen); got != `choice={"size":"big"}; session=mine` {
 			t.Fatalf("round %d: the program saw %q", round, got)
 		}
 		b.keeper.Close("one", wish.Port)

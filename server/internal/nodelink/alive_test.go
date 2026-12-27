@@ -74,7 +74,7 @@ func TestALargeFrameThatIsStillArrivingKeepsTheLink(t *testing.T) {
 		if err := message.Close(); err != nil {
 			t.Fatal(err)
 		}
-		if arrived := <-received; arrived != parts*size+len(`""`) {
+		if arrived := until.Received(t, received); arrived != parts*size+len(`""`) {
 			t.Fatalf("received %d bytes", arrived)
 		}
 	})

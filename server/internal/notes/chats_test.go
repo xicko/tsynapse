@@ -265,7 +265,7 @@ func TestAHubThatStartsWaitsBeforeItCleans(t *testing.T) {
 		}()
 		until.True(t, "the cleaning", isDone)
 		stop()
-		<-ended
+		until.Received(t, ended)
 	}
 	left := func() int { return len(list(t, fromPhone, "?with=tablet1").Items) }
 

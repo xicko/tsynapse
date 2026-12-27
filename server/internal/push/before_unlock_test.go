@@ -98,7 +98,7 @@ func TestAnOnlinePhoneHearsNothingAndIsForgotten(t *testing.T) {
 	watch := newBeforeUnlock(quickPace, time.Now, func(deviceID string, _ message) { looks <- deviceID })
 	watch.sent("n1", message{})
 	for range 2 {
-		watch.isOnline(<-looks)
+		watch.isOnline(until.Received(t, looks))
 	}
 	if left := maps.Clone(watch.phones); len(left) != 0 {
 		t.Fatalf("still watches %v", left)

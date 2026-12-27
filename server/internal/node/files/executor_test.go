@@ -58,7 +58,7 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 		until.StillAfter(lookInterval)
 		want(asked + lanes)
 		stop()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Fatalf("Run() = %v, which would drop the hub link", err)
 		}
 	})
@@ -107,7 +107,7 @@ func TestAComputerIsBusyWhileAFileArrives(t *testing.T) {
 	}()
 	until.True(t, "the computer to be busy", func() bool { return executor.Busy() != "" && executor.Holds() != "" })
 	lose()
-	<-left
+	until.Received(t, left)
 	if reason := executor.Busy(); reason != "" {
 		t.Fatalf("still busy without a file: %s", reason)
 	}

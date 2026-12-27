@@ -240,7 +240,7 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 	if err := holder.Rollback(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if outcome := <-outcomes; outcome != outcomeStored {
+	if outcome := until.Received(t, outcomes); outcome != outcomeStored {
 		t.Fatalf("the request ended with %q", outcome)
 	}
 	if h.count(t) != 1 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
@@ -279,7 +279,7 @@ func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {
 	h.Dependencies.Push = push
 	h.service = h.newService()
 	wantOutcome(t, mirror(t, h.serve(t, phone), phone, nil), outcomeStored)
-	if remaining := <-push.remaining; remaining <= 0 || remaining > finishTimeout {
+	if remaining := until.Received(t, push.remaining); remaining <= 0 || remaining > finishTimeout {
 		t.Fatalf("the push had %s left", remaining)
 	}
 }

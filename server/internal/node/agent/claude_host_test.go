@@ -78,7 +78,7 @@ func TestAQuestionThatClaudeTakesBackGetsNoAnswer(t *testing.T) {
 	conversation, _ := talk.(*claudeConversation)
 	talk.receive([]byte(`{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which?","options":[]}]}}}`))
 	talk.receive([]byte(`{"type":"control_cancel_request","request_id":"r1"}`))
-	<-withdrawn
+	until.Received(t, withdrawn)
 	until.True(t, "nothing waits", func() bool {
 		conversation.mutex.Lock()
 		defer conversation.mutex.Unlock()

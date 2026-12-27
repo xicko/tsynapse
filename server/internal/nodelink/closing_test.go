@@ -70,7 +70,7 @@ func TestAClosedStreamIsWaitedFor(t *testing.T) {
 			t.Fatal("the link did not wait for the cancellation that it still sends")
 		default:
 		}
-		<-node.turn
-		<-ended
+		until.Received(t, node.turn)
+		until.Received(t, ended)
 	})
 }

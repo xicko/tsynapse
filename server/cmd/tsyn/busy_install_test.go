@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestInstallingAgainEndsNoTerminalWithoutAWord(t *testing.T) {
@@ -58,7 +59,7 @@ func TestInstallingAgainEndsNoTerminalWithoutAWord(t *testing.T) {
 	waiting := make(chan string, 1)
 	go func() { waiting <- laptop.install(t, "--when-busy wait") }()
 	call(t, http.MethodDelete, laptop.hub+"/api/v1/terminals/"+terminal.ID, "", nil)
-	if output := <-waiting; !strings.Contains(output, "linked to "+laptop.hub) {
+	if output := until.Received(t, waiting); !strings.Contains(output, "linked to "+laptop.hub) {
 		t.Fatalf("it did not go on after the terminal was closed:\n%s", output)
 	}
 	if now := runningNode(laptop.state); now == first || now == 0 {

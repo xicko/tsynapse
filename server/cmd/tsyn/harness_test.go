@@ -68,7 +68,7 @@ func startHub(t *testing.T, settings config.Hub) (address string, stop func()) {
 	}()
 	stop = func() {
 		cancel()
-		if err := <-ended; err != nil {
+		if err := until.Received(t, ended); err != nil {
 			t.Errorf("the hub ended with %v", err)
 		}
 	}

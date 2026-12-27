@@ -50,7 +50,7 @@ func TestACallerWhoDoesNotReadLosesOnlyItsStream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	<-cancelled
+	until.Received(t, cancelled)
 	frames := 0
 	for err == nil {
 		if err = stream.Receive(t.Context(), nil); err == nil {
@@ -104,7 +104,7 @@ func TestAStreamHasNoGapAfterAnOverflow(t *testing.T) {
 	for number := range 8 * streamFrames {
 		client.send(frame{Kind: kindData, ID: "n1", Body: json.RawMessage(strconv.Itoa(number))})
 	}
-	numbers := <-received
+	numbers := until.Received(t, received)
 	if len(numbers) != streamFrames {
 		t.Errorf("received %d frames, want the first %d", len(numbers), streamFrames)
 	}
@@ -125,7 +125,7 @@ func TestAStreamEndsWithItsHandler(t *testing.T) {
 		},
 	})
 	client.request(1, MethodAgentSync, nil)
-	stream := <-kept
+	stream := until.Received(t, kept)
 	for range 5 {
 		client.send(frame{Kind: kindData, ID: "n1", Body: text(8)})
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const serverMAC = "00:00:5e:00:53:01"
@@ -208,10 +209,10 @@ func TestAWakeOutlivesTheRequest(t *testing.T) {
 	ctx, leave := context.WithCancel(t.Context())
 	finished := make(chan error, 1)
 	go func() { finished <- bench.service.Wake(ctx, serverID) }()
-	<-nodes.started
+	until.Received(t, nodes.started)
 	leave()
 	close(nodes.release)
-	if err := <-finished; err != nil || nodes.err != nil {
+	if err := until.Received(t, finished); err != nil || nodes.err != nil {
 		t.Fatalf("wake = %v, the node saw %v", err, nodes.err)
 	}
 	if !nodes.deadline {

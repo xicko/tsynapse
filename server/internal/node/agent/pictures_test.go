@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const drawing = "\x89PNG\r\n\x1a\n and more"
@@ -79,7 +80,7 @@ func TestAnAgentShowsAPicture(t *testing.T) {
 		sessionID := b.start(request)
 		b.waitForText(sessionID, "answered: shown")
 		b.waitForText(sessionID, "failed: "+errPictureElsewhere.Message)
-		if picture := <-shown; picture.Text != "The start page" || b.hub.contents.content(picture.AttachmentID) != drawing {
+		if picture := until.Received(t, shown); picture.Text != "The start page" || b.hub.contents.content(picture.AttachmentID) != drawing {
 			t.Fatalf("the hub got %+v", picture)
 		}
 	}

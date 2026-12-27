@@ -101,8 +101,8 @@ func TestATerminalIsRecordedAsOpenedBeforeItIsRecordedAsClosed(t *testing.T) {
 			t.Errorf("the terminal opened with %d %s, %v", status, answer, err)
 		}
 	}()
-	<-log.asked
-	(<-rig.shells).exit <- 0
+	until.Received(t, log.asked)
+	until.Received(t, rig.shells).exit <- 0
 	until.True(t, "the end is known", func() bool {
 		all := rig.service.all()
 		if len(all) != 1 {
@@ -117,7 +117,7 @@ func TestATerminalIsRecordedAsOpenedBeforeItIsRecordedAsClosed(t *testing.T) {
 		t.Errorf("%q was recorded before the opening", early)
 	}
 	close(log.goOn)
-	<-answered
+	until.Received(t, answered)
 	until.True(t, "both are recorded", func() bool { return len(log.entries()) == 2 })
 	if got, want := log.entries(), []string{openAction + " by " + me + " on phone", closeAction + " by " + theHub}; !slices.Equal(got, want) {
 		t.Fatalf("recorded %q, want %q", got, want)

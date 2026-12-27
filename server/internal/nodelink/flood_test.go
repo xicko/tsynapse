@@ -13,6 +13,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func holdBody(ctx context.Context, body json.RawMessage, _ *Stream) (any, error) {
@@ -39,7 +41,7 @@ func TestAFloodOfLargeRequestsUsesLittleMemory(t *testing.T) {
 	for number := range requests {
 		client.request(number, MethodAgentEvents, body)
 	}
-	<-refused
+	until.Received(t, refused)
 	if held := heldMemory() - before; held > limitsOf(MethodAgentEvents).bytes+2*size {
 		t.Fatalf("%d MiB are held after %d MiB were sent", held>>20, requests*size>>20)
 	}

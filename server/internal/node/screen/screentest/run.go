@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -66,7 +68,7 @@ func (r *Run) join(connection net.Conn) {
 	}
 	r.mutex.Unlock()
 	if isVideo {
-		<-r.ended
+		until.Received(r.t, r.ended)
 		return
 	}
 	messages := bufio.NewReader(connection)
@@ -134,7 +136,7 @@ func (r *Run) HearsNothing() bool {
 
 func (r *Run) Answer(message []byte) {
 	r.t.Helper()
-	<-r.joined
+	until.Received(r.t, r.joined)
 	if _, err := r.control.Write(message); err != nil {
 		r.t.Error(err)
 	}
@@ -168,7 +170,7 @@ func (r *Run) media(flags uint64, size uint32) []byte {
 
 func (r *Run) Send(packet []byte) []byte {
 	r.t.Helper()
-	<-r.joined
+	until.Received(r.t, r.joined)
 	if _, err := r.video.Write(packet); err != nil {
 		r.t.Error(err)
 	}
@@ -176,7 +178,7 @@ func (r *Run) Send(packet []byte) []byte {
 }
 
 func (r *Run) Leave() {
-	<-r.joined
+	until.Received(r.t, r.joined)
 	_ = r.video.Close()
 }
 

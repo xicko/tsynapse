@@ -139,7 +139,7 @@ func TestAPhoneAllowsAComputerWithoutANewLink(t *testing.T) {
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
 	h.wantUsed(laptop, "battery", "files", "terminal", "wake")
-	if heard := <-told; heard != `{"capabilities":["terminal"]}` || len(told) != 0 {
+	if heard := until.Received(t, told); heard != `{"capabilities":["terminal"]}` || len(told) != 0 {
 		t.Fatalf("the node heard %s and %d more", heard, len(told))
 	}
 	given := h.node(laptop).Trust.Given

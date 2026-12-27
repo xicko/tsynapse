@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func countMessages(events []nodelink.AgentEvent) int {
@@ -30,7 +31,7 @@ func TestNothingIsLostWhenAnAgentEndsWithoutALink(t *testing.T) {
 	const written = outboxEvents + 200
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "flood "+strconv.Itoa(written)+"\ncrash boom"))
 	running := b.executor.find(id)
-	<-running.process.exited
+	until.Received(t, running.process.exited)
 	time.Sleep(drainTimeout + time.Second)
 	b.link()
 	events := b.waitForState(id, stateFailed)

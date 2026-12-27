@@ -54,7 +54,7 @@ func TestSmallFilesOvertakeALargeOne(t *testing.T) {
 		want("f2", "f3", "f1")
 		h.wantContent("large.mp4", large)
 		stop()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Fatal(err)
 		}
 	})

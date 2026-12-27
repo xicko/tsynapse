@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestTheRegistryOnlyCallsWhatALinkCovers(t *testing.T) {
@@ -32,7 +34,7 @@ func TestTheRegistryOnlyCallsWhatALinkCovers(t *testing.T) {
 	if err := registry.Call(t.Context(), "n1", MethodWakeSend, WakeSend{}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if first := <-asked; first != MethodWakeSend || len(asked) != 0 {
+	if first := until.Received(t, asked); first != MethodWakeSend || len(asked) != 0 {
 		t.Fatalf("the node was asked for %s and %d more", first, len(asked))
 	}
 	if err := registry.Call(t.Context(), "n1", MethodVitals, struct{}{}, nil); err != nil {

@@ -264,8 +264,9 @@ type slowBody struct {
 	got      answer
 }
 
-func (b *slowBody) wait() {
-	if err := <-b.answered; err != nil {
+func (b *slowBody) wait(t *testing.T) {
+	t.Helper()
+	if err := until.Received(t, b.answered); err != nil {
 		b.got = answer{body: err.Error()}
 	}
 }

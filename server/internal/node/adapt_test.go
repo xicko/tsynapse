@@ -213,7 +213,7 @@ func TestAnotherHubDeviceEndsTheLink(t *testing.T) {
 		t.Fatal("the link ended although the device is the same")
 	}
 	b.agreeOn("nOTHER9CNTRL")
-	if err := <-ended; !errors.Is(err, errAnotherDevice) {
+	if err := until.Received(t, ended); !errors.Is(err, errAnotherDevice) {
 		t.Fatalf("the link ended with %v", err)
 	}
 	if b.meet("nHUB1CNTRL", link) {

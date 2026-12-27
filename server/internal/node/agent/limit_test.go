@@ -209,7 +209,7 @@ func TestATurnThatFailsBeforeTheEndOfAPauseIsNotedGoesOn(t *testing.T) {
 	}()
 	ended := latest(b.waitForState(sessionID, stateFailed))
 	note()
-	if err := <-resumed; err != nil {
+	if err := until.Received(t, resumed); err != nil {
 		t.Fatal(err)
 	}
 	if !ended.Interrupted {

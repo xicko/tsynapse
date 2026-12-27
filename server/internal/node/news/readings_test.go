@@ -51,7 +51,7 @@ func openReading(t *testing.T) *reading {
 	}()
 	t.Cleanup(func() {
 		stop()
-		<-ended
+		until.Received(t, ended)
 	})
 	return r
 }

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestASilentAppendGivesWayToANewerOne(t *testing.T) {
@@ -60,7 +62,7 @@ func TestReadingAnUploadLeavesAMovingAppendAlone(t *testing.T) {
 		moving.write(content[offset : offset+100])
 	}
 	h.wantAppended(moving.finish(), 1000, "complete")
-	<-read
+	until.Received(t, read)
 	h.wantContent(upload.ID, content)
 }
 

@@ -23,6 +23,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -179,7 +180,7 @@ func (d desk) run(t *testing.T) (stop func()) {
 	go func() { ended <- d.Run(ctx, d.hub) }()
 	stop = sync.OnceFunc(func() {
 		cancel()
-		if err := <-ended; err != nil {
+		if err := until.Received(t, ended); err != nil {
 			t.Error(err)
 		}
 	})

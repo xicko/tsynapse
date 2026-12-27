@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const shop = "example.com/me/shop"
@@ -81,7 +82,7 @@ func (b *rulesBench) runs(nodeID, sessionID string, command *nodelink.AgentShell
 			allowed <- decision.Allowed
 		}
 	}()
-	defer func() { cancel(); <-ended }()
+	defer func() { cancel(); until.Received(b.t, ended) }()
 	for {
 		select {
 		case isAllowed := <-allowed:

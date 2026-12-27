@@ -20,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const chatCopies = "org.sample.torch:com.example.chat, Net.Invented.Ruler : com.example.chat"
@@ -143,7 +144,7 @@ func (h *harness) run(t *testing.T) (stop func()) {
 	go func() { finished <- h.service.Run(ctx) }()
 	stop = sync.OnceFunc(func() {
 		cancel()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Errorf("Run() = %v", err)
 		}
 	})

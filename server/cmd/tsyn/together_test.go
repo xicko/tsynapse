@@ -56,7 +56,7 @@ func (c newComputer) openDesktopApp(t *testing.T) desktopApp {
 	app.input, app.ended = input, ended
 	t.Cleanup(func() {
 		_ = input.Close()
-		if err := <-ended; err != nil {
+		if err := until.Received(t, ended); err != nil {
 			t.Log(err)
 		}
 		_ = log.Close()
@@ -103,7 +103,7 @@ func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
 	if err := app.input.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-app.ended; err != nil {
+	if err := until.Received(t, app.ended); err != nil {
 		t.Fatalf("the node of the app ended with %v", err)
 	}
 }

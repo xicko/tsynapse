@@ -78,7 +78,7 @@ func TestTerminalsThatNeverOpenedOrEndedDoNotCount(t *testing.T) {
 	}
 	for range terminalsPerLogin + 1 {
 		answer := rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID}, http.StatusCreated)
-		(<-rig.shells).exit <- 0
+		until.Received(t, rig.shells).exit <- 0
 		rig.join(coretest.Decode[Terminal](t, answer).ID).wantExit(0)
 		until.True(t, "the ended terminal is gone", func() bool { return len(rig.list(me)) == 0 })
 	}

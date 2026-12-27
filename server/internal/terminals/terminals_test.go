@@ -32,7 +32,7 @@ func TestOpenListAndClose(t *testing.T) {
 	}
 	coretest.WantStatus(t, status, http.StatusCreated)
 	opened := coretest.Decode[Terminal](t, answer)
-	shell := <-rig.shells
+	shell := until.Received(t, rig.shells)
 	if got := shell.request; got.Directory != "~/work" || got.Columns != 100 || got.Rows != 30 || len(got.Command) != 0 {
 		t.Fatalf("the node was asked for %+v", got)
 	}
@@ -113,10 +113,10 @@ func TestAnAbandonedOpenDoesNotLeaveAShell(t *testing.T) {
 		_, _, _, err := rig.call(ctx, me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "directory": "/slow"})
 		failed <- err
 	}()
-	shell := <-rig.shells
+	shell := until.Received(t, rig.shells)
 	shell.wantOpen(t)
 	cancel()
-	if err := <-failed; err == nil {
+	if err := until.Received(t, failed); err == nil {
 		t.Fatal("the cancelled request succeeded")
 	}
 	shell.wantClosed(t)
@@ -350,7 +350,7 @@ func TestClosingTellsTheSocket(t *testing.T) {
 		answered <- status
 	}()
 	client.wantClosed(statusGone)
-	coretest.WantStatus(t, <-answered, http.StatusNoContent)
+	coretest.WantStatus(t, until.Received(t, answered), http.StatusNoContent)
 	shell.wantClosed(t)
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }

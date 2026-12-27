@@ -163,7 +163,7 @@ func TestAComputerTakesNothingItCannotTrust(t *testing.T) {
 			go func() { left <- laptop.Care(ctx, staysOpen{t}) }()
 			laptop.waitFor(t, test.state, test.reason)
 			stop()
-			if <-left {
+			if until.Received(t, left) {
 				t.Fatal("the node left")
 			}
 			laptop.wantFiles(t, laptop.first, "")

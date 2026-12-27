@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/bell"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type busyNode struct {
@@ -91,8 +92,8 @@ func (m *machine) takesTheSeat(t *testing.T) {
 			return nil
 		})
 	}()
-	<-sitting
-	t.Cleanup(func() { leave(); <-gone })
+	until.Received(t, sitting)
+	t.Cleanup(func() { leave(); until.Received(t, gone) })
 }
 
 func (m *machine) sits(answers string) {
@@ -155,7 +156,7 @@ func TestAnInstallationEndsNoWorkWithoutAWord(t *testing.T) {
 				t.Fatalf("the node rested %d times, want %d", busy.rests, test.rests)
 			}
 			if test.rests > 0 {
-				<-busy.awake
+				until.Received(t, busy.awake)
 			}
 		})
 	}

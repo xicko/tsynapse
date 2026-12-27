@@ -303,7 +303,7 @@ func TestOneReportOfAComputerAtATime(t *testing.T) {
 		t.Errorf("the second report got %v", err)
 	}
 	bench.service.changing.Release(1)
-	if err := <-first; err != nil {
+	if err := until.Received(t, first); err != nil {
 		t.Fatal(err)
 	}
 	bench.wantListed("Unknown login on server")

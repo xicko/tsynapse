@@ -254,7 +254,7 @@ func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {
 		defer close(finished)
 		h.service.repeat(t.Context(), 10*time.Millisecond, h.service.expire)
 	}()
-	t.Cleanup(func() { <-finished })
+	t.Cleanup(func() { until.Received(t, finished) })
 	until.True(t, "a failure is logged", func() bool { return h.logs.String() != "" })
 	if _, err := h.database.Exec(t.Context(), "ALTER TABLE hidden RENAME TO notifications"); err != nil {
 		t.Fatal(err)

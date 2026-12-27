@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type codexBench struct {
@@ -145,7 +146,7 @@ func TestCodexRequestsWaitForAnAnswer(t *testing.T) {
 	b.open()
 	b.receive(`{"method":"turn/started","params":{"turn":{"id":"t1"}}}`)
 	b.receive(`{"id":"r1","method":"item/commandExecution/requestApproval","params":{"itemId":"i","command":"make all","cwd":"/work","reason":"build"}}`)
-	if got := <-b.asked; got != "command|command: make all\nfolder: /work\nreason: build" {
+	if got := until.Received(t, b.asked); got != "command|command: make all\nfolder: /work\nreason: build" {
 		t.Fatalf("asked %q", got)
 	}
 	b.answer <- nodelink.AgentDecision{Allowed: true}
@@ -155,7 +156,7 @@ func TestCodexRequestsWaitForAnAnswer(t *testing.T) {
 		`{"method":"item/started","params":{"item":{"type":"fileChange","id":"f","changes":[{"path":"a.go","kind":{"type":"update"},"diff":"-a\n+b"}]}}}`,
 		`{"id":7,"method":"item/fileChange/requestApproval","params":{"itemId":"f","grantRoot":"/etc"}}`,
 	)
-	if got := <-b.asked; got != "file change|writes below: /etc\nchanges: update: a.go\n  diff: -a\n    +b" {
+	if got := until.Received(t, b.asked); got != "file change|writes below: /etc\nchanges: update: a.go\n  diff: -a\n    +b" {
 		t.Fatalf("asked %q", got)
 	}
 	b.answer <- nodelink.AgentDecision{Reason: "use b.go"}
@@ -163,20 +164,20 @@ func TestCodexRequestsWaitForAnAnswer(t *testing.T) {
 	b.want(`"method":"turn/steer"`, "use b.go")
 
 	b.receive(`{"id":70,"method":"item/commandExecution/requestApproval","params":{"kind":"writeStdin","command":"yes","additionalPermissions":{"network":true},"proposedExecpolicyAmendment":["yes"],"future":null}}`)
-	if got := <-b.asked; got != "terminal input|terminal input: yes\nadditionalPermissions: {\"network\":true}" {
+	if got := until.Received(t, b.asked); got != "terminal input|terminal input: yes\nadditionalPermissions: {\"network\":true}" {
 		t.Fatalf("asked %q", got)
 	}
 	b.answer <- nodelink.AgentDecision{}
 	b.want(`"id":70`, `"decision":"decline"`)
 
 	b.receive(`{"id":8,"method":"item/commandExecution/requestApproval","params":{"command":"curl","networkApprovalContext":{"host":"example.com","protocol":"https"}}}`)
-	if got := <-b.asked; got != "network access|host: example.com\nprotocol: https\ncommand: curl" {
+	if got := until.Received(t, b.asked); got != "network access|host: example.com\nprotocol: https\ncommand: curl" {
 		t.Fatalf("asked %q", got)
 	}
 	b.receive(`{"method":"serverRequest/resolved","params":{"threadId":"thr","requestId":8}}`)
 	b.want(`"id":8`, `"decision":"decline"`)
 	b.receive(`{"id":9,"method":"item/commandExecution/requestApproval","params":{"kind":"command","command":"ls"}}`)
-	<-b.asked
+	until.Received(t, b.asked)
 	b.answer <- nodelink.AgentDecision{Allowed: true}
 	b.want(`"id":9`, `"decision":"accept"`)
 	b.wantSilence()

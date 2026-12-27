@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestDownloadHeaders(t *testing.T) {
@@ -306,7 +307,7 @@ func TestStoppingEndsADownload(t *testing.T) {
 	if err := server.Shutdown(ctx); err != nil {
 		t.Fatalf("the server did not stop: %v", err)
 	}
-	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+	if err := until.Received(t, served); !errors.Is(err, http.ErrServerClosed) {
 		t.Fatal(err)
 	}
 }

@@ -95,7 +95,7 @@ func TestACallerWhoLeavesDoesNotWaitForItsTurn(t *testing.T) {
 		if received, err := client.read(); err != nil || received.Method != MethodAgentStop {
 			t.Fatalf("received %+v, %v", received, err)
 		}
-		if err := <-writing; err != nil {
+		if err := until.Received(t, writing); err != nil {
 			t.Fatal(err)
 		}
 		if open := len(client.peer.calls); open != 1 {
@@ -118,7 +118,7 @@ func TestALargeFrameOnASlowLineArrives(t *testing.T) {
 		if err := client.peer.Call(t.Context(), MethodAgentSend, text(size), nil); err != nil {
 			t.Fatalf("Call() = %v after %v", err, time.Since(started))
 		}
-		if arrived := <-received; arrived != size {
+		if arrived := until.Received(t, received); arrived != size {
 			t.Fatalf("received %d bytes", arrived)
 		}
 		if took := time.Since(started); took < 5*writeTimeout {
@@ -140,7 +140,7 @@ func TestALargeFrameThatStopsMovingEndsTheLink(t *testing.T) {
 			t.Fatal(err)
 		}
 		started := time.Now()
-		if err := <-sent; err == nil {
+		if err := until.Received(t, sent); err == nil {
 			t.Fatal("the frame arrived")
 		}
 		if waited := time.Since(started); waited > writeTimeout {

@@ -90,7 +90,7 @@ func startNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (sh
 	}()
 	t.Cleanup(func() {
 		_ = reading.Close()
-		<-ended
+		until.Received(t, ended)
 	})
 	messages, withdrawn := make(chan news.Message, 16), make(chan string, 16)
 	go func() {

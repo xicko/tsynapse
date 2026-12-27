@@ -152,7 +152,7 @@ func (c computer) start(t *testing.T) (stop func()) {
 	go func() { finished <- linked.Run(ctx) }()
 	stop = sync.OnceFunc(func() {
 		unlink()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Error(err)
 		}
 		server.Close()

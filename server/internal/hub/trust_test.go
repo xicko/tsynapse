@@ -214,7 +214,7 @@ func startNode(t *testing.T, handler http.Handler, executor node.Executor) (stop
 	go func() { finished <- linked.Run(ctx) }()
 	stop = sync.OnceFunc(func() {
 		unlink()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Error(err)
 		}
 	})

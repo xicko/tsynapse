@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
 	"github.com/xicko/tsynapse/server/internal/webaddress"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -152,7 +153,7 @@ func TestCheckLeavesTheBody(t *testing.T) {
 	if got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), server.URL); !got.healthy {
 		t.Fatalf("check() = %+v", got)
 	}
-	if err := <-ended; err == nil {
+	if err := until.Received(t, ended); err == nil {
 		t.Fatal("the whole body was read")
 	}
 }
@@ -180,7 +181,7 @@ func TestCheckKeepsTheAddressToItself(t *testing.T) {
 		t.Fatalf("check() = %+v", got)
 	}
 	for range cap(headers) {
-		if sent := fmt.Sprint(<-headers); strings.Contains(sent, "hidden") || strings.Contains(sent, "Referer") {
+		if sent := fmt.Sprint(until.Received(t, headers)); strings.Contains(sent, "hidden") || strings.Contains(sent, "Referer") {
 			t.Fatalf("the redirect target was told %s", sent)
 		}
 	}

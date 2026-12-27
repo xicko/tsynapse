@@ -159,7 +159,7 @@ func TestANodeDoesNotHoldUpAnother(t *testing.T) {
 	if err := blocker.Rollback(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-answered; err != nil {
+	if err := until.Received(t, answered); err != nil {
 		t.Fatalf("the server could not link after the wait: %v", err)
 	}
 }
@@ -178,12 +178,12 @@ func TestAWaitingGreetingEndsWithItsLink(t *testing.T) {
 		go func() { results <- node.greet(nodelink.CapabilityWake) }()
 	}
 	for range greetings - 1 {
-		if err := <-results; !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		if err := until.Received(t, results); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Fatalf("a greeting beside a waiting one got %v, want invalid", err)
 		}
 	}
 	node.unlink()
-	if err := <-results; err == nil {
+	if err := until.Received(t, results); err == nil {
 		t.Fatal("the waiting greeting was accepted")
 	}
 	until.True(h.t, "the hub closes the link", func() bool { return strings.Contains(h.logs.String(), "node link closed") })
@@ -221,7 +221,7 @@ func TestHelloIsAcceptedOnce(t *testing.T) {
 	}
 	accepted := 0
 	for range greetings {
-		if err := <-results; err == nil {
+		if err := until.Received(t, results); err == nil {
 			accepted++
 		} else if !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Errorf("greet() = %v, want invalid", err)

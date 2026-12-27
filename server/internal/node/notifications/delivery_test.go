@@ -334,7 +334,7 @@ func (e *Executor) watching(t *testing.T) (stop func()) {
 	finished := make(chan struct{})
 	go func() { e.Watch(ctx); close(finished) }()
 	synctest.Wait()
-	return func() { cancel(); <-finished }
+	return func() { cancel(); until.Received(t, finished) }
 }
 
 func TestAReaderThatEndsIsStartedAgain(t *testing.T) {

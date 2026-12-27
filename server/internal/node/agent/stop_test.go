@@ -140,7 +140,7 @@ func TestAHubThatStopsTrustingTheComputerLosesNothing(t *testing.T) {
 	b.waitForState(resting, stateIdle)
 	b.unlink()
 	finished := b.start(b.request(claudeName, folder, "say unheard\ncrash boom"))
-	<-b.executor.find(finished).done
+	until.Received(t, b.executor.find(finished).done)
 
 	b.hub.set(func() { b.hub.untrusted = true })
 	b.link()

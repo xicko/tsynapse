@@ -128,7 +128,7 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 		return err == nil
 	})
 	cancel()
-	if err := <-ended; !errors.Is(err, context.Canceled) {
+	if err := until.Received(t, ended); !errors.Is(err, context.Canceled) {
 		t.Fatalf("a request that was given up ends with %v", err)
 	}
 	time.Sleep(endPatience)

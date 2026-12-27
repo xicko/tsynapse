@@ -21,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hubproof"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -111,7 +112,7 @@ func (n movingNode) linkUntil(t *testing.T, reached func() bool) error {
 		}
 	}
 	cancel()
-	if err := <-ended; err != nil && !errors.Is(err, context.Canceled) {
+	if err := until.Received(t, ended); err != nil && !errors.Is(err, context.Canceled) {
 		t.Logf("the link ended with %v", err)
 	}
 	return nil

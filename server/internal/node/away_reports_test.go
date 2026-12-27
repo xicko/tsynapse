@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestTheNodeAsksWhetherTheHubIsThere(t *testing.T) {
@@ -67,7 +68,7 @@ func TestTheNodeTakesTheOrdersForTheLookout(t *testing.T) {
 	defer server.Close()
 	_ = newNode(t, config.Node{HubURL: server.URL}, &bytes.Buffer{}).connect(t.Context())
 	for _, wantsInvalid := range []bool{false, false, true} {
-		if err := <-answers; nodelink.HasCode(err, nodelink.CodeInvalid) != wantsInvalid || err != nil != wantsInvalid {
+		if err := until.Received(t, answers); nodelink.HasCode(err, nodelink.CodeInvalid) != wantsInvalid || err != nil != wantsInvalid {
 			t.Errorf("the node answers %v", err)
 		}
 	}

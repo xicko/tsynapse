@@ -73,7 +73,7 @@ func TestModulesHearWhatAComputerIsUsedFor(t *testing.T) {
 	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
 	module.want(t, "a right that was withdrawn while the computer is away", false)
 	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
-	if ended := <-module.ended; ended != nodelink.CapabilityTerminal || len(module.ended) != 0 {
+	if ended := until.Received(t, module.ended); ended != nodelink.CapabilityTerminal || len(module.ended) != 0 {
 		t.Fatalf("the end of %s was told, and %d more", ended, len(module.ended))
 	}
 }

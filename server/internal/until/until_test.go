@@ -49,6 +49,9 @@ func TestWhatNeverComesIsNamed(t *testing.T) {
 		"waited 1m0s in vain: the hub is ready": func(t testing.TB) {
 			True(t, "the hub is ready", func() bool { return false })
 		},
+		"waited 1m0s in vain for this channel": func(t testing.TB) {
+			Received(t, make(chan int))
+		},
 		"waited 1m0s in vain: the state is asleep, want awake": func(t testing.TB) {
 			Equal(t, "the state", "awake", func() string { return "asleep" })
 		},
@@ -58,5 +61,15 @@ func TestWhatNeverComesIsNamed(t *testing.T) {
 				t.Errorf("%q, want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestWhatIsSentOrClosedIsReceived(t *testing.T) {
+	t.Parallel()
+	numbers := make(chan int, 1)
+	numbers <- 7
+	close(numbers)
+	if first, second := Received(t, numbers), Received(t, numbers); first != 7 || second != 0 {
+		t.Fatalf("received %d and %d", first, second)
 	}
 }

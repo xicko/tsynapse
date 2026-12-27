@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestASlowReaderHoldsTheShellBack(t *testing.T) {
@@ -177,7 +178,7 @@ func TestSocketsThatCompeteLoseNothing(t *testing.T) {
 	}
 	client := rig.join(opened.ID)
 	client.waitFor(numbered(size)(parts - 1))
-	<-printing
+	until.Received(t, printing)
 	if got := client.shown.String(); len(got) < scrollback.Size || !strings.HasSuffix(everything.String(), got) {
 		t.Fatalf("the last socket received %d bytes that are not the end of the output", len(got))
 	}

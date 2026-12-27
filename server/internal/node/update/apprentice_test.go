@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type doing func() string
@@ -55,7 +56,7 @@ func TestANewProgramReportsAndLeavesWhenNothingRuns(t *testing.T) {
 	if _, err := io.WriteString(parent, "leave\nleave\n"); err != nil {
 		t.Fatal(err)
 	}
-	if !<-left || asked.Load() != 3 {
+	if !until.Received(t, left) || asked.Load() != 3 {
 		t.Fatalf("the new program asked %d times", asked.Load())
 	}
 	if now := apprentice.Update(); now.State != nodelink.UpdateNone {
@@ -64,7 +65,7 @@ func TestANewProgramReportsAndLeavesWhenNothingRuns(t *testing.T) {
 	if err := parent.Close(); err != nil {
 		t.Fatal(err)
 	}
-	<-listened
+	until.Received(t, listened)
 }
 
 func TestTheReasonIsTakenFromTheLastWords(t *testing.T) {

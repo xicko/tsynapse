@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/release"
 	"github.com/xicko/tsynapse/server/internal/release/releasetest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (l *laptop) releaseBy(t *testing.T, key releasetest.Key, lists ...release.Signed) {
@@ -26,7 +27,7 @@ func (l *laptop) mustRefuse(t *testing.T, reason string) {
 	go func() { left <- l.Care(ctx, doing(nothingRuns)) }()
 	l.waitFor(t, nodelink.UpdateImpossible, reason)
 	stop()
-	if <-left {
+	if until.Received(t, left) {
 		t.Fatal("the node left")
 	}
 }

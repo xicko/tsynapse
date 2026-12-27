@@ -117,7 +117,7 @@ func (c *computer) startBeside(name string, kind Kind, work Work, beside func(ct
 	}()
 	c.t.Cleanup(func() {
 		stop()
-		if err := <-started.ended; err != nil {
+		if err := until.Received(c.t, started.ended); err != nil {
 			c.t.Log(err)
 		}
 	})
@@ -252,7 +252,7 @@ func TestTheAppWaitsLongerAfterEveryShortTurn(t *testing.T) {
 			service := c.start("service", KindService)
 			until.True(c.t, "the service works", func() bool { return c.works("service") })
 			service.stop()
-			if err := <-service.ended; err != nil {
+			if err := until.Received(t, service.ended); err != nil {
 				t.Fatal(err)
 			}
 			stopped := time.Now()
@@ -271,7 +271,7 @@ func TestTheReasonOfTheWorkIsKept(t *testing.T) {
 		c := newComputer(t)
 		broken := errors.New("broken")
 		only := c.startWith("only", kind, func(context.Context) error { return broken })
-		if err := <-only.ended; !errors.Is(err, broken) {
+		if err := until.Received(t, only.ended); !errors.Is(err, broken) {
 			t.Fatalf("Run() of %s = %v", kind, err)
 		}
 	}
@@ -298,7 +298,7 @@ func TestANodeThatWaitsCanBeStopped(t *testing.T) {
 			waiting := c.start("waiting", kind)
 			until.True(c.t, "it waits", func() bool { return waiting.log.count("another node") == 1 })
 			waiting.stop()
-			if err := <-waiting.ended; err != nil {
+			if err := until.Received(t, waiting.ended); err != nil {
 				t.Fatalf("Run() = %v", err)
 			}
 		}

@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -359,7 +360,7 @@ func TestOnlyOneSessionHoldsAPhone(t *testing.T) {
 		waiting <- err
 	}()
 	r.does(sessions[holder], nodelink.PhoneGiveBack, "")
-	if err := <-waiting; err != nil {
+	if err := until.Received(t, waiting); err != nil {
 		t.Fatalf("the one that waited: %v", err)
 	}
 	if listed := r.listed(); len(listed) != 1 || listed[0].Use == nil || listed[0].Use.SessionID != other.String() || listed[0].Use.NodeID != laptop {

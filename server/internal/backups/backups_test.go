@@ -196,7 +196,7 @@ func TestABackupIsMadeWhenSomebodyAsks(t *testing.T) {
 	coretest.WantStatus(t, hub.api.Post("/backups").Code, http.StatusAccepted)
 	until.True(t, "a backup is made", func() bool { return hub.state(t).Last != nil })
 	stop()
-	if err := <-ended; err != nil {
+	if err := until.Received(t, ended); err != nil {
 		t.Fatal(err)
 	}
 }

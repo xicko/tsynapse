@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var everything = []nodelink.Capability{
@@ -237,7 +238,7 @@ func TestTwoDevicesWithOneNameAreNotBothTrusted(t *testing.T) {
 		go func() { linked <- node.greet(nodelink.CapabilityADB) }()
 	}
 	for range rivals {
-		if err := <-linked; err != nil {
+		if err := until.Received(t, linked); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -319,7 +320,7 @@ func TestTheHubDoesNotListenToWhatItDoesNotUse(t *testing.T) {
 	untrusted := h.link(server, everything...)
 	refused(untrusted, nodelink.MethodAgentApproval)
 	if len(module.heard) != 0 {
-		t.Fatalf("the hub heard %s", <-module.heard)
+		t.Fatalf("the hub heard %s", until.Received(t, module.heard))
 	}
 
 	for node, method := range map[*testNode]string{early: nodelink.MethodAgentApproval, untrusted: nodelink.MethodBatteryReport} {

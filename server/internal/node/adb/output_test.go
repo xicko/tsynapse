@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func linkTo(t *testing.T, executor *Executor) *nodelink.Peer {
@@ -46,9 +47,9 @@ func linkTo(t *testing.T, executor *Executor) *nodelink.Peer {
 	}()
 	t.Cleanup(func() {
 		unlink()
-		<-finished
+		until.Received(t, finished)
 	})
-	return <-hubs
+	return until.Received(t, hubs)
 }
 
 func TestLongOutputIsTruncatedAndCrossesTheLink(t *testing.T) {

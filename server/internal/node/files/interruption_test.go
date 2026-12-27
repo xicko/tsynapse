@@ -33,7 +33,7 @@ func TestANewerChunkTakesOver(t *testing.T) {
 	if got.header.Get("Upload-Offset") != "300" {
 		t.Fatalf("the newer chunk is sent to %s, want 300", got.header.Get("Upload-Offset"))
 	}
-	stuck.wait()
+	stuck.wait(t)
 	sent.wantAppended(sent.append(300, content[300:]), 1000, "complete")
 	h.wantContent("a.txt", content)
 	h.wantSettled()
@@ -96,7 +96,7 @@ func TestASilentSenderLosesItsTurn(t *testing.T) {
 	if _, err := stuck.Write(content[:30]); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-stuck.answered; err == nil && stuck.got.status != http.StatusBadRequest {
+	if err := until.Received(t, stuck.answered); err == nil && stuck.got.status != http.StatusBadRequest {
 		t.Fatalf("a silent sender got %d", stuck.got.status)
 	}
 	if got := sent.received(); got != 30 {
@@ -115,7 +115,7 @@ func TestCancellingRemovesTheUnfinishedFile(t *testing.T) {
 	}
 	until.True(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 	sent.want(sent.ask(http.MethodDelete), http.StatusNoContent)
-	stuck.wait()
+	stuck.wait(t)
 	h.wantSettled()
 	h.wantNames()
 	until.True(t, "the listener to close", func() bool { return !h.isOpen() })
@@ -132,7 +132,7 @@ func TestStoppingPutsTheUnfinishedFileAside(t *testing.T) {
 	}
 	until.True(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 	h.close()
-	stuck.wait()
+	stuck.wait(t)
 	h.wantAside(1)
 	if _, err := h.expect(t.Context(), described("b.txt", content)); err == nil {
 		t.Fatal("a stopped computer still expects files")

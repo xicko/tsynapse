@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/running"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const actVariable = "TSYN_HEAVY_TEST"
@@ -116,7 +117,7 @@ func TestTheQueueTellsWhatRunsAndWhatWaits(t *testing.T) {
 		_, err := queue.Wait(ctx, Work{SessionID: "b", Command: "test"}, func(line Line) { told <- line })
 		left <- err
 	}()
-	if line := <-told; len(line.Running) != 1 || line.Running[0].Command != "build" || len(line.Before) != 0 {
+	if line := until.Received(t, told); len(line.Running) != 1 || line.Running[0].Command != "build" || len(line.Before) != 0 {
 		t.Errorf("the second one was told %+v", line)
 	}
 	works, err := queue.List()
@@ -124,7 +125,7 @@ func TestTheQueueTellsWhatRunsAndWhatWaits(t *testing.T) {
 		t.Errorf("the queue is %+v, %v", works, err)
 	}
 	stop()
-	if err := <-left; !errors.Is(err, context.Canceled) {
+	if err := until.Received(t, left); !errors.Is(err, context.Canceled) {
 		t.Errorf("leaving gave %v", err)
 	}
 	if works, _ := queue.List(); len(works) != 1 {

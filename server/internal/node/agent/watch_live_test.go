@@ -49,7 +49,7 @@ func (b *bench) linkToPeer() *nodelink.Peer {
 	}()
 	b.t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(b.t, finished)
 	})
 	return peer
 }
@@ -79,7 +79,7 @@ func (b *bench) watch(peer *nodelink.Peer, sessionID string) (screen *livetextte
 	})
 	leave = func() {
 		stream.Close()
-		<-finished
+		until.Received(b.t, finished)
 	}
 	return screen, leave
 }

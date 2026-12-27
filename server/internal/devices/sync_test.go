@@ -299,7 +299,7 @@ func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
 	})
 	bench.device(phoneID)
 	stop()
-	if err := <-finished; err != nil {
+	if err := until.Received(t, finished); err != nil {
 		t.Fatalf("Run() = %v after it was stopped", err)
 	}
 	if got := strings.Count(log.String(), "sync the tailnet devices"); got != 1 {

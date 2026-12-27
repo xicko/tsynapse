@@ -23,6 +23,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const patience = time.Minute
@@ -151,7 +152,7 @@ func (h *harness) dialWith(caller identity.Caller, handlers map[string]nodelink.
 	}()
 	node := &testNode{h: h, peer: peer, unlink: func() {
 		cancel()
-		<-finished
+		until.Received(h.t, finished)
 	}}
 	h.t.Cleanup(node.unlink)
 	return node

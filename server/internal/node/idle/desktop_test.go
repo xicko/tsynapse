@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/bustest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -124,15 +125,15 @@ func TestTheLockOfADesktopIsHeard(t *testing.T) {
 	heard, ended := make(chan struct{}), make(chan error, 1)
 	ctx, stop := context.WithCancel(t.Context())
 	go func() { ended <- here.follow(ctx, func() { heard <- struct{}{} }) }()
-	<-fake.followed
+	until.Received(t, fake.followed)
 	for _, isLocked := range []bool{true, false} {
 		if err := bus.Signal(screenPath, properties, "PropertiesChanged", sessionName, map[string]dbus.Variant{"LockedHint": dbus.MakeVariant(isLocked)}, []string{}); err != nil {
 			t.Fatal(err)
 		}
-		<-heard
+		until.Received(t, heard)
 	}
 	stop()
-	if err := <-ended; !errors.Is(err, context.Canceled) {
+	if err := until.Received(t, ended); !errors.Is(err, context.Canceled) {
 		t.Fatalf("follow() = %v", err)
 	}
 }
@@ -143,11 +144,11 @@ func TestABusThatEndsIsNoticed(t *testing.T) {
 	here, bus := fake.start(t)
 	ended := make(chan error, 1)
 	go func() { ended <- here.follow(t.Context(), func() {}) }()
-	<-fake.followed
+	until.Received(t, fake.followed)
 	if err := bus.HangUp(); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-ended; err == nil || errors.Is(err, context.Canceled) {
+	if err := until.Received(t, ended); err == nil || errors.Is(err, context.Canceled) {
 		t.Fatalf("follow() = %v", err)
 	}
 }

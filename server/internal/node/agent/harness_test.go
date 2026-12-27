@@ -270,7 +270,7 @@ func (b *bench) link() {
 	}()
 	b.unlink = func() {
 		cancel()
-		<-finished
+		until.Received(b.t, finished)
 	}
 }
 

@@ -22,7 +22,7 @@ func startService(t *testing.T, service *Service) {
 	go func() { finished <- service.Run(ctx) }()
 	t.Cleanup(func() {
 		stop()
-		if err := <-finished; err != nil {
+		if err := until.Received(t, finished); err != nil {
 			t.Errorf("Run() = %v", err)
 		}
 	})

@@ -310,7 +310,7 @@ func TestCancelRacesTheLastChunk(t *testing.T) {
 			}
 			cancelled <- got
 		}()
-		appended, removed := h.append(upload.ID, 0, pattern(100, 1)), <-cancelled
+		appended, removed := h.append(upload.ID, 0, pattern(100, 1)), until.Received(t, cancelled)
 		switch appended.status {
 		case http.StatusNoContent:
 			h.want(removed, http.StatusConflict)
@@ -337,7 +337,7 @@ func TestShutdownSavesARunningAppend(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 700)
 
 	stop()
-	if err := <-stopped; err != nil {
+	if err := until.Received(t, stopped); err != nil {
 		t.Fatal(err)
 	}
 	h.wantOffset(running.wait(), http.StatusServiceUnavailable, 700)

@@ -44,7 +44,7 @@ func TestOnlyAShellThatEndsWithItsNodeHoldsAnUpdateBack(t *testing.T) {
 				defer close(finished)
 				_ = linked.Run(t.Context())
 			}()
-			t.Cleanup(func() { <-finished })
+			t.Cleanup(func() { until.Received(t, finished) })
 			until.True(t, "the computer is linked", func() bool { return joined.lists(t, desk) })
 
 			coretest.WantStatus(t, joined.send(t, phone, http.MethodPut, "/nodes/"+desk.DeviceID+"/trust/terminal", ""), http.StatusNoContent)

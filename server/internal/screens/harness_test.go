@@ -99,7 +99,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) *rig {
 	r.t.Cleanup(server.Close)
 	r.t.Cleanup(func() {
 		cancel()
-		<-stopped
+		until.Received(r.t, stopped)
 	})
 	connection, _, err := websocket.Dial(r.t.Context(), r.socket("/link"), nil)
 	if err != nil {
@@ -208,7 +208,7 @@ func wish(longestSide int) map[string]any {
 func (r *rig) open() (Screen, *shownPhone) {
 	r.t.Helper()
 	opened := coretest.Decode[Screen](r.t, r.request(me, http.MethodPost, "/screens", wish(1280), http.StatusCreated))
-	return opened, <-r.shown
+	return opened, until.Received(r.t, r.shown)
 }
 
 func (r *rig) socket(path string) string {

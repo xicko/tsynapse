@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestOneRepositoryOnTwoComputersIsOneProject(t *testing.T) {
@@ -355,7 +356,7 @@ func TestSessionsStartMoveAndGoAtOnce(t *testing.T) {
 		}()
 	}
 	for range 4 {
-		<-done
+		until.Received(t, done)
 	}
 	for _, project := range b.projects() {
 		if project.Manager == nil || project.Others.Total != 11 {

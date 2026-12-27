@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (b *bench) compared(running ...string) {
@@ -211,7 +212,7 @@ func TestTwoPromptsForOneFolderDoNotStartTogether(t *testing.T) {
 	}
 	var states []core.PromptState
 	for range cap(results) {
-		states = append(states, (<-results).State)
+		states = append(states, until.Received(t, results).State)
 	}
 	slices.Sort(states)
 	if want := []core.PromptState{core.PromptWaits, core.PromptWaits, core.PromptWaits, core.PromptWorks}; !slices.Equal(states, want) {

@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const plan = "<!doctype html><title>Plan</title><p>first this, then that</p>"
@@ -164,10 +165,10 @@ func TestAnAgentShowsAPage(t *testing.T) {
 		b.waitForText(sessionID, "answered: shown")
 		b.waitForText(sessionID, "failed: "+errNotAPage.Message)
 		b.waitForText(sessionID, "failed: "+errOnePage.Message)
-		if named := <-shown; named.Title != "The plan" || b.hub.contents.content(named.AttachmentID) != plan {
+		if named := until.Received(t, shown); named.Title != "The plan" || b.hub.contents.content(named.AttachmentID) != plan {
 			t.Fatalf("the hub got %+v", named)
 		}
-		if short := <-shown; short.Title != "" || b.hub.contents.content(short.AttachmentID) != "<p>short</p>" {
+		if short := until.Received(t, shown); short.Title != "" || b.hub.contents.content(short.AttachmentID) != "<p>short</p>" {
 			t.Fatalf("the hub got %+v", short)
 		}
 	}

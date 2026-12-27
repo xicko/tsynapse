@@ -271,9 +271,9 @@ func TestTheHookIsMatchedByItsToolCall(t *testing.T) {
 	b.calledBy("first", wants(`{"command":"ls"}`, "one"), heard)
 	b.calledBy("second", wants(`{"command":"ls"}`, "two"), heard)
 	b.hookedBy("hook", wants(`{"command":"ls"}`, "two"), heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	if got := <-heard; got.from != "hook" || !got.decision.Allowed {
+	if got := until.Received(t, heard); got.from != "hook" || !got.decision.Allowed {
 		t.Fatalf("heard %+v", got)
 	}
 	b.withdraws("second")
@@ -304,9 +304,9 @@ func TestAHookAfterTheAnswerDoesNotRingAgain(t *testing.T) {
 	b, heard := newCounter(t, 0), make(chan heardAnswer, 4)
 	command := wants(`{"command":"ls"}`, "")
 	b.calledBy("host", command, heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	if got := <-heard; got.from != "host" || !got.decision.Allowed {
+	if got := until.Received(t, heard); got.from != "host" || !got.decision.Allowed {
 		t.Fatalf("heard %+v", got)
 	}
 	if _, isDecided := b.hooks(t.Context(), command); isDecided {
@@ -314,9 +314,9 @@ func TestAHookAfterTheAnswerDoesNotRingAgain(t *testing.T) {
 	}
 	b.wantQuiet()
 	b.hookedBy("hook", command, heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	if got := <-heard; got.from != "hook" || !got.decided {
+	if got := until.Received(t, heard); got.from != "hook" || !got.decided {
 		t.Fatalf("heard %+v", got)
 	}
 	b.wantQuiet()
@@ -327,10 +327,10 @@ func TestAnAnswerThatTheHookLosesComesTheOtherWay(t *testing.T) {
 	b, heard := newCounter(t, 0), make(chan heardAnswer, 4)
 	command := wants(`{"command":"ls"}`, "")
 	b.hookedBy("hook", command, heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.calledBy("host", command, heard)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	from := []string{(<-heard).from, (<-heard).from}
+	from := []string{until.Received(t, heard).from, until.Received(t, heard).from}
 	slices.Sort(from)
 	if !slices.Equal(from, []string{"hook", "host"}) {
 		t.Fatalf("heard from %q", from)
@@ -348,9 +348,9 @@ func TestARequestGoesOnWhenItsHookBreaksOff(t *testing.T) {
 	if _, isDecided := b.hooks(ctx, command); isDecided {
 		t.Fatal("a broken hook got an answer")
 	}
-	<-b.rang
+	until.Received(t, b.rang)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	if got := <-heard; got.from != "host" || !got.decision.Allowed {
+	if got := until.Received(t, heard); got.from != "host" || !got.decision.Allowed {
 		t.Fatalf("heard %+v", got)
 	}
 	b.wantQuiet()
@@ -362,14 +362,14 @@ func TestOneYesAllowsOneOfTwoEqualRequests(t *testing.T) {
 	b.calledBy("host of A", wants(`{"command":"ls"}`, "A"), heard)
 	b.calledBy("host of B", wants(`{"command":"ls"}`, "B"), heard)
 	b.hookedBy("hook of B", wants(`{"command":"ls"}`, ""), heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.hookedBy("hook of A", wants(`{"command":"ls"}`, ""), heard)
-	<-b.rang
+	until.Received(t, b.rang)
 	b.answers <- nodelink.AgentDecision{Allowed: true}
-	allowed, other := <-heard, map[string]string{"hook of A": "B", "hook of B": "A"}
+	allowed, other := until.Received(t, heard), map[string]string{"hook of A": "B", "hook of B": "A"}
 	b.withdraws("host of " + strings.TrimPrefix(allowed.from, "hook of "))
 	b.answers <- nodelink.AgentDecision{Reason: "once is enough"}
-	denied := <-heard
+	denied := until.Received(t, heard)
 	if !allowed.decision.Allowed || denied.decision.Allowed || denied.from != "hook of "+other[allowed.from] {
 		t.Fatalf("heard %+v and %+v", allowed, denied)
 	}

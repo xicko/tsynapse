@@ -49,7 +49,7 @@ func (s *system) watch(id string) (screen *livetexttest.Screen, closed <-chan st
 	}()
 	s.t.Cleanup(func() {
 		_ = connection.CloseNow()
-		<-finished
+		until.Received(s.t, finished)
 		if err := screen.Fault(); err != nil {
 			s.t.Error(err)
 		}
@@ -152,7 +152,7 @@ func TestAnAnswerGoesOnAfterALostConnection(t *testing.T) {
 	before, closed := s.watch(id)
 	s.reads(before, "secret half ")
 	s.stopHub()
-	<-closed
+	until.Received(t, closed)
 	s.startHub()
 	s.waitForAgents("workshop")
 	after, _ := s.watch(id)

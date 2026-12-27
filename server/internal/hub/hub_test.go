@@ -71,7 +71,7 @@ func TestNodeLinksToTheHub(t *testing.T) {
 
 	waitForNode(t, handler, true)
 	unlink()
-	if err := <-finished; err != nil {
+	if err := until.Received(t, finished); err != nil {
 		t.Fatal(err)
 	}
 	waitForNode(t, handler, false)

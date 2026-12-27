@@ -177,7 +177,7 @@ func (s *system) startNodeWith(name string, computer *agenttest.Computer, change
 	}()
 	stop := sync.OnceFunc(func() {
 		cancel()
-		<-finished
+		until.Received(s.t, finished)
 	})
 	s.t.Cleanup(stop)
 	s.waitForAgents(name)

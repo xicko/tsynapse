@@ -123,7 +123,7 @@ func (r *rig) run(alone, ping, silence time.Duration) (stop func()) {
 	}()
 	stop = func() {
 		cancel()
-		<-finished
+		until.Received(r.t, finished)
 	}
 	r.t.Cleanup(stop)
 	return stop
@@ -149,7 +149,7 @@ func (r *rig) linkAs(id string, handlers map[string]nodelink.Handler) *linkedNod
 	}()
 	r.t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(r.t, finished)
 	})
 	registry := r.registry
 	until.True(r.t, "the node is linked", func() bool {
@@ -221,7 +221,7 @@ func (r *rig) request(login, method, path string, body any, want int) []byte {
 func (r *rig) open() (Terminal, *shell) {
 	r.t.Helper()
 	answer := r.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID}, http.StatusCreated)
-	return coretest.Decode[Terminal](r.t, answer), <-r.shells
+	return coretest.Decode[Terminal](r.t, answer), until.Received(r.t, r.shells)
 }
 
 func (r *rig) list(login string) []string {

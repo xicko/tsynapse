@@ -154,7 +154,7 @@ func TestAChangeWhoseAnswerIsLostShowsAfterTheLinkIsBack(t *testing.T) {
 			if status := s.request(http.MethodPatch, "/agent-sessions/"+id+"/settings", change, nil); status < http.StatusInternalServerError {
 				t.Fatalf("the hub answered %d without an answer of the computer", status)
 			}
-			<-stopped
+			until.Received(t, stopped)
 			s.startHub()
 			until.True(t, "the hub shows what the agent may do", func() bool {
 				session := s.waitForState(id, "idle")

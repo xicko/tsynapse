@@ -39,7 +39,7 @@ func (n tailnet) runJobs(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
 }
 

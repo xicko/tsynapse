@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var wakeQuestion = nodelink.AgentCrewQuestion{Title: "Wake a device", Text: `device: attic "Ada’s attic" (linux)`}
@@ -60,7 +61,7 @@ func (b *crewBench) answered(session AgentSession, question nodelink.AgentCrewQu
 		ID: uuid.Must(uuid.NewV7()).String(), SessionID: session.ID, Run: b.runOf(session.ID), Tool: question.Title, Summary: question.Text, AnswerSeconds: 600,
 	})
 	coretest.WantStatus(b.t, b.decide(b.phone, asked.id, decision, ""), http.StatusOK)
-	<-asked.result
+	until.Received(b.t, asked.result)
 	return asked.id
 }
 

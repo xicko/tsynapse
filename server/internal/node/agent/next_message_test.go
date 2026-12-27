@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (b *bench) suggestions(id string) []string {
@@ -115,7 +116,7 @@ func TestAProgramThatGoesOnSuggestingEndsWhenItRests(t *testing.T) {
 		if stillSuggests {
 			opened.suggested("Run the tests")
 		}
-		<-opened.done
+		until.Received(t, opened.done)
 		if told := b.suggestions(id); len(told) > 0 || opened.reason != changedReason {
 			t.Errorf("%s: told %q and ended with %q", prompt, told, opened.reason)
 		}

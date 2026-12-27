@@ -3,6 +3,8 @@ package agent
 import (
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -96,10 +98,10 @@ func TestARequestOfCodexSaysWhichHelperAsks(t *testing.T) {
 	b.receive(codexSpawn, kidStarts)
 	for thread, want := range map[string]string{"kid": "Read package.json. …", "thr": ""} {
 		b.receive(`{"id":` + map[string]string{"kid": "71", "thr": "72"}[thread] + `,"method":"item/commandExecution/requestApproval","params":{"threadId":"` + thread + `","turnId":"k1","itemId":"c1","command":"make"}}`)
-		if got := <-b.asked; got != "command|command: make" {
+		if got := until.Received(t, b.asked); got != "command|command: make" {
 			t.Errorf("the request is %q", got)
 		}
-		if got := <-b.helpers; got != want {
+		if got := until.Received(t, b.helpers); got != want {
 			t.Errorf("%s: the helper is %q, want %q", thread, got, want)
 		}
 	}

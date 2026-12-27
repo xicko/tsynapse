@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (r *rig) openAgain(login string, body map[string]any) string {
@@ -66,14 +67,14 @@ func TestARequestThatComesAgainWhileTheFirstOneStillOpens(t *testing.T) {
 		_, _, _, err := rig.call(leaving, me, http.MethodPost, "/terminals", body)
 		left <- err
 	}()
-	<-asked
+	until.Received(t, asked)
 	leave()
-	if err := <-left; err == nil {
+	if err := until.Received(t, left); err == nil {
 		t.Fatal("the first request got an answer")
 	}
 	close(ready)
 	again := rig.openAgain(me, body)
-	(<-rig.shells).wantOpen(t)
+	until.Received(t, rig.shells).wantOpen(t)
 	if got := rig.list(me); !slices.Equal(got, []string{again}) || len(asked) != 0 {
 		t.Fatalf("list = %v and %d more requests to the node, want only %s", got, len(asked), again)
 	}

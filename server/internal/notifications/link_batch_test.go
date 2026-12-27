@@ -171,7 +171,7 @@ func TestABatchIsFinishedWhenTheLinkEnds(t *testing.T) {
 	if err := holder.Rollback(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-finished; err != nil {
+	if err := until.Received(t, finished); err != nil {
 		t.Fatal(err)
 	}
 	h.wantTotals(t, 2, 1, 2)

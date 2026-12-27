@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestWhatHappensAgainWithinADayIsOneRow(t *testing.T) {
@@ -204,7 +205,7 @@ func TestAUseDoesNotWaitForTheListAndIsNotLost(t *testing.T) {
 	case <-time.After(20 * time.Millisecond):
 	}
 	release()
-	<-ended
+	until.Received(t, ended)
 	if only := bench.wantListed("Terminal on server")[0]; !only.LastAt.Equal(usedAt) || only.OtherDeviceID != coretest.Caller.DeviceID {
 		t.Errorf("the row = %+v", only)
 	}

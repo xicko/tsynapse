@@ -117,7 +117,7 @@ func (h livingHub) keepCopies(t *testing.T, folder string) (stop func()) {
 	go func() { ended <- linked.Run(ctx) }()
 	stop = sync.OnceFunc(func() {
 		unlink()
-		if err := <-ended; err != nil {
+		if err := until.Received(t, ended); err != nil {
 			t.Error(err)
 		}
 	})

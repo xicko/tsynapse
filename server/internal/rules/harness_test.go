@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -185,7 +186,7 @@ func (b *bench) arrive(appID, title, text string) {
 func (b *bench) tell(moment core.Moment) {
 	b.t.Helper()
 	b.service.Note(moment)
-	b.service.react(b.t.Context(), <-b.service.moments)
+	b.service.react(b.t.Context(), until.Received(b.t, b.service.moments))
 }
 
 func (b *bench) try(rule Rule) RuleTrial {

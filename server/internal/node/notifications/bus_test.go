@@ -265,7 +265,7 @@ func TestWatchesAgainAfterTheBusStarted(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	finished := make(chan struct{})
 	go func() { executor.Watch(ctx); close(finished) }()
-	t.Cleanup(func() { stop(); <-finished })
+	t.Cleanup(func() { stop(); until.Received(t, finished) })
 	until.True(t, "it says that the capability is off", func() bool { return strings.Contains(written.String(), "a capability is off") })
 
 	running := startBus(t, folder, "")

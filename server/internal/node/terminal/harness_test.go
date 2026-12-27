@@ -128,9 +128,9 @@ func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
 	}()
 	t.Cleanup(func() {
 		cancel()
-		<-finished
+		until.Received(t, finished)
 	})
-	return &link{hub: <-hubs, node: connection}
+	return &link{hub: until.Received(t, hubs), node: connection}
 }
 
 type terminal struct {

@@ -107,7 +107,7 @@ func TestAProgramThatDoesNotStartHereIsNotTried(t *testing.T) {
 			until.True(t, "the update is tried as often as allowed", func() bool { return laptop.known(t).Attempts >= mostAttempts })
 			laptop.waitFor(t, nodelink.UpdateFailed, test.reason)
 			stop()
-			if <-left {
+			if until.Received(t, left) {
 				t.Fatal("the node left")
 			}
 			laptop.wantFiles(t, laptop.first, "")
@@ -147,7 +147,7 @@ func TestTimeWithoutANetworkIsNoFailure(t *testing.T) {
 	if err := os.WriteFile(network, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if !<-replaced {
+	if !until.Received(t, replaced) {
 		t.Fatalf("the program was not replaced: %+v", laptop.Update())
 	}
 	laptop.wantFiles(t, second, laptop.first)
@@ -164,7 +164,7 @@ func TestAComputerThatIsSwitchedOffInTheMiddleTriesAgain(t *testing.T) {
 	go func() { replaced <- laptop.Try(ctx) }()
 	until.True(t, "the update is tried", func() bool { return laptop.known(t).Attempts > 0 })
 	switchOff()
-	if <-replaced {
+	if until.Received(t, replaced) {
 		t.Fatal("the program was replaced before it had proven itself")
 	}
 	laptop.wantFiles(t, laptop.first, "")
@@ -215,7 +215,7 @@ func TestAnInstallationByHandWins(t *testing.T) {
 	if err := os.WriteFile(installed, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if !<-replaced {
+	if !until.Received(t, replaced) {
 		t.Fatalf("the old program goes on: %+v", laptop.Update())
 	}
 	laptop.wantFiles(t, "by hand", "")
