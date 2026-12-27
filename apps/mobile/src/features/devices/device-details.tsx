@@ -6,6 +6,7 @@ import { ScrollView, Text, XStack, YStack } from 'tamagui';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { useNode } from '@/features/nodes/nodes-queries';
+import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { openAddress } from '@/features/notes/open-address';
 import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -116,6 +117,7 @@ export function DeviceDetails({ device }: DeviceProps) {
         </XStack>
         <LostLineNote device={device} />
         <DeviceControls device={device} />
+        <ComputerCommands deviceId={device.id} now={now} />
         <ComputerSection device={device} now={now} />
         <Facts device={device} now={now} />
         <Fold head="Raw data">

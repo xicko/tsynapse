@@ -91,5 +91,6 @@ export function quickTimes(now: number, reset: Date | undefined): readonly Quick
 }
 
 export function whenWords({ runAt, schedule }: Pick<Job, 'runAt' | 'schedule'>, now: number) {
-  return runAt ? momentWords(runAt, now) : describeSchedule(schedule);
+  if (runAt) return momentWords(runAt, now);
+  return schedule ? describeSchedule(schedule) : 'When you press it';
 }

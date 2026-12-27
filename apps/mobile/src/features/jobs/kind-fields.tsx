@@ -2,15 +2,18 @@ import { TextField } from '@tsynapse/ui';
 import { DateField } from '@tsynapse/ui/dates/date-field';
 import { Text } from 'tamagui';
 
+import { CommandFields } from './command-fields';
 import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';
 
 type KindFieldsProps = {
   readonly draft: JobDraft;
   readonly problems: JobProblems;
-  readonly onChange: (part: Partial<JobDraft>, field: keyof JobProblems) => void;
+  readonly computerIsGiven: boolean;
+  readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 
-export function KindFields({ draft, problems, onChange }: KindFieldsProps) {
+export function KindFields(props: KindFieldsProps) {
+  const { draft, problems, onChange } = props;
   switch (draft.kind) {
     case 'reminder':
       return (
@@ -67,6 +70,6 @@ export function KindFields({ draft, problems, onChange }: KindFieldsProps) {
         </Text>
       );
     case 'command':
-      return null;
+      return <CommandFields {...props} />;
   }
 }

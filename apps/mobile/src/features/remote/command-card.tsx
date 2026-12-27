@@ -2,10 +2,10 @@ import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
-import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
+import { PrintedText } from '@/components/printed-text';
 import { CopyButton } from '@/features/devices/copy-button';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -14,23 +14,11 @@ import type { CommandRun } from './commands';
 import { ObstacleLine } from './obstacle-line';
 import { explain, isObstacle, wayOutOf } from './obstacles';
 
-const firstLength = 4_000;
-const growth = 5;
-const longestLine = 500;
 const monospace = Platform.select({
   ios: 'Menlo',
   android: 'monospace',
   default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 });
-
-const above = ['character above', 'characters above'] as const;
-
-function startOfTail(output: string, length: number): number {
-  const cut = output.length - length;
-  if (cut <= 0) return 0;
-  const lineEnd = output.slice(cut, cut + longestLine).indexOf('\n');
-  return lineEnd === -1 ? cut : cut + lineEnd + 1;
-}
 
 type OutputProps = { readonly result: AdbResult; readonly onLive: () => void };
 
@@ -48,28 +36,10 @@ function TimeIsOver({ onLive }: Pick<OutputProps, 'onLive'>) {
 }
 
 function Output({ result, onLive }: OutputProps) {
-  const [length, setLength] = useState(firstLength);
   const { output, exitCode, truncated, timedOut } = result;
-  const hidden = startOfTail(output, length);
-  const shown = output.slice(hidden).trimEnd();
   return (
     <YStack gap="$2">
-      {hidden > 0 ? (
-        <ShowMore
-          more={hidden}
-          step={length * (growth - 1)}
-          unit={above}
-          onPress={() => setLength(length * growth)}
-        />
-      ) : null}
-      <Text
-        fontSize="$2"
-        select="text"
-        color={shown ? '$color' : '$textMuted'}
-        style={{ fontFamily: monospace }}
-      >
-        {shown || 'No output'}
-      </Text>
+      <PrintedText>{output}</PrintedText>
       {truncated ? (
         <Text fontSize="$2" color="$textMuted">
           The output was too long. A part of it is left out.

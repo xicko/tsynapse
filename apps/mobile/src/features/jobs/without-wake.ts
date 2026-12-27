@@ -1,6 +1,15 @@
-import type { JobParameters } from '@tsynapse/api';
+import { ApiError, type JobParameters } from '@tsynapse/api';
 
+import { fieldErrors } from '@/hub/failure';
+import { hubTooOld } from '@/hub/needs-update';
 import { hasUnknownProperty } from '@/hub/unknown-property';
+
+export function explainOlderHub(error: unknown): never {
+  if ('kind' in fieldErrors(error)) {
+    throw new ApiError(422, { type: 'about:blank', detail: hubTooOld });
+  }
+  throw error;
+}
 
 type WithParameters = { readonly parameters?: JobParameters };
 

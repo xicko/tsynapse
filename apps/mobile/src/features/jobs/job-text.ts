@@ -2,16 +2,16 @@ import type { Job, JobRun } from '@tsynapse/api';
 
 import { exactTime, timeAgo } from '@/time/format-time';
 
+import { isPressed } from './commands';
 import type { JobKind } from './job-draft';
 
 export const jobKinds = [
   { value: 'reminder', label: 'Reminder' },
   { value: 'day_count', label: 'Day count' },
   { value: 'health_check', label: 'Health check' },
+  { value: 'command', label: 'Command' },
   { value: 'agent_prompt', label: 'Prompt for an agent' },
 ] as const satisfies readonly { readonly value: JobKind; readonly label: string }[];
-
-const allKinds = [...jobKinds, { value: 'command', label: 'Command' }] as const;
 
 const runStates = {
   running: { label: 'Running…', color: '$textMuted' },
@@ -21,7 +21,7 @@ const runStates = {
 } as const;
 
 export function kindLabel(kind: JobKind): string {
-  return allKinds.find(({ value }) => value === kind)?.label ?? kind;
+  return jobKinds.find(({ value }) => value === kind)?.label ?? kind;
 }
 
 export function runState({ status }: Pick<JobRun, 'status'>) {
@@ -38,16 +38,36 @@ export function runTime({ startedAt, lastStartedAt }: JobRun, now: number): stri
   return `${exactTime(startedAt, now)} to ${exactTime(lastStartedAt, now)} (${timeAgo(lastStartedAt, now)})`;
 }
 
-export function isFailing({ enabled, lastRun }: Pick<Job, 'enabled' | 'lastRun'>): boolean {
-  return enabled && lastRun?.status === 'failed';
+type Failing = Pick<Job, 'enabled' | 'lastRun' | 'kind' | 'schedule'>;
+
+export function isFailing(job: Failing): boolean {
+  return job.enabled && !isPressed(job) && job.lastRun?.status === 'failed';
+}
+
+export function lastEndOf({ lastRun }: Pick<Job, 'lastRun'>, now: number): string | undefined {
+  if (!lastRun) return 'Never ran';
+  if (lastRun.status === 'running') return 'Running…';
+  return lastRun.status === 'failed' ? undefined : `Done ${timeAgo(lastRun.startedAt, now)}`;
+}
+
+export function problemOfCommand(job: Job, now: number): string | undefined {
+  if (job.waitsForYes) return 'Waits for your yes';
+  const { lastRun } = job;
+  if (lastRun?.status !== 'failed') return undefined;
+  return [`Failed ${timeAgo(lastRun.startedAt, now)}`, lastRun.message].filter(Boolean).join(' · ');
 }
 
 export function jobGroups(jobs: readonly Job[]) {
+  const waiting = jobs.filter(({ waitsForYes }) => waitsForYes);
+  const pressed = jobs.filter((job) => isPressed(job) && !job.waitsForYes);
+  const timed = jobs.filter((job) => !isPressed(job) && !job.waitsForYes);
   return [
-    { label: 'Failing', items: jobs.filter(isFailing) },
-    { label: 'On', items: jobs.filter((job) => job.enabled && !isFailing(job)) },
-    { label: 'Off', items: jobs.filter(({ enabled, over }) => !enabled && !over) },
-    { label: 'Over', items: jobs.filter(({ enabled, over }) => !enabled && over) },
+    { label: 'Waiting for your yes', items: waiting },
+    { label: 'Failing', items: timed.filter(isFailing) },
+    { label: 'On', items: timed.filter((job) => job.enabled && !isFailing(job)) },
+    { label: 'When you press them', items: pressed },
+    { label: 'Off', items: timed.filter(({ enabled, over }) => !enabled && !over) },
+    { label: 'Over', items: timed.filter(({ enabled, over }) => !enabled && over) },
   ];
 }
 

@@ -10,6 +10,8 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { openLater } from '../later/open-later';
 
+import { agreesToRun } from './agrees-to-run';
+import { isPressed } from './commands';
 import { useDeleteJob, useJobSwitch, useRunJob } from './jobs-queries';
 import { canRun, isDone } from './prompt-text';
 
@@ -40,7 +42,9 @@ export function useJobActions(job: Job) {
   return {
     askAndDelete,
     deleting: isPending,
-    run: () => run.mutate(),
+    run: async () => {
+      if (await agreesToRun(job)) run.mutate();
+    },
     running: run.isPending || isRunning(job),
   };
 }
@@ -49,11 +53,14 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const { askAndDelete, run, running } = useJobActions(job);
   const { enabled, toggle } = useJobSwitch(job);
   const blocked = running ? 'It is running' : undefined;
+  const hasNoSwitch = isDone(job) || isPressed(job) || job.waitsForYes === true;
   return [
     { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
-    ...(canRun(job) ? [{ name: 'run', label: 'Run now', icon: Zap, blocked, run }] : []),
+    ...(canRun(job)
+      ? [{ name: 'run', label: 'Run now', icon: Zap, blocked, run: () => void run() }]
+      : []),
     { name: 'edit', label: 'Edit', icon: Pencil, run: () => editJob(job) },
-    ...(isDone(job)
+    ...(hasNoSwitch
       ? []
       : [
           {

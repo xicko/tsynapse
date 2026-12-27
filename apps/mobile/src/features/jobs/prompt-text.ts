@@ -26,7 +26,10 @@ export function isDone({ over }: Pick<Job, 'over'>): boolean {
   return over === 'done';
 }
 
-export function canRun({ kind, parameters }: Pick<Job, 'kind' | 'parameters'>): boolean {
+type Runnable = Pick<Job, 'kind' | 'parameters' | 'waitsForYes'>;
+
+export function canRun({ kind, parameters, waitsForYes }: Runnable): boolean {
+  if (waitsForYes) return false;
   return kind !== 'agent_prompt' || Boolean(parameters.agent?.text);
 }
 

@@ -1,0 +1,135 @@
+import { ChevronRight } from '@tamagui/lucide-icons';
+import { Group, Row, scale, showMenu, SwitchRow, TextField } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { TextBox } from '@tsynapse/ui/fields/text-box';
+import { Text } from 'tamagui';
+
+import { codeStyle } from '@/features/agents/text/monospace';
+import { useSleepers } from '@/features/devices/waking/use-sleepers';
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { hostsOf } from '@/features/terminals/hosts';
+import { FolderCompletion } from '@/features/terminals/known-folders';
+
+import { commandIcons, guessIcon, iconNames, mayDestroy } from './commands';
+import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';
+
+type CommandFieldsProps = {
+  readonly draft: JobDraft;
+  readonly problems: JobProblems;
+  readonly computerIsGiven: boolean;
+  readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
+};
+
+const plainTyping = {
+  autoCapitalize: 'none',
+  autoCorrect: false,
+  autoComplete: 'off',
+  spellCheck: false,
+} as const;
+
+function Computers({
+  draft: { nodeId },
+  problems,
+  onChange,
+}: Omit<CommandFieldsProps, 'computerIsGiven'>) {
+  const nodes = useNodes();
+  const { mayWake } = useSleepers();
+  const hosts = hostsOf(nodes.data ?? [], mayWake);
+  const usable = hosts.filter(
+    ({ obstacle, sleeps, node }) => !obstacle || sleeps || node.id === nodeId,
+  );
+  if (nodes.data && usable.length === 0) {
+    return (
+      <Text color="$textMuted">
+        No computer may run commands yet. Allow a terminal on the page of one, under Devices.
+      </Text>
+    );
+  }
+  return (
+    <ChoiceList
+      label={fieldLabels['parameters.command.nodeId']}
+      choices={usable.map(({ node, sleeps }) => ({
+        value: node.id,
+        label: node.displayName,
+        explanation: sleeps ? 'It sleeps' : undefined,
+      }))}
+      selected={nodeId}
+      error={problems['parameters.command.nodeId']}
+      onSelect={(chosen) => onChange({ nodeId: chosen }, 'parameters.command.nodeId')}
+    />
+  );
+}
+
+function IconRow({ draft, onChange }: Pick<CommandFieldsProps, 'draft' | 'onChange'>) {
+  const name = draft.icon ?? guessIcon(draft.line);
+  const { icon, label } = commandIcons[name];
+  return (
+    <Row
+      title="Icon"
+      detail={label}
+      icon={icon}
+      trailing={<ChevronRight size="$icon.standard" color="$textMuted" />}
+      onPress={(event) =>
+        showMenu(
+          'Icon',
+          iconNames.map((one) => ({
+            name: one,
+            label: commandIcons[one].label,
+            icon: commandIcons[one].icon,
+            chosen: one === name,
+            run: () => onChange({ icon: one }),
+          })),
+          event,
+        )
+      }
+    />
+  );
+}
+
+export function CommandFields({ draft, problems, computerIsGiven, onChange }: CommandFieldsProps) {
+  const { nodeId, folder, line, asksFirst } = draft;
+  const isGuess = asksFirst === undefined && mayDestroy(line);
+  return (
+    <>
+      <TextBox
+        {...plainTyping}
+        label={fieldLabels['parameters.command.line']}
+        placeholder="docker compose restart web"
+        hint="As you would type it in a terminal there."
+        error={problems['parameters.command.line']}
+        minH={scale.size[10]}
+        tallest={200}
+        maxLength={4000}
+        style={codeStyle}
+        value={line}
+        onChangeText={(text) => onChange({ line: text }, 'parameters.command.line')}
+      />
+      {computerIsGiven ? null : <Computers draft={draft} problems={problems} onChange={onChange} />}
+      <TextField
+        {...plainTyping}
+        label={fieldLabels['parameters.command.folder']}
+        placeholder="~"
+        error={problems['parameters.command.folder']}
+        maxLength={1000}
+        value={folder}
+        onChangeText={(text) => onChange({ folder: text }, 'parameters.command.folder')}
+      />
+      {nodeId && folder.trim() ? (
+        <FolderCompletion
+          nodeId={nodeId}
+          typed={folder}
+          onPick={(picked) => onChange({ folder: picked }, 'parameters.command.folder')}
+        />
+      ) : null}
+      <Group>
+        <IconRow draft={draft} onChange={onChange} />
+        <SwitchRow
+          label="Ask before it runs"
+          hint={isGuess ? 'On, because it may end or delete something' : undefined}
+          value={asksFirst ?? isGuess}
+          onChange={(wanted) => onChange({ asksFirst: wanted })}
+        />
+      </Group>
+    </>
+  );
+}

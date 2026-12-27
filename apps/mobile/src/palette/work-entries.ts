@@ -21,6 +21,7 @@ import { nameOf } from '@/features/files/file-entries';
 import { formatBytes } from '@/features/files/file-facts';
 import { useFiles } from '@/features/files/files-queries';
 import { openEntry } from '@/features/files/use-entry-menu';
+import { iconOf, isCommand } from '@/features/jobs/commands';
 import { kindLabel } from '@/features/jobs/job-text';
 import { useJobRunner, useJobs } from '@/features/jobs/jobs-queries';
 import { canRun } from '@/features/jobs/prompt-text';
@@ -97,7 +98,7 @@ export function useJobEntries(): Part {
       kind: 'Schedule',
       label: job.name,
       detail: kindLabel(job.kind),
-      icon: Clock,
+      icon: isCommand(job) ? iconOf(job.parameters.command) : Clock,
       run: () => openJob(job),
     },
     ...(canRun(job)
@@ -109,7 +110,7 @@ export function useJobEntries(): Part {
             icon: Zap,
             blocked: isRunning(job) ? 'It is running' : undefined,
             staysHere: true,
-            run: () => runNow(job),
+            run: () => void runNow(job),
           },
         ]
       : []),

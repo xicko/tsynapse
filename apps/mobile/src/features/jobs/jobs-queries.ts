@@ -19,8 +19,9 @@ import { listedItems, pagedQueryOptions, withoutItem, type Pages } from '@/queri
 import { runMutation } from '@/queries/run-mutation';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
+import { agreesToRun } from './agrees-to-run';
 import { jobKeys } from './keys';
-import { orWithoutWake } from './without-wake';
+import { explainOlderHub, orWithoutWake } from './without-wake';
 
 const pageSize = 100;
 const whileItBegins = 2_000;
@@ -34,11 +35,11 @@ function lookAgainAfter(runs: readonly (JobRun | undefined)[]): number | false {
   return Date.now() - newest < beginning ? whileItBegins : whileItLasts;
 }
 
-function refreshJobs(queryClient: QueryClient): void {
+export function refreshJobs(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: jobKeys.all });
 }
 
-async function storeJob(queryClient: QueryClient, job: Job): Promise<void> {
+export async function storeJob(queryClient: QueryClient, job: Job): Promise<void> {
   const list = { queryKey: jobKeys.list };
   const detail = { queryKey: jobKeys.detail(job.id) };
   await Promise.all([queryClient.cancelQueries(list), queryClient.cancelQueries(detail)]);
@@ -111,7 +112,7 @@ export function useCreateJob() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (job: CreateJobInputBody) =>
-      orWithoutWake(job, (body) => unwrap(api.POST('/jobs', { body }))),
+      orWithoutWake(job, (body) => unwrap(api.POST('/jobs', { body }))).catch(explainOlderHub),
     onSettled: () => refreshJobs(queryClient),
   });
 }
@@ -185,7 +186,12 @@ function runOptions(api: Api, queryClient: QueryClient, job: Job) {
   return {
     mutationKey: jobKeys.start(job.id),
     mutationFn: () =>
-      unwrap(api.POST('/jobs/{jobId}/runs', { params: { path: { jobId: job.id } } })),
+      unwrap(
+        api.POST('/jobs/{jobId}/runs', {
+          params: { path: { jobId: job.id } },
+          ...(job.parameters.command?.asksFirst ? { body: { confirmed: true } } : {}),
+        }),
+      ),
     onSuccess: () => {
       showToast({ title: `${job.name} started` });
     },
@@ -199,8 +205,10 @@ export function useRunJob(job: Job) {
   return useSingleMutation(runOptions(api, useQueryClient(), job));
 }
 
-export function useJobRunner(): (job: Job) => void {
+export function useJobRunner(): (job: Job) => Promise<void> {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  return (job) => runMutation(queryClient, runOptions(api, queryClient, job));
+  return async (job) => {
+    if (await agreesToRun(job)) runMutation(queryClient, runOptions(api, queryClient, job));
+  };
 }

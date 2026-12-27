@@ -75,7 +75,9 @@ function Known({ label, folders, busy, onOpen }: KnownProps) {
   );
 }
 
-function Completed({ nodeId, typed, onPick }: Pick<FoldersProps, 'nodeId' | 'typed' | 'onPick'>) {
+type CompletionProps = Pick<FoldersProps, 'nodeId' | 'typed' | 'onPick'>;
+
+export function FolderCompletion({ nodeId, typed, onPick }: CompletionProps) {
   const { data = [] } = useFolderCompletion(nodeId, typed);
   const start = lastPart(typed.trim().toLowerCase());
   const others = data.filter(
@@ -109,7 +111,7 @@ export function KnownFolders({ nodeId, typed, busy, onOpen, onPick }: FoldersPro
   return (
     <YStack gap="$4" minH={tallest} onLayout={keepRoom}>
       {typed.trim() !== '' || knowsNone ? (
-        <Completed nodeId={nodeId} typed={typed} onPick={onPick} />
+        <FolderCompletion nodeId={nodeId} typed={typed} onPick={onPick} />
       ) : null}
       <Known label="Used last" folders={used} busy={busy} onOpen={onOpen} />
       <Known label="Repositories" folders={repositories} busy={busy} onOpen={onOpen} />

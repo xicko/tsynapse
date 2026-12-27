@@ -49,7 +49,7 @@ function JobsTab() {
         empty={{
           title: 'No jobs yet',
           message:
-            'A job sends a reminder, counts days, checks an address or gives an agent its prompt.',
+            'A job sends a reminder, checks an address, runs a command or gives an agent its prompt.',
         }}
         keyOf={(job) => job.id}
         groupsOf={jobGroups}

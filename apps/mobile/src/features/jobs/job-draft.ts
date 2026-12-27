@@ -1,7 +1,15 @@
-import type { CreateJobInputBody, Job, JobParameters, UpdateJobInputBody } from '@tsynapse/api';
+import type {
+  CreateJobInputBody,
+  Job,
+  JobCommand,
+  JobParameters,
+  UpdateJobInputBody,
+} from '@tsynapse/api';
 
 import { deviceTimeZone } from '@/time/format-time';
 
+import { guessIcon, isPressed, mayDestroy, type IconName } from './commands';
+import { realDate } from './real-date';
 import { defaultSchedule, toDraft, toExpression, type ScheduleDraft } from './schedule/schedule';
 
 export type JobKind = Job['kind'];
@@ -12,6 +20,12 @@ export type JobDraft = {
   readonly message: string;
   readonly since: string;
   readonly url: string;
+  readonly nodeId: string | undefined;
+  readonly folder: string;
+  readonly line: string;
+  readonly icon: IconName | undefined;
+  readonly asksFirst: boolean | undefined;
+  readonly pressed: boolean;
   readonly timeZone: string;
   readonly schedule: ScheduleDraft;
 };
@@ -21,6 +35,9 @@ export const fieldLabels = {
   'parameters.message': 'Message',
   'parameters.since': 'Count from',
   'parameters.url': 'Address to check',
+  'parameters.command.line': 'Command',
+  'parameters.command.nodeId': 'Computer',
+  'parameters.command.folder': 'Folder',
   schedule: 'Schedule',
   time: 'Time',
   days: 'Days',
@@ -40,10 +57,21 @@ type JobBody = Pick<CreateJobInputBody, 'name' | 'schedule' | 'parameters'> & {
 };
 type Checked = { readonly body: JobBody } | { readonly problems: JobProblems };
 
-export function newDraft(): JobDraft {
+const noCommand = {
+  nodeId: undefined,
+  folder: '',
+  line: '',
+  icon: undefined,
+  asksFirst: undefined,
+  pressed: true,
+} as const;
+
+export function newDraft(commandOn?: string): JobDraft {
   return {
+    ...noCommand,
+    nodeId: commandOn,
     name: '',
-    kind: 'reminder',
+    kind: commandOn === undefined ? 'reminder' : 'command',
     message: '',
     since: '',
     url: '',
@@ -52,9 +80,25 @@ export function newDraft(): JobDraft {
   };
 }
 
-export function draftOf({ name, kind, parameters, timeZone, schedule }: Job): JobDraft {
-  const { message = '', since = '', url = '' } = parameters;
-  return { name, kind, message, since, url, timeZone, schedule: toDraft(schedule) };
+export function draftOf(job: Job): JobDraft {
+  const { name, kind, parameters, timeZone, schedule } = job;
+  const { message = '', since = '', url = '', command } = parameters;
+  const pressed = isPressed(job);
+  return {
+    ...noCommand,
+    ...command,
+    ...(command ? { asksFirst: command.asksFirst === true } : {}),
+    ...{ name, kind, message, since, url, timeZone, pressed },
+    schedule: pressed ? defaultSchedule : toDraft(schedule),
+  };
+}
+
+function commandOf(draft: JobDraft, problems: JobProblems): JobCommand {
+  const { nodeId = '', asksFirst = mayDestroy(draft.line), icon = guessIcon(draft.line) } = draft;
+  const [line, folder] = [draft.line.trim(), draft.folder.trim()];
+  if (!line) problems['parameters.command.line'] = 'Enter a command.';
+  if (!nodeId) problems['parameters.command.nodeId'] = 'Choose a computer.';
+  return { nodeId, line, icon, ...(folder ? { folder } : {}), ...(asksFirst ? { asksFirst } : {}) };
 }
 
 function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
@@ -72,8 +116,9 @@ function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
       if (!url) problems['parameters.url'] = 'Enter an address.';
       return { url };
     }
-    case 'agent_prompt':
     case 'command':
+      return { command: commandOf(draft, problems) };
+    case 'agent_prompt':
       return {};
   }
 }
@@ -85,7 +130,8 @@ export function checkDraft(draft: JobDraft): Checked {
   if (!name) problems.name = 'Enter a name.';
   if (!timeZone) problems.timeZone = 'Enter a time zone, such as Europe/London.';
   const parameters = parametersOf(draft, problems);
-  const schedule = toExpression(draft.schedule);
+  const isTimed = draft.kind !== 'command' || !draft.pressed;
+  const schedule = isTimed ? toExpression(draft.schedule) : { expression: '' };
   if ('problem' in schedule) {
     problems[schedule.problem.field] = schedule.problem.message;
     return { problems };
@@ -94,10 +140,17 @@ export function checkDraft(draft: JobDraft): Checked {
   return { body: { name, timeZone, parameters, schedule: schedule.expression } };
 }
 
+function sameCommand(first: JobCommand | undefined, second: JobCommand | undefined): boolean {
+  return (['nodeId', 'line', 'folder', 'icon', 'asksFirst'] as const).every(
+    (key) => (first?.[key] || '') === (second?.[key] || ''),
+  );
+}
+
 function sameParameters(first: JobParameters, second: JobParameters): boolean {
-  return (['message', 'since', 'url'] as const).every(
+  const same = (['message', 'since', 'url'] as const).every(
     (key) => (first[key] ?? '') === (second[key] ?? ''),
   );
+  return same && sameCommand(first.command, second.command);
 }
 
 export function changesOf(job: Job, body: JobBody): UpdateJobInputBody {

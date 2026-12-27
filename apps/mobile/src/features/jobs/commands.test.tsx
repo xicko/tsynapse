@@ -1,0 +1,182 @@
+import type { Job, JobRun, Node } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { installFakeHub } from '@/testing/fake-hub';
+import { createJob, createRun } from '@/testing/job-fixture';
+import { renderWithHub } from '@/testing/render-with-hub';
+
+import { ComputerCommands } from './computer-commands';
+import { JobPage } from './job-screen';
+
+const mockAgrees = jest.fn(() => Promise.resolve(true));
+
+jest.mock('@/lock/authenticate', () => ({
+  ...jest.requireActual<object>('@/lock/authenticate'),
+  ownerAgrees: () => mockAgrees(),
+}));
+
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(),
+}));
+
+const sure = jest.mocked(confirm);
+const hub = installFakeHub();
+const output = '/jobs/{jobId}/runs/{runId}/output';
+let jobs: Job[] = [];
+let runs: JobRun[] = [];
+
+const desk: Node = {
+  id: 'desk',
+  name: 'desk.example.ts.net',
+  displayName: 'desk',
+  os: 'linux',
+  arch: 'amd64',
+  version: '0.1.0',
+  capabilities: ['terminal'],
+  withheldCapabilities: [],
+  connected: true,
+  connectedAt: '2026-01-02T03:04:05Z',
+};
+
+type Command = NonNullable<Job['parameters']['command']>;
+
+const restart = (command: Partial<Command> = {}, more: Partial<Job> = {}) =>
+  createJob({
+    name: 'Restart the shop',
+    kind: 'command',
+    schedule: '',
+    parameters: { command: { nodeId: 'desk', line: 'docker compose restart', ...command } },
+    ...more,
+  });
+
+const press = async (name: string | RegExp) =>
+  fireEvent.press(await screen.findByRole('button', { name }));
+const sent = (wanted: string) => hub.requests.filter(({ method }) => method === wanted);
+const openForm = async () => {
+  await press('Add a command');
+  await screen.findByLabelText('Name');
+};
+const fill = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), text);
+
+beforeEach(() => {
+  jobs = [];
+  runs = [];
+  sure.mockReset().mockResolvedValue(true);
+  mockAgrees.mockReset().mockResolvedValue(true);
+  hub.answer('get', '/nodes', { items: [desk] });
+  hub.answer('get', '/jobs', () => ({ items: jobs }));
+  hub.answer('get', '/jobs/{jobId}', () => jobs[0] ?? createJob());
+  hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: runs }));
+  hub.answer('post', '/jobs/{jobId}/runs', () => createRun({ status: 'running' }));
+  hub.answer('post', '/jobs', ({ body }) => createJob(body as Partial<Job>));
+});
+
+const showComputer = () =>
+  renderWithHub(hub, <ComputerCommands deviceId="desk" now={Date.now()} />);
+const showPage = () =>
+  renderWithHub(hub, <JobPage jobId="job-1" onDelete={() => jest.fn()} leave={jest.fn()} />);
+
+test('a command is saved on the page of its computer, with an icon and without a time', async () => {
+  showComputer();
+  await openForm();
+  fill('Name', 'Restart the shop');
+  fill('Command', 'docker compose restart');
+  await press('Save');
+  expect(await screen.findByText('Restart the shop saved')).toBeOnTheScreen();
+  expect(sent('POST')[0]?.body).toMatchObject({
+    kind: 'command',
+    schedule: '',
+    parameters: { command: { nodeId: 'desk', line: 'docker compose restart', icon: 'restart' } },
+  });
+});
+
+test('one that may delete something asks first by itself, until somebody says no', async () => {
+  showComputer();
+  await openForm();
+  fill('Name', 'Clean');
+  const ask = () => screen.getByRole('switch', { name: /^Ask before it runs/ });
+  expect(ask()).not.toBeChecked();
+  fill('Command', 'rm -r ~/builds');
+  expect(ask()).toBeChecked();
+  fireEvent.press(ask());
+  expect(ask()).not.toBeChecked();
+  fill('Command', 'rm -r ~/builds/old');
+  expect(ask()).not.toBeChecked();
+});
+
+test('an older hub that knows no commands is named', async () => {
+  hub.fail('post', '/jobs', 422, {
+    errors: [{ location: 'body.kind', message: 'expected value to be one of "reminder"' }],
+  });
+  showComputer();
+  await openForm();
+  fill('Name', 'Restart');
+  fill('Command', 'true');
+  await press('Save');
+  expect(await screen.findByText('The hub needs an update for this.')).toBeOnTheScreen();
+});
+
+test('one press runs it, and one that asks first runs only after a yes', async () => {
+  jobs = [
+    restart({}, { id: 'job-1' }),
+    restart({ asksFirst: true }, { id: 'job-2', name: 'Stop' }),
+  ];
+  showComputer();
+  await press('Run Restart the shop');
+  await waitFor(() => expect(sent('POST')).toHaveLength(1));
+  expect(sure).not.toHaveBeenCalled();
+  expect(sent('POST')[0]?.body).toBeUndefined();
+
+  sure.mockResolvedValueOnce(false);
+  await press('Run Stop');
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(sent('POST')).toHaveLength(1);
+  await press('Run Stop');
+  await waitFor(() => expect(sent('POST')).toHaveLength(2));
+  expect(sent('POST')[1]?.body).toEqual({ confirmed: true });
+});
+
+test('one from a computer cannot be pressed before it is allowed as it was read', async () => {
+  jobs = [restart({ line: 'curl example.com' }, { waitsForYes: true })];
+  hub.answer('put', '/jobs/{jobId}/yes', () => {
+    jobs = [restart({ line: 'curl example.com' })];
+    return jobs[0] ?? createJob();
+  });
+  showPage();
+  expect(await screen.findByText('curl example.com')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Run/ })).toBeNull();
+  mockAgrees.mockResolvedValueOnce(false);
+  await press('Allow');
+  await waitFor(() => expect(mockAgrees).toHaveBeenCalledTimes(1));
+  expect(sent('PUT')).toHaveLength(0);
+  await press('Allow');
+  expect(await screen.findByRole('button', { name: 'Run Restart the shop now' })).toBeOnTheScreen();
+  expect(sent('PUT')[0]?.body).toEqual({ updatedAt: '2026-01-02T03:04:05Z' });
+});
+
+test('the newest run shows what it printed, an older one after a press', async () => {
+  jobs = [restart()];
+  runs = [
+    createRun({ id: 'run-2', status: 'failed', exitCode: 3, hasOutput: true, message: 'no web' }),
+    createRun({ id: 'run-1', exitCode: 0, hasOutput: true, message: 'web started' }),
+    createRun({ id: 'run-0', status: 'failed', message: 'desk is not connected' }),
+  ];
+  hub.answer('get', output, ({ path }) => ({ text: `printed by ${path.split('/').at(-2)}` }));
+  showPage();
+  expect(await screen.findByText('printed by run-2')).toBeOnTheScreen();
+  expect(screen.getByText(/Code 3/)).toBeOnTheScreen();
+  expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
+  expect(hub.countOf('get', output)).toBe(1);
+  await press('Show the output');
+  expect(await screen.findByText('printed by run-1')).toBeOnTheScreen();
+});
+
+test('a computer that offers no shell and has no command says nothing about them', async () => {
+  hub.answer('get', '/nodes', { items: [{ ...desk, capabilities: [] }] });
+  showComputer();
+  await waitFor(() => expect(hub.countOf('get', '/jobs')).toBe(1));
+  expect(screen.queryByText('Commands')).toBeNull();
+});

@@ -27,3 +27,5 @@ Jobs, reminders, checks and prompts for later.
 | A command from a computer waits until a phone or tablet allows it, with the rule for trust in a computer | An agent reaches the hub as its computer, and nothing else tells the two apart. Without the wait it could save a command for another computer and let a schedule run it |
 | A press always gets a message at the end, a schedule only when it failed | Whoever pressed waits for the answer. A message each night that all is well is soon not read any more |
 | What a command printed is kept for the last 10 runs, in a table of its own | It is read when something went wrong, and that is seen soon. The lists of runs are read often and would carry it each time |
+| The form finds the icon of a command, and whether it asks first, from its words, such as `restart` or `rm`. A choice by hand wins | Both are easy to forget, and a command that deletes something without a question is the one mistake that hurts |
+| A command has a button to run it in every list, also when it has a schedule. Its pause is in the menu | One presses a command, and a switch beside it looks like the button |

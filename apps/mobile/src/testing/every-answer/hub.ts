@@ -50,6 +50,28 @@ const jobs = [
       },
     },
   }),
+  jobOf(304, 'Restart the web server', {
+    kind: 'command',
+    schedule: '',
+    nextRunAt: undefined,
+    lastRun: { ...runOf(4), exitCode: 0, hasOutput: true, message: 'web started' },
+    parameters: {
+      command: {
+        nodeId: 'laptop',
+        folder: '~/shop',
+        line: 'docker compose restart web',
+        icon: 'restart',
+        asksFirst: true,
+      },
+    },
+  }),
+  jobOf(305, 'Clean the build folders', {
+    kind: 'command',
+    schedule: '',
+    nextRunAt: undefined,
+    waitsForYes: true,
+    parameters: { command: { nodeId: 'laptop', line: 'rm -r ~/builds/*', icon: 'clean' } },
+  }),
   jobOf(303, 'Days without a fault', {
     kind: 'day_count',
     schedule: '0 8 * * *',

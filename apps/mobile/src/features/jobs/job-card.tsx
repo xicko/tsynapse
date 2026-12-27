@@ -1,11 +1,15 @@
-import type { Job } from '@tsynapse/api';
+import type { Job, JobCommand } from '@tsynapse/api';
 import { Button, Card } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 
+import { PlainText } from '../agents/text/plain-text-view';
+import { useComputers } from '../agents/use-computers';
 import { whenWords } from '../later/moments';
 
+import { CommandYes } from './command-yes';
+import { isPressed } from './commands';
 import { JobSwitch } from './job-switch';
 import { kindLabel, runState, subjectOf } from './job-text';
 import { canRun, isDone, limitText, overText } from './prompt-text';
@@ -18,8 +22,9 @@ type JobCardProps = {
   readonly onDelete?: () => () => void;
 };
 
-function nextRun(job: Job, now: number): string {
+function nextRun(job: Job, now: number): string | undefined {
   const { enabled, nextRunAt, timeZone } = job;
+  if (isPressed(job) || job.waitsForYes) return undefined;
   if (!enabled) return overText(job) ?? 'Paused';
   if (!nextRunAt) return 'No next run';
   return `Next: ${timeHereAndIn(nextRunAt, timeZone, now)}, ${timeUntil(nextRunAt, now)}`;
@@ -54,8 +59,28 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
   );
 }
 
+type SubjectProps = { readonly command: JobCommand; readonly computer: string };
+
+function CommandSubject({ command: { folder, line }, computer }: SubjectProps) {
+  return (
+    <YStack gap="$2">
+      <Text fontSize="$2" color="$textMuted">
+        {folder ? `On ${computer}, in ${folder}` : `On ${computer}`}
+      </Text>
+      <View bg="$field" rounded="$4" p="$3">
+        <PlainText code fontSize="$2">
+          {line}
+        </PlainText>
+      </View>
+    </YStack>
+  );
+}
+
 export function JobCard({ job, now, onDelete }: JobCardProps) {
   const { askAndDelete, deleting, run, running } = useJobActions(job);
+  const { command } = job.parameters;
+  const computer = useComputers().nameOf(command?.nodeId ?? '');
+  const when = [nextRun(job, now), limitText(job)].filter(Boolean).join(' · ');
 
   return (
     <Card>
@@ -63,19 +88,23 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         <Text role="heading" flex={1} fontWeight="700" fontSize="$5" numberOfLines={3}>
           {job.name}
         </Text>
-        {isDone(job) ? null : <JobSwitch job={job} />}
+        {isDone(job) || isPressed(job) || job.waitsForYes ? null : <JobSwitch job={job} />}
       </XStack>
       <Text color="$textMuted">{`${kindLabel(job.kind)} · ${whenWords(job, now)}`}</Text>
-      {subjectOf(job) ? (
+      {command ? <CommandSubject command={command} computer={computer} /> : null}
+      {!command && subjectOf(job) ? (
         <Text fontSize="$2" color="$textMuted" numberOfLines={12}>
           {subjectOf(job)}
         </Text>
       ) : null}
       {job.parameters.agent ? <PromptTarget agent={job.parameters.agent} /> : null}
-      <Text fontSize="$2" color="$textMuted">
-        {[nextRun(job, now), limitText(job)].filter(Boolean).join(' · ')}
-      </Text>
+      {when ? (
+        <Text fontSize="$2" color="$textMuted">
+          {when}
+        </Text>
+      ) : null}
       <LastRun job={job} now={now} />
+      {job.waitsForYes ? <CommandYes job={job} computer={computer} /> : null}
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
         <Button
           look="outline"
@@ -95,7 +124,7 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
             px="$3"
             aria-label={`Run ${job.name} now`}
             busy={running}
-            onPress={running ? undefined : run}
+            onPress={running ? undefined : () => void run()}
           >
             {running ? 'Running…' : 'Run now'}
           </Button>

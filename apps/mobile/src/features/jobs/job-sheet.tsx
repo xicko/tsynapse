@@ -32,13 +32,21 @@ import { TimeZoneField } from './time-zone-field';
 
 const sheetId = 'job-sheet';
 
-declare module '@tsynapse/ui/sheets' {
+export type JobRequest = { readonly job: Job } | { readonly commandOn: string };
+
+const starts = [
+  { value: 'pressed', label: 'When I press it' },
+  { value: 'timed', label: 'At a time' },
+] as const;
+
+declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'job-sheet': SheetDefinition<{ payload: { readonly job: Job } | undefined }>;
+    'job-sheet': SheetDefinition<{ payload: JobRequest | undefined }>;
   }
 }
 
-function nextRunOf({ nextRunAt, timeZone }: Job): string | undefined {
+function nextOf({ nextRunAt, timeZone, waitsForYes }: Job): string | undefined {
+  if (waitsForYes) return 'It runs after a phone or tablet allows it.';
   return nextRunAt ? `Next run: ${timeHereAndIn(nextRunAt, timeZone, Date.now())}` : undefined;
 }
 
@@ -48,8 +56,10 @@ function summary({ schedule, timeZone }: JobDraft): string | undefined {
   return `${describeSchedule(result.expression)}, ${timeZone.trim()} time`;
 }
 
-function JobForm({ job }: { readonly job: Job | undefined }) {
-  const [draft, setDraft] = useState(() => (job ? draftOf(job) : newDraft()));
+type JobFormProps = { readonly job: Job | undefined; readonly commandOn: string | undefined };
+
+function JobForm({ job, commandOn }: JobFormProps) {
+  const [draft, setDraft] = useState(() => (job ? draftOf(job) : newDraft(commandOn)));
   const { mutateAsync: createJob } = useCreateJob();
   const { mutateAsync: changeJob } = useChangeJob(job?.id ?? '');
   const form = useSheetForm({
@@ -63,6 +73,9 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
   };
 
   const isPrompt = draft.kind === 'agent_prompt';
+  const isCommand = draft.kind === 'command';
+  const isTimed = !isPrompt && !(isCommand && draft.pressed);
+  const thing = isCommand ? 'command' : 'job';
 
   const submit = () => {
     if (isPrompt) {
@@ -79,12 +92,15 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
     void form.save(async () => {
       if (!job) {
         const created = await createJob({ ...body, kind: draft.kind, enabled: true });
-        return { title: `${created.name} created`, message: nextRunOf(created) };
+        return {
+          title: `${created.name} ${isCommand ? 'saved' : 'created'}`,
+          message: nextOf(created),
+        };
       }
       const changes = changesOf(job, body);
       if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
       const changed = await changeJob(changes);
-      return { title: `${changed.name} saved`, message: nextRunOf(changed) };
+      return { title: `${changed.name} saved`, message: nextOf(changed) };
     });
   };
 
@@ -97,38 +113,51 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
-      title={job ? 'Edit job' : 'New job'}
-      subtitle={job ? kindLabel(job.kind) : undefined}
+      title={job ? `Edit ${thing}` : commandOn === undefined ? 'New job' : 'New command'}
+      subtitle={job && !isCommand ? kindLabel(job.kind) : undefined}
     >
       <SheetScroll>
         <Reveal open={!isPrompt} inGap="$4">
           <TextField
             label={fieldLabels.name}
-            placeholder="My reminder"
+            placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
             error={form.problems.name}
             value={draft.name}
             onChangeText={(name) => change({ name }, 'name')}
             maxLength={100}
           />
         </Reveal>
-        {job ? null : (
+        {job || commandOn !== undefined ? null : (
           <ChoiceGroup
             label="What it does"
             choices={jobKinds}
             selected={draft.kind}
             onSelect={(kind) =>
-              change({ kind }, 'parameters.message', 'parameters.since', 'parameters.url')
+              change({ kind }, ...jobFields.filter((field) => field.startsWith('parameters.')))
             }
           />
         )}
         <SmoothHeight>
           <Swap at={draft.kind}>
             <YStack gap="$4">
-              <KindFields draft={draft} problems={form.problems} onChange={change} />
+              <KindFields
+                draft={draft}
+                problems={form.problems}
+                computerIsGiven={commandOn !== undefined}
+                onChange={change}
+              />
             </YStack>
           </Swap>
         </SmoothHeight>
-        <Reveal open={!isPrompt} follows inGap="$4">
+        <Reveal open={isCommand} follows inGap="$4">
+          <ChoiceGroup
+            label="When it runs"
+            choices={starts}
+            selected={draft.pressed ? 'pressed' : 'timed'}
+            onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
+          />
+        </Reveal>
+        <Reveal open={isTimed} follows inGap="$4">
           <YStack gap="$4">
             <ScheduleFields
               schedule={draft.schedule}
@@ -149,7 +178,7 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
         </Reveal>
       </SheetScroll>
       <FormButtons
-        submitLabel={isPrompt ? 'Go on' : job ? 'Save' : 'Create job'}
+        submitLabel={isPrompt ? 'Go on' : job || isCommand ? 'Save' : 'Create job'}
         icon={isPrompt ? ArrowRight : job ? Check : Plus}
         busy={form.busy}
         problem={
@@ -164,5 +193,7 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
 }
 
 export function JobSheet({ payload }: SheetProps<'job-sheet'>) {
-  return <JobForm job={payload?.job} />;
+  const job = payload && 'job' in payload ? payload.job : undefined;
+  const commandOn = payload && 'commandOn' in payload ? payload.commandOn : undefined;
+  return <JobForm job={job} commandOn={commandOn} />;
 }
