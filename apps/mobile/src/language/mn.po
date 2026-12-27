@@ -11466,7 +11466,7 @@ msgstr "Бусадтай адил"
 #: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
 #, fuzzy
 msgid "Like which computer"
-msgstr "Аль компьютертой адил"
+msgstr "Аль компьютертэй адил"
 
 #: apps/mobile/src/features/agents/load/load-words.ts
 #, fuzzy

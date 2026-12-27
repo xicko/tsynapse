@@ -118,3 +118,18 @@ for (const name of catalogs) {
     }
   });
 }
+
+test('the word for a computer has the same endings in the app, the hub and the desktop app', () => {
+  const places = [
+    'apps/mobile/src/language/mn.po',
+    'apps/mobile/modules/tsynapse-native/android/src/main/res/values-mn/strings.xml',
+    'apps/desktop/src-tauri/src/words/mongolian.rs',
+    'server/internal/wording/mongolian.json',
+    'server/internal/wording/mongolian-answers.json',
+  ];
+  const wrong = places.flatMap((place) => {
+    const text = readFileSync(join(import.meta.dirname, '../../..', place), 'utf8');
+    return [...text.matchAll(/компьютер(?:ы|т?о)\p{L}+/giu)].map(([word]) => ({ place, word }));
+  });
+  assert.deepEqual(wrong, []);
+});
