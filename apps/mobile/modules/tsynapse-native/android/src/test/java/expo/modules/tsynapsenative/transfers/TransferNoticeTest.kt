@@ -93,7 +93,7 @@ class TransferNoticeTest {
     fun textIn(phase: Phase) = notice.contentOf(listOf(Pictured(film, Shown(phase, 0)))).text
     assertEquals("0%, waiting for the hub", textIn(Phase.WAITING))
     assertEquals("0%, reading the file", textIn(Phase.CHECKING))
-    assertEquals("0%, connecting to the computer", textIn(Phase.CONNECTING))
+    assertEquals("0%, connecting to the other device", textIn(Phase.CONNECTING))
     assertEquals("0%", textIn(Phase.QUEUED))
   }
 

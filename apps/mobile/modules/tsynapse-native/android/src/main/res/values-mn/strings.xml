@@ -43,7 +43,7 @@
   <string name="tsynapse_upload">Байршуулах</string>
   <string name="tsynapse_download">Татах</string>
   <string name="tsynapse_transfer_checking">файлыг уншиж байна</string>
-  <string name="tsynapse_transfer_connecting">компьютерт холбогдож байна</string>
+  <string name="tsynapse_transfer_connecting">нөгөө төхөөрөмжтэй холбогдож байна</string>
   <string name="tsynapse_transfer_waiting">хабыг хүлээж байна</string>
   <string name="tsynapse_transfer_left">%1$s үлдсэн</string>
   <string name="tsynapse_span_short">минут хүрэхгүй</string>

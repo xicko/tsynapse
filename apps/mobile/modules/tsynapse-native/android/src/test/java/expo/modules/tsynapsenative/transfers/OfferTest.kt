@@ -166,6 +166,38 @@ class OfferTest {
   }
 
   @Test
+  fun `goes on with the same offer after the process ended`() {
+    val offer = send()
+    fetchOnceReady(offer)
+    waitUntil("it says how far it is") { test.find(FILM)?.way == Way.DIRECT }
+    test.killProcess()
+    waitUntil("nothing listens") { !isDoorOpen(offer.port) }
+    test.hold()
+    waitUntil("it is offered again") { hub.made.getValue(offer.id) !== offer }
+    val again = hub.made.getValue(offer.id)
+    fetchOnceReady(again)
+    fetch(again) { header("Range", "bytes=1000000-") }.use { answer ->
+      assertArrayEquals(content.copyOfRange(1_000_000, content.size), answer.body?.bytes())
+    }
+    again.state = "taken"
+    assertEquals(Outcome.SENT, test.waitForEnd(FILM))
+    assertTrue(hub.uploads.isEmpty())
+  }
+
+  @Test
+  fun `hands the file out on and on while the network changes`() {
+    val offer = send()
+    fetchOnceReady(offer)
+    fetch(offer).use { answer ->
+      val source = checkNotNull(answer.body).source()
+      val begun = source.readByteArray(1_000_000)
+      test.transfers.engine.wake()
+      assertArrayEquals(content, begun + source.readByteArray())
+    }
+    assertEquals(1, hub.made.size)
+  }
+
+  @Test
   fun `the hub takes over when nobody comes`() {
     startWith(patient.copy(comes = 300.milliseconds))
     val offer = send()

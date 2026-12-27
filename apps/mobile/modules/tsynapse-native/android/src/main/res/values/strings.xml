@@ -43,7 +43,7 @@
   <string name="tsynapse_upload">Upload</string>
   <string name="tsynapse_download">Download</string>
   <string name="tsynapse_transfer_checking">reading the file</string>
-  <string name="tsynapse_transfer_connecting">connecting to the computer</string>
+  <string name="tsynapse_transfer_connecting">connecting to the other device</string>
   <string name="tsynapse_transfer_waiting">waiting for the hub</string>
   <string name="tsynapse_transfer_left">%1$s left</string>
   <string name="tsynapse_span_short">less than a minute</string>
