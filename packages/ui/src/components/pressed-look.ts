@@ -15,11 +15,11 @@ export const pressedLook = {
   px: '$3.5',
   py: '$2',
   borderWidth: '$line.hairline',
-  borderColor: '$borderColor',
+  borderColor: '$borderStrong',
   rounded: '$4',
   bg: '$field',
   cursor: 'pointer',
-  hoverStyle: { borderColor: '$borderStrong' },
+  hoverStyle: { borderColor: '$textMuted' },
   pressStyle: { bg: '$surfacePress' },
   focusVisibleStyle: focusRing,
 } as const;

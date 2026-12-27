@@ -10,7 +10,7 @@ const Box = styled(XStack, {
   minH: '$true',
   items: 'center',
   borderWidth: '$line.hairline',
-  borderColor: '$borderColor',
+  borderColor: '$borderStrong',
   rounded: '$4',
   bg: '$field',
   variants: {

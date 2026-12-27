@@ -55,6 +55,16 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
+  test('shows the edge of a field and of what is chosen, also under a pointer', () => {
+    for (const part of [themes[`${name}_Input`], themes[`${name}_selected`]]) {
+      for (const edge of [part.borderColor, part.borderColorHover, part.borderColorPress]) {
+        for (const ground of [page, surface, raised]) {
+          expect(between(edge, ground)).toBeGreaterThanOrEqual(visible);
+        }
+      }
+    }
+  });
+
   test('shows the edge of a button without a fill, but quieter than that of a switch', () => {
     for (const ground of [page, surface, raised]) {
       expect(between(theme.borderButton, ground)).toBeGreaterThanOrEqual(1.4);

@@ -77,10 +77,12 @@ function neutralTheme(name: ThemeName) {
 }
 
 function fieldTheme(name: ThemeName) {
-  const { field } = neutrals[name];
+  const { field, lineStrong } = neutrals[name];
   return {
     ...baseTheme(name),
     ...same('background', field),
+    ...same('borderColor', lineStrong),
+    borderColorFocus: tones[name].accent.solid,
   };
 }
 
@@ -118,7 +120,7 @@ function selectedTheme(name: ThemeName) {
     backgroundPress: press,
     backgroundFocus: hover,
     ...same('color', text),
-    ...same('borderColor', 'transparent'),
+    ...same('borderColor', text),
   };
 }
 

@@ -15,7 +15,7 @@ const Place = styled(View, {
   items: 'center',
   justify: 'center',
   borderWidth: '$line.hairline',
-  borderColor: '$borderColor',
+  borderColor: '$borderStrong',
   rounded: '$4',
   bg: '$field',
   variants: {
