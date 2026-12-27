@@ -100,21 +100,15 @@ How `care` processes findings:
 - **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
 - **A muted kind** is listed and never told. The switches are under **Settings > Messages**.
 
-| Kind | Reported when |
+Each feature lists its kinds in a function `Checks`, with the limits beside it. These need a reason:
+
+| Kind | Found when |
 | --- | --- |
-| `key` | the Tailscale key of a device expires in 14 days, 3 days or 1 day, or has expired. For the hub it is urgent, because it cannot send anything after that |
-| `disk`, `computer-disk` | a disk is low or fills up fast, see below |
-| `computer-heat` | the average CPU temperature reached its limit for 10 minutes: the critical value of the sensor, or otherwise 100 °C, on a Mac 110 °C. With low load, 15 °C below that is enough, because a broken fan is noticed there first |
-| `computer-gone` | an always-on computer has been offline for 10 minutes, and nobody turned it off with tsynapse. The hub detects these computers: online for 95 percent of the last 7 days, with data for at least 3. `alwaysOn` in the settings of the device overrides this. It replaces the message "Now offline" for that computer |
-| `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places) 5 minutes ago. It replaces the messages about each of them, and is as urgent |
-| `files-folder` | the files directory cannot be opened, or belongs to another database |
-| `push` | a push service rejects the hub or no longer knows an iPhone, or no message was delivered for 30 minutes and 5 attempts |
-| `node-link` | a computer has been online for 30 minutes and its node is not connected |
-| `not-back` | a computer restarted, and something that ran before does not run now, see [programs after a restart](devices.md#programs-after-a-restart) |
-| `silent-phone` | a phone with battery sync is online and has sent no request for 12 hours |
-| `tailnet` | Tailscale has not responded to the hub for 10 minutes |
-| `backup` | the last one failed and there was no good one for 36 hours, or the test restore of the newest one failed |
-| `backup-copies` | a computer that keeps copies got no new one for 7 days |
+| `key` | the Tailscale key of a device ends soon or has ended. That of the hub is urgent, because afterwards it cannot send anything |
+| `computer-heat` | the processor of a computer was at its limit on average for 10 minutes. With little to do, less heat is enough, because a fan that stands still shows there first |
+| `computer-gone` | a computer that should be on has been gone for 10 minutes, and nobody turned it off with tsynapse. The hub finds these by itself, from how long they were on in the last days. `alwaysOn` in the settings of the device says yes or no instead. It takes the place of "Now offline" for that computer |
+| `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places). It takes the place of the messages about each of them, and is urgent as they are |
+| `not-back` | a computer started again, and something that ran before does not run now, see [what did not come back](devices.md#what-did-not-come-back) |
 | `folders-apart` | a computer has not reached the others of a [synced folder](folders.md#whether-a-folder-is-in-sync) for a day, although all of them were on for the last hour |
 | `agent-messages` | Claude Code or Codex sent a message type that the node [does not know](agents.md#when-claude-code-or-codex-change) |
 | `restarts` | the hub started 3 times in 10 minutes without a user action |
@@ -124,8 +118,8 @@ How `care` processes findings:
 
 Every disk is checked in the same way (`diskspace`), on the hub and on the computers:
 
-- **Free space:** less than 10 percent, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB on the hub it is urgent.
-- **Trend:** at the rate of the last 6 hours the disk is full within a day, or at the rate of the last hour within 2 hours. A single large download does not count.
+- **What is left** (`levels.go`), and on the hub it can be urgent.
+- **How fast it goes,** at the pace of the last hours. One large download does not count.
 
 A computer measures the disk with the home folder, and on Windows also the system disk. **Linux in WSL also measures the Windows drive that contains its virtual disk.** Linux itself reports the maximum size of that file, so it can show hundreds of free GB until the drive is full and every program stops. If a computer goes offline with a full disk, the problem stays open for 3 days, because it may be the reason.
 
@@ -157,26 +151,15 @@ Limitations:
 
 Security-relevant events of the devices are collected in a short list. It is not a copy of a log, and it never blocks anything. A feature reports an event, and `security` decides whether it is stored, combined or sent as a message. In the app it is **Settings > Security**. A row opens its device, and **What is noted** there has the setting for each kind and shows what each computer can detect. The app does not store the list for offline use, because it contains addresses.
 
-| Kind | Recorded when | Default |
-| --- | --- | --- |
-| `new-device` | Tailscale reports a device that the hub has never seen | message |
-| `moved-name` | a device has the last name of another one, so that the name now leads to another computer | message |
-| `unknown-login` | somebody logged in to a computer from an address that belongs to none of the devices, or one of your computers used a key there for the first time | message |
-| `tunnel-login` | somebody logged in to a computer from itself, as with `ssh -R`. The real origin is unknown | message |
-| `failed-logins` | at least 5 SSH logins from one local address failed within 10 minutes | message |
-| `failed-logins-nearby` | fewer than 5 from each local address, one count per day. More than 50 cause one message per day, with the address if there was only one | message |
-| `failed-logins-outside` | any other failed login, from the internet or from an unverified address, one count per day | listed |
-| `known-login` | somebody logged in from another device of the tailnet | listed |
-| `terminal-opened`, `phone-controlled`, `agent-used` | a device used a terminal, a phone or an agent, or joined a session of another device | listed |
-| `kind-turned-off`, `kind-muted` | somebody reduced the setting of a kind. These two cannot be disabled | listed |
-
-- **Each kind has three settings:** message, only listed, or off.
-- **Repeated events within 24 hours are one row,** with a count and the first and last time. Logins from new addresses cause up to 3 messages a day per computer and kind.
-- **The message is sent reliably once.** If it could not be queued, it is retried, also after a restart.
-- **Attempts count.** A command to a phone is recorded before the node gets it, so a wrong PIN has a row. Requests that the hub rejects are only in the audit log.
-- **Only actions of a device are recorded,** not scheduled runs and the workers of a manager.
-- **A row shows two names if they differ,** the one in the hub and the one in the tailnet. Any device can set its name in the hub, so an unknown one could call itself "Laptop".
-- **Each computer has a limit:** at most 20 rows with an address in 24 hours per kind. Further ones are combined into one row.
+- **Each kind can be told, only listed or off.** `security/kinds.go` has them all, with what each does at first. Nobody can turn off the two that say that somebody chose to hear less.
+- **A login is unknown** when it came from an address that is none of the devices, or when one of your computers used a key there for the first time. One that comes from the computer itself, as through `ssh -R`, is a kind of its own, because nobody sees where it really came from.
+- **Failed logins have three kinds,** because the internet tries every open port all day, and somebody nearby does not.
+- **What happens again within 24 hours is one row,** with its number and the first and last time. Logins from new addresses ring up to 3 times a day for each computer and kind.
+- **It is told once, and not forgotten before.** A message that could not be handed over is tried again, also after a restart.
+- **What may have arrived counts.** A command to a phone is noted before the computer gets it, so a wrong PIN has a row. What the hub refuses is only in the audit log.
+- **Only what a device asked for is a use.** Runs by the clock and the workers of a manager are none.
+- **A row has two names where they differ,** the one in the hub and the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
+- **A computer can only fill its own part:** at most 20 rows with an address in 24 hours for each kind. Further ones share one row.
 
 **Logins** come from `systemd-logind`, so far only on Linux. It sees SSH, Tailscale SSH and what else opens such a session. Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM. The name of the account stays on the computer. An address is known when it is the tailnet address of a device. For one that was online then, its private address at the same [place](devices.md#places) and its public IPv6 address count too. The public IPv4 address of the home alone counts as unknown, because all devices there share it.
 
@@ -186,6 +169,6 @@ Security-relevant events of the devices are collected in a short list. It is not
 
 ## Status of the hub
 
-`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same data: versions, disk, sizes, push services and each device. The page omits the largest tables, and links to the backups. The hub generates the text for copying. It contains names of devices, but no address, login, chat message or notification. `hub.sh status` is an ordinary caller, so a hub computer with a tag that is not allowed is rejected like any other device.
+`GET /hub/status`, **Settings > Hub** and `hub.sh status` show the same. The text for copying is made by the hub and has names of devices, but no address, login, note or notification. `hub.sh status` asks as an ordinary caller, so a hub computer with a tag that is not allowed is refused like any other device.
 
 The log of the hub names the device and the app of each request, or the address when Tailscale does not know the caller. A request of more than 2 seconds is a warning, unless it is a socket or a large transfer. Status 499 is a request whose asker left before the answer, for example because the page was closed. It is no error of the hub. Docker deletes that log with the hub that wrote it, so `hub.sh` first puts its last 100,000 lines into `~/tsynapse/logs` and keeps two of these files.
