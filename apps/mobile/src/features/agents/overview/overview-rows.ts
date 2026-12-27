@@ -12,6 +12,7 @@ export type OverviewRow =
       readonly key: string;
       readonly title: string;
       readonly note?: string;
+      readonly watched?: readonly string[];
     }
   | { readonly kind: 'approvals'; readonly key: string; readonly items: readonly AgentApproval[] }
   | { readonly kind: 'questions'; readonly key: string }
@@ -63,6 +64,8 @@ const tmuxCards = (agents: readonly TmuxAgent[], columns: number) =>
     items,
   }));
 
+const canTell = ({ agent, session }: TmuxAgent) => agent.name === 'claude' && !session.isSilent;
+
 function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly OverviewRow[] {
   if (agents.length === 0) return [];
   return [
@@ -71,6 +74,7 @@ function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly Overv
       key: 'tmux',
       title: 'In tmux',
       note: 'Started on the computer, not by tsynapse.',
+      watched: [...new Set(agents.filter(canTell).map(({ session }) => session.nodeId))],
     },
     ...tmuxCards(agents, columns),
   ];

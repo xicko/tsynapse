@@ -270,7 +270,7 @@ The command runs as usual, and one message then says whether it went well, how l
 tsyn watch-agents on
 ```
 
-From then on every Claude Code that you start yourself on this computer tells your devices when it waits for your answer, is done or failed. It rings only when nobody typed there for some seconds. The command adds four hooks to the settings of Claude Code, and `tsyn watch-agents off` takes them out again. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
+Or press **Tell me when they wait** in the app, beside the agents in tmux. From then on every Claude Code that you start yourself on this computer tells your devices when it waits for your answer, is done or failed. It rings only when nobody typed there for some seconds. The command adds four hooks to the settings of Claude Code, and `tsyn watch-agents off` takes them out again. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
 
 ## Update
 

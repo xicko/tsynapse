@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
+import { screenFor } from '@/features/services/opened-message';
 import { desk, createTerminal } from '@/features/terminals/testing/open-terminals';
 import { tmuxSession, tmuxWindow } from '@/features/terminals/testing/tmux-session';
 import { json, problem } from '@/testing/fake-hub';
@@ -152,4 +154,59 @@ test('without tmux the page is as it was', async () => {
   await agents.open('/agents');
   expect(await screen.findByText('No agents yet')).toBeOnTheScreen();
   expect(screen.queryByText('In tmux')).toBeNull();
+});
+
+test('a message leads into the window of its agent', async () => {
+  agents.known.nodes.push(computer(desk.id));
+  hub.answer('post', '/terminals', terminal);
+  const place = { deviceId: desk.id, tmux: `${session.id}/8` };
+  const app = await agents.open('/agents');
+  act(() => router.push(screenFor({ category: 'agents', ...place }) ?? '/'));
+  await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=attached'));
+  expect(sent('POST')).toMatchObject([
+    { nodeId: desk.id, tmux: { sessionId: session.id, windowId: '8' } },
+  ]);
+  expect(screenFor({ category: 'agents', deviceId: desk.id, tmux: '../../etc' })).toBe('/agents');
+});
+
+test('a window that is gone opens nothing', async () => {
+  hub.answer('get', '/tmux-sessions', { items: [], complete: true });
+  await agents.open(`/agents/in-tmux?nodeId=${desk.id}&sessionId=${session.id}&windowId=8`);
+  expect(await screen.findByText('This tmux session is gone')).toBeOnTheScreen();
+  expect(sent('POST')).toEqual([]);
+});
+
+describe('agents in tmux that say nothing yet', () => {
+  let on = false;
+  const offer = () => screen.queryByRole('button', { name: 'Tell me when they wait' });
+
+  beforeEach(() => {
+    on = false;
+    agents.known.nodes.push(computer(desk.id));
+    hub.respond('get', '/agent-watches/{nodeId}', () => json(200, { available: true, on }));
+    hub.respond('put', '/agent-watches/{nodeId}', () => {
+      on = true;
+      return json(200, { available: true, on });
+    });
+  });
+
+  test('tell after one yes', async () => {
+    await agents.open('/agents');
+    fireEvent.press(await screen.findByRole('button', { name: 'Tell me when they wait' }));
+    expect(await screen.findByText(/adds four hooks to its settings on desk/)).toBeOnTheScreen();
+    expect(sent('PUT')).toEqual([]);
+    fireEvent.press(screen.getByRole('button', { name: 'Tell me' }));
+    await waitFor(() => expect(offer()).not.toBeOnTheScreen());
+    expect(sent('PUT')).toEqual([{ on: true }]);
+  });
+
+  test('are not offered where they tell already, or cannot', async () => {
+    on = true;
+    await agents.open('/agents');
+    expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(hub.requests.some(({ path }) => path.startsWith('/agent-watches/'))).toBe(true),
+    );
+    expect(offer()).not.toBeOnTheScreen();
+  });
 });

@@ -14,6 +14,11 @@ export const pages = [
   { name: 'approval', path: `/agents/approvals/${approval}`, shows: 'pnpm test' },
   { name: 'away', path: '/agents/away', shows: 'Count the shelves' },
   { name: 'changes', path: `/agents/changes/${session}`, shows: 'part-0.ts' },
+  {
+    name: 'in-tmux',
+    path: '/agents/in-tmux?nodeId=laptop&sessionId=1-1-1',
+    shows: 'This tmux session is gone',
+  },
   { name: 'helper', path: `/agents/helpers/${session}/${helper}`, shows: 'repaired' },
   {
     name: 'conversation',

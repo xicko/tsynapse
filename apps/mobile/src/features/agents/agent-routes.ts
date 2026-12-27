@@ -6,8 +6,11 @@ type AgentPush = {
   readonly category?: unknown;
   readonly sessionId?: unknown;
   readonly approvalId?: unknown;
-  readonly shows?: unknown;
+  readonly deviceId?: unknown;
+  readonly tmux?: unknown;
 };
+
+const tmuxPlace = /^(\d+-\d+-\d+)\/(\d*)$/;
 
 type SessionPlace = { readonly at?: string };
 
@@ -87,11 +90,16 @@ export const todosHref: Href = '/agents/left';
 export const reviewPlace = { pathname: '/agents', params: { tab: 'review' } } as const;
 export const unpushedPlace = { pathname: '/agents', params: { tab: 'unpushed' } } as const;
 
+function tmuxHref({ deviceId, tmux }: AgentPush): Href | undefined {
+  const [, sessionId, windowId] = tmuxPlace.exec(String(tmux)) ?? [];
+  if (typeof deviceId !== 'string' || !sessionId) return undefined;
+  const params = { nodeId: deviceId, sessionId, ...(windowId ? { windowId } : {}) };
+  return { pathname: '/agents/in-tmux', params };
+}
+
 export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;
   if (isUuid(push.approvalId)) return approvalHref(push.approvalId);
-  if (isUuid(push.sessionId)) {
-    return push.shows === 'artifacts' ? artifactsHref(push.sessionId) : sessionHref(push.sessionId);
-  }
-  return push.shows === 'review' ? reviewPlace : '/agents';
+  if (isUuid(push.sessionId)) return sessionHref(push.sessionId);
+  return tmuxHref(push) ?? '/agents';
 }

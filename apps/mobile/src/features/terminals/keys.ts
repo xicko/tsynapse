@@ -6,4 +6,5 @@ export const terminalKeys = {
   change: ['terminals', 'change'],
   tmux: ['terminals', 'tmux'],
   endTmux: ['terminals', 'end-tmux'],
+  watch: (nodeId: string) => ['terminals', 'watch', nodeId],
 } as const;

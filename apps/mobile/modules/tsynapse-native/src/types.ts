@@ -70,6 +70,7 @@ export type OpenedMessage = {
   readonly notificationId?: string;
   readonly sessionId?: string;
   readonly shows?: string;
+  readonly tmux?: string;
 };
 
 export type BackgroundServices = {

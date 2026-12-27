@@ -4,6 +4,7 @@ import { Group, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
+import { AgentWatchSwitch } from '@/features/terminals/watch/agent-watch-switch';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { agentUse } from './agent-use';
@@ -73,6 +74,7 @@ export function DeviceSettings({ device, now }: DeviceProps & { readonly now: nu
       {config.agentUse && !belongsToOther ? (
         <ConfigChoice device={device} question={agentUse} selected={config.agentUse} />
       ) : null}
+      {isComputer(device) ? <AgentWatchSwitch device={device} /> : null}
       <TestPhoneSwitch device={device} />
       <TurnOnPower device={device} />
       <ComputerSection device={device} now={now} />

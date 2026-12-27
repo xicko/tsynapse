@@ -1,6 +1,7 @@
 import { Button, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { WatchOffer } from '@/features/terminals/watch/watch-offer';
 import type { ShownItem } from '@/navigation/details/shown-item';
 
 import { ApprovalCard } from '../approvals/approval-card';
@@ -81,6 +82,7 @@ export function OverviewRowView({
             {row.note}
           </Text>
         ) : null}
+        {row.watched ? <WatchOffer nodeIds={row.watched} /> : null}
       </YStack>
     );
   }
