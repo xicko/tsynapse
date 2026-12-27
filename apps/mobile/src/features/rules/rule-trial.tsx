@@ -14,7 +14,7 @@ function Step({ step: { text, problem } }: StepProps) {
       </View>
       <YStack flex={1} minW={0}>
         <Text fontSize="$3">{text}</Text>
-        {problem ? <Problem>{problem}</Problem> : null}
+        {problem ? <Problem lasts>{problem}</Problem> : null}
       </YStack>
     </XStack>
   );
@@ -27,7 +27,7 @@ export function TrialResult({ trial }: { readonly trial: RuleTrial }) {
       <Text fontSize="$3" fontWeight="600">
         {works ? 'This would work now' : 'This would not work now'}
       </Text>
-      {problem ? <Problem>{problem}</Problem> : null}
+      {problem ? <Problem lasts>{problem}</Problem> : null}
       {steps.map((step, index) => (
         <Step key={index} step={step} />
       ))}

@@ -1,4 +1,5 @@
-import { focusRing, fullTarget, motion, reachable } from '@tsynapse/ui';
+import { focusRing, fullTarget, motion, Spoken } from '@tsynapse/ui';
+import { useIsFocused } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -6,6 +7,8 @@ import { View } from 'tamagui';
 
 import { ConnectionLine, useConnectionText } from '@/events/connection-line';
 import { useHubMissing } from '@/events/connection-watch';
+import { PageIsShown } from '@/events/shown-age';
+import { useNews } from '@/events/use-news';
 import { openSheet } from '@/sheets/open-sheet';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -15,26 +18,32 @@ const besideTheTitle = 128;
 const leavesWithin = 2 * motion.standard;
 function ShowWhatToDo() {
   const text = useConnectionText();
+  const isNews = useNews('connection', 'away');
   return (
-    <View
-      {...reachable}
-      {...fullTarget}
-      tag="button"
-      role="button"
-      aria-label={`${text}. Show what to do`}
-      aria-live="polite"
+    <Spoken
+      role="status"
+      aria-live={isNews ? 'polite' : 'off'}
       position="absolute"
       t={0}
       l={0}
       r={0}
       b={0}
-      borderWidth={0}
-      rounded="$3"
-      bg="transparent"
-      cursor="pointer"
-      focusVisibleStyle={focusRing}
-      onPress={() => void openSheet('connection-sheet')}
-    />
+    >
+      <View
+        {...reachable}
+        {...fullTarget}
+        tag="button"
+        role="button"
+        aria-label={`${text}. Show what to do`}
+        flex={1}
+        borderWidth={0}
+        rounded="$3"
+        bg="transparent"
+        cursor="pointer"
+        focusVisibleStyle={focusRing}
+        onPress={() => void openSheet('connection-sheet')}
+      />
+    </Spoken>
   );
 }
 
@@ -58,8 +67,16 @@ export function ConnectionTitle({ children }: { readonly children: string }) {
   );
 }
 
+function TitleOfPage({ children }: { readonly children: string }) {
+  return (
+    <PageIsShown value={useIsFocused()}>
+      <ConnectionTitle>{children}</ConnectionTitle>
+    </PageIsShown>
+  );
+}
+
 export const titleWithConnection = ({ children }: { readonly children: string }) => (
-  <ConnectionTitle>{children}</ConnectionTitle>
+  <TitleOfPage>{children}</TitleOfPage>
 );
 
 export function useConnectionTitle() {

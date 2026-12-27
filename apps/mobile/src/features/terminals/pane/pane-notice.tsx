@@ -1,6 +1,6 @@
 import { Button, Spoken, Text } from '@tsynapse/ui';
 import type { Node } from '@tsynapse/api';
-import { XStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { WakeOffer } from '@/features/files/wake-offer';
 import { useOffline } from '@/hub/use-offline';
@@ -111,8 +111,7 @@ export function PaneNotice(props: PaneNoticeProps) {
   if (!notice) return null;
   const { title, message, actions = [] } = notice;
   return (
-    <Spoken
-      role="status"
+    <YStack
       {...(props.floats ? floating : { m: '$2' })}
       gap="$2"
       p="$3"
@@ -121,12 +120,14 @@ export function PaneNotice(props: PaneNoticeProps) {
       borderColor="$borderColor"
       bg="$background"
     >
-      <Text fontWeight="600">{title}</Text>
-      {message ? (
-        <Text fontSize="$2" color="$textMuted">
-          {message}
-        </Text>
-      ) : null}
+      <Spoken role="status" gap="$2">
+        <Text fontWeight="600">{title}</Text>
+        {message ? (
+          <Text fontSize="$2" color="$textMuted">
+            {message}
+          </Text>
+        ) : null}
+      </Spoken>
       {props.state.kind === 'away' && !props.phone ? (
         <WakeOffer
           computer={{ id: props.nodeId, connected: false }}
@@ -148,6 +149,6 @@ export function PaneNotice(props: PaneNoticeProps) {
           ))}
         </XStack>
       ) : null}
-    </Spoken>
+    </YStack>
   );
 }

@@ -1,3 +1,3 @@
-export type Telling = 'polite' | 'assertive';
+export type Telling = 'polite' | 'assertive' | 'off';
 
-export const useLiveRegion = (_telling: Telling): object => ({});
+export const useLiveRegion = (_telling: Telling, _onlyChanges?: boolean): object => ({});

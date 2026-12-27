@@ -40,7 +40,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
       minH={scale.size.true}
       {...endGoesBelow}
     >
-      <Spoken role="status" {...textBeforeAnEnd()} px="$1">
+      <Spoken role="status" onlyChanges {...textBeforeAnEnd()} px="$1">
         <Text fontSize="$2" color="$textMuted">
           {`${online} of ${own.length} online`}
         </Text>

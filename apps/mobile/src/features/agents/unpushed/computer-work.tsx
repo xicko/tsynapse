@@ -118,7 +118,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
           {node.displayName}
         </Text>
         {isFetching ? <Waiting /> : null}
-        <Text role="status" fontSize="$2" color="$textMuted">
+        <Text aria-live="polite" fontSize="$2" color="$textMuted">
           {answer}
         </Text>
       </XStack>

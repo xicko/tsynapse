@@ -15,6 +15,7 @@ export function Notice({ title, message, tone = 'warning', children }: NoticePro
   return (
     <Spoken
       role="alert"
+      aria-live={tone === 'error' ? 'assertive' : 'polite'}
       gap={children ? '$2' : '$1'}
       p="$3"
       rounded="$4"

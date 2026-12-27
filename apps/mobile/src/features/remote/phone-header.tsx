@@ -80,7 +80,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
             <Text fontWeight="600" numberOfLines={1}>
               {device.displayName}
             </Text>
-            <Text role="status" fontSize="$1" color="$textMuted" numberOfLines={1}>
+            <Text aria-live="polite" fontSize="$1" color="$textMuted" numberOfLines={1}>
               {state}
             </Text>
           </YStack>

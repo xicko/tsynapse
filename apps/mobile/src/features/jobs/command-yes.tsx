@@ -46,7 +46,7 @@ export function CommandYes({ job, computer }: CommandYesProps) {
   };
   return (
     <YStack gap="$2">
-      <Text role="status" fontSize="$2" color="$warningText">
+      <Text fontSize="$2" color="$warningText">
         It was made or changed on a computer, so it does not run before a phone or tablet allows it.
       </Text>
       <Button look="primary" self="flex-start" busy={isPending} onPress={() => void allow()}>

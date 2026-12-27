@@ -48,7 +48,7 @@ export function ComputerAnswer<Data>({
           {node.displayName}
         </Text>
         {isFetching ? <Waiting /> : null}
-        <Text role="status" fontSize="$2" color="$textMuted">
+        <Text aria-live="polite" fontSize="$2" color="$textMuted">
           {isFetching ? 'Searching…' : status}
         </Text>
       </XStack>

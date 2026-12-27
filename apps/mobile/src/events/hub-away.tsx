@@ -6,9 +6,10 @@ import { openScreen } from '@/features/services/open-screen';
 import { useHub } from '@/hub/hub-session';
 import { lastHeard } from '@/hub/last-heard';
 import { useTailnetStore } from '@/hub/tailnet';
-import { clockTime, timeAgo } from '@/time/format-time';
+import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { useSaysItself } from './use-news';
 import type { Reach } from './use-reach';
 
 function useLastAnswer(): string {
@@ -16,7 +17,7 @@ function useLastAnswer(): string {
   const now = useNow();
   const heard = lastHeard(hubUrl);
   if (heard === undefined) return '';
-  return `Its last answer came at ${clockTime(heard, now)}, ${timeAgo(new Date(heard).toISOString(), now)}. `;
+  return `Its last answer came at ${clockTime(heard, now)}. `;
 }
 
 function TailscaleOff({ tailscale }: { readonly tailscale: Tailscale | null }) {
@@ -58,6 +59,7 @@ type HubAwayProps = {
 };
 
 export function HubAway({ reach, onRetry }: HubAwayProps) {
+  useSaysItself('connection', 'away');
   const lastAnswer = useLastAnswer();
   const { tailscale } = tsynapseNative;
   const tailscaleIsOn = useTailnetStore(({ state, known }) => known && state === 'ok');

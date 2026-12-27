@@ -4,6 +4,7 @@ import { focusRing, reachable, Reveal, scale, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
+import { useNews } from '@/events/use-news';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { allRequestsHref } from '../agent-routes';
@@ -49,6 +50,7 @@ export function RequestLine() {
   useTellMissing(useWaitingApprovals(), 'requests of agents');
   const look = useLookedAtStore((state) => state.look);
   const text = textFor(requests);
+  const isNews = useNews('requests', requests.map(({ id }) => id).join(' '));
   const hide = () => look(requests.map(({ id }) => id));
   const review = () => {
     const [first] = requests;
@@ -58,21 +60,21 @@ export function RequestLine() {
   return (
     <Reveal open={requests.length > 0}>
       <XStack mb="$2" bg="$accentSurface">
-        <XStack
-          {...pressable}
-          aria-label={`${text}. Review`}
-          aria-live="polite"
-          flex={1}
-          gap="$2"
-          pl="$4"
-          pr="$2"
-          onPress={review}
-        >
-          <Bot size="$icon.standard" color="$accentText" />
-          <Text shrink={1} fontSize="$2" fontWeight="600" color="$accentText" numberOfLines={2}>
-            {text}
-          </Text>
-        </XStack>
+        <Spoken role="status" aria-live={isNews ? 'polite' : 'off'} flex={1}>
+          <XStack
+            {...pressable}
+            aria-label={`${text}. Review`}
+            gap="$2"
+            pl="$4"
+            pr="$2"
+            onPress={review}
+          >
+            <Bot size="$icon.standard" color="$accentText" />
+            <Text shrink={1} fontSize="$2" fontWeight="600" color="$accentText" numberOfLines={2}>
+              {text}
+            </Text>
+          </XStack>
+        </Spoken>
         <View {...pressable} aria-label="Hide" width="$8" justify="center" onPress={hide}>
           <X size="$icon.standard" color="$accentText" />
         </View>

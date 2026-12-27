@@ -7,6 +7,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
 import { FakeSocket } from '@/testing/fake-socket';
 import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
+import { regionAround } from '@/testing/region-around';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ConnectionWatch } from './connection-watch';
@@ -111,7 +112,26 @@ test('a silent hub is named after a few seconds, with its last answer', async ()
   expect(screen.queryByText('The hub cannot be reached')).toBeNull();
   await wait(2_000);
   expect(screen.getByText('The hub cannot be reached')).toBeOnTheScreen();
-  expect(screen.getByText(/^Its last answer came at 12:01, 3 h ago\./)).toBeOnTheScreen();
+  expect(screen.getByText(/^Its last answer came at 12:01\. /)).toBeOnTheScreen();
+});
+
+test('a page that names the missing hub says it for its title, too', async () => {
+  hub.reachable = false;
+  open();
+  await wait(5_000);
+  expect(regionAround(screen.getByText('The hub cannot be reached'))).toBe('assertive');
+  expect(regionAround(button(/^No connection/))).toBe('none');
+});
+
+test('the title says it where the page still shows what it has', async () => {
+  open();
+  await hub.connect();
+  await wait(100);
+  hub.reachable = false;
+  hub.disconnect();
+  await wait(5_000);
+  expect(screen.getByText('No computers yet')).toBeOnTheScreen();
+  expect(regionAround(button(/^No connection/))).toBe('polite');
 });
 
 test('a refusal stays on the page when the live connection is missing', async () => {

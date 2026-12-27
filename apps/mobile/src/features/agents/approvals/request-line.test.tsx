@@ -1,11 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { forgetNews } from '@/events/use-news';
+import { regionAround } from '@/testing/region-around';
+
 import { installFakeAgents } from '../testing/fake-agents';
 
 const agents = installFakeAgents();
 
 beforeEach(() => {
+  forgetNews('requests');
   agents.hub.answer('get', '/notifications', { items: [] });
 });
 
@@ -25,6 +29,21 @@ test('a request is seen on every page and leads to its own', async () => {
   await agents.wait(1_000);
   expect(app.getPathname()).toBe('/notifications');
   expect(screen.queryByRole('button', one)).not.toBeOnTheScreen();
+});
+
+test('a request is news once, and not on each page that opens later', async () => {
+  const session = agents.session();
+  agents.approval(session);
+  await agents.open('/copied');
+  expect(regionAround(await screen.findByRole('button', one))).toBe('polite');
+  act(() => router.navigate('/notifications'));
+  await agents.wait(1_000);
+  expect(regionAround(await screen.findByRole('button', one))).toBe('none');
+
+  await agents.hub.connect();
+  agents.announceApproval(agents.approval(session));
+  const both = await screen.findByRole('button', review('2 agents wait for your answer'));
+  expect(regionAround(both)).toBe('polite');
 });
 
 test.each([

@@ -37,22 +37,22 @@ export function PageFrame({ options, children }: PageProps) {
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
-      <View role="main" style={shownPage}>
-        <View style={lines}>
-          <NewPageLine />
-          <RequestLine />
-          <MissingLine parts={parts} />
-        </View>
-        <View style={shownPage}>
-          <PageIsShown value={focused}>
+      <PageIsShown value={focused}>
+        <View role="main" style={shownPage}>
+          <View style={lines}>
+            <NewPageLine />
+            <RequestLine />
+            <MissingLine parts={parts} />
+          </View>
+          <View style={shownPage}>
             <RestsWhen resting={!focused}>
               <HearsPage parts={parts}>
                 <Guard instead={PageErrorBoundary}>{children}</Guard>
               </HearsPage>
             </RestsWhen>
-          </PageIsShown>
+          </View>
         </View>
-      </View>
+      </PageIsShown>
     </PartsOfPage>
   );
 }

@@ -30,6 +30,19 @@ test('what appears becomes a region once it is there, because Android tells only
   expect(regionOf('Saved')).toBe('polite');
 });
 
+test('what only tells its changes is a region from the start, because Android is silent then', async () => {
+  listening(true);
+  renderThemed(
+    <>
+      <Text aria-live="polite">3 of 4 online</Text>
+      <Spoken role="status" onlyChanges testID="row" />
+    </>,
+  );
+  await soon(0);
+  expect(regionOf('3 of 4 online')).toBe('polite');
+  expect(screen.getByTestId('row')).toHaveProp('accessibilityLiveRegion', 'polite');
+});
+
 test.each([
   ['an alert', { role: 'alert' }, 'assertive'],
   ['a part that is told when it changes', { 'aria-live': 'polite' }, 'polite'],

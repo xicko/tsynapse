@@ -21,7 +21,7 @@ function Summary({ skills }: { readonly skills: ShownSkills }) {
   const hasHooks = skills.items.some(({ hooks, leftOut }) => hooks && !leftOut);
   return (
     <YStack px="$1" pb="$4" gap="$1">
-      <Text role="status" fontSize="$3" fontWeight="600">
+      <Text aria-live="polite" fontSize="$3" fontWeight="600">
         {countWords(skills)}
       </Text>
       <Text fontSize="$2" color="$textMuted">

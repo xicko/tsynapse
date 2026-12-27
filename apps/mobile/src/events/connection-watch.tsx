@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { useEventsStatus } from './use-events-status';
+import { forgetNews } from './use-news';
 
 const patience = 4_000;
 
@@ -12,6 +13,7 @@ export function ConnectionWatch({ children }: { readonly children: ReactNode }) 
   const [late, setLate] = useState(false);
 
   useEffect(() => {
+    if (!trying) forgetNews('connection');
     if (!trying) return undefined;
     const timer = setTimeout(() => setLate(true), patience);
     return () => {

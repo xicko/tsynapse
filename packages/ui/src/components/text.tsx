@@ -12,14 +12,19 @@ type Line = Pick<TextProps, 'lineHeight'>;
 const lineOf = (fontSize: TextProps['fontSize']): Line =>
   typeof fontSize === 'string' ? { lineHeight: fontSize as TextProps['lineHeight'] } : {};
 
-function tellingOf({ role, 'aria-live': live }: TextProps): Telling | undefined {
+const belowTheTitleOfThePage = Platform.OS === 'web' ? { 'aria-level': 2 } : {};
+
+type Heard = Exclude<Telling, 'off'>;
+
+function tellingOf({ role, 'aria-live': live }: TextProps): Heard | undefined {
   if (live) return live === 'off' ? undefined : live;
   if (role === 'alert') return 'assertive';
   return role === 'status' ? 'polite' : undefined;
 }
 
-function SpokenText({ telling, ...rest }: TextProps & { readonly telling: Telling }) {
-  return <TextPart {...rest} {...useLiveRegion(telling)} />;
+function SpokenText({ telling, ...rest }: TextProps & { readonly telling: Heard }) {
+  const isNews = rest.role === 'status' || rest.role === 'alert';
+  return <TextPart {...rest} {...useLiveRegion(telling, !isNews)} />;
 }
 
 export function Text({ fontSize = '$3', ...rest }: TextProps) {
