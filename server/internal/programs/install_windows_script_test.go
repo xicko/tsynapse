@@ -106,7 +106,12 @@ function New-Object {
   param([Parameter(Position = 0)] [string] $TypeName, [string] $ComObject)
   if (-not $ComObject) { return Microsoft.PowerShell.Utility\New-Object $TypeName }
   $made = [pscustomobject]@{ Path = ''; TargetPath = ''; Arguments = ''; IconLocation = ''; Description = '' }
-  $made | Add-Member -MemberType ScriptMethod -Name CreateShortcut -Value { param($path) $this.Path = $path; $this }
+  $made | Add-Member -MemberType ScriptMethod -Name CreateShortcut -Value {
+    param($path)
+    $this.Path = $path
+    if (Test-Path $path) { $this.TargetPath = (Get-Content -Raw $path).Split(' ')[0] }
+    $this
+  }
   $made | Add-Member -MemberType ScriptMethod -Name Save -Value {
     Set-Content -Path $this.Path -Value "$($this.TargetPath) $($this.Arguments) $($this.IconLocation)"
   }
@@ -170,6 +175,38 @@ func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
 			}
 			if content, err := os.ReadFile(picture); err != nil || string(content) != "a picture" {
 				t.Fatalf("the picture is %q, %v", content, err)
+			}
+		})
+	}
+}
+
+func TestTheWindowsScriptLeavesTheEntryOfTheApp(t *testing.T) {
+	t.Parallel()
+	server, _ := hubWith(t, everyProgram())
+	script := strings.ReplaceAll(download(t, server, "/install.ps1"), "Save-File -Address 'favicon.ico'", "New-Item")
+	for name, isThere := range map[string]bool{"while the app is there": true, "after the app is gone": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			machine := newWindowsComputer(t)
+			folder := t.TempDir()
+			app := filepath.Join(folder, "elsewhere", "tsynapse.exe")
+			entry := filepath.Join(folder, "Microsoft", "Windows", "SendTo", "tsynapse.lnk")
+			for _, needed := range []string{filepath.Dir(app), filepath.Dir(entry), filepath.Join(folder, "Programs", "tsynapse")} {
+				if err := os.MkdirAll(needed, 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if isThere {
+				write(t, app, nil, 0o700)
+			}
+			write(t, entry, []byte(app+" --send"), 0o600)
+			output, err := machine.install(t, shortcutsWorkHere+script, "", "LOCALAPPDATA="+folder, "APPDATA="+folder)
+			if err != nil {
+				t.Fatalf("%v: %s", err, output)
+			}
+			made, err := os.ReadFile(entry)
+			if stays := strings.HasSuffix(string(made), " --send"); err != nil || stays != isThere {
+				t.Fatalf("the entry is %q, %v, and the app is there: %v: %s", made, err, isThere, output)
 			}
 		})
 	}

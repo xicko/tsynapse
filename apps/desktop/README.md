@@ -26,6 +26,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or notifications are allowed |
 | `src-tauri/src/notify.rs`, `click.rs`, `shown.rs`, `closing.rs`, `center.rs`, `toast.rs` | messages: showing them, taking them away, and hearing a click or a close |
 | `src-tauri/src/page.rs`, `stage.rs`, `dead_page.rs` | when a hidden page is closed, and what happens when its process dies |
+| `src-tauri/src/to_send.rs`, `finder.rs`, `src-tauri/send-to.nsh` | files that come from the Finder or the Explorer: read for the page, and the entry in both menus |
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
 | `src-tauri/src/update/`, `comeback.rs` | following the hub to a newer app, and the way back |
 | `src-tauri/src/panel/` | the [panel](../../docs/architecture/panel.md) beside the icon |

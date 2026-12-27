@@ -4,6 +4,7 @@ import type {
   DesktopShell,
   DesktopState,
   Errand,
+  FilesToSend,
   PanelPart,
   TakenText,
 } from '@/desktop/desktop-shell';
@@ -12,7 +13,8 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import initialState from './desktop-state.json';
 
 type Listener = (state: DesktopState) => void;
-type ActionName = Exclude<keyof DesktopShell, 'watch' | 'listen' | 'findHubs'>;
+type Answering = 'watch' | 'listen' | 'findHubs' | 'takeFilesToSend' | 'readFileToSend';
+type ActionName = Exclude<keyof DesktopShell, Answering>;
 
 const firstState = initialState as DesktopState;
 let state = firstState;
@@ -61,6 +63,13 @@ function createShell(): jest.Mocked<DesktopShell> {
     setClipboard: jest.fn((clipboard: boolean) => show({ clipboard })),
     sendKept: jest.fn((_id: string) => show({ kept: null })),
     takeText: jest.fn((_taken: TakenText) => Promise.resolve()),
+    takeFilesToSend: jest.fn((_most: number, _mostCounted: number) =>
+      Promise.resolve<FilesToSend | null>(null),
+    ),
+    readFileToSend: jest.fn((_id: number, _start: number, _end: number) =>
+      Promise.resolve(new ArrayBuffer(0)),
+    ),
+    forgetFilesToSend: jest.fn((_ids: readonly number[]) => Promise.resolve()),
     ignoreNextCopy: jest.fn((ignoresNextCopy: boolean) => show({ ignoresNextCopy })),
     hidePanel: jest.fn(() => Promise.resolve()),
     openFromPanel: jest.fn((_errand: Errand) => Promise.resolve()),

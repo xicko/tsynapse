@@ -33,7 +33,7 @@ const kinds = [
     hashed,
   ],
   [/^\.(git|prettier|gitleaks|docker)ignore$|^\.shellcheckrc$/, hashed],
-  [/^(\.npmrc|\.editorconfig|.*\.ini)$/, inLines(/(^|\s)[#;]/)],
+  [/^(\.npmrc|\.editorconfig|.*\.(ini|nsh))$/, inLines(/(^|\s)[#;]/)],
   [/\.(patch|diff)$/, inPatch],
   [/\.(txt|sum|lock)$|^LICENSE$/, () => []],
 ];

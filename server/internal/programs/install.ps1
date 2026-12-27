@@ -108,11 +108,20 @@ function Add-StartMenuEntry {
   Add-Shortcut -Path (Get-StartMenuEntry) -Target (Find-Edge) -Arguments "--app=$hub_url" -Description 'tsynapse'
 }
 
+function Test-OpensApp {
+  param([string] $Path)
+  if (-not (Test-Path $Path)) { return $false }
+  $target = (New-Object -ComObject WScript.Shell).CreateShortcut($Path).TargetPath
+  return [IO.Path]::GetFileName($target) -eq 'tsynapse.exe' -and (Test-Path $target)
+}
+
 function Add-SendTo {
   try {
-    $send_to = Join-Path $env:APPDATA 'Microsoft\Windows\SendTo'
+    $entry = Join-Path $env:APPDATA 'Microsoft\Windows\SendTo\tsynapse.lnk'
     $program = Join-Path $env:LOCALAPPDATA 'Programs\tsynapse\tsyn.exe'
-    Add-Shortcut -Path (Join-Path $send_to 'tsynapse.lnk') -Target $program -Arguments 'send --ask' -Description 'Send to another device'
+    if (-not (Test-OpensApp -Path $entry)) {
+      Add-Shortcut -Path $entry -Target $program -Arguments 'send --ask' -Description 'Send to another device'
+    }
     Write-Host 'tsynapse: the Explorer has "tsynapse" under "Send to" now'
   } catch {
     Write-Host 'tsynapse: this computer is ready, but the entry under "Send to" of the Explorer could not be made'

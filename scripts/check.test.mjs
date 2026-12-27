@@ -50,6 +50,7 @@ test('finds comments in pages, styles, PowerShell and programs without an ending
   assert.deepEqual(found('x.css', 'a { color: red; /* b */ }'), ['1 /* b */']);
   assert.deepEqual(found('x.ps1', '$a = 1 # b\n<# c #>'), ['1 # b', '2 <# c #>']);
   assert.deepEqual(found('bin/tool', '#!/bin/sh\n# a'), ['2 # a']);
+  assert.deepEqual(found('x.nsh', 'StrCpy $0 "a" ; b\n# c'), ['1 ; b', '2 # c']);
   assert.deepEqual(found('x.tsx', 'const a = <b>{/* c */}</b>;'), ['1 /* c */']);
 });
 

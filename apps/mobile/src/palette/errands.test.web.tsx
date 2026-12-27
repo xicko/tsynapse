@@ -96,6 +96,14 @@ test('an entry of the menu closes what is open and does the same as here', async
   expect(mockGoTo).toHaveBeenCalledTimes(2);
 });
 
+test('files from the file manager are fetched, and the palette makes room', async () => {
+  usePaletteStore.getState().show();
+  await shell.send('files to send');
+  expect(shell.calls.takeFilesToSend).toHaveBeenCalledWith(500, 10_000);
+  expect(usePaletteStore.getState().open).toBe(false);
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
 test('a click on a message opens what it is about', async () => {
   const fileId = '0197f5a0-0000-7000-8000-000000000001';
   usePaletteStore.getState().show();

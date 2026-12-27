@@ -7,6 +7,26 @@
     <key>NSAllowsArbitraryLoadsInWebContent</key>
     <true/>
   </dict>
+  <key>NSServices</key>
+  <array>
+    <dict>
+      <key>NSMenuItem</key>
+      <dict>
+        <key>default</key>
+        <string>Send to tsynapse</string>
+      </dict>
+      <key>NSMessage</key>
+      <string>sendFiles</string>
+      <key>NSPortName</key>
+      <string>tsynapse</string>
+      <key>NSRequiredContext</key>
+      <dict/>
+      <key>NSSendFileTypes</key>
+      <array>
+        <string>public.item</string>
+      </array>
+    </dict>
+  </array>
   <key>NSLocalNetworkUsageDescription</key>
   <string>tsynapse connects to your hub and wakes devices, which can be on this network.</string>
 </dict>

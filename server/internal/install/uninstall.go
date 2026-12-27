@@ -1,6 +1,7 @@
 package install
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -13,7 +14,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
-const closingTimeout = 5 * time.Second
+const (
+	closingTimeout      = 5 * time.Second
+	sendsWithDesktopApp = "--send"
+)
 
 type Remains struct {
 	KeptTerminals     func() (int, error)
@@ -84,11 +88,20 @@ func (c Computer) shortcuts() []string {
 		return nil
 	}
 	windows := filepath.Join(c.configs, "Microsoft", "Windows")
-	return []string{
+	made := []string{
 		filepath.Join(windows, "Start Menu", "Programs", "tsynapse in Edge.lnk"),
-		filepath.Join(windows, "SendTo", "tsynapse.lnk"),
 		filepath.Join(c.programs, "tsynapse.ico"),
 	}
+	if sendTo := filepath.Join(windows, "SendTo", "tsynapse.lnk"); !opensDesktopApp(sendTo) {
+		made = append(made, sendTo)
+	}
+	return made
+}
+
+func opensDesktopApp(shortcut string) bool {
+	content, err := os.ReadFile(shortcut)
+	letters := bytes.ReplaceAll(content, []byte{0}, nil)
+	return err == nil && bytes.Contains(letters, []byte(sendsWithDesktopApp))
 }
 
 func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error {

@@ -41,6 +41,8 @@ pub enum Error {
     NoReceiveFolder,
     #[error("the folder could not be opened: {0}")]
     Open(#[from] tauri_plugin_opener::Error),
+    #[error("the file could not be read: {0}")]
+    FileToSend(std::io::Error),
     #[error("{0}")]
     Mirror(&'static str),
     #[error("the text did not reach the clipboard: {0}")]

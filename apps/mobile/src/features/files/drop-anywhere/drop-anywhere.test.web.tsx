@@ -19,7 +19,8 @@ const mockDevices = [
 ];
 
 jest.mock('../open-upload-sheet', () => ({
-  openUploadSheet: (...opened: Opened) => mockOpened.push(opened),
+  offerFiles: (files: Opened[0], _problem?: string, targetId?: string) =>
+    mockOpened.push([files, targetId]),
 }));
 jest.mock('../use-recipients', () => ({ useRecipients: () => mockTargets }));
 jest.mock('@/features/devices/devices-queries', () => ({

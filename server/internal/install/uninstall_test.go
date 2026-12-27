@@ -1,12 +1,14 @@
 package install
 
 import (
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
@@ -82,6 +84,27 @@ func TestUninstallingTakesTheHubOutOfTheMenusOfWindows(t *testing.T) {
 	}
 	if _, err := os.Stat(kept); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestUninstallingLeavesTheEntryOfTheDesktopApp(t *testing.T) {
+	for arguments, stays := range map[string]bool{"--send": true, "send --ask": false} {
+		t.Run(arguments, func(t *testing.T) {
+			laptop := newMachine(t, "windows")
+			laptop.mustInstall(t, ourHub)
+			entry := filepath.Join(laptop.configs, "Microsoft", "Windows", "SendTo", "tsynapse.lnk")
+			content := []byte("L\x00\x00\x00")
+			for _, letter := range utf16.Encode([]rune(arguments)) {
+				content = binary.LittleEndian.AppendUint16(content, letter)
+			}
+			if err := errors.Join(os.MkdirAll(filepath.Dir(entry), 0o700), os.WriteFile(entry, content, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			laptop.mustUninstall(t)
+			if _, err := os.Stat(entry); (err == nil) != stays {
+				t.Fatalf("the entry stays: %v, want %v", err == nil, stays)
+			}
+		})
 	}
 }
 

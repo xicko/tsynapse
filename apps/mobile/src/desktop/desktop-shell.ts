@@ -85,6 +85,20 @@ export type DesktopState = {
   readonly update: DesktopUpdate;
 };
 
+export type FileToSend = {
+  readonly id: number;
+  readonly name: string;
+  readonly folder: string | null;
+  readonly mediaType: string | null;
+  readonly sizeBytes: number;
+};
+
+export type FilesToSend = {
+  readonly files: readonly FileToSend[];
+  readonly count: number;
+  readonly unread: string | null;
+};
+
 export type FoundHub = {
   readonly name: string;
   readonly address: string;
@@ -116,6 +130,9 @@ export type DesktopShell = {
   readonly setClipboard: (on: boolean) => Promise<void>;
   readonly sendKept: (id: string) => Promise<void>;
   readonly takeText: (taken: TakenText) => Promise<void>;
+  readonly takeFilesToSend: (most: number, mostCounted: number) => Promise<FilesToSend | null>;
+  readonly readFileToSend: (id: number, start: number, end: number) => Promise<ArrayBuffer>;
+  readonly forgetFilesToSend: (ids: readonly number[]) => Promise<void>;
   readonly ignoreNextCopy: (on: boolean) => Promise<void>;
   readonly hidePanel: () => Promise<void>;
   readonly openFromPanel: (errand: Errand) => Promise<void>;

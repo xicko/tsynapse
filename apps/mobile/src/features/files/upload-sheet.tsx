@@ -25,6 +25,7 @@ import { KeepFor, usualKeepSeconds } from './keep-for';
 import { rememberTarget } from './last-target';
 import { mostFiles, tooMany } from './on-device/dropped-files';
 import type { ChosenFile } from './on-device/types';
+import { useOfferedFiles } from './open-upload-sheet';
 import { sendFiles } from './send-files';
 import { goesStraight, keepQuestion, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
@@ -98,6 +99,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const chosen = useChosenFiles(payload?.files ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const [sent, setSent] = useState(false);
+  useOfferedFiles(chosen.add, !sent);
   const { files, opening } = chosen;
   const { targets, target, choice, firstId, choose } = useChosenTarget(payload?.targetId);
   const straight = goesStraight(target);

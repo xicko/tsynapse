@@ -15,6 +15,7 @@ use crate::{
     errand::Errands,
     error::Result,
     page::Stage,
+    to_send::ToSend,
     window::{LABEL, bring_forward, create},
 };
 
@@ -94,6 +95,7 @@ impl Stage for MainWindow {
         self.left_at(window.url().ok());
         self.desktop.forget_page(LABEL);
         self.app.state::<Errands>().forget_page();
+        self.app.state::<ToSend>().forget_shown();
         #[cfg(target_os = "linux")]
         crate::dead_page::end(&self.app, LABEL);
         if let Err(error) = window.destroy() {

@@ -1,7 +1,11 @@
 use std::{net::IpAddr, sync::Arc};
 
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
+use tauri::{
+    AppHandle, Manager, State, WebviewWindow,
+    async_runtime::spawn_blocking,
+    ipc::{Channel, Response},
+};
 use tauri_plugin_autostart::{Error as AutostartError, ManagerExt};
 
 use crate::{
@@ -17,6 +21,7 @@ use crate::{
     permission::{self, Questions},
     screen::{self, System},
     settings::{Settings, Theme},
+    to_send::{Chosen, Limits, ToSend},
     tray,
     update::Updates,
     window,
@@ -347,6 +352,28 @@ pub fn take_text(app: AppHandle, desktop: App<'_>, taken: Taken) -> Result<()> {
     desktop.take_text(taken.text, taken.seconds_left)?;
     panel::hide(&app);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn take_files_to_send(
+    app: AppHandle,
+    most: usize,
+    most_counted: usize,
+) -> Result<Option<Chosen>> {
+    let limits = Limits { most, most_counted };
+    let chosen = spawn_blocking(move || app.state::<ToSend>().take(limits)).await?;
+    Ok(chosen)
+}
+
+#[tauri::command]
+pub async fn read_file_to_send(app: AppHandle, id: u32, start: u64, end: u64) -> Result<Response> {
+    let read = spawn_blocking(move || app.state::<ToSend>().read(id, start, end)).await?;
+    read.map(Response::new)
+}
+
+#[tauri::command]
+pub fn forget_files_to_send(files: State<'_, ToSend>, ids: Vec<u32>) {
+    files.forget(&ids);
 }
 
 #[tauri::command]

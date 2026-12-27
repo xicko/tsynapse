@@ -251,7 +251,9 @@ pg_dump notes | tsyn send - --name notes.sql --keep 7d
 
 A folder keeps its structure and is one entry in the app, and so are more than 3 files. Without `--to` every device can fetch the file from the hub. A device is named as in the app, or by its first letters. A file goes straight to a computer that is on, and otherwise waits on the hub. After an interruption the same command goes on where it stopped, and it ends with 0 only when everything arrived. On a computer with only the desktop app, name the hub with `--hub` or `TSYN_HUB_URL`.
 
-**From the Explorer of Windows:** select files or folders, then **Send to > tsynapse** in their menu. On Windows 11 it is under **Show more options**. A window lists your devices, with the one from the last time as the answer to Enter. It closes by itself when everything arrived, and stays open when something went wrong. The install command makes this entry, so run it once more on a computer that was set up before. `tsyn send --ask` asks the same in any terminal.
+**From the Explorer of Windows:** select files or folders, then **Send to > tsynapse** in their menu. On Windows 11 it is under **Show more options**. The desktop app opens its upload with the files in it. On a computer without the app a window lists your devices, with the one from the last time as the answer to Enter. It closes by itself when everything arrived, and stays open when something went wrong. The install command makes this second entry, so run it once more on a computer that was set up before. `tsyn send --ask` asks the same in any terminal.
+
+**From the Finder of macOS:** the desktop app has to be in Applications. Select files or folders, then **Send to tsynapse** in their menu, or under **Services** there. If it is missing, turn it on in the settings of macOS, under **Keyboard > Shortcuts > Services**.
 
 ## Hear when a command has ended
 

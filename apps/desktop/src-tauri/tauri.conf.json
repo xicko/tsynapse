@@ -77,6 +77,8 @@
       "signingIdentity": "-",
       "hardenedRuntime": false
     },
-    "windows": { "nsis": { "installMode": "currentUser" } }
+    "windows": {
+      "nsis": { "installMode": "currentUser", "installerHooks": "send-to.nsh" }
+    }
   }
 }

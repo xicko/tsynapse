@@ -1,4 +1,3 @@
-import { showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 
 import { isCovered } from '@/keyboard/free-keys';
@@ -6,7 +5,7 @@ import { isCovered } from '@/keyboard/free-keys';
 import { carriesFiles, readDrop } from '../on-device/dropped-files';
 import { chosenAs } from '../on-device/sources.web';
 import { usePastedFiles } from '../on-device/use-pasted-files';
-import { openUploadSheet } from '../open-upload-sheet';
+import { offerFiles } from '../open-upload-sheet';
 import { DropFrame, type Hovered } from './drop-frame.web';
 import { targetMark } from './takes-drops';
 
@@ -27,13 +26,12 @@ const isSame = (one: Hovered | undefined, other: Hovered) =>
 
 async function take(dropped: DataTransfer, targetId: string | undefined) {
   const { files, problem } = await readDrop(dropped);
-  if (problem) showToast({ title: 'Not everything can be sent', message: problem, tone: 'error' });
-  if (files.length > 0) openUploadSheet(files.map(chosenAs), targetId);
+  offerFiles(files.map(chosenAs), problem, targetId);
 }
 
 export function DropAnywhere() {
   const [hovered, setHovered] = useState<Hovered>();
-  usePastedFiles(openUploadSheet, () => !isCovered());
+  usePastedFiles(offerFiles, () => !isCovered());
 
   useEffect(() => {
     let end: ReturnType<typeof setTimeout> | undefined;

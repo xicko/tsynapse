@@ -14,6 +14,8 @@ mod dialog;
 mod downloads;
 mod errand;
 mod error;
+#[cfg(target_os = "macos")]
+mod finder;
 mod leaving;
 mod login;
 mod menu;
@@ -30,6 +32,7 @@ mod stage;
 #[cfg(test)]
 mod testing;
 mod text;
+mod to_send;
 #[cfg(windows)]
 mod toast;
 mod tray;
@@ -38,7 +41,7 @@ mod window;
 
 use std::{
     env::{self, consts::EXE_SUFFIX},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
     sync::Arc,
 };
@@ -60,6 +63,7 @@ use crate::{
     permission::Questions,
     settings::SettingsFile,
     stage::MainWindow,
+    to_send::ToSend,
     tray::Requests,
     update::Updates,
 };
@@ -86,11 +90,14 @@ pub fn start() -> ExitCode {
 fn run() -> tauri::Result<()> {
     let context = tauri::generate_context!();
     let mut builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
-            if !window::starts_hidden(arguments) {
-                window::show(app);
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            |app, arguments, folder| {
+                to_send::offer(app, to_send::named_in(&arguments, Path::new(&folder)));
+                if !window::starts_hidden(arguments) {
+                    window::show(app);
+                }
+            },
+        ))
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -155,6 +162,9 @@ fn run() -> tauri::Result<()> {
             commands::set_clipboard,
             commands::send_kept,
             commands::take_text,
+            commands::take_files_to_send,
+            commands::read_file_to_send,
+            commands::forget_files_to_send,
             commands::ignore_next_copy,
             commands::hide_panel,
             commands::open_from_panel,
@@ -203,6 +213,7 @@ fn set_up(app: &App) -> error::Result<()> {
     app.manage(Leaving::default());
     app.manage(Downloads::default());
     app.manage(Errands::load()?);
+    app.manage(ToSend::default());
     app.manage(Page::new(
         MainWindow::new(app.clone(), Arc::clone(&desktop)),
         window::REST,
@@ -217,6 +228,10 @@ fn set_up(app: &App) -> error::Result<()> {
         let window = window::create(app, settings.theme, None)?;
         window::bring_forward(&window)?;
     }
+    let folder = env::current_dir().unwrap_or_default();
+    to_send::offer(app, to_send::named_in(env::args_os(), &folder));
+    #[cfg(target_os = "macos")]
+    finder::listen(app);
     Ok(())
 }
 

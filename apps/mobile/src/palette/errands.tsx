@@ -3,12 +3,15 @@ import { useEffect, useEffectEvent } from 'react';
 
 import type { DesktopShell, Errand } from '@/desktop/desktop-shell';
 import { findShell } from '@/desktop/shell';
+import { offerFilesToSend } from '@/features/files/offer-files-to-send';
 import { screenFor } from '@/features/services/opened-message';
 import { closeSheets } from '@/navigation/close-sheets';
 import { openPage } from '@/navigation/places';
 
 import { useActionEntries, usePageEntries } from './page-entries';
 import { usePaletteStore } from './palette-store';
+
+const filesToSend = 'files to send';
 
 const moved: Readonly<Record<string, string>> = { 'page nodes': 'page devices' };
 
@@ -31,6 +34,11 @@ function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
       hide();
       await closeSheets();
       openPage(screen);
+      return;
+    }
+    if (errand === filesToSend) {
+      hide();
+      await offerFilesToSend(shell);
       return;
     }
     if (errand === 'search') {

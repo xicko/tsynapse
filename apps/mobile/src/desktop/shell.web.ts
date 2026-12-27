@@ -1,6 +1,6 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 
-import type { DesktopShell, DesktopState, Errand, FoundHub } from './desktop-shell';
+import type { DesktopShell, DesktopState, Errand, FilesToSend, FoundHub } from './desktop-shell';
 
 async function call<Result = void>(
   command: string,
@@ -39,6 +39,10 @@ const shell: DesktopShell = {
   setClipboard: (on) => call('set_clipboard', { on }),
   sendKept: (id) => call('send_kept', { id }),
   takeText: (taken) => call('take_text', { taken }),
+  takeFilesToSend: (most, mostCounted) =>
+    call<FilesToSend | null>('take_files_to_send', { most, mostCounted }),
+  readFileToSend: (id, start, end) => call<ArrayBuffer>('read_file_to_send', { id, start, end }),
+  forgetFilesToSend: (ids) => call('forget_files_to_send', { ids }),
   ignoreNextCopy: (on) => call('ignore_next_copy', { on }),
   hidePanel: () => call('hide_panel'),
   openFromPanel: (errand) => call('open_from_panel', { errand }),
