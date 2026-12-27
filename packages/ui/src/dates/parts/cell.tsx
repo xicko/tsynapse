@@ -81,7 +81,7 @@ export function Cell({
       <Text
         fontSize="$3"
         fontWeight={chosen || marked ? '600' : '400'}
-        color={chosen ? '$onSolid' : inSpan ? '$accentText' : '$color'}
+        color={chosen ? '$onAccent' : inSpan ? '$accentText' : '$color'}
         numberOfLines={1}
       >
         {text}

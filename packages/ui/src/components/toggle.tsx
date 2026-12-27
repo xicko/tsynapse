@@ -29,11 +29,11 @@ export function ToggleTrack({ on, busy = false }: ToggleTrackProps) {
     >
       <View
         animation="standard"
-        animateOnly={['transform']}
+        animateOnly={['transform', 'backgroundColor']}
         width={thumb}
         height={thumb}
         rounded="$round"
-        bg="$white"
+        bg={on ? '$onAccent' : '$white'}
         x={on ? way[direction] : 0}
         items="center"
         justify="center"

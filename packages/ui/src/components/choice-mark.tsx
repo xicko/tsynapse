@@ -69,10 +69,10 @@ export function BoxMark({ value, busy }: MarkProps<Checked>) {
   return (
     <MarkFrame filled round={false} on={value !== false} busy={busy}>
       <Appears on={value === true}>
-        <Check size="$icon.small" strokeWidth={thick} color="$white" />
+        <Check size="$icon.small" strokeWidth={thick} color="$onAccent" />
       </Appears>
       <Appears on={value === 'some'}>
-        <Minus size="$icon.small" strokeWidth={thick} color="$white" />
+        <Minus size="$icon.small" strokeWidth={thick} color="$onAccent" />
       </Appears>
     </MarkFrame>
   );

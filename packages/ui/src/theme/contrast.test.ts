@@ -1,14 +1,17 @@
+import { apart } from '../testing/apart';
 import { contrast, mix, toRgb } from '../testing/contrast';
 import { faded } from './faded';
-import { neutrals, series, tones, type Tone } from './palette';
-import { themes } from './themes';
+import { accents, neutrals, series, tones, type ColorName } from './palette';
+import { themes, themesIn } from './themes';
 
 const readable = 4.5;
 const visible = 3;
 const names = ['light', 'dark'] as const;
-const allTones = Object.keys(tones.light) as Tone[];
+const colors = Object.keys(accents.light) as ColorName[];
+const states = Object.keys(tones.light) as (keyof typeof tones.light)[];
 
 const between = (one: string, other: string) => contrast(toRgb(one), toRgb(other));
+const distance = (one: string, other: string) => apart(toRgb(one), toRgb(other));
 
 describe.each(names)('the %s theme', (name) => {
   const theme = themes[name];
@@ -21,18 +24,17 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
-  test.each(allTones)('has a readable %s', (tone) => {
+  test.each(states)('has a readable %s', (tone) => {
     const { solid, text, surface: own } = tones[name][tone];
     for (const ground of [page, surface, raised, field, own]) {
       expect(between(text, ground)).toBeGreaterThanOrEqual(readable);
     }
-    expect(between(theme.onSolid, solid)).toBeGreaterThanOrEqual(readable);
     for (const ground of [page, surface, raised]) {
       expect(between(solid, ground)).toBeGreaterThanOrEqual(visible);
     }
   });
 
-  test.each(['accent', 'danger', 'selected', 'neutral', 'Input'] as const)(
+  test.each(['danger', 'neutral', 'Input'] as const)(
     'has a readable label on %s, also while it is pressed',
     (part) => {
       const { color, background, backgroundHover, backgroundPress } = themes[`${name}_${part}`];
@@ -42,25 +44,17 @@ describe.each(names)('the %s theme', (name) => {
     },
   );
 
-  test('keeps everything in a row readable while its details are shown', () => {
-    const ground = tones[name].accent.surface;
-    const texts = [theme.color, theme.textMuted, tones[name].danger.text, tones[name].success.text];
-    for (const color of texts) expect(between(color, ground)).toBeGreaterThanOrEqual(readable);
-  });
-
-  test('shows the edge of a switch and of the keyboard focus', () => {
+  test('shows the edge of a switch', () => {
     for (const ground of [page, surface, raised]) {
       expect(between(theme.borderStrong, ground)).toBeGreaterThanOrEqual(visible);
-      expect(between(theme.outlineColor, ground)).toBeGreaterThanOrEqual(visible);
     }
   });
 
-  test('shows the edge of a field and of what is chosen, also under a pointer', () => {
-    for (const part of [themes[`${name}_Input`], themes[`${name}_selected`]]) {
-      for (const edge of [part.borderColor, part.borderColorHover, part.borderColorPress]) {
-        for (const ground of [page, surface, raised]) {
-          expect(between(edge, ground)).toBeGreaterThanOrEqual(visible);
-        }
+  test('shows the edge of a field, also under a pointer', () => {
+    const { borderColor, borderColorHover, borderColorPress } = themes[`${name}_Input`];
+    for (const edge of [borderColor, borderColorHover, borderColorPress]) {
+      for (const ground of [page, surface, raised]) {
+        expect(between(edge, ground)).toBeGreaterThanOrEqual(visible);
       }
     }
   });
@@ -79,16 +73,79 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
-  test('shows every line of a chart', () => {
-    for (const color of series[name]) {
-      for (const ground of [page, surface, raised]) {
-        expect(between(color, ground)).toBeGreaterThanOrEqual(visible);
-      }
-    }
-  });
-
   test('gives placeholders enough contrast', () => {
     const input = themes[`${name}_Input`];
     expect(between(input.placeholderColor, input.background)).toBeGreaterThanOrEqual(readable);
+  });
+
+  describe.each(colors)('in %s', (color) => {
+    const all = themesIn(color);
+    const own = all[name];
+
+    test.each(['accent', 'selected'] as const)(
+      'has a readable label on what is %s, also while it is pressed',
+      (part) => {
+        const { background, backgroundHover, backgroundPress, ...rest } = all[`${name}_${part}`];
+        for (const ground of [background, backgroundHover, backgroundPress]) {
+          expect(between(rest.color, ground)).toBeGreaterThanOrEqual(readable);
+        }
+      },
+    );
+
+    test('has readable words in the color, and marks on it', () => {
+      for (const ground of [page, surface, raised, field, own.accentSurface]) {
+        expect(between(own.accentText, ground)).toBeGreaterThanOrEqual(readable);
+      }
+      expect(between(own.onAccent, own.accent)).toBeGreaterThanOrEqual(readable);
+      for (const ground of [page, surface, raised]) {
+        expect(between(own.accent, ground)).toBeGreaterThanOrEqual(visible);
+        expect(between(own.outlineColor, ground)).toBeGreaterThanOrEqual(visible);
+      }
+    });
+
+    test('keeps everything in a row readable while its details are shown', () => {
+      const texts = [own.color, own.textMuted, own.dangerText, own.successText];
+      for (const text of texts) {
+        expect(between(text, own.accentSurface)).toBeGreaterThanOrEqual(readable);
+      }
+    });
+
+    test('shows the edge of what is chosen, also under a pointer', () => {
+      const { borderColor, borderColorHover, borderColorPress } = all[`${name}_selected`];
+      for (const edge of [borderColor, borderColorHover, borderColorPress]) {
+        for (const ground of [page, surface, raised]) {
+          expect(between(edge, ground)).toBeGreaterThanOrEqual(visible);
+        }
+      }
+    });
+
+    test('looks like no state: not all well, not careful, not failed', () => {
+      for (const state of ['success', 'warning', 'danger'] as const) {
+        const { solid, text } = tones[name][state];
+        expect(distance(own.accent, solid)).toBeGreaterThan(0.045);
+        expect(distance(own.accentText, text)).toBeGreaterThan(0.045);
+      }
+    });
+
+    test('shows a switch that is on in another tone than one that is off', () => {
+      expect(distance(own.accent, own.borderStrong)).toBeGreaterThan(0.08);
+    });
+
+    test('shows every line of a chart, and keeps them apart', () => {
+      const others = series[name];
+      const closest = Math.min(
+        ...others.flatMap((one, index) =>
+          others.slice(index + 1).map((other) => distance(one, other)),
+        ),
+      );
+      for (const line of [own.series1, ...others]) {
+        for (const ground of [page, surface, raised]) {
+          expect(between(line, ground)).toBeGreaterThanOrEqual(visible);
+        }
+      }
+      for (const other of others) {
+        expect(distance(own.series1, other)).toBeGreaterThan(closest);
+      }
+    });
   });
 });

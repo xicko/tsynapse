@@ -80,6 +80,13 @@ export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';
 export { terminalColors } from './theme/terminal-colors';
 export { pictures, type PictureName } from './theme/pictures';
-export type { ThemeName } from './theme/themes';
+export { showColor } from './theme/show-color';
+export {
+  colorsOf,
+  usualColor,
+  type ColorName,
+  type ThemeColors,
+  type ThemeName,
+} from './theme/themes';
 export { showToast, timeToAct } from './toast/current-toast';
 export { ToastHost } from './toast/toast';

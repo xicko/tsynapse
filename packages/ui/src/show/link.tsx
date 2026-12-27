@@ -41,7 +41,6 @@ type LinkProps = (
   | { readonly children: string; readonly inText?: boolean }
   | { readonly children: ReactNode; readonly inText: true }
 ) & {
-  readonly tone?: 'info' | 'accent';
   readonly external?: boolean;
   readonly busy?: boolean;
   readonly disabled?: boolean;
@@ -75,7 +74,6 @@ export function Link({
   to,
   onPress,
   inText = false,
-  tone = 'info',
   external = false,
   busy = false,
   disabled = false,
@@ -86,7 +84,7 @@ export function Link({
   const words = typeof children === 'string' ? orNoName(children) : children;
   const text = (
     <LinkText
-      color={tone === 'info' ? '$infoText' : '$accentText'}
+      color="$accentText"
       aria-disabled={off}
       aria-busy={busy}
       {...(inText ? {} : { shrink: 1, minW: 0, fontSize: '$3', lineHeight: '$3', py: '$4' })}
@@ -104,7 +102,7 @@ export function Link({
         <Waiting />
       ) : external ? (
         <View aria-hidden shrink={0}>
-          <ExternalLink size="$icon.small" color="$infoText" />
+          <ExternalLink size="$icon.small" color="$accentText" />
         </View>
       ) : null}
     </XStack>
