@@ -21,10 +21,11 @@ const (
 )
 
 var (
-	errHubAway     = errors.New("the hub cannot be reached at the moment, try again later")
-	errTurnStopped = errors.New("this turn was stopped")
-	errAskedInVain = errors.New("something changed while the owner was asked, so the yes no longer fits. Look at the list and try again")
-	errHubUnclear  = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the device, before you do it again")
+	errHubAway      = errors.New("the hub cannot be reached at the moment, try again later")
+	errTurnStopped  = errors.New("this turn was stopped")
+	errAskedInVain  = errors.New("something changed while the owner was asked, so the yes no longer fits. Look at the list and try again")
+	errHubUnclear   = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the device, before you do it again")
+	errPhoneUnclear = errors.New("the connection to the hub broke before the answer came, so nobody knows whether it was done. Call look_at_phone before you do it again. install_app can be called again at once")
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
@@ -134,6 +135,8 @@ func (h *hubLink) askCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (nod
 		return answer, nil
 	case errors.As(err, &refused) && isRefusal(err):
 		return nodelink.AgentCrewAnswer{Text: refused.Message, Failed: true}, nil
+	case nodelink.IsPhoneTool(asked.Tool) && errors.Is(err, nodelink.ErrDisconnected):
+		return nodelink.AgentCrewAnswer{}, errPhoneUnclear
 	default:
 		return nodelink.AgentCrewAnswer{}, errHubUnclear
 	}

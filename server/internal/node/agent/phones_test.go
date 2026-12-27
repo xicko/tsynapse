@@ -89,3 +89,14 @@ func TestWhatThePhoneShowsStaysOutOfTheSession(t *testing.T) {
 		t.Errorf("Codex: the session shows %q", codex)
 	}
 }
+
+func TestALostAnswerAboutAPhoneSaysWhatToDo(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	b.hub.crew = func(context.Context, nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
+		return nodelink.AgentCrewAnswer{}, nodelink.ErrDisconnected
+	}
+	request := b.request("claude", b.computer.Folder("app"), `crew install_app {"file":"app.apk"}`)
+	request.Crew, request.Phones = nodelink.CrewNone, true
+	b.waitForText(b.start(request), "failed: "+errPhoneUnclear.Error())
+}
