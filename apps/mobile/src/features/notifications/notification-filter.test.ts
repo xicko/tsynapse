@@ -46,7 +46,7 @@ test('own days reach from the first moment of the first one to the last of the l
     until: new Date(2026, 2, 7, 23, 59, 59, 999).toISOString(),
   });
   expect(activeFilters(filter, () => undefined)).toEqual([
-    { key: 'period', label: 'Thu 5 Mar 2026 – Sat 7 Mar 2026', without: noFilter },
+    { key: 'period', label: '5 Mar – 7 Mar 2026', without: noFilter },
   ]);
 });
 

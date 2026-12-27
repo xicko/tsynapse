@@ -1,4 +1,4 @@
-import { writeDateSpan, type DateSpan } from '@tsynapse/ui/dates/date-span-field';
+import { briefDateSpan, type DateSpan } from '@tsynapse/ui/dates/date-span-field';
 
 import { dateText } from '@/features/later/moments';
 import { startOfDay } from '@/time/start-of-day';
@@ -122,7 +122,7 @@ export function activeFilters(
     });
   }
   if (period !== 'any') {
-    const label = typeof period === 'object' ? writeDateSpan(period) : labelOf(periods, period);
+    const label = typeof period === 'object' ? briefDateSpan(period) : labelOf(periods, period);
     add('period', label, { period: 'any' });
   }
   if (onlyOpen) add('open', 'Still open', { onlyOpen: false });

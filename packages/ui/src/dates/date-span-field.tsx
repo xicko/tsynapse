@@ -5,6 +5,7 @@ import type { LoadChoosing } from './parts/pick';
 import { PickerField, type FieldOf } from './parts/picker-field';
 import {
   asDateSpan,
+  briefDateSpan,
   dateSpanOf,
   dateSpanText,
   howManyDays,
@@ -13,9 +14,7 @@ import {
 } from './parts/spans';
 import type { DayLimits } from './parts/writings';
 
-export type { DateSpan };
-
-export const writeDateSpan = (span: DateSpan): string => asDateSpan.shown(dateSpanText(span));
+export { briefDateSpan, type DateSpan };
 
 export function readDateSpan(text: string): DateSpan | undefined {
   const span = asDateSpan.parse(text);

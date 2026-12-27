@@ -1,5 +1,5 @@
 import { parseClock, partsOfClock } from './clock-text';
-import { parseDay, shortDay } from './day-text';
+import { dayAndMonth, parseDay, shortDay, yearOf } from './day-text';
 import type { Writing } from './typed-value';
 import { outsideOf, type DayLimits } from './writings';
 
@@ -46,6 +46,13 @@ export const asDateSpan: Writing = {
   parse: (text) => parsePair(text.split(betweenDays), parseDay),
   shown: (value) => pairOf(value).map(shortDay).join(' – '),
 };
+
+export function briefDateSpan({ first, last }: DateSpan): string {
+  const end = `${dayAndMonth(last)} ${yearOf(last)}`;
+  if (first === last) return end;
+  const year = yearOf(first) === yearOf(last) ? '' : ` ${yearOf(first)}`;
+  return `${dayAndMonth(first)}${year} – ${end}`;
+}
 
 export const asTimeSpan: Writing = {
   example: '22:00 – 07:00',

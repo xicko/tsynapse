@@ -68,9 +68,16 @@ export function dayInWords(day: string): string {
   return `${weekday}, ${date} ${month} ${year}`;
 }
 
+export function dayAndMonth(day: string): string {
+  const { date, month } = partsOf(day);
+  return `${date} ${month.slice(0, shortened)}`;
+}
+
+export const yearOf = (day: string): number => partsOf(day).year;
+
 export function shortDay(day: string): string {
-  const { weekday, date, month, year } = partsOf(day);
-  return `${weekday.slice(0, shortened)} ${date} ${month.slice(0, shortened)} ${year}`;
+  const { weekday, year } = partsOf(day);
+  return `${weekday.slice(0, shortened)} ${dayAndMonth(day)} ${year}`;
 }
 
 export function monthText(year: number, month: number): string {
