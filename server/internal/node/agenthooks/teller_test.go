@@ -281,20 +281,55 @@ func TestTheHelperTriesUntilTheHubIsBack(t *testing.T) {
 	})
 }
 
-func TestADoneThatTheHubMissedIsToldTheNextTime(t *testing.T) {
-	t.Parallel()
-	inTime(t, func(with *talk) {
-		with.hub.isAway(true)
-		done := event(with.t, map[string]string{"hook_event_name": eventNews, "notification_type": restsUnread})
-		if err := with.teller.Tell(with.t.Context(), done); !errors.Is(err, errAway) {
-			with.t.Fatalf("without the hub it gives %v", err)
+func (w *talk) happens(fields map[string]string) {
+	told := event(w.t, fields)
+	w.helpers.Go(func() {
+		if err := w.teller.Tell(w.t.Context(), told); err != nil {
+			w.t.Error(err)
 		}
-		with.hub.isAway(false)
-		if err := with.teller.Tell(with.t.Context(), done); err != nil {
-			with.t.Fatal(err)
-		}
-		with.want(Done)
 	})
+	until.StillAfter(time.Second)
+}
+
+func (w *talk) hubComesBack() {
+	w.hub.isAway(false)
+	until.StillAfter(2 * longestPauses * lookEvery)
+}
+
+func TestNothingOldStaysAfterTheHubWasAway(t *testing.T) {
+	t.Parallel()
+	done := map[string]string{"hook_event_name": eventNews, "notification_type": restsUnread}
+	failed, prompt := map[string]string{"hook_event_name": eventFailed}, map[string]string{"hook_event_name": eventPrompt}
+	for name, test := range map[string]struct {
+		before []map[string]string
+		during []map[string]string
+		want   []State
+	}{
+		"done, after an answer that it missed":   {nil, []map[string]string{done}, []State{Waits, Done}},
+		"failed, after an answer that it missed": {nil, []map[string]string{failed}, []State{Waits, Failed}},
+		"a prompt after done":                    {[]map[string]string{done}, []map[string]string{prompt}, []State{Waits, Done, GoesOn}},
+		"done and then the next prompt":          {nil, []map[string]string{done, prompt}, []State{Waits, GoesOn}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			inTime(t, func(with *talk) {
+				with.asks()
+				for _, fields := range test.before {
+					with.happens(fields)
+				}
+				with.hub.isAway(true)
+				with.isAnswered()
+				for _, fields := range test.during {
+					with.happens(fields)
+				}
+				until.StillAfter(2 * time.Hour)
+				with.hubComesBack()
+				with.want(test.want...)
+				until.StillAfter(time.Hour)
+				with.want(test.want...)
+			})
+		})
+	}
 }
 
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
@@ -304,7 +339,7 @@ func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 		teller.Here = func(context.Context) (tmux.Spot, bool) {
 			return tmux.Spot{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
 		}
-		if err := teller.report(t.Context(), event(t, map[string]string{"hook_event_name": eventPrompt})); err != nil {
+		if err := teller.tellOnce(t.Context(), event(t, map[string]string{"hook_event_name": eventPrompt}), GoesOn); err != nil {
 			t.Fatal(err)
 		}
 		said := hub.heard[len(hub.heard)-1]

@@ -49,6 +49,7 @@ type Told struct {
 	Title      string
 	Folder     string
 	Transcript string
+	IsHurried  bool
 }
 
 func Read(input io.Reader) (Told, error) {
@@ -81,8 +82,10 @@ func Read(input io.Reader) (Told, error) {
 		if event.Helper == "" {
 			told.State = Failed
 		}
-	case eventPrompt, eventEnd:
+	case eventPrompt:
 		told.State = GoesOn
+	case eventEnd:
+		told.State, told.IsHurried = GoesOn, true
 	}
 	return told, nil
 }

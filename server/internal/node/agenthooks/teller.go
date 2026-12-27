@@ -25,9 +25,6 @@ const (
 	noteMode   = 0o600
 	keptFor    = 7 * 24 * time.Hour
 	route      = "/terminal-agents/"
-	tries      = 3
-	oneTry     = 10 * time.Second
-	betweenTry = 5 * time.Second
 	lookEvery  = 5 * time.Second
 	waitsMost  = 12 * time.Hour
 	nameless   = "Claude Code"
@@ -73,34 +70,28 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	switch {
 	case told.State == "", told.State == GoesOn && before.state == "", told.State == Done && (before.state == Done || before.state == Failed), told.State == Failed && before.state == Failed:
 		return nil
-	case told.State == GoesOn:
-		return t.takeBack(ctx, told, before)
 	}
 	own := note{state: told.State, mark: rand.Text()}
+	if told.State == GoesOn {
+		own.mark = before.mark
+	}
 	if err := t.write(told.ID, own); err != nil {
 		return err
 	}
-	if told.State == Waits {
-		return t.untilAnswered(ctx, told, own)
+	if told.IsHurried {
+		return t.hurry(ctx, told, own)
 	}
-	if err := t.report(ctx, told); err != nil {
-		return errors.Join(err, t.forget(told.ID, own))
-	}
-	return nil
+	return t.untilHeard(ctx, told, own)
 }
 
-func (t *Teller) takeBack(ctx context.Context, told Told, before note) error {
-	over := note{state: GoesOn, mark: before.mark}
-	if err := t.write(told.ID, over); err != nil {
+func (t *Teller) hurry(ctx context.Context, told Told, own note) error {
+	if err := t.tellOnce(ctx, told, own.state); err != nil {
 		return err
 	}
-	if err := t.report(ctx, told); err != nil {
-		return err
-	}
-	return t.forget(told.ID, over)
+	return t.forget(told.ID, own)
 }
 
-func (t *Teller) untilAnswered(ctx context.Context, told Told, own note) error {
+func (t *Teller) untilHeard(ctx context.Context, told Told, own note) error {
 	began, seen, isThere := time.Now(), lastChange(told.Transcript), t.Agent()
 	var heard State
 	failures, again := 0, began
@@ -110,7 +101,8 @@ func (t *Teller) untilAnswered(ctx context.Context, told Told, own note) error {
 			return nil
 		}
 		isLast := ctx.Err() != nil || clock.AwakeSince(began) >= waitsMost
-		if current.state == Waits && (isLast || !isThere() || !lastChange(told.Transcript).Equal(seen)) {
+		isAnswered := told.State == Waits && !lastChange(told.Transcript).Equal(seen)
+		if current.state != GoesOn && (isLast || isAnswered || !isThere()) {
 			current.state = GoesOn
 			if err := t.write(told.ID, current); err != nil {
 				return err
@@ -122,6 +114,8 @@ func (t *Teller) untilAnswered(ctx context.Context, told Told, own note) error {
 			switch {
 			case err == nil && current.state == GoesOn:
 				return t.forget(told.ID, current)
+			case err == nil && current.state != Waits:
+				return nil
 			case isLast, err != nil && !errors.Is(err, errAway):
 				return err
 			case err != nil:
@@ -172,24 +166,6 @@ func (t *Teller) words(ctx context.Context, told Told) ([]byte, error) {
 	return body, nil
 }
 
-func (t *Teller) report(ctx context.Context, told Told) error {
-	body, err := t.words(ctx, told)
-	if err != nil {
-		return err
-	}
-	for try := 1; ; try++ {
-		err := t.send(ctx, told.ID, body)
-		if !errors.Is(err, errAway) || try == tries {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return err
-		case <-time.After(betweenTry):
-		}
-	}
-}
-
 func titleIn(pane string) string {
 	title, isNamed := strings.CutPrefix(pane, signOfName)
 	title = strings.TrimSpace(title)
@@ -200,8 +176,6 @@ func titleIn(pane string) string {
 }
 
 func (t *Teller) send(ctx context.Context, id string, body []byte) (err error) {
-	ctx, cancel := context.WithTimeout(ctx, oneTry)
-	defer cancel()
 	response, err := t.Hub.Do(ctx, node.Call{
 		Method: http.MethodPut, Path: route + id, Header: http.Header{"Content-Type": {"application/json"}}, Body: bytes.NewReader(body), Length: int64(len(body)),
 	})
