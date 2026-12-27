@@ -12,7 +12,7 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 }
 
 export function screenFor(message: OpenedMessage): Href | undefined {
-  const { deviceId, fileId, groupId, jobId, notificationId, ruleId } = message;
+  const { chatWith, deviceId, fileId, groupId, jobId, notificationId, ruleId } = message;
   switch (message.category) {
     case 'computers':
     case 'devices': {
@@ -32,7 +32,8 @@ export function screenFor(message: OpenedMessage): Href | undefined {
     case 'morning':
       return awayHref;
     case 'note':
-      return '/message';
+      if (!chatWith || !tailnetId.test(chatWith)) return '/message';
+      return { pathname: '/message', params: { show: chatWith } };
     case 'notification':
       return openedIn('/notifications', notificationId);
     case 'hub-back':

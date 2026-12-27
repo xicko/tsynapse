@@ -105,6 +105,19 @@ test('a message of a list goes back to the tabs instead of opening them a second
   expect(router.canDismiss()).toBe(false);
 });
 
+test('a message opens the chat it is in, and one for all devices leaves that chat', async () => {
+  useSavedHub();
+  const app = await startApp();
+  openMessage({ category: 'note', chatWith: 'nDesk1CNTRL' });
+  await waitFor(() => expect(app.getSearchParams()).toEqual({ show: 'nDesk1CNTRL' }));
+  expect(app.getPathname()).toBe('/message');
+  openMessage({ category: 'note' });
+  await waitFor(() => expect(app.getSearchParams()).toEqual({}));
+  openMessage({ category: 'note', chatWith: '../settings' });
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  expect(app.getSearchParams()).toEqual({});
+});
+
 test('a message closes the sheet that is open and then shows its own', async () => {
   const other = itemId.replace(/3$/, '4');
   hub.respond('get', '/files/{fileId}', ({ path }) => json(200, storedFile(path)));
