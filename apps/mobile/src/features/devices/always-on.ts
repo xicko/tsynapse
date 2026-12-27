@@ -11,13 +11,11 @@ export const alwaysOn: ConfigQuestion<'alwaysOn'> = {
     {
       value: 'yes',
       label: 'Yes',
-      explanation:
-        'You hear about it when it is gone for 10 minutes. Not when you turned it off with tsynapse.',
+      explanation: 'You hear about it when it is gone for 10 minutes.',
     },
     {
       value: 'no',
       label: 'No',
-      explanation: 'It may be off, so nobody misses it.',
     },
   ],
 };

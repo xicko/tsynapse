@@ -51,7 +51,8 @@ const orders: Readonly<Record<HowFar, string>> = {
 };
 
 const always = [
-  'Commit only what belongs to the task of this session. Leave every other change in the folder as it is, and name it in your answer.',
+  'Commit only what belongs to the task of this session.',
+  'Leave every other change in the folder as it is, and name it in your answer.',
   'Follow the rules of this repository for branches, checks, commit messages and pull requests.',
   'Commit no passwords, keys or tokens, and no files that hold them, such as .env.',
 ];

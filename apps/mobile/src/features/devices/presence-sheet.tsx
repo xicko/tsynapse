@@ -37,13 +37,12 @@ function PresenceFacts({ presence, devices }: FactsProps) {
           ...phonesOf(devices).map(({ id, displayName }) => ({ value: id, label: displayName })),
         ]}
         selected={isPending ? variables : chosen}
-        hint="Automatic is the phone that last left or came home."
+        hint="Automatic: the phone that last left or came home"
         error={error ? failureMessage(error) : undefined}
         onSelect={(value) => mutate(value)}
       />
       <Text fontSize="$2" color="$textMuted">
-        The hub finds this out from the network of the phone, without its location. It keeps only
-        what is true now, and no history.
+        Found from the network of the phone. No location, no history.
       </Text>
     </>
   );

@@ -2,15 +2,12 @@ import type { Device } from '@tsynapse/api';
 import { PanelTop } from '@tamagui/lucide-icons';
 import { Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
-import { tsynapseNative, type TileOutcome, type WakeTiles } from 'tsynapse-native';
+import { tsynapseNative, type WakeTiles } from 'tsynapse-native';
 
 import { isComputer } from '../device-facts';
 import { macAddressOf } from '../mac-address';
 
-const nextSteps: Readonly<Record<Exclude<TileOutcome, 'there'>, string>> = {
-  'not-added': 'It works once the tile “Wake a computer” is in the quick settings.',
-  'by-hand': 'Open the quick settings, press the pencil and add the tile “Wake a computer”.',
-};
+const nextStep = 'Add the tile “Wake a computer” to the quick settings.';
 
 function suitsTile(device: Device): boolean {
   const { current, hostsHub, belongsToOther } = device;
@@ -27,7 +24,7 @@ function ChoiceRow({ device, tiles }: { readonly device: Device; readonly tiles:
     setAsking(false);
     setChosen(tiles.chosen());
     if (outcome === 'there') return;
-    showToast({ title: `The tile is for ${displayName} now`, message: nextSteps[outcome] });
+    showToast({ title: `The tile is for ${displayName} now`, message: nextStep });
   };
   return (
     <Row

@@ -99,7 +99,7 @@ function Report({ status }: { readonly status: HubStatus }) {
         <YStack gap="$2">
           <CopyButton label="Copy as Text" text={status.text} />
           <Text px="$1" fontSize="$2" color="$textMuted">
-            The text has the names of your devices, and no addresses, notes or notifications.
+            With the names of your devices, without addresses, notes or notifications.
           </Text>
         </YStack>
         <ProblemMessages />

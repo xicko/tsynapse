@@ -82,11 +82,7 @@ export function AppsCard({ device }: { readonly device: Device }) {
   const now = useNow();
   const blocked = data === undefined && kindOf(error) !== undefined;
   return (
-    <ToolCard
-      title="Apps"
-      icon={LayoutGrid}
-      description="The app that was used last comes first. An app without a known name shows its package."
-    >
+    <ToolCard title="Apps" icon={LayoutGrid}>
       {blocked ? (
         <ObstacleLine
           text={explain(error, device, now)}

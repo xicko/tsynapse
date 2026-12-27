@@ -38,9 +38,8 @@ const systems = [
 ] as const;
 
 const howTo: Readonly<Record<ComputerSystem, string>> = {
-  unix: 'Turn on Tailscale on the computer, open a terminal there and run this as your own user, without sudo. On a Mac it also puts the app into Applications.',
-  windows:
-    'Turn on Tailscale on the computer, open PowerShell there with “Run as administrator” and run this. It works in the background, and tsynapse is in the Start menu afterwards.',
+  unix: 'Turn on Tailscale there, open a terminal and run this, without sudo.',
+  windows: 'Turn on Tailscale there, open PowerShell as administrator and run this.',
 };
 
 type CommandProps = {
@@ -80,8 +79,8 @@ function Command({ commands, known }: CommandProps) {
       </Group>
       <Text color="$textMuted">
         {Platform.OS === 'web'
-          ? 'As soon as it runs, its page shows what it can do.'
-          : `To copy it on the computer itself, open ${hubUrl}/devices there. As soon as it runs, its page shows what it can do.`}
+          ? 'The computer appears in the list as soon as it runs.'
+          : `To copy it there, open ${hubUrl}/nodes on that computer.`}
       </Text>
     </>
   );

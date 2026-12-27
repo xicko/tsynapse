@@ -104,7 +104,7 @@ function AskFirst({ device }: { readonly device: Device }) {
     <YStack flex={1} justify="center" pb="$10">
       <EmptyState
         title={`The screen of ${device.displayName}`}
-        message="See it here and use it with the mouse, the keyboard or your fingers. The phone does not show that somebody looks."
+        message="The phone does not show that somebody looks."
       >
         <Button look="primary" icon={Eye} height={48} onPress={() => askForScreen(device.id)}>
           Show the screen

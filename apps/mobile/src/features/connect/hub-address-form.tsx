@@ -23,7 +23,7 @@ export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps
       <TextField
         label="Hub address"
         placeholder="http://hub:7420"
-        hint="The Tailscale name or address of the computer that runs the hub."
+        hint="Its Tailscale name or address"
         error={problem}
         value={input}
         onChangeText={(text) => {

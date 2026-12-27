@@ -117,7 +117,7 @@ export function DeviceDetails({ device }: DeviceProps) {
             </Text>
             {device.hostsHub ? (
               <Text fontSize="$2" color="$textMuted">
-                The hub runs on this device, so it always stays on
+                The hub runs here
               </Text>
             ) : null}
           </YStack>

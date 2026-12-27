@@ -36,8 +36,7 @@ export function TagsScreen() {
         failed="Could not load your tags"
         empty={{
           title: 'No tags yet',
-          message:
-            'Hold the phone on a sticker, and a computer wakes up or a job runs. The app can stay closed.',
+          message: 'Hold the phone on a sticker to wake a computer or run a job.',
         }}
         keyOf={(tag) => tag.id}
         renderItem={(tag) => <TagRow tag={tag} now={now} />}

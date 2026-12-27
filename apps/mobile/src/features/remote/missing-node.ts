@@ -2,7 +2,7 @@ import type { Node } from '@tsynapse/api';
 
 import { lackOf, sentence } from '@/features/nodes/capabilities';
 
-export const noComputer = 'No computer is connected. A phone is controlled through one of them.';
+export const noComputer = 'A phone is controlled through a computer. None is connected.';
 export const noAdbNode =
   'No connected computer may control phones. Allow it on the page of one, under Devices.';
 

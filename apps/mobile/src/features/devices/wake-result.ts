@@ -10,7 +10,7 @@ export type WakeResult = {
 
 const missed = 'No computer that is on shares its network, so the packets may not have reached it.';
 const ignored =
-  'The packets were sent on its own network. Check that Wake on LAN is on in its BIOS and its system, and that Tailscale starts there without a login.';
+  'It did not answer. Check Wake on LAN in its BIOS and its system, and that Tailscale starts there without a login.';
 
 function secondsBetween(start: string, end: string): number {
   return Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1_000));

@@ -45,7 +45,7 @@ const clocksDiffer = 10 * 60_000;
 
 const nothingSent = {
   title: 'Nothing was sent',
-  message: 'Files that reach the computer or phone they were sent to are listed here.',
+  message: 'Files that arrived elsewhere are listed here.',
 };
 
 const keyOf = (sent: Sent) => ('key' in sent ? `here ${sent.key}` : sent.id);

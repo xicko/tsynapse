@@ -26,11 +26,11 @@ const inDeviceManager = (card: string) =>
 const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
   windows: (check) => ({
     title: `${cardOf(check)} does not listen for the wake packet`,
-    help: `${inDeviceManager(cardOf(check))} Under Advanced, set "Wake on Magic Packet" to Enabled. On a computer with Modern Standby it is "Wake on magic packet when system is in the S0ix power state".`,
+    help: `${inDeviceManager(cardOf(check))} Under Advanced, set "Wake on Magic Packet" to Enabled. With Modern Standby its name ends with "S0ix power state".`,
   }),
   linux: (check) => ({
     title: `Wake on LAN is off for ${cardOf(check)}`,
-    help: 'This command turns it on until the next start. To keep it, set "wakeonlan: true" for the card in netplan, or "802-3-ethernet.wake-on-lan magic" for its connection in NetworkManager.',
+    help: 'It lasts until the next start. To keep it, set wakeonlan in netplan or 802-3-ethernet.wake-on-lan in NetworkManager.',
     ...(check.card && plainName.test(check.card)
       ? { command: `sudo ethtool -s ${check.card} wol g` }
       : {}),
@@ -50,7 +50,7 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
         },
   'network-access': () => ({
     title: 'Wake for network access is off',
-    help: 'Open System Settings > Energy, or System Settings > Battery > Options on a MacBook, and turn on "Wake for network access". Or run this command.',
+    help: 'Turn it on under System Settings > Energy, on a MacBook under Battery > Options. Or run this command.',
     command: 'sudo pmset -c womp 1',
   }),
   'magic-packet': (check, system) => magicPacket[system]?.(check),
@@ -60,11 +60,11 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
   }),
   'fast-startup': () => ({
     title: 'Fast Startup is on',
-    help: 'After a normal shutdown the network card stays off then. Open Control Panel > Power Options > "Choose what the power buttons do" and turn off "Turn on fast startup". Sleep is not affected.',
+    help: 'Turn it off under Control Panel > Power Options > "Choose what the power buttons do".',
   }),
   battery: () => ({
     title: 'It wakes only with the power adapter',
-    help: 'Keep the adapter connected when you leave, or choose "Always" for "Wake for network access" in System Settings > Battery > Options.',
+    help: 'Keep the adapter connected, or choose "Always" for "Wake for network access" under Battery > Options.',
   }),
 };
 

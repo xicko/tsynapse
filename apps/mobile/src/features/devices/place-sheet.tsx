@@ -23,9 +23,9 @@ const choices = [
   { value: 'no', label: 'No' },
 ] as const;
 
-const hints: Record<HomeChoice, string> = {
-  automatic: 'tsynapse finds it by itself: home is where the hub and a phone are together.',
-  yes: 'You can have more than one home, for example with a guest Wi-Fi.',
+const hints: Record<HomeChoice, string | undefined> = {
+  automatic: 'Home is where the hub and a phone are together.',
+  yes: undefined,
   no: 'tsynapse never takes this place for your home.',
 };
 

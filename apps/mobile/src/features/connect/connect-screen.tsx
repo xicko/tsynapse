@@ -52,8 +52,8 @@ export function ConnectScreen() {
           <YStack gap="$2">
             <H4>Connect to your hub</H4>
             <Text color="$textMuted">
-              Turn on Tailscale on this device first. If another device is already connected, open
-              Settings, Connect Another Device there and scan the code with a phone.
+              Turn on Tailscale here first. A connected device shows a code under Settings, Connect
+              Another Device.
             </Text>
           </YStack>
           <FoundHubs onConnected={saveHubUrl} />

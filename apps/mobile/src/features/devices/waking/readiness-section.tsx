@@ -20,7 +20,7 @@ const looks = {
 const firmware =
   'Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.';
 const afterShutdown = 'A Mac wakes from sleep, but not after it was shut down.';
-const nothingRead = 'Turn the computer on once, with tsynapse up to date there.';
+const nothingRead = 'Known once the computer was on with tsynapse up to date.';
 
 type FixRowProps = {
   readonly check: WakeCheck;

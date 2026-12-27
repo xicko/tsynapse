@@ -6,7 +6,7 @@ import { H4, Paragraph, XStack, YStack } from 'tamagui';
 type ToolCardProps = {
   readonly title: string;
   readonly icon: typeof Unlock;
-  readonly description: string;
+  readonly description?: string;
   readonly children: ReactNode;
 };
 
@@ -18,9 +18,11 @@ export function ToolCard({ title, icon: Icon, description, children }: ToolCardP
           <Icon size={20} />
           <H4 size="$5">{title}</H4>
         </XStack>
-        <Paragraph size="$2" color="$textMuted">
-          {description}
-        </Paragraph>
+        {description ? (
+          <Paragraph size="$2" color="$textMuted">
+            {description}
+          </Paragraph>
+        ) : null}
         {children}
       </YStack>
     </Card>

@@ -102,11 +102,11 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
           No program has this in its name.
         </Text>
       ) : null}
-      <Text px="$1" fontSize="$2" color="$textMuted">
-        {programs.others
-          ? 'The hub asks once a week and keeps only the names.'
-          : 'The hub asks once a week and keeps only the names. What came without one of these package managers is not in the list.'}
-      </Text>
+      {programs.others ? null : (
+        <Text px="$1" fontSize="$2" color="$textMuted">
+          What came without a package manager is not in the list.
+        </Text>
+      )}
     </YStack>
   );
 }
@@ -120,8 +120,7 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
       message={
         wasRead
           ? 'Homebrew, the App Store, winget and apt were looked for.'
-          : (help ??
-            'The hub asks this computer by itself within 15 minutes, and then once a week.')
+          : (help ?? 'The hub asks this computer within 15 minutes.')
       }
     >
       {obstacle ? null : (

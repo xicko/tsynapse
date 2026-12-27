@@ -34,12 +34,12 @@ const patternField = {
   text: {
     label: 'Text to block',
     placeholder: 'Part of a title or message',
-    hint: 'Blocks notifications that contain this text. Upper and lower case do not matter.',
+    hint: 'Upper and lower case do not matter.',
   },
   app: {
     label: 'App to block',
     placeholder: 'com.example.app',
-    hint: 'The id of the app. Open one of its notifications to block it without typing.',
+    hint: 'Open one of its notifications to block it without typing.',
   },
 } as const;
 

@@ -50,7 +50,7 @@ export function CommandHistorySheet() {
   return (
     <BottomSheet id={sheetId} title="Recent commands">
       <Text fontSize="$2" color="$textMuted">
-        Kept on this device only. Commands with a PIN, a password or typed text are left out.
+        Only on this device, without PINs, passwords and typed text.
       </Text>
       <SheetScroll>
         {commands.length > 0 ? (

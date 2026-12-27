@@ -19,15 +19,13 @@ const uses: Readonly<Record<TrustedCapability, string>> = {
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
-  adb: 'The hub controls your phones through this computer. It then also gets the PIN and the text that you type for a phone.',
-  terminal:
-    'Everyone who can use this hub can then open a shell on this computer and run any command on it.',
-  agent:
-    'Everyone who can use this hub can then start coding agents on this computer, in the folders that were chosen there.',
+  adb: 'The hub controls your phones through it. It sees the PIN and the text that you type for them.',
+  terminal: 'Everyone on this hub can then run any command there.',
+  agent: 'Everyone on this hub can then start agents there, in the chosen folders.',
   backup:
-    'This computer then gets everything that is on the hub: notes, notifications, conversations and files. The copies are not encrypted, so whoever can read its disk can read them.',
+    'It gets everything on the hub, not encrypted. Whoever can read its disk can read it all.',
   folders:
-    'Everyone who can use this hub can then choose a folder in the home folder of this computer. What is in it comes to the other computers that hold it, and what changes or is deleted there changes here, too.',
+    'Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.',
 };
 
 const endings: Readonly<Partial<Record<TrustedCapability, string>>> = {

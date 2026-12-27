@@ -31,8 +31,7 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
         </YStack>
       </YStack>
       <Text color="$textMuted">
-        On a phone, turn on Tailscale, point the camera at this code and open the link. The desktop
-        app finds the hub by itself.
+        Turn on Tailscale on the phone and scan this. The desktop app finds the hub by itself.
       </Text>
       <Group>
         <Row
@@ -54,7 +53,7 @@ export function AddDeviceSheet() {
       <SheetScroll>
         {isLoopback(hubUrl) ? (
           <Text color="$textMuted">
-            {`This app reaches the hub at ${hubUrl}, which only works on this computer. Use the Tailscale name of this computer as the address first, then the code appears here.`}
+            {`${hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears.`}
           </Text>
         ) : (
           <Code hubUrl={hubUrl} />

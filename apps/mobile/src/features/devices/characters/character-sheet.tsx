@@ -53,16 +53,12 @@ function CharacterChoices({ device }: { readonly device: Device }) {
   const shown = characterOf(own);
   return (
     <SheetScroll>
-      <XStack items="center" gap="$3">
+      <XStack>
         {shown ? (
           <Character character={shown} state="online" size={previewSize} />
         ) : (
           <KindPicture device={device} />
         )}
-        <Text flex={1} fontSize="$2" color="$textMuted">
-          It walks while agents work on the device, hops when one has finished, and sleeps while the
-          device is offline.
-        </Text>
       </XStack>
       <Problem>{error ? failureMessage(error) : undefined}</Problem>
       <RadioGroup

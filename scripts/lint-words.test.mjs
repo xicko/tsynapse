@@ -24,6 +24,10 @@ const refused = {
   'what an older hub cannot do':
     "const text = 'It runs an older version of tsynapse, which has none.';",
   'news of an old hub in its own words': '<EmptyState title="The hub needs an update" />;',
+  'a text of three lines':
+    "const text = 'The hub finds this out from the network of the phone, without its location. It keeps only what is true now, and it has no history.';",
+  'a paragraph in a page':
+    '<Text>On a phone, turn on Tailscale, point the camera at this code and open the link. The desktop app finds the hub by itself, without a code.</Text>;',
   'two lines below a switch':
     '<SwitchRow label="Wake" hint="Lets this hub turn on computers that sleep" />;',
   'two lines below a row, put together':
@@ -33,6 +37,8 @@ const refused = {
 const allowed = {
   'a command that somebody types': "const text = 'To use this app instead, run tsyn uninstall.';",
   'an address of the hub': "const text = 'Open http://hub/nodes there.';",
+  'an address that is long':
+    "const text = 'https://example.com/workspaces/acme/projects/launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved&sort=newest&page=2';",
   'one line below a switch':
     '<SwitchRow label="Sum up" hint="The texts go to Anthropic or OpenAI" />;',
   'the name that people know': "const text = 'tsynapse does not answer there.';",

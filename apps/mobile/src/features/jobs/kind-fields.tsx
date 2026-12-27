@@ -64,10 +64,7 @@ export function KindFields(props: KindFieldsProps) {
       );
     case 'agent_prompt':
       return (
-        <Text color="$textMuted">
-          Choose the computer, the folder and the agent on the next page. The button with the
-          calendar there plans it for later.
-        </Text>
+        <Text color="$textMuted">Choose the time on the next page, with the calendar button.</Text>
       );
     case 'command':
       return <CommandFields {...props} />;

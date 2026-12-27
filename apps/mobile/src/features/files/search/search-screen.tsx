@@ -51,7 +51,7 @@ function Computers({ words }: { readonly words: string }) {
           return (
             <EmptyState
               title="Type a part of the name"
-              message="Each computer that is on looks into its own list of files. The hub keeps nothing of it."
+              message="Each computer that is on searches its own files."
             />
           );
         }

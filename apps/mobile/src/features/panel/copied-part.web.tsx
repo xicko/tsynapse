@@ -13,7 +13,7 @@ const unready = {
   },
   off: {
     title: 'One clipboard for your devices',
-    message: 'What you copy on one device is here on all of them. It is off until you turn it on.',
+    message: 'What you copy on one device is here on all of them.',
     errand: 'page copied',
   },
 } as const;

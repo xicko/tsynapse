@@ -6,8 +6,7 @@ export function LostLineNote({ device }: { readonly device: Device }) {
   return (
     <Reveal open={device.lostLine === true} inGap="$4">
       <Text role="status" fontSize="$3" color="$textMuted">
-        Tailscale has lost its line to its own server. Restart Tailscale on this computer if it
-        stays.
+        Tailscale lost its line there. Restart it on this computer if this stays.
       </Text>
     </Reveal>
   );

@@ -16,9 +16,7 @@ export type TmuxPlace = { readonly session: TmuxSession; readonly windowId?: str
 const agreeToShrink = () =>
   confirm({
     title: 'Open it at the size of this screen?',
-    message:
-      'Another screen has it open, and the tmux on that computer is too old to keep two sizes. ' +
-      'Its window becomes as small as this one until you leave.',
+    message: 'It is open on another screen, which then becomes as small as this one.',
     confirmLabel: 'Open it',
   });
 

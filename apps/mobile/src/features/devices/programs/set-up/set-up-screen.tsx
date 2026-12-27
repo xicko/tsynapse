@@ -31,8 +31,7 @@ function LackCard({ lack, onInstallHomebrew }: LackCardProps) {
       {lack.isHomebrew ? (
         <>
           <Text fontSize="$2" color="$textMuted">
-            Its own installer asks for your password and takes some minutes. The command is typed
-            into a terminal, and you start it there with Enter. Come back here afterwards.
+            It opens in a terminal and asks for your password. Come back here afterwards.
           </Text>
           <XStack>
             <Button look="outline" icon={SquareTerminal} onPress={onInstallHomebrew}>
@@ -112,11 +111,11 @@ function SetUp({ node, sources }: SetUpProps) {
         <Reveal open={lack !== undefined}>
           {lack ? <LackCard lack={lack} onInstallHomebrew={() => void installHomebrew()} /> : null}
         </Reveal>
-        <Text fontSize="$2" color="$textMuted">
-          {there.isFetching
-            ? `Looking what ${node.displayName} has already…`
-            : 'A terminal opens with the command. It starts when you press Enter there.'}
-        </Text>
+        <Reveal open={there.isFetching}>
+          <Text fontSize="$2" color="$textMuted">
+            {`Looking what ${node.displayName} has already…`}
+          </Text>
+        </Reveal>
         <Button
           look="primary"
           icon={SquareTerminal}

@@ -18,5 +18,5 @@ export function commandToTurnOn(node: Node): string {
 
 export function howToTurnOn({ displayName }: Device, node: Node): string {
   const place = node.os.toLowerCase() === 'windows' ? 'in PowerShell as administrator' : 'there';
-  return `Turn on "Sleep and shut down from other devices" in the app on ${displayName}. Without the app, run this command ${place}.`;
+  return `Turn on "Sleep and shut down from other devices" in the app on ${displayName}. Or run this command ${place}.`;
 }

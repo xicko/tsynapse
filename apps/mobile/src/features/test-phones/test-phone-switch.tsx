@@ -11,7 +11,7 @@ import { useNow } from '@/time/use-now';
 import { useAllowTestPhone, useTestPhone, useTestPhones } from './test-phone-queries';
 
 const consequences =
-  'Agents then see everything on its screen, also notifications. They can install the apps that they build, and tap, type and open every app there, also apps with your accounts. In tsynapse on that phone they could answer other agents in your place. Choose a phone that is only for tests. tsynapse installs a small helper on it that reads the screen.';
+  'Agents see its screen and can use every app, also tsynapse and those with your accounts. Take a phone only for tests.';
 
 async function agrees(name: string): Promise<boolean> {
   const agreed = await confirm({
@@ -22,10 +22,8 @@ async function agrees(name: string): Promise<boolean> {
   return agreed && (await ownerAgrees(`Let agents use ${name}`));
 }
 
-function hintOf(phone: TestPhone | undefined, now: number): string {
-  return phone
-    ? `Allowed by ${phone.allowedBy}, ${timeAgo(phone.allowedAt, now)}`
-    : 'An agent can then install an app that it builds, look at the screen, tap and type';
+function hintOf(phone: TestPhone | undefined, now: number): string | undefined {
+  return phone ? `Allowed by ${phone.allowedBy}, ${timeAgo(phone.allowedAt, now)}` : undefined;
 }
 
 export function TestPhoneSwitch({ device }: { readonly device: Device }) {

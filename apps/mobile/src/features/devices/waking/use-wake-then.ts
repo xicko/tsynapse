@@ -20,7 +20,7 @@ import { WishKeeper, type WishState } from './wish-keeper';
 const second = 1_000;
 const lookAgainAfter = 5 * second;
 const looksWhileIdle = 60 * second;
-const usuallyMissing = 'tsynapse does not answer there. Check that it runs.';
+const usuallyMissing = 'tsynapse does not answer there. Open it on that computer.';
 
 export type Errand = {
   readonly computers: readonly string[];

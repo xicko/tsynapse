@@ -71,7 +71,7 @@ export const explained = {
   ],
   load: [
     '100% is the whole computer with every processor at work.',
-    'An agent counts with everything it started, also builds. What runs in Docker counts as everything else, and a pause does not stop it.',
+    'What an agent started counts as its own, also builds. What runs in Docker does not, and a pause does not stop it.',
     'A pause ends nothing. Agents go on where they were, and each computer gets its own limit back.',
     'A limit is for all agents on a computer together. Projects that work at the same time share it evenly.',
     'Some systems have no exact limit, so there it is approximate. Without a slider, tsynapse there cannot limit agents.',

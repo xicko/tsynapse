@@ -38,7 +38,7 @@ function DeviceNameForm({ deviceId }: { readonly deviceId: string }) {
         placeholder: fromTailnet,
         maxLength: longestName,
         autoCapitalize: 'sentences',
-        hint: 'Only tsynapse uses this name. The name on your tailnet stays the same.',
+        hint: 'Only in tsynapse',
       }}
       suggestions={
         isNew

@@ -23,7 +23,7 @@ export function EmptyTerminal({ starting, onPick, onLive }: EmptyTerminalProps) 
     <YStack flex={1} justify="center" gap="$5" py="$4">
       <Section label="Useful commands">
         <Text px="$1" fontSize="$2" color="$textMuted">
-          A tap fills the field below. Nothing runs before you send it.
+          Nothing runs before you send it.
         </Text>
         <XStack flexWrap="wrap" gap="$2">
           {starterCommands.map((starter) => (
