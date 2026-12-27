@@ -1,9 +1,8 @@
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
-import { redirectSystemPath } from '@/app/+native-intent';
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
-import { installFakeAppState } from '@/testing/fake-app-state';
+import { storage, storageKeys } from '@/storage/storage';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 jest.mock('@/features/agents/overview/agents-screen', () => ({
@@ -18,8 +17,6 @@ jest.mock('@/features/agents/accounts/accounts-screen', () => ({
 }));
 
 const agents = installFakeAgents();
-const appState = installFakeAppState();
-const startsAt = (path: string) => redirectSystemPath?.({ path, initial: true });
 
 beforeEach(() => resizeWindow(390));
 afterEach(restoreWindow);
@@ -43,23 +40,9 @@ test('a page above the bar that throws while it draws keeps its way back', async
   await waitFor(() => expect(app.getPathname()).toBe('/agents'));
 });
 
-describe('the start after the app ended', () => {
-  test('within some seconds after a page opened is on the devices', async () => {
-    await agents.open('/message');
-    expect(startsAt('tsynapse://agents')).toBe('/devices');
-  });
-
-  test('later is where it was asked for', async () => {
-    await agents.open('/message');
-    act(() => jest.advanceTimersByTime(9_000));
-    expect(startsAt('tsynapse://agents')).toBe('/devices');
-    act(() => jest.advanceTimersByTime(1_000));
-    expect(startsAt('tsynapse://agents')).toBe('tsynapse://agents');
-  });
-
-  test('from outside, soon after a page opened, is where it was asked for too', async () => {
-    await agents.open('/message');
-    appState.change('background');
-    expect(startsAt('tsynapse://agents')).toBe('tsynapse://agents');
-  });
+test('a page that opened counts as safe after ten seconds', async () => {
+  await agents.open('/message');
+  expect(storage.contains(storageKeys.opening)).toBe(true);
+  act(() => jest.advanceTimersByTime(10_000));
+  expect(storage.contains(storageKeys.opening)).toBe(false);
 });

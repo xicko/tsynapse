@@ -56,6 +56,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   disconnectTailscale(): void;
   hideContentInRecentApps(hidden: boolean): void;
   timeSinceStart(): number;
+  processStartedAt(): number;
   takeOpenedMessage(): OpenedMessage | null;
   setPageOnScreen(path: string | null): void;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
@@ -184,6 +185,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   services: {
     start: () => android.start(),
+    processStartedAt: () => android.processStartedAt(),
     readState: () => android.getState(),
     setConnectionService: (enabled) => android.setConnectionService(enabled),
     setConnectionNotices: (enabled) => android.setConnectionNotices(enabled),

@@ -118,6 +118,7 @@ export const phone = {
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
+  processStartedAt: 1,
   update: upToDate,
   updateListeners: new Set<(state: AppUpdateState) => void>(),
   updateCalls: [] as string[],
@@ -164,6 +165,7 @@ export function resetPhone() {
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
+  phone.processStartedAt = 1;
   phone.update = upToDate;
   phone.updateListeners.clear();
   phone.updateCalls = [];
@@ -248,6 +250,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   services: {
     start: () => phone.calls.push('start'),
+    processStartedAt: () => phone.processStartedAt,
     readState: () => Promise.resolve(phone.state),
     setConnectionService: (connectionService) => change({ connectionService }),
     setConnectionNotices: (connectionNotices) => change({ connectionNotices }),

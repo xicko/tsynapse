@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Process
 import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.interfaces.permissions.Permissions
@@ -74,6 +75,7 @@ class TsynapseNativeModule : Module() {
     Function("getHubUrl") { services.settings.hubUrl }
     Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }
     Function("start") { services.start() }
+    Function("processStartedAt") { Process.getStartElapsedRealtime().toDouble() }
     AsyncFunction("getState") { state() }
 
     Function("setConnectionService") { enabled: Boolean -> services.useConnectionService(enabled) }

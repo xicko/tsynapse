@@ -1,15 +1,22 @@
 import { AppState } from 'react-native';
+import { tsynapseNative } from 'tsynapse-native';
 
 import { storage, storageKeys } from '@/storage/storage';
 
 const safeAfter = 10_000;
+const loadedAt = Date.now();
+
+function processStartedAt(): number {
+  return tsynapseNative.services?.processStartedAt() ?? loadedAt;
+}
 
 export function endedWhileOpening(): boolean {
-  return storage.getBoolean(storageKeys.opening) ?? false;
+  const opening = storage.getNumber(storageKeys.opening);
+  return opening !== undefined && opening !== processStartedAt();
 }
 
 export function beginOpening(): void {
-  storage.set(storageKeys.opening, true);
+  storage.set(storageKeys.opening, processStartedAt());
 }
 
 export function followOpening(): () => void {

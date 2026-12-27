@@ -77,6 +77,7 @@ export type OpenedMessage = {
 
 export type BackgroundServices = {
   readonly start: () => void;
+  readonly processStartedAt: () => number;
   readonly readState: () => Promise<ServiceState>;
   readonly setConnectionService: (enabled: boolean) => void;
   readonly setConnectionNotices: (enabled: boolean) => void;
