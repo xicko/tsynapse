@@ -60,13 +60,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
           <Text fontSize="$4" fontWeight="600">
             {t`Questions`}
           </Text>
-          <Text
-            grow={1}
-            text="left"
-            fontSize="$2"
-            color="$textMuted"
-            fontVariant={['tabular-nums']}
-          >
+          <Text grow={1} fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
             {count}
           </Text>
           {state ? <StateLine {...state} /> : null}

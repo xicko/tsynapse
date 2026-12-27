@@ -8,7 +8,7 @@ import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
-import { describedBy, offLook, reachable, shortWait } from './pressable';
+import { describedBy, offLook, reachable, shortWait, wordsFromTheStart } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { RowPicture, type PictureOrLeading, type RowIcon } from './row-picture';
@@ -96,6 +96,7 @@ export function RowButton({
   return (
     <RowFrame
       {...reachable}
+      {...wordsFromTheStart}
       {...(off ? {} : menuTrigger(title, actions))}
       {...stateOf(shown, chosen)}
       {...(label ? { 'aria-label': label } : {})}

@@ -26,10 +26,10 @@ export function TextRow(props: TextRowProps) {
     >
       {leading}
       <YStack flex={1} minW={0} gap="$1">
-        <Text text="left" fontSize="$3" numberOfLines={3}>
+        <Text fontSize="$3" numberOfLines={3}>
           {shown}
         </Text>
-        <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {facts}
         </Text>
       </YStack>

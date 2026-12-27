@@ -145,14 +145,25 @@ export const onAndOff = {
     Shown: Switches,
     states: {
       disabled: () => (
-        <SwitchRow disabled label="Not now" icon="lock" value onChange={nothingHappens} />
+        <Group>
+          <SwitchRow disabled label="Not now" icon="lock" value onChange={nothingHappens} />
+        </Group>
       ),
       busy: () => (
-        <SwitchRow saving label="Being saved" icon="refresh" value onChange={nothingHappens} />
+        <Group>
+          <SwitchRow saving label="Being saved" icon="refresh" value onChange={nothingHappens} />
+        </Group>
       ),
       error: WrongSwitches,
       empty: () => (
-        <SwitchRow label="Not known" icon="question" value={undefined} onChange={nothingHappens} />
+        <Group>
+          <SwitchRow
+            label="Not known"
+            icon="question"
+            value={undefined}
+            onChange={nothingHappens}
+          />
+        </Group>
       ),
     },
   },

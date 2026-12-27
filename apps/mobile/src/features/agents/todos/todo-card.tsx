@@ -62,14 +62,14 @@ function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: numbe
         <Icon size={scale.icon.standard} color="$textMuted" />
       </View>
       <YStack flex={1} minW={0} gap="$1">
-        <Text text="left" fontSize="$3" fontWeight="500">
+        <Text fontSize="$3" fontWeight="500">
           {text}
         </Text>
-        <Text text="left" fontSize="$2" color="$textMuted">
+        <Text fontSize="$2" color="$textMuted">
           {about}
         </Text>
         {goesOn ? (
-          <Text text="left" fontSize="$2" color="$textMuted">
+          <Text fontSize="$2" color="$textMuted">
             {t`It goes on as soon as this is done.`}
           </Text>
         ) : null}

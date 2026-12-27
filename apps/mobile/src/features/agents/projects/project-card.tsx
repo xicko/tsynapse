@@ -82,11 +82,11 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
               progress={progress}
               when={when}
             />
-            <Text text="left" fontSize="$5" fontWeight="600" numberOfLines={2}>
+            <Text fontSize="$5" fontWeight="600" numberOfLines={2}>
               {name}
             </Text>
             {doing ? (
-              <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={2}>
+              <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
                 {doing}
               </Text>
             ) : null}

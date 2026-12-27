@@ -61,7 +61,7 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
         <YStack flex={1} minW={0} gap="$1">
           <XStack items="center" gap="$3">
             <View flex={1} minW={0}>
-              <Name text="left" fontSize="$3" fontWeight="500" color="$color" lines={1}>
+              <Name fontSize="$3" fontWeight="500" color="$color" lines={1}>
                 {title}
               </Name>
             </View>
