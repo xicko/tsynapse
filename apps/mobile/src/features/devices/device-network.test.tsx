@@ -102,6 +102,12 @@ test('a device whose neighbours are not known yet does not claim to be alone', a
   expect(screen.queryByText('None of your devices')).toBeNull();
 });
 
+test('the page says when the devices beside it did not load', async () => {
+  hub.fail('get', '/devices', 500);
+  await openApp(hub, '/devices/desk?tab=facts');
+  expect(await screen.findByText(/^Did not load: .*devices/)).toBeOnTheScreen();
+});
+
 test('a device elsewhere says how the hub reaches it, and nothing about a place', async () => {
   await openApp(hub, '/devices/server?tab=facts');
   expect(await screen.findByText('Through the relay nyc')).toBeOnTheScreen();

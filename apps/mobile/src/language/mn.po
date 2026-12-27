@@ -7760,6 +7760,7 @@ msgstr "Төхөөрөмж: {name}"
 msgid "Device: {phone}, {state}"
 msgstr "Төхөөрөмж: {phone}, {state}"
 
+#: apps/mobile/src/features/devices/network-section.tsx
 #: apps/mobile/src/features/devices/presence-sheet.tsx
 #: apps/mobile/src/features/devices/use-tailnet-devices.ts
 #: apps/mobile/src/features/files/files-queries.ts
@@ -23546,6 +23547,11 @@ msgstr "Хувилбар {version}, {size}"
 #, fuzzy
 msgid "Version and licenses"
 msgstr "Хувилбар, лиценз"
+
+#: apps/mobile/src/features/settings/about/app-version.tsx
+#, fuzzy
+msgid "version of the hub"
+msgstr "хабын хувилбар"
 
 #: apps/mobile/src/theme/theme-store.ts
 #, fuzzy

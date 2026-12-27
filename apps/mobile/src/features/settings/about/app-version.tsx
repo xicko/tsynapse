@@ -7,6 +7,7 @@ import { tsynapseNative, type AppUpdates, type AppUpdateState } from 'tsynapse-n
 import { findShell } from '@/desktop/shell';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { openScreen } from '@/features/services/open-screen';
+import { useTellMissing } from '@/queries/missing-parts';
 import { ageText, compareReleases } from '@/releases/compare-releases';
 import { ownRelease } from '@/releases/own-release';
 import { updateText } from '@/releases/update-texts';
@@ -15,7 +16,9 @@ import { useAppUpdate } from '@/releases/use-app-update';
 import { VersionLines } from './version-lines';
 
 function Versions({ own }: { readonly own: string | undefined }) {
-  const hub = useHubStatus().data?.version;
+  const status = useHubStatus();
+  useTellMissing(status, t`version of the hub`);
+  const hub = status.data?.version;
   const different = ageText(compareReleases(ownRelease(), hub));
   return (
     <VersionLines>

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
+import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';
 
@@ -14,8 +15,10 @@ type DeviceProps = { readonly device: Device };
 type NetworkProps = DeviceProps & { readonly now: number };
 
 function Place({ device, now }: NetworkProps) {
-  const { data: devices } = useDevices();
+  const query = useDevices();
+  const { data: devices } = query;
   const { id: deviceId, place, online } = device;
+  useTellMissing(query, t`devices`, place !== undefined);
   if (!place) return null;
   const beside = devices && besideOf(device, devices).join(', ');
   const name = placeName(place);
