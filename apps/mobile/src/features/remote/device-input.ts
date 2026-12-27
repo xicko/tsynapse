@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device, DeviceInputInputBody } from '@tsynapse/api';
 import {
   useMutation,
@@ -31,10 +32,10 @@ function dropQueued(queryClient: QueryClient, mutationKey: MutationKey): number 
   return queued.length;
 }
 
-function alsoDropped(dropped: number): string {
-  if (dropped === 0) return '';
-  return ` (${dropped} more ${dropped === 1 ? 'was' : 'were'} not sent)`;
-}
+const alsoDropped = (dropped: number) =>
+  dropped > 0
+    ? plural(dropped, { one: '(# more was not sent)', other: '(# more were not sent)' })
+    : undefined;
 
 export function useDeviceInput(device: Device) {
   const { id: deviceId } = device;

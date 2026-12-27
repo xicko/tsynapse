@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -44,7 +45,7 @@ function describe({ files, text, caption }: Given): string {
   const words = (text || caption).replace(/\s+/g, ' ').slice(0, longestPreview);
   const [first] = files;
   if (!first) return words;
-  return files.length === 1 ? first.name : `${files.length} files`;
+  return files.length > 1 ? plural(files.length, { other: '# files' }) : first.name;
 }
 
 const takesMessages = ({ worktree, archived }: AgentSession) => !worktree?.removed && !archived;

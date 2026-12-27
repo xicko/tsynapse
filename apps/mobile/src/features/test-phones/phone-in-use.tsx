@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
 import { Button, Reveal } from '@tsynapse/ui';
 import { View } from 'tamagui';
@@ -20,22 +21,18 @@ import {
   useTestPhone,
 } from './test-phone-queries';
 
-type StopProps = { readonly deviceId: string; readonly name: string };
+type StopProps = { readonly deviceId: string; readonly label: string };
 
-function StopUse({ deviceId, name }: StopProps) {
+function StopUse({ deviceId, label }: StopProps) {
   const { mutate, isPending } = useTakeBackTestPhone(deviceId);
   return (
-    <Button
-      height="$true"
-      px="$3"
-      busy={isPending}
-      aria-label={`Stop the agent on ${name}`}
-      onPress={() => mutate()}
-    >
+    <Button height="$true" px="$3" busy={isPending} aria-label={label} onPress={() => mutate()}>
       Stop
     </Button>
   );
 }
+
+const stopOn = (name: string) => t`Stop the agent on ${name}`;
 
 type UsedPhoneProps = {
   readonly use: NonNullable<TestPhone['use']>;
@@ -44,15 +41,14 @@ type UsedPhoneProps = {
 };
 
 function UsedPhone({ use, device, now }: UsedPhoneProps) {
+  const since = clockTime(use.since, now);
+  const title = revealHidden(use.title);
   return (
-    <ActionLine
-      title="An agent uses this phone"
-      detail={`Since ${clockTime(use.since, now)}: ${revealHidden(use.title)}`}
-    >
+    <ActionLine title="An agent uses this phone" detail={t`Since ${since}: ${title}`}>
       <Button look="outline" height="$true" px="$3" onPress={() => openSession(use.sessionId)}>
         Session
       </Button>
-      <StopUse deviceId={device.id} name={device.displayName} />
+      <StopUse deviceId={device.id} label={stopOn(device.displayName)} />
     </ActionLine>
   );
 }
@@ -94,31 +90,40 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
 }
 
 function RealPhone({ phone }: { readonly phone: TestPhone }) {
-  const device = useDevices().data?.find(({ id }) => id === phone.deviceId);
-  const name = device?.displayName ?? 'a phone';
+  const name = useDevices().data?.find(({ id }) => id === phone.deviceId)?.displayName;
   return (
-    <ActionLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
+    <ActionLine
+      title={name ? t`Uses ${name}` : t`Uses a phone`}
+      detail="It sees the screen and can press everything"
+    >
       <Button
         look="outline"
         height="$true"
         px="$3"
-        aria-label={`See the screen of ${name}`}
+        aria-label={name ? t`See the screen of ${name}` : t`See the screen of the phone`}
         onPress={() => openScreen(phone.deviceId)}
       >
         Watch
       </Button>
-      <StopUse deviceId={phone.deviceId} name={name} />
+      <StopUse
+        deviceId={phone.deviceId}
+        label={name ? stopOn(name) : t`Stop the agent on the phone`}
+      />
     </ActionLine>
   );
 }
 
 function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
   const { mutate, isPending } = useStopSimulatedPhone(use.sessionId);
-  const computer = useDevices().data?.find(({ id }) => id === use.nodeId);
+  const computer = useDevices().data?.find(({ id }) => id === use.nodeId)?.displayName;
   return (
     <ActionLine
       title="Uses a simulated phone"
-      detail={`It runs on ${computer?.displayName ?? 'its computer'}, only for this session`}
+      detail={
+        computer
+          ? t`It runs on ${computer}, only for this session`
+          : t`It runs on its computer, only for this session`
+      }
     >
       <Button
         height="$true"

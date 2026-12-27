@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Lookout as Watch } from '@tsynapse/api';
 import { ChoiceGroup, FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -9,8 +10,10 @@ import { useChangeLookout, useLookout, type LookoutChange } from './lookout-quer
 const byItself = '';
 
 function hintOf({ enabled, watcher }: Watch): string {
-  const who = enabled && watcher ? watcher.name : 'One computer of yours';
-  return `${who} may send messages to your phones while the hub is away`;
+  const name = enabled && watcher?.name;
+  return name
+    ? t`${name} may send messages to your phones while the hub is away`
+    : t`One computer of yours may send messages to your phones while the hub is away`;
 }
 
 function noteOf({ enabled, refusal, problem }: Watch): string | undefined {

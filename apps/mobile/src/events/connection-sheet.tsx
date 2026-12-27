@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { BottomSheet, Group, Row, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { tsynapseNative } from 'tsynapse-native';
@@ -45,18 +46,25 @@ const textFor: Readonly<Record<Reach, { readonly title: string; readonly message
   },
 };
 
+function ageOfThePage(updatedAt: number, now: number): string {
+  const known = clockTime(updatedAt, now);
+  const ago = timeAgo(new Date(updatedAt).toISOString(), now);
+  return t`The page shows what was known at ${known}, ${ago}.`;
+}
+
 function useWhatWaits(): string {
   const updatedAt = useShownAge();
   const waiting = useWaitingChanges();
   const now = useNow();
-  const age =
-    updatedAt !== undefined &&
-    `The page shows what was known at ${clockTime(updatedAt, now)}, ${timeAgo(new Date(updatedAt).toISOString(), now)}.`;
   const changes =
-    waiting === 1
-      ? 'One change of yours waits and is sent when the hub is back.'
-      : waiting > 1 && `${waiting} changes of yours wait and are sent when the hub is back.`;
-  return [age, changes].filter(Boolean).join(' ');
+    waiting > 0 &&
+    plural(waiting, {
+      one: 'One change of yours waits and is sent when the hub is back.',
+      other: '# changes of yours wait and are sent when the hub is back.',
+    });
+  return [updatedAt !== undefined && ageOfThePage(updatedAt, now), changes]
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function ConnectionSheet() {

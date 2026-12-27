@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { confirm, showToast } from '@tsynapse/ui';
 
 import { fold, revealHidden } from '@/features/agents/text/plain-text';
@@ -13,7 +14,7 @@ function cleanPaste(text: string): string {
 
 function titleOf(text: string): string {
   const lines = text.replace(/\n$/, '').split('\n').length;
-  return lines === 1 ? 'Paste a line and Enter?' : `Paste ${lines} lines?`;
+  return plural(lines, { one: 'Paste a line and Enter?', other: 'Paste # lines?' });
 }
 
 function askFirst(text: string): Promise<boolean> {

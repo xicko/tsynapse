@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Reveal, Row, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -17,7 +18,7 @@ function Versions({ own }: { readonly own: string | undefined }) {
   return (
     <YStack px="$1" gap="$1">
       <Text fontSize="$2" color="$textMuted" select="text">
-        {`This app: ${own ?? 'version not known'}`}
+        {own ? t`This app: ${own}` : t`This app: version not known`}
       </Text>
       <Reveal open={hub !== undefined} inGap="$1">
         <Text fontSize="$2" color="$textMuted" select="text">

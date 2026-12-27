@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
@@ -119,7 +120,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
               loading="Loading messages…"
               failed="Could not load messages"
               empty={{ title: 'No messages yet', message: reachOf(place) }}
-              countNew={(count) => `${count} new message${count === 1 ? '' : 's'}`}
+              countNew={(count) => plural(count, { one: '# new message', other: '# new messages' })}
               gap={0}
               rowsOf={(items) => [
                 ...waitingRows(waiting),

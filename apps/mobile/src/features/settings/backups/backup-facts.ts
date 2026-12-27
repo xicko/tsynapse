@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { BackupKeeper, BackupState } from '@tsynapse/api';
 
 import {
@@ -15,57 +16,66 @@ const late = 1.5 * day;
 
 export type Fact = { readonly detail: string; readonly problem?: string | undefined };
 
-const counted = (count: number, one: string, many: string) =>
-  count === 1 ? `1 ${one}` : `${count} ${many}`;
-
 export function whenOf(at: string, now: number): string {
   const time = new Date(at);
-  return daysBetween(time, now) <= 1 ? `${dayName(at, now)}, ${clockOf(time)}` : clockTime(at, now);
+  if (daysBetween(time, now) > 1) return clockTime(at, now);
+  return [dayName(at, now), clockOf(time)].join(', ');
 }
 
 function problemOf(state: BackupState, now: number): string | undefined {
   const { enabled, last, problem, lostFiles, damagedFiles } = state;
   if (problem) return problem.reason;
   if (enabled && last && now - Date.parse(last.createdAt) > late) {
-    return 'There was no good backup for more than 36 hours.';
+    return t`There was no good backup for more than 36 hours.`;
   }
   if (lostFiles > 0) {
-    return `${counted(lostFiles, 'file on the hub is', 'files on the hub are')} missing or damaged, so no new backup has them.`;
+    return plural(lostFiles, {
+      one: '# file on the hub is missing or damaged, so no new backup has it.',
+      other: '# files on the hub are missing or damaged, so no new backup has them.',
+    });
   }
   return damagedFiles > 0
-    ? `${counted(damagedFiles, 'saved file was', 'saved files were')} damaged. The next backup saves them again.`
+    ? plural(damagedFiles, {
+        one: '# saved file was damaged. The next backup saves it again.',
+        other: '# saved files were damaged. The next backup saves them again.',
+      })
     : undefined;
 }
 
 export function lastBackup(state: BackupState, now: number): Fact {
   const { enabled, last, running, nextAt } = state;
-  const parts = [last ? `${whenOf(last.createdAt, now)}, checked` : 'None yet'];
-  if (running) parts.push('Making one now');
-  else if (!enabled) parts.push('Automatic backups are off');
-  else if (nextAt && !last) parts.push(`The first one is made ${timeUntil(nextAt, now)}`);
+  const made = last && whenOf(last.createdAt, now);
+  const parts = [made ? t`${made}, checked` : t`None yet`];
+  if (running) parts.push(t`Making one now`);
+  else if (!enabled) parts.push(t`Automatic backups are off`);
+  else if (nextAt && !last) {
+    const soon = timeUntil(nextAt, now);
+    parts.push(t`The first one is made ${soon}`);
+  }
   return { detail: parts.join('. '), problem: problemOf(state, now) };
 }
 
 function keeperProblem({ copies }: BackupState): string | undefined {
   const [latest] = copies.keepers;
   if (!latest) return undefined;
-  const reason = latest.problem && `${latest.name}: ${latest.problem}`;
+  const { name, problem } = latest;
+  const reason = problem && `${name}: ${problem}`;
   if (!copies.late) return reason;
-  return `There was no copy for more than 7 days. ${reason ?? `Turn on ${latest.name}.`}`;
+  return [t`There was no copy for more than 7 days.`, reason ?? t`Turn on ${name}.`].join(' ');
 }
 
-function firstCopy({ connected, name }: BackupKeeper): string {
-  return connected ? `${name} makes the first one` : `${name} makes the first one when it is on`;
+function copyOf({ copiedAt, connected, name }: BackupKeeper, now: number): string {
+  const made = copiedAt && whenOf(copiedAt, now);
+  if (made) return t`${made} on ${name}`;
+  return connected
+    ? t`None yet. ${name} makes the first one`
+    : t`None yet. ${name} makes the first one when it is on`;
 }
 
 export function lastCopy(state: BackupState, now: number): Fact {
   const [latest] = state.copies.keepers;
-  if (!latest) return { detail: 'None. One broken disk loses everything.' };
-  const { copiedAt, name } = latest;
-  return {
-    detail: copiedAt ? `${whenOf(copiedAt, now)} on ${name}` : `None yet. ${firstCopy(latest)}`,
-    problem: keeperProblem(state),
-  };
+  if (!latest) return { detail: t`None. One broken disk loses everything.` };
+  return { detail: copyOf(latest, now), problem: keeperProblem(state) };
 }
 
 export const hourOf = (time: string): number => Number(time.slice(0, 2));
@@ -80,9 +90,11 @@ export function isInThisZone({ timeZone }: Pick<BackupState, 'timeZone'>, now: n
 }
 
 export function choicesOf({ enabled, hour, timeZone, kept }: BackupState, now: number): string {
-  if (!enabled) return 'Off';
-  const zone = isInThisZone({ timeZone }, now) ? '' : ` in ${timeZone}`;
-  return `Every day at ${hourName(hour)}${zone}, keeps ${kept}`;
+  if (!enabled) return t`Off`;
+  const time = hourName(hour);
+  return isInThisZone({ timeZone }, now)
+    ? t`Every day at ${time}, keeps ${kept}`
+    : t`Every day at ${time} in ${timeZone}, keeps ${kept}`;
 }
 
 export function withCurrent(choices: readonly number[], current: number): readonly number[] {

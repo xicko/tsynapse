@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { WifiOff } from '@tamagui/lucide-icons';
 import { Reveal, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
@@ -17,20 +18,16 @@ const textFor = {
   'no-network': 'Offline',
 } as const;
 
-function waitingText(count: number): string {
-  return count === 1 ? '1 change waits' : `${count} changes wait`;
-}
+const waitingText = (count: number) =>
+  plural(count, { one: '# change waits', other: '# changes wait' });
 
 export function useConnectionText(): string {
   const reach = textFor[useReach()];
   const waiting = useWaitingChanges();
   const updatedAt = useShownAge();
   const now = useNow();
-  return [
-    reach,
-    updatedAt !== undefined && `as of ${clockTime(updatedAt, now)}`,
-    waiting > 0 && waitingText(waiting),
-  ]
+  const known = updatedAt === undefined ? undefined : clockTime(updatedAt, now);
+  return [reach, known !== undefined && t`as of ${known}`, waiting > 0 && waitingText(waiting)]
     .filter(Boolean)
     .join(' · ');
 }

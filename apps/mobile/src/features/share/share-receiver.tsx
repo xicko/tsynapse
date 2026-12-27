@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -23,7 +24,7 @@ import { hasAgents, hasPageComputers, hasSharedClipboard } from './what-can-take
 
 function tellLeftOut(count: number) {
   showToast({
-    title: count === 1 ? 'One file was left out' : `${count} files were left out`,
+    title: plural(count, { one: '# file was left out', other: '# files were left out' }),
     message: 'tsynapse takes up to 100 files at a time that it can read.',
     tone: 'error',
   });

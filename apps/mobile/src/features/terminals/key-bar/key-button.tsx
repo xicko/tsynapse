@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button } from '@tsynapse/ui';
 import type { Check } from '@tamagui/lucide-icons';
 
@@ -47,10 +48,10 @@ export function KeyButton({
   );
 }
 
-const holdNames: Readonly<Record<Hold, string>> = {
-  off: '',
-  once: ', for the next key',
-  locked: ', locked',
+const heldNames: Readonly<Record<Hold, (key: string) => string>> = {
+  off: (key) => key,
+  once: (key) => t`${key}, for the next key`,
+  locked: (key) => t`${key}, locked`,
 };
 
 type ModifierButtonProps = {
@@ -65,7 +66,7 @@ export function ModifierButton({ label, caption, hold, onPress }: ModifierButton
     <Button
       {...shape}
       grow={1}
-      aria-label={`${label}${holdNames[hold]}`}
+      aria-label={heldNames[hold](label)}
       aria-pressed={hold !== 'off'}
       look={hold !== 'off' ? 'selected' : 'secondary'}
       textProps={{ textDecorationLine: hold === 'locked' ? 'underline' : 'none' }}

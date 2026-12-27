@@ -5,7 +5,7 @@ import { YStack } from 'tamagui';
 
 import { problemOf } from '@/hub/failure';
 
-import { allPeriods, choicesOf, saidOf, type Period } from './periods';
+import { allPeriods, choicesOf, shownIn, unknownIn, type Period } from './periods';
 
 type ChartProps = ComponentProps<typeof LineChart>;
 
@@ -42,9 +42,9 @@ export function HistoryChart({
       />
       <LineChart
         {...look}
-        label={`${label} in ${saidOf(period)}`}
+        label={shownIn(label, period)}
         lines={lines ?? nothing}
-        empty={`Nothing is known of ${saidOf(period)}.`}
+        empty={unknownIn(period)}
         busy={(!lines && !error) || isPlaceholderData}
         problem={problemOf(error)}
         onRetry={() => void refetch()}

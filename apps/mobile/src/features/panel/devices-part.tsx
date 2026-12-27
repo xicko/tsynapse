@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Group, Row, Section } from '@tsynapse/ui';
 
@@ -43,7 +44,7 @@ export function DevicesPart({ devices, now, showAll }: DevicesPartProps) {
           ))}
           {left > 0 ? (
             <Row
-              title={`${left} more ${left === 1 ? 'is' : 'are'} off`}
+              title={plural(left, { one: '# more is off', other: '# more are off' })}
               icon="more"
               onPress={showAll}
             />

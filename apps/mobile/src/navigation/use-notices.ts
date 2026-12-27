@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { useWaitingApprovals } from '@/features/agents/approvals/approval-queries';
 import { isFailing } from '@/features/jobs/job-text';
 import { useJobs } from '@/features/jobs/jobs-queries';
@@ -8,17 +9,19 @@ import type { TabName } from './tabs';
 
 function waitingRequests(count: number): Notice | undefined {
   if (count === 0) return undefined;
-  return { count, text: count === 1 ? '1 request waits' : `${count} requests wait` };
+  return { count, text: plural(count, { one: '# request waits', other: '# requests wait' }) };
 }
 
 function failingSchedules(count: number): Notice | undefined {
   if (count === 0) return undefined;
-  return { text: count === 1 ? '1 schedule fails' : `${count} schedules fail` };
+  return { text: plural(count, { one: '# schedule fails', other: '# schedules fail' }) };
 }
 
 function problemsOfTheHub(count: number): Notice | undefined {
   if (count === 0) return undefined;
-  return { text: count === 1 ? '1 thing needs attention' : `${count} things need attention` };
+  return {
+    text: plural(count, { one: '# thing needs attention', other: '# things need attention' }),
+  };
 }
 
 type Noticed = TabName | 'settings';

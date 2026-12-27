@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Spoken, Text } from '@tsynapse/ui';
 import type { Node } from '@tsynapse/api';
 import { XStack, YStack } from 'tamagui';
@@ -32,6 +33,11 @@ const tmuxGoesOn = 'The tmux session goes on, unless it was ended or its last pr
 const againLabel = (phone: boolean, tmux: boolean) =>
   phone ? 'Start again' : tmux ? 'Open it again' : 'Open a new one';
 
+function endedText(phone: boolean, code: number): string {
+  if (phone) return code === 0 ? t`The live view ended` : t`The live view ended with code ${code}`;
+  return code === 0 ? t`The shell ended` : t`The shell ended with code ${code}`;
+}
+
 const floating = {
   position: 'absolute',
   t: '$2',
@@ -49,7 +55,6 @@ function noticeOf(
     ...(onReplace ? [{ label: againLabel(phone, tmux), onPress: onReplace }] : []),
     { label: 'Leave', onPress: onLeave },
   ];
-  const what = phone ? 'live view' : 'terminal';
   switch (state.kind) {
     case 'open':
       return undefined;
@@ -72,7 +77,9 @@ function noticeOf(
     case 'replaced':
       return {
         title: 'Open somewhere else',
-        message: `Another window or device shows this ${what} now.`,
+        message: phone
+          ? t`Another window or device shows this live view now.`
+          : t`Another window or device shows this terminal now.`,
         actions: [
           { label: 'Take it back', onPress: onTakeBack },
           { label: 'Leave', onPress: onLeave },
@@ -90,7 +97,7 @@ function noticeOf(
     case 'gone':
       if (tmux) return { title: 'This terminal is gone', message: tmuxGoesOn, actions: endings };
       return {
-        title: `This ${what} is gone`,
+        title: phone ? t`This live view is gone` : t`This terminal is gone`,
         message: phone
           ? 'It was closed, the computer that reaches the phone started again, or nobody looked at it for an hour.'
           : 'It was closed, the computer started again, or nobody looked at it ' +
@@ -100,7 +107,7 @@ function noticeOf(
     case 'exited':
       if (tmux) return { title: 'Left tmux', message: tmuxGoesOn, actions: endings };
       return {
-        title: `The ${phone ? 'live view' : 'shell'} ended${state.exitCode === 0 ? '' : ` with code ${state.exitCode}`}`,
+        title: endedText(phone, state.exitCode),
         actions: endings,
       };
   }

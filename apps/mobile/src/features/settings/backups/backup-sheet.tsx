@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import {
   BottomSheet,
   Button,
@@ -35,9 +36,12 @@ async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
   const over = stored - chosen;
   if (over <= 0) return true;
   return confirm({
-    title: `Keep only ${chosen} backups?`,
-    message: `${over === 1 ? 'The oldest one goes' : `The ${over} oldest ones go`} at the next backup and cannot come back.`,
-    confirmLabel: over === 1 ? 'Delete 1' : `Delete ${over}`,
+    title: plural(chosen, { one: 'Keep only # backup?', other: 'Keep only # backups?' }),
+    message: plural(over, {
+      one: 'The oldest one goes at the next backup and cannot come back.',
+      other: 'The # oldest ones go at the next backup and cannot come back.',
+    }),
+    confirmLabel: t`Delete ${over}`,
     icon: 'delete',
     destroys: true,
   });

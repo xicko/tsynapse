@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+import type { Terminal } from '@tsynapse/api';
 import { Button, Text } from '@tsynapse/ui';
 import { Radio } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
@@ -8,16 +10,23 @@ import { useNow } from '@/time/use-now';
 
 import { showLiveView, useLiveViews } from './live-view';
 
+function shownBy({ running, createdAt }: Terminal, now: number): string {
+  const since = clockTime(createdAt, now);
+  if (!running) return t`Live: shell, since ${since}`;
+  const program = revealHidden(running);
+  return t`Live: ${program}, since ${since}`;
+}
+
 export function LiveViews({ deviceId }: { readonly deviceId: string }) {
   const views = useLiveViews(deviceId);
   const now = useNow();
   if (views.length === 0) return null;
   return (
     <YStack gap="$2" pt="$3" role="group" aria-label="Live views">
-      {views.map(({ id, running, createdAt }) => (
-        <Button key={id} height="$true" icon={Radio} onPress={() => showLiveView(id)}>
+      {views.map((view) => (
+        <Button key={view.id} height="$true" icon={Radio} onPress={() => showLiveView(view.id)}>
           <Text shrink={1} fontSize="$2" numberOfLines={1}>
-            {`Live: ${running ? revealHidden(running) : 'shell'}, since ${clockTime(createdAt, now)}`}
+            {shownBy(view, now)}
           </Text>
         </Button>
       ))}

@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { BelowRow, Button, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
@@ -12,12 +13,14 @@ export function CopiesQuestion() {
   const { mutate, isPending } = useChangeBackups();
   const [first] = offers;
   if (!first) return null;
+  const { displayName } = first;
   return (
     <BelowRow>
       <Text fontSize="$2">
-        {offers.length === 1
-          ? `Shall ${first.displayName} keep a copy of each backup?`
-          : 'Shall one of your computers keep a copy of each backup?'}
+        {plural(offers.length, {
+          one: `Shall ${displayName} keep a copy of each backup?`,
+          other: 'Shall one of your computers keep a copy of each backup?',
+        })}
       </Text>
       <XStack gap="$2" flexWrap="wrap">
         {offers.length === 1 ? (

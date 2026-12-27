@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -8,12 +9,22 @@ import { useWithheld } from './use-withheld';
 
 function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
   const working = capabilities.filter((name) => missing.every((lack) => lack.capability !== name));
-  return working.map(capabilityName).join(', ') || 'nothing';
+  if (working.length === 0) return t`Connected. Offers nothing.`;
+  const names = working.map(capabilityName).join(', ');
+  return t`Connected. Offers ${names}.`;
 }
 
-function elsewhere({ holder, hub }: Extract<ProgramStatus, { state: 'elsewhere' }>): string {
-  const other = holder === 'service' ? 'tsynapse from the install command' : 'another tsynapse app';
-  return `This computer is connected by ${other}${hub ? `, to ${hub}` : ''}. This app takes over when that one stops.`;
+type Elsewhere = Extract<ProgramStatus, { state: 'elsewhere' }>;
+
+function connectedBy({ holder, hub }: Elsewhere): string {
+  if (holder === 'service') {
+    return hub
+      ? t`This computer is connected by tsynapse from the install command, to ${hub}.`
+      : t`This computer is connected by tsynapse from the install command.`;
+  }
+  return hub
+    ? t`This computer is connected by another tsynapse app, to ${hub}.`
+    : t`This computer is connected by another tsynapse app.`;
 }
 
 function describe(status: ProgramStatus, missing: readonly Lack[]): string {
@@ -23,13 +34,15 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
     case 'starting':
       return 'Connecting to the hub…';
     case 'linked':
-      return `Connected. Offers ${offers(status.capabilities, missing)}.`;
+      return offers(status.capabilities, missing);
     case 'unlinked':
-      return `Not connected, trying again. ${status.reason}`;
+      return [t`Not connected, trying again.`, status.reason].join(' ');
     case 'elsewhere':
-      return elsewhere(status);
-    case 'stopped':
-      return `Stopped, starts again in ${status.retrySeconds} s. ${status.reason}`;
+      return [connectedBy(status), t`This app takes over when that one stops.`].join(' ');
+    case 'stopped': {
+      const { retrySeconds: seconds, reason } = status;
+      return [t`Stopped, starts again in ${seconds} s.`, reason].join(' ');
+    }
   }
 }
 

@@ -1,13 +1,12 @@
+import { plural, t } from '@lingui/core/macro';
 import { ChoiceGroup, Group, Reveal, Section, showToast, SwitchRow } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { authenticate, findLockProblem } from '@/lock/authenticate';
 import { type LockDelay, lockDelays, useLockStore } from '@/lock/lock-store';
 
-const nameOf = (delay: LockDelay) => {
-  if (delay === 0) return 'At once';
-  return delay === 1 ? '1 minute' : `${delay} minutes`;
-};
+const nameOf = (delay: LockDelay) =>
+  delay === 0 ? t`At once` : plural(delay, { one: '# minute', other: '# minutes' });
 
 const choices = lockDelays.map((value) => ({ value, label: nameOf(value) }));
 

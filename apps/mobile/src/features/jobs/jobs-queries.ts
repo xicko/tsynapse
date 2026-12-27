@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, CreateJobInputBody, Job, JobRun, UpdateJobInputBody } from '@tsynapse/api';
 import {
   useInfiniteQuery,
@@ -183,6 +184,7 @@ export function useDeleteJob(job: Job) {
 }
 
 function runOptions(api: Api, queryClient: QueryClient, job: Job, waitHours?: number) {
+  const { name } = job;
   const body = {
     ...(job.parameters.command?.asksFirst ? { confirmed: true } : {}),
     ...(waitHours ? { waitHours } : {}),
@@ -198,10 +200,10 @@ function runOptions(api: Api, queryClient: QueryClient, job: Job, waitHours?: nu
       ),
     onSuccess: () => {
       showToast({
-        title: waitHours ? `${job.name} runs once its computer is there` : `${job.name} started`,
+        title: waitHours ? t`${name} runs once its computer is there` : t`${name} started`,
       });
     },
-    onError: (error: Error) => showFailure(`${job.name} did not start`, error),
+    onError: (error: Error) => showFailure(t`${name} did not start`, error),
     onSettled: () => refreshJobs(queryClient),
   };
 }

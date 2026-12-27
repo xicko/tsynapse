@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { HubStatus } from '@tsynapse/api';
 import type { PictureName } from '@tsynapse/ui';
 
@@ -41,9 +42,12 @@ export const installedText = ({ version, linked }: Installed) =>
 
 export function deviceLines(told: Told, now: number): readonly string[] {
   const { heardAt, batteryAt, notificationsAt } = told;
+  const heard = heardAt && timeAgo(heardAt, now);
+  const battery = batteryAt && timeAgo(batteryAt, now);
+  const notifications = notificationsAt && timeAgo(notificationsAt, now);
   return [
-    `Last request: ${heardAt ? timeAgo(heardAt, now) : 'none since the hub started'}`,
-    ...(batteryAt ? [`Battery: ${timeAgo(batteryAt, now)}`] : []),
-    ...(notificationsAt ? [`Notifications: ${timeAgo(notificationsAt, now)}`] : []),
+    heard ? t`Last request: ${heard}` : t`Last request: none since the hub started`,
+    ...(battery ? [t`Battery: ${battery}`] : []),
+    ...(notifications ? [t`Notifications: ${notifications}`] : []),
   ];
 }

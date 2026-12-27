@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Problem } from '@tsynapse/api';
 import { TriangleAlert } from '@tamagui/lucide-icons';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
@@ -21,6 +22,8 @@ type ProblemCardProps = { readonly problem: Problem; readonly label: string; rea
 function ProblemCard({ problem, label, now }: ProblemCardProps) {
   const mute = useMute();
   const { kind, title, detail, action, since, deviceId, urgent, muted } = problem;
+  const ago = timeAgo(since, now);
+  const mutes = muted ? t`Tell me again` : t`Mute`;
   return (
     <Card testID="problem" gap="$2.5" borderColor={urgent ? '$dangerText' : '$borderColor'}>
       <YStack gap="$1">
@@ -30,9 +33,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
         {detail ? <Text color="$color">{detail}</Text> : null}
         <Text color="$color">{action}</Text>
         <Text fontSize="$2" color="$textMuted">
-          {[`Found ${timeAgo(since, now)}`, muted ? 'no messages about it' : '']
-            .filter(Boolean)
-            .join(', ')}
+          {muted ? t`Found ${ago}, no messages about it` : t`Found ${ago}`}
         </Text>
       </YStack>
       {kind === computerDisk && deviceId ? <LargestLeft deviceId={deviceId} /> : null}
@@ -46,10 +47,10 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
           </Button>
         ) : null}
         <Button
-          aria-label={`${muted ? 'Tell me again' : 'Mute'}: ${title}`}
+          aria-label={`${mutes}: ${title}`}
           onPress={() => mute({ kind, label, muted: !muted })}
         >
-          {muted ? 'Tell me again' : 'Mute'}
+          {mutes}
         </Button>
         <Button
           aria-label={`Make a rule: ${title}`}
@@ -62,7 +63,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
   );
 }
 
-const countOf = (count: number) => (count === 1 ? 'Show 1 thing' : `Show ${count} things`);
+const countOf = (count: number) => plural(count, { one: 'Show # thing', other: 'Show # things' });
 
 type NeedsAttentionProps = Pick<ComponentProps<typeof LatePart>, 'onlyIf'>;
 

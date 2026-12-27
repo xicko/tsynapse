@@ -105,9 +105,14 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
   }
 }
 
-export function showObstacle(look: FailureLook, error: unknown, device: Reached, more = ''): void {
+export function showObstacle(
+  look: FailureLook,
+  error: unknown,
+  device: Reached,
+  more?: string,
+): void {
   const wayOut = wayOutOf(error, device);
   const action = wayOut && { ...wayOut, label: wayOut.shortLabel ?? wayOut.label };
-  const message = `${explain(error, device, Date.now())}${more}`;
+  const message = [explain(error, device, Date.now()), more].filter(Boolean).join(' ');
   showToast({ ...look, message, ...(action ? { action } : {}) });
 }

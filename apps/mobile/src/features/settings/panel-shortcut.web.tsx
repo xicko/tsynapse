@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Row, Text } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useState } from 'react';
 
@@ -59,7 +60,8 @@ export function PanelShortcut({ shell, state }: PanelShortcutProps) {
       {parts.map(({ part, title, icon, keysIn }) => {
         const listens = part === listening;
         const keys = keysIn(state.panel);
-        const shown = keys === null ? 'None' : globalKeysLabel(keys);
+        const shown = keys === null ? t`None` : globalKeysLabel(keys);
+        const said = listens ? how : shown;
         return (
           <Row
             key={part}
@@ -67,7 +69,7 @@ export function PanelShortcut({ shell, state }: PanelShortcutProps) {
             icon={icon}
             detail={listens ? how : undefined}
             problem={listens ? undefined : (state.shortcutProblems[part] ?? undefined)}
-            label={`${title}, ${listens ? how : shown}`}
+            label={`${title}, ${said}`}
             busy={busy}
             trailing={
               <Text fontSize="$3" color={listens ? '$textFaint' : '$textMuted'}>

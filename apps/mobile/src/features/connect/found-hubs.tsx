@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useEffect, useState } from 'react';
@@ -50,7 +51,9 @@ export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: stri
       {found === undefined ? (
         <Looking />
       ) : (
-        <Section label={found.length === 1 ? 'Found your hub' : 'Found on your tailnet'}>
+        <Section
+          label={plural(found.length, { one: 'Found your hub', other: 'Found on your tailnet' })}
+        >
           <Group>
             {found.map(({ name, address }) => (
               <Row

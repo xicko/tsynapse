@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CheckCircle2, Circle } from '@tamagui/lucide-icons';
 import { Card, type OnInfo, Reveal, Text, WithInfo } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ export function StepFrame({ title, done, onInfo, children }: StepFrameProps) {
         gap="$3"
         items="center"
         role="group"
-        aria-label={`${title}: ${done ? 'done' : 'to do'}`}
+        aria-label={done ? t`${title}: done` : t`${title}: to do`}
       >
         {done ? <CheckCircle2 color="$successText" /> : <Circle color="$textMuted" />}
         <View flex={1}>

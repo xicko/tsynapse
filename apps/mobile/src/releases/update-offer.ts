@@ -1,9 +1,10 @@
+import { t } from '@lingui/core/macro';
 import type { AppUpdates, AppUpdateState } from 'tsynapse-native';
 import { create } from 'zustand';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 
-import { lastTime, updateText, whileAndroidInstalls } from './update-texts';
+import { updateText, whileAndroidInstalls, withLastTime } from './update-texts';
 
 export type OfferPhase = 'asks' | 'downloads' | 'installs' | 'failed';
 
@@ -33,10 +34,10 @@ const phases: Readonly<Partial<Record<AppUpdateState['step'], OfferPhase>>> = {
   refused: 'failed',
 };
 
-const closesForAMoment = 'The app closes for a moment.';
+const closesForAMoment = t`The app closes for a moment.`;
 
 function textOnAndroid(phase: OfferPhase, state: AppUpdateState): string {
-  if (phase === 'asks') return `${closesForAMoment}${lastTime(state.tookMillis)}`;
+  if (phase === 'asks') return withLastTime(closesForAMoment, state.tookMillis);
   if (phase === 'installs') return whileAndroidInstalls(state.tookMillis);
   if (phase === 'downloads') return 'It comes from your hub.';
   return updateText(state)?.text ?? '';

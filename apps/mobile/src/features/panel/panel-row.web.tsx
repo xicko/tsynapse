@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Pin, PinOff, Trash2 } from '@tamagui/lucide-icons';
 import { scale, Text } from '@tsynapse/ui';
 import { memo, useEffect } from 'react';
@@ -85,7 +86,8 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
 
 export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
   const { entry, place, chosen, canPin, onPointer, onTake, onPin, onDelete } = props;
-  const { line, facts } = entry;
+  const { line, facts, isSensitive } = entry;
+  const name = isSensitive ? t`Hidden text` : line;
 
   useEffect(() => {
     if (chosen) document.getElementById(optionIdOf(place))?.scrollIntoView({ block: 'nearest' });
@@ -95,7 +97,7 @@ export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
     <Option
       id={optionIdOf(place)}
       aria-selected={chosen}
-      aria-label={`${entry.isSensitive ? 'Hidden text' : line}, ${facts}`}
+      aria-label={`${name}, ${facts}`}
       chosen={chosen}
       onPress={() => onTake(entry)}
       {...keepsTheField}
