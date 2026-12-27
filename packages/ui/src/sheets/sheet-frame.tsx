@@ -1,6 +1,7 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { useCallback, useReducer, useRef, type ContextType } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useTheme, View, YStack } from 'tamagui';
 
 import { HeightsAtOnce } from '../components/reveal';
@@ -13,6 +14,7 @@ import { useNativeSheet } from './use-native-sheet';
 
 type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
+const noEdges = { top: 0, left: 0, right: 0, bottom: 0 };
 const detents: ['auto'] = ['auto'];
 const shareOfScreen = 0.85;
 const buttonsBelow = { px: '$4', pt: '$2', pb: '$4', gap: '$3' } as const;
@@ -78,7 +80,9 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
             )}
           </ListInside>
         </FooterPlace>
-        <HintHostInside />
+        <SafeAreaInsetsContext value={noEdges}>
+          <HintHostInside />
+        </SafeAreaInsetsContext>
       </TrueSheet>
     </HeightsAtOnce>
   );
