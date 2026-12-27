@@ -5,9 +5,10 @@ const standards = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const alsoWanted = [
   'aria-dialog-name',
   'aria-text',
+  'empty-heading',
+  'heading-order',
   'landmark-no-duplicate-main',
-  'landmark-one-main',
-  'page-has-heading-one',
+  'landmark-unique',
   'presentation-role-conflict',
   'tabindex',
 ];

@@ -58,7 +58,8 @@ const json = (body, status = 200) => ({
   body: JSON.stringify(body),
 });
 
-export const problem = (status, detail) => json({ title: 'Failed', status, detail }, status);
+export const problem = (status, detail, type) =>
+  json({ title: 'Failed', status, detail, type }, status);
 
 function onlyOfProject(value, projectId) {
   if (!projectId || !value.items) return value;

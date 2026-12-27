@@ -21,6 +21,7 @@ const sessionOf = (id: string, title: string, more: Partial<AgentSession> = {}):
   directory: '/projects/shop',
   provider: 'claude',
   approvalPolicy: 'ask',
+  begunPolicy: 'ask',
   state: 'idle',
   kept: false,
   archived: false,
@@ -195,7 +196,7 @@ const providerOf = (name: string, nodeId: string): AgentProvider => ({
   nodeId,
   version: '2.1.0',
   directories: ['/projects/shop', '/projects/site'],
-  offers: ['skills', 'plans'],
+  offers: ['settings', 'room', 'commands', 'files', 'queue', 'auto', 'fork', 'fork_earlier'],
   plans: true,
   efforts: ['low', 'medium', 'high'],
   models: [

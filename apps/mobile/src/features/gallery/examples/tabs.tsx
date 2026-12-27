@@ -119,7 +119,8 @@ const pagesFrom = (count: number) => Math.ceil(count / 10);
 
 function Paginations({ data }: ShownProps) {
   const [page, setPage] = useState(3);
-  return <Pagination page={page} pages={pagesFrom(data.count) + 5} onChange={setPage} />;
+  const pages = pagesFrom(data.count) + 5;
+  return <Pagination label="Pages of the list" page={page} pages={pages} onChange={setPage} />;
 }
 
 const DisabledPagination = () => (

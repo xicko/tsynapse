@@ -20,3 +20,8 @@ export const only = (templates, rule, others = good) => {
   const chosen = new Set([templates].flat());
   return (request) => (chosen.has(request.operation) ? rule(request) : others(request));
 };
+
+export const refusedByPhone = (kind) =>
+  only('/devices/{deviceId}/adb/commands', () =>
+    problem(502, 'The phone did not answer.', `urn:tsynapse:adb:${kind}`),
+  );

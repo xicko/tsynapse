@@ -15,7 +15,7 @@ import { Text } from '../components/text';
 type PaginationProps = {
   readonly page: number;
   readonly pages: number;
-  readonly label?: string;
+  readonly label: string;
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (page: number) => void;
@@ -40,7 +40,7 @@ function usePlaces(pages: number) {
 export function Pagination({
   page: wanted,
   pages,
-  label = t`Pages`,
+  label,
   busy = false,
   disabled = false,
   onChange,

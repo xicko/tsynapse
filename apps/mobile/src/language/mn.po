@@ -15763,7 +15763,6 @@ msgstr "Хуудас дээш"
 #: apps/mobile/src/navigation/sidebar.tsx
 #: apps/mobile/src/navigation/tab-bar.tsx
 #: apps/mobile/src/palette/use-entries.ts
-#: packages/ui/src/content/pagination.tsx
 #, fuzzy
 msgid "Pages"
 msgstr "Хуудас"

@@ -18,11 +18,14 @@ import { at, checksum, idOf, ids, listOf } from './basics.ts';
 const longName = 'example-home-office-computer';
 const computer = { receivesFiles: true, receivesCopies: true, appVersion: '2026.1.1' };
 
+const home = { id: idOf(780), isHome: true };
+
 const phone = createDevice({
   id: 'phone',
   current: true,
   battery: { level: 80, charging: false, measuredAt: at(-3) },
   config: { adbPort: 5555, character: 'corgi' },
+  place: { ...home, address: '192.0.2.20', seenAt: at(-1) },
   facts: { ...computer, kind: 'phone', model: 'Example Phone 9', system: 'Android 17' },
   lastSeenAt: at(-1),
 });
@@ -31,6 +34,7 @@ const laptop = createDevice({
   id: 'laptop',
   os: 'macOS',
   config: { character: 'calico-cat' },
+  place: { ...home, address: '192.0.2.21', seenAt: at(-1) },
   battery: { level: 61, charging: true, measuredAt: at(-4) },
   facts: { ...computer, kind: 'laptop', model: 'Example Book', system: 'macOS 26.2' },
   inUseSince: at(-25),

@@ -24,6 +24,13 @@ const change: AgentChange = {
 const table = '| Part | State |\n|---|---|\n| Cart | repaired |\n| Checkout | next |';
 const answer = `The total **counted closed carts**, too.\n\n1. The cart is read.\n2. It is summed up.\n\n\`\`\`ts\nconst total = sum(cart);\n\`\`\`\n\n${table}`;
 
+const news = [
+  'News of the workers of this project, put together by tsynapse. The owner did not write this.',
+  'Reviewer (1a2b3c) on server ended its turn. Its last message:',
+  '> The total is right now.',
+  'Shelves (4d5e6f) on laptop failed: the program crashed.',
+].join('\n\n');
+
 const eventsOf = (turn: number): readonly AgentEvent[] => {
   const from = turn * 8;
   const minute = at(-120 + turn * 40);
@@ -72,7 +79,15 @@ const changes: AgentFolderChanges = {
 };
 
 export const oneAgentAnswers = {
-  '/agent-sessions/{sessionId}/events': { items: listOf(3, eventsOf).flat() },
+  '/agent-sessions/{sessionId}/events': {
+    items: listOf(3, eventsOf)
+      .flat()
+      .map((event) =>
+        event.kind === 'prompt' && event.sequence === 9
+          ? { ...event, detail: 'crew', text: news }
+          : event,
+      ),
+  },
   '/agent-sessions/{sessionId}/changes': changes,
   '/agent-sessions/{sessionId}/changes/file': change,
   '/agent-sessions/{sessionId}/turns': {

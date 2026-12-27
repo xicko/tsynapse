@@ -17,7 +17,7 @@ const said = [
   'Is the backup done?',
   words.repeat(3),
   'Ok',
-  'https://example.com/guides/a-long-read?from=phone',
+  'Read this tonight: https://example.com/guides/a-long-read?from=phone',
   `${words}Can you look at it tonight?`,
   'The parcel is at the door.',
 ];
@@ -109,7 +109,12 @@ export const messageAnswers = {
       },
     ],
   },
-  '/message-computers': { items: [{ deviceId: 'laptop', readAt: at(-6) }] },
+  '/message-computers': {
+    items: [
+      { deviceId: 'laptop', readAt: at(-6) },
+      { deviceId: 'server', readAt: at(-9) },
+    ],
+  },
   '/announcements': {
     items: [
       {
