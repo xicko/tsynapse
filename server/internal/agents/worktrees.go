@@ -136,16 +136,20 @@ func (s *Service) removeWorktree(ctx context.Context, input *RemoveWorktreeInput
 }
 
 func toRemoval(left nodelink.AgentWorktreeLeft) AgentWorktreeRemoval {
-	removal := AgentWorktreeRemoval{
+	return AgentWorktreeRemoval{
 		Removed: left.Removed, Files: max(left.Files, 0), Commits: max(left.Commits, 0),
-		Ignored: []string{}, IgnoredCount: max(left.IgnoredCount, 0),
+		Ignored: namesOfIgnored(left.Ignored), IgnoredCount: max(left.IgnoredCount, 0),
 	}
-	for _, name := range left.Ignored[:min(len(left.Ignored), ignoredNamesMax)] {
+}
+
+func namesOfIgnored(told []string) []string {
+	names := []string{}
+	for _, name := range told[:min(len(told), ignoredNamesMax)] {
 		if len(name) <= changedPathMax {
-			removal.Ignored = append(removal.Ignored, name)
+			names = append(names, name)
 		}
 	}
-	return removal
+	return names
 }
 
 func (s *Service) clearWorktree(ctx context.Context, caller identity.Caller, sessionID uuid.UUID, force bool) (nodelink.AgentWorktreeLeft, error) {

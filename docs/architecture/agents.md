@@ -47,11 +47,7 @@ The node writes the state of the folder into a private Git folder when a turn be
 
 A session can have a Git worktree of its own in `.worktrees` of the folder for agents. A worktree with changes stays when its session is deleted, but [most files that Git ignores](../security-of-agents.md#what-the-node-reads-and-writes) do not count as changes. Files of Git LFS are pointers there until somebody runs `git lfs pull`.
 
-### What was never pushed
-
-`agent.unfinished` finds work that exists only on one computer: files that are not committed, commits that no remote has, also on a branch in no folder, and repositories without a remote. The node looks only when somebody asks. It searches the folders for agents, not the disk, and asks no remote, so "pushed" means what the computer last knew. **What it could not read or count in time is named,** and never counts as finished. The hub stores nothing of it.
-
-`agent.push` sends one row of it to a new branch `unfinished/…` of its remote. The first answer only says what would go where, with a seal of exactly this work. The push needs that seal, so what changed since is shown again. **The node builds the commit in a private Git folder,** so the folder, its index and its branches stay as they are. The same work always makes the same commit and the same branch, so a second try does no harm. The commit asks the remote to run no builds. The files stay in their folder, so the node remembers a mark of the state that it pushed. The list says that a row was pushed until one of its files changes.
+**Agents also make worktrees by themselves,** and those belong to no session. So a computer lists every worktree of the repositories in the folders for agents, with its size, its last change and what is only there. It looks when somebody asks and measures the sizes in the background. The hub adds the session that works in it and stores none of it.
 
 ### Helpers
 

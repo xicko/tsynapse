@@ -4301,6 +4301,37 @@ func (q *Queries) ListAgentWorkers(ctx context.Context, projectID uuid.UUID) ([]
 	return items, nil
 }
 
+const listAgentWorkplaces = `-- name: ListAgentWorkplaces :many
+SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
+WHERE node_id = $1 AND NOT archived AND NOT is_question AND NOT worktree_removed
+ORDER BY folder, updated_at DESC, id
+`
+
+type ListAgentWorkplacesRow struct {
+	Folder string
+	ID     uuid.UUID
+}
+
+func (q *Queries) ListAgentWorkplaces(ctx context.Context, nodeID string) ([]ListAgentWorkplacesRow, error) {
+	rows, err := q.db.Query(ctx, listAgentWorkplaces, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentWorkplacesRow{}
+	for rows.Next() {
+		var i ListAgentWorkplacesRow
+		if err := rows.Scan(&i.Folder, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBusyAgentSessions = `-- name: ListBusyAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = $1 AND state IN ('starting', 'working', 'waiting')

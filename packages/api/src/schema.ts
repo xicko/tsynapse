@@ -382,15 +382,15 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/agent-limit-days': {
+  readonly '/agent-leftovers': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Read how much of each limit was used on each day, as far as the hub saw it */
-    readonly get: operations['list-agent-limit-days'];
+    /** List the Git worktrees on a node with their size and what is only there */
+    readonly get: operations['list-agent-leftovers'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -4402,6 +4402,57 @@ export interface components {
       /** @enum {string} */
       readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
       readonly tool?: string;
+    };
+    readonly AgentLeftover: {
+      /** @description Missing when it is on no branch */
+      readonly branch?: string;
+      /**
+       * Format: date-time
+       * @description When something in it changed last
+       */
+      readonly changedAt: string;
+      /**
+       * Format: int64
+       * @description Commits that the main branch of its remote does not have. Missing when the repository has no such branch
+       */
+      readonly commits?: number;
+      /**
+       * Format: int64
+       * @description Files with changes that are not committed
+       */
+      readonly files: number;
+      readonly folder: string;
+      /** @description The first files that Git ignores and that no tool makes again, such as .env or a local database */
+      readonly ignored: readonly string[];
+      /**
+       * Format: int64
+       * @description How many of them there are
+       */
+      readonly ignoredCount: number;
+      /** @description Somebody told Git to keep it */
+      readonly locked?: boolean;
+      /** @description The folder of the repository that the worktree belongs to */
+      readonly repository: string;
+      /**
+       * Format: uuid
+       * @description The newest session that works in it and is not archived
+       */
+      readonly sessionId?: string;
+      /**
+       * Format: int64
+       * @description How much room comes free without it. Missing until the computer measured it
+       */
+      readonly sizeBytes?: number;
+      /** @description It could not be read, so what it holds is not known */
+      readonly unread?: boolean;
+    };
+    readonly AgentLeftoverList: {
+      /** @description False when the computer has more folders or worktrees than it could look at */
+      readonly complete: boolean;
+      /** @description The longest unchanged first */
+      readonly items: readonly components['schemas']['AgentLeftover'][];
+      /** @description True while the computer still measures how large they are. Ask again for the rest */
+      readonly weighing: boolean;
     };
     readonly AgentLimit: {
       /** @description For example 5 hours */
@@ -9014,6 +9065,8 @@ export type AgentHelper = components['schemas']['AgentHelper'];
 export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
+export type AgentLeftover = components['schemas']['AgentLeftover'];
+export type AgentLeftoverList = components['schemas']['AgentLeftoverList'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentLimitDay = components['schemas']['AgentLimitDay'];
 export type AgentLimitDays = components['schemas']['AgentLimitDays'];
@@ -10062,13 +10115,10 @@ export interface operations {
       };
     };
   };
-  readonly 'list-agent-limit-days': {
+  readonly 'list-agent-leftovers': {
     readonly parameters: {
-      readonly query?: {
-        /** @description How many days, with today as the last one */
-        readonly days?: number;
-        /** @description The IANA time zone in which the days begin */
-        readonly timeZone?: string;
+      readonly query: {
+        readonly nodeId: string;
       };
       readonly header?: never;
       readonly path?: never;
@@ -10079,10 +10129,11 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
+          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['AgentLimitDays'];
+          readonly 'application/json': components['schemas']['AgentLeftoverList'];
         };
       };
       /** @description Error */
