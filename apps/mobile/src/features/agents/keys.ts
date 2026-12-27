@@ -134,6 +134,8 @@ export const agentKeys = {
   send: (sessionId: string) => ['agents', 'send', sessionId],
   sendLater: ['agents', 'send-later'],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
+  takeTurnBack: (sessionId: string) => ['agents', 'take-turn-back', sessionId],
+  takeTurnBackLook: (sessionId: string) => ['agents', 'take-turn-back-look', sessionId],
   sendNow: (sessionId: string) => ['agents', 'send-now', sessionId],
   editMessage: (messageId: string) => ['agents', 'edit-message', messageId],
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],

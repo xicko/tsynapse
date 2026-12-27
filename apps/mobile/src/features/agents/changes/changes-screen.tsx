@@ -33,6 +33,7 @@ import { QueuedMessages } from '../queue/queued-messages';
 import { Composer } from '../sessions/composer';
 import { useSession } from '../sessions/session-queries';
 import { LineCounts } from '../sessions/steps/diff-view';
+import { TakeBackButton, WhyNotTakenBack } from '../take-back/take-back-button';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
@@ -85,7 +86,9 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
           </Button>
         )}
         <PublishButton session={session} computer={computer} branch={branch} />
+        <TakeBackButton session={session} computer={computer} turns={turns} range={range} />
       </XStack>
+      <WhyNotTakenBack session={session} turns={turns} range={range} />
       <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
     </YStack>
   );
@@ -171,7 +174,13 @@ function FileList(props: FileListProps) {
           <Summary {...props} />
         )
       }
-      ListEmptyComponent={isEmpty ? <EmptyState {...nothing} /> : undefined}
+      ListEmptyComponent={
+        isEmpty ? (
+          <EmptyState {...nothing}>
+            <TakeBackButton session={session} computer={computer} turns={turns} range={range} />
+          </EmptyState>
+        ) : undefined
+      }
       ListFooterComponent={<LeftOut {...changes} />}
     />
   );

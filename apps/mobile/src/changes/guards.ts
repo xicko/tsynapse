@@ -6,7 +6,11 @@ type Path = keyof paths;
 type Deleted = { [P in Path]: paths[P] extends { delete: object } ? P : never }[Path];
 type Ending = Extract<
   Path,
-  `${string}-deletions` | `${string}/stop` | `${string}/merge` | `${string}/remove-worktree`
+  | `${string}-deletions`
+  | `${string}/stop`
+  | `${string}/merge`
+  | `${string}/remove-worktree`
+  | `${string}/take-back`
 >;
 
 export type Destroying = `DELETE ${Deleted}` | `POST ${Ending}`;
@@ -51,6 +55,9 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'POST /agent-projects/{projectId}/merge': 'question',
   'POST /agent-sessions/{sessionId}/remove-worktree': 'question',
   'POST /agent-sessions/{sessionId}/stop': 'question',
+  'POST /agent-sessions/{sessionId}/take-back': {
+    unasked: 'Its sheet shows every change first, and the same press brings them back',
+  },
   'POST /file-deletions': 'question',
   'POST /notification-deletions': 'undo',
 };

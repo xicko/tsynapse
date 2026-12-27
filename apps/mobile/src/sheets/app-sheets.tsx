@@ -40,6 +40,7 @@ import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet
 import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
+import { TakeBackSheet } from '@/features/agents/take-back/take-back-sheet';
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
@@ -105,6 +106,7 @@ export const sheets = {
   'share-sheet': ShareSheet,
   'shortcuts-sheet': ShortcutsSheet,
   'tab-order-sheet': TabOrderSheet,
+  'take-back-sheet': TakeBackSheet,
   'tag-sheet': TagSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,

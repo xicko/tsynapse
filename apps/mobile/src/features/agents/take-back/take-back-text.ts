@@ -1,0 +1,88 @@
+import type { AgentSession, AgentTakeBack, AgentTurn } from '@tsynapse/api';
+
+import { filesText } from '../changes/counts';
+import { obstacleText } from '../changes/obstacles';
+import type { Range } from '../changes/ranges';
+import { isRunning } from '../overview/arrange-sessions';
+
+import { rootOf, type Root } from './what-was-taken-back';
+
+type Told = { readonly title: string; readonly message: string };
+export type NextStep = Root & { readonly turn: number };
+
+export function nextStep(
+  session: AgentSession,
+  turns: readonly AgentTurn[],
+  range: Range,
+): NextStep | undefined {
+  const last = turns.at(-1);
+  if (!last?.endedAt || isRunning(session)) return undefined;
+  const isShown =
+    range.name === 'everything' || (range.name === 'turn' && range.turn === last.number);
+  return isShown ? { turn: last.number, ...rootOf(last, turns) } : undefined;
+}
+
+export function hasOwnWorktree({ worktree }: AgentSession): boolean {
+  return worktree?.directory !== undefined && !worktree.removed;
+}
+
+export const whyNot = 'Only a session with a worktree of its own can take a turn back.';
+
+export function wordsFor({ name, isGone }: NextStep) {
+  return isGone
+    ? { title: `Bring ${name} back`, done: `The changes of ${name} are back`, submit: 'Bring back' }
+    : { title: `Take ${name} back`, done: `The changes of ${name} are gone`, submit: 'Take back' };
+}
+
+type OwnObstacle = 'no_worktree' | 'at_work' | 'shared' | 'no_turn' | 'nothing' | 'state_gone';
+
+const told: Readonly<Record<OwnObstacle, Told>> = {
+  no_worktree: { title: 'This session works in your folder', message: whyNot },
+  at_work: { title: 'The agent works', message: 'Wait until its turn has ended, or stop it.' },
+  shared: {
+    title: 'Another agent works there',
+    message: 'It uses the same worktree. Wait until its turn has ended, or stop it.',
+  },
+  no_turn: { title: 'There is no turn yet', message: 'The agent has changed nothing here.' },
+  nothing: {
+    title: 'There is nothing to put back',
+    message: 'The files are as they were before this turn, apart from those that stay.',
+  },
+  state_gone: {
+    title: 'The old files are gone',
+    message: 'The computer no longer has everything that this turn replaced.',
+  },
+};
+
+const isOwn = (obstacle: string): obstacle is OwnObstacle => obstacle in told;
+
+export function whyItStays(obstacle: NonNullable<AgentTakeBack['obstacle']>): Told {
+  return isOwn(obstacle) ? told[obstacle] : obstacleText(obstacle);
+}
+
+export const reasons: Readonly<Record<AgentTakeBack['stays'][number]['reason'], string>> = {
+  large: 'Too large to be kept',
+  nested: 'In a repository of its own',
+  changed_later: 'Changed again after the turn',
+  in_the_way: 'Something else is at its place',
+};
+
+export const whatHappens: Readonly<Record<AgentTakeBack['files'][number]['kind'], string>> = {
+  create: 'Comes back',
+  change: 'Goes back',
+  delete: 'Goes away',
+  move: 'Moves back',
+};
+
+export function filesChange({ files, unlisted }: AgentTakeBack): string {
+  const count = files.length + unlisted;
+  return `${filesText(count)} ${count === 1 ? 'changes' : 'change'}`;
+}
+
+export function commitsStay({ commits, pushed }: AgentTakeBack): string | undefined {
+  if (commits === 0) return undefined;
+  const made = commits === 1 ? '1 commit stays' : `${commits.toLocaleString('en')} commits stay`;
+  const known =
+    pushed > 0 ? `, ${pushed === commits ? 'and' : pushed.toLocaleString('en')} pushed` : '';
+  return `${made}${known}. The next commit takes the changes out again.`;
+}

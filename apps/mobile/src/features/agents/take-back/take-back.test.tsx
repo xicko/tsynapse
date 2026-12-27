@@ -1,0 +1,166 @@
+import type { AgentSession, AgentTakeBack, AgentTurn, AgentTurnList } from '@tsynapse/api';
+import { fireEvent, screen } from '@testing-library/react-native';
+
+import { sheetToClose } from '@/testing/sheet-to-close';
+
+import { installFakeAgents, noChanges } from '../testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+
+const path = '/agent-sessions/{sessionId}/take-back';
+const worktree = { from: 'main', directory: '/w/one', branch: 'agent-one' };
+
+const turn = (number: number, fields: Partial<AgentTurn> = {}): AgentTurn => ({
+  number,
+  last: number,
+  prompt: `Do step ${number}`,
+  beganAt: '2026-01-02T04:00:00Z',
+  endedAt: '2026-01-02T04:05:00Z',
+  files: 1,
+  added: 10,
+  removed: 2,
+  ...fields,
+});
+
+const look = (fields: Partial<AgentTakeBack> = {}): AgentTakeBack => ({
+  takenBack: false,
+  state: 'as-seen',
+  turn: 2,
+  prompt: 'Do step 2',
+  files: [
+    { kind: 'change', path: 'src/total.ts', added: 2, removed: 10, version: '1' },
+    { kind: 'delete', path: 'src/new.ts', added: 0, removed: 4, version: '1' },
+  ],
+  unlisted: 0,
+  added: 2,
+  removed: 14,
+  stays: [],
+  staysUnlisted: 0,
+  commits: 0,
+  pushed: 0,
+  ...fields,
+});
+
+let list: AgentTurnList;
+let shown: AgentTakeBack;
+
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const sent = () =>
+  hub.requests.filter(
+    ({ method, path: asked }) => method === 'POST' && asked.endsWith('take-back'),
+  );
+
+beforeEach(() => {
+  list = { since: '2026-01-02T03:04:05Z', items: [turn(1), turn(2)] };
+  shown = look();
+  hub.answer('get', '/agent-sessions/{sessionId}/turns', () => list);
+  hub.answer('get', '/agent-sessions/{sessionId}/changes', () => ({
+    ...noChanges,
+    files: [{ kind: 'change', path: 'src/total.ts', added: 10, removed: 2, version: '1' }],
+  }));
+  hub.answer('get', path, () => shown);
+});
+
+async function openChanges(fields: Partial<AgentSession> = {}) {
+  const session = agents.session({ state: 'idle', worktree, ...fields });
+  await agents.open(`/agents/changes/${session.id}`);
+  await button(/^src\/total\.ts/);
+}
+
+test('shows what would change, takes the turn back and offers the way back', async () => {
+  shown = look({
+    stays: [{ path: 'film.mp4', reason: 'large' }],
+    commits: 2,
+    pushed: 1,
+  });
+  hub.answer('post', path, () => {
+    list = { ...list, items: [...list.items, turn(3, { prompt: '', takesBack: 2 })] };
+    return { ...shown, takenBack: true };
+  });
+  await openChanges();
+  fireEvent.press(await button('Take turn 2 back'));
+  expect(await screen.findByText('2 files change')).toBeOnTheScreen();
+  expect(screen.getByText('Goes back · src')).toBeOnTheScreen();
+  expect(screen.getByText('Goes away · src')).toBeOnTheScreen();
+  expect(screen.getByText('Too large to be kept')).toBeOnTheScreen();
+  expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();
+  expect(sent()).toHaveLength(0);
+  fireEvent.press(await button('Take back'));
+  expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
+  expect(sent().map(({ body }) => body)).toEqual([{ state: 'as-seen' }]);
+  await sheetToClose('Take turn 2 back');
+
+  expect(await button('Bring turn 2 back')).toBeOnTheScreen();
+  fireEvent.press(await button(/^Shown: /));
+  expect(await button(/^Turn 3: turn 2 taken back, /)).toBeOnTheScreen();
+});
+
+test('files that changed since the look are shown again before anything happens', async () => {
+  await openChanges();
+  fireEvent.press(await button('Take turn 2 back'));
+  await screen.findByText('2 files change');
+  hub.answer('post', path, ({ body }) => {
+    shown = look({
+      state: 'as-seen-later',
+      files: look().files.slice(1),
+      stays: [{ path: 'src/total.ts', reason: 'changed_later' }],
+      takenBack: (body as { state: string }).state === 'as-seen-later',
+    });
+    return shown;
+  });
+  fireEvent.press(await button('Take back'));
+  expect(await screen.findByText(/^The files have changed since/)).toBeOnTheScreen();
+  expect(screen.getByText('1 file changes')).toBeOnTheScreen();
+  expect(screen.getByText('Changed again after the turn · src')).toBeOnTheScreen();
+  fireEvent.press(await button('Take back'));
+  expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
+  expect(sent()).toHaveLength(2);
+  await sheetToClose('Take turn 2 back');
+});
+
+test.each([
+  ['another agent works in it', { obstacle: 'shared', files: [] }, 'Another agent works there'],
+  [
+    'the folder is too large',
+    { obstacle: 'slow', files: [] },
+    'The folder is too large to compare',
+  ],
+  ['a new turn has ended', { turn: 3 }, 'Another turn has ended'],
+] as const)('nothing can be pressed when %s', async (_, fields, said) => {
+  shown = look(fields);
+  await openChanges();
+  fireEvent.press(await button('Take turn 2 back'));
+  expect(await screen.findByText(said)).toBeOnTheScreen();
+  expect(await button('Take back')).toBeDisabled();
+});
+
+test('a folder of the owner has no button and says why at the turn', async () => {
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/changes/${session.id}`);
+  fireEvent.press(await button(/^Shown: /));
+  fireEvent.press(await button(/^Turn 2: /));
+  expect(await screen.findByText(/^Only a session with a worktree of its own/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Take turn/ })).toBeNull();
+});
+
+test('there is no button while the agent works or for an older turn', async () => {
+  await openChanges({ state: 'working' });
+  expect(screen.queryByRole('button', { name: /^Take turn/ })).toBeNull();
+});
+
+test('the way back is there when nothing is left to show', async () => {
+  list = { ...list, items: [turn(1), turn(2, { takesBack: 1 })] };
+  hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);
+  const session = agents.session({ state: 'idle', worktree });
+  await agents.open(`/agents/changes/${session.id}`);
+  expect(await screen.findByText('Nothing is different')).toBeOnTheScreen();
+  expect(await button('Bring turn 1 back')).toBeOnTheScreen();
+});
+
+test('a computer with an older version is named', async () => {
+  hub.fail('get', path, 409, { type: 'urn:tsynapse:agents:older-node' });
+  await openChanges();
+  fireEvent.press(await button('Take turn 2 back'));
+  expect(await screen.findByText(/needs an update$/)).toBeOnTheScreen();
+});

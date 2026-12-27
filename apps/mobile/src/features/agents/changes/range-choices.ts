@@ -1,6 +1,7 @@
 import type { AgentTurn } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
 
+import { whatWasTakenBack } from '../take-back/what-was-taken-back';
 import { revealHidden } from '../text/plain-text';
 
 import { detailOfTurn } from './range-text';
@@ -18,8 +19,8 @@ type RangeChoices = {
   readonly onChoose: (range: Range) => void;
 };
 
-function titleOf(turn: AgentTurn): string {
-  const prompt = revealHidden(turn.prompt);
+function titleOf(turn: AgentTurn, turns: readonly AgentTurn[]): string {
+  const prompt = whatWasTakenBack(turn, turns) ?? revealHidden(turn.prompt);
   return prompt ? `${nameOfTurn(turn)}: ${prompt}` : nameOfTurn(turn);
 }
 
@@ -38,7 +39,7 @@ export function rangeChoices(choices: RangeChoices): readonly MenuItem[] {
         ]),
     ...[...turns].reverse().map((turn) => ({
       range: { name: 'turn' as const, turn: turn.number },
-      label: titleOf(turn),
+      label: titleOf(turn, turns),
       detail: detailOfTurn(turn, now),
     })),
   ];
