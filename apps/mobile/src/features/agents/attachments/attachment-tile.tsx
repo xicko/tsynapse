@@ -24,9 +24,11 @@ type AttachmentTileProps = {
   readonly children?: ReactNode;
 };
 
-function FileFace({ name, sizeBytes }: Pick<Attached, 'name' | 'sizeBytes'>) {
+type FileFaceProps = Pick<Attached, 'name' | 'sizeBytes'> & { readonly hasCross: boolean };
+
+function FileFace({ name, sizeBytes, hasCross }: FileFaceProps) {
   return (
-    <XStack flex={1} items="center" gap="$2" px="$3">
+    <XStack flex={1} items="center" gap="$2" pl="$3" pr={hasCross ? '$6' : '$3'}>
       <File size="$icon.large" color="$textMuted" />
       <YStack flex={1} minW={0}>
         <PlainText fontSize="$2" numberOfLines={2}>
@@ -76,7 +78,7 @@ export function AttachmentTile({
         {isPicture ? (
           <FileImage size="$icon.large" color="$textMuted" />
         ) : (
-          <FileFace name={name} sizeBytes={sizeBytes} />
+          <FileFace name={name} sizeBytes={sizeBytes} hasCross={Boolean(children)} />
         )}
         {shown ? (
           <Picture address={shown} label="" fit="cover" onFailed={() => setBroken(shown)} />
