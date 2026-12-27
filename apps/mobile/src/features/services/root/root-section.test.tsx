@@ -43,7 +43,7 @@ test('says what root does before the owner turns it on, and asks only then', asy
   expect(await screen.findByText(/^It installs its updates without/)).toBeOnTheScreen();
   expect(screen.getByText(/one-time codes/)).toBeOnTheScreen();
   expect(screen.getByText(/^It keeps ADB open if you open it here/)).toBeOnTheScreen();
-  expect(screen.getByText('It changes no other app and no other module.')).toBeOnTheScreen();
+  expect(screen.getByText(/^It changes no other app and no other module/)).toBeOnTheScreen();
   expect(rootSwitch()).not.toBeChecked();
   expect(phone.rootCalls).toEqual([]);
   fireEvent.press(rootSwitch());

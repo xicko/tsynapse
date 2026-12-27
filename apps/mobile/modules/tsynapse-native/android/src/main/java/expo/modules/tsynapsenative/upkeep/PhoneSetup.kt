@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
+import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.root.AppOnPhone
@@ -24,7 +25,10 @@ internal class PhoneSetup(
   private val memory: RootMemory,
   private val codes: OneTimeCodes,
   private val updatesByItself: () -> Boolean,
+  private val keepsTailscale: () -> Boolean,
 ) : SetupPlaces {
+  private val tailscale = AppOnPhone(Tailscale.PACKAGE, app.uid)
+
   override val build: String
     get() {
       val installed = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -34,6 +38,7 @@ internal class PhoneSetup(
   override fun isWanted(step: SetupStep): Boolean = when (step) {
     SetupStep.CODES -> memory.sendsCodes
     SetupStep.UPDATES -> updatesByItself()
+    SetupStep.TAILSCALE -> keepsTailscale()
     else -> true
   }
 
@@ -45,6 +50,7 @@ internal class PhoneSetup(
     SetupStep.CODES -> !codes.areHidden
     SetupStep.UPDATES -> context.packageManager.canRequestPackageInstalls()
     SetupStep.UNUSED -> keepsPermissions()
+    SetupStep.TAILSCALE -> isSparedFromSaving(Tailscale.PACKAGE)
   }
 
   override fun commandFor(step: SetupStep): RootCommand = when (step) {
@@ -55,14 +61,17 @@ internal class PhoneSetup(
     SetupStep.CODES -> RootCommand.showCodes(app)
     SetupStep.UPDATES -> RootCommand.allowInstalls(app)
     SetupStep.UNUSED -> RootCommand.keepPermissions(app)
+    SetupStep.TAILSCALE -> RootCommand.keepAwake(tailscale)
   }
 
   override fun wasAccepted(step: SetupStep) {
     if (step == SetupStep.BACKGROUND_DATA) memory.hasDataRule = true
   }
 
-  fun worksWhileThePhoneSleeps(): Boolean =
-    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
+  fun worksWhileThePhoneSleeps(): Boolean = isSparedFromSaving(context.packageName)
+
+  private fun isSparedFromSaving(packageName: String): Boolean =
+    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
 
   private fun maySendMessages(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true

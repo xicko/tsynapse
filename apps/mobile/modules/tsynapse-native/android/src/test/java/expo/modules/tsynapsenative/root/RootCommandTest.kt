@@ -28,6 +28,12 @@ class RootCommandTest {
   }
 
   @Test
+  fun `keeps Tailscale awake, and names it as a word of its own`() {
+    val command = RootCommand.keepAwake(AppOnPhone("com.example.vpn", 1_010_354))
+    assertEquals(listOf("sh", "10", "com.example.vpn"), command.words.takeLast(3))
+  }
+
+  @Test
   fun `a second user of the phone is named`() {
     val second = AppOnPhone("com.example.app", 1_010_354)
     assertEquals("10", second.user)

@@ -176,7 +176,14 @@ internal class Services(
   private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow(AdbService.CONNECT))
 
   private val oneTimeCodes = OneTimeCodes(context)
-  private val phoneSetup = PhoneSetup(context, thisApp, rootMemory, oneTimeCodes, updateMemory::isByItself)
+  private val phoneSetup = PhoneSetup(
+    context = context,
+    app = thisApp,
+    memory = rootMemory,
+    codes = oneTimeCodes,
+    updatesByItself = updateMemory::isByItself,
+    keepsTailscale = tailnet::isKeptUp,
+  )
   private val selfSetup = SelfSetup(root, rootMemory, phoneSetup)
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val atWork = AtWorkNotice(context, settings)

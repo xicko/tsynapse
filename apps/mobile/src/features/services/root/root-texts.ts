@@ -8,6 +8,7 @@ const steps: Readonly<Record<RootStep, string>> = {
   codes: 'One-time codes',
   updates: 'Installing updates',
   unused: 'Permissions while the app is unused',
+  tailscale: 'Tailscale while the phone sleeps',
 };
 
 export const nameOf = (step: RootStep): string => steps[step];
@@ -20,6 +21,7 @@ const deeds: Readonly<Record<RootDeed['deed'], string>> = {
   codes: 'Allowed itself to read one-time codes',
   updates: 'Allowed itself to install updates',
   unused: 'Keeps its permissions while it is unused',
+  tailscale: 'Allowed Tailscale to work while the phone sleeps',
   'bubbles-allowed': 'Allowed the bubbles of agent sessions',
   'listener-bound': 'Got the notifications back that Android had stopped',
   'app-installed': 'Installed version',

@@ -222,7 +222,7 @@ On a rooted phone the Android app works with root after the owner said yes once,
 
 - **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted.
 - **The hub can only name an action from a list.** At present there is none.
-- **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. Never other apps, other modules, partitions or SELinux.
+- **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. Of other apps it touches only Tailscale: it takes it out of the battery saving while **Keep this phone connected** is on. Never other modules, partitions or SELinux.
 - **What the owner takes away stays away,** and a no is not asked again. But after more than 7 days without a look the app cannot know who took it away, and repairs it.
 - **An update is checked twice:** by the app, and by root for exactly the bytes that Android gets. Root is never told to allow an older version.
 - **One switch turns it off again,** closes the port and takes the module away. The permissions that it gave stay.

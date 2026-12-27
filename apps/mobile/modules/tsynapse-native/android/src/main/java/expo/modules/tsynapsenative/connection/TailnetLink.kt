@@ -23,6 +23,8 @@ internal class TailnetLink(
     else -> TailnetState.OFF_WITHOUT_APP
   }
 
+  fun isKeptUp(): Boolean = settings.connectionServiceEnabled && settings.hubIsOnTailnet && tailscale.isInstalled
+
   fun connect() {
     settings.tailnetLeftOff = false
     tailscale.connect()

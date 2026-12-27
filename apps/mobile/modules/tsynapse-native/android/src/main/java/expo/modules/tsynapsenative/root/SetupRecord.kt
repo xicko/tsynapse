@@ -12,6 +12,7 @@ internal enum class SetupStep(val value: String, val deed: RootDeed) {
   CODES("codes", RootDeed.CODES),
   UPDATES("updates", RootDeed.UPDATES),
   UNUSED("unused", RootDeed.UNUSED),
+  TAILSCALE("tailscale", RootDeed.TAILSCALE),
   ;
 
   companion object {

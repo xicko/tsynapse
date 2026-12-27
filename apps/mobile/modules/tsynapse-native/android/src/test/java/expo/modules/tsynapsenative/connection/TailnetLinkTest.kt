@@ -11,6 +11,8 @@ import expo.modules.tsynapsenative.testing.tunnelOfTheAppAlone
 import expo.modules.tsynapsenative.testing.useNetwork
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +83,18 @@ class TailnetLinkTest {
     useTailnet()
     link.connectIfOff()
     assertEquals(1, asked().size)
+  }
+
+  @Test
+  fun `the app of Tailscale is kept up only for a hub on the tailnet, while the owner wants it`() {
+    assertFalse(link.isKeptUp())
+    installTailscale()
+    assertTrue(link.isKeptUp())
+    settings.connectionServiceEnabled = false
+    assertFalse(link.isKeptUp())
+    settings.connectionServiceEnabled = true
+    settings.useHub("http://192.168.1.9:7420")
+    assertFalse(link.isKeptUp())
   }
 
   @Test

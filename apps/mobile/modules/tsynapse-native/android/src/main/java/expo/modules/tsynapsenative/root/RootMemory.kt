@@ -24,6 +24,7 @@ internal enum class RootDeed(val value: String) {
   CODES("codes"),
   UPDATES("updates"),
   UNUSED("unused"),
+  TAILSCALE("tailscale"),
   LISTENER_BOUND("listener-bound"),
   APP_INSTALLED("app-installed"),
   ADB_OPENED("adb-opened"),

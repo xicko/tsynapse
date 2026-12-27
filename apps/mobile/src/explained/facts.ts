@@ -5,7 +5,7 @@ export const explained = {
     'tsynapse allows itself to read notifications, also those with one-time codes, and to work in the background.',
     'It installs its updates without a question.',
     'It keeps ADB open if you open it here, and finds the network cards of computers nearby.',
-    'It changes no other app and no other module.',
+    'It changes no other app and no other module, but lets Tailscale work while the phone sleeps.',
     'What you take away in the settings of Android stays away.',
   ],
   connection: [

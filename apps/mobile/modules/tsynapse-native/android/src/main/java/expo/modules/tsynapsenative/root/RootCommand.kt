@@ -16,6 +16,8 @@ private val interfaceShape = Regex("^[a-z][a-z0-9_]{0,14}$")
 
 private const val BIND_AGAIN = """cmd notification disallow_listener "$@"; cmd notification allow_listener "$@""""
 
+private const val KEEP_AWAKE = """cmd appops set --user "$1" "$2" RUN_ANY_IN_BACKGROUND allow && cmd deviceidle whitelist "+$2""""
+
 private const val INSTALL = """
   found=$(sha256sum "$1") || exit 3
   [ "${'$'}{found%% *}" = "$3" ] || { echo 'the file changed'; exit 3; }
@@ -65,6 +67,8 @@ internal class RootCommand private constructor(
 
     fun allowBackgroundWork(app: AppOnPhone) =
       RootCommand(listOf("cmd", "deviceidle", "whitelist", "+${app.packageName}"))
+
+    fun keepAwake(app: AppOnPhone) = RootCommand(listOf("sh", "-c", KEEP_AWAKE, "sh", app.user, app.packageName))
 
     fun allowBackgroundData(app: AppOnPhone) =
       RootCommand(listOf("cmd", "netpolicy", "add", "restrict-background-whitelist", app.uid.toString()))

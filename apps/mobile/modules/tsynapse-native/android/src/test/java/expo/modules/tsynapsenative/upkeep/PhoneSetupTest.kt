@@ -32,8 +32,15 @@ class PhoneSetupTest {
   private val database = ServiceDatabase(context)
   private val memory = RootMemory(database)
   private var updatesByItself = true
-  private val setup =
-    PhoneSetup(context, AppOnPhone("com.example.app", 10_354), memory, OneTimeCodes(context)) { updatesByItself }
+  private var keepsTailscale = true
+  private val setup = PhoneSetup(
+    context = context,
+    app = AppOnPhone("com.example.app", 10_354),
+    memory = memory,
+    codes = OneTimeCodes(context),
+    updatesByItself = { updatesByItself },
+    keepsTailscale = { keepsTailscale },
+  )
 
   @Before
   fun start() = allowNoListener()
@@ -63,6 +70,9 @@ class PhoneSetupTest {
     seesChange(SetupStep.BATTERY) {
       shadowOf(context.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(context.packageName, true)
     }
+    seesChange(SetupStep.TAILSCALE) {
+      shadowOf(context.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations("com.tailscale.ipn", true)
+    }
     seesChange(SetupStep.CODES) {
       allowOperation("android:receive_sensitive_notifications", AppOpsManager.MODE_ALLOWED)
     }
@@ -91,7 +101,8 @@ class PhoneSetupTest {
     assertEquals(SetupStep.entries, SetupStep.entries.filter(setup::isWanted))
     memory.sendsCodes = false
     updatesByItself = false
-    assertEquals(setOf(SetupStep.CODES, SetupStep.UPDATES), SetupStep.entries.filterNot(setup::isWanted).toSet())
+    keepsTailscale = false
+    assertEquals(setOf(SetupStep.CODES, SetupStep.UPDATES, SetupStep.TAILSCALE), SetupStep.entries.filterNot(setup::isWanted).toSet())
   }
 
   @Test
@@ -108,6 +119,8 @@ class PhoneSetupTest {
   fun `has another command for every step`() {
     val commands = SetupStep.entries.map { setup.commandFor(it).words }
     assertEquals(SetupStep.entries.size, commands.toSet().size)
-    assertTrue(commands.all { words -> words.any { "com.example.app" in it || it == "10354" } })
+    val (others, own) = SetupStep.entries.map { setup.commandFor(it).words }.partition { "com.tailscale.ipn" in it }
+    assertEquals(listOf(setup.commandFor(SetupStep.TAILSCALE).words), others)
+    assertTrue(own.all { words -> words.any { "com.example.app" in it || it == "10354" } })
   }
 }

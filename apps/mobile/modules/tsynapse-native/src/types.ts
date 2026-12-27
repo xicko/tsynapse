@@ -34,7 +34,14 @@ export type ServiceState = {
 };
 
 export type RootStep =
-  'access' | 'messages' | 'battery' | 'background-data' | 'codes' | 'updates' | 'unused';
+  | 'access'
+  | 'messages'
+  | 'battery'
+  | 'background-data'
+  | 'codes'
+  | 'updates'
+  | 'unused'
+  | 'tailscale';
 
 export type RootDeed = {
   readonly deed:
