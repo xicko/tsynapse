@@ -1,3 +1,5 @@
+import { MenuHost } from '@tsynapse/ui';
+
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 import { storage, storageKeys } from '@/storage/storage';
 
@@ -94,6 +96,31 @@ test('a panel at the right grows to the left and keeps its own width', async () 
   await press('ArrowRight');
   expect(widthNow()).toBe(start + 16);
   expect(storage.getNumber(storageKeys.panelWidth)).toBe(start + 16);
+  expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();
+  await remove();
+});
+
+test('a menu on the divider changes the width without dragging', async () => {
+  const remove = await drawInBrowser(
+    <>
+      <Divider />
+      <MenuHost />
+    </>,
+    1400,
+  );
+  const choose = async (name: string) => {
+    await pointer('contextmenu', 600, 2);
+    const items = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    await doing(() => items.find(({ textContent }) => textContent === name)?.click());
+  };
+  await choose('Bigger');
+  expect(widthNow()).toBe(476);
+  expect(storage.getNumber(storageKeys.listWidth)).toBe(476);
+  await choose('Smaller');
+  await choose('Smaller');
+  expect(widthNow()).toBe(300);
+  await choose('Normal size');
+  expect(widthNow()).toBe(380);
   expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();
   await remove();
 });

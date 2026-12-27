@@ -5032,6 +5032,11 @@ msgstr "Хязгаараас гадуур: {facts}"
 msgid "Beyond the limits: started again, not read since"
 msgstr "Хязгаараас гадуур: дахин эхэлсэн, түүнээс хойш уншаагүй"
 
+#: apps/mobile/src/navigation/details/divider-line.web.tsx
+#, fuzzy
+msgid "Bigger"
+msgstr "Томруулах"
+
 #: apps/mobile/src/features/settings/lock-setting.tsx
 #, fuzzy
 msgid "Biometric lock"
@@ -13761,6 +13766,11 @@ msgstr "Алга. Нэг диск эвдрэхэд бүгд алга болно.
 msgid "None. The next agent that you start leads the project."
 msgstr "Алга. Дараа нь эхлүүлэх агент тань төслийг удирдана."
 
+#: apps/mobile/src/navigation/details/divider-line.web.tsx
+#, fuzzy
+msgid "Normal size"
+msgstr "Хэвийн хэмжээ"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Not a backup. Deletions sync too"
@@ -18723,6 +18733,11 @@ msgstr "Хүчээр sleep-хийх"
 #, fuzzy
 msgid "Sleep or shut down"
 msgstr "Sleep-хийх эсвэл унтраах"
+
+#: apps/mobile/src/navigation/details/divider-line.web.tsx
+#, fuzzy
+msgid "Smaller"
+msgstr "Жижигрүүлэх"
 
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 #, fuzzy

@@ -1,3 +1,6 @@
+import { t } from '@lingui/core/macro';
+import { Minus, Plus, RotateCcw } from '@tamagui/lucide-icons';
+import { menuTrigger } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { View, type TamaguiElement } from 'tamagui';
 
@@ -6,6 +9,7 @@ import { pageEdge } from '@/components/page-column';
 import type { DividerLineProps } from './divider-line';
 
 const step = 24;
+const stepOfMenu = 96;
 
 const upright = {
   t: 0,
@@ -39,11 +43,12 @@ export function DividerLine({
   const ref = useRef<TamaguiElement>(null);
   const isUpright = orientation === 'vertical';
   const valueNow = useEffectEvent(() => value);
-  const move = useEffectEvent((wanted: number) => {
+  const put = (wanted: number) => {
     const next = Math.min(most, Math.max(least, Math.round(wanted)));
     onMove(next);
     return next;
-  });
+  };
+  const move = useEffectEvent(put);
   const done = useEffectEvent((last: number) => onDone(last));
   const reset = useEffectEvent(() => onReset());
 
@@ -91,9 +96,16 @@ export function DividerLine({
     return () => stop.abort();
   }, [isUpright, towardsEnd]);
 
+  const sizes = [
+    { name: 'bigger', label: t`Bigger`, icon: Plus, run: () => onDone(put(value + stepOfMenu)) },
+    { name: 'smaller', label: t`Smaller`, icon: Minus, run: () => onDone(put(value - stepOfMenu)) },
+    { name: 'normal', label: t`Normal size`, icon: RotateCcw, run: onReset },
+  ];
+
   return (
     <View z="$raised">
       <View
+        {...menuTrigger(label, sizes)}
         ref={ref}
         role="separator"
         aria-label={label}
