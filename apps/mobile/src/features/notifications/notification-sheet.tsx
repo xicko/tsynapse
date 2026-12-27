@@ -42,10 +42,10 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
       <NotificationView query={query}>
         {(loaded) => (
           <>
-            <SheetScroll>
+            <SheetScroll shareOfScreen={0.5}>
               <NotificationText notification={loaded} />
+              <AnswerArea notification={loaded} />
             </SheetScroll>
-            <AnswerArea notification={loaded} />
             <NotificationActions
               notification={loaded}
               onOnly={(app) => void SheetManager.hide(sheetId, { payload: app })}
