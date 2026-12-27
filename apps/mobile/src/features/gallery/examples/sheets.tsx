@@ -81,9 +81,10 @@ function Questions({ data }: ShownProps) {
 function Sheets({ data }: ShownProps) {
   return (
     <State name="opens in the theme of the app">
-      <Button self="flex-start" onPress={() => openGallerySheet(data)}>
-        Open a sheet
-      </Button>
+      <InLine>
+        <Button onPress={() => openGallerySheet(data)}>Open a sheet</Button>
+        <Button onPress={() => openGallerySheet(data, true)}>Open a long form</Button>
+      </InLine>
     </State>
   );
 }

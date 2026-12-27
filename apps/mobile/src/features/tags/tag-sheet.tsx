@@ -125,7 +125,7 @@ function EditTag({ tag }: { readonly tag: Tag }) {
     });
   };
   return (
-    <BottomSheet id={sheetId} title={t`Edit tag`}>
+    <BottomSheet id={sheetId} title={t`Edit tag`} fillsPhone>
       <TagFields draft={draft} problem={form.problems.name} />
       <FormButtons
         submitLabel={t`Save`}
@@ -164,7 +164,7 @@ function CreateTag() {
   const { begin, written } = useUnfinishedTag();
   const nfc = tsynapseNative.tags;
   return (
-    <BottomSheet id={sheetId} title={made ? made.tag.name : t`New tag`}>
+    <BottomSheet id={sheetId} title={made ? made.tag.name : t`New tag`} fillsPhone>
       {made && nfc ? (
         <WriteSticker nfc={nfc} code={made.code} onWritten={written} onClose={close} />
       ) : (

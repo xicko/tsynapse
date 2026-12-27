@@ -30,6 +30,7 @@ const places = {
   wide: { items: 'center', justify: 'center', p: '$4' },
   panel: { items: 'flex-end' },
   edge: { items: 'center', justify: 'flex-end' },
+  whole: {},
 } as const;
 
 const centred = { rounded: '$4', borderWidth: '$line.hairline' } as const;
@@ -38,6 +39,7 @@ const cards = {
   wide: centred,
   panel: { grow: 1, borderInlineStartWidth: scale.line.hairline, borderStyle: 'solid' },
   edge: { borderTopLeftRadius: '$7', borderTopRightRadius: '$7' },
+  whole: { grow: 1 },
 } as const;
 
 const inside = {
@@ -45,6 +47,7 @@ const inside = {
   wide: { px: '$4', pt: '$3', pb: '$4' },
   panel: { px: '$4', pt: '$3', pb: '$4' },
   edge: { px: '$4', pt: '$4', pb: '$5' },
+  whole: { px: '$4', pt: '$4', pb: '$5' },
 } as const;
 
 const fadeIn = { from: { opacity: 0 }, to: { opacity: 1 } };
@@ -52,10 +55,10 @@ const fadeOut = { to: { opacity: 0 } };
 const slideIn = { from: { transform: [{ translateY: '100%' }] } };
 const slideOut = { to: { transform: [{ translateY: '100%' }] } };
 
-function useMovement(atTheEdge: boolean) {
+function useMovement(slides: boolean) {
   const { isClosing, leave } = useSheetAround();
   const isCalm = useReducedMotion();
-  const takes = isCalm ? 0 : atTheEdge ? motion.standard : motion.quick;
+  const takes = isCalm ? 0 : slides ? motion.standard : motion.quick;
   useEffect(() => {
     if (!isClosing) return undefined;
     const timer = setTimeout(leave, takes);
@@ -69,11 +72,11 @@ function useMovement(atTheEdge: boolean) {
   } as const;
   const fade = { ...moving, animationName: isClosing ? fadeOut : fadeIn };
   const slide = { ...moving, animationName: isClosing ? slideOut : slideIn };
-  return { dim: fade, card: atTheEdge ? slide : fade };
+  return { dim: fade, card: slides ? slide : fade };
 }
 
-type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
-  readonly form: SheetForm | 'edge';
+type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow' | 'fillsPhone'> & {
+  readonly form: SheetForm | 'edge' | 'whole';
   readonly isOnTop: boolean;
   readonly leave: () => Promise<boolean>;
 };
@@ -81,7 +84,9 @@ type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
 function SheetWindow(props: SheetWindowProps) {
   const { id, form, isOnTop, scrolls, header, children, onClose, leave } = props;
   const atTheEdge = form === 'edge';
-  const { bottom } = useSafeAreaInsets();
+  const isWhole = form === 'whole';
+  const onPhone = atTheEdge || isWhole;
+  const { top, bottom } = useSafeAreaInsets();
   const { body, placeCard, placeBody, placeButtons } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
   const wrongFields = useWrongFields({ view: body, scroller: scrollingBody });
@@ -90,7 +95,7 @@ function SheetWindow(props: SheetWindowProps) {
   const { pb, ...sides } = inside[form];
   const hasFooter = footer.length > 0;
   const Body = scrolls ? ScrollingBody : YStack;
-  const movement = useMovement(atTheEdge);
+  const movement = useMovement(onPhone);
   const pressOutside = () => {
     const field = typedField();
     if (field) field.focus();
@@ -112,7 +117,8 @@ function SheetWindow(props: SheetWindowProps) {
           ref={placeCard}
           shrink={1}
           minH={0}
-          pb={atTheEdge ? bottom : 0}
+          pt={isWhole ? top : 0}
+          pb={onPhone ? bottom : 0}
           bg="$raised"
           borderColor="$borderColor"
           overflow="hidden"
@@ -128,7 +134,7 @@ function SheetWindow(props: SheetWindowProps) {
           </GestureDetector>
           <FooterPlace value={place}>
             <WrongFieldsInside value={wrongFields}>
-              <Body ref={placeBody} shrink={1} minH={0}>
+              <Body ref={placeBody} grow={isWhole ? 1 : 0} shrink={1} minH={0}>
                 <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
                   {children}
                 </YStack>
@@ -146,8 +152,10 @@ function SheetWindow(props: SheetWindowProps) {
   );
 }
 
-export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
-  const form = useShowsDialogs() ? inWideWindow : 'edge';
+export function SheetFrame({ title, inWideWindow, fillsPhone, ...frame }: SheetFrameProps) {
+  const onPhone = fillsPhone ? 'whole' : 'edge';
+  const isWide = useShowsDialogs();
+  const form = isWide ? inWideWindow : onPhone;
   const [isOnTop, setIsOnTop] = useState(false);
   const isLeaving = use(SheetAround)?.isClosing === true;
   const { note, leave } = useLeaving(frame.onClose);
@@ -164,7 +172,7 @@ export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
       <TypedInside value={note}>
         <SheetWindow {...frame} form={form} isOnTop={isOnTop} leave={leave} />
       </TypedInside>
-      <ToastHost coversButtons={form === 'edge' && !isLeaving} />
+      <ToastHost coversButtons={!isWide && !isLeaving} />
     </Modal>
   );
 }
@@ -176,4 +184,5 @@ const styles = StyleSheet.create({
   wide: { width: '100%', maxWidth: scale.width.wide, maxHeight: '90%' },
   panel: { width: '100%', maxWidth: scale.width.narrow, height: '100%' },
   edge: { width: '100%', maxWidth: scale.width.wide, maxHeight: '90%' },
+  whole: { width: '100%', height: '100%' },
 });

@@ -129,6 +129,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
+      fillsPhone
       title={job ? titleOfChange : commandOn === undefined ? t`New job` : t`New command`}
       subtitle={job && !isCommand ? kindLabel(job.kind) : undefined}
     >

@@ -22,7 +22,7 @@ The first line that fits is the answer.
 | Popover | a few words about what was pressed, or one or two controls for it, without typing |
 | Question | only before something that cannot be taken back, that opens a door, or that leaves the app. Everything else happens at once and offers Undo |
 | Sheet | one small task that belongs to what lies under it, with up to three fields |
-| Form that fills the phone | more than three fields, or a second step. In a wide window it is a dialog |
+| Form that fills the phone (`fillsPhone` of `BottomSheet`) | more than three fields, or a second step. In a wide window it is a dialog |
 | Screen | it has an address, holds a list that grows, or something leads on from it |
 
 **A question says why it asks.** `confirm` does not compile without `because`: `'lost'` makes its button red, `'access'` opens a door, `'outside'` leaves the app. When none fits, do it and offer Undo.

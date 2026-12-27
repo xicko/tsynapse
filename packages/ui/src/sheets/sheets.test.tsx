@@ -1,5 +1,6 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useState } from 'react';
 import { Text } from 'tamagui';
@@ -51,6 +52,14 @@ function Name() {
   return (
     <BottomSheet id={id} title="Rename">
       <TextField label="Name" value={name} onChangeText={setName} />
+    </BottomSheet>
+  );
+}
+
+function Form() {
+  return (
+    <BottomSheet id={id} title="A form" fillsPhone>
+      <Text>Many fields</Text>
     </BottomSheet>
   );
 }
@@ -137,6 +146,17 @@ test('keeps its buttons below what scrolls', () => {
     'Dear reader',
     'Done',
   ]);
+});
+
+test.each([
+  ['fills a phone and cannot be pulled away by mistake', 390, { detents: [1], draggable: false }],
+  ['is as high as what is in it in a wide window', 840, { detents: ['auto'] }],
+])('a long form %s', (_, width, form) => {
+  const usual = Dimensions.get('window');
+  Dimensions.set({ window: { ...usual, width } });
+  open(Form);
+  expect(sheet().props).toMatchObject(form);
+  act(() => Dimensions.set({ window: usual }));
 });
 
 test('hands its own list to the sheet', () => {

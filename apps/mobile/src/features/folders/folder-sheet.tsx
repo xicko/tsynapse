@@ -208,6 +208,7 @@ export function FolderSheet({ payload }: SheetProps<'folder-sheet'>) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
+      fillsPhone
       title={folder ? t`Change ${{ name: folder.name }}` : t`Sync a folder`}
     >
       {isGone ? <Text>{t`This folder is not synced any more.`}</Text> : null}

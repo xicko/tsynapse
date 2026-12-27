@@ -202,6 +202,7 @@ export function LaterSheet({ payload }: SheetProps<'later-sheet'>) {
     <BottomSheet
       id={laterSheetId}
       inWideWindow="wide"
+      fillsPhone
       title={payload ? titles[payload.kind] : titles.session}
     >
       {payload ? <LaterForm request={payload} /> : null}

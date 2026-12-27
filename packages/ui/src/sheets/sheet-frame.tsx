@@ -1,4 +1,4 @@
-import { TrueSheet } from '@lodev09/react-native-true-sheet';
+import { TrueSheet, type TrueSheetProps } from '@lodev09/react-native-true-sheet';
 import { useCallback, useReducer, useRef, type ContextType } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -19,12 +19,24 @@ import { useWrongFields, WrongFieldsInside, type Scroller } from './wrong-fields
 type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
 const noEdges = { top: 0, left: 0, right: 0, bottom: 0 };
-const detents: ['auto'] = ['auto'];
 const shareOfScreen = 0.85;
 const buttonsBelow = { px: '$4', pt: '$2', pb: '$4', gap: '$3' } as const;
 const roomBelow = { height: '$4' } as const;
 const wholeField = { keyboardScrollOffset: scale.space[5] };
+const wholePhone = {
+  detents: [1],
+  cornerRadius: 0,
+  grabber: false,
+  draggable: false,
+} satisfies Partial<TrueSheetProps>;
 const grabber = { width: scale.size[7], height: scale.size[1], topMargin: scale.space[1] };
+
+const atTheEdge = (height: number) =>
+  ({
+    detents: ['auto'],
+    cornerRadius: scale.radius[7],
+    maxContentHeight: height * shareOfScreen,
+  }) satisfies Partial<TrueSheetProps>;
 
 function useList() {
   const scrollableRef = useRef<List>(null);
@@ -41,10 +53,12 @@ const scrollView: Scroller<ScrollViewInstance> = {
   scrollTo: (view, y, animated) => view.scrollTo({ y, animated }),
 };
 
-export function SheetFrame({ id, title, scrolls, header, children, onClose }: SheetFrameProps) {
+export function SheetFrame(props: SheetFrameProps) {
+  const { id, title, scrolls, fillsPhone, header, children, onClose } = props;
   const { holdsTyped, note, leave } = useLeaving(onClose);
   const theme = useTheme();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const isWhole = fillsPhone && width < scale.width.wide;
   const { place, footer } = useFooter();
   const { scrollableRef, setList } = useList();
   const view = useRef<ScrollViewInstance>(null);
@@ -68,20 +82,18 @@ export function SheetFrame({ id, title, scrolls, header, children, onClose }: Sh
       <TrueSheet
         {...useNativeSheet()}
         testID={id}
-        detents={detents}
         initialDetentIndex={0}
         dismissible={!holdsTyped}
         onDismissAttempt={() => void leave()}
-        maxContentHeight={height * shareOfScreen}
         maxContentWidth={scale.width.wide}
-        cornerRadius={scale.radius[7]}
+        {...(isWhole ? wholePhone : atTheEdge(height))}
         backgroundColor={theme.raised.val}
         dimOpacity={0.3}
         grabberOptions={{ ...grabber, color: theme.borderStrong.val }}
         accessibilityOptions={{ paneTitle: title }}
         scrollableRef={scrollableRef}
         scrollableOptions={wholeField}
-        style={styles.content}
+        style={isWhole ? styles.whole : styles.content}
         header={
           <View px="$4" pt="$3">
             {header}
@@ -116,4 +128,4 @@ export function SheetFrame({ id, title, scrolls, header, children, onClose }: Sh
   );
 }
 
-const styles = StyleSheet.create({ content: { flexShrink: 1 } });
+const styles = StyleSheet.create({ content: { flexShrink: 1 }, whole: { flex: 1 } });
