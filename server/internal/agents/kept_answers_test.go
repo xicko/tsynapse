@@ -111,6 +111,47 @@ func TestAKeptAnswerIsNotReplacedByAnother(t *testing.T) {
 	}
 }
 
+func TestANoReplacesAKeptYes(t *testing.T) {
+	t.Parallel()
+	for name, keep := range map[string]bool{"from a page": true, "from a bubble": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			id := b.startOne().ID
+			approvalID := b.askThenLeave(id)
+			b.keep(b.phone, approvalID, "allow")
+			response := b.laptop.Post("/agent-approvals/"+approvalID+"/decision", map[string]any{"decision": "deny", "keep": keep, "reason": "other folder"})
+			coretest.WantStatus(t, response.Code, http.StatusOK)
+			if decision := b.askAgain(id, approvalID).wait(t); decision.Allowed || decision.Reason != "other folder" {
+				t.Fatalf("the agent received %+v", decision)
+			}
+			if told := b.toldOfDropped(); len(told) > 0 {
+				t.Fatalf("the owner hears %q", told)
+			}
+		})
+	}
+}
+
+func TestTheSameAnswerToAQuestionCountsOnceAndANoDoesNotReplaceIt(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	asked := b.request(id, kindQuestion, "Which?", nodelink.AgentQuestion{Text: "Which?", Choices: []nodelink.AgentChoice{{Label: "This"}, {Label: "That"}}})
+	asked.cancel()
+	asked.waitForLoss(t)
+	inWords := map[string]any{"decision": "allow", "keep": true, "answers": []map[string]any{{"choices": []int{}, "text": "neither"}}}
+	give := func(answer map[string]any) int {
+		return b.phone.Post("/agent-approvals/"+asked.id+"/decision", answer).Code
+	}
+	for range 2 {
+		coretest.WantStatus(t, give(inWords), http.StatusOK)
+	}
+	coretest.WantStatus(t, give(map[string]any{"decision": "deny", "keep": true}), http.StatusConflict)
+	if kept := b.approval(asked.id).KeptAnswer; kept == nil || len(kept.Answers) != 1 || kept.Answers[0].Text != "neither" {
+		t.Fatalf("the hub keeps %+v", kept)
+	}
+}
+
 func TestAnAnswerIsNotKeptForAComputerThatListens(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

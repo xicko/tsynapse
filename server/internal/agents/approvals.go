@@ -291,7 +291,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errTooLate
 			approval, err = made.expire(ctx, current)
 			return err
-		case kept != nil:
+		case kept != nil && !kept.isOverruledBy(given, current.Kind):
 			if !kept.isRepeatedBy(given) {
 				refusal = errDecided
 			}

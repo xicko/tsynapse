@@ -60,6 +60,10 @@ func (k keptAnswer) isRepeatedBy(given answer) bool {
 		slices.EqualFunc(own.answers, given.answers, func(one, other AgentAnswer) bool { return reflect.DeepEqual(one, other) })
 }
 
+func (k keptAnswer) isOverruledBy(given answer, kind string) bool {
+	return k.Decision == decisionAllow && !given.allow && kind != kindQuestion
+}
+
 func keptIn(approval store.AgentApproval) (*keptAnswer, error) {
 	if approval.KeptAnswer == nil {
 		return nil, nil

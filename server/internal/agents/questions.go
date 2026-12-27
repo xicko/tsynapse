@@ -219,9 +219,7 @@ func answersFrom(given []AgentAnswer) ([]AgentAnswer, error) {
 		if err != nil {
 			return nil, err
 		}
-		choices := slices.Clone(answer.Choices)
-		slices.Sort(choices)
-		kept := AgentAnswer{Choices: choices, Text: strings.TrimSpace(storable(answer.Text))}
+		kept := AgentAnswer{Choices: slices.Sorted(slices.Values(answer.Choices)), Text: strings.TrimSpace(storable(answer.Text))}
 		for _, id := range attachments {
 			kept.Attachments = append(kept.Attachments, id.String())
 		}
