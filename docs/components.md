@@ -10,7 +10,9 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 | `packages/ui/src/<family>/<component>.tsx` | a component of a family: `choices`, `fields`, `dates`, `popover`, `show`, `content` | `@tsynapse/ui/choices/switch` |
 | `apps/mobile/src/components` | what needs the app, such as the hub or an address | `@/components/…` |
 
-`@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so a page loads it only when it uses it. One that no page uses costs the start nothing. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
+`@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
+
+**What two pages use is loaded at the start,** because the bundler puts shared code there, and the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` in the family `dates` does it, and all parts that need this library go through the same file.
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 

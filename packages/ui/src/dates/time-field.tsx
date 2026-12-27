@@ -4,8 +4,8 @@ import type { LoadChoosing } from './parts/pick';
 import { PickerField, type PickerFieldProps } from './parts/picker-field';
 import { asClock, asHour, notAnHour } from './parts/writings';
 
-const loadTime: LoadChoosing = async () => (await import('./parts/choose-time')).ChooseTime;
-const loadHour: LoadChoosing = async () => (await import('./parts/choose-time')).ChooseHour;
+const loadTime: LoadChoosing = async () => (await import('./parts/choosing')).ChooseTime;
+const loadHour: LoadChoosing = async () => (await import('./parts/choosing')).ChooseHour;
 
 const anyTime = { writing: asClock, closesAtOnce: false, loadChoosing: loadTime } as const;
 const onlyHours = {

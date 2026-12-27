@@ -1,9 +1,9 @@
-import { Calendar } from '../calendar';
+import { DayCalendar } from './day-calendar';
 import type { ChoosingProps } from './pick';
 
 export function ChooseDay({ label, value, request, onChange }: ChoosingProps) {
   return (
-    <Calendar
+    <DayCalendar
       takesFocus
       label={label}
       value={value}
