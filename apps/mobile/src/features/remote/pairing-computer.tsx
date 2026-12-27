@@ -7,10 +7,10 @@ import { YStack } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
 import { FaceInChip } from '@/features/devices/face-in-chip';
-import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { sentence } from '@/sentences/sentence';
 
 import { remoteKeys } from './keys';
 import { ObstacleLine } from './obstacle-line';

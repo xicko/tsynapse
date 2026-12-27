@@ -3,8 +3,8 @@ import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import type { BadgeTone } from '@tsynapse/ui';
 
 import { formatBytes } from '@/features/files/file-facts';
-import { sentence } from '@/features/nodes/capabilities';
 import { inAList } from '@/sentences/in-a-list';
+import { sentence } from '@/sentences/sentence';
 import { sinceTime } from '@/time/format-time';
 
 export type ComputerState = { readonly tone: BadgeTone; readonly words: string };

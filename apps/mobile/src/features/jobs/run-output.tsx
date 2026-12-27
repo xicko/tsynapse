@@ -7,9 +7,9 @@ import { Fold } from '@tsynapse/ui/show/fold';
 import { use } from 'react';
 import { YStack } from 'tamagui';
 
+import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
 import { PageIsShown } from '@/events/shown-age';
-import { CopyButton } from '@/features/devices/copy-button';
 import { formatBytes } from '@/features/files/file-facts';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';

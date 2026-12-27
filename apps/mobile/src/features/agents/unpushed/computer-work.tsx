@@ -20,14 +20,14 @@ import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { revealHidden } from '@/components/plain-text';
 import { useTellAnswer } from '@/features/nodes/in-order-of-answers';
 import { computerTooOld, hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
+import { sentence } from '@/sentences/sentence';
 import { useNow } from '@/time/use-now';
 
 import { whoIsOlder } from '../changes/change-queries';
-import { revealHidden } from '../text/plain-text';
 
 import { useUnpushed } from './unpushed-queries';
 import {

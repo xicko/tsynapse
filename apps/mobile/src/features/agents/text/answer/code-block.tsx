@@ -6,9 +6,9 @@ import { memo } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
+import { PlainText } from '@/components/plain-text-view';
 
 import { languageName } from '../markdown/languages';
-import { PlainText } from '../plain-text-view';
 
 const linesPerPiece = 40;
 const longestLine = 1_000;

@@ -6,6 +6,7 @@ import { View } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
+import { revealHidden } from '@/components/plain-text';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { PlannedPrompts } from '@/features/later/planned-prompts';
 import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
@@ -34,7 +35,6 @@ import { addressWith } from '../sides/shown-sides';
 import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionTasks } from '../tasks/session-tasks';
-import { revealHidden } from '../text/plain-text';
 import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';

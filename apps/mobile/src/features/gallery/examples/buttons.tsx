@@ -17,10 +17,10 @@ import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { Link } from '@tsynapse/ui/show/link';
 import { View, XStack, YStack } from 'tamagui';
 
+import { CopyButton, CopyRow } from '@/components/copy-button';
 import { FormButtons } from '@/components/form-buttons';
 import { WideButton } from '@/components/wide-button';
 import { CardButton } from '@/features/agents/card-button';
-import { CopyButton, CopyRow } from '@/features/devices/copy-button';
 import { KeyButton, ModifierButton } from '@/features/terminals/key-bar/key-button';
 
 import type { Examples } from '../catalog';

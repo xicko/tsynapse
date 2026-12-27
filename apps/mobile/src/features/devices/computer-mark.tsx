@@ -2,10 +2,11 @@ import { PlatformIcon } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View } from 'tamagui';
 
-import { Character, smallSizes, type SmallSize } from './characters/character';
-import { characterOf } from './characters/characters';
-import { useIsGlad } from './characters/gladness';
-import { stateWhile } from './characters/poses';
+import { Character, smallSizes, type SmallSize } from '@/characters/character';
+import { characterOf } from '@/characters/characters';
+import { useIsGlad } from '@/characters/gladness';
+import { stateWhile } from '@/characters/poses';
+
 import { useLookOf } from './devices-queries';
 
 const systemSizes = { row: 12, line: 10 } as const satisfies Record<SmallSize, number>;

@@ -26,7 +26,9 @@ jest.mock('@/hub/use-hub-address', () => ({ useHubAddress: () => 'http://hub.tes
 jest.mock('@/features/clipboard/load-picture', () => ({
   loadPicture: (...asked: [unknown, string, AbortSignal]) => mockLoad(...asked),
 }));
-jest.mock('@/queries/use-tailnet-devices', () => ({ useTailnetDevices: () => ({ devices: [] }) }));
+jest.mock('@/features/devices/use-tailnet-devices', () => ({
+  useTailnetDevices: () => ({ devices: [] }),
+}));
 jest.mock('@/features/clipboard/clip-queries', () => ({
   ...jest.requireActual<typeof ClipQueries>('@/features/clipboard/clip-queries'),
   useClips: () => ({ data: mockLists.clips, hasNextPage: false, refetch: mockRefetch }),

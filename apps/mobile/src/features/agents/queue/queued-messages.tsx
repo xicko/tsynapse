@@ -5,12 +5,12 @@ import { Button, FadeIn, IconButton, Reveal, showToast, Text } from '@tsynapse/u
 import { XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
 import { showFailure } from '@/hub/show-failure';
 
 import { attachedFrom, describeAttachments } from '../attachments/attachment';
 import { FoldedList } from '../folded-list';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 import { useTakeBack, useWaitingMessages } from '../sessions/waiting-queries';
 
 import { describeHeld } from './held';

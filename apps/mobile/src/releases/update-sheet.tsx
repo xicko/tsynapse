@@ -13,7 +13,7 @@ import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
 import { View, XStack } from 'tamagui';
 
-import { QuietCat } from '@/features/devices/characters/quiet-cat';
+import { QuietCat } from '@/characters/quiet-cat';
 
 import { useUpdateOfferStore, type OfferPhase, type UpdateOffer } from './update-offer';
 

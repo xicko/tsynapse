@@ -4,9 +4,10 @@ import { Button, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
+
 import { describeAttachments } from '../attachments/attachment';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 
 type WaitingRowProps = {
   readonly text: string;

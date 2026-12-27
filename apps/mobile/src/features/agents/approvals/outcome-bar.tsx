@@ -4,12 +4,12 @@ import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { goOnToApproval, returnToSession } from '../open-agent';
 import { AskAgain, stoppedUnanswered } from '../sessions/ask-again';
-import { PlainText } from '../text/plain-text-view';
 import { useDeviceName } from '../use-computers';
 
 import { useWaitingApprovals } from './approval-queries';

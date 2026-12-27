@@ -1,9 +1,10 @@
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 
+import { PlainText } from '@/components/plain-text-view';
+
 import { askingHelper } from '../helpers/helper-words';
 import { providerName, workplaceName } from '../names';
 import { useAskingWorker } from '../projects/project-queries';
-import { PlainText } from '../text/plain-text-view';
 
 type RequestPlaceProps = {
   readonly approval: AgentApproval;

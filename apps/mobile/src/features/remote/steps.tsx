@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Section, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { CopyButton } from '@/features/devices/copy-button';
+import { CopyButton } from '@/components/copy-button';
 
 export type Way = {
   readonly title: string;

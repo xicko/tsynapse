@@ -5,10 +5,10 @@ import { showToast } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { tsynapseNative } from 'tsynapse-native';
 
-import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
 import type { failureLook } from '@/hub/show-failure';
 import { openOnTab } from '@/navigation/places';
+import { sentence } from '@/sentences/sentence';
 import { openSheet } from '@/sheets/open-sheet';
 import { sinceTime } from '@/time/format-time';
 

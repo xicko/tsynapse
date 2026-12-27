@@ -5,7 +5,7 @@ import { LinedRow } from '@tsynapse/ui/show/line';
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 

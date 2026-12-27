@@ -4,11 +4,11 @@ import { CircleAlert, CircleCheck, CircleHelp } from '@tamagui/lucide-icons';
 import { Card, scale, Section, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { CopyButton } from '@/components/copy-button';
+import { PlainText } from '@/components/plain-text-view';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';
 
-import { CopyButton } from '../copy-button';
 import { isComputer } from '../device-facts';
 
 import { fixOf, unreadOf, whyUnread } from './readiness';

@@ -3,7 +3,7 @@ import { Button, OfflineState } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { tsynapseNative, type Tailscale } from 'tsynapse-native';
 
-import { QuietCat } from '@/features/devices/characters/quiet-cat';
+import { QuietCat } from '@/characters/quiet-cat';
 import { connectTailscale } from '@/features/services/connect-tailscale';
 import { openScreen } from '@/features/services/open-screen';
 import { useHub } from '@/hub/hub-session';

@@ -1,8 +1,9 @@
 import { plural } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { isRunning } from '../overview/arrange-sessions';
-import { revealHidden } from '../text/plain-text';
 
 const fence = /```\w*/g;
 const link = /!?\[([^\]]*)\]\([^)]*\)/g;

@@ -66,7 +66,7 @@ test('the icons have solid colors of the app that a white letter can be read on'
 });
 
 test('a bubble writes out the same hidden characters as the app', () => {
-  const app = read('../../src/features/agents/text/plain-text.ts');
+  const app = read('../../src/components/plain-text.ts');
   const bubble = read('android/src/main/java/expo/modules/tsynapsenative/bubble/HiddenText.kt');
   for (const name of ['hiddenRanges', 'keycapRanges', 'emojiRanges']) {
     const inApp = app.slice(app.indexOf(`const ${name}`), app.indexOf('];', app.indexOf(name)));

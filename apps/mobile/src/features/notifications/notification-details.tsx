@@ -4,8 +4,8 @@ import { Ban, Filter, Trash2, Workflow } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { CopyButton } from '@/features/devices/copy-button';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { CopyButton } from '@/components/copy-button';
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

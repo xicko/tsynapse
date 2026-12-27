@@ -4,7 +4,7 @@ import { PlatformIcon, Reveal, Text, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { YStack } from 'tamagui';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 
 import { longestPath, type FolderDraft } from './folder-draft';
 import { contentsOf, type Helper } from './folder-text';

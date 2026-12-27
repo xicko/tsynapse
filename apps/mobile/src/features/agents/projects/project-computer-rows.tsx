@@ -3,11 +3,11 @@ import type { AgentProject } from '@tsynapse/api';
 import { Group, PlatformIcon, Row } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { openDevice } from '@/features/devices/open-device';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { WorkDot } from './project-computers';

@@ -6,8 +6,9 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useMemo } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
+
 import { showLines } from '../../text/more-words';
-import { PlainText } from '../../text/plain-text-view';
 import { useShare } from '../../text/use-share';
 
 import { diffRuns, firstRuns, type DiffRun, type DiffRunKind } from './diff-runs';

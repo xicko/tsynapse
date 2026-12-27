@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
+import { removeHidden } from '@/components/plain-text';
 import { safeFileName } from '@/features/files/on-device/safe-file-name';
-
-import { removeHidden } from '@/features/agents/text/plain-text';
 
 export type PageFile = { readonly name: string; readonly html: string };
 

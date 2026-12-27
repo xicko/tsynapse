@@ -18,8 +18,8 @@ import { XStack, YStack } from 'tamagui';
 import { isMissing } from '@/hub/is-missing';
 import { hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
+import { sentence } from '@/sentences/sentence';
 
-import { sentence } from './capabilities';
 import { useTellAnswer } from './in-order-of-answers';
 
 type Asked<Data> = {

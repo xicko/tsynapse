@@ -3,13 +3,13 @@ import type { AgentConversationHit } from '@tsynapse/api';
 import { Name, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { shortTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
 import { openConversation } from '../open-agent';
 import { ExcerptText } from '../overview/excerpt-text';
-import { revealHidden } from '../text/plain-text';
 
 type ConversationCardProps = {
   readonly nodeId: string;

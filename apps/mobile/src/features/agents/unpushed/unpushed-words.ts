@@ -1,10 +1,10 @@
 import { plural, t } from '@lingui/core/macro';
 import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { timeAgo } from '@/time/format-time';
 
 import { notCommitted, notPushed, sentenceOf } from '../publish/branch-words';
-import { revealHidden } from '../text/plain-text';
 
 export type RepositoryWork = {
   readonly path: string;

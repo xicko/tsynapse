@@ -3,13 +3,13 @@ import type { Node, UnfinishedCode, UnfinishedCodePush } from '@tsynapse/api';
 import { confirm, showToast } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
-import { revealHidden } from '../text/plain-text';
 
 import { pushQuestion } from './push-words';
 import { keyOf } from './unpushed-words';

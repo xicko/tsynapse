@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 
-import { revealHidden } from '../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 export const todosTitle = t`Left for you`;
 

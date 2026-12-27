@@ -6,11 +6,11 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { FormButtons } from '@/components/form-buttons';
+import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { folderName } from '../names';
 import { useSession } from '../sessions/session-queries';
-import { revealHidden } from '../text/plain-text';
 
 import { useOrganizeSession } from './organize-queries';
 

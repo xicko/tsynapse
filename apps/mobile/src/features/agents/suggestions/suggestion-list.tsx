@@ -4,9 +4,9 @@ import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
+import { PlainText } from '@/components/plain-text-view';
 
 import { useBelowBar } from '../bottom-bar';
-import { PlainText } from '../text/plain-text-view';
 
 import { keepsFocus } from './keeps-focus';
 import type { Suggestion } from './suggestion';

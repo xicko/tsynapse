@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 
-import { wasRefused } from '@/features/agents/refused';
 import { failureMessage } from '@/hub/failure';
+import { wasRefused } from '@/hub/refused';
 
 import { Notice } from './notice';
 

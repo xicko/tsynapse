@@ -4,6 +4,7 @@ import { Row, Text } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { View, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { BesideList } from '@/navigation/details/beside-list';
 import { GroupedList } from '@/queries/grouped-list';
 import { withRows } from '@/queries/with-data';
@@ -11,7 +12,6 @@ import { useNow } from '@/time/use-now';
 
 import { openProject, openPull } from '../open-agent';
 import { pullRequestProblem } from '../publish/branch-words';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { useOpenPulls } from './pull-queries';

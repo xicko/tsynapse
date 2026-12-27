@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Card, Section, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { PlainText } from './text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 
 type LeftOutRow = { readonly key: string; readonly title: string; readonly message: string };
 

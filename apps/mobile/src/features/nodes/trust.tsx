@@ -3,9 +3,10 @@ import type { Node, WithheldCapability } from '@tsynapse/api';
 import { Button, confirm } from '@tsynapse/ui';
 
 import { ownerAgrees } from '@/lock/authenticate';
+import { sentence } from '@/sentences/sentence';
 import { timeAgo } from '@/time/format-time';
 
-import { capabilityIcon, howToTrust, sentence, type TrustedCapability } from './capabilities';
+import { capabilityIcon, howToTrust, type TrustedCapability } from './capabilities';
 import { NodeNote } from './node-note';
 import { useTrust } from './trust-queries';
 

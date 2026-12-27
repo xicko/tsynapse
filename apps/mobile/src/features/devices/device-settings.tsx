@@ -3,6 +3,7 @@ import type { Device } from '@tsynapse/api';
 import { Group, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { characterOf } from '@/characters/characters';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 import { AgentWatchSwitch } from '@/features/terminals/watch/agent-watch-switch';
 import { openSheet } from '@/sheets/open-sheet';
@@ -10,7 +11,6 @@ import { openSheet } from '@/sheets/open-sheet';
 import { agentUse } from './agent-use';
 import { alwaysOn } from './always-on';
 import { openCharacters } from './characters/character-sheet';
-import { characterOf } from './characters/characters';
 import { ComputerSection } from './computer-section';
 import { ConfigChoice } from './config-choice';
 import { ConfigSwitches } from './config-switches';

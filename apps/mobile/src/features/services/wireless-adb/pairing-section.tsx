@@ -9,8 +9,8 @@ import type {
   WirelessAdb,
 } from 'tsynapse-native';
 
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { PairingComputer, usePairingChoice } from '@/features/remote/pairing-computer';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { useWirelessAdbState } from './wireless-adb-state';
 

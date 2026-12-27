@@ -4,11 +4,11 @@ import { GitMerge } from '@tamagui/lucide-icons';
 import { Button, confirm } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
+import { revealHidden } from '@/components/plain-text';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
 
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { isMergeOffered, whatHoldsBack } from './merge-words';

@@ -3,9 +3,9 @@ import { scale, Text } from '@tsynapse/ui';
 import { ChevronRight, UserRound, UsersRound } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { clockTime } from '@/time/format-time';
 
-import { revealHidden } from '../../text/plain-text';
 import { FailedMark, FlatRow } from '../steps/step-row';
 import { TitleLine, titleParts } from '../steps/step-title';
 

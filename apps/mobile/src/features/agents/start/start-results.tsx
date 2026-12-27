@@ -6,10 +6,10 @@ import { router } from 'expo-router';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { PlainText } from '@/components/plain-text-view';
 
 import { folderName, providerName } from '../names';
 import { openSession } from '../open-agent';
-import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 type StartResultsProps = {

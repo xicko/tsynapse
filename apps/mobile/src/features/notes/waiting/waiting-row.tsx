@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, IconButton, Problem, showToast } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { CopyButton } from '@/features/devices/copy-button';
+import { CopyButton } from '@/components/copy-button';
 
 import { NoteBubble } from '../note-bubble';
 import { useNoteMenu } from '../note-menu';

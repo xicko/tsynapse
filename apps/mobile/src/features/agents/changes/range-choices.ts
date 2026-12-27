@@ -2,8 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { AgentTurn } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { whatWasTakenBack } from '../take-back/what-was-taken-back';
-import { revealHidden } from '../text/plain-text';
 
 import { detailOfTurn } from './range-text';
 import { everything, keyOf, nameOfTurn, type Range } from './ranges';

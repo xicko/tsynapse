@@ -3,11 +3,11 @@ import type { AgentEvent } from '@tsynapse/api';
 import { Button, endGoesBelow, Problem, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
 
 import { useOpensAll } from '../../shown/shown-work';
 import { FoldableText } from '../../text/foldable-text';
-import { PlainText } from '../../text/plain-text-view';
 
 import { DiffView } from './diff-view';
 import { changesOf, describe, statusOf, type Step } from './step';

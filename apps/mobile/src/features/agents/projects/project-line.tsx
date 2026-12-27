@@ -7,10 +7,10 @@ import { LoadingShape, SkeletonText } from '@tsynapse/ui/show/skeleton';
 import { View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { revealHidden } from '@/components/plain-text';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers, ProjectComputers } from './project-computers';

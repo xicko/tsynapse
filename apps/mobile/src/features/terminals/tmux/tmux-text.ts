@@ -1,8 +1,8 @@
 import { plural, t } from '@lingui/core/macro';
 import type { TmuxSession, TmuxWindow } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { providerName } from '@/features/agents/names';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { firstInAList } from '@/sentences/in-a-list';
 import { timeAgo } from '@/time/format-time';
 

@@ -3,12 +3,12 @@ import type { AgentTodo } from '@tsynapse/api';
 import { Undo2 } from '@tamagui/lucide-icons';
 import { Reveal, Row, withoutPicture } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
 import { momentWords } from '@/features/later/moments';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { FoldedList } from '../folded-list';
-import { revealHidden } from '../text/plain-text';
 
 import { useLaterTodos } from './todo-queries';
 import { useSettling } from './use-settling';

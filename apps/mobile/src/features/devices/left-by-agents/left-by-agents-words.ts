@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentLeftover, AgentLeftoverList } from '@tsynapse/api';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { formatBytes } from '@/features/files/file-facts';
 import { lastPart } from '@/features/terminals/known-folders';
 import { timeAgo } from '@/time/format-time';

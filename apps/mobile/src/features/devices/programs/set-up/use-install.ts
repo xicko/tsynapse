@@ -2,9 +2,9 @@ import { t } from '@lingui/core/macro';
 import { ApiError, type ChosenList, type Node } from '@tsynapse/api';
 import { useState } from 'react';
 
-import { sentence } from '@/features/nodes/capabilities';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
 import { showFailure } from '@/hub/show-failure';
+import { sentence } from '@/sentences/sentence';
 
 import { useWriteList } from '../programs-queries';
 

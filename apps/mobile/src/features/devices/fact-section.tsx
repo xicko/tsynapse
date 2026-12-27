@@ -18,7 +18,7 @@ import { Fold } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { CopyButton } from './copy-button';
+import { CopyButton } from '@/components/copy-button';
 
 export const leastLetters = 14;
 

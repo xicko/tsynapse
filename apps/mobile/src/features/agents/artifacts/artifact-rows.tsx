@@ -26,6 +26,7 @@ import { useState, type ReactElement } from 'react';
 import { View, XStack } from 'tamagui';
 
 import type { EmptyWords } from '@/components/empty-page';
+import { revealHidden } from '@/components/plain-text';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { showFailure } from '@/hub/show-failure';
 import { useHubAddress } from '@/hub/use-hub-address';
@@ -38,7 +39,6 @@ import { useNow } from '@/time/use-now';
 
 import { attachmentAddress } from '../attachments/attachment';
 import { pagesOf } from '../pages/pages-of';
-import { revealHidden } from '../text/plain-text';
 
 import { useReview, useStar } from './artifact-queries';
 import { byDay, iconOf, partsOf } from './artifact-words';

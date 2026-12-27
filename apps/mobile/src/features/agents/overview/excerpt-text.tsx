@@ -2,7 +2,8 @@ import { t } from '@lingui/core/macro';
 import type { AgentExcerpt } from '@tsynapse/api';
 
 import { Text, TextPart } from '@tsynapse/ui';
-import { revealHidden } from '../text/plain-text';
+
+import { revealHidden } from '@/components/plain-text';
 
 type ExcerptTextProps = {
   readonly excerpt: Pick<AgentExcerpt, 'kind' | 'before' | 'match' | 'after'>;

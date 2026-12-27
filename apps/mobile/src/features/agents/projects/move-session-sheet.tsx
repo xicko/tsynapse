@@ -5,12 +5,12 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { useOrganizeSession } from '../organize/organize-queries';
 import { useSession } from '../sessions/session-queries';
-import { revealHidden } from '../text/plain-text';
 
 import { ProjectChoices } from './project-choices';
 import { useProject } from './project-queries';

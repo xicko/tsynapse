@@ -3,9 +3,9 @@ import type { AgentProject } from '@tsynapse/api';
 import { FolderGit2, Folder } from '@tamagui/lucide-icons';
 import { EmptyState, Group, Row } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
 import { QueryView } from '@/queries/query-view';
 
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { useProjects } from './project-queries';

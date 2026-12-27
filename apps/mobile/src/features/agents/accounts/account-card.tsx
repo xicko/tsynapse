@@ -3,10 +3,11 @@ import type { AgentAccount, Node } from '@tsynapse/api';
 import { Card, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
+
 import { lastsForDays } from '../days/day-lines';
 import { DaysFold } from '../days/days-fold';
 import { LimitDays } from '../days/limit-days';
-import { PlainText } from '../text/plain-text-view';
 
 import { LimitBars } from './limit-bars';
 import {

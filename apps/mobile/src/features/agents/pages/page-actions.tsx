@@ -5,6 +5,7 @@ import { Ellipsis, ExternalLink } from '@tamagui/lucide-icons';
 import { IconButton, showMenu, showToast } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { openAddress } from '@/features/notes/open-address';
 import { lockedFile } from '@/features/page-view/locked-file';
 import { givePage, givingPage } from '@/features/page-view/page-file';
@@ -17,7 +18,6 @@ import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 
 import { saveToFiles, useSaveToFiles } from '../artifacts/save-to-files';
 import { agentKeys } from '../keys';
-import { revealHidden } from '../text/plain-text';
 
 export function PageActions({ page }: { readonly page: AgentPage }) {
   const { api } = useHub();

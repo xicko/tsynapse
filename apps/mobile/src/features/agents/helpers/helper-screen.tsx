@@ -7,6 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { revealHidden } from '@/components/plain-text';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { useHasDetails } from '@/navigation/layout-store';
@@ -14,7 +15,6 @@ import { QueryView } from '@/queries/query-view';
 
 import { openHelper, openSession } from '../open-agent';
 import { PagesOf } from '../pages/pages-of';
-import { revealHidden } from '../text/plain-text';
 
 import { RestsUnseen } from '../sessions/rests-unseen';
 import { useHelper, useHelpers } from './helper-queries';

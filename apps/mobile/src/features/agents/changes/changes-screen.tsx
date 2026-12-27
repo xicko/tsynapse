@@ -22,6 +22,7 @@ import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { PlainText } from '@/components/plain-text-view';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { computerNeedsUpdate, hubNeedsUpdate } from '@/hub/needs-update';
 import { BesideList } from '@/navigation/details/beside-list';
@@ -45,7 +46,6 @@ import { useSession } from '../sessions/session-queries';
 import { LineCounts } from '../sessions/steps/diff-view';
 import { useWaitingMessages } from '../sessions/waiting-queries';
 import { TakeBackButton, WhyNotTakenBack } from '../take-back/take-back-button';
-import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
 

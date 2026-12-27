@@ -5,7 +5,7 @@ import { FoldHead } from '@tsynapse/ui/show/fold';
 import { memo } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 import { openAddress } from '@/features/notes/open-address';
 
 import { withoutBrokenLines, type Library } from './read-list';

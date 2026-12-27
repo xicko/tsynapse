@@ -5,10 +5,11 @@ import { Button, FadeIn, Reveal, scale, StateRing } from '@tsynapse/ui';
 import { memo, useState } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { openHelper } from '../open-agent';
 import { TitleLine, titleParts } from '../sessions/steps/step-title';
 import type { HelperStart } from '../sessions/timeline-rows';
-import { revealHidden } from '../text/plain-text';
 
 import { endingOf, helperName, kindOfHelper, signOf, titleOfNewest } from './helper-words';
 import { WorkOf } from './time-taken';

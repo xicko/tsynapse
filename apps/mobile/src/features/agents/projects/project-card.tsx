@@ -4,6 +4,7 @@ import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
 import { Badge, Group, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { shortTime } from '@/time/format-time';
 
 import { CardHead } from '../card-head';
@@ -13,7 +14,6 @@ import { DragSession } from '../sides/drag-session';
 import { useBesideItem } from '../sides/use-beside-item';
 import { windowItems } from '../window/window-items';
 import { howFar } from '../tasks/task-words';
-import { revealHidden } from '../text/plain-text';
 import { leftWords } from '../todos/todo-words';
 import { useComputers } from '../use-computers';
 

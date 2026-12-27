@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboard-frame';
 import { useThemeStore } from '@/theme/theme-store';

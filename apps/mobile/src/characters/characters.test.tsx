@@ -47,7 +47,7 @@ test('the app has a picture for each character that the hub gives, and no other'
 });
 
 test.each(characters)('the picture of $name has all cells', (character) => {
-  const folder = (expect.getState().testPath ?? '').replace(/src.features.+$/, '');
+  const folder = (expect.getState().testPath ?? '').replace(/src.characters.+$/, '');
   const picture = readFileSync(`${folder}assets/characters/${character.name}.png`);
   const size = [picture.readUInt32BE(16), picture.readUInt32BE(20)];
   expect(size).toEqual([columns * cellPixels, rowsOf(character) * cellPixels]);

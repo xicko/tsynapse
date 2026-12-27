@@ -5,11 +5,10 @@ import { Button, Spoken, StateRing, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { PlainText } from '@/components/plain-text-view';
 import { failureMessage } from '@/hub/failure';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
-
-import { PlainText } from '../text/plain-text-view';
 
 import { useTakeBackAnswer, wasAnsweredBefore } from './approval-queries';
 import { keptAnswerOf } from './kept-answer';

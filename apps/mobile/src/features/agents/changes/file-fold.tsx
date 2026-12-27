@@ -5,8 +5,9 @@ import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { LineCounts } from '../sessions/steps/diff-view';
-import { revealHidden } from '../text/plain-text';
 
 import { nameAndFolder } from './counts';
 

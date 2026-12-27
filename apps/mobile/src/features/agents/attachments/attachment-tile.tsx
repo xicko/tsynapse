@@ -4,12 +4,11 @@ import { reachable, readAsOne, scale, Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { formatBytes } from '@/features/files/file-facts';
 import { kindOf } from '@/features/files/file-kind';
 import { Picture } from '@/features/files/view/picture';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
-
-import { PlainText } from '../text/plain-text-view';
 
 import { isShown, type Attached } from './attachment';
 

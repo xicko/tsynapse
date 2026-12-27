@@ -3,10 +3,10 @@ import type { HubStatus } from '@tsynapse/api';
 import { Card, Group, Row, Section, Text } from '@tsynapse/ui';
 import { ScrollView, YStack } from 'tamagui';
 
+import { CopyButton } from '@/components/copy-button';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { ExitNodeNote } from '@/events/exit-node-note';
 import { OtherAddressNote } from '@/events/other-address-note';
-import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
 import { NeedsAttention } from '@/features/problems/needs-attention';

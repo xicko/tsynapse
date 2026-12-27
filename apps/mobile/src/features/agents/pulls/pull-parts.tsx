@@ -10,11 +10,11 @@ import { Button, Card, Group, Reveal, Row, Section, SwitchRow, Text } from '@tsy
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { askToOpen } from '../text/answer/ask-to-open';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { MarkedBody } from './marked-body';

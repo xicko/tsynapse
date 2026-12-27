@@ -5,8 +5,8 @@ import { View } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 import { columnWidths } from '@/components/page-column';
+import { revealHidden } from '@/components/plain-text';
 import { openSession } from '@/features/agents/open-agent';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { useDevices } from '@/features/devices/devices-queries';
 import { openScreen } from '@/features/remote/open-shell';
 import { clockTime } from '@/time/format-time';

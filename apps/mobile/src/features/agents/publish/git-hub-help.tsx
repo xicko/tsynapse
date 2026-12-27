@@ -3,12 +3,12 @@ import { Button, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
+import { PlainText } from '@/components/plain-text-view';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
 
 import { askToOpen } from '../text/answer/ask-to-open';
-import { PlainText } from '../text/plain-text-view';
 
 import type { Help } from './branch-words';
 

@@ -8,6 +8,7 @@ import { YStack } from 'tamagui';
 import { Fact, Facts } from '@/components/facts';
 import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
+import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
@@ -18,7 +19,6 @@ import { MultilineField } from '../multiline-field';
 import { openSession } from '../open-agent';
 import { agentWords } from '../running-model';
 import { useSession } from '../sessions/session-queries';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 import { useSessionProvider } from '../use-providers';
 

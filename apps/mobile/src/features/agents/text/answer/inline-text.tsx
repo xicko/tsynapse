@@ -2,6 +2,7 @@ import { codeStyle, scale, Text, TextPart } from '@tsynapse/ui';
 import { memo, useMemo, useState } from 'react';
 import { Link } from '@tsynapse/ui/show/link';
 
+import { revealHidden } from '@/components/plain-text';
 import { openDevice } from '@/features/devices/open-device';
 
 import { useNamedDevice } from '../../computers/named-device';
@@ -10,7 +11,6 @@ import { namesAnother, siteAt, type SiteAddress } from '../../sites/site-address
 import { useOpenSite } from '../../sites/site-queries';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
-import { revealHidden } from '../plain-text';
 
 import { agreesToOpen, askToOpen } from './ask-to-open';
 import { runGroups, type Run, type RunGroup } from './runs';

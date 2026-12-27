@@ -10,12 +10,12 @@ import {
   Zap,
 } from '@tamagui/lucide-icons';
 
+import { revealHidden } from '@/components/plain-text';
 import { providerName, workplaceName } from '@/features/agents/names';
 import { openProject, openSession } from '@/features/agents/open-agent';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { useProjects } from '@/features/agents/projects/project-queries';
 import { isLoneSession } from '@/features/agents/projects/project-words';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { groupCount } from '@/features/files/entry-text';
 import { nameOf } from '@/features/files/file-entries';

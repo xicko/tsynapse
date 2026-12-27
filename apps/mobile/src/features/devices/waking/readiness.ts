@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { Device, Node, WakeCheck } from '@tsynapse/api';
 
-import { lackOf, sentence } from '@/features/nodes/capabilities';
+import { lackOf } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 
 export type Fix = {
   readonly title: string;

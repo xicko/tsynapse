@@ -5,7 +5,7 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { managerName } from '../programs-words';
 import { keyOf, type Offer } from './set-up-plan';

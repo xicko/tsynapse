@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietCat } from '@/features/devices/characters/quiet-cat';
+import { QuietCat } from '@/characters/quiet-cat';
 
 export function VersionLines({ children }: { readonly children: ReactNode }) {
   return (

@@ -3,9 +3,10 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { ComponentProps } from 'react';
 import { View, YStack } from 'tamagui';
 
+import { fold, type FoldedText } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
+
 import { showCharacters, showLines } from './more-words';
-import { fold, type FoldedText } from './plain-text';
-import { PlainText } from './plain-text-view';
 import { useUnfoldedStore } from './unfolded-store';
 
 const limits = {

@@ -3,11 +3,11 @@ import type { AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
 import { Eye, EyeOff, Info, Merge, PenLine, Pin, PinOff } from '@tamagui/lucide-icons';
 import { showToast, type MenuItem } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { openProject } from '../open-agent';
-import { revealHidden } from '../text/plain-text';
 
 import { useChangeProject } from './project-queries';
 

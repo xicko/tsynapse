@@ -4,11 +4,11 @@ import type { AgentEvent } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { formatBytes } from '@/features/files/file-facts';
 import { clockTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
-import { revealHidden } from '../text/plain-text';
 
 import { usePages } from './pages-of';
 

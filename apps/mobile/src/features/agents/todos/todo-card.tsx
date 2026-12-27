@@ -26,11 +26,11 @@ import { pickMoment } from '@tsynapse/ui/dates/moment-field';
 import { useState } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { shortTime } from '@/time/format-time';
 
 import { MultilineField } from '../multiline-field';
 import { openSession } from '../open-agent';
-import { revealHidden } from '../text/plain-text';
 
 import { laterTimes, momentText } from './later-times';
 import { authorOf, kindWords } from './todo-words';

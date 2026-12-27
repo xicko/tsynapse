@@ -2,11 +2,11 @@ import { plural, t } from '@lingui/core/macro';
 import { EyeOff } from '@tamagui/lucide-icons';
 import { Group, Row, Section, withoutPicture } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
-import { revealHidden } from '../text/plain-text';
 
 import { useHiddenProjects } from './project-queries';
 

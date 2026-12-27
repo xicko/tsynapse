@@ -6,11 +6,11 @@ import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
+import { PlainText } from '@/components/plain-text-view';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
 import { whoIsOlder } from '../changes/change-queries';
-import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 import { useAllowedCommands, useAskAgain } from './always-queries';

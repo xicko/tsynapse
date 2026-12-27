@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from './plain-text-view';
 
 const leastLetters = 14;
 

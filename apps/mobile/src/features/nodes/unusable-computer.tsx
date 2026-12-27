@@ -2,7 +2,7 @@ import type { Node } from '@tsynapse/api';
 import { Card, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 import { ComputerMark } from '@/features/devices/computer-mark';
 
 import type { Obstacle } from './capabilities';

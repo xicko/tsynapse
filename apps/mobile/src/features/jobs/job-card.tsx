@@ -4,10 +4,10 @@ import { Button, Card, Group, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { PlainText } from '@/components/plain-text-view';
 import { TileChoice } from '@/components/tile-choice';
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 
-import { PlainText } from '../agents/text/plain-text-view';
 import { useComputers } from '../agents/use-computers';
 import { whenWords } from '../later/moments';
 

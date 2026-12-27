@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'tamagui';
 import { tsynapseNative, type BackgroundServices, type ServiceState } from 'tsynapse-native';
 
+import { QuietCat } from '@/characters/quiet-cat';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { QuietCat } from '@/features/devices/characters/quiet-cat';
 import { lastTab } from '@/navigation/last-tab';
 
 import { useServiceState } from '../service-state';

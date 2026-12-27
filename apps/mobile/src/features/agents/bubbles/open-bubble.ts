@@ -4,9 +4,8 @@ import { MessageCircle } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 import { tsynapseNative, type SessionBubbles } from 'tsynapse-native';
 
+import { revealHidden } from '@/components/plain-text';
 import { showFailure } from '@/hub/show-failure';
-
-import { revealHidden } from '../text/plain-text';
 
 async function askForMessages(): Promise<void> {
   const agrees = await confirm({

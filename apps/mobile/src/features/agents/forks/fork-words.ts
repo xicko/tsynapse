@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { AgentForkPoint, AgentSession } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { folderName, providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
 
 type Obstacle = NonNullable<AgentForkPoint['obstacle']>;
 

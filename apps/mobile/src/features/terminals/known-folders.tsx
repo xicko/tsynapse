@@ -5,9 +5,9 @@ import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { findFolders, isFullPath } from '@/features/agents/start/find-folders';
 import { useAgentFolders } from '@/features/agents/start/folder-queries';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
 

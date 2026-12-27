@@ -2,9 +2,8 @@ import { plural, t } from '@lingui/core/macro';
 import type { AgentPullRequestDone, AgentWholePullRequest } from '@tsynapse/api';
 
 import { checksText, reviews, sentenceOf } from '../publish/branch-words';
+import { revealHidden } from '@/components/plain-text';
 import { shortTime } from '@/time/format-time';
-
-import { revealHidden } from '../text/plain-text';
 
 import type { LoadedPullRequest } from './pull-changes';
 

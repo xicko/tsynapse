@@ -1,4 +1,4 @@
-import { removeHidden } from '@/features/agents/text/plain-text';
+import { removeHidden } from '@/components/plain-text';
 
 const longest = 20_000;
 const longestMessage = 150_000;

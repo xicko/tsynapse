@@ -3,7 +3,7 @@ import type { Lookout as Watch } from '@tsynapse/api';
 import { ChoiceGroup, FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 
 import { useChangeLookout, useLookout, type LookoutChange } from './lookout-queries';
 

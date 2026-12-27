@@ -9,6 +9,7 @@ import { givesWay } from '@/components/giving-way';
 import { SendingLine, useIsSlow } from '@/components/sending-line';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
+import { wasRefused } from '@/hub/refused';
 import { showFailure } from '@/hub/show-failure';
 import { useOffline } from '@/hub/use-offline';
 
@@ -24,7 +25,6 @@ import { useOffer } from '../next-message/next-message-area';
 import { hasEnded } from '../overview/arrange-sessions';
 import { useWhen, WhenChoice } from '../queue/when-choice';
 import { useSendLater } from '../queue/use-send-later';
-import { wasRefused } from '../refused';
 import { SettingsLine } from '../steering/settings-line';
 import { FieldBelow } from '../room-for-field';
 import { useSuggestionField } from '../suggestions/suggestion-area';

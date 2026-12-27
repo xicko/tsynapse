@@ -4,7 +4,7 @@ import { Trash2 } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
 
-import { CopyButton } from '@/features/devices/copy-button';
+import { CopyButton } from '@/components/copy-button';
 import { timeInDay } from '@/time/format-time';
 import { useClock } from '@/time/use-now';
 

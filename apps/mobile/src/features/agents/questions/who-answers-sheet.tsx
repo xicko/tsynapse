@@ -5,6 +5,7 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
@@ -12,7 +13,6 @@ import { openSheet } from '@/sheets/open-sheet';
 import { effortsFor } from '../efforts';
 import { EffortChoice } from '../start/effort-choice';
 import { ModelChoice } from '../start/model-choice';
-import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 import { useProviderAt } from '../use-providers';
 

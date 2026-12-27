@@ -15,7 +15,7 @@ import {
 import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { useCopy } from '@/features/devices/copy-button';
+import { useCopy } from '@/components/copy-button';
 import { timeInDay } from '@/time/format-time';
 import { useClock } from '@/time/use-now';
 

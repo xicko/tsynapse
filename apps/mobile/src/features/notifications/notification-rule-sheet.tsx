@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 
 import { deviceChoices } from './device-choices';
 import { useCreateRule, type NewRule } from './rules-queries';

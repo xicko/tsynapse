@@ -6,6 +6,7 @@ import type {
   AgentPullRequestRemark,
 } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { computerNeedsUpdate } from '@/hub/needs-update';
 import { shortTime } from '@/time/format-time';
 
@@ -17,7 +18,6 @@ import {
   sentenceOf,
   type Help,
 } from '../publish/branch-words';
-import { revealHidden } from '../text/plain-text';
 
 export type Obstacle = NonNullable<AgentPullRequestList['obstacle']>;
 

@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 
-import { lackOf, sentence } from '@/features/nodes/capabilities';
+import { lackOf } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 
 export const noComputer = t`A phone is controlled through a computer. None is connected.`;
 export const noAdbNode = t`No connected computer offers to control phones. Turn it on in the settings of the app there.`;

@@ -1,4 +1,4 @@
-import { removeHidden } from '../text/plain-text';
+import { removeHidden } from '@/components/plain-text';
 
 const mention = /(^|[^\p{L}\p{N}\\])@(?=\S)/gu;
 

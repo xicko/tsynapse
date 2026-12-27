@@ -1,7 +1,8 @@
 import type { AgentAccount } from '@tsynapse/api';
 
 import { Text } from '@tsynapse/ui';
-import { revealHidden } from '../text/plain-text';
+
+import { revealHidden } from '@/components/plain-text';
 
 import { LimitBars } from './limit-bars';
 import { ageShown, titleOf } from './limit-words';

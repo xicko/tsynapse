@@ -2,8 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { isRunning } from '../overview/arrange-sessions';
-import { revealHidden } from '../text/plain-text';
 
 import { useDeleteSession } from './removal-queries';
 

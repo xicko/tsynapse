@@ -1,11 +1,11 @@
 import { plural, t } from '@lingui/core/macro';
 import type { UnfinishedCodePush } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { inAList } from '@/sentences/in-a-list';
 
 import { filesText } from '../changes/counts';
 import { namedFirst } from '../text/named-first';
-import { revealHidden } from '../text/plain-text';
 
 const reasons = {
   large: t`too large`,

@@ -4843,7 +4843,7 @@ msgstr "Ажиллаж байхдаа sleep-хийхгүй"
 msgid "Away"
 msgstr "Гадуур"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Axolotl"
 msgstr "Аксолотль"
@@ -5037,12 +5037,12 @@ msgstr "Томруулах"
 msgid "Biometric lock"
 msgstr "Биометр түгжээ"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Black cat"
 msgstr "Хар муур"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Black horse"
 msgstr "Хар морь"
@@ -5078,7 +5078,7 @@ msgstr "Хоёр цаг ижил байна"
 msgid "Bottom bar"
 msgstr "Доод цэс"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Brachiosaur"
 msgstr "Брахиозавр"
@@ -5185,7 +5185,7 @@ msgstr "төслийнх нь менежер эхлүүлсэн"
 msgid "By use"
 msgstr "Ашиглалтаар"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Calico cat"
 msgstr "Алаг муур"
@@ -5243,12 +5243,12 @@ msgstr "Одоо нээх боломжгүй: {missing}"
 msgid "Cannot reach {names}."
 msgstr "{names} руу холбогдож чадахгүй байна."
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Capybara"
 msgstr "Капибара"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Caracal"
 msgstr "Каракал"
@@ -5548,7 +5548,7 @@ msgstr "Шалгаж байна…"
 msgid "Checks"
 msgstr "Шалгалтууд"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Chinchilla"
 msgstr "Чинчилла"
@@ -6496,7 +6496,7 @@ msgstr "Яриа"
 msgid "Conversations that were not started in tsynapse, for example in a terminal."
 msgstr "tsynapse-ээс гадуур, жишээ нь терминалд эхлүүлсэн яриа."
 
-#: apps/mobile/src/features/devices/copy-button.tsx
+#: apps/mobile/src/components/copy-button.tsx
 #: apps/mobile/src/features/terminals/pane/clipboard.ts
 #, fuzzy
 msgid "Copied"
@@ -6720,7 +6720,7 @@ msgstr "Энэ утсанд хуулах"
 msgid "Copy what {writer} wrote"
 msgstr "{writer}-ийн бичсэнийг хуулах"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Corgi"
 msgstr "Корги"
@@ -6797,10 +6797,10 @@ msgstr "Терминалыг хааж чадсангүй"
 msgid "Could not compare the folder"
 msgstr "Фолдерыг харьцуулж чадсангүй"
 
+#: apps/mobile/src/components/copy-button.tsx
 #: apps/mobile/src/components/copy-text.ts
 #: apps/mobile/src/features/clipboard/copy-clip.ts
 #: apps/mobile/src/features/clipboard/use-copy-picture.ts
-#: apps/mobile/src/features/devices/copy-button.tsx
 #: apps/mobile/src/features/terminals/pane/clipboard.ts
 msgid "Could not copy"
 msgstr "Хуулж чадсангүй"
@@ -7761,10 +7761,10 @@ msgid "Device: {phone}, {state}"
 msgstr "Төхөөрөмж: {phone}, {state}"
 
 #: apps/mobile/src/features/devices/presence-sheet.tsx
+#: apps/mobile/src/features/devices/use-tailnet-devices.ts
 #: apps/mobile/src/features/files/files-queries.ts
 #: apps/mobile/src/features/panel/limits-and-devices.tsx
 #: apps/mobile/src/features/rules/rule-targets.ts
-#: apps/mobile/src/queries/use-tailnet-devices.ts
 #, fuzzy
 msgid "devices"
 msgstr "төхөөрөмжүүд"
@@ -8117,7 +8117,7 @@ msgstr "ноорог"
 msgid "Draft"
 msgstr "Ноорог"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Dragon"
 msgstr "Луу"
@@ -9064,7 +9064,7 @@ msgstr "Ба"
 msgid "Friday"
 msgstr "Баасан"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Frog"
 msgstr "Мэлхий"
@@ -9687,7 +9687,7 @@ msgstr "Хаб болон утас хамт байгаа газар бол гэ�
 msgid "Homebrew, the App Store, winget and apt were looked for."
 msgstr "Homebrew, App Store, winget, apt-г хайсан."
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Horse"
 msgstr "Морь"
@@ -9798,7 +9798,7 @@ msgstr "Хаб солигдлоо"
 msgid "Hub: {hub}"
 msgstr "Хаб: {hub}"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Husky"
 msgstr "Хаски"
@@ -15667,7 +15667,7 @@ msgstr "Сүүлийн өдөр нь өнгөрсөн тул дууссан"
 msgid "Over, because its session was deleted"
 msgstr "Session нь устсан тул дууссан"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Owl"
 msgstr "Шар шувуу"
@@ -15893,7 +15893,7 @@ msgstr "Түр зогссон, хязгаар нь 0%"
 msgid "Paused: {name}, {percent}%"
 msgstr "Түр зогссон: {name}, {percent}%"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Penguin"
 msgstr "Оцон шувуу"
@@ -16762,7 +16762,7 @@ msgstr "Сүүлийн аппууд"
 msgid "Recording"
 msgstr "Бичиж байна"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Red panda"
 msgstr "Улаан панда"
@@ -16925,8 +16925,8 @@ msgstr "Устгасан"
 msgid "Removed {timeAgo}"
 msgstr "{timeAgo} хассан"
 
+#: apps/mobile/src/features/devices/use-tailnet-devices.ts
 #: apps/mobile/src/features/notifications/device-choices.tsx
-#: apps/mobile/src/queries/use-tailnet-devices.ts
 #, fuzzy
 msgid "Removed device"
 msgstr "Хассан төхөөрөмж"
@@ -17379,7 +17379,7 @@ msgstr "хабыг ажиллуулдаг"
 msgid "Runs when it is back, until {time}"
 msgstr "Холбогдоход ажиллана, {time} хүртэл"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Russian blue"
 msgstr "Хөх муур"
@@ -18112,7 +18112,7 @@ msgstr "9-р сар"
 msgid "September"
 msgstr "9-р сар"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Serval"
 msgstr "Сервал"
@@ -18233,7 +18233,7 @@ msgstr "Shell"
 msgid "Shell of the phone"
 msgstr "Утасны shell"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Shiba"
 msgstr "Шиба"
@@ -18514,7 +18514,7 @@ msgstr "Хүчээр унтраах"
 msgid "Shutting down…"
 msgstr "Унтарч байна…"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Siamese cat"
 msgstr "Сиам муур"
@@ -19108,7 +19108,7 @@ msgstr "Холболтыг барих"
 msgid "Stays as it is"
 msgstr "Хэвээрээ үлдэнэ"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Stegosaur"
 msgstr "Стегозавр"
@@ -19474,12 +19474,12 @@ msgstr "Syncthing энд зогссон. Сул зай болон фолдеры
 msgid "System"
 msgstr "Систем"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "T-rex"
 msgstr "Т-рекс"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Tabby"
 msgstr "Эрээн муур"
@@ -22090,7 +22090,7 @@ msgstr "Танд үлдээснийг цэгцэлж байна"
 msgid "Tidying what is left for you: {entry}"
 msgstr "Танд үлдээснийг цэгцэлж байна: {entry}"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Tiger"
 msgstr "Бар"
@@ -22321,7 +22321,7 @@ msgstr "Хэрэгслүүд"
 msgid "Tray icon"
 msgstr "Системийн мөрийн дүрс"
 
-#: apps/mobile/src/features/devices/characters/characters.ts
+#: apps/mobile/src/characters/characters.ts
 #, fuzzy
 msgid "Triceratops"
 msgstr "Трицератопс"

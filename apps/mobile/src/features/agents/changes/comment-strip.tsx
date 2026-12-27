@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
-import { PlainText } from '../text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 
 import type { LineComment } from './comment-store';
 import { placeOf } from './comment-text';

@@ -19,9 +19,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { momentText } from '@/features/later/moments';
 import { closeSheets } from '@/navigation/close-sheets';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
 import { deviceChoices } from './device-choices';

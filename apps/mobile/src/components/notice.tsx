@@ -1,7 +1,7 @@
 import { Spoken, Text } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from './plain-text-view';
 
 type NoticeProps = {
   readonly title: string;

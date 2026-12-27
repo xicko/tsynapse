@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { Device, Note } from '@tsynapse/api';
 
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useReadMarks } from '@/reading/read-mark';
 
 import { firstLabel } from './first-label';

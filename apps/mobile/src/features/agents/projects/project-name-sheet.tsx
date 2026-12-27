@@ -6,9 +6,8 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { FormButtons } from '@/components/form-buttons';
+import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
-
-import { revealHidden } from '../text/plain-text';
 
 import { useChangeProject, useProject } from './project-queries';
 

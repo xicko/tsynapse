@@ -6,12 +6,12 @@ import type {
   AgentTarget,
 } from '@tsynapse/api';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { revealHidden } from '@/components/plain-text';
+import { sentence } from '@/sentences/sentence';
 import { comingTime } from '@/time/format-time';
 
 import { effortsFor, fittingEffort } from '../efforts';
 import { providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
 
 import type { Answerer } from './answerer-store';
 

@@ -2,8 +2,9 @@ import { plural } from '@lingui/core/macro';
 import type { AgentAnswer, AgentAttachment, AgentQuestion } from '@tsynapse/api';
 import { View, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
+
 import { AttachmentsShown } from '../attachments/attachments-shown';
-import { PlainText } from '../text/plain-text-view';
 
 import { inWords } from './answers';
 

@@ -6,8 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { useSingleMutation } from '@/queries/use-single-mutation';
+import { sentence } from '@/sentences/sentence';
 
-import { sentence } from './capabilities';
 import { nodeKeys } from './keys';
 import { NodeNote } from './node-note';
 

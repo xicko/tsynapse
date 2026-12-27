@@ -4,8 +4,8 @@ import { confirm, FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
-import { sentence } from '@/features/nodes/capabilities';
 import { ownerAgrees } from '@/lock/authenticate';
+import { sentence } from '@/sentences/sentence';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

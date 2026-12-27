@@ -3,11 +3,11 @@ import { Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
+import { PlainText } from '@/components/plain-text-view';
 
 import { FolderFact } from '../folder-fact';
 import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';
-import { PlainText } from '../text/plain-text-view';
 import { useOpenFor } from '../use-open-for';
 import { WorktreeFacts } from '../worktrees/worktree-details';
 

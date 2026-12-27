@@ -15,8 +15,8 @@ import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 
+import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
-import { CopyButton } from '@/features/devices/copy-button';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

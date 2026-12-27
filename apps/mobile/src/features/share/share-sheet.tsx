@@ -4,10 +4,10 @@ import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
 
+import { revealHidden } from '@/components/plain-text';
 import { workplaceName } from '@/features/agents/names';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { useStandstill } from '@/features/agents/use-standstill';
 import { useShareText } from '@/features/clipboard/use-share-text';

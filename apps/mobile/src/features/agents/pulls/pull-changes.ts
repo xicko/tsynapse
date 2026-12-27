@@ -7,13 +7,13 @@ import type {
 import { useQueryClient } from '@tanstack/react-query';
 import { confirm, showToast } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { mergeText, whenReadyText, whyNotDone } from './merge-words';

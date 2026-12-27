@@ -2,7 +2,7 @@ import { codeStyle, RollingText } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 import { View } from 'tamagui';
 
-import { revealHidden } from '../../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import type { StepTitle } from './words';
 

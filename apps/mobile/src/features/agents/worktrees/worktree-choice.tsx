@@ -6,10 +6,10 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { whoIsOlder } from '../changes/change-queries';
-import { revealHidden } from '../text/plain-text';
 
 import { findBranches, firstBranch, hasMoreBranches, whyNoWorktree } from './branches';
 import { useAgentBranches } from './worktree-queries';

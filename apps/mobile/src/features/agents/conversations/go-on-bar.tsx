@@ -7,13 +7,13 @@ import { View, XStack } from 'tamagui';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
+import { wasRefused } from '@/hub/refused';
 import { showFailure } from '@/hub/show-failure';
 
 import { BottomBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import { providerName } from '../names';
 import { openSession } from '../open-agent';
-import { wasRefused } from '../refused';
 
 import { useGoOn } from './conversation-queries';
 

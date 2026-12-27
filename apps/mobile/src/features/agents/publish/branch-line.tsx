@@ -6,10 +6,11 @@ import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonRows } from '@tsynapse/ui/show/skeleton-rows';
 import { View, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
+
 import { openPull } from '../open-agent';
 import { askToOpen } from '../text/answer/ask-to-open';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 
 import { branchText, helpFor, pullRequestProblem, pullRequestText } from './branch-words';
 import { GitHubHelp } from './git-hub-help';

@@ -7,6 +7,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
@@ -14,7 +15,6 @@ import { openSheet } from '@/sheets/open-sheet';
 import { useDecide } from '../approvals/approval-queries';
 import { FailedAnswer } from '../approvals/failed-answer';
 import { doubleTap } from '../approvals/request';
-import { PlainText } from '../text/plain-text-view';
 import { useOpenFor } from '../use-open-for';
 
 import { howLong, whatItAllows, whereItCounts, type AskedCommand } from './always-words';

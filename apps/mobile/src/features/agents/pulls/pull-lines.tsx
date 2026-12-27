@@ -2,12 +2,12 @@ import { t } from '@lingui/core/macro';
 import type { AgentOpenPullRequest } from '@tsynapse/api';
 import { Problem, Text } from '@tsynapse/ui';
 
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { pullRequestProblem } from '../publish/branch-words';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 
 import { standingText } from './pull-words';
 

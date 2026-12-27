@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { addToDraft } from '@/drafts/use-draft';
 import { OpenInBrowser } from '@/features/page-view/open-in-browser';
 import { PageContent } from '@/features/page-view/page-content';
@@ -19,7 +20,6 @@ import { useReview } from '../artifacts/artifact-queries';
 import { PageWithBar } from '../bottom-bar';
 import { closeBeside, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
-import { revealHidden } from '../text/plain-text';
 
 import { attachedIn, useAttachedNamesStore } from './attached-page';
 import { DocumentOfAgent } from './document-of-agent';

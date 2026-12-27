@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Device, Node, Power } from '@tsynapse/api';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 import { clockOf } from '@/time/format-time';
 
 import { macAddressOf } from '../mac-address';

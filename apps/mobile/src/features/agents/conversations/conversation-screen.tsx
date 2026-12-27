@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { revealHidden } from '@/components/plain-text';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -15,7 +16,6 @@ import { useNow } from '@/time/use-now';
 import { conversationKey, sequenceOf } from '../agent-routes';
 import { PageWithBar } from '../bottom-bar';
 import { providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { useConversation, type ConversationPlace } from './conversation-queries';

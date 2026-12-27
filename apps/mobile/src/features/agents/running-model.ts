@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProvider, AgentSession } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { effortName } from './efforts';
 import { policyInShort, providerName } from './names';
-import { revealHidden } from './text/plain-text';
 
 type Offered = Pick<AgentProvider, 'models'> | undefined;
 

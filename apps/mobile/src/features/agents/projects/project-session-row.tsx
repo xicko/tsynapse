@@ -3,6 +3,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { Badge, type MenuItem, Name, oneLineOrTwo, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';
 import { shortTime } from '@/time/format-time';
@@ -14,7 +15,6 @@ import { isRunning } from '../overview/arrange-sessions';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
 import { DragSession } from '../sides/drag-session';
-import { revealHidden } from '../text/plain-text';
 import { tokensShown } from '../tokens/token-words';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';

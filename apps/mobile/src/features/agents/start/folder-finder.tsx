@@ -5,7 +5,7 @@ import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { revealHidden } from '../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { findFolders, isFullPath } from './find-folders';
 import { useAgentFolders } from './folder-queries';

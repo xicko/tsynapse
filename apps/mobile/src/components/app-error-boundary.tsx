@@ -5,12 +5,13 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
-import { LoneCat } from '@/features/devices/characters/quiet-cat';
-import { CopyButton } from '@/features/devices/copy-button';
+import { LoneCat } from '@/characters/quiet-cat';
 import { useHubStore } from '@/hub/hub-store';
 import { isMissingScript, MissingScript } from '@/page/missing-script';
 import { isPageOfHub } from '@/page/page-of-hub';
 import { forgetSavedQueries } from '@/saved/saved-queries';
+
+import { CopyButton } from './copy-button';
 
 type StoppedProps = ErrorBoundaryProps & {
   readonly picture?: ReactElement;

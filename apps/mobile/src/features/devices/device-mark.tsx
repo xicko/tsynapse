@@ -4,10 +4,11 @@ import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-ico
 import { faded, PlatformIcon, scale, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
-import { Character } from './characters/character';
-import { characterOf, type CharacterOption } from './characters/characters';
-import { useIsGlad } from './characters/gladness';
-import { stateWhile } from './characters/poses';
+import { Character } from '@/characters/character';
+import { characterOf, type CharacterOption } from '@/characters/characters';
+import { useIsGlad } from '@/characters/gladness';
+import { stateWhile } from '@/characters/poses';
+
 import { useWorkingAgents } from './characters/use-working-agents';
 import { kindOf, type DeviceKind } from './device-facts';
 import { wakeResultOf } from './wake-result';

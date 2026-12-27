@@ -4,12 +4,12 @@ import { Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
-import { revealHidden } from '../text/plain-text';
 
 const states = { running: t`Runs since`, waiting: t`Waits since` } as const;
 

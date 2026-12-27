@@ -3,11 +3,11 @@ import { BottomSheet, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/u
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
+import { revealHidden } from '@/components/plain-text';
 import { useTellMissing } from '@/queries/missing-parts';
 
 import { useProjects } from '../projects/project-queries';
 import { isLoneSession } from '../projects/project-words';
-import { revealHidden } from '../text/plain-text';
 
 import { kindChoices, type ArtifactFilter } from './artifact-choice';
 

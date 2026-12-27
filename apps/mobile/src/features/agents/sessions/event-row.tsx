@@ -4,6 +4,7 @@ import { Reveal, Text } from '@tsynapse/ui';
 import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
 
 import { AskedRow } from '../approvals/asked-row';
@@ -11,7 +12,6 @@ import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PageCard } from '../pages/page-card';
 import { PictureCard } from '../pictures/picture-card';
 import { FoldableText } from '../text/foldable-text';
-import { PlainText } from '../text/plain-text-view';
 
 import { isFolded, letterOf } from './letters/letter';
 import { LetterRow } from './letters/letter-row';

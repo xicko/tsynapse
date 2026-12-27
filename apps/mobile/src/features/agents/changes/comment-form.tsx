@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
+
 import { MultilineField } from '../multiline-field';
 import { isSamePlace, numberedLines } from '../sessions/steps/numbered-lines';
-import { PlainText } from '../text/plain-text-view';
 
 import { useFileChange } from './change-queries';
 import type { LineComment } from './comment-store';

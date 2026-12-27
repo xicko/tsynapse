@@ -16,6 +16,7 @@ import { WakingNote } from '@/features/devices/waking/waking-note';
 import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
+import { wasRefused } from '@/hub/refused';
 import { showFailure } from '@/hub/show-failure';
 
 import { sessionHref } from '../agent-routes';
@@ -29,7 +30,6 @@ import { BottomBar, PageWithBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
 import { useRecentSessions } from '../overview/overview-queries';
-import { wasRefused } from '../refused';
 import { SuggestionsBelow } from '../suggestions/suggestion-list';
 import { useSuggestions } from '../suggestions/use-suggestions';
 import { MicrophoneButton } from '../voice/microphone-button';

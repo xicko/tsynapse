@@ -4,10 +4,10 @@ import { Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
 import { YStack } from 'tamagui';
 
+import { CopyButton } from '@/components/copy-button';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
 
-import { CopyButton } from './copy-button';
 import { systemOf } from './device-facts';
 import { FactRow, FactSection } from './fact-section';
 import { NetworkSection } from './network-section';

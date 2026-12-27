@@ -8,7 +8,7 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 | --- | --- | --- |
 | `packages/ui/src/components`, `menu`, `toast`, `hint` | what nearly every page uses | `@tsynapse/ui` |
 | `packages/ui/src/<family>/<component>.tsx` | a component of a family: `choices`, `fields`, `dates`, `popover`, `show`, `content` | `@tsynapse/ui/choices/switch` |
-| `apps/mobile/src/components` | what needs the app, such as the hub or an address | `@/components/…` |
+| `apps/mobile/src/components` | what needs the app, such as the hub or an address, and nothing of a feature | `@/components/…` |
 
 `@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
 

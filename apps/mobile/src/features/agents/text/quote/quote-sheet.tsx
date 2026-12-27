@@ -3,11 +3,10 @@ import { BottomSheet, Group, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useMemo } from 'react';
 
+import { revealHidden } from '@/components/plain-text';
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { openSheet } from '@/sheets/open-sheet';
-
-import { revealHidden } from '../plain-text';
 
 import { asQuote, quotablePartsOf } from './quotable';
 

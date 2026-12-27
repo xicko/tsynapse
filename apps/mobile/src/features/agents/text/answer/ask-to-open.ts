@@ -4,9 +4,9 @@ import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
 import { copyText } from '@/components/copy-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { hostOf, isOpenable } from '../markdown/link-targets';
-import { revealHidden } from '../plain-text';
 
 const onlyPlainLetters = /^[!-~]*$/;
 

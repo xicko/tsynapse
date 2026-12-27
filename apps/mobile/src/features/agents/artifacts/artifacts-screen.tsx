@@ -6,13 +6,13 @@ import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
+import { revealHidden } from '@/components/plain-text';
 import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
 import { isMissing } from '@/hub/is-missing';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { openSession } from '../open-agent';
-import { revealHidden } from '../text/plain-text';
 
 import { kindChoices, lists, type ArtifactFilter, type ListName } from './artifact-choice';
 import { useLibrary, useToReview } from './artifact-queries';

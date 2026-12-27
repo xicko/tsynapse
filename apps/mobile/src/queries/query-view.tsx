@@ -8,10 +8,10 @@ import { useHubMissing } from '@/events/connection-watch';
 import { HubAway } from '@/events/hub-away';
 import { useTellAge } from '@/events/shown-age';
 import { useReach } from '@/events/use-reach';
-import { sentence } from '@/features/nodes/capabilities';
 import { isRefused, isUnreachable } from '@/hub/failure';
 import { isGone } from '@/hub/is-missing';
 import { useOffline } from '@/hub/use-offline';
+import { sentence } from '@/sentences/sentence';
 
 import { ArrivesTogether } from './arrives-together';
 import { useProblem } from './use-problem';

@@ -1,8 +1,9 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 
+import { fold } from '@/components/plain-text';
+
 import { withoutMarks } from '../../text/marked-text';
-import { fold } from '../../text/plain-text';
 import type { StepTitle } from '../steps/words';
 
 import { workersIn, type Worker } from './worker-news';

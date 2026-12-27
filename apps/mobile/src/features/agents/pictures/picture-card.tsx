@@ -6,6 +6,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { View as Frame } from 'react-native';
 import { View, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { Picture } from '@/features/files/view/picture';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { useHubAddress } from '@/hub/use-hub-address';
@@ -14,7 +15,6 @@ import { clockTime } from '@/time/format-time';
 import { SaveButton } from '../artifacts/save-button';
 import { useSeenInChat } from '../artifacts/to-review';
 import { attachmentAddress, isShown } from '../attachments/attachment';
-import { revealHidden } from '../text/plain-text';
 
 const widest = scale.width.narrow;
 const height = (widest * 9) / 16;

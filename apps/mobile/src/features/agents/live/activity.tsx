@@ -14,11 +14,10 @@ import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
-import { PageIsShown } from '@/events/shown-age';
+import { PlainText } from '@/components/plain-text-view';
 
 import { useIsCramped } from '../room-for-field';
 import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
-import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
 import type { LiveBlocks, LiveState } from './live-blocks';

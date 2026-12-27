@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
+import { PlainText } from '@/components/plain-text-view';
 import { QueryView } from '@/queries/query-view';
 import { useToday } from '@/time/use-now';
 
@@ -24,7 +25,6 @@ import { shownRows } from '../shown/shown-rows';
 import { useShownWorkStore } from '../shown/shown-work';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
-import { PlainText } from '../text/plain-text-view';
 
 import type { Helpers } from './helper-queries';
 import { HelperTask } from './helper-task';

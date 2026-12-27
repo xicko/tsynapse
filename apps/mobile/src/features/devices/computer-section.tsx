@@ -3,13 +3,14 @@ import type { Device, Node } from '@tsynapse/api';
 import { Card, Problem, Reveal, RoomForPictures, Section, SmoothHeight } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
 
-import { capabilityIcon, capabilityName, sentence } from '@/features/nodes/capabilities';
+import { capabilityIcon, capabilityName } from '@/features/nodes/capabilities';
 import { NodeNote } from '@/features/nodes/node-note';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isRemovable, RemoveComputer } from '@/features/nodes/remove-computer';
 import { Allowed, Withheld } from '@/features/nodes/trust';
 import { UpdateNote, UpdateSwitch } from '@/features/nodes/updates';
 import { useTellMissing } from '@/queries/missing-parts';
+import { sentence } from '@/sentences/sentence';
 import { timeAgo } from '@/time/format-time';
 
 import { isComputer } from './device-facts';

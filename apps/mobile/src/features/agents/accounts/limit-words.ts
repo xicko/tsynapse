@@ -7,10 +7,10 @@ import type {
   Node,
 } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { clockTime, comingTime, timeAgo, timeUntil } from '@/time/format-time';
 
 import { providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
 
 const full = 100;
 const freshFor = 15 * 60_000;

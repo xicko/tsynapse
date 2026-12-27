@@ -8,16 +8,16 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
 import { ComputerMark } from '@/features/devices/computer-mark';
-import { sentence } from '@/features/nodes/capabilities';
 import { UnusableComputer } from '@/features/nodes/unusable-computer';
 import type { Answer } from '@/hub/unwrap';
+import { sentence } from '@/sentences/sentence';
 
 import { LimitsHere } from '../accounts/limits-here';
 import { effortsFor } from '../efforts';
 import { providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 import { WorktreeChoice } from '../worktrees/worktree-choice';
 
 import { firstChoice, withBranch, type ComputerChoice } from './choices';

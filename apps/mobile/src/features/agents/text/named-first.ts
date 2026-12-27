@@ -1,6 +1,5 @@
+import { revealHidden } from '@/components/plain-text';
 import { firstInAList } from '@/sentences/in-a-list';
-
-import { revealHidden } from './plain-text';
 
 const namedAtFirst = 5;
 

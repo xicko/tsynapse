@@ -2,6 +2,8 @@ import { t } from '@lingui/core/macro';
 import type { Node, WithheldCapability } from '@tsynapse/api';
 import type { RowIcon } from '@tsynapse/ui';
 
+import { sentence } from '@/sentences/sentence';
+
 const capabilityNames: Readonly<Record<string, string>> = {
   battery: t`battery level`,
   wake: t`waking devices`,
@@ -34,12 +36,6 @@ export type Obstacle = { readonly title: string; readonly help: string };
 
 export const capabilityName = (capability: string) => capabilityNames[capability] ?? capability;
 export const capabilityIcon = (capability: string) => capabilityIcons[capability] ?? 'tool';
-
-export function sentence(text: string): string {
-  const trimmed = text.trim();
-  const capital = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-  return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
-}
 
 export function howToTrust(nodeId: string, capability: WithheldCapability['capability']): string {
   return t`Run ~/tsynapse/hub.sh trust ${capability}:${nodeId} on the computer of the hub.`;

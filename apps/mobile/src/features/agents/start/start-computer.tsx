@@ -4,6 +4,7 @@ import { Card, Reveal, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
@@ -12,7 +13,6 @@ import { WakingNote } from '@/features/devices/waking/waking-note';
 import { useHub } from '@/hub/hub-session';
 
 import { providerName } from '../names';
-import { revealHidden } from '../text/plain-text';
 
 import { choicesOf, firstChoice, type ComputerChoice } from './choices';
 import { ComputerCard } from './computer-card';

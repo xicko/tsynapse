@@ -4,12 +4,12 @@ import { CalendarClock, X } from '@tamagui/lucide-icons';
 import { Button, confirm, FadeIn, IconButton, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { FoldedList } from '../agents/folded-list';
-import { revealHidden } from '../agents/text/plain-text';
-import { PlainText } from '../agents/text/plain-text-view';
 import { useDeleteJob, useJobs } from '../jobs/jobs-queries';
 
 import { momentWords, whenWords } from './moments';

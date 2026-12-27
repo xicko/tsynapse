@@ -4,9 +4,9 @@ import { Group, Reveal, Row, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { View, YStack } from 'tamagui';
 
+import { CopyRow } from '@/components/copy-button';
 import { useNode } from '@/features/nodes/nodes-queries';
 
-import { CopyRow } from '../copy-button';
 import { isComputer } from '../device-facts';
 import { offersPower } from './power-view';
 import { commandToTurnOn, howToTurnOn } from './turn-on';

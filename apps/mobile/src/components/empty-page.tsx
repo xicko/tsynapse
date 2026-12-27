@@ -1,6 +1,6 @@
 import { EmptyState } from '@tsynapse/ui';
 
-import { QuietCat } from '@/features/devices/characters/quiet-cat';
+import { QuietCat } from '@/characters/quiet-cat';
 
 export type EmptyWords = {
   readonly title: string;

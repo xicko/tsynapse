@@ -2,6 +2,7 @@ import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Name, oneLineOrTwo, Problem, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { shortTime } from '@/time/format-time';
 
@@ -14,7 +15,6 @@ import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
 import { DragSession } from '../sides/drag-session';
 import { howFar } from '../tasks/task-words';
-import { revealHidden } from '../text/plain-text';
 import { useSessionProvider } from '../use-providers';
 
 import { isPinned } from './arrange-sessions';

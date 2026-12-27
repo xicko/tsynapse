@@ -4,6 +4,8 @@ import { endGoesBelow, oneLineOrTwo, StateRing, Swap, Text, textBeforeAnEnd } fr
 import { useId } from 'react';
 import { XStack } from 'tamagui';
 
+import { fold } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
 import { spanUntil, timeLeft } from '@/time/format-time';
@@ -15,8 +17,6 @@ import { providerName, workplaceName } from '../names';
 import { openApproval } from '../open-agent';
 import { useAskingWorker } from '../projects/project-queries';
 import { useSession } from '../sessions/session-queries';
-import { fold } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 import { kindOf, previewOf, whatWaits } from './asked-kind';

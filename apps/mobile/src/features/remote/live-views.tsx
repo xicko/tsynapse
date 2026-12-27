@@ -4,7 +4,7 @@ import { Button, Text } from '@tsynapse/ui';
 import { Radio } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

@@ -4,7 +4,7 @@ import { YStack } from 'tamagui';
 import type { WirelessAdbState } from 'tsynapse-native';
 
 import { useChangeConfig } from '@/features/devices/device-config';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 
 import { Hint } from '../service-rows';
 

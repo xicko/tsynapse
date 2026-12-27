@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 
 export type FromDevice = { readonly deviceId: string; readonly deviceName: string };
 

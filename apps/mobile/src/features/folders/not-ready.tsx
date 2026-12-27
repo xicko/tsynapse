@@ -4,7 +4,7 @@ import { Group, PlatformIcon, Section, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
 import { YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 import type { Obstacle } from '@/features/nodes/capabilities';
 import { AllowButton } from '@/features/nodes/trust';
 

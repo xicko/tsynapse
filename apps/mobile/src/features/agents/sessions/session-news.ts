@@ -1,8 +1,8 @@
 import type { AgentSession, Api, HubEvent } from '@tsynapse/api';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
+import { hasFinished, hopOn } from '@/characters/gladness';
 import { isInView, letRunningFetchesFinish, type QueryRefresher } from '@/events/query-refresher';
-import { hasFinished, hopOn } from '@/features/devices/characters/gladness';
 import { unwrap } from '@/hub/unwrap';
 import type { Turns } from '@/queries/turns';
 

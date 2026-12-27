@@ -4,6 +4,7 @@ import { Button, Group, Problem, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
+import { CopyRow } from '@/components/copy-button';
 import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { useChats } from '@/features/notes/notes-queries';
@@ -15,7 +16,6 @@ import { useTellMissing } from '@/queries/missing-parts';
 
 import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
-import { CopyRow } from './copy-button';
 import { adbAddress, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { useDevices } from './devices-queries';

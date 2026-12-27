@@ -19,8 +19,7 @@ import { View, XStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
-
-import { revealHidden } from '../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { howFar } from './task-words';
 

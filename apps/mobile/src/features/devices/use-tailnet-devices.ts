@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
-import { useDevices } from '@/features/devices/devices-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
-import { useTellMissing } from './missing-parts';
+import { useDevices } from './devices-queries';
 
 type TailnetDevices = {
   readonly devices: readonly Device[];

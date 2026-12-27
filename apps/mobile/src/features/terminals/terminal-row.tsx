@@ -4,7 +4,7 @@ import { X } from '@tamagui/lucide-icons';
 import { Button, confirm, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { showFailure } from '@/hub/show-failure';

@@ -6,9 +6,10 @@ import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { View, YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+import { PlainText } from '@/components/plain-text-view';
+
 import { MultilineField } from '../multiline-field';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 
 import { withChoice, withWords, wordsLimit, type Given } from './answers';
 

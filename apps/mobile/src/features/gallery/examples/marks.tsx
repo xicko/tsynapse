@@ -16,8 +16,8 @@ import { Avatar } from '@tsynapse/ui/show/avatar';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { XStack, YStack } from 'tamagui';
 
-import { Character } from '@/features/devices/characters/character';
-import { characters } from '@/features/devices/characters/characters';
+import { Character } from '@/characters/character';
+import { characters } from '@/characters/characters';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
 import { FileBadge, IconBadge } from '@/features/files/file-badge';

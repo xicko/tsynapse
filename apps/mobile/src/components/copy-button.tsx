@@ -3,7 +3,7 @@ import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, Copy, X } from '@tamagui/lucide-icons';
 import { useEffect, useState } from 'react';
 
-import { putInClipboard } from '@/components/copy-text';
+import { putInClipboard } from './copy-text';
 
 type Outcome = 'copied' | 'failed';
 

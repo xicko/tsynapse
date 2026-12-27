@@ -3,8 +3,8 @@ import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
 import { Group, InfoRow, Section, Text } from '@tsynapse/ui';
 
 import { explains } from '@/explained/explained-sheet';
-import { sentence } from '@/features/nodes/capabilities';
 import { AllowButton, TakeBackButton } from '@/features/nodes/trust';
+import { sentence } from '@/sentences/sentence';
 
 import { whenOf } from './backup-facts';
 import { useCopyOffers } from './use-copy-offers';

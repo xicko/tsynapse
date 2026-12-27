@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { FileSearch, FoundFile } from '@tsynapse/api';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { formatBytes } from '@/features/files/file-facts';
 import { computerTooOld } from '@/hub/needs-update';
 import { shortTime } from '@/time/format-time';

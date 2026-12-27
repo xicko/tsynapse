@@ -1,7 +1,8 @@
 import { plural, t } from '@lingui/core/macro';
 import type { DevicePackages, Node, PackageList } from '@tsynapse/api';
 
-import { obstacleTo, sentence, type Obstacle } from '@/features/nodes/capabilities';
+import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
+import { sentence } from '@/sentences/sentence';
 import { timeAgo } from '@/time/format-time';
 
 export type ShownList = Omit<PackageList, 'manager'> & {

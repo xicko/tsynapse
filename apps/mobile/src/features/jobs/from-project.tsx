@@ -4,7 +4,7 @@ import type { Node, TerminalProjectList } from '@tsynapse/api';
 import { Reveal } from '@tsynapse/ui';
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 import { lastPart } from '@/features/agents/unpushed/unpushed-words';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';

@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import { confirm, showToast } from '@tsynapse/ui';
 
-import { fold, revealHidden } from '@/features/agents/text/plain-text';
+import { fold, revealHidden } from '@/components/plain-text';
 
 import { withoutControls } from '../emulator/inserted-text';
 

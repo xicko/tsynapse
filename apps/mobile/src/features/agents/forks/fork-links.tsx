@@ -4,9 +4,10 @@ import { ArrowUpLeft, ArrowUpRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
+
 import { openConversation, openSession } from '../open-agent';
 import { SessionLink } from '../session-link';
-import { revealHidden } from '../text/plain-text';
 
 const originWords = ({ title }: AgentForkLink) => t`Goes on from “${revealHidden(title)}”`;
 

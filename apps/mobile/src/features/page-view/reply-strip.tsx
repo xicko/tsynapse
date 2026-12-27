@@ -3,8 +3,8 @@ import { Button, Reveal, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { PlainText } from '@/components/plain-text-view';
 import { useBelowBar } from '@/features/agents/bottom-bar';
-import { PlainText } from '@/features/agents/text/plain-text-view';
 
 const linesShown = 5;
 

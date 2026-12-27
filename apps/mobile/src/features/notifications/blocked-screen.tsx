@@ -5,10 +5,10 @@ import { FloatingButton, FloatingButtons, IconButton, Text } from '@tsynapse/ui'
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { PageAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { withRows } from '@/queries/with-data';
 import { openSheet } from '@/sheets/open-sheet';
 

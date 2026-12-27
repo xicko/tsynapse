@@ -4,7 +4,7 @@ import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
 import { copyText } from '@/components/copy-text';
-import { revealHidden } from '@/features/agents/text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { linkTarget } from '../emulator/link-target';
 

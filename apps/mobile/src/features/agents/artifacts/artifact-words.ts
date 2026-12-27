@@ -2,10 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { AgentArtifact } from '@tsynapse/api';
 import { File, FileImage, FileText, PanelsTopLeft } from '@tamagui/lucide-icons';
 
+import { revealHidden } from '@/components/plain-text';
 import type { ItemGroup } from '@/queries/grouped-list';
 import { dayName, timeInDay } from '@/time/format-time';
-
-import { revealHidden } from '../text/plain-text';
 
 const kinds = {
   page: { word: t`Page`, icon: PanelsTopLeft },

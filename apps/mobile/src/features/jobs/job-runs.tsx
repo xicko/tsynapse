@@ -6,8 +6,8 @@ import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import type { ReactElement } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { QueryList } from '@/queries/query-list';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { isCommand } from './commands';
 import { deliveryText } from './delivery-text';

@@ -4,7 +4,7 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from '@/components/plain-text-view';
 
 import { kindOf } from './programs-words';
 

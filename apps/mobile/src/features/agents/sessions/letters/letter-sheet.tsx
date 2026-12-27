@@ -3,12 +3,12 @@ import { BottomSheet, Text, TextPart } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
+import { revealHidden } from '@/components/plain-text';
 import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { FoldableText } from '../../text/foldable-text';
-import { revealHidden } from '../../text/plain-text';
 
 import type { Letter } from './letter';
 import { LetterText } from './letter-text';

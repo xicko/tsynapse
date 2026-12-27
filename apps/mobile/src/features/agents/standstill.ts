@@ -1,9 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession, Node } from '@tsynapse/api';
 
+import { revealHidden } from '@/components/plain-text';
 import { clockTime } from '@/time/format-time';
-
-import { revealHidden } from './text/plain-text';
 
 const shortBreak = 60_000;
 

@@ -3,7 +3,7 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
+import { PlainText } from './plain-text-view';
 
 const firstLength = 4_000;
 const growth = 5;

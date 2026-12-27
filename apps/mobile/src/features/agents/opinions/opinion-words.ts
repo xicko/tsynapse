@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { AgentOpinion, AgentOpinionChoice } from '@tsynapse/api';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { revealHidden } from '@/components/plain-text';
+import { sentence } from '@/sentences/sentence';
 import { comingTime } from '@/time/format-time';
 
 import { companyName, providerName } from '../names';
 import { withoutMarks } from '../projects/project-words';
 import { inThousands } from '../steering/room';
-import { revealHidden } from '../text/plain-text';
 import { tokensShown } from '../tokens/token-words';
 
 export function opinionTitle({ provider, state }: AgentOpinion): string {

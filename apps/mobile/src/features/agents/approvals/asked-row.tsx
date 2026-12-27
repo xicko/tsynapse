@@ -3,9 +3,8 @@ import type { AgentAsked, AgentAttachment } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
-
-import { PlainText } from '../text/plain-text-view';
 
 import { AskedAnswers } from './asked-answers';
 

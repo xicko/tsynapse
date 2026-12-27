@@ -1,9 +1,10 @@
 import type { Device } from '@tsynapse/api';
 import { View } from 'tamagui';
 
-import { characterOf, rowsOf } from './characters/characters';
-import { poses } from './characters/poses';
-import { Sprite } from './characters/sprite';
+import { characterOf, rowsOf } from '@/characters/characters';
+import { poses } from '@/characters/poses';
+import { Sprite } from '@/characters/sprite';
+
 import { kindOf } from './device-facts';
 import { pictures } from './device-mark';
 

@@ -45,6 +45,13 @@ const namesOfSheets = {
   name: '@lodev09/react-native-true-sheet',
   message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
 };
+const knowsNoFeature =
+  '{characters,components,drafts,explained,lock,page,queries,selection,sentences,storage,theme,time,virtual-list}';
+const featuresOfTheApp = {
+  regex: '^(@|\\.\\.)/features/',
+  message:
+    'What several pages use knows none of them. Move this part to @/components, or move the file to its feature.',
+};
 const statesByHand = {
   name: '@tsynapse/ui',
   importNames: ['ErrorState', 'OfflineState', 'StaleNotice'],
@@ -312,6 +319,16 @@ export default defineConfig([
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, partsOfTamagui] }] },
+  },
+  {
+    files: [`apps/mobile/src/${knowsNoFeature}/**/*.{ts,tsx}`],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [namesOfSheets, partsOfTamagui], patterns: [featuresOfTheApp] },
+      ],
+    },
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],

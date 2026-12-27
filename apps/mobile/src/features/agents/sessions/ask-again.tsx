@@ -5,8 +5,7 @@ import { Button } from '@tsynapse/ui';
 
 import { Failure } from '@/components/failure';
 import { Notice } from '@/components/notice';
-
-import { revealHidden } from '../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
 
 import { useAskAgain } from './session-queries';
 

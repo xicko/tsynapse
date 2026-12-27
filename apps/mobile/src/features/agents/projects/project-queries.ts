@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { AgentApproval, Api, ChangeProjectInputBody } from '@tsynapse/api';
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { revealHidden } from '@/components/plain-text';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -11,7 +12,6 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import { allPages } from '../all-pages';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
-import { revealHidden } from '../text/plain-text';
 
 const pageSize = 100;
 const checkInterval = 15_000;

@@ -7,7 +7,8 @@ import type {
 } from '@tsynapse/api';
 import type { Line } from '@tsynapse/ui/content/line-chart';
 
-import { revealHidden } from '../text/plain-text';
+import { revealHidden } from '@/components/plain-text';
+
 import { usedOf } from '../tokens/token-words';
 
 const together = t`All agents`;

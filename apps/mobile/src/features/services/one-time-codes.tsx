@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneRoot, type ServiceState } from 'tsynapse-native';
 
-import { CopyRow } from '@/features/devices/copy-button';
+import { CopyRow } from '@/components/copy-button';
 
 import { rootIsOn, useCodesSwitch } from './root/use-root';
 import { Hint, StatusRow } from './service-rows';

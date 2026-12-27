@@ -7,6 +7,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { NeedsUpdate } from '@/components/needs-update';
+import { revealHidden } from '@/components/plain-text';
 import { useStillShown } from '@/components/use-still-shown';
 import { problemOf } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';
@@ -16,7 +17,6 @@ import { openSheet } from '@/sheets/open-sheet';
 import { whoIsOlder } from '../changes/change-queries';
 import { nameAndFolder } from '../changes/counts';
 import { LineCounts } from '../sessions/steps/diff-view';
-import { revealHidden } from '../text/plain-text';
 
 import { useTakeBackLook, useTakeTurnBack } from './take-back-queries';
 import {

@@ -7,13 +7,13 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
+import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNow } from '@/time/use-now';
 
 import { useNoAutoAtNight } from '../agents/auto-at-night';
 import { MultilineField } from '../agents/multiline-field';
 import { useSession } from '../agents/sessions/session-queries';
-import { revealHidden } from '../agents/text/plain-text';
 import { useComputers } from '../agents/use-computers';
 import { useProviderAt } from '../agents/use-providers';
 import { useDevices } from '../devices/devices-queries';

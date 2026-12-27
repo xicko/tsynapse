@@ -8,10 +8,10 @@ import { XStack, YStack } from 'tamagui';
 import { Notice } from '@/components/notice';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
-import { wasRefused } from '@/features/agents/refused';
+import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { newId } from '@/features/files/transfers/transfer';
 import { failureMessage } from '@/hub/failure';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { wasRefused } from '@/hub/refused';
 
 import { useAnswer } from './answer-queries';
 import { wordsFor } from './answer-words';

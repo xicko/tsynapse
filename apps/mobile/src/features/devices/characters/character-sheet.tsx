@@ -7,15 +7,14 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
+import { Character } from '@/characters/character';
+import { characterOf, characters, noCharacter } from '@/characters/characters';
 import { failureMessage } from '@/hub/failure';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useConfigSwitch, useUnsavedConfig } from '../device-config';
 import { KindPicture } from '../device-mark';
 import { useDevice, useDevices } from '../devices-queries';
-
-import { Character } from './character';
-import { characterOf, characters, noCharacter } from './characters';
 
 const sheetId = 'character-sheet';
 const previewSize = scale.size[11];
