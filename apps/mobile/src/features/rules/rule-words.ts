@@ -11,6 +11,8 @@ export const longestName = 100;
 
 const inside = (sentence: string) => `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
 
+const problemWords = (problem: string) => t`${{ problemAfterWhen: inside(problem) }}`;
+
 type Happening = (name: string | undefined, words: string | undefined) => string;
 
 const happenings: Readonly<Record<string, Happening>> = {
@@ -23,12 +25,15 @@ const happenings: Readonly<Record<string, Happening>> = {
     if (app) return t`a message of ${app} comes`;
     return words ? t`a message with “${words}” comes` : t`a message comes`;
   },
-  problem: (problem) => (problem ? inside(problem) : t`there is a problem`),
+  problem: (problem) => (problem ? problemWords(problem) : t`there is a problem`),
   'job-done': (job) => (job ? t`${job} is done` : t`a job that is gone is done`),
   'job-failed': (job) => (job ? t`${job} fails` : t`a job that is gone fails`),
   'agent-done': (computer) => (computer ? t`an agent on ${computer} is done` : t`an agent is done`),
   tag: (tag) => (tag ? t`${tag} is tapped` : t`a tag that is gone is tapped`),
 } satisfies Record<TriggerKind, Happening>;
+
+const pauseAll = t`pause all agents`;
+const resumeAll = t`let all agents go on`;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
   wake: (computer) => t`wake ${computer}`,
@@ -37,8 +42,8 @@ const deeds: Readonly<Record<string, (target: string) => string>> = {
   ring: (phone) => t`ring ${phone}`,
   'send-page': (page) => t`send ${page}`,
   'start-agent': (task) => t`ask an agent ${task}`,
-  'pause-agents': (agents) => t`pause ${agents}`,
-  'resume-agents': (agents) => t`let ${agents} go on`,
+  'pause-agents': () => pauseAll,
+  'resume-agents': () => resumeAll,
 } satisfies Record<ActionKind, (target: string) => string>;
 
 const lost: Readonly<Record<string, string>> = {
@@ -48,8 +53,8 @@ const lost: Readonly<Record<string, string>> = {
   ring: t`ring a phone that is gone`,
   'send-page': t`send a page to a computer that is gone`,
   'start-agent': t`ask an agent on a computer that is gone`,
-  'pause-agents': t`pause all agents`,
-  'resume-agents': t`let all agents go on`,
+  'pause-agents': pauseAll,
+  'resume-agents': resumeAll,
 } satisfies Record<ActionKind, string>;
 
 export function triggerWords(
