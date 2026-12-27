@@ -139,7 +139,7 @@ A hub that is away cannot say so. With **Settings > Tell me when the hub is away
 - Its own Tailscale has a connection the whole time. Without one, and after sleep, the 5 minutes begin again.
 - A hub that stops in good order says so before. Then it gets 20 minutes, so an update rings nobody.
 
-**What the phone does:** the message has no text. The phone looks for the hub itself, and says "The hub does not answer" only when it does not find it either. "Tell me when the hub is lost" on the phone turns this off there.
+**What the phone does:** the message has no text. The phone looks for the hub itself, and says "The hub does not answer" only when it does not find it either. "Tell when it is lost" on the phone turns this off there.
 
 **When the hub is back,** the computer says how long it was away and which phones it told. The hub sends those a message, which takes the place of the first one. A phone that found the hub all the time shows nothing.
 

@@ -88,7 +88,7 @@ On the page of a pull request the switch **Merge when ready** merges it later, w
 - **Everywhere else the hub looks and merges,** through the computer of the project. It looks each minute while checks run or that computer is away, otherwise every five minutes, and not at all while no switch is on. One look costs one of the 5,000 points that GitHub gives a login each hour. So a merge waits for the computer.
 - **Ready means:** it is no draft and has no conflicts, each check passed, no review is asked for or wants changes, no discussion is open, and nothing changed for a minute, or for five when GitHub shows no check at all. A push with fewer checks than there were before is not merged, and after 30 minutes the switch ends.
 
-The switch needs **Comment and merge through** that computer, below the comments. A project with a merge command of its own has no use of it, because that command starts only by hand, and neither has a repository with a merge queue. [What ends it](../security-of-agents.md) stands with the rest about GitHub.
+The switch needs **Comment and merge** for that computer, below the comments. A project with a merge command of its own has no use of it, because that command starts only by hand, and neither has a repository with a merge queue. [What ends it](../security-of-agents.md) stands with the rest about GitHub.
 
 ### Repairing by itself
 

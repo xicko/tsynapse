@@ -160,7 +160,7 @@ test('a comment that GitHub refuses keeps its words, and one that arrives closes
 
 test('the permission of a computer can be taken back below the comments', async () => {
   await openPull();
-  const allowed = await screen.findByRole('switch', { name: 'Comment and merge through desk' });
+  const allowed = await screen.findByRole('switch', { name: 'Comment and merge' });
   expect(allowed).toBeChecked();
   act(() => fireEvent.press(allowed));
   await waitFor(() => expect(sent('PUT', '/desk')).toEqual([{ allowed: false }]));
