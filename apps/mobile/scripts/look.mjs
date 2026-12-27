@@ -62,7 +62,7 @@ try {
     await lookAt(wishes);
   } else {
     console.log(
-      `${listPages()}\n\npnpm look <page> [--size phone,window,768x1024] [--theme light,dark]\n  [--data usual,empty,loading,failed,refused,unreachable] [--press "Start"] [--type "words"]`,
+      `${listPages()}\n\npnpm look <page> [--size phone,window,768x1024] [--theme light,dark]\n  [--data usual,empty,loading,failed,refused,unreachable] [--language en,mn]\n  [--press "Start"] [--type "words"]`,
     );
   }
 } catch (error) {

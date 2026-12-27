@@ -16,6 +16,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 pnpm look                                             # the names of all pages
 pnpm look crons                                       # on a phone and in a window, light and dark
 pnpm look crons --size phone --data empty,failed      # without jobs, and when the hub fails
+pnpm look messages --language mn                       # in Mongolian
 pnpm look crons --press "New job" --press "Name" --type "Stretch"
 ```
 

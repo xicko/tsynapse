@@ -25,6 +25,26 @@ test('sizes, themes and states can be chosen', () => {
   assert.deepEqual([empty.mayFail, failed.mayFail], [false, true]);
 });
 
+test('a page is seen in English unless another language is named', () => {
+  assert.equal(readWishes(['tags']).views[0].locale, 'en-GB');
+  const { views } = readWishes([
+    'tags',
+    '--size',
+    'phone',
+    '--theme',
+    'dark',
+    '--language',
+    'en,mn',
+  ]);
+  assert.deepEqual(
+    views.map(({ name, locale }) => [name, locale]),
+    [
+      ['phone-dark-usual', 'en-GB'],
+      ['phone-dark-usual-mn', 'mn-MN'],
+    ],
+  );
+});
+
 test('what is pressed and typed keeps its order', () => {
   const { page, steps } = readWishes([
     'tags',

@@ -564,6 +564,11 @@ msgstr "Пүрэв"
 msgid "Today"
 msgstr "Өнөөдөр"
 
+#: apps/mobile/src/time/format-time.ts
+#, fuzzy
+msgid "tomorrow {clock}"
+msgstr "маргааш {clock}"
+
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #, fuzzy
 msgid "Try again"

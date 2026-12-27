@@ -50,11 +50,12 @@ async function walk(page, steps) {
 
 const tooWide = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
 
-export async function look(browser, origin, one, { size, theme, rule, isUsual, mayFail }, steps) {
+export async function look(browser, origin, one, view, steps) {
+  const { size, theme, rule, locale, hasItsWords, mayFail } = view;
   const found = [];
   const { page, problems } = await openPage(browser, origin, one, {
     ...{ size, theme, rule },
-    context: { deviceScaleFactor: 2, reducedMotion: 'reduce' },
+    context: { locale, deviceScaleFactor: 2, reducedMotion: 'reduce' },
     beforeOpening: (opened) => {
       opened.on('console', (message) => {
         if (message.type() !== 'error' || madeByAnswers.test(message.text())) return;
@@ -68,7 +69,7 @@ export async function look(browser, origin, one, { size, theme, rule, isUsual, m
     },
   });
   page.setDefaultTimeout(patience);
-  if (isUsual && one.shows) {
+  if (hasItsWords && one.shows) {
     await isShown(page, one).catch(() => found.push(`it does not show "${one.shows}"`));
   }
   found.push(...(await walk(page, steps)));

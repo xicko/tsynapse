@@ -126,7 +126,8 @@ export function comingTime(at: string, now: number): string {
 
 export function untilTime(at: string, now: number): string {
   const time = new Date(at);
-  return daysBetween(time, now) === -1 ? `tomorrow ${clockOf(time)}` : comingTime(at, now);
+  const clock = clockOf(time);
+  return daysBetween(time, now) === -1 ? t`tomorrow ${clock}` : comingTime(at, now);
 }
 
 export function shortTime(at: string, now: number): string {

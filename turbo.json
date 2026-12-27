@@ -2,6 +2,7 @@
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": [
     "eslint.config.mjs",
+    "lingui.config.js",
     "packages/ui/src/theme/values.json",
     "scripts/licenses/**",
     "scripts/lint/**"
