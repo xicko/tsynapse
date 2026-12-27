@@ -1,6 +1,8 @@
 import { UserRound } from '@tamagui/lucide-icons';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Avatar as Picture, Text } from 'tamagui';
+
+import { shortWait } from '../components/pressable';
 
 const sizes = { small: 24, usual: 40, large: 64 } as const;
 const letterShare = 0.4;
@@ -31,19 +33,34 @@ export function Avatar({
   square = false,
   label,
 }: AvatarProps) {
+  const [failed, setFailed] = useState<string>();
+  const shown = picture === failed ? undefined : picture;
   const width = sizes[size];
   const initials = initialsOf(name);
   return (
     <Picture
+      key={shown ?? ''}
       size={width}
       shrink={0}
       rounded={square ? '$3' : '$round'}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
-      {picture ? (
-        <Picture.Image key={picture} aria-hidden alt="" source={{ uri: picture }} />
+      {shown ? (
+        <Picture.Image
+          aria-hidden
+          alt=""
+          source={{ uri: shown }}
+          onLoadingStatusChange={(status) => {
+            if (status === 'error') setFailed(shown);
+          }}
+        />
       ) : null}
-      <Picture.Fallback items="center" justify="center" bg="$control">
+      <Picture.Fallback
+        {...(shown ? { delayMs: shortWait } : {})}
+        items="center"
+        justify="center"
+        bg="$control"
+      >
         {icon ??
           (initials ? (
             <Text

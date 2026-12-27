@@ -1,11 +1,11 @@
-import { screen, userEvent } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { Image, Linking } from 'react-native';
 
 import { ProgressBar } from '../components/progress-bar';
-import { renderThemed } from '../testing/render';
+import { inTheme, renderThemed } from '../testing/render';
 
 import { Accordion } from './accordion';
-import { initialsOf } from './avatar';
+import { Avatar, initialsOf } from './avatar';
 import { Fold } from './fold';
 import { isSafeAddress, Link } from './link';
 import { ProgressRing } from './progress-ring';
@@ -22,6 +22,21 @@ test.each([
   ['', ''],
 ])('the letters of %p are %p', (name, letters) => {
   expect(initialsOf(name)).toBe(letters);
+});
+
+const letters = () => screen.queryByText('SL', { includeHiddenElements: true });
+
+test('a picture hides the letters, until it fails or is taken away', () => {
+  const sam = (picture?: string) => <Avatar name="Sam Lee" picture={picture} />;
+  const { rerender } = renderThemed(sam('https://example.com/a.png'));
+  expect(letters()).not.toBeOnTheScreen();
+  fireEvent(screen.UNSAFE_getByType(Image), 'error');
+  expect(letters()).toBeOnTheScreen();
+  rerender(inTheme(sam('https://example.com/b.png')));
+  fireEvent(screen.UNSAFE_getByType(Image), 'load');
+  expect(letters()).not.toBeOnTheScreen();
+  rerender(inTheme(sam()));
+  expect(letters()).toBeOnTheScreen();
 });
 
 test('more is counted in words', () => {
