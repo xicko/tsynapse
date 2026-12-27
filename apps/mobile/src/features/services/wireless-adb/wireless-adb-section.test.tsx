@@ -195,7 +195,7 @@ test.each<[RootResult, RegExp]>([
   ['still-open', /^Could not close the port/],
   ['other-port', /already uses another port/],
   ['port-taken', /Another app on this phone uses this port/],
-  ['wrong-module', /build of the app is damaged/],
+  ['wrong-module', /app is damaged/],
   ['failed', /did not work/],
 ])('says what "%s" means and tells the hub nothing', async (result, meaning) => {
   phone.root = () => Promise.resolve(result);

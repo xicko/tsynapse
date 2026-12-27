@@ -102,7 +102,9 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         {notificationsAllowed && pushSetUp ? <PushTestRow test={test} last={last} /> : null}
       </Group>
       <PushTestAnswer test={test} />
-      {pushSetUp ? null : <Hint>{t`No messages from the hub: this build lacks Firebase.`}</Hint>}
+      {pushSetUp ? null : (
+        <Hint>{t`Without Firebase, this app gets no messages from the hub.`}</Hint>
+      )}
     </YStack>
   );
 }

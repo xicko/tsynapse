@@ -19,7 +19,7 @@ const (
 )
 
 var (
-	errNoLogind      = errors.New("this Linux has no systemd-logind that answers, and tsynapse knows no other way")
+	errNoLogind      = errors.New("this needs systemd-logind, which does not answer on this Linux")
 	errNeedsPassword = errors.New("this Linux asks for the password of an administrator first. A rule for polkit changes that, the setup guide of tsynapse has one")
 	errNotHere       = errors.New("this computer cannot do that")
 	errNoDesktop     = errors.New("nobody is logged in to a desktop on this computer with this account, so there is nothing to lock")

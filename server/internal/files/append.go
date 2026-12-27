@@ -229,7 +229,7 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, root *os
 func resumeHash(state []byte) (resumableHash, error) {
 	digest, resumable := sha256.New().(resumableHash)
 	if !resumable {
-		return nil, errors.New("this build cannot resume a hash")
+		return nil, errors.New("the hash of the file cannot be continued")
 	}
 	if len(state) == 0 {
 		return digest, nil

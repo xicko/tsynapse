@@ -48,7 +48,7 @@ type part struct {
 func newDigest(state []byte) (resumableHash, error) {
 	digest, resumable := sha256.New().(resumableHash)
 	if !resumable {
-		return nil, errors.New("this build cannot continue a hash")
+		return nil, errors.New("the hash of the file cannot be continued")
 	}
 	if len(state) == 0 {
 		return digest, nil

@@ -87,7 +87,7 @@ func whyNotSent(err error) error {
 	case fcmUnregistered:
 		return huma.Error409Conflict("Firebase no longer knows this device. Close the app, open it again and wait a moment.")
 	case fcmOtherProject:
-		return huma.Error409Conflict("The app and the key of the hub belong to different Firebase projects. Use a key of the project that the app was built with.")
+		return huma.Error409Conflict("The app and the key of the hub belong to different Firebase projects. Give the hub a key of the project of this app.")
 	}
 	if _, meaning := saidAboutTheWay(err); meaning == saysItIsRefused {
 		return huma.Error409Conflict(fmt.Sprintf("Firebase refuses the key of the hub. %s", newKeyAction))

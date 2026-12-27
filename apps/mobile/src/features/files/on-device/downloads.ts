@@ -38,7 +38,7 @@ function hasCode(error: unknown, code: string): boolean {
 }
 
 function nativeTransfers(): NativeTransfers {
-  if (!tsynapseNative.transfers) throw new Error('This build cannot open saved files.');
+  if (!tsynapseNative.transfers) throw new Error('This device cannot open saved files.');
   return tsynapseNative.transfers;
 }
 

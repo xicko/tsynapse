@@ -1442,6 +1442,11 @@ msgstr "{howToTrust} Хабын хариу: {reason}."
 msgid "{hubTooOld} Or send the message now."
 msgstr "{hubTooOld} Эсвэл мессежийг одоо илгээнэ үү."
 
+#: apps/mobile/src/events/other-address-note.tsx
+#, fuzzy
+msgid "{hubUrl} did not answer here, so the app uses {address}. A VPN can cause that. Nothing has to be changed."
+msgstr "{hubUrl} энд хариулаагүй тул апп {address}-г ашиглаж байна. VPN үүний шалтгаан байж болно. Юу ч өөрчлөх шаардлагагүй."
+
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
 #, fuzzy
 msgid "{hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears."
@@ -3194,11 +3199,6 @@ msgstr "Богино текст таны хүссэнээс илүүг блок�
 #, fuzzy
 msgid "a tag that is gone is tapped"
 msgstr "Алга болсон тагийг уншуулахад"
-
-#: apps/mobile/src/features/settings/licenses/licenses-screen.tsx
-#, fuzzy
-msgid "A test build brings none. THIRD_PARTY.md in the source names the libraries."
-msgstr "Туршилтын хувилбарт байдаггүй. Эх код дахь THIRD_PARTY.md-д сангууд нэрлэгдсэн."
 
 #: apps/mobile/src/features/clipboard/use-share-text.ts
 #, fuzzy
@@ -7940,8 +7940,8 @@ msgstr "юу ч хийхгүй"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
-msgid "do something that this app does not know yet"
-msgstr "энэ апп хараахан мэдэхгүй зүйл хийх"
+msgid "do something that only a newer app can show"
+msgstr "зөвхөн шинэ хувилбарын апп харуулж чадах зүйл хийх"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
@@ -13380,11 +13380,6 @@ msgstr "харьцуулах гол branch алга"
 msgid "No manager"
 msgstr "Менежергүй"
 
-#: apps/mobile/src/features/services/permission-sections.tsx
-#, fuzzy
-msgid "No messages from the hub: this build lacks Firebase."
-msgstr "Хабаас мэдэгдэл ирэхгүй: энэ хувилбарт Firebase алга."
-
 #: apps/mobile/src/features/notes/chat-view.tsx
 msgid "No messages yet"
 msgstr "Одоогоор мессеж алга"
@@ -13806,11 +13801,6 @@ msgstr "Хамгийн эрт нь {earliest}"
 msgid "Not changed"
 msgstr "Өөрчилж чадсангүй"
 
-#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
-#, fuzzy
-msgid "Not checked in Google Play yet"
-msgstr "Google Play дээр хараахан шалгаагүй"
-
 #: apps/mobile/src/features/files/sent/sent-tab.tsx
 #, fuzzy
 msgid "Not cleared"
@@ -14002,15 +13992,10 @@ msgstr "Энд боломжгүй"
 msgid "Not possible on a Mac"
 msgstr "Mac дээр боломжгүй"
 
-#: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
-#, fuzzy
-msgid "Not possible yet here. Update tsynapse and {providerName} on this computer."
-msgstr "Энд хараахан боломжгүй. Энэ компьютер дээр tsynapse болон {providerName}-г шинэчилнэ үү."
-
 #: apps/mobile/src/features/agents/start/plan-choice.tsx
 #, fuzzy
-msgid "Not possible yet with {names}. Update tsynapse there."
-msgstr "Хараахан боломжгүй: {names}. Тэнд tsynapse-г шинэчилнэ үү."
+msgid "Not possible with {names}. Update tsynapse there."
+msgstr "Боломжгүй: {names}. Тэнд tsynapse-г шинэчилнэ үү."
 
 #: apps/mobile/src/features/agents/overview/agents-screen.tsx
 #: apps/mobile/src/features/agents/unpushed/use-push.ts
@@ -14588,6 +14573,11 @@ msgstr "Одоо унтраалттай. Дахин асахад байрлал�
 msgid "Off since {time}"
 msgstr "{time} үеэс хойш унтраалттай"
 
+#: apps/mobile/src/features/notifications/agent-apps-screen.tsx
+#, fuzzy
+msgid "Off until its kind is known"
+msgstr "Төрөл нь тодорхой болтол унтраалттай"
+
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 #, fuzzy
 msgid "Offer its shell"
@@ -14876,8 +14866,8 @@ msgstr "Зөвхөн сүлжээний карт нь мэдэгдэж буй к
 #: apps/mobile/src/explained/facts.ts
 #: apps/mobile/src/features/security/noted-screen.tsx
 #, fuzzy
-msgid "Only computers with Linux notice logins so far."
-msgstr "Одоогоор зөвхөн Linux үйлдлийн системтэй компьютер нэвтрэлтийг илрүүлдэг."
+msgid "Only computers with Linux notice logins."
+msgstr "Зөвхөн Linux үйлдлийн системтэй компьютер нэвтрэлтийг илрүүлдэг."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "Only connect to a hub that is yours. It gets the notifications and files you share."
@@ -14895,8 +14885,8 @@ msgstr "Зөвхөн tsynapse дотор"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 #, fuzzy
-msgid "Only its name is kept so far"
-msgstr "Одоогоор зөвхөн нэр нь хадгалагдсан"
+msgid "Only its name is kept"
+msgstr "Зөвхөн нэр нь хадгалагдсан"
 
 #: apps/mobile/src/features/services/services-screen.tsx
 #, fuzzy
@@ -18706,6 +18696,11 @@ msgstr "Өөр зүйл нээсэн байна. Бүх сүлжээнээс б�
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
+msgid "something happens that only a newer app can show"
+msgstr "Зөвхөн шинэ хувилбарын апп харуулж чадах зүйл болоход"
+
+#: apps/mobile/src/features/rules/rule-words.ts
+#, fuzzy
 msgid "Something that it was for is gone"
 msgstr "Зориулсан зүйл нь алга болсон"
 
@@ -19986,11 +19981,6 @@ msgstr "Апп хабын хаягийг эндээс авна. Юу ч нээг
 #, fuzzy
 msgid "The app tries again within a day."
 msgstr "Апп нэг өдрийн дотор дахин оролдоно."
-
-#: apps/mobile/src/events/other-address-note.tsx
-#, fuzzy
-msgid "The app uses {address} for now, because {hubUrl} did not answer here. A VPN can cause that. Nothing has to be changed."
-msgstr "{hubUrl} энд хариулаагүй тул апп одоохондоо {address}-г ашиглаж байна. VPN үүний шалтгаан байж болно. Юу ч өөрчлөх шаардлагагүй."
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #, fuzzy
@@ -21370,11 +21360,6 @@ msgstr "Энд юу ч алга"
 msgid "There is nothing to put back"
 msgstr "Буцаах зүйл алга"
 
-#: apps/mobile/src/features/rules/rule-words.ts
-#, fuzzy
-msgid "there is something that this app does not know yet"
-msgstr "Энэ апп хараахан мэдэхгүй зүйл болоход"
-
 #: apps/mobile/src/features/agents/conversations/conversation-words.ts
 #, fuzzy
 msgid "There may be more. Another word narrows it down."
@@ -21456,6 +21441,11 @@ msgstr "Бодож байна"
 
 #: apps/mobile/src/features/settings/licenses/licenses-screen.tsx
 #, fuzzy
+msgid "THIRD_PARTY.md in the source names the libraries."
+msgstr "Эх код дахь THIRD_PARTY.md-д сангуудыг нэрлэсэн."
+
+#: apps/mobile/src/features/settings/licenses/licenses-screen.tsx
+#, fuzzy
 msgid "This app"
 msgstr "Энэ апп"
 
@@ -21468,6 +21458,11 @@ msgstr "Энэ апп болон хабын хувилбар өөр байна."
 #, fuzzy
 msgid "This app cannot show video here"
 msgstr "Энэ апп энд видео харуулж чадахгүй"
+
+#: apps/mobile/src/features/services/wireless-adb/root-results.ts
+#, fuzzy
+msgid "This app is damaged, so nothing ran as root. Install it again."
+msgstr "Энэ апп гэмтсэн тул root-оор юу ч ажиллуулаагүй. Дахин суулгана уу."
 
 #: apps/mobile/src/releases/compare-releases.ts
 #, fuzzy
@@ -21499,11 +21494,6 @@ msgstr "Энэ апп: хувилбар нь мэдэгдэхгүй"
 #, fuzzy
 msgid "This browser"
 msgstr "Энэ хөтөч"
-
-#: apps/mobile/src/features/services/wireless-adb/root-results.ts
-#, fuzzy
-msgid "This build of the app is damaged, so nothing ran as root. Install it again."
-msgstr "Аппын энэ хувилбар гэмтэлтэй тул root-оор юу ч ажиллуулаагүй. Дахин суулгана уу."
 
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 msgid "This cannot be undone."
@@ -21568,6 +21558,11 @@ msgstr "Энэ компьютер бүртгэлд байхгүй болсон."
 #, fuzzy
 msgid "This computer offers nothing to the hub."
 msgstr "Энэ компьютер дээр хабын ашиглах зүйл асаагаагүй байна."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "This copy cannot update itself. {howToMove}"
+msgstr "Энэ хуулбар өөрийгөө шинэчилж чадахгүй. {howToMove}"
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
@@ -21712,11 +21707,6 @@ msgstr "Энэ хаб"
 #, fuzzy
 msgid "This hub is older than the app"
 msgstr "Хабын хувилбар аппынхаас хуучин"
-
-#: apps/mobile/src/releases/update-texts.ts
-#, fuzzy
-msgid "This is a test build, so it cannot take the app of the hub. {howToMove}"
-msgstr "Энэ нь туршилтын хувилбар тул хабын аппаар шинэчлэх боломжгүй. {howToMove}"
 
 #: apps/mobile/src/features/folders/not-a-backup.tsx
 #, fuzzy
@@ -23190,6 +23180,11 @@ msgstr "Юу хийдгийг харахын тулд энэ аппыг шинэ
 msgid "Update tsynapse and {lacking} for this. Until then the agent asks first."
 msgstr "Үүний тулд tsynapse болон {lacking}-г шинэчилнэ үү. Тэр хүртэл агент эхлээд асууна."
 
+#: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
+#, fuzzy
+msgid "Update tsynapse and {providerName} on this computer for this."
+msgstr "Үүний тулд энэ компьютер дээр tsynapse болон {providerName}-г шинэчилнэ үү."
+
 #: apps/mobile/src/features/agents/changes/range-bar.tsx
 #, fuzzy
 msgid "Update tsynapse on {computer} to see the changes of a single turn."
@@ -23476,8 +23471,18 @@ msgstr "{release} хувилбар {first} дээр ажиллахгүй бай�
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
+msgid "Version {release} goes to {first} first. Then this phone follows."
+msgstr "{release} хувилбарыг эхлээд {first} авна. Дараа нь энэ утас авна."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
 msgid "Version {release} has arrived."
 msgstr "{release} хувилбар ирсэн."
+
+#: apps/mobile/src/releases/update-texts.ts
+#, fuzzy
+msgid "Version {release} has run on {first} for {minutes}. Then this phone follows."
+msgstr "{release} хувилбар {first} дээр {minutes} ажиллав. Дараа нь энэ утас авна."
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 #, fuzzy
@@ -23515,16 +23520,6 @@ msgstr "{release} хувилбар бэлэн боллоо. Android суулга
 #, fuzzy
 msgid "Version {release} is ready. It is installed when this app is not on the screen and has nothing to do."
 msgstr "{release} хувилбар бэлэн боллоо. Энэ апп дэлгэц дээр байхгүй, хийх зүйлгүй үед суулгана."
-
-#: apps/mobile/src/releases/update-texts.ts
-#, fuzzy
-msgid "Version {release} is tried on {first} first, {minutes} so far. Then this phone follows."
-msgstr "{release} хувилбарыг эхлээд {first} дээр туршиж байна, одоогоор {minutes}. Дараа нь энэ утас авна."
-
-#: apps/mobile/src/releases/update-texts.ts
-#, fuzzy
-msgid "Version {release} is tried on {first} first. Then this phone follows."
-msgstr "{release} хувилбарыг эхлээд {first} дээр туршиж байна. Дараа нь энэ утас авна."
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
@@ -24970,6 +24965,11 @@ msgstr "Багцын менежергүй"
 #, fuzzy
 msgid "Without an answer, stop the agent after"
 msgstr "Хариу ирэхгүй бол агентыг зогсоох хугацаа"
+
+#: apps/mobile/src/features/services/permission-sections.tsx
+#, fuzzy
+msgid "Without Firebase, this app gets no messages from the hub."
+msgstr "Firebase-гүй тул энэ апп хабаас мэдэгдэл авахгүй."
 
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 #, fuzzy

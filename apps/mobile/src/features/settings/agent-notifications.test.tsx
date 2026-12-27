@@ -114,7 +114,7 @@ test('the owner leaves out an app and allows another one, but never a bank', asy
     1,
   );
   expect(choice('Fresh')).not.toBeChecked();
-  expect(screen.getByText('Not checked in Google Play yet')).toBeOnTheScreen();
+  expect(screen.getByText('Off until its kind is known')).toBeOnTheScreen();
   expect(screen.getByText('Savings')).toBeOnTheScreen();
   expect(
     screen.getByText('Known by the name, the publisher or the category in Google Play.'),

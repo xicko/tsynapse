@@ -266,7 +266,7 @@ describe('a plan first', () => {
     turnOn(plans(false));
     tell();
     expect(
-      await screen.findByText(/^desk is on, but nothing started\. Plan first: Not possible yet/),
+      await screen.findByText(/^desk is on, but nothing started\. Plan first: Not possible with/),
     ).toBeOnTheScreen();
     expect(started()).toHaveLength(0);
     expect(wanted()).toBeChecked();

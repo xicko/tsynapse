@@ -387,9 +387,9 @@ describe('a plan first', () => {
     await openStart();
     fireEvent.press(planSwitch());
     pick(/^desk/);
-    expect(screen.queryByText(/Not possible yet/)).toBeNull();
+    expect(screen.queryByText(/Not possible with/)).toBeNull();
     pick(/^laptop/);
-    expect(screen.getByText(/^Not possible yet with .* on laptop\. /)).toBeOnTheScreen();
+    expect(screen.getByText(/^Not possible with .* on laptop\. /)).toBeOnTheScreen();
   });
 });
 

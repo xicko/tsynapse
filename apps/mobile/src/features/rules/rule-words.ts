@@ -61,13 +61,13 @@ export function triggerWords(
   { kind, words }: Pick<RuleTrigger, 'kind' | 'words'>,
   name: string | undefined,
 ): string {
-  return happenings[kind]?.(name, words) ?? t`there is something that this app does not know yet`;
+  return happenings[kind]?.(name, words) ?? t`something happens that only a newer app can show`;
 }
 
 export function actionWords(kind: RuleAction['kind'], target: string | undefined): string {
   return (
     (target === undefined ? lost[kind] : deeds[kind]?.(target)) ??
-    t`do something that this app does not know yet`
+    t`do something that only a newer app can show`
   );
 }
 

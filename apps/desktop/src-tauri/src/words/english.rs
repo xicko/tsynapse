@@ -257,7 +257,7 @@ fn reason(reason: Reason) -> &'static str {
         #[cfg(windows)]
         Reason::WindowsShowsNone => {
             "Windows says that this app may read notifications, but shows it none. Some computers \
-             show them only to an app from a signed package, and this app has none yet"
+             show them only to apps from signed packages"
         }
     }
 }

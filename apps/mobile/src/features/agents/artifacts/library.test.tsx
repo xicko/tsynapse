@@ -95,7 +95,7 @@ test('it says when the computer did not give what got a star', async () => {
   await agents.open('/agents?tab=artifacts&list=all');
   await press('More for The plan');
   await press('Keep it here with a star');
-  expect(await screen.findByText('Only its name is kept so far')).toBeOnTheScreen();
+  expect(await screen.findByText('Only its name is kept')).toBeOnTheScreen();
 });
 
 test('a star that the hub refused is not shown', async () => {

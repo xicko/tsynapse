@@ -213,7 +213,7 @@ test('a sentence says what a rule does, also when a part is gone or newer than t
     actions: [{ kind: 'dance' as 'wake', targetName: 'desk' }],
   });
   expect(sentenceOf(newer)).toBe(
-    'When there is something that this app does not know yet, do something that this app does not know yet',
+    'When something happens that only a newer app can show, do something that only a newer app can show',
   );
 });
 

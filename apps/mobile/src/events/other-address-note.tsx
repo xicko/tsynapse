@@ -14,7 +14,7 @@ export function OtherAddressNote({ inGap, ...look }: OtherAddressNoteProps) {
   return (
     <Reveal open={address !== hubUrl} inGap={inGap}>
       <Text role="status" color="$textMuted" select="text" {...look}>
-        {t`The app uses ${address} for now, because ${hubUrl} did not answer here. A VPN can cause that. Nothing has to be changed.`}
+        {t`${hubUrl} did not answer here, so the app uses ${address}. A VPN can cause that. Nothing has to be changed.`}
       </Text>
     </Reveal>
   );

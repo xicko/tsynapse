@@ -15,7 +15,7 @@ import { transfersFrom } from './native-transfer';
 import { newId, type SentGroup } from './transfer';
 
 function nativeTransfers(): NativeTransfers {
-  if (!tsynapseNative.transfers) throw new Error('This build cannot move files.');
+  if (!tsynapseNative.transfers) throw new Error('This device cannot move files.');
   return tsynapseNative.transfers;
 }
 

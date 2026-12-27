@@ -14,7 +14,7 @@ const changedNothing: Readonly<Record<Exclude<RootResult, 'done'>, string>> = {
   'port-taken': t`Another app on this phone uses this port, not ADB.`,
   'no-magisk': t`This needs Magisk, which was not found on this phone.`,
   'other-module': t`Another module already opens ADB after a restart, so tsynapse did not install its own.`,
-  'wrong-module': t`This build of the app is damaged, so nothing ran as root. Install it again.`,
+  'wrong-module': t`This app is damaged, so nothing ran as root. Install it again.`,
   'not-installed': t`Magisk did not install the module. The port closes when the phone restarts.`,
   failed: t`This did not work. The switches show what is true now.`,
 };

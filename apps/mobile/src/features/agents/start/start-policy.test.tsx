@@ -155,7 +155,7 @@ test('a computer without Auto is named, with what helps', async () => {
   pick(/^laptop/);
   showAll();
   fireEvent.press(radio(auto));
-  expect(screen.queryByText(/^Not possible yet/)).toBeNull();
+  expect(screen.queryByText(/^Not possible with/)).toBeNull();
   pick(/^desk/);
   expect(
     screen.getByText(

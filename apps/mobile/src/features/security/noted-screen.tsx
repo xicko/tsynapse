@@ -38,7 +38,7 @@ function Watchers() {
   return (
     <FactSection title={t`What each computer notices`} onInfo={explains('security')}>
       {watchers.length === 0 ? (
-        <Text fontSize="$3">{t`Only computers with Linux notice logins so far.`}</Text>
+        <Text fontSize="$3">{t`Only computers with Linux notice logins.`}</Text>
       ) : null}
       {watchers.map((watcher) => (
         <YStack key={watcher.deviceId}>

@@ -35,7 +35,7 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
     return (
       <EmptyState
         title={t`No list in this app`}
-        message={t`A test build brings none. THIRD_PARTY.md in the source names the libraries.`}
+        message={t`THIRD_PARTY.md in the source names the libraries.`}
       />
     );
   }

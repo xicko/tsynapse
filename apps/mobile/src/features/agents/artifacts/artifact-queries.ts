@@ -139,7 +139,7 @@ export function useStar() {
     onSuccess: ({ contentId }, { starred }) => {
       if (!starred || contentId) return;
       showToast({
-        title: t`Only its name is kept so far`,
+        title: t`Only its name is kept`,
         message: t`Its computer did not give the file. Open it later, then the hub keeps it.`,
       });
     },

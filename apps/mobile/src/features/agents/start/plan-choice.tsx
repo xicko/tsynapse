@@ -24,7 +24,7 @@ function cannotPlan(options: readonly StartOption[], choices: Choices): string |
       : [];
   });
   return names.length > 0
-    ? t`Not possible yet with ${{ names: names.join(', ') }}. Update tsynapse there.`
+    ? t`Not possible with ${{ names: names.join(', ') }}. Update tsynapse there.`
     : undefined;
 }
 

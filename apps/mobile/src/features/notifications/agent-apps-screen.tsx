@@ -16,7 +16,7 @@ const hasName = ({ appName, leftOutFor, sent }: ShownSummaryApp) =>
   Boolean(appName) || !leftOutFor || sent;
 
 function hintOf({ leftOutFor, platform }: ShownSummaryApp): string | undefined {
-  if (leftOutFor === 'unchecked') return t`Not checked in Google Play yet`;
+  if (leftOutFor === 'unchecked') return t`Off until its kind is known`;
   if (platform === 'android') return undefined;
   return platforms.find(({ value }) => value === platform)?.label;
 }

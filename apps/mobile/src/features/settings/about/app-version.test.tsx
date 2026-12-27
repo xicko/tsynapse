@@ -68,7 +68,7 @@ test('the way of an update shows as it happens, and a press installs it', async 
 test('a phone that waits says which one tries the version, and a press does not wait', async () => {
   const trial = { state: 'trying', triedBy: 'Tablet', onScreenSeconds: 190, neededSeconds: 300 };
   await open({ step: 'waits-for-trial', release: next, trial });
-  const waits = `Version ${next} is tried on Tablet first, 3 of 5 minutes so far. Then this phone follows.`;
+  const waits = `Version ${next} has run on Tablet for 3 of 5 minutes. Then this phone follows.`;
   expect(screen.getByText(waits)).toBeOnTheScreen();
   act(() => changeUpdate({ trial: { ...trial, state: 'failed' } }));
   expect(await screen.findByText(/fails on Tablet. This phone waits/)).toBeOnTheScreen();

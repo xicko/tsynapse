@@ -321,7 +321,7 @@
   "Something went wrong in the hub": "Хабд алдаа гарлаа",
   "Started its rules": "Дүрмүүд нь эхэллээ",
   "Started or told something from %s.": "Эхлүүлсэн эсвэл бичсэн. Эх сурвалж: %s.",
-  "Steps, limits or the end of a turn may be missing in its sessions. %s. Report these names to the project if tsynapse is the newest version already.": "Session-үүдэд нь алхам, хязгаар эсвэл ажлын төгсгөл дутуу байж магадгүй. %s. tsynapse хамгийн шинэ хувилбар бол эдгээр нэрийг төсөлд мэдэгдэнэ үү.",
+  "Steps, limits or the end of a turn may be missing in its sessions. %s.": "Session-үүдэд нь алхам, хязгаар эсвэл ажлын төгсгөл дутуу байж магадгүй. %s.",
   "Sticker": "Наалт",
   "Still waits on %s": "%s дээр хүлээсээр байна",
   "Stopped on %s": "%s дээр зогслоо",

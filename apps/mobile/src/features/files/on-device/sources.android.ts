@@ -8,13 +8,13 @@ type ChooseOptions = { readonly multiple: boolean };
 
 export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly ChosenFile[]> {
   const { documents } = tsynapseNative;
-  if (!documents) throw new Error('This build cannot open files.');
+  if (!documents) throw new Error('This device cannot open files.');
   return (await documents.pick(multiple)).map(chosenFrom);
 }
 
 export const chooseFolder: ChooseFolder | undefined = async () => {
   const { documents } = tsynapseNative;
-  if (!documents) throw new Error('This build cannot open folders.');
+  if (!documents) throw new Error('This device cannot open folders.');
   const picked = await documents.pickFolder(mostFiles, mostCounted);
   if (!picked) return { files: [] };
   if (picked.count > mostFiles) return { files: [], problem: tooMany(picked.count) };

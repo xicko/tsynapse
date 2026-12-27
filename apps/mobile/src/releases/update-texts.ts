@@ -74,11 +74,11 @@ function trialText(release: string, { trial }: AppUpdateState): UpdateText {
     );
   }
   if (!trial?.onScreenSeconds) {
-    return quiet(t`Version ${release} is tried on ${first} first. Then this phone follows.`, true);
+    return quiet(t`Version ${release} goes to ${first} first. Then this phone follows.`, true);
   }
   const minutes = minutesOnScreen(trial);
   return quiet(
-    t`Version ${release} is tried on ${first} first, ${minutes} so far. Then this phone follows.`,
+    t`Version ${release} has run on ${first} for ${minutes}. Then this phone follows.`,
     true,
   );
 }
@@ -94,7 +94,7 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
     case 'hub-away':
       return quiet(t`The hub did not answer. The app looks again by itself.`, true);
     case 'test-build':
-      return warning(t`This is a test build, so it cannot take the app of the hub. ${howToMove}`);
+      return warning(t`This copy cannot update itself. ${howToMove}`);
     case 'other-key':
       return warning(
         t`The app of the hub has another key, so this one cannot take it. ${howToMove}`,

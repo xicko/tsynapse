@@ -46,7 +46,7 @@ test('Auto is asked for once more in a session that began with less', async () =
   await show(begin({}));
   fireEvent.press(await button(/^Change this session/));
   fireEvent.press(await choice(/^Auto, with a safety check/));
-  expect(screen.queryByText(/^Not possible yet/)).toBeNull();
+  expect(screen.queryByText(/^Update tsynapse and/)).toBeNull();
   fireEvent.press(await button('Change'));
   expect(await screen.findByText('Auto, with a safety check?')).toBeOnTheScreen();
   fireEvent.press(await button('Allow it'));
@@ -64,7 +64,7 @@ test('a computer without Auto says what to update', async () => {
   fireEvent.press(await button(/^Change this session/));
   fireEvent.press(await choice(/^Auto, with a safety check/));
   expect(
-    screen.getByText('Not possible yet here. Update tsynapse and Claude Code on this computer.'),
+    screen.getByText('Update tsynapse and Claude Code on this computer for this.'),
   ).toBeOnTheScreen();
 });
 
