@@ -709,11 +709,6 @@
       "count": 1
     }
   },
-  "src/features/devices/presence-sheet.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/features/devices/programs/program-list.tsx": {
     "design/size": {
       "count": 1
@@ -1154,11 +1149,6 @@
   },
   "src/features/settings/backups/backup-section.tsx": {
     "design/line": {
-      "count": 1
-    }
-  },
-  "src/features/settings/backups/backup-sheet.tsx": {
-    "design/size": {
       "count": 1
     }
   },
