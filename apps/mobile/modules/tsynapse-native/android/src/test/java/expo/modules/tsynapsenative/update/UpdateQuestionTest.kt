@@ -98,7 +98,7 @@ class UpdateQuestionTest {
     assertEquals(listOf(true), test.installer.awaited)
     test.androidSays(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_OLDER_SDK")
     assertEquals("tsynapse was not updated", title())
-    assertEquals("tsynapse://settings", shadowOf(notice()?.contentIntent).savedIntent.dataString)
+    assertEquals("tsynapse://settings/about", shadowOf(notice()?.contentIntent).savedIntent.dataString)
   }
 
   @Test

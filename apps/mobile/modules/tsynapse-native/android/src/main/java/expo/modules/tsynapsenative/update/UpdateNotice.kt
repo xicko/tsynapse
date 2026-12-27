@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 
 private const val TAG = "tsynapse-update"
 private const val ID = 1
-private const val VERSION_PAGE = "tsynapse://settings"
+private const val VERSION_PAGE = "tsynapse://settings/about"
 private val longestRun = TimeUnit.MINUTES.toMillis(10)
 
 internal class UpdateNotice(private val context: Context) {
