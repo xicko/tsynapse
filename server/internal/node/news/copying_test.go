@@ -19,7 +19,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
-	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const secret = "Summer2026!"
@@ -405,7 +404,7 @@ func TestTheClipboardWorksWithoutMessages(t *testing.T) {
 		t.Fatalf("posted a picture of %d bytes", len(picture))
 	}
 	stop()
-	if err := until.Received(t, ended); err != nil {
+	if err := <-ended; err != nil {
 		t.Fatal(err)
 	}
 	if hub.asked("/api/v1/notes") != 0 {

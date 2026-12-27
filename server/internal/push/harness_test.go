@@ -16,18 +16,18 @@ import (
 )
 
 var quickPace = pace{
-	attempts:      4,
-	firstDelay:    5 * time.Millisecond,
-	longestDelay:  5 * time.Second,
-	mostPatience:  10 * time.Second,
-	storeDelay:    5 * time.Millisecond,
-	storePatience: time.Minute,
-	timeout:       time.Minute,
-	lastOrders:    20 * time.Millisecond,
-	drain:         5 * time.Second,
-	withdrawals:   10 * time.Millisecond,
-	nudges:        50 * time.Millisecond,
-	untilAway:     100 * time.Millisecond,
+	attempts:     4,
+	firstDelay:   5 * time.Millisecond,
+	longestDelay: 5 * time.Second,
+	mostPatience: 10 * time.Second,
+	storeDelay:   5 * time.Millisecond,
+	storeLimit:   time.Minute,
+	timeout:      time.Minute,
+	lastOrders:   20 * time.Millisecond,
+	drain:        5 * time.Second,
+	withdrawals:  10 * time.Millisecond,
+	nudges:       50 * time.Millisecond,
+	untilAway:    100 * time.Millisecond,
 }
 
 type harness struct {

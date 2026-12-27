@@ -31,7 +31,7 @@ type spokenTexts struct {
 }
 
 func (s *Service) announce(ctx context.Context, id uuid.UUID, outgoing core.Message) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.pace.storePatience)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.pace.storeLimit)
 	defer cancel()
 	if err := s.saveAnnouncement(ctx, id, outgoing); err != nil {
 		s.dependencies.Logger.Warn("the computers do not show a message", "category", outgoing.Category, "error", err)

@@ -5,8 +5,6 @@ import (
 	"net/netip"
 	"testing"
 	"time"
-
-	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type fakeListener struct {
@@ -65,7 +63,7 @@ func TestOneDeviceCannotTakeEveryConnection(t *testing.T) {
 	first := accept(greedy)
 	accept(greedy)
 	accept(other)
-	until.Received(t, third.closed)
+	<-third.closed
 	if err := first.Close(); err != nil {
 		t.Fatal(err)
 	}

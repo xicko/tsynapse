@@ -295,7 +295,7 @@ func (c *courier) sendWhileThereIsRoom(ctx context.Context, room *shelf, deviceI
 }
 
 func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.pace.storePatience)
+	ctx, cancel := context.WithTimeout(ctx, c.pace.storeLimit)
 	defer cancel()
 	tokens, err := c.queries.ListPushTokens(ctx, wanted)
 	if err != nil {
@@ -305,7 +305,7 @@ func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensPar
 }
 
 func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.pace.storePatience)
+	ctx, cancel := context.WithTimeout(ctx, c.pace.storeLimit)
 	defer cancel()
 	deleted, err := c.queries.ForgetPushToken(ctx, store.ForgetPushTokenParams{Provider: providerFCM, Token: token})
 	if err != nil {
