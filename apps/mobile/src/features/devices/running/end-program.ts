@@ -18,7 +18,7 @@ const askToEnd = ({ name, processes }: RunningProgram, hostsHub = false) =>
     message: [
       processes > 1 && `All ${processes} of its processes end.`,
       'What is not saved there can be lost.',
-      hostsHub && 'The hub runs on this computer. If it needs this program, no device reaches it.',
+      hostsHub && 'The hub runs on this computer. If it needs this program, it goes offline.',
     ]
       .filter(Boolean)
       .join(' '),
