@@ -8,7 +8,7 @@ import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
 export function HubSettings() {
-  const { settings, unsaved, waits, ...query } = useSettings();
+  const { query, settings, unsaved, waits } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
 

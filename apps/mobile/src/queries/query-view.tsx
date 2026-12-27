@@ -73,8 +73,12 @@ function QueryStates<Data>({
   const isAway = away || reach !== 'ok';
 
   if (gone && isMissing(error)) return <ErrorState {...gone} />;
-  if (data !== undefined) {
-    return (
+  if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
+  if (data === undefined && problem) {
+    return <ErrorState title={failed} message={problem} onRetry={retry} />;
+  }
+  const loaded =
+    data === undefined ? undefined : (
       <>
         <SavedDataNotes query={query} />
         {children(data)}

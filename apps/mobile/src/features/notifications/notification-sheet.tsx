@@ -12,6 +12,7 @@ import { usePutAway } from './notification-removal';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
 import { useNotification } from './notifications-queries';
+import { idsOfMessage } from './same-message';
 
 const sheetId = 'notification-sheet';
 
@@ -32,6 +33,7 @@ async function leaveAndBlock(appId: string) {
 function OpenedNotification({ notificationId }: { readonly notificationId: string }) {
   const query = useNotification(notificationId);
   const notification = isMissing(query.error) ? undefined : query.data;
+  const putAway = usePutAway();
   return (
     <BottomSheet
       id={sheetId}

@@ -11,14 +11,7 @@ import { blockApp } from './notification-menu';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
 import { useNotification } from './notifications-queries';
-
-function goOnAfterwards() {
-  const leave = leaveShown();
-  return () => {
-    leave();
-    showToast({ title: 'Notification deleted' });
-  };
-}
+import { idsOfMessage } from './same-message';
 
 function Heading({ notification }: { readonly notification: Notification }) {
   const appName = appNameOf(notification);

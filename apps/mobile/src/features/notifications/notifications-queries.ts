@@ -2,7 +2,6 @@ import type { Notification } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
-import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
 import type { Page } from '@/queries/pages';
@@ -47,27 +46,5 @@ export function useNotification(notificationId: string) {
         .flatMap(({ items }) => items)
         .find(({ id }) => id === notificationId),
     initialDataUpdatedAt: 0,
-  });
-}
-
-export function useDeleteNotification(notificationId: string, everyCopy: readonly string[]) {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const reportLateFailure = useLateFailure('Notification not deleted');
-  return useSingleMutation({
-    mutationKey: notificationKeys.remove(notificationId),
-    mutationFn: () =>
-      ignoreMissing(
-        everyCopy.length > 1
-          ? api.POST('/notification-deletions', { body: { notificationIds: [...everyCopy] } })
-          : api.DELETE('/notifications/{notificationId}', { params: { path: { notificationId } } }),
-      ),
-    onSuccess: async () => {
-      const lists = { queryKey: notificationKeys.lists };
-      await queryClient.cancelQueries(lists);
-      for (const id of everyCopy) queryClient.setQueriesData(lists, withoutItem(id));
-    },
-    onError: reportLateFailure,
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: notificationKeys.lists }),
   });
 }

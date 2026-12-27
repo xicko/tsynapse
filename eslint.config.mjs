@@ -36,6 +36,10 @@ const familiesOfComponents = {
   message:
     'Every page loads this file at the start, so it takes nothing from a family of components.',
 };
+const namesOfSheets = {
+  name: 'react-native-actions-sheet',
+  message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
+};
 const statesByHand = {
   name: '@tsynapse/ui',
   importNames: ['ErrorState', 'OfflineState', 'StaleNotice'],
@@ -210,9 +214,19 @@ export default defineConfig([
     },
   },
   {
+    files: ['packages/ui/src/sheets/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
+  },
+  {
     files: ['apps/mobile/src/features/**/*.tsx'],
     ignores: [...tests, ...doesNotAskTheHub],
-    rules: { 'no-restricted-imports': ['error', { paths: [statesByHand] }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, statesByHand] }] },
+  },
+  {
+    files: partsOfTheApps,
+    ignores: [...tests, '**/theme/**'],
+    plugins: { design: { rules: designRules } },
+    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
   },
   {
     files: ['**/scripts/**', 'deploy/**'],

@@ -1,6 +1,6 @@
 import type { Device, Presence } from '@tsynapse/api';
 import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
