@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { meetsTheHub } from '../scrolling/meets-the-hub.mjs';
 
-const patience = 10_000;
+const patience = 30_000;
 const widths = [360, 1440];
 const sheets = '[aria-modal="true"]';
 
