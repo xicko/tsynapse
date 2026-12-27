@@ -3021,11 +3021,7 @@ msgstr "{name}-д фолдер синк хийхийг зөвшөөрөх үү?"
 msgid "Allow access"
 msgstr "Хандалт зөвшөөрөх"
 
-#: apps/mobile/src/features/remote/adb-help-sheet.tsx
-msgid "Allow ADB again"
-msgstr "ADB-г дахин нэвтрүүлэх"
-
-#: apps/mobile/src/features/agents/approvals/decision-bar.tsx
+#: apps/mobile/src/features/agents/approvals/wider-answers.tsx
 msgid "Allow for this session"
 msgstr "Session-д зөвшөөрөх"
 
@@ -3177,7 +3173,7 @@ msgstr "Үргэлж эхэнд"
 msgid "Always on"
 msgstr "Үргэлж асаалттай"
 
-#: apps/mobile/src/features/agents/approvals/decision-bar.tsx
+#: apps/mobile/src/features/agents/approvals/wider-answers.tsx
 msgid "Always…"
 msgstr "Үргэлж…"
 
@@ -5982,7 +5978,7 @@ msgid "Could not open a terminal"
 msgstr "Терминал нээж чадсангүй"
 
 #: apps/mobile/src/features/agents/beside/use-session-terminal.ts
-#: apps/mobile/src/features/terminals/terminal-screen.tsx
+#: apps/mobile/src/features/terminals/use-openings.ts
 msgid "Could not open a terminal on {computer}"
 msgstr "{computer} дээр терминал нээж чадсангүй"
 
