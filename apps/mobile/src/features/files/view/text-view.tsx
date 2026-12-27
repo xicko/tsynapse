@@ -1,12 +1,13 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { FadeIn, LoadingState, SmoothHeight, Text } from '@tsynapse/ui';
+import { FadeIn, SmoothHeight, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
+import { WaitingState } from '@/queries/waiting-state';
 
 import { formatBytes } from '../file-facts';
 import { fileKeys } from '../keys';
@@ -40,7 +41,7 @@ function Beginning({ file }: { readonly file: HubFile }) {
     },
   });
   if (error) return <NotShown what="text" onRetry={() => void refetch()} />;
-  if (data === undefined) return <LoadingState message="Loading the text…" />;
+  if (data === undefined) return <WaitingState message="Loading the text…" />;
   const beginning = beginningOf(data);
   const cut = file.sizeBytes > mostRead;
   return (

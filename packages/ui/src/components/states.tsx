@@ -57,9 +57,12 @@ function RetryButton({ onRetry }: RetryProps) {
   );
 }
 
-type LoadingStateProps = { readonly message: string; readonly note?: string | undefined };
+type LoadingStateProps = RetryProps & {
+  readonly message: string;
+  readonly note?: string | undefined;
+};
 
-export function LoadingState({ message, note }: LoadingStateProps) {
+export function LoadingState({ message, note, onRetry }: LoadingStateProps) {
   return (
     <Spoken role="status" flex={1} justify="center" items="center" aria-busy>
       <FadeIn after={shortWait}>
@@ -71,6 +74,11 @@ export function LoadingState({ message, note }: LoadingStateProps) {
           <Text mt="$2" px="$5" text="center" color="$textMuted">
             {note}
           </Text>
+          {onRetry ? (
+            <View mt="$3" items="center">
+              <RetryButton onRetry={onRetry} />
+            </View>
+          ) : null}
         </Reveal>
       </FadeIn>
     </Spoken>

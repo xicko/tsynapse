@@ -3,6 +3,8 @@ import { LoadingShape } from '@tsynapse/ui/show/skeleton';
 import { useEffect, useState, type ReactElement } from 'react';
 import { View } from 'react-native';
 
+import { useAskAgain } from './ask-again';
+
 const long = 8_000;
 const place = { flex: 1, minHeight: 0, overflow: 'hidden' } as const;
 
@@ -10,10 +12,12 @@ type WaitingStateProps = { readonly message: string; readonly shape?: ReactEleme
 
 export function WaitingState({ message, shape }: WaitingStateProps) {
   const [isLong, setLong] = useState(false);
+  const askAgain = useAskAgain();
   useEffect(() => {
+    if (isLong) return undefined;
     const timer = setTimeout(() => setLong(true), long);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isLong]);
   if (shape && !isLong) {
     return (
       <View style={place}>
@@ -21,7 +25,12 @@ export function WaitingState({ message, shape }: WaitingStateProps) {
       </View>
     );
   }
-  return (
-    <LoadingState message={message} note={isLong ? 'The hub takes long to answer.' : undefined} />
-  );
+  if (!isLong) return <LoadingState message={message} />;
+  const retry =
+    askAgain &&
+    (() => {
+      askAgain();
+      setLong(false);
+    });
+  return <LoadingState message={message} note="This takes longer than usual." onRetry={retry} />;
 }

@@ -12,6 +12,7 @@ import { ArrivesTogether, useCameLate } from './arrives-together';
 import { useTellMissing } from './missing-parts';
 
 const hub = installFakeHub();
+const takesLong = 'This takes longer than usual.';
 const loading = 'Loading the page…';
 
 function Above() {
@@ -97,8 +98,8 @@ test('does not wait for what no part asked it to wait for', async () => {
   expect(screen.getByText('Nobody waits for me')).toBeOnTheScreen();
 });
 
-test('says after eight seconds that the hub takes long, and not before', async () => {
-  const late = () => screen.queryByText('The hub takes long to answer.');
+test('says after eight seconds that it takes long, and not before', async () => {
+  const late = () => screen.queryByText(takesLong);
   renderWithHub(hub, <ArrivesTogether loading={loading}>{undefined}</ArrivesTogether>);
   await pass(7_500);
   expect(late()).not.toBeOnTheScreen();
@@ -120,5 +121,5 @@ test('draws the shape of the page while it waits, and words once it takes long',
   expect(screen.getByLabelText(loading)).toBeBusy();
   await pass(8_500);
   expect(drawn()).not.toBeOnTheScreen();
-  expect(screen.getByText('The hub takes long to answer.')).toBeOnTheScreen();
+  expect(screen.getByText(takesLong)).toBeOnTheScreen();
 });
