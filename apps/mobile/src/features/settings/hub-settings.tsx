@@ -1,23 +1,20 @@
-import { Group, Reveal, StaleNotice, SwitchRow } from '@tsynapse/ui';
+import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
-import { useProblem } from '@/queries/use-problem';
+import { SavedDataNotes } from '@/queries/query-view';
 
 import { AgentNotifications } from './agent-notifications';
 import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
 export function HubSettings() {
-  const { query, settings, unsaved, waits } = useSettings();
+  const { settings, unsaved, waits, ...query } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
-  const problem = useProblem(query.error);
 
   return (
     <>
-      <Reveal open={problem !== undefined} inGap="$5">
-        <StaleNotice message={problem ?? ''} onRetry={() => void query.refetch()} />
-      </Reveal>
+      <SavedDataNotes query={query} inGap="$5" />
       <Group>
         <SwitchRow
           label="Device alerts"

@@ -1,6 +1,6 @@
 import type { FileGroup, File as HubFile } from '@tsynapse/api';
 import { Download } from '@tamagui/lucide-icons';
-import { Button, ErrorState, LoadingState, Problem, Row } from '@tsynapse/ui';
+import { Button, Problem, Row } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import type { FlatListProps } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -8,7 +8,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { Fact } from '@/components/facts';
 import { problemOf } from '@/hub/failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
-import { useProblem } from '@/queries/use-problem';
+import { QueryView } from '@/queries/query-view';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -20,7 +20,6 @@ import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
 import { GroupBadge } from './group-badge';
 import { filesByFolder } from './group-folders';
 import { downloadStore } from './on-device/downloads';
-import { isGone } from './transfers/problems';
 import { isRunning } from './transfers/transfer';
 import { usePhoneDownload } from './transfers/use-phone-download';
 import { useTransfers } from './transfers/use-transfers';
@@ -75,7 +74,6 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
   const now = useNow();
   const from = useDeviceName(group.deviceId);
   const delivery = groupDelivery(group, useDeviceName(group.recipientId));
-  const problem = useProblem(contents.error);
   const entry: StoredEntry = { id: groupEntryId(group.id), group };
   const { name, sizeBytes, createdAt, expiresAt, arrived, count } = group;
   const missing = count - arrived;
@@ -109,14 +107,16 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
       <Fact label="Delivery">{delivery}</Fact>
       <Fact label="Added">{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
       <Fact label="Expires">{expires}</Fact>
-      {problem ? (
-        <ErrorState
-          title="Could not load the files in it"
-          message={problem}
-          onRetry={() => void contents.refetch()}
-        />
-      ) : null}
-      {contents.isPending && !problem ? <LoadingState message="Loading the files…" /> : null}
+      {contents.data ? null : (
+        <QueryView
+          query={contents}
+          loading="Loading the files…"
+          failed="Could not load the files in it"
+          fits="content"
+        >
+          {() => null}
+        </QueryView>
+      )}
     </YStack>
   );
 }
@@ -135,32 +135,27 @@ function ContentRow({ file }: { readonly file: HubFile }) {
 }
 
 export function GroupDetails({ groupId, inRow = false, draw, ...actions }: GroupDetailsProps) {
-  const { data, error, refetch } = useFileGroup(groupId);
   const contents = useGroupFiles(groupId);
-  const problem = useProblem(error);
-  if (isGone(error)) {
-    return <ErrorState title="These files are gone" message="They were deleted or they expired." />;
-  }
-  if (data) {
-    return draw({
-      data: groupedRows(filesByFolder(contents.data ?? []), ({ id }) => id),
-      keyExtractor: ({ key }) => key,
-      renderItem: ({ item }) => (
-        <GroupedRowView row={item} renderItem={(file) => <ContentRow file={file} />} />
-      ),
-      ListHeaderComponent: (
-        <GroupFacts group={data} inRow={inRow} contents={contents} {...actions} />
-      ),
-    });
-  }
-  if (problem) {
-    return (
-      <ErrorState
-        title="Could not load these files"
-        message={problem}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-  return <LoadingState message="Loading the files…" />;
+  return (
+    <QueryView
+      query={useFileGroup(groupId)}
+      loading="Loading the files…"
+      failed="Could not load these files"
+      gone={{ title: 'These files are gone', message: 'They were deleted or they expired.' }}
+      fits={inRow ? 'page' : 'content'}
+    >
+      {(group) =>
+        draw({
+          data: groupedRows(filesByFolder(contents.data ?? []), ({ id }) => id),
+          keyExtractor: ({ key }) => key,
+          renderItem: ({ item }) => (
+            <GroupedRowView row={item} renderItem={(file) => <ContentRow file={file} />} />
+          ),
+          ListHeaderComponent: (
+            <GroupFacts group={group} inRow={inRow} contents={contents} {...actions} />
+          ),
+        })
+      }
+    </QueryView>
+  );
 }

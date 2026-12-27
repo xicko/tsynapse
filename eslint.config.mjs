@@ -36,10 +36,18 @@ const familiesOfComponents = {
   message:
     'Every page loads this file at the start, so it takes nothing from a family of components.',
 };
-const namesOfSheets = {
-  name: 'react-native-actions-sheet',
-  message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
+const statesByHand = {
+  name: '@tsynapse/ui',
+  importNames: ['ErrorState', 'OfflineState', 'StaleNotice'],
+  message:
+    'What the hub answers is shown with QueryView, QueryList or SavedDataNotes of @/queries. They also say that the hub is away and how old the data is.',
 };
+const doesNotAskTheHub = [
+  'apps/mobile/src/features/files/view/document/document-pages.tsx',
+  'apps/mobile/src/features/gallery/groups/states.tsx',
+  'apps/mobile/src/features/page-view/{noisy-page,page-frame}.tsx',
+  'apps/mobile/src/features/services/services-screen.tsx',
+];
 const looks = [
   {
     selector:
@@ -202,14 +210,9 @@ export default defineConfig([
     },
   },
   {
-    files: ['packages/ui/src/sheets/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
-  },
-  {
-    files: partsOfTheApps,
-    ignores: [...tests, '**/theme/**'],
-    plugins: { design: { rules: designRules } },
-    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
+    files: ['apps/mobile/src/features/**/*.tsx'],
+    ignores: [...tests, ...doesNotAskTheHub],
+    rules: { 'no-restricted-imports': ['error', { paths: [statesByHand] }] },
   },
   {
     files: ['**/scripts/**', 'deploy/**'],

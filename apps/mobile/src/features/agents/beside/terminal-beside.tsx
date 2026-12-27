@@ -93,7 +93,7 @@ type TerminalBesideProps = { readonly sessionId: string; readonly terminalId: st
 
 export function TerminalBeside({ sessionId, terminalId }: TerminalBesideProps) {
   const session = useSession(sessionId).data;
-  const { data, error, refetch } = useTerminals(useIsFocused());
+  const { data, error, dataUpdatedAt, refetch } = useTerminals(useIsFocused());
   return (
     <View flex={1} bg="$background">
       {session && data ? (
@@ -107,7 +107,7 @@ export function TerminalBeside({ sessionId, terminalId }: TerminalBesideProps) {
             onClose={() => closeBeside(sessionId)}
           />
           <QueryView
-            query={{ data: undefined, error, refetch }}
+            query={{ data: undefined, error, dataUpdatedAt, refetch }}
             loading="Looking for the terminal…"
             failed="Could not load the terminal"
           >

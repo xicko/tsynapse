@@ -1,10 +1,10 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Folder } from '@tamagui/lucide-icons';
-import { Button, ErrorState, LoadingState } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
-import { useProblem } from '@/queries/use-problem';
+import { QueryView } from '@/queries/query-view';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -16,7 +16,6 @@ import { FileRow } from './file-row';
 import { useDeviceName, useFile, useFileGroup } from './files-queries';
 import { downloadStore } from './on-device/downloads';
 import { DownloadActions } from './transfers/download-actions';
-import { isGone } from './transfers/problems';
 import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
 import { openEntry } from './use-entry-menu';
@@ -123,20 +122,15 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
 type FileProps = FileDetailsProps & { readonly fileId: string };
 
 export function FileDetails({ fileId, ...details }: FileProps) {
-  const { data, error, refetch } = useFile(fileId);
-  const problem = useProblem(error);
-  if (isGone(error)) {
-    return <ErrorState title="This file is gone" message="It was deleted or it expired." />;
-  }
-  if (data) return <Details file={data} {...details} />;
-  if (problem) {
-    return (
-      <ErrorState
-        title="Could not load this file"
-        message={problem}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-  return <LoadingState message="Loading the file…" />;
+  return (
+    <QueryView
+      query={useFile(fileId)}
+      loading="Loading the file…"
+      failed="Could not load this file"
+      gone={{ title: 'This file is gone', message: 'It was deleted or it expired.' }}
+      fits="content"
+    >
+      {(file) => <Details file={file} {...details} />}
+    </QueryView>
+  );
 }

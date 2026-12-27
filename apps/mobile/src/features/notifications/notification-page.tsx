@@ -10,8 +10,15 @@ import type { NotificationApp } from './notification-filter';
 import { blockApp } from './notification-menu';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
-import { useOneNotification } from './notifications-queries';
-import { idsOfMessage } from './same-message';
+import { useNotification } from './notifications-queries';
+
+function goOnAfterwards() {
+  const leave = leaveShown();
+  return () => {
+    leave();
+    showToast({ title: 'Notification deleted' });
+  };
+}
 
 function Heading({ notification }: { readonly notification: Notification }) {
   const appName = appNameOf(notification);
@@ -36,7 +43,7 @@ type NotificationPageProps = {
 
 export function NotificationPage({ notificationId, onOnly, onDelete }: NotificationPageProps) {
   return (
-    <NotificationView query={useOneNotification(notificationId)}>
+    <NotificationView query={useNotification(notificationId)} fits="page">
       {(notification) => (
         <ScrollView>
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">

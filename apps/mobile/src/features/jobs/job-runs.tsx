@@ -1,16 +1,9 @@
 import type { JobRun } from '@tsynapse/api';
-import { FadeIn, GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
+import { GroupPart } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
-import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
-import { loadMore } from '@/queries/load-more';
-import { MovingRowView } from '@/queries/moving-row-view';
-import { ListFooter } from '@/queries/query-list';
-import { useManualRefresh } from '@/queries/use-manual-refresh';
-import { useMovingRows } from '@/queries/use-moving-rows';
-import { useProblem } from '@/queries/use-problem';
+import { QueryList } from '@/queries/query-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { deliveryText } from './delivery-text';
@@ -19,7 +12,6 @@ import { useJobRuns } from './jobs-queries';
 import { SessionLink } from './prompt-target';
 import { wokenText } from './prompt-text';
 
-const shortWait = 200;
 const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
@@ -68,62 +60,32 @@ type JobRunsProps = {
 export function JobRuns({ jobId, now, header }: JobRunsProps) {
   const runs = useJobRuns(jobId);
   const { nameOf } = useTailnetDevices();
-  const { data, error, isPending, isFetchNextPageError, isFetchingNextPage } = runs;
-  const { refreshing, refresh } = useManualRefresh(runs.refetch);
-  const problem = useProblem(isFetchNextPageError ? null : error);
-  const loadNextPage = () => void loadMore(runs);
-  const { rows, markClosed } = useMovingRows({ rows: data ?? [], keyOf, listId: jobId });
-  const nothing = problem ? undefined : 'This job never ran.';
-
+  const { data } = runs;
   return (
-    <FlatList
+    <QueryList
       testID="job-runs"
-      data={rows}
-      keyExtractor={({ key }) => key}
-      renderItem={({ item: { key, row, moves } }) => (
-        <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
-          <GroupPart first={row === data?.[0]} last={row === data?.at(-1)}>
-            <RunRow run={row} now={now} delivery={deliveryText(row, nameOf, now)} />
-          </GroupPart>
-        </MovingRowView>
-      )}
-      contentContainerStyle={{
-        ...columnStyle('list'),
-        paddingTop: pageEdge,
-        paddingBottom: spaceBelow,
-      }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      onEndReached={isFetchNextPageError ? undefined : loadNextPage}
-      ListHeaderComponent={
+      query={runs}
+      headerStays
+      header={
         <YStack gap="$3" pb="$3">
           {header}
           <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
             History
           </Text>
-          <Reveal open={problem !== undefined} inGap="$3">
-            <StaleNotice
-              message={data ? `${problem} Showing saved data.` : (problem ?? '')}
-              onRetry={() => void runs.refetch()}
-            />
-          </Reveal>
         </YStack>
       }
-      ListEmptyComponent={
-        isPending && !problem ? (
-          <FadeIn after={shortWait}>
-            <Spinner color="$color" />
-          </FadeIn>
-        ) : (
-          <Text color="$textMuted">{nothing}</Text>
-        )
-      }
-      ListFooterComponent={
-        <ListFooter
-          loading={isFetchingNextPage}
-          failed={isFetchNextPageError}
-          onRetry={loadNextPage}
-        />
-      }
+      loading="Loading the history…"
+      failed="Could not load the history"
+      empty={{ title: 'This job never ran', message: 'Each run is listed here with its result.' }}
+      renderItem={(run) => (
+        <GroupPart first={run === data?.[0]} last={run === data?.at(-1)}>
+          <RunRow run={run} now={now} delivery={deliveryText(run, nameOf, now)} />
+        </GroupPart>
+      )}
+      keyOf={keyOf}
+      listId={jobId}
+      column="list"
+      gap={0}
     />
   );
 }

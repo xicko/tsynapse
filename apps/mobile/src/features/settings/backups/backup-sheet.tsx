@@ -1,22 +1,11 @@
 import { Save } from '@tamagui/lucide-icons';
-import {
-  BottomSheet,
-  Button,
-  ChoiceGroup,
-  ErrorState,
-  Group,
-  LoadingState,
-  Problem,
-  Reveal,
-  SwitchRow,
-} from '@tsynapse/ui';
-import { TimeField } from '@tsynapse/ui/dates/time-field';
+import { BottomSheet, Button, ChoiceGroup, Group, Problem, Reveal, SwitchRow } from '@tsynapse/ui';
 import type { BackupState } from '@tsynapse/api';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
-import { useProblem } from '@/queries/use-problem';
+import { QueryView } from '@/queries/query-view';
 import { deviceTimeZone } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -96,25 +85,17 @@ function Choices({ state }: { readonly state: BackupState }) {
   );
 }
 
-function Content() {
-  const { data: state, error, refetch } = useBackups();
-  const problem = useProblem(error);
-  if (state) return <Choices state={state} />;
-  return (
-    <YStack height={200}>
-      {problem ? (
-        <ErrorState title="No answer" message={problem} onRetry={() => void refetch()} />
-      ) : (
-        <LoadingState message="Reading the backups…" />
-      )}
-    </YStack>
-  );
-}
-
 export function BackupSheet() {
   return (
     <BottomSheet id="backup-sheet" title="Backups">
-      <Content />
+      <QueryView
+        query={useBackups()}
+        loading="Reading the backups…"
+        failed="Could not load the backups"
+        fits="content"
+      >
+        {(state) => <Choices state={state} />}
+      </QueryView>
     </BottomSheet>
   );
 }

@@ -1,10 +1,10 @@
 import type { Device, Presence } from '@tsynapse/api';
-import { BottomSheet, ChoiceGroup, ErrorState, LoadingState } from '@tsynapse/ui';
-import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { Text, YStack } from 'tamagui';
+import { BottomSheet, ChoiceGroup } from '@tsynapse/ui';
+import type { SheetDefinition } from 'react-native-actions-sheet';
+import { Text } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
-import { useProblem } from '@/queries/use-problem';
+import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { useDevices } from './devices-queries';
@@ -50,18 +50,16 @@ function PresenceFacts({ presence, devices }: FactsProps) {
 }
 
 function Content() {
-  const { data: presence, error, refetch } = usePresence();
   const { data: devices = [] } = useDevices();
-  const problem = useProblem(error);
-  if (presence) return <PresenceFacts presence={presence} devices={devices} />;
   return (
-    <YStack height={200}>
-      {problem ? (
-        <ErrorState title="No answer" message={problem} onRetry={() => void refetch()} />
-      ) : (
-        <LoadingState message="Asking the hub…" />
-      )}
-    </YStack>
+    <QueryView
+      query={usePresence()}
+      loading="Asking the hub…"
+      failed="Could not load where you are"
+      fits="content"
+    >
+      {(presence) => <PresenceFacts presence={presence} devices={devices} />}
+    </QueryView>
   );
 }
 

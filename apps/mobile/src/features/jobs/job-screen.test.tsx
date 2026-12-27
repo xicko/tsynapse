@@ -123,7 +123,7 @@ test('follows a run that has not ended', async () => {
 test('says so when a job never ran', async () => {
   runs = [];
   await open();
-  expect(await screen.findByText('This job never ran.')).toBeOnTheScreen();
+  expect(await screen.findByText('This job never ran')).toBeOnTheScreen();
 });
 
 test('shows the job when its runs cannot be read, and reads them again on request', async () => {
@@ -131,7 +131,7 @@ test('shows the job when its runs cannot be read, and reads them again on reques
   await open();
   expect(await screen.findByText('the database is away')).toBeOnTheScreen();
   expect(button('Edit Stand up')).toBeOnTheScreen();
-  expect(screen.queryByText('This job never ran.')).toBeNull();
+  expect(screen.queryByText('This job never ran')).toBeNull();
   hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: runs }));
   fireEvent.press(button('Retry'));
   expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();

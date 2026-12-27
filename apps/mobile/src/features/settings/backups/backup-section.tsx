@@ -1,7 +1,8 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
-import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
+import { Group, Problem, Row, Section } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
+import { SavedDataNotes } from '@/queries/query-view';
 import { useProblem } from '@/queries/use-problem';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
@@ -35,13 +36,14 @@ function FactLine({ title, fact }: FactLineProps) {
 }
 
 export function BackupSection() {
-  const { data: state, error, refetch } = useBackups();
+  const backups = useBackups();
+  const state = backups.data;
   const now = useNow();
-  const problem = useProblem(error);
+  const problem = useProblem(backups.error);
   const unknown = { detail: problem ? 'No data' : 'Reading…' };
   return (
     <Section label="Backups">
-      {problem ? <StaleNotice message={problem} onRetry={() => void refetch()} /> : null}
+      <SavedDataNotes query={backups} inGap="$2" />
       <Group>
         <FactLine title="Last backup" fact={state ? lastBackup(state, now) : unknown} />
         <FactLine title="Last copy elsewhere" fact={state ? lastCopy(state, now) : unknown} />

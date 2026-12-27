@@ -8,13 +8,14 @@ import { HubAway } from '@/events/hub-away';
 import { useTellAge } from '@/events/shown-age';
 import { useReach } from '@/events/use-reach';
 import { isUnreachable } from '@/hub/failure';
+import { isMissing } from '@/hub/is-missing';
 import { useOffline } from '@/hub/use-offline';
 
 import { ArrivesTogether } from './arrives-together';
 import { useProblem } from './use-problem';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
-  readonly dataUpdatedAt?: number;
+  readonly dataUpdatedAt: number;
   readonly refetch: () => Promise<unknown>;
 };
 
@@ -22,6 +23,7 @@ type QueryViewProps<Data> = {
   readonly query: QueryState<Data>;
   readonly loading: string;
   readonly failed: string;
+  readonly gone?: { readonly title: string; readonly message: string };
   readonly fits?: 'page' | 'content';
   readonly children: (data: Data) => ReactNode;
 };
@@ -32,16 +34,23 @@ const contentFrame = () => ({
   gap: Number(getTokenValue('$4', 'space')),
 });
 
-export function SavedDataNotes<Data>({ query }: Pick<QueryViewProps<Data>, 'query'>) {
-  const { error, dataUpdatedAt, refetch } = query;
+type SavedDataNotesProps<Data> = Pick<QueryViewProps<Data>, 'query'> & {
+  readonly inGap?: '$2' | '$5';
+};
+
+export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>) {
+  const { data, error, dataUpdatedAt, refetch } = query;
   const missing = useHubMissing();
   const offline = useOffline();
   const problem = useProblem(error);
   const away = offline || isUnreachable(error);
   useTellAge(dataUpdatedAt);
   return (
-    <Reveal open={problem !== undefined && !(missing && away)}>
-      <StaleNotice message={`${problem} Showing saved data.`} onRetry={() => void refetch()} />
+    <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap}>
+      <StaleNotice
+        message={data === undefined ? (problem ?? '') : `${problem} Showing saved data.`}
+        onRetry={() => void refetch()}
+      />
     </Reveal>
   );
 }
@@ -50,6 +59,7 @@ function QueryStates<Data>({
   query,
   loading,
   failed,
+  gone,
   fits = 'page',
   children,
 }: QueryViewProps<Data>) {
@@ -62,12 +72,9 @@ function QueryStates<Data>({
   const retry = () => void refetch();
   const isAway = away || reach !== 'ok';
 
-  if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
-  if (data === undefined && problem) {
-    return <ErrorState title={failed} message={problem} onRetry={retry} />;
-  }
-  const loaded =
-    data === undefined ? undefined : (
+  if (gone && isMissing(error)) return <ErrorState {...gone} />;
+  if (data !== undefined) {
+    return (
       <>
         <SavedDataNotes query={query} />
         {children(data)}

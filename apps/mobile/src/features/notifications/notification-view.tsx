@@ -1,31 +1,21 @@
 import type { Notification } from '@tsynapse/api';
-import { ErrorState, LoadingState } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
-import { useProblem } from '@/queries/use-problem';
-
-import type { OneNotification } from './notifications-queries';
+import { QueryView, type QueryState } from '@/queries/query-view';
 
 type NotificationViewProps = {
-  readonly query: OneNotification;
+  readonly query: QueryState<Notification>;
+  readonly fits: 'page' | 'content';
   readonly children: (notification: Notification) => ReactNode;
 };
 
-export function NotificationView({ query, children }: NotificationViewProps) {
-  const { notification, gone, error, refetch } = query;
-  const problem = useProblem(error);
-  if (notification) return children(notification);
-  if (gone) {
-    return <ErrorState title="This notification is gone" message="It was deleted or it expired." />;
-  }
-  if (problem) {
-    return (
-      <ErrorState
-        title="Could not load this notification"
-        message={problem}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-  return <LoadingState message="Loading the notification…" />;
+export function NotificationView(props: NotificationViewProps) {
+  return (
+    <QueryView
+      {...props}
+      loading="Loading the notification…"
+      failed="Could not load this notification"
+      gone={{ title: 'This notification is gone', message: 'It was deleted or it expired.' }}
+    />
+  );
 }
