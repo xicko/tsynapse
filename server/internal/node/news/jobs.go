@@ -79,11 +79,11 @@ func (r *reader) health() source {
 	return &states[job]{
 		list: list[job](r.hub, "/jobs", newestItems()),
 		idOf: func(item job) string { return item.ID },
-		stateOf: func(item job) string {
+		standingOf: func(item job) standing {
 			if item.Healthy == nil {
-				return ""
+				return standing{}
 			}
-			return strconv.FormatBool(*item.Healthy)
+			return standing{State: strconv.FormatBool(*item.Healthy)}
 		},
 		describe: func(_ context.Context, changed []job) ([]piece, error) {
 			return each(changed, func(item job) piece {

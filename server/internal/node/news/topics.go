@@ -21,6 +21,9 @@ const (
 	notificationMark = "notification:"
 	approvalMark     = "approval:"
 	arrivalMark      = "arrival:"
+
+	goesOnAfterRestart = "restart"
+	goesOnAfterLimit   = "limit"
 )
 
 var outcomes = map[string]string{"idle": "Finished", "failed": "Failed"}
@@ -98,11 +101,30 @@ type session struct {
 	Title  string `json:"title"`
 	State  string `json:"state"`
 
-	Unanswered string    `json:"unanswered"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	Unanswered   string    `json:"unanswered"`
+	Continues    string    `json:"continues"`
+	LastSequence int64     `json:"lastSequence"`
+	SeenThrough  int64     `json:"seenThrough"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+func (s session) standing() standing {
+	if outcomes[s.State] == "" {
+		return standing{State: s.State}
+	}
+	return standing{
+		State:   s.State,
+		Through: s.LastSequence,
+		at:      s.UpdatedAt,
+		isRead:  s.LastSequence > 0 && s.SeenThrough >= s.LastSequence,
+		goesOn:  s.Continues == goesOnAfterRestart,
+	}
 }
 
 func (s session) outcome(device string) string {
+	if s.Continues == goesOnAfterLimit {
+		return join(" on ", "Waits", device) + ", because the usage limit is reached. It goes on by itself"
+	}
 	if s.State == "idle" && s.Unanswered != "" {
 		return join(" on ", "Stopped", device) + ", because nobody answered: " + s.Unanswered
 	}
@@ -281,14 +303,15 @@ func (r *reader) sessionsIfKnown(ctx context.Context) map[string]session {
 
 func (r *reader) sessions() source {
 	return &states[session]{
-		list:    r.listSessions(),
-		idOf:    func(item session) string { return item.ID },
-		stateOf: func(item session) string { return item.State },
+		list:       r.listSessions(),
+		idOf:       func(item session) string { return item.ID },
+		standingOf: session.standing,
 		describe: func(ctx context.Context, changed []session) ([]piece, error) {
 			changed = slices.DeleteFunc(changed, func(item session) bool { return outcomes[item.State] == "" })
 			if len(changed) == 0 {
 				return nil, nil
 			}
+			slices.SortStableFunc(changed, failedFirst)
 			names, err := r.deviceNames(ctx)
 			if err != nil {
 				return nil, err
@@ -303,6 +326,17 @@ func (r *reader) sessions() source {
 		},
 		usefulFor: aWeek,
 		missedBy:  "Your agents",
+	}
+}
+
+func failedFirst(one, other session) int {
+	switch {
+	case one.State == other.State:
+		return 0
+	case one.State == "failed":
+		return -1
+	default:
+		return 1
 	}
 }
 

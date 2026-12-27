@@ -32,6 +32,8 @@ type piece struct {
 	source string
 	noun   string
 	count  int
+
+	missedBy string
 }
 
 type told struct {
@@ -45,15 +47,25 @@ type bundle struct {
 }
 
 func digest(pieces []piece) []told {
-	var alone, joined []piece
+	var alone, missed, joined []piece
 	for _, one := range pieces {
-		if one.source == "" {
+		switch {
+		case one.missedBy != "":
+			missed = append(missed, one)
+		case one.source == "":
 			alone = append(alone, one)
-		} else {
+		default:
 			joined = append(joined, one)
 		}
 	}
-	return append(oneByOne(alone), bySource(joined)...)
+	return slices.Concat(oneByOne(alone), inOne(missed), bySource(joined))
+}
+
+func inOne(missed []piece) []told {
+	if len(missed) <= mostSingly {
+		return each(missed, piece.alone)
+	}
+	return []told{together(missed, Message{Title: missed[0].missedBy, Body: quoted(missed)})}
 }
 
 func (p piece) alone() told {

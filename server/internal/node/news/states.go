@@ -7,20 +7,29 @@ import (
 	"time"
 )
 
-type states[Item any] struct {
-	list      func(ctx context.Context) (page[Item], error)
-	idOf      func(item Item) string
-	stateOf   func(item Item) string
-	describe  func(ctx context.Context, changed []Item) ([]piece, error)
-	usefulFor time.Duration
-	missedBy  string
-	known     map[string]string
-	missed    *absence
+type standing struct {
+	State   string `json:"state"`
+	Through int64  `json:"through,omitempty"`
+
+	at     time.Time
+	isRead bool
+	goesOn bool
 }
 
-type absence struct {
-	newestID string
-	since    time.Time
+type look struct {
+	Known map[string]standing `json:"known"`
+	At    time.Time           `json:"at,omitzero"`
+}
+
+type states[Item any] struct {
+	list       func(ctx context.Context) (page[Item], error)
+	idOf       func(item Item) string
+	standingOf func(item Item) standing
+	describe   func(ctx context.Context, changed []Item) ([]piece, error)
+	usefulFor  time.Duration
+	missedBy   string
+	last       look
+	awayFrom   time.Time
 }
 
 func (s *states[Item]) read(ctx context.Context) ([]piece, error) {
@@ -28,17 +37,23 @@ func (s *states[Item]) read(ctx context.Context) ([]piece, error) {
 	if err != nil {
 		return nil, err
 	}
-	next := map[string]string{}
+	next := look{Known: map[string]standing{}, At: s.last.At}
 	var changed []Item
 	for _, item := range listed.Items {
-		state := s.stateOf(item)
-		if state == "" {
+		now := s.standingOf(item)
+		if now.State == "" {
 			continue
 		}
+		if now.at.After(next.At) {
+			next.At = now.at
+		}
 		id := s.idOf(item)
-		next[id] = state
-		before, found := s.known[id]
-		if found && before != state || !found && s.beganUnseen(id) {
+		if now.goesOn {
+			next.Known[id] = s.last.Known[id]
+			continue
+		}
+		next.Known[id] = now
+		if s.isNews(id, now) {
 			changed = append(changed, item)
 		}
 	}
@@ -48,42 +63,49 @@ func (s *states[Item]) read(ctx context.Context) ([]piece, error) {
 			return nil, err
 		}
 	}
-	if s.missed != nil {
+	if s.wasAway() {
 		pieces = s.whatWasMissed(pieces)
 	}
-	s.known, s.missed = next, nil
+	s.last, s.awayFrom = next, time.Time{}
 	return pieces, nil
 }
 
-func (s *states[Item]) beganUnseen(id string) bool {
-	return s.missed != nil && s.missed.newestID != "" && id > s.missed.newestID
+func (s *states[Item]) wasAway() bool {
+	return !s.awayFrom.IsZero()
+}
+
+func (s *states[Item]) isNews(id string, now standing) bool {
+	before, found := s.last.Known[id]
+	switch {
+	case !s.wasAway():
+		return found && before.State != now.State
+	case now.isRead:
+		return false
+	case !found:
+		return now.at.After(s.last.At)
+	}
+	return before.State != now.State || now.Through > before.Through
 }
 
 func (s *states[Item]) whatWasMissed(pieces []piece) []piece {
-	pieces = slices.DeleteFunc(pieces, func(one piece) bool { return !one.at.IsZero() && one.at.Before(s.missed.since) })
+	pieces = slices.DeleteFunc(pieces, func(one piece) bool { return !one.at.IsZero() && one.at.Before(s.awayFrom) })
 	for index := range pieces {
-		if !pieces[index].urgent {
-			pieces[index].source, pieces[index].noun = s.missedBy, "messages"
-		}
+		pieces[index].missedBy = s.missedBy
 	}
 	return pieces
 }
 
 func (s *states[Item]) goOnAfter(latest string, now time.Time) {
-	var known map[string]string
-	if json.Unmarshal([]byte(latest), &known) != nil {
-		return
-	}
-	s.known, s.missed = known, &absence{since: now.Add(-s.usefulFor)}
-	for id := range known {
-		s.missed.newestID = max(s.missed.newestID, id)
+	var last look
+	if json.Unmarshal([]byte(latest), &last) == nil && last.Known != nil {
+		s.last, s.awayFrom = last, now.Add(-s.usefulFor)
 	}
 }
 
 func (s *states[Item]) latest() (id string, known bool) {
-	if s.known == nil {
+	if s.last.Known == nil {
 		return "", false
 	}
-	encoded, err := json.Marshal(s.known)
+	encoded, err := json.Marshal(s.last)
 	return string(encoded), err == nil
 }

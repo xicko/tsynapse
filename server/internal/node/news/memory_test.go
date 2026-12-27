@@ -1,6 +1,7 @@
 package news
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -75,61 +76,154 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 	}
 }
 
-func (d *desktop) agents(sessions ...string) {
-	var items []string
-	for _, session := range sessions {
-		id, state, _ := strings.Cut(session, " ")
-		state, ago, _ := strings.Cut(state, " ")
-		away, _ := time.ParseDuration(ago)
-		items = append(items, fmt.Sprintf(`{"id":%q,"nodeId":"phone","title":"Task %s","state":%q,"updatedAt":%q}`, id, id, state, time.Now().Add(-away).Format(time.RFC3339)))
+func (d *desktop) agents(sessions ...session) {
+	d.t.Helper()
+	for index := range sessions {
+		one := &sessions[index]
+		one.NodeID, one.Title = "phone", "Task "+one.ID
+		if one.UpdatedAt.IsZero() {
+			one.UpdatedAt = time.Now()
+		}
 	}
-	d.hub.answers["/agent-sessions"] = `{"items":[` + strings.Join(items, ",") + `]}`
+	items, err := json.Marshal(page[session]{Items: sessions})
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	d.hub.answers["/agent-sessions"] = string(items)
 }
 
-func (d *desktop) check(healthy bool) {
-	d.hub.answers["/jobs"] = fmt.Sprintf(`{"items":[{"id":"shop","name":"Shop","kind":"health_check","healthy":%t}]}`, healthy)
+func (d *desktop) checks(healthy map[string]bool) {
+	var items []string
+	for name, isHealthy := range healthy {
+		items = append(items, fmt.Sprintf(`{"id":%q,"name":%q,"kind":"health_check","healthy":%t}`, name, name, isHealthy))
+	}
+	d.hub.answers["/jobs"] = `{"items":[` + strings.Join(items, ",") + `]}`
+}
+
+func (d *desktop) tells(want ...Message) {
+	d.t.Helper()
+	pieces, failed := d.reader.read(d.t.Context(), topics)
+	told := each(digest(pieces), func(one told) Message { return Message{Title: one.Title, Body: one.Body} })
+	if len(failed) != 0 || !slices.Equal(told, want) {
+		d.t.Fatalf("told %+v and failed %v, want %+v", told, failed, want)
+	}
+}
+
+func finished(id string) Message {
+	return Message{Title: "Task " + id, Body: "Finished on My phone"}
+}
+
+func failed(id string) Message {
+	return Message{Title: "Task " + id, Body: "Failed on My phone"}
 }
 
 func TestAComputerThatWasOffSaysWhichAgentsEnded(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "news.json")
 	d := newDesktop(t)
-	d.agents("2 running", "3 idle", "4 running")
-	d.check(true)
-	d.reads()
-
-	d.agents("1 idle", "2 idle", "3 idle", "4 failed 200h", "5 failed", "6 running")
-	d.check(false)
-	d.restart(path)
-	d.reads(
-		Message{Title: "Shop", Body: "Not healthy"},
-		Message{Title: "Task 2", Body: "Finished on My phone"},
-		Message{Title: "Task 5", Body: "Failed on My phone"},
+	past := time.Now().Add(-time.Hour)
+	d.agents(
+		session{ID: "worked", State: "working", LastSequence: 3, UpdatedAt: past},
+		session{ID: "rested", State: "idle", LastSequence: 4, UpdatedAt: past},
+		session{ID: "rests", State: "idle", LastSequence: 5, UpdatedAt: past},
+		session{ID: "read", State: "idle", LastSequence: 6, UpdatedAt: past},
+		session{ID: "forgotten", State: "working", LastSequence: 7, UpdatedAt: past},
 	)
 	d.reads()
+	before := d.reader.shown()[sessions]
+	d.agents(
+		session{ID: "worked", State: "working", LastSequence: 8},
+		session{ID: "rested", State: "idle", LastSequence: 4, UpdatedAt: past},
+		session{ID: "rests", State: "idle", LastSequence: 5, UpdatedAt: past},
+		session{ID: "read", State: "idle", LastSequence: 6, UpdatedAt: past},
+		session{ID: "forgotten", State: "working", LastSequence: 7, UpdatedAt: past},
+	)
+	d.reads()
+	if after := d.reader.shown()[sessions]; after != before {
+		t.Fatalf("each step of an agent at work writes the file: %s, then %s", before, after)
+	}
+
+	d.agents(
+		session{ID: "worked", State: "idle", LastSequence: 9},
+		session{ID: "rested", State: "idle", LastSequence: 9},
+		session{ID: "rests", State: "idle", LastSequence: 5, UpdatedAt: past},
+		session{ID: "read", State: "idle", LastSequence: 9, SeenThrough: 9},
+		session{ID: "forgotten", State: "failed", LastSequence: 9, UpdatedAt: time.Now().Add(-200 * time.Hour)},
+		session{ID: "began", State: "failed", LastSequence: 2},
+		session{ID: "works", State: "working", LastSequence: 2},
+		session{ID: "listed again", State: "idle", LastSequence: 8, UpdatedAt: past.Add(-time.Minute)},
+	)
+	d.restart(path)
+	d.reads(failed("began"), finished("worked"), finished("rested"))
+	d.reads()
 	d.restart(path)
 	d.reads()
+
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(content), "Task") || strings.Contains(string(content), "Shop") {
-		t.Fatalf("the file holds more than ids and states: %s", content)
+	if strings.Contains(string(content), "Task") {
+		t.Fatalf("the file holds a title: %s", content)
 	}
 }
 
-func TestManyAgentsThatEndedMeanwhileAreOneMessage(t *testing.T) {
+func TestAnAgentThatGoesOnByItselfHasNotEnded(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "news.json")
 	d := newDesktop(t)
-	d.agents("1 running")
+	d.agents(session{ID: "1", State: "working", LastSequence: 3})
 	d.reads()
-	d.agents("1 idle", "2 idle", "3 idle", "4 failed")
+
+	interrupted := session{ID: "1", State: "failed", LastSequence: 4, Continues: "restart"}
+	d.agents(interrupted, session{ID: "2", State: "failed", LastSequence: 4, Continues: "restart"})
+	d.reads()
 	d.restart(path)
-	pieces, _ := d.reader.read(t.Context(), topics)
-	if messages := digest(pieces); len(messages) != 1 || messages[0].Title != "Your agents" || messages[0].Body != "4 new messages" {
-		t.Fatalf("told %+v", messages)
+	d.reads()
+	d.restart(path)
+	d.agents(session{ID: "1", State: "failed", LastSequence: 5}, session{ID: "2", State: "idle", LastSequence: 9})
+	d.reads(failed("1"), finished("2"))
+
+	d.agents(session{ID: "1", State: "idle", LastSequence: 9, Continues: "limit"})
+	d.reads(Message{Title: "Task 1", Body: "Waits on My phone, because the usage limit is reached. It goes on by itself"})
+}
+
+func TestOnlyACheckThatTurnedIsToldAfterABreak(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "news.json")
+	d := newDesktop(t)
+	d.checks(map[string]bool{"Shop": true, "Mail": true})
+	d.reads()
+	d.checks(map[string]bool{"Shop": false, "Mail": true, "Made meanwhile": true, "Ill from the start": false})
+	d.restart(path)
+	d.reads(Message{Title: "Shop", Body: "Not healthy"})
+}
+
+func TestAgentsThatEndedDoNotVanishBehindNotifications(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "news.json")
+	d := newDesktop(t)
+	d.reads()
+	var items []string
+	for number := 6; number > 0; number-- {
+		items = append(items, fmt.Sprintf(`{"id":%q,"deviceId":"phone","appName":"App %d"}`, idAt(time.Now().Add(time.Duration(number-60)*time.Minute)), number%3))
 	}
+	d.hub.answers["/notifications"] = `{"items":[` + strings.Join(items, ",") + `]}`
+	others := []Message{
+		{Title: "My phone: App 0", Body: "2 new messages"},
+		{Title: "My phone: App 2", Body: "2 new messages"},
+		{Title: "My phone: App 1", Body: "2 new messages"},
+	}
+	d.agents(session{ID: "1", State: "idle"}, session{ID: "2", State: "failed"})
+	d.restart(path)
+	d.tells(slices.Concat([]Message{failed("2"), finished("1")}, others)...)
+
+	d = newDesktop(t)
+	d.hub.answers["/agent-sessions"] = empty
+	d.reads()
+	d.agents(session{ID: "1", State: "idle"}, session{ID: "2", State: "idle"}, session{ID: "3", State: "idle"}, session{ID: "4", State: "failed"})
+	d.restart(path)
+	d.tells(Message{Title: "Your agents", Body: "Task 4: Failed on My phone · Task 1: Finished on My phone · Task 2: Finished on My phone · Task 3: Finished on My phone"})
 }
 
 func TestTheFirstStartShowsNothing(t *testing.T) {
