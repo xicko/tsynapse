@@ -16,7 +16,7 @@ test('one that sleeps is a single picture', () => {
   expect(poses.offline.cells).toHaveLength(1);
 });
 
-test.each<CharacterState>(['online', 'working', 'glad', 'waking'])(
+test.each<CharacterState>(['online', 'inUse', 'working', 'glad', 'waking'])(
   'all that are %s move in the same part of a round, and rest in the other',
   (state) => {
     const { cells, phaseOf } = poses[state];
@@ -52,11 +52,12 @@ test('no pose asks for a cell that no picture has', () => {
   expect(Math.max(...asked)).toBeLessThan(columns * rows);
 });
 
-const nothing = { online: true, isWaking: false, isGlad: false, isAtWork: false };
+const nothing = { online: true, isWaking: false, isGlad: false, isAtWork: false, isInUse: false };
 
 test.each([
   ['online', nothing],
-  ['working', { ...nothing, isAtWork: true }],
+  ['inUse', { ...nothing, isInUse: true }],
+  ['working', { ...nothing, isAtWork: true, isInUse: true }],
   ['glad', { ...nothing, isAtWork: true, isGlad: true }],
   ['offline', { ...nothing, online: false, isGlad: true, isAtWork: true }],
   ['waking', { ...nothing, online: false, isWaking: true }],

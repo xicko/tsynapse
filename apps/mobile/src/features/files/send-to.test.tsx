@@ -68,6 +68,10 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const names = () =>
+  within(screen.getByLabelText('Send to'))
+    .getAllByRole('radio')
+    .map(({ props }) => props['aria-label'] as string);
 const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
 
 async function openWith(name: string, content = contentOf(100)) {
@@ -132,14 +136,22 @@ test('chooses the computer that got the last file, and puts it first', async () 
   nextPick('photo.jpg', contentOf(100));
   press(/^Choose files/);
   await screen.findByText('photo.jpg');
-  const names = () =>
-    within(screen.getByLabelText('Send to'))
-      .getAllByRole('radio')
-      .map(({ props }) => props['aria-label'] as string);
   expect(screen.getByRole('radio', { name: 'attic' })).toBeChecked();
   expect(names()).toEqual(['attic', 'Every device', 'desk']);
   choose('desk');
   expect(names()).toEqual(['attic', 'Every device', 'desk']);
+});
+
+test('a computer in use stands first, and the last target stays chosen', async () => {
+  const inUseSince = '2026-01-02T03:04:05Z';
+  rememberTarget(hub.url, { id: 'attic', name: 'attic' });
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'attic' }), createDevice({ id: 'desk', inUseSince })],
+  });
+  await openWith('film.mp4');
+  await screen.findByRole('radio', { name: 'desk · In use now' });
+  expect(names()).toEqual(['desk · In use now', 'attic', 'Every device']);
+  expect(screen.getByRole('radio', { name: 'attic' })).toBeChecked();
 });
 
 describe('while the list of devices is still loading', () => {

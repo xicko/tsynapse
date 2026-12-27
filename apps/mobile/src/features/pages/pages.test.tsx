@@ -85,6 +85,25 @@ test('a shared link is offered on the computers that show messages, also without
   expect(sent()).toEqual([{ path: '/devices/desk/opened-pages', body: { url: link } }]);
 });
 
+test('a computer in use is offered first, but not one that is off', async () => {
+  const inUseSince = readAt;
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'attic', displayName: 'Attic' }),
+      createDevice({ id: 'desk', displayName: 'Desk', inUseSince }),
+    ],
+  });
+  showMessagesOn('attic', 'desk');
+  await startApp();
+  share({ title: 'A page', text: link });
+  await button(/^Desk, In use now/);
+  const offered = screen.getAllByRole('button', { name: /message (there )?opens it$/ });
+  expect(offered.map(({ props }) => props['aria-label'] as string)).toEqual([
+    'Desk, In use now, a message opens it',
+    'Attic, A message there opens it',
+  ]);
+});
+
 test('words without a link go into the note without a question', async () => {
   showMessagesOn('desk');
   const app = await startApp();

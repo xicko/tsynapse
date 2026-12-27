@@ -17,7 +17,7 @@ A tailnet can hold devices of people who do not use this hub. The hub does nothi
 
 ## Characters
 
-Each device has a small animal, so that devices are told apart at a glance. It is the same one wherever a computer is picked or named: with the devices, the agents and the terminals, and when a file is sent. It stands and blinks while the device is online, walks while agents work on it, hops once when one of them has finished its turn, and sleeps while it is offline. While somebody wakes the device it stirs, stretches and yawns. It is only decoration: the state is always there as text and as a dot, and a screen reader hears the same as without it.
+Each device has a small animal, so that devices are told apart at a glance. It is the same one wherever a computer is picked or named: with the devices, the agents and the terminals, and when a file is sent. It stands and blinks while the device is online, swings its tail more often while somebody uses it, walks while agents work on it, hops once when one of them has finished its turn, and sleeps while it is offline. While somebody wakes the device it stirs, stretches and yawns. It is only decoration: the state is always there as text and as a dot, and a screen reader hears the same as without it.
 
 - **The hub gives it** and keeps it with the device, so every app shows the same one, also after another device came or left. No two devices share one while there are enough. The owner can choose another, or none.
 - **Its name is text, not a fixed list.** An app shows the picture of the kind for a name that it does not know. A new character needs its picture (4 x 4 cells of 64 x 64 pixels: standing, walking, sleeping, and a row with a crouch, a leap, a stretch and a yawn) and its name in the hub and in the app. A test compares the two.
@@ -84,6 +84,8 @@ A computer notes once in 5 minutes what runs on it, only on its own disk (`node/
 ## Which device is in use
 
 `tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. The app says "In use now" on its row and its page, there also since when. Two devices can be in use at once.
+
+Where a file or a page is sent, the device in use stands first with the same words. The last target of a file stays chosen.
 
 - **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
 - **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once.

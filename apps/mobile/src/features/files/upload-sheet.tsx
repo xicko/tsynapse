@@ -101,7 +101,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const [sent, setSent] = useState(false);
   useOfferedFiles(chosen.add, !sent);
   const { files, opening } = chosen;
-  const { targets, target, choice, firstId, choose } = useChosenTarget(payload?.targetId);
+  const { targets, target, choice, inUse, firstIds, choose } = useChosenTarget(payload?.targetId);
   const straight = goesStraight(target);
   const { data: space } = useFileSpace();
   const waiting = { keepSeconds, undeliveredSeconds: space?.undeliveredSeconds };
@@ -138,7 +138,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 targets={targets}
                 selected={target}
                 choice={choice}
-                firstId={firstId}
+                inUse={inUse}
+                firstIds={firstIds}
                 waiting={waiting}
                 onSelect={choose}
               />

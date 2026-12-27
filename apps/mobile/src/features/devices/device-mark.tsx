@@ -93,6 +93,7 @@ function CharacterMark({ device, character }: CharacterMarkProps) {
     isWaking: wakeResultOf(device)?.open === true,
     isGlad: useIsGlad(device.id),
     isAtWork: useWorkingAgents(device) > 0,
+    isInUse: device.inUseSince !== undefined,
   });
   return (
     <View mr="$1">

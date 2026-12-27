@@ -1,7 +1,7 @@
 import { ChoiceGroup } from '@tsynapse/ui';
 
-import { useDevices } from '@/features/devices/devices-queries';
-import { FaceInChip } from '@/features/devices/face-in-chip';
+import { ComputerMark } from '@/features/devices/computer-mark';
+import { inUseNow } from '@/features/devices/device-facts';
 
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
@@ -48,23 +48,31 @@ type SendToProps = {
   readonly targets: readonly FileTarget[];
   readonly selected: FileTarget | undefined;
   readonly choice: string | undefined;
-  readonly firstId: string | undefined;
+  readonly inUse: readonly string[];
+  readonly firstIds: readonly string[];
   readonly waiting: Waiting;
   readonly onSelect: (targetId: string) => void;
 };
 
-export function SendTo({ targets, selected, choice, firstId, waiting, onSelect }: SendToProps) {
-  const { data: devices } = useDevices();
+export function SendTo({
+  targets,
+  selected,
+  choice,
+  inUse,
+  firstIds,
+  waiting,
+  onSelect,
+}: SendToProps) {
   if (targets.length === 0 && choice !== undefined) return null;
   const choices = [
     { value: everyDevice, label: 'Every device' },
     ...targets.map(({ id, name }) => ({
       value: id,
-      label: name,
-      icon: <FaceInChip device={devices?.find((device) => device.id === id)} />,
+      label: inUse.includes(id) ? `${name} · ${inUseNow}` : name,
+      icon: <ComputerMark id={id} place="line" />,
     })),
   ];
-  const isFirst = ({ value }: { readonly value: string }) => value === firstId;
+  const isFirst = ({ value }: { readonly value: string }) => firstIds.includes(value);
   return (
     <ChoiceGroup
       label="Send to"
