@@ -23,8 +23,7 @@ export const firstSteps: readonly FirstStep[] = [
   },
   {
     title: 'Send the notifications of this phone',
-    reason:
-      'They appear on your other devices. You choose there which apps are left out. Android shows a list, turn on tsynapse in it.',
+    reason: 'You choose later which apps are left out. Turn on tsynapse in the list.',
     action: 'Open the list',
     repair: allowAccess,
     mayBeRestricted: true,

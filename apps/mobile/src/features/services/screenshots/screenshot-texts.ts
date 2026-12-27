@@ -1,23 +1,12 @@
-import type { ScreenshotObstacle, ScreenshotState } from 'tsynapse-native';
+import type { ScreenshotObstacle } from 'tsynapse-native';
 
 import { hubTooOld } from '@/hub/needs-update';
-import { clockTime } from '@/time/format-time';
 
-export function beforeTurningOn(computer: string): string {
-  return `Every new screenshot goes straight to ${computer}, also with the app closed. Android asks once for the folder: press "Use this folder", then "Allow". tsynapse can read only that folder, and none of your photos.`;
-}
+export const beforeTurningOn =
+  'Android asks once for the folder: press "Use this folder", then "Allow".';
 
 export const noComputer =
-  'No computer of yours takes files yet. Turn on "Receive files on this computer" in the settings of tsynapse there.';
-
-export function sentText({ sent, lastSentAt }: ScreenshotState, now: number): string {
-  if (sent === 0 || lastSentAt === null) return 'None was sent yet.';
-  return `${sent.toLocaleString('en')} sent, ${sent === 1 ? 'at' : 'the last one at'} ${clockTime(lastSentAt, now)}.`;
-}
-
-export function placeText(computer: string): string {
-  return `Every new screenshot goes straight to ${computer}, into "Screenshots" in its folder for received files. Deleting one on this phone does not delete it there.`;
-}
+  'To send screenshots, turn on "Receive files on this computer" on one of your computers.';
 
 const reasons: Readonly<Record<ScreenshotObstacle['reason'], (computer: string) => string>> = {
   'no-access': () => 'Android does not let tsynapse read the folder any more.',

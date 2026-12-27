@@ -18,6 +18,7 @@ export const explained = {
     'Files arrive by themselves, also with the app closed.',
     'Pictures go to Pictures/tsynapse, videos to Movies/tsynapse and everything else to Download/tsynapse.',
     'More than 100 MB waits for Wi-Fi, unless you allow mobile data for it. A hotspot counts as mobile data.',
+    'Screenshots go to the folder Screenshots on the computer. Deleting one here keeps it there.',
   ],
   adb: [
     'It needs root, USB debugging and Tailscale.',

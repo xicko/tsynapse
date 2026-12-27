@@ -21,8 +21,7 @@ function RestrictedHelp({ services }: { readonly services: BackgroundServices })
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        If Android called this a restricted setting, open App Info, then the menu at the top right,
-        and choose Allow restricted settings. Then open the list again.
+        Restricted setting? Open App Info, the menu at the top right, and Allow restricted settings.
       </Text>
       <Button onPress={() => openScreen(services.openAppInfo)}>App Info</Button>
     </YStack>

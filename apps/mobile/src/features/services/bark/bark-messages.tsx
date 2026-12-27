@@ -54,7 +54,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
               />
               <SwitchRow
                 label="Copies from my other devices"
-                hint="Everything that your phones and computers show, too. It can be a lot."
+                hint="It can be a lot."
                 value={mirror.isPending ? mirror.variables : mirrored}
                 saving={mirror.isPending}
                 onChange={(on) => mirror.mutate(on)}
@@ -81,12 +81,12 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
             <Group>
               <Row
                 title="Get Bark"
-                detail="A free app that shows the messages of your hub. Install it, open it once and allow its notifications."
+                detail="Install it, open it once and allow its notifications."
                 icon={Download}
                 onPress={() => void Linking.openURL(appStore)}
               />
             </Group>
-            <Hint>Then copy the address that Bark shows, and paste it here.</Hint>
+            <Hint>Copy the address in Bark and paste it here.</Hint>
           </YStack>
         </Section>
       )}
@@ -94,14 +94,8 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
         <BarkAddress busy={save.isPending} error={save.error} onSubmit={connect} />
       ) : null}
       <YStack gap="$2">
-        <Hint>
-          A message that you answer or read elsewhere leaves this device, too, but not always. iOS
-          decides when, and Bark needs Background App Refresh for it.
-        </Hint>
-        <Hint>
-          The Bark server and Apple can read the messages. The address is a secret, because whoever
-          has it can send you messages.
-        </Hint>
+        <Hint>What you read elsewhere leaves this device late or not at all.</Hint>
+        <Hint>The Bark server and Apple can read the messages. Keep the address secret.</Hint>
       </YStack>
     </YStack>
   );

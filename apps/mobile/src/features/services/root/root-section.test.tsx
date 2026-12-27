@@ -23,7 +23,7 @@ beforeEach(resetPhone);
 async function openScreen(root: RootState | null, change: Partial<typeof phone.state> = {}) {
   phone.state = { ...phone.state, ...change, root };
   renderWithHub(hub, <ServicesScreen />);
-  await screen.findByText('Connection service');
+  await screen.findByText('Battery use');
 }
 
 async function answer(label: string) {
@@ -48,7 +48,9 @@ test('says what root does before the owner turns it on, and asks only then', asy
   expect(phone.rootCalls).toEqual([]);
   fireEvent.press(rootSwitch());
   await waitFor(() => expect(rootSwitch()).toBeChecked());
-  expect(screen.getByRole('button', { name: 'Notification access: Allowed' })).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', { name: 'Send notifications to the hub: Allowed' }),
+  ).toBeOnTheScreen();
   expect(phone.rootCalls).toEqual(['turn on']);
   expect(await screen.findByText('tsynapse uses root now')).toBeOnTheScreen();
 });
@@ -82,7 +84,7 @@ test.each([
 test('is turned off after a yes that says what stays', async () => {
   await openScreen(rootIs('on'));
   fireEvent.press(rootSwitch());
-  expect(await screen.findByText(/closes the port of ADB/)).toHaveTextContent(/stays allowed/);
+  expect(await screen.findByText(/closes ADB if it opened it/)).toHaveTextContent(/stays allowed/);
   await answer('Cancel');
   expect(phone.rootCalls).toEqual([]);
   fireEvent.press(rootSwitch());
@@ -113,7 +115,7 @@ test('says why root is not used after a refusal or without su', async () => {
 test('shows what is left alone and sets it up again when asked', async () => {
   const root = rootIs('on', { leftAlone: ['battery'], failed: ['unused'] });
   await openScreen(root, { batteryUnrestricted: false });
-  expect(screen.getByText(/does not touch what you took away/)).toBeOnTheScreen();
+  expect(screen.getByText(/you took them away/)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: /^Permissions while/ })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^Work while the phone sleeps/ }));
   await waitFor(() => expect(phone.rootCalls).toEqual(['set up battery']));
@@ -148,8 +150,7 @@ describe('one-time codes', () => {
     expect(codes()).toBeChecked();
     fireEvent.press(codes());
     await waitFor(() => expect(codes()).not.toBeChecked());
-    expect(screen.getByText(/the hub gets only the sender/)).toBeOnTheScreen();
-    expect(screen.queryByText(/^adb shell/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^One-time codes/ })).toBeNull();
     fireEvent.press(codes());
     await waitFor(() => expect(codes()).toBeChecked());
     expect(phone.rootCalls).toEqual(['codes off', 'codes on']);
@@ -158,7 +159,8 @@ describe('one-time codes', () => {
   test('come with the command when root did not help', async () => {
     phone.root = () => Promise.resolve('failed');
     await openScreen(rootIs('on'), { oneTimeCodesHidden: true });
-    expect(screen.getByText(/^adb shell/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'One-time codes: Hidden' }));
+    expect(await screen.findByText(/^adb shell/)).toBeOnTheScreen();
     fireEvent.press(codes());
     expect(await screen.findByText(/This did not work/)).toBeOnTheScreen();
   });
@@ -172,9 +174,11 @@ describe('one-time codes', () => {
 test('missing access is set up with root, without the settings of Android', async () => {
   await openScreen(rootIs('on'), { mirrorAllowed: false });
   expect(screen.queryByRole('button', { name: 'App Info' })).toBeNull();
-  fireEvent.press(screen.getByRole('button', { name: 'Notification access: Not allowed' }));
+  fireEvent.press(
+    screen.getByRole('button', { name: 'Send notifications to the hub: Not allowed' }),
+  );
   expect(
-    await screen.findByRole('button', { name: 'Notification access: Allowed' }),
+    await screen.findByRole('button', { name: 'Send notifications to the hub: Allowed' }),
   ).toBeOnTheScreen();
   expect(phone.calls).toEqual([]);
   expect(phone.rootCalls).toEqual(['set up access']);
@@ -186,6 +190,6 @@ test.each(['light', 'dark'] as const)('every text is readable on the %s theme', 
     rootIs('on', { leftAlone: ['battery'], done: [{ deed: 'codes', at, detail: null }] }),
   );
   const texts = paintedText(tamaguiConfig.themes[theme].background.val);
-  expect(texts.map(({ text }) => text)).toContain('Root');
+  expect(texts.map(({ text }) => text)).toContain('Use root');
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });

@@ -38,8 +38,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
         <Text color="$textMuted">
-          This phone is connected. Android asks for each of these once, and you can change them
-          later in Settings, Background Services.
+          This phone is connected. Android asks for each of these once.
         </Text>
         {tsynapseNative.root && state.root ? (
           <RootCard phoneRoot={tsynapseNative.root} root={state.root} />

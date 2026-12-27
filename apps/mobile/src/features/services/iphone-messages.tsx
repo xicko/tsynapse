@@ -26,8 +26,7 @@ export function IphoneMessages() {
             <BarkMessages bark={bark} />
             {hasNtfy ? (
               <Hint>
-                The hub also sends its messages to ntfy. Use Bark or the app of ntfy on this device,
-                or you get each message twice.
+                The hub also uses ntfy. Take only one of the two, or each message comes twice.
               </Hint>
             ) : null}
           </PageColumn>

@@ -22,12 +22,14 @@ test('says that everything is set up', async () => {
   open();
   expect(screen.getByText('Reading the services…')).toBeOnTheScreen();
   expect(
-    await screen.findByRole('button', { name: 'Notification access: Allowed' }),
+    await screen.findByRole('button', { name: 'Send notifications to the hub: Allowed' }),
   ).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Notifications: Allowed' })).toBeOnTheScreen();
+  expect(
+    screen.getByRole('button', { name: 'Show notifications here: Allowed' }),
+  ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Battery use: Not restricted' })).toBeOnTheScreen();
   expect(screen.getByRole('switch', { name: 'Keep this phone connected' })).toBeChecked();
-  expect(screen.queryByText(/restricted setting/)).toBeNull();
+  expect(screen.queryByText(/restricted setting/i)).toBeNull();
   expect(screen.queryByText(/Firebase/)).toBeNull();
   expect(screen.queryByText(/for the hub\./)).toBeNull();
 });
@@ -35,19 +37,26 @@ test('says that everything is set up', async () => {
 test('leads to the setting that is missing', async () => {
   phone.state = { ...phone.state, mirrorAllowed: false, batteryUnrestricted: false };
   open();
-  fireEvent.press(await screen.findByRole('button', { name: 'Notification access: Not allowed' }));
+  const access = { name: 'Send notifications to the hub: Not allowed' };
+  await screen.findByRole('button', access);
+  expect(screen.queryByText(/Allow restricted/)).toBeNull();
+  fireEvent.press(screen.getByRole('button', access));
+  expect(screen.getByText(/Allow restricted settings/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'App Info' }));
   fireEvent.press(screen.getByRole('button', { name: 'Battery use: Restricted' }));
   expect(phone.calls).toEqual(['mirror settings', 'app info', 'battery question']);
-  expect(screen.getByText(/Allow restricted settings/)).toBeOnTheScreen();
 });
 
 test('shows a permission as soon as it is given', async () => {
   phone.state = { ...phone.state, notificationsAllowed: false };
   open();
-  fireEvent.press(await screen.findByRole('button', { name: 'Notifications: Not allowed' }));
-  expect(await screen.findByRole('button', { name: 'Notifications: Allowed' })).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('button', { name: 'Notifications: Allowed' }));
+  fireEvent.press(
+    await screen.findByRole('button', { name: 'Show notifications here: Not allowed' }),
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Show notifications here: Allowed' }),
+  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Show notifications here: Allowed' }));
   expect(phone.calls).toEqual(['notification settings']);
 });
 
@@ -93,6 +102,9 @@ test('says since when notifications wait and what was left out', async () => {
 test('one-time codes that Android hides come with a command on a phone without root', async () => {
   phone.state = { ...phone.state, oneTimeCodesHidden: true };
   open();
+  const row = await screen.findByRole('button', { name: 'One-time codes: Hidden' });
+  expect(screen.queryByText(/^adb shell/)).toBeNull();
+  fireEvent.press(row);
   expect(
     await screen.findByText(/^adb shell cmd appops set com\.example\.tsynapse RECEIVE_/),
   ).toBeOnTheScreen();
@@ -152,7 +164,7 @@ test.each([
 test('an old Android that cannot save into the folders does not offer to fetch', async () => {
   phone.state = { ...phone.state, savesIntoFolders: false };
   open();
-  await screen.findByText('File transfers');
+  await screen.findByRole('switch', { name: 'Files over 100 MB on mobile data' });
   expect(screen.queryByRole('switch', { name: 'Fetch files sent to this phone' })).toBeNull();
 });
 
@@ -169,7 +181,8 @@ test('Tailscale can be opened, connected and disconnected', async () => {
 test('offers and promises nothing for Tailscale without its app', async () => {
   phone.state = { ...phone.state, tailscaleInstalled: false };
   open();
-  expect(await screen.findByText(/The Tailscale app is not on this phone/)).toBeOnTheScreen();
+  await screen.findByRole('switch', { name: 'Keep this phone connected' });
+  expect(screen.queryByText('Tailscale')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
 });
 
@@ -187,7 +200,7 @@ test('a failure can be tried again', async () => {
   expect(await screen.findByText('Could not read the services')).toBeOnTheScreen();
   read.mockResolvedValue(phone.state);
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText('Connection service')).toBeOnTheScreen();
+  expect(await screen.findByText('Battery use')).toBeOnTheScreen();
 });
 
 test('adds a widget to the home screen, or says how to do it', async () => {
@@ -202,7 +215,7 @@ test('adds a widget to the home screen, or says how to do it', async () => {
 test('offers no widget when the home screen cannot take one from an app', async () => {
   phone.launcherAddsWidgets = false;
   open();
-  expect(await screen.findByText(/choose Widgets to find them/)).toBeOnTheScreen();
+  expect(await screen.findByText('Hold the home screen and choose Widgets.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /widget/ })).not.toBeOnTheScreen();
 });
 
@@ -210,7 +223,9 @@ test('says when the last message arrived', async () => {
   const friday = new Date(2026, 0, 2, 18, 40).getTime();
   phone.state = { ...phone.state, lastMessageAt: friday };
   open();
-  expect(await screen.findByText(/^Last message of the hub: .*18:40$/)).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('button', { name: /^Send a test message, last message .*18:40$/ }),
+  ).toBeOnTheScreen();
 });
 
 test('tells of an exit node while Tailscale is on', async () => {

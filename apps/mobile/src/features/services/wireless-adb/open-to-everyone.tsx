@@ -27,15 +27,13 @@ export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProp
   return (
     <Notice tone="error" title={`Port ${port} is open to every network`}>
       <Explanation>
-        Something else on this phone opened it, for example a Magisk module, or the limit was lost.
-        Every network this phone joins and every app on it can reach ADB.
+        Something else opened it. Every network and every app on this phone can reach ADB.
       </Explanation>
       {isUsed ? <Explanation>The hub uses this port.</Explanation> : null}
       {hub.isKnown && !isUsed ? (
         <>
           <Explanation>
-            The hub can use the port as it is. Nothing changes on this phone, and root only checks
-            that it is ADB that answers there.
+            Nothing changes on this phone. Root only checks that ADB answers there.
           </Explanation>
           <Button icon={Unplug} disabled={busy || hub.saving} onPress={() => onChange('verify')}>
             Use it as it is

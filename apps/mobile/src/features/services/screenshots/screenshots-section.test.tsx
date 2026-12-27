@@ -44,16 +44,16 @@ beforeEach(() => {
   });
 });
 
-const name = 'Send new screenshots to a computer';
-const theSwitch = () => screen.getByRole('switch', { name });
-const findSwitch = () => screen.findByRole('switch', { name });
+const to = (computer: string) => ({ name: `Send new screenshots to ${computer}` });
+const theSwitch = (computer = 'mini') => screen.getByRole('switch', to(computer));
+const findSwitch = () => screen.findByRole('switch', to('mini'));
 
-function open(obstacle: ScreenshotObstacle | null = null, sent = 214) {
+function open(obstacle: ScreenshotObstacle) {
   phone.screenshots = {
     folder: 'DCIM/Screenshots',
     computer: { id: 'mini', name: 'mini' },
-    sent,
-    lastSentAt: sent ? new Date().setHours(0, 0, 0, 0) : null,
+    sent: 214,
+    lastSentAt: new Date().setHours(0, 0, 0, 0),
     obstacle,
   };
   show();
@@ -67,13 +67,13 @@ function show() {
 test('one press sends them to the computer that is always on, and another can be chosen', async () => {
   show();
   fireEvent.press(await findSwitch());
-  expect(await screen.findByText(/^None was sent yet\. .+ straight to mini,/)).toBeOnTheScreen();
+  await screen.findByRole('radio', { name: 'mini' });
   const names = screen.getAllByRole('radio').map(({ props }) => String(props['aria-label']));
   expect(names).toEqual(['mini', 'laptop', 'attic']);
   fireEvent.press(screen.getByRole('radio', { name: 'laptop' }));
   await waitFor(() => expect(screen.getByRole('radio', { name: 'laptop' })).toBeChecked());
   expect(phone.calls).toEqual(['screenshots to mini', 'screenshots to laptop']);
-  fireEvent.press(theSwitch());
+  fireEvent.press(theSwitch('laptop'));
   await waitFor(() => expect(theSwitch()).not.toBeChecked());
 });
 
@@ -83,11 +83,6 @@ test('another folder is not taken', async () => {
   fireEvent.press(await findSwitch());
   expect(await screen.findByText('That was another folder')).toBeOnTheScreen();
   expect(theSwitch()).not.toBeChecked();
-});
-
-test('one line says how many were sent', async () => {
-  open();
-  expect(await screen.findByText(/^214 sent, the last one at 00:00\. /)).toBeOnTheScreen();
 });
 
 test('says what waits and why, and lets the owner open the folder again', async () => {
@@ -118,6 +113,6 @@ test('a computer that is gone can still be left', async () => {
 test('says what is missing without a computer', async () => {
   hub.answer('get', '/nodes', { items: [] });
   show();
-  expect(await screen.findByText(/^No computer of yours takes files yet\./)).toBeOnTheScreen();
+  expect(await screen.findByText(/^To send screenshots, turn on/)).toBeOnTheScreen();
   expect(screen.queryByRole('switch')).toBeNull();
 });

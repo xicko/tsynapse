@@ -1,5 +1,7 @@
 import { Info } from '@tamagui/lucide-icons';
-import { Group, Row, Section } from '@tsynapse/ui';
+import { Group, Row } from '@tsynapse/ui';
+import { useState } from 'react';
+import { YStack } from 'tamagui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
 import { clockTime } from '@/time/format-time';
@@ -23,8 +25,10 @@ export type ServiceSectionProps = {
 function MirrorSection(props: ServiceSectionProps) {
   const { services, state, onChanged } = props;
   const { mirrorAllowed, root } = state;
-  const needsHelp = !mirrorAllowed && !rootIsOn(root);
+  const [hasTried, setHasTried] = useState(false);
+  const mayBeRestricted = hasTried && !mirrorAllowed && !rootIsOn(root);
   const change = () => {
+    setHasTried(true);
     if (mirrorAllowed) openScreen(services.openMirrorSettings);
     else runRepair(allowAccess, { services, root, onChanged });
   };
@@ -32,26 +36,26 @@ function MirrorSection(props: ServiceSectionProps) {
   const waiting = waitingText(state, now);
   const leftOut = leftOutText(state, now);
   return (
-    <Section label="Send notifications of this phone to the hub">
+    <YStack gap="$2">
       <Group>
-        <StatusRow label="Notification access" on={mirrorAllowed} onPress={change}>
+        <StatusRow label="Send notifications to the hub" on={mirrorAllowed} onPress={change}>
           {mirrorAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
-        {needsHelp ? (
+        {mayBeRestricted ? (
           <Row title="App Info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
         ) : null}
       </Group>
-      {needsHelp ? (
+      {mayBeRestricted ? (
         <Hint>
-          If Android calls this a restricted setting, open App Info, then the menu at the top right,
-          and choose Allow restricted settings.
+          Restricted setting? Open App Info, the menu at the top right, and Allow restricted
+          settings.
         </Hint>
       ) : null}
       {waiting ? <Hint>{waiting}</Hint> : null}
       {leftOut ? <Hint>{leftOut}</Hint> : null}
       {mirrorAllowed ? <AnswersSwitch {...props} /> : null}
       {mirrorAllowed ? <OneTimeCodes state={state} /> : null}
-    </Section>
+    </YStack>
   );
 }
 
@@ -60,14 +64,15 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   const { showsAgentsAtWork } = state;
   const now = useNow();
   const test = usePushTest();
+  const last = lastMessageAt ? clockTime(lastMessageAt, now) : undefined;
   const change = () => {
     if (notificationsAllowed) openScreen(services.openNotificationSettings);
     else runRepair(allowMessages, { services, root: state.root, onChanged });
   };
   return (
-    <Section label="Show notifications on this phone">
+    <YStack gap="$2">
       <Group>
-        <StatusRow label="Notifications" on={notificationsAllowed} onPress={change}>
+        <StatusRow label="Show notifications here" on={notificationsAllowed} onPress={change}>
           {notificationsAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
         {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
@@ -90,7 +95,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
             {showsAgentsAtWork ? 'Shown' : 'Off'}
           </StatusRow>
         ) : null}
-        {notificationsAllowed && pushSetUp ? <PushTestRow test={test} /> : null}
+        {notificationsAllowed && pushSetUp ? <PushTestRow test={test} last={last} /> : null}
       </Group>
       <PushTestAnswer test={test} />
       {pushSetUp ? null : (
@@ -98,8 +103,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
           This build has no Firebase settings, so the hub cannot send messages to this phone.
         </Hint>
       )}
-      {lastMessageAt ? <Hint>Last message of the hub: {clockTime(lastMessageAt, now)}</Hint> : null}
-    </Section>
+    </YStack>
   );
 }
 
@@ -110,16 +114,16 @@ function BatterySection({ services, state, onChanged }: ServiceSectionProps) {
     else runRepair(allowBattery, { services, root, onChanged });
   };
   return (
-    <Section label="Battery use">
+    <YStack gap="$2">
       <Group>
         <StatusRow label="Battery use" on={batteryUnrestricted} onPress={change}>
           {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
         </StatusRow>
       </Group>
       {batteryUnrestricted ? null : (
-        <Hint>Android delays notifications and battery updates while the phone sleeps.</Hint>
+        <Hint>Without this, messages come late while the phone sleeps.</Hint>
       )}
-    </Section>
+    </YStack>
   );
 }
 

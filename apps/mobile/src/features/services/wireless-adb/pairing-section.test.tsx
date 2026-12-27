@@ -40,7 +40,7 @@ async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
   phone.state = { ...phone.state, root: rootPort ? rootIs('on') : null };
   phone.wirelessAdb = rootPort && { ...rooted, ...rootPort };
   renderWithHub(hub, <ServicesScreen />);
-  await screen.findByText('Connection service');
+  await screen.findByText('Battery use');
   await act(() => new Promise((done) => setTimeout(done, 50)));
 }
 

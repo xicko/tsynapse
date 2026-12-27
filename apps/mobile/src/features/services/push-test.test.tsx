@@ -47,6 +47,6 @@ test('a failed test says what to do, and a second one can work', async () => {
 test('there is nothing to test while Android shows no messages', async () => {
   phone.state = { ...phone.state, notificationsAllowed: false };
   open();
-  await screen.findByRole('button', { name: 'Notifications: Not allowed' });
+  await screen.findByRole('button', { name: 'Show notifications here: Not allowed' });
   expect(screen.queryByRole('button', { name: 'Send a test message' })).toBeNull();
 });

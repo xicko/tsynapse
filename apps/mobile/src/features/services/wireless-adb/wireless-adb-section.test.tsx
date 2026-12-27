@@ -60,7 +60,7 @@ async function answer(label: string, title: string) {
 test('a phone without root shows nothing about it', async () => {
   phone.state = { ...phone.state, root: null };
   renderWithHub(hub, <ServicesScreen />);
-  expect(await screen.findByText('Connection service')).toBeOnTheScreen();
+  expect(await screen.findByText('Battery use')).toBeOnTheScreen();
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(screen.queryByText(/ADB|root/i)).toBeNull();
   const askedByOtherSections = ['/nodes', '/devices', '/devices/this-phone/adb/pair'];
@@ -82,10 +82,10 @@ test('the port opens only after a yes to what it opens and for whom', async () =
   fireEvent.press(screen.getByRole('switch', openSwitch));
   const question = await screen.findByText(/opens port 5555/);
   expect(question).toHaveTextContent(/every device on your tailnet/i);
-  expect(question).toHaveTextContent(/full control of the phone without another question/);
-  expect(question).toHaveTextContent(/Wi-Fi this phone is on can see that ADB runs/);
-  expect(question).toHaveTextContent(/until you close it here, also after a restart/);
-  expect(question).toHaveTextContent(/small module of this app/);
+  expect(question).toHaveTextContent(/full control of it, without another question/);
+  expect(question).toHaveTextContent(/Wi-Fi can see that ADB runs/);
+  expect(question).toHaveTextContent(/also after a restart, until you close it here/);
+  expect(question).toHaveTextContent(/small module of tsynapse/);
   expect(phone.rootCalls).toEqual([]);
   await answer('Cancel', 'Open ADB to your tailnet?');
   expect(phone.rootCalls).toEqual([]);
@@ -151,7 +151,7 @@ test('says when another port was typed for this phone', async () => {
 test('after a restart the port of the hub can be removed', async () => {
   thisPhone = createDevice({ id: 'this-phone', current: true, config: { adbPort: 5555 } });
   await openScreen();
-  const remove = await screen.findByRole('button', { name: 'Remove the port from the hub' });
+  const remove = await screen.findByRole('button', { name: 'Remove it from the hub' });
   fireEvent.press(remove);
   await waitFor(() => expect(remove).not.toBeOnTheScreen());
   expect(changes()).toEqual([{ path: '/devices/this-phone/config', body: { adbPort: 0 } }]);
@@ -252,9 +252,8 @@ describe('a port that something else opened to every network', () => {
     expect(screen.queryByRole('switch', { name: /to your tailnet/ })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Limit it to your tailnet' }));
     const question = await screen.findByText(/limits port 5556/);
-    expect(question).toHaveTextContent(/every device on your tailnet can still reach it/i);
-    expect(question).toHaveTextContent(/open it to every network again when the phone restarts/);
-    expect(question).toHaveTextContent(/tsynapse then limits it again/);
+    expect(question).toHaveTextContent(/full control of it, without another question/);
+    expect(question).toHaveTextContent(/After a restart it can be open to every network/);
     expect(phone.rootCalls).toEqual([]);
     await answer('Limit the port', 'Limit ADB to your tailnet?');
     const limited = await screen.findByRole('switch', { name: 'Open port 5556 to your tailnet' });
@@ -280,7 +279,7 @@ describe('a port that something else opened to every network', () => {
     fireEvent.press(screen.getByRole('switch', openSwitch));
     await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
     fireEvent.press(screen.getByRole('switch', openSwitch));
-    expect(await screen.findByText(/module that already opens ADB/)).toBeOnTheScreen();
+    expect(await screen.findByText(/other module that opens ADB/)).toBeOnTheScreen();
     await answer('Cancel', 'Open ADB to your tailnet?');
   });
 });
@@ -325,7 +324,7 @@ test('no event of the hub touches root', async () => {
   hub.publish({ type: 'settings.updated', data: undefined });
   hub.publish({ type: 'node.updated', data: { nodeId: 'node-1' } });
   hub.publish({ type: 'notification.created', data: { notificationId: '1', deviceId: 'other' } });
-  expect(await screen.findByText(/still uses port 5555/)).toBeOnTheScreen();
+  expect(await screen.findByText('Another app could answer on port 5555.')).toBeOnTheScreen();
   expect(phone.rootCalls).toEqual([]);
 });
 

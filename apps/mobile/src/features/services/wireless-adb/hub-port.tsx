@@ -42,11 +42,9 @@ export function HubPort({ access, port, hub }: HubPortProps) {
   if (access === 'closed' && hub.typed === port) {
     return (
       <>
-        <Hint>
-          {`The hub still uses port ${port} for this phone, and another app could answer there.`}
-        </Hint>
+        <Hint>{`Another app could answer on port ${port}.`}</Hint>
         <Button disabled={hub.saving} onPress={() => hub.save(0)}>
-          Remove the port from the hub
+          Remove it from the hub
         </Button>
       </>
     );

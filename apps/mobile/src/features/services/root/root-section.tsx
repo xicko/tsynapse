@@ -1,5 +1,5 @@
 import { History, RotateCcw } from '@tamagui/lucide-icons';
-import { confirm, Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { confirm, Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 import type { PhoneRoot, RootState } from 'tsynapse-native';
@@ -26,10 +26,7 @@ const troubles: Readonly<Partial<Record<RootState['use'], string>>> = {
 function askToTurnOff(): Promise<boolean> {
   return confirm({
     title: 'Stop using root?',
-    message:
-      'tsynapse closes the port of ADB if it opened it, and takes its module away. ' +
-      'What it was allowed stays allowed, and you can change that in the settings of Android. ' +
-      'Updates and repairs need your tap again.',
+    message: 'tsynapse closes ADB if it opened it. What was allowed stays allowed.',
     confirmLabel: 'Stop using root',
   });
 }
@@ -39,19 +36,10 @@ function LeftAlone({ phoneRoot, root, onChanged }: RootSectionProps) {
     void phoneRoot.setUp(step).then(onChanged, onChanged);
   return (
     <YStack gap="$2">
-      <Hint>
-        These are missing, because you took them away in Android or Android refused them. tsynapse
-        does not touch what you took away.
-      </Hint>
+      <Hint>Android refused these, or you took them away.</Hint>
       <Group>
         {[...root.leftAlone, ...root.failed].map((step) => (
-          <Row
-            key={step}
-            title={nameOf(step)}
-            detail="Press to set it up with root"
-            icon={RotateCcw}
-            onPress={() => setUp(step)}
-          />
+          <Row key={step} title={nameOf(step)} icon={RotateCcw} onPress={() => setUp(step)} />
         ))}
       </Group>
     </YStack>
@@ -87,7 +75,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
   const trouble = troubles[use];
   const note = isAsking ? 'Waiting for root. Your root app may ask you.' : problem;
   return (
-    <Section label="Root">
+    <YStack gap="$2">
       <Group>
         <SwitchRow
           label="Use root"
@@ -118,6 +106,6 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
       <Reveal open={rootIsOn(root) && leftAlone.length + failed.length > 0} inGap="$2">
         <LeftAlone phoneRoot={phoneRoot} root={root} onChanged={onChanged} />
       </Reveal>
-    </Section>
+    </YStack>
   );
 }

@@ -1,12 +1,10 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { ChoiceGroup, Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { ChoiceGroup, Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 import type { Screenshots, ScreenshotState } from 'tsynapse-native';
 
-import { useNow } from '@/time/use-now';
-
 import { Hint } from '../service-rows';
-import { beforeTurningOn, noComputer, obstacleText, placeText, sentText } from './screenshot-texts';
+import { beforeTurningOn, noComputer, obstacleText } from './screenshot-texts';
 import { useComputersForFiles, type Computer } from './use-computers';
 import { useScreenshots } from './use-screenshots';
 
@@ -16,12 +14,14 @@ type SendingProps = {
   readonly onChoose: (computer: Computer) => void;
 };
 
+const chosenOf = ({ computer }: ScreenshotState, computers: readonly Computer[]): Computer =>
+  computers.find(({ id }) => id === computer.id) ?? computer;
+
 function Sending({ state, computers, onChoose }: SendingProps) {
-  const now = useNow();
   const { obstacle } = state;
-  const known = computers.find(({ id }) => id === state.computer.id);
-  const { id, name } = known ?? state.computer;
-  const offered = known ? computers : [state.computer, ...computers];
+  const { id, name } = chosenOf(state, computers);
+  const isOffered = computers.some((computer) => computer.id === id);
+  const offered = isOffered ? computers : [state.computer, ...computers];
   const choose = (chosenId: string) => {
     const chosen = offered.find((computer) => computer.id === chosenId);
     if (chosen && chosen.id !== id) onChoose(chosen);
@@ -52,9 +52,6 @@ function Sending({ state, computers, onChoose }: SendingProps) {
           />
         </Group>
       ) : null}
-      <Hint>
-        {sentText(state, now)} {placeText(name)}
-      </Hint>
     </YStack>
   );
 }
@@ -64,16 +61,17 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
   const computers = useComputersForFiles();
   const [first] = computers ?? [];
   if (state === undefined || (state === null && !computers)) return null;
+  const target = state ? chosenOf(state, computers ?? []) : first;
   const change = (on: boolean) => {
     if (!on) stop();
     else if (first) sendTo(first);
   };
   return (
-    <Section label="Screenshots">
-      {state || first ? (
+    <YStack gap="$2">
+      {target ? (
         <Group>
           <SwitchRow
-            label="Send new screenshots to a computer"
+            label={`Send new screenshots to ${target.name}`}
             value={state !== null}
             saving={isPending}
             disabled={isPending}
@@ -84,8 +82,8 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
       {state ? (
         <Sending state={state} computers={computers ?? []} onChoose={sendTo} />
       ) : (
-        <Hint>{first ? beforeTurningOn(first.name) : noComputer}</Hint>
+        <Hint>{first ? beforeTurningOn : noComputer}</Hint>
       )}
-    </Section>
+    </YStack>
   );
 }

@@ -6,7 +6,6 @@ import { ExitNodeNote } from '@/events/exit-node-note';
 
 import { connectTailscale } from './connect-tailscale';
 import { openScreen } from './open-screen';
-import { Hint } from './service-rows';
 
 type TailscaleSectionProps = {
   readonly tailscale: Tailscale;
@@ -14,16 +13,7 @@ type TailscaleSectionProps = {
 };
 
 export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
-  if (!state.tailscaleInstalled) {
-    return (
-      <Section label="Tailscale">
-        <Hint>
-          The Tailscale app is not on this phone. When Tailscale runs without it, such as from a
-          root module, tsynapse uses it but cannot connect or disconnect it.
-        </Hint>
-      </Section>
-    );
-  }
+  if (!state.tailscaleInstalled) return null;
   const disconnect = () => {
     tailscale.disconnect();
     showToast({

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { Reveal, Row } from '@tsynapse/ui';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -23,12 +23,21 @@ export function usePushTest() {
 
 type PushTest = ReturnType<typeof usePushTest>;
 
-export function PushTestRow({ test }: { readonly test: PushTest }) {
+type PushTestRowProps = { readonly test: PushTest; readonly last: string | undefined };
+
+export function PushTestRow({ test, last }: PushTestRowProps) {
   return (
     <Row
       title="Send a test message"
+      label={['Send a test message', last && `last message ${last}`].filter(Boolean).join(', ')}
       busy={test.isPending}
-      trailing={null}
+      trailing={
+        last ? (
+          <Text fontSize="$2" color="$textMuted">
+            Last: {last}
+          </Text>
+        ) : null
+      }
       onPress={() => test.mutate()}
     />
   );
