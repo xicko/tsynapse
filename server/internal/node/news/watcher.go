@@ -38,8 +38,11 @@ type About struct {
 	JobID          string `json:"jobId,omitempty"`
 	NoteID         string `json:"noteId,omitempty"`
 	NotificationID string `json:"notificationId,omitempty"`
+	ProjectID      string `json:"projectId,omitempty"`
+	PullRequest    string `json:"pullRequest,omitempty"`
 	RuleID         string `json:"ruleId,omitempty"`
 	SessionID      string `json:"sessionId,omitempty"`
+	Shows          string `json:"shows,omitempty"`
 	Tmux           string `json:"tmux,omitempty"`
 	URL            string `json:"url,omitempty"`
 }

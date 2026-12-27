@@ -86,7 +86,7 @@ func (m *merging) after(step time.Duration) {
 func (m *merging) told() []string {
 	var told []string
 	for _, message := range m.fixture.Push.Sent() {
-		if message.Data["pullRequest"] == "12" {
+		if message.Data["pullRequest"] == "12" && message.OnComputers && message.OnlyPushed {
 			told = append(told, message.Body)
 		}
 	}

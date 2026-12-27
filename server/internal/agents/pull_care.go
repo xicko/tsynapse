@@ -121,6 +121,7 @@ func (s *Service) pushPull(ctx context.Context, kept pullKept, body string) erro
 		Category:    pushCategory,
 		Key:         "pull:" + kept.projectID.String() + "#" + number,
 		OnComputers: true,
+		OnlyPushed:  true,
 		Data:        map[string]string{"projectId": kept.projectID.String(), "pullRequest": number},
 	})
 	if err != nil {
