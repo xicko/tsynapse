@@ -27,7 +27,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - A message may have 4 KB. The hub cuts title and body together to about 3 KB.
 - With a key for replacing, Google allows 20 messages and then one every 3 minutes for each phone.
 - The Android app gets data and draws the message itself. A message without a text only wakes it, for example to fetch a file.
-- **Each message for the Android app has a seal,** and the app takes none without it. It makes a key of 32 random bytes and gives it to the hub together with its push address. The seal is an HMAC-SHA256 over all fields. When it does not fit, the app shows nothing, asks the hub what is unread and gives it the key again, so a hub with an older backup does not stay unheard.
+- **Each message for the Android app has a seal,** and the app shows no text without it. It makes a key of 32 random bytes and gives it to the hub together with its push address. The seal is an HMAC-SHA256 over all fields. When it does not fit, the app shows nothing, asks the hub what is unread and gives it the key again, so a hub with an older backup does not stay unheard.
 - One about a [copied text](clipboard.md#arriving-on-android) goes out with a normal priority, at most once a second, and lives for 10 minutes. At most 10 of them wait at Google.
 
 **Android**
@@ -50,6 +50,7 @@ The [settings](../settings.md) name what each service needs. Without any of them
 - **Agents at work** is one lasting, silent notification with the state of all agents. The hub sends the whole state with a normal priority, so it wakes no phone, and it ends by itself after 20 minutes without news. On Android 16 it asks to be a Live Update.
 - **A phone that somebody looks for** rings through a repeating notification on the channel for alarms, so it rings while the phone is silent. It ends after 2 minutes, and a phone that was offline does not ring later.
 - **`tsyn tell <command>`** reports the end of a command. Its last line and its text are left out when they look like a secret. Without a hub in the settings the command does not start, so nobody finds that out an hour later.
+- **That the hub is away** comes from [another computer](operation.md#when-the-hub-itself-is-away), without a seal and without a text. The app takes it only when it is exactly the field `hubAway`, and then looks for the hub itself.
 - **A page for one computer** waits there as a message and opens with one press.
 
 ## What computers show

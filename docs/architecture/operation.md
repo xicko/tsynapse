@@ -113,6 +113,7 @@ What `care` does with it:
 | `folders-apart` | a computer has not reached the others of a [synced folder](folders.md#whether-a-folder-is-in-sync) for a day, although all of them were on for the last hour |
 | `agent-messages` | Claude Code or Codex sent a kind of message that the node [does not know](agents.md#when-claude-code-or-codex-change) |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it |
+| `hub-unwatched` | somebody should [tell the phones when the hub is away](#when-the-hub-itself-is-away), and for an hour no computer could |
 
 ### Room on the disks
 
@@ -122,6 +123,30 @@ Every disk is weighed in the same way (`diskspace`), that of the hub and those o
 - **How fast it goes:** at the pace of the last 6 hours the disk is full within a day, or at that of the last hour within 2 hours. One large download does not count.
 
 A computer measures the disk with the home folder, and on Windows also the one with the system. **Linux inside WSL also measures the drive of Windows that holds its disk file.** Linux itself shows the size that the file may grow to, so it can report hundreds of free GB until the drive is full and every program stops. When a computer goes off with a full disk, the problem stays for 3 days, because it may be the reason.
+
+## When the hub itself is away
+
+A hub that is away cannot say so. With **Settings > Hub > Tell me when the hub is away**, another computer does it. This is off at first, and only a device that may [allow what a computer offers](../security.md#trust-from-the-app) can turn it on.
+
+**Which computer:** `lookout` takes one that is [always on](#problems) and has an owner, never that of the hub, and rather one at another [place](devices.md#places), because a power cut takes both. It keeps that one, and looks for another only after 10 minutes without it. A computer that the owner chose is never replaced by itself.
+
+**What it gets:** every 25 minutes the hub hands it access to Google that lasts an hour, and the push addresses of the Android phones. [What that is worth to a thief](../security.md#the-computer-that-watches-over-the-hub) is in the security page.
+
+**When it tells the phones:**
+
+- Its link to the hub is gone, and for 5 minutes `/readyz` gives no answer, asked every 30 seconds. While the link stands it asks nothing.
+- Its own Tailscale has a connection the whole time. Without one, and after sleep, the 5 minutes begin again.
+- A hub that stops in good order says so before. Then it gets 20 minutes, so an update rings nobody.
+
+**What the phone does:** the message has no text. The phone looks for the hub itself, and says "The hub does not answer" only when it does not find it either. "Tell me when the hub is lost" on the phone turns this off there.
+
+**When the hub is back,** the computer says how long it was away and which phones it told. The hub sends those a message, which takes the place of the first one.
+
+What it cannot do:
+
+- An iPhone and ntfy hear nothing.
+- After an hour without the hub the access is over. So nobody is told when the computer itself was offline for that hour, or when `tsyn` there restarted while the hub was away.
+- A second outage is told only after the hub was back and handed over again.
 
 ## Security events
 

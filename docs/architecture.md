@@ -66,6 +66,7 @@ Names that do not say what is inside:
 | Package | Job |
 | --- | --- |
 | `care`, `security`, `audit` | problems that the hub finds by itself, what happened to a device that matters for its security, and who did what |
+| `lookout`, `node/lookout` | which computer watches over the hub, and how that one tells the phones when the hub is away |
 | `devicetools`, `testphones` | what an agent may do with devices, and which phones it may use for tests |
 | `actions` | the list of what an NFC tag or a rule can do |
 | `hubproof`, `node/succession` | how a hub proves on a new server that it is the same one, and how a node believes it |

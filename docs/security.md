@@ -81,6 +81,16 @@ Two sides have to agree: the computer offers the capability in its own settings,
 
 What it does not stop: the hub cannot check the lock of a phone, so whoever holds the unlocked phone, or runs commands on it over ADB, can allow what a computer offers. And Tailscale takes the system of a device from the device, so a computer that somebody controls completely can claim to be a phone. It can then allow another computer, never itself. Whoever does not accept this uses a list of ids, or `none` and `hub.sh trust`.
 
+### The computer that watches over the hub
+
+After the owner turned it on, one computer may [tell the phones that the hub is away](architecture/operation.md#when-the-hub-itself-is-away). It gets access to Google and the push addresses of the Android phones.
+
+- **Only this one computer gets it,** over the link through the tailnet. It keeps it in memory, never in a file, a log or a backup. The access can only send messages. The key of Firebase stays on the hub.
+- **It lasts an hour at most.** The hub hands over a new one every 25 minutes. Turning it off or choosing another computer ends that at once, and the computer forgets what it has. When it is away then, it forgets it at the end of the hour.
+- **Whoever steals it can send messages to your phones for up to an hour,** from anywhere, also after you turned it off. The app shows no word of theirs. It only looks for the hub, and shows its own fixed sentence when the hub is really away. What is left to a thief is noise: a phone that wakes again and again, and so many messages that Google throws away what waits. The app then reads that from the hub. Nothing can be read with it, neither messages nor anything on the hub.
+- **To end a stolen one before,** disable the service account in the Google Cloud console and enable it again after an hour. A deleted key does [not end it](https://docs.cloud.google.com/iam/docs/keys-create-delete). Until then no phone gets a push message.
+- **That computer cannot say more.** The hub takes only from it how long it was away, and writes the message itself.
+
 ### Copies of the backups
 
 A computer that keeps copies has everything that is on the hub.
@@ -305,6 +315,7 @@ A computer accepts files only with `files`, which is off at first.
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
 | Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine |
 | An answer to a notification on a phone | memory of the hub | until the phone fetched it, at most 20 seconds | only that phone |
+| Access to Google for sending messages, and the push addresses of the Android phones, after the owner [turned it on](#the-computer-that-watches-over-the-hub) | memory of the computer that watches over the hub | at most an hour, then a new one | whoever controls that computer |
 | Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |
 | Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
 | Unsent notifications | the phone or the computer | 14 days | only the app or the user of the computer |
@@ -334,7 +345,8 @@ A computer accepts files only with `files`, which is off at first.
 
 ## What leaves the tailnet
 
-- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
+- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A note has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
+- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal, and both have fixed words. Before the first unlock the app cannot read its key, and says only that something waits. And another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal.
 - **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back.
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.
 - **The sound of a spoken message never leaves the phone.** The app uses only the recognizer that Android offers as "on device", from Android 13 on, and never another one. It records only while the page with the recording is in front. The app cannot check what the maker of a phone does there.
