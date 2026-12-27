@@ -12,6 +12,48 @@ import (
 	"github.com/google/uuid"
 )
 
+const createDirectNote = `-- name: CreateDirectNote :one
+INSERT INTO notes_direct (device_id, device_name, recipient_id, recipient_name, body, created_at, idempotency_key)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (device_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+RETURNING id, device_id, device_name, recipient_id, recipient_name, body, created_at, idempotency_key, delivered_at
+`
+
+type CreateDirectNoteParams struct {
+	DeviceID       string
+	DeviceName     string
+	RecipientID    string
+	RecipientName  string
+	Body           string
+	CreatedAt      time.Time
+	IdempotencyKey *string
+}
+
+func (q *Queries) CreateDirectNote(ctx context.Context, arg CreateDirectNoteParams) (NotesDirect, error) {
+	row := q.db.QueryRow(ctx, createDirectNote,
+		arg.DeviceID,
+		arg.DeviceName,
+		arg.RecipientID,
+		arg.RecipientName,
+		arg.Body,
+		arg.CreatedAt,
+		arg.IdempotencyKey,
+	)
+	var i NotesDirect
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.RecipientID,
+		&i.RecipientName,
+		&i.Body,
+		&i.CreatedAt,
+		&i.IdempotencyKey,
+		&i.DeliveredAt,
+	)
+	return i, err
+}
+
 const createNote = `-- name: CreateNote :one
 INSERT INTO notes (device_id, device_name, body, created_at, idempotency_key)
 VALUES ($1, $2, $3, $4, $5)
@@ -47,6 +89,52 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 	return i, err
 }
 
+const deleteAbandonedChats = `-- name: DeleteAbandonedChats :execrows
+DELETE FROM notes_direct
+WHERE created_at < $1::timestamptz
+    AND NOT EXISTS (
+        SELECT 1 FROM devices
+        WHERE devices.id IN (notes_direct.device_id, notes_direct.recipient_id)
+            AND (devices.removed_at IS NULL OR devices.removed_at >= $1::timestamptz)
+    )
+`
+
+func (q *Queries) DeleteAbandonedChats(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAbandonedChats, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteDirectNote = `-- name: DeleteDirectNote :one
+DELETE FROM notes_direct
+WHERE id = $1 AND $2::text IN (device_id, recipient_id)
+RETURNING id, device_id, device_name, recipient_id, recipient_name, body, created_at, idempotency_key, delivered_at
+`
+
+type DeleteDirectNoteParams struct {
+	ID       uuid.UUID
+	CallerID string
+}
+
+func (q *Queries) DeleteDirectNote(ctx context.Context, arg DeleteDirectNoteParams) (NotesDirect, error) {
+	row := q.db.QueryRow(ctx, deleteDirectNote, arg.ID, arg.CallerID)
+	var i NotesDirect
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.RecipientID,
+		&i.RecipientName,
+		&i.Body,
+		&i.CreatedAt,
+		&i.IdempotencyKey,
+		&i.DeliveredAt,
+	)
+	return i, err
+}
+
 const deleteNote = `-- name: DeleteNote :execrows
 DELETE FROM notes WHERE id = $1
 `
@@ -57,6 +145,33 @@ func (q *Queries) DeleteNote(ctx context.Context, id uuid.UUID) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getRepeatedDirectNote = `-- name: GetRepeatedDirectNote :one
+SELECT id, device_id, device_name, recipient_id, recipient_name, body, created_at, idempotency_key, delivered_at FROM notes_direct
+WHERE device_id = $1 AND idempotency_key = $2::text
+`
+
+type GetRepeatedDirectNoteParams struct {
+	DeviceID       string
+	IdempotencyKey string
+}
+
+func (q *Queries) GetRepeatedDirectNote(ctx context.Context, arg GetRepeatedDirectNoteParams) (NotesDirect, error) {
+	row := q.db.QueryRow(ctx, getRepeatedDirectNote, arg.DeviceID, arg.IdempotencyKey)
+	var i NotesDirect
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.RecipientID,
+		&i.RecipientName,
+		&i.Body,
+		&i.CreatedAt,
+		&i.IdempotencyKey,
+		&i.DeliveredAt,
+	)
+	return i, err
 }
 
 const getRepeatedNote = `-- name: GetRepeatedNote :one
@@ -81,6 +196,124 @@ func (q *Queries) GetRepeatedNote(ctx context.Context, arg GetRepeatedNoteParams
 		&i.IdempotencyKey,
 	)
 	return i, err
+}
+
+const hasHeardFrom = `-- name: HasHeardFrom :one
+SELECT EXISTS (SELECT 1 FROM notes_direct WHERE recipient_id = $1 AND device_id = $2)
+`
+
+type HasHeardFromParams struct {
+	CallerID string
+	OtherID  string
+}
+
+func (q *Queries) HasHeardFrom(ctx context.Context, arg HasHeardFromParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasHeardFrom, arg.CallerID, arg.OtherID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listChats = `-- name: ListChats :many
+SELECT latest.id, latest.device_id, latest.device_name, latest.recipient_id, latest.recipient_name, latest.body, latest.created_at, latest.idempotency_key, latest.delivered_at,
+    EXISTS (
+        SELECT 1 FROM notes_direct AS heard
+        WHERE heard.recipient_id = $1 AND heard.device_id IN (latest.device_id, latest.recipient_id)
+    ) AS has_heard
+FROM notes_direct AS latest
+WHERE latest.id IN (
+    SELECT DISTINCT ON (least(device_id, recipient_id), greatest(device_id, recipient_id)) id FROM notes_direct
+    WHERE $1::text IN (device_id, recipient_id)
+    ORDER BY least(device_id, recipient_id), greatest(device_id, recipient_id), id DESC
+)
+ORDER BY latest.id DESC
+`
+
+type ListChatsRow struct {
+	NotesDirect NotesDirect
+	HasHeard    bool
+}
+
+func (q *Queries) ListChats(ctx context.Context, callerID string) ([]ListChatsRow, error) {
+	rows, err := q.db.Query(ctx, listChats, callerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListChatsRow{}
+	for rows.Next() {
+		var i ListChatsRow
+		if err := rows.Scan(
+			&i.NotesDirect.ID,
+			&i.NotesDirect.DeviceID,
+			&i.NotesDirect.DeviceName,
+			&i.NotesDirect.RecipientID,
+			&i.NotesDirect.RecipientName,
+			&i.NotesDirect.Body,
+			&i.NotesDirect.CreatedAt,
+			&i.NotesDirect.IdempotencyKey,
+			&i.NotesDirect.DeliveredAt,
+			&i.HasHeard,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDirectNotes = `-- name: ListDirectNotes :many
+SELECT id, device_id, device_name, recipient_id, recipient_name, body, created_at, idempotency_key, delivered_at FROM notes_direct
+WHERE least(device_id, recipient_id) = least($1::text, $2::text)
+    AND greatest(device_id, recipient_id) = greatest($1::text, $2::text)
+    AND id < $3
+ORDER BY id DESC
+LIMIT $4::bigint
+`
+
+type ListDirectNotesParams struct {
+	CallerID string
+	OtherID  string
+	Before   uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListDirectNotes(ctx context.Context, arg ListDirectNotesParams) ([]NotesDirect, error) {
+	rows, err := q.db.Query(ctx, listDirectNotes,
+		arg.CallerID,
+		arg.OtherID,
+		arg.Before,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotesDirect{}
+	for rows.Next() {
+		var i NotesDirect
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.DeviceName,
+			&i.RecipientID,
+			&i.RecipientName,
+			&i.Body,
+			&i.CreatedAt,
+			&i.IdempotencyKey,
+			&i.DeliveredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listNotes = `-- name: ListNotes :many
@@ -115,6 +348,44 @@ func (q *Queries) ListNotes(ctx context.Context, arg ListNotesParams) ([]Note, e
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const noteDelivered = `-- name: NoteDelivered :many
+UPDATE notes_direct SET delivered_at = $1::timestamptz
+WHERE id = ANY ($2::uuid[]) AND device_id = $3 AND recipient_id = $4 AND delivered_at IS NULL
+RETURNING id
+`
+
+type NoteDeliveredParams struct {
+	DeliveredAt time.Time
+	Ids         []uuid.UUID
+	SenderID    string
+	CallerID    string
+}
+
+func (q *Queries) NoteDelivered(ctx context.Context, arg NoteDeliveredParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, noteDelivered,
+		arg.DeliveredAt,
+		arg.Ids,
+		arg.SenderID,
+		arg.CallerID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

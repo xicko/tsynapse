@@ -7,6 +7,12 @@ export type SessionNumbers = {
   readonly tokens?: AgentTokens;
 };
 
+type AboutANote = {
+  readonly noteId: string;
+  readonly deviceId?: string;
+  readonly recipientId?: string;
+};
+
 type EventPayloads = {
   ready:
     | {
@@ -23,8 +29,9 @@ type EventPayloads = {
   'notification.created': { readonly notificationId: string; readonly deviceId: string };
   'notification.deleted': { readonly notificationId: string };
   'notification.dismissed': { readonly deviceId: string };
-  'note.created': { readonly noteId: string; readonly deviceId?: string };
-  'note.deleted': { readonly noteId: string; readonly deviceId?: string };
+  'note.created': AboutANote;
+  'note.deleted': AboutANote;
+  'note.delivered': AboutANote;
   'job.updated': { readonly jobId: string };
   'settings.updated': undefined;
   'file.created': { readonly fileId: string };
@@ -80,6 +87,7 @@ const eventTypes: Record<HubEventType, true> = {
   'notification.dismissed': true,
   'note.created': true,
   'note.deleted': true,
+  'note.delivered': true,
   'job.updated': true,
   'settings.updated': true,
   'file.created': true,

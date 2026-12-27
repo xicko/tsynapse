@@ -210,6 +210,50 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 	}
 }
 
+func TestAMessageForOneComputerIsShownThereAlone(t *testing.T) {
+	t.Parallel()
+	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
+	laptop := identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP1CNTRL", DeviceName: "laptop.example.ts.net"}
+	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
+	var logs lockedLog
+	onDesk, takenFromDesk := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
+	onLaptop, _ := watchNews(t, tailnet.serve(t, laptop, laptop.Login).URL, &logs, http.NoBody)
+	if _, err := tailnet.hub.database.Exec(t.Context(), `INSERT INTO devices (id, name, hostname, os, owner_login, addresses, online)
+		SELECT id, id, id, 'linux', 'me@example.com', '{}', true FROM unnest($1::text[]) AS id`, []string{desk.DeviceID, laptop.DeviceID}); err != nil {
+		t.Fatal(err)
+	}
+	next := func(messages <-chan news.Message) news.Message {
+		t.Helper()
+		select {
+		case message := <-messages:
+			return message
+		case <-time.After(time.Minute):
+			t.Fatal("no message came")
+			return news.Message{}
+		}
+	}
+
+	coretest.WantStatus(t, tailnet.post(t, laptop, "/notes", `{"body":"For the desk","recipientId":"nDESK1CNTRL"}`), http.StatusCreated)
+	shown := next(onDesk)
+	if shown.Body != "For the desk" || shown.About.Category != "note" {
+		t.Fatalf("the desk shows %+v", shown)
+	}
+	coretest.WantStatus(t, tailnet.post(t, desk, "/notes", `{"body":"For all"}`), http.StatusCreated)
+	if first := next(onLaptop); first.Body != "For all" {
+		t.Fatalf("the laptop shows %+v", first)
+	}
+	read := `{"items":[{"key":"` + shown.Name + `","id":""}]}`
+	coretest.WantStatus(t, tailnet.post(t, desk, "/devices/nDESK1CNTRL/read-messages", read), http.StatusNoContent)
+	select {
+	case name := <-takenFromDesk:
+		if name != shown.Name {
+			t.Fatalf("%s was withdrawn, want %s", name, shown.Name)
+		}
+	case <-time.After(time.Minute):
+		t.Fatal("the message stays on the desk")
+	}
+}
+
 func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 	t.Parallel()
 	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}

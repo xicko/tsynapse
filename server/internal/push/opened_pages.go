@@ -72,6 +72,25 @@ func (s *Service) listComputers(ctx context.Context, _ *core.Empty) (*core.Outpu
 	return &core.Output[MessageComputerList]{Body: MessageComputerList{Items: found}}, nil
 }
 
+func (s *Service) ShowMessages(ctx context.Context) ([]string, error) {
+	computers, err := s.computers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	barks, err := s.barks(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	deviceIDs := make([]string, 0, len(computers)+len(barks))
+	for _, computer := range computers {
+		deviceIDs = append(deviceIDs, computer.DeviceID)
+	}
+	for _, bark := range barks {
+		deviceIDs = append(deviceIDs, bark.DeviceID)
+	}
+	return deviceIDs, nil
+}
+
 func (s *Service) openPage(ctx context.Context, input *OpenPageInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
 	return nil, s.SendPage(ctx, input.DeviceID, input.Body.URL, core.CallerName(ctx, s.dependencies.Devices, caller))

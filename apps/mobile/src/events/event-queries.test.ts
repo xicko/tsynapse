@@ -124,6 +124,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'notification.dismissed': ['notifications', 'notification'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
+  'note.delivered': ['notes'],
   'job.updated': ['jobs', 'job', 'jobRuns', 'tags'],
   'settings.updated': ['settings', 'handOvers', 'skills', 'summaryApps'],
   'file.created': ['files', 'fileGroup', 'inFileGroup', 'space'],
@@ -180,6 +181,12 @@ function eventOf(type: HubEvent['type']): HubEvent {
   };
   return { id: 'event-1', type, at: '2026-01-02T03:04:05Z', data } as unknown as HubEvent;
 }
+
+test('a message for one device leaves the room for all as it is', () => {
+  const data = { noteId: 'a', deviceId: 'phone', recipientId: 'desk' };
+  const event = { id: 'event-1', type: 'note.created', at: '2026-01-02T03:04:05Z', data } as const;
+  expect(staleQueries(event)).toEqual([]);
+});
 
 test.each(hubEventTypes)('%s refreshes its queries and no others', async (type) => {
   const queryClient = new QueryClient();

@@ -80,7 +80,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       ];
     case 'note.created':
     case 'note.deleted':
-      return [noteKeys.list];
+    case 'note.delivered':
+      return event.data.recipientId === undefined ? [noteKeys.list] : [];
     case 'job.updated':
       return [
         jobKeys.list,

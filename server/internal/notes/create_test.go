@@ -46,6 +46,7 @@ func TestCreateStoresPublishesAndPushes(t *testing.T) {
 		Body:            "Milk,\n  eggs",
 		Category:        "note",
 		Key:             "note:" + created.ID,
+		Bundle:          "chat",
 		Urgent:          true,
 		OnComputers:     true,
 		Data:            map[string]string{"noteId": created.ID, "deviceId": "phone1"},
@@ -232,7 +233,7 @@ func TestNotesSurviveARestart(t *testing.T) {
 	created := send(t, h.serve(t, phone), "Milk")
 	h.now = h.now.Add(5 * 365 * 24 * time.Hour)
 	h.service = New(h.dependencies)
-	if err := h.service.Run(t.Context()); err != nil {
+	if err := h.service.clean(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if items := list(t, h.serve(t, tablet), "").Items; len(items) != 1 || items[0] != created {

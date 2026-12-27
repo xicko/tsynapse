@@ -24,6 +24,8 @@ type DeviceFacts struct {
 	ReceivesFiles bool `json:"receivesFiles,omitempty" doc:"The app on it fetches the files that are for it by itself, so it can be the recipient of an upload"`
 
 	ReceivesCopies bool `json:"receivesCopies,omitempty" doc:"The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it"`
+
+	ReceivesChats bool `json:"receivesChats,omitempty" doc:"The app on it knows chats with one device: it shows a message that is for it alone, and opens the right chat"`
 }
 
 type ReportFactsInput struct {
@@ -38,6 +40,7 @@ func (s *Service) ReportMachine(ctx context.Context, deviceID string, machine no
 type takes struct {
 	files  bool
 	copies bool
+	chats  bool
 }
 
 func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string, app takes) error {
@@ -56,6 +59,7 @@ func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodel
 
 		ReceivesFiles:  app.files,
 		ReceivesCopies: app.copies,
+		ReceivesChats:  app.chats,
 	})
 	if err != nil {
 		return fmt.Errorf("store what a device is: %w", err)
@@ -76,7 +80,7 @@ func (s *Service) putFacts(ctx context.Context, input *ReportFactsInput) (*core.
 		System:     input.Body.System,
 		ChosenName: input.Body.ChosenName,
 	}
-	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, takes{files: input.Body.ReceivesFiles, copies: input.Body.ReceivesCopies})
+	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, takes{files: input.Body.ReceivesFiles, copies: input.Body.ReceivesCopies, chats: input.Body.ReceivesChats})
 }
 
 func toFacts(row store.GetDeviceRow) *DeviceFacts {
@@ -92,5 +96,6 @@ func toFacts(row store.GetDeviceRow) *DeviceFacts {
 
 		ReceivesFiles:  row.ReceivesFiles,
 		ReceivesCopies: row.ReceivesCopies,
+		ReceivesChats:  row.ReceivesChats,
 	}
 }

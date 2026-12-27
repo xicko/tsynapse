@@ -160,6 +160,8 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService.UseGivers(nodesService)
 	agentsService.UseTrust(nodesService)
 	jobsService.UseGivers(nodesService)
+	notesService := notes.New(dependencies)
+	notesService.UseScreens(pushService)
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService, rulesService))
@@ -184,7 +186,7 @@ func (h *Hub) buildModules() []core.Module {
 		adbService,
 		testPhonesService,
 		notificationsService,
-		notes.New(dependencies),
+		notesService,
 		clipboardService,
 		jobsService,
 		tagsService,

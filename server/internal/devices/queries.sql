@@ -27,6 +27,7 @@ SELECT sqlc.embed(devices),
     device_facts.app_version AS fact_app_version,
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     coalesce(device_facts.receives_copies, false)::boolean AS receives_copies,
+    coalesce(device_facts.receives_chats, false)::boolean AS receives_chats,
     device_places.place_id,
     device_places.address AS place_address,
     device_places.seen_at AS place_seen_at,
@@ -76,6 +77,7 @@ SELECT sqlc.embed(devices),
     device_facts.app_version AS fact_app_version,
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     coalesce(device_facts.receives_copies, false)::boolean AS receives_copies,
+    coalesce(device_facts.receives_chats, false)::boolean AS receives_chats,
     device_places.place_id,
     device_places.address AS place_address,
     device_places.seen_at AS place_seen_at,
@@ -330,8 +332,8 @@ WHERE device_id = @device_id AND adb_port = @port::integer;
 SELECT id FROM hub_identity;
 
 -- name: StoreFacts :execrows
-INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, receives_copies, reported_at)
-VALUES (@device_id, @kind, @model, @system, @chosen_name, @app_version, @receives_files, @receives_copies, @reported_at)
+INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, receives_copies, receives_chats, reported_at)
+VALUES (@device_id, @kind, @model, @system, @chosen_name, @app_version, @receives_files, @receives_copies, @receives_chats, @reported_at)
 ON CONFLICT (device_id) DO UPDATE
 SET kind = excluded.kind,
     model = excluded.model,
@@ -340,9 +342,10 @@ SET kind = excluded.kind,
     app_version = excluded.app_version,
     receives_files = excluded.receives_files,
     receives_copies = excluded.receives_copies,
+    receives_chats = excluded.receives_chats,
     reported_at = excluded.reported_at
-WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files, excluded.receives_copies)
-    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files, device_facts.receives_copies);
+WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files, excluded.receives_copies, excluded.receives_chats)
+    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files, device_facts.receives_copies, device_facts.receives_chats);
 
 -- name: ListPlaces :many
 SELECT * FROM device_places ORDER BY device_id;

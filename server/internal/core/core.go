@@ -126,6 +126,7 @@ type Device struct {
 	ReceivesFiles bool
 
 	ReceivesCopies bool
+	ReceivesChats  bool
 	AgentUse       string
 	LastSeenAt     time.Time
 	Battery        int
@@ -190,6 +191,10 @@ type Message struct {
 	AlreadyShownOn  []string          `json:"alreadyShownOn"`
 	QuietOn         []string          `json:"quietOn"`
 	OnlyIfUnread    bool              `json:"onlyIfUnread"`
+}
+
+type MessageScreens interface {
+	ShowMessages(ctx context.Context) (deviceIDs []string, err error)
 }
 
 type NudgeAbout string

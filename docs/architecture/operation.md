@@ -39,6 +39,7 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | --- | --- |
 | Previews of files | with the file, on the disk, about 16 KB each |
 | Output of agents | 90 days or the time in the settings. The session itself stays for a year |
+| Messages of the chat | until somebody deletes them. Between two devices also until both have been out of the tailnet for 90 days |
 | Notifications | 30 days, or `TSYN_NOTIFICATION_RETENTION` |
 | Audit log | 180 days |
 | Security events | 180 days after the last time. What repeats is one row a day |

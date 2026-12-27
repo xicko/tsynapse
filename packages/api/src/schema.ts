@@ -1602,6 +1602,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/chats': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the devices that the calling device has messages with, the last used first, and then the others that it can write to */
+    readonly get: operations['list-chats'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/chats/{deviceId}/received': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say which messages of this device have arrived on the calling one */
+    readonly put: operations['note-received'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/clips': {
     readonly parameters: {
       readonly query?: never;
@@ -3190,10 +3224,10 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List notes, newest first */
+    /** List the notes of the room for all devices, or of a chat, newest first */
     readonly get: operations['list-notes'];
     readonly put?: never;
-    /** Send a note to every device */
+    /** Send a note to every device, or to one */
     readonly post: operations['create-note'];
     readonly delete?: never;
     readonly options?: never;
@@ -3211,7 +3245,7 @@ export interface paths {
     readonly get?: never;
     readonly put?: never;
     readonly post?: never;
-    /** Delete a note */
+    /** Delete a note for every device that sees it: one of the room, or one of a chat of the calling device */
     readonly delete: operations['delete-note'];
     readonly options?: never;
     readonly head?: never;
@@ -6617,6 +6651,8 @@ export interface components {
     };
     readonly CreateNoteInputBody: {
       readonly body: string;
+      /** @description Sends it to this device alone, which must take messages or have written to the calling one before. Without it the message is for every device */
+      readonly recipientId?: string;
     };
     readonly CreateNotificationRuleInputBody: {
       readonly deviceId?: string;
@@ -6785,6 +6821,18 @@ export interface components {
       /** @description The app that was used last comes first */
       readonly items: readonly components['schemas']['DeviceApp'][];
     };
+    readonly DeviceChat: {
+      /** @description The other device */
+      readonly deviceId: string;
+      readonly deviceName: string;
+      /** @description The last message. Absent when the two have written nothing yet */
+      readonly latest?: components['schemas']['Note'];
+      /** @description Whether the calling device can write to it: the hub has a way to show it a message, or it has written to the calling device before. Always false for a device that left the tailnet */
+      readonly takesMessages: boolean;
+    };
+    readonly DeviceChatList: {
+      readonly items: readonly components['schemas']['DeviceChat'][];
+    };
     readonly DeviceConfig: {
       /**
        * Format: int64
@@ -6819,6 +6867,8 @@ export interface components {
       readonly kind: 'phone' | 'tablet' | 'laptop' | 'desktop' | 'server' | 'unknown';
       /** @description What the maker calls it */
       readonly model?: string;
+      /** @description The app on it knows chats with one device: it shows a message that is for it alone, and opens the right chat */
+      readonly receivesChats?: boolean;
       /** @description The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it */
       readonly receivesCopies?: boolean;
       /** @description The app on it fetches the files that are for it by itself, so it can be the recipient of an upload */
@@ -7973,10 +8023,17 @@ export interface components {
       readonly body: string;
       /** Format: date-time */
       readonly createdAt: string;
+      /**
+       * Format: date-time
+       * @description When a message for one device was there. Absent until then, and always in the room
+       */
+      readonly deliveredAt?: string;
       readonly deviceId: string;
       readonly deviceName: string;
       /** Format: uuid */
       readonly id: string;
+      /** @description The only device that the message is for. Absent in the room for all devices */
+      readonly recipientId?: string;
     };
     readonly Notification: {
       /** @description The other notifications about the same message, on other devices or from another copy of the app */
@@ -8599,6 +8656,10 @@ export interface components {
     };
     readonly ReadMessagesInputBody: {
       readonly items: readonly components['schemas']['ReadMessage'][];
+    };
+    readonly ReceivedInputBody: {
+      /** @description One that does not exist any more, or that is not from this device to the calling one, is passed over */
+      readonly noteIds: readonly string[];
     };
     readonly ReleaseKeys: {
       /** @description Ed25519, as base64, made with a key that could sign before */
@@ -9908,6 +9969,8 @@ export type DesktopUpdate = components['schemas']['DesktopUpdate'];
 export type Device = components['schemas']['Device'];
 export type DeviceApp = components['schemas']['DeviceApp'];
 export type DeviceAppList = components['schemas']['DeviceAppList'];
+export type DeviceChat = components['schemas']['DeviceChat'];
+export type DeviceChatList = components['schemas']['DeviceChatList'];
 export type DeviceConfig = components['schemas']['DeviceConfig'];
 export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
@@ -10063,6 +10126,7 @@ export type PushWay = components['schemas']['PushWay'];
 export type PutBarkInputBody = components['schemas']['PutBarkInputBody'];
 export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
+export type ReceivedInputBody = components['schemas']['ReceivedInputBody'];
 export type ReleaseKeys = components['schemas']['ReleaseKeys'];
 export type ReleasedApp = components['schemas']['ReleasedApp'];
 export type RememberedComputer = components['schemas']['RememberedComputer'];
@@ -13597,6 +13661,68 @@ export interface operations {
     readonly responses: {
       /** @description Accepted */
       readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-chats': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DeviceChatList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'note-received': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReceivedInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };
@@ -17222,6 +17348,8 @@ export interface operations {
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
+        /** @description The other device of a chat with the calling one. Without it the room for all devices is listed, and never a message for one device */
+        readonly with?: string;
       };
       readonly header?: never;
       readonly path?: never;

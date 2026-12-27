@@ -50,8 +50,9 @@ Agents at work make dozens of events a minute, and every open window gets all of
 | `notification.created`   | `notificationId`, `deviceId` | mirrored notifications are stored; one message stands for a whole batch and names the last shown      | refetches the first page                                            |
 | `notification.deleted` | `notificationId` | a mirrored notification is deleted from the list | removes it from the cache |
 | `notification.dismissed` | `deviceId` | notifications were opened or removed on that device | refetches the lists and the open notification |
-| `note.created`           | `noteId`, `deviceId`         | a note is stored                                                                                      | refetches the first page                                            |
-| `note.deleted`           | `noteId`                     | a note is deleted                                                                                     | removes it from the cache                                           |
+| `note.created`           | `noteId`, `deviceId`, `recipientId` | a message is stored. `recipientId` only when it is for one device | refetches the first page of the room, or of that chat |
+| `note.deleted`           | `noteId`, for a chat also `deviceId`, `recipientId` | a message is deleted | removes it from the cache |
+| `note.delivered`         | `noteId`, `deviceId`, `recipientId` | messages for one device arrived there. `noteId` is the newest of them | refetches the first page of that chat |
 | `job.updated`            | `jobId`                      | a job changes or a run finishes                                                                       | refetches that job, its runs, the list and the tags                 |
 | `settings.updated`       | none                         | settings change                                                                                       | refetches settings                                                  |
 | `file.created`           | `fileId`                     | an upload completes and its hash matches                                                              | refetches files                                                     |

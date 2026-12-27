@@ -5927,6 +5927,11 @@
             "maxLength": 20000,
             "minLength": 1,
             "type": "string"
+          },
+          "recipientId": {
+            "description": "Sends it to this device alone, which must take messages or have written to the calling one before. Without it the message is for every device",
+            "maxLength": 64,
+            "type": "string"
           }
         },
         "required": [
@@ -6373,6 +6378,47 @@
         ],
         "type": "object"
       },
+      "DeviceChat": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The other device",
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/Note",
+            "description": "The last message. Absent when the two have written nothing yet"
+          },
+          "takesMessages": {
+            "description": "Whether the calling device can write to it: the hub has a way to show it a message, or it has written to the calling device before. Always false for a device that left the tailnet",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviceId",
+          "deviceName",
+          "takesMessages"
+        ],
+        "type": "object"
+      },
+      "DeviceChatList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceChat"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "DeviceConfig": {
         "additionalProperties": false,
         "properties": {
@@ -6452,6 +6498,10 @@
             "description": "What the maker calls it",
             "maxLength": 100,
             "type": "string"
+          },
+          "receivesChats": {
+            "description": "The app on it knows chats with one device: it shows a message that is for it alone, and opens the right chat",
+            "type": "boolean"
           },
           "receivesCopies": {
             "description": "The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it",
@@ -9166,6 +9216,11 @@
             "format": "date-time",
             "type": "string"
           },
+          "deliveredAt": {
+            "description": "When a message for one device was there. Absent until then, and always in the room",
+            "format": "date-time",
+            "type": "string"
+          },
           "deviceId": {
             "type": "string"
           },
@@ -9174,6 +9229,10 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The only device that the message is for. Absent in the room for all devices",
             "type": "string"
           }
         },
@@ -11013,6 +11072,25 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ReceivedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "noteIds": {
+            "description": "One that does not exist any more, or that is not from this device to the calling one, is passed over",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "noteIds"
         ],
         "type": "object"
       },
@@ -19367,6 +19445,82 @@
         ]
       }
     },
+    "/chats": {
+      "get": {
+        "operationId": "list-chats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceChatList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the devices that the calling device has messages with, the last used first, and then the others that it can write to",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/chats/{deviceId}/received": {
+      "put": {
+        "operationId": "note-received",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceivedInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say which messages of this device have arrived on the calling one",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
     "/clips": {
       "delete": {
         "operationId": "delete-clips",
@@ -24589,6 +24743,17 @@
               "maxLength": 200,
               "type": "string"
             }
+          },
+          {
+            "description": "The other device of a chat with the calling one. Without it the room for all devices is listed, and never a message for one device",
+            "explode": false,
+            "in": "query",
+            "name": "with",
+            "schema": {
+              "description": "The other device of a chat with the calling one. Without it the room for all devices is listed, and never a message for one device",
+              "maxLength": 64,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -24613,7 +24778,7 @@
             "description": "Error"
           }
         },
-        "summary": "List notes, newest first",
+        "summary": "List the notes of the room for all devices, or of a chat, newest first",
         "tags": [
           "notes"
         ]
@@ -24671,7 +24836,7 @@
             "description": "Error"
           }
         },
-        "summary": "Send a note to every device",
+        "summary": "Send a note to every device, or to one",
         "tags": [
           "notes"
         ]
@@ -24706,7 +24871,7 @@
             "description": "Error"
           }
         },
-        "summary": "Delete a note",
+        "summary": "Delete a note for every device that sees it: one of the room, or one of a chat of the calling device",
         "tags": [
           "notes"
         ]

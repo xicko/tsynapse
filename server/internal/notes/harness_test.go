@@ -68,6 +68,12 @@ func (pushFunc) Nudge(string, core.NudgeAbout) {}
 
 func (pushFunc) ShowWork(map[string]string, time.Time) {}
 
+type screens []string
+
+func (s screens) ShowMessages(context.Context) ([]string, error) {
+	return s, nil
+}
+
 type logBuffer struct {
 	mutex sync.Mutex
 	text  bytes.Buffer
@@ -91,6 +97,7 @@ type harness struct {
 	database     *pgxpool.Pool
 	events       *eventLog
 	push         *coretest.Push
+	devices      *coretest.Devices
 	logs         *logBuffer
 	now          time.Time
 }
@@ -110,7 +117,15 @@ func newHarness(t *testing.T) *harness {
 	h.dependencies.Events = h.events
 	h.dependencies.Logger = slog.New(slog.NewTextHandler(h.logs, nil))
 	h.dependencies.Now = func() time.Time { return h.now }
+	fixture.Devices.Items = []core.Device{
+		{ID: "phone1", Name: "phone.example.ts.net", ReceivesChats: true},
+		{ID: "tablet1", Name: "tablet.example.ts.net", ReceivesChats: true},
+		{ID: "desk1", Name: "desk.example.ts.net"},
+		{ID: "rack1", Name: "rack.example.ts.net"},
+	}
+	h.devices = fixture.Devices
 	h.service = New(h.dependencies)
+	h.service.UseScreens(screens{"desk1"})
 	return h
 }
 

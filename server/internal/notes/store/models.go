@@ -18,3 +18,15 @@ type Note struct {
 	CreatedAt      time.Time
 	IdempotencyKey *string
 }
+
+type NotesDirect struct {
+	ID             uuid.UUID
+	DeviceID       string
+	DeviceName     string
+	RecipientID    string
+	RecipientName  string
+	Body           string
+	CreatedAt      time.Time
+	IdempotencyKey *string
+	DeliveredAt    *time.Time
+}

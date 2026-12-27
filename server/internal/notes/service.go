@@ -22,15 +22,20 @@ const (
 	finishTimeout = 10 * time.Second
 	pushTextLimit = 200
 	pushCategory  = "note"
+	pushBundle    = "chat"
 )
 
-var errReused = huma.Error409Conflict("this Idempotency-Key belongs to another note")
+var (
+	errReused   = huma.Error409Conflict("this Idempotency-Key belongs to another message")
+	errNoCaller = huma.Error401Unauthorized("the caller is unknown")
+)
 
 type Service struct {
 	queries *store.Queries
 	events  events.Publisher
 	push    core.Push
 	devices core.Devices
+	screens core.MessageScreens
 	logger  *slog.Logger
 	now     func() time.Time
 }
@@ -46,8 +51,9 @@ func New(dependencies core.Dependencies) *Service {
 	}
 }
 
-func (s *Service) Run(context.Context) error {
-	return nil
+func (s *Service) Run(ctx context.Context) error {
+	s.cleanEvery(ctx, cleanInterval)
+	return ctx.Err()
 }
 
 func (s *Service) send(ctx context.Context, caller identity.Caller, body, key string) (store.Note, error) {
@@ -87,7 +93,7 @@ func (s *Service) repeated(ctx context.Context, caller identity.Caller, body, ke
 	return note, nil
 }
 
-func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
+func (s *Service) remove(ctx context.Context, caller identity.Caller, id uuid.UUID) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
 	deleted, err := s.queries.DeleteNote(ctx, id)
@@ -95,7 +101,7 @@ func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
 		return false, fmt.Errorf("delete a note: %w", err)
 	}
 	if deleted == 0 {
-		return false, nil
+		return s.removeDirect(ctx, caller, id)
 	}
 	s.events.Publish(events.NoteDeleted, events.NoteData{NoteID: id.String()})
 	s.push.Withdraw(pushKey(id))
@@ -112,6 +118,7 @@ func pushMessage(note store.Note, sender string) core.Message {
 		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
 		Category:        pushCategory,
 		Key:             pushKey(note.ID),
+		Bundle:          pushBundle,
 		Urgent:          true,
 		OnComputers:     true,
 		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},

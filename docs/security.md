@@ -294,13 +294,14 @@ A computer accepts files only with `files`, which is off at first.
 
 | What | Where | How long | Who can read it |
 | --- | --- | --- | --- |
-| The chat, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
+| The room of the chat for all devices, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
 | Audit log: action, target, outcome and login | the hub | 180 days | every allowed login |
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
 | [Place](architecture/devices.md#places) of a device: a random id and its private address, only the last one | the hub | 90 days after the device was last online | the owner of a device at that place |
 | Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |
 | Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule |
-| Texts of alerts, problems and broadcasts | the hub | until they are over, at most 7 days | every device that may call the hub |
+| Messages between two devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | these two devices. Every program on them can, also an agent |
+| Texts of alerts, problems and broadcasts, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
 | Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine |
 | An answer to a notification on a phone | memory of the hub | until the phone fetched it, at most 20 seconds | only that phone |
@@ -313,6 +314,7 @@ A computer accepts files only with `files`, which is off at first.
 
 - **Of failed logins** a computer sends the address, a number and two times, and of those from the internet no address. The names in the journal stay there.
 - **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error.
+- **A chat between two devices is kept apart, but it is no secret.** The hub gives it only to these two. Its text lies readable in the database and in every backup, and other devices can see who writes to whom and when, without the text.
 - **A device with a tag has no owner.** What only the owner of a device reads, every allowed login reads about such a one.
 - **Public addresses** say roughly where somebody is. They are compared in memory and never stored or logged.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.

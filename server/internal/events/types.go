@@ -16,6 +16,7 @@ const (
 	NotificationDismissed Type = "notification.dismissed"
 	NoteCreated           Type = "note.created"
 	NoteDeleted           Type = "note.deleted"
+	NoteDelivered         Type = "note.delivered"
 	JobUpdated            Type = "job.updated"
 	SettingsUpdated       Type = "settings.updated"
 	FileCreated           Type = "file.created"
@@ -68,8 +69,9 @@ type NotificationData struct {
 }
 
 type NoteData struct {
-	NoteID   string `json:"noteId"`
-	DeviceID string `json:"deviceId,omitempty"`
+	NoteID      string `json:"noteId"`
+	DeviceID    string `json:"deviceId,omitempty"`
+	RecipientID string `json:"recipientId,omitempty"`
 }
 
 type JobData struct {
