@@ -23,6 +23,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/agent/tokens"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
+	"github.com/xicko/tsynapse/server/internal/node/leftovers"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/simulated"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
@@ -62,6 +63,7 @@ type Executor struct {
 	tracker        *tracker
 	worktrees      *worktrees
 	questions      *questionFolders
+	homeOf         func(provider string) (string, error)
 	gits           *answers[string]
 	beginPatience  time.Duration
 	turnLimits     turnLimits
@@ -131,6 +133,8 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		tokens:       tokens.NewBook(conversationHome),
 		simulated:    simulated.New(settings, logger),
 		limit:        newLimitKeeper(settings.LimitAgents, logger),
+
+		homeOf: conversationHome,
 
 		beginPatience: beginPatience,
 		turnLimits:    usualTurnLimits,
@@ -261,6 +265,7 @@ func (e *Executor) recover() error {
 	}
 	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
 	e.questions, e.skillShelf = questions, shelf
+	e.leftBehind.records = leftovers.OpenRecords(state)
 	e.limit.open(state)
 	go e.limit.keep(e.isBusy)
 	return nil

@@ -2,7 +2,12 @@ package nodelink
 
 import "time"
 
-const MethodAgentLeftovers = "agent.leftovers"
+const (
+	MethodAgentLeftovers = "agent.leftovers"
+	MethodAgentDone      = "agent.doneLeftovers"
+	MethodAgentClear     = "agent.clearLeftover"
+	MethodAgentBringBack = "agent.bringBackLeftover"
+)
 
 const MostAgentLeftovers = 200
 
@@ -10,6 +15,8 @@ type AgentLeftovers struct {
 	Complete  bool            `json:"complete"`
 	Weighing  bool            `json:"weighing,omitempty"`
 	Worktrees []AgentLeftover `json:"worktrees"`
+
+	Removed []AgentRemovedLeftover `json:"removed,omitempty"`
 }
 
 type AgentLeftover struct {
@@ -24,4 +31,36 @@ type AgentLeftover struct {
 	IgnoredCount int64     `json:"ignoredCount,omitempty"`
 	Locked       bool      `json:"locked,omitempty"`
 	Unread       bool      `json:"unread,omitempty"`
+}
+
+type AgentRemovedLeftover struct {
+	Folder     string    `json:"folder"`
+	Repository string    `json:"repository"`
+	Branch     string    `json:"branch,omitempty"`
+	RemovedAt  time.Time `json:"removedAt"`
+	SizeBytes  int64     `json:"sizeBytes"`
+}
+
+type AgentDoneLeftovers struct {
+	Busy      bool                `json:"busy,omitempty"`
+	Worktrees []AgentDoneLeftover `json:"worktrees"`
+}
+
+type AgentDoneLeftover struct {
+	Folder        string   `json:"folder"`
+	Commit        string   `json:"commit"`
+	Conversations []string `json:"conversations,omitempty"`
+}
+
+type AgentLeftoverToClear struct {
+	Folder string `json:"folder"`
+	Commit string `json:"commit"`
+}
+
+type AgentLeftoverCleared struct {
+	Removed bool `json:"removed"`
+}
+
+type AgentLeftoverWanted struct {
+	Folder string `json:"folder"`
 }

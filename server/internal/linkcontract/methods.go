@@ -146,6 +146,9 @@ var methods = map[string]method{
 	nodelink.MethodAgentPullRequest:    call(nodelink.AgentPullRequestAsk{}, nodelink.AgentPullRequestRead{}),
 	nodelink.MethodAgentBranches:       call(nodelink.AgentBranchesAsk{}, nodelink.AgentBranches{}),
 	nodelink.MethodAgentLeftovers:      call(nothing{}, nodelink.AgentLeftovers{}),
+	nodelink.MethodAgentDone:           call(nothing{}, nodelink.AgentDoneLeftovers{}),
+	nodelink.MethodAgentClear:          call(nodelink.AgentLeftoverToClear{}, nodelink.AgentLeftoverCleared{}),
+	nodelink.MethodAgentBringBack:      call(nodelink.AgentLeftoverWanted{}, nothing{}),
 	nodelink.MethodAgentRemoveWorktree: call(nodelink.AgentWorktreeRemoval{}, nodelink.AgentWorktreeLeft{}),
 
 	nodelink.MethodAgentPullRequestFiles: call(nodelink.AgentPullRequestAsk{}, nodelink.AgentPullRequestFiles{}),

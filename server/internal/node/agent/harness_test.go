@@ -218,6 +218,7 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 		return path, nil
 	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
+	executor.homeOf = func(provider string) (string, error) { return filepath.Join(computer.Home, provider), nil }
 	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
 	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
 	hub := newStandInHub()
