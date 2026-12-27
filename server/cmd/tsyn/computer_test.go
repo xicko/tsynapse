@@ -5,11 +5,13 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func TestTheAppAsksWhatWouldEnd(t *testing.T) {
@@ -39,10 +41,10 @@ func TestALongListOfWorkIsCut(t *testing.T) {
 	for index := range work {
 		work[index].What = "an agent at work in app"
 	}
-	if names := namesOf(work); len(names) != mostNamed || names[0] != "an agent at work in app" {
+	if names := namesOf(work, wording.English); len(names) != mostNamed || names[0] != "an agent at work in app" {
 		t.Fatalf("got %q", names)
 	}
-	names := namesOf(append(work, make([]node.Work, 3)...))
+	names := namesOf(append(work, make([]node.Work, 3)...), wording.English)
 	if len(names) != mostNamed+1 || names[mostNamed] != "3 more" {
 		t.Fatalf("got %q", names)
 	}
@@ -75,5 +77,13 @@ func TestTheAppAsksWhetherItsNodeCanRest(t *testing.T) {
 				t.Fatalf("the question changed the settings to %+v", here.settings)
 			}
 		})
+	}
+}
+
+func TestRunningWorkIsNamedInTheLanguageOfTheApp(t *testing.T) {
+	work := []node.Work{{What: "an agent at work in app"}, {What: "a file arrives. It goes on afterwards"}, {What: "something else"}}
+	want := []string{"app дотор ажиллаж байгаа агент", "файл ирж байна. Дараа нь үргэлжилнэ", "something else"}
+	if names := namesOf(work, wording.Mongolian); !slices.Equal(names, want) {
+		t.Fatalf("got %q, want %q", names, want)
 	}
 }

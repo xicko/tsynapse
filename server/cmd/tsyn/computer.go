@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"sync"
@@ -16,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/bell"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -31,9 +31,10 @@ const (
 
 type order struct {
 	config.Live
-	Rest      bool `json:"rest"`
-	CouldRest bool `json:"couldRest"`
-	Ends      bool `json:"ends"`
+	Rest      bool   `json:"rest"`
+	CouldRest bool   `json:"couldRest"`
+	Ends      bool   `json:"ends"`
+	Language  string `json:"language"`
 }
 
 type computer struct {
@@ -56,16 +57,17 @@ func (c *computer) follow(input io.Reader) {
 			c.logger.Error("a change of the settings cannot be read", "error", err)
 			continue
 		}
+		language := wording.Nearest(given.Language)
 		if given.Rest {
-			c.rest()
+			c.rest(language)
 			continue
 		}
 		if given.CouldRest {
-			c.logger.Info(messageCould, "reason", c.obstacle())
+			c.logger.Info(messageCould, "reason", wording.Known(c.obstacle()).In(language))
 			continue
 		}
 		if given.Ends {
-			c.logger.Info(messageEnds, "work", c.work())
+			c.logger.Info(messageEnds, "work", c.work(language))
 			continue
 		}
 		c.adapt(given.Live)
@@ -73,13 +75,13 @@ func (c *computer) follow(input io.Reader) {
 	_, _ = io.Copy(io.Discard, input)
 }
 
-func (c *computer) rest() {
+func (c *computer) rest(language wording.Language) {
 	c.mutex.Lock()
 	running := c.running
 	c.mutex.Unlock()
 	if running != nil {
 		if obstacle := running.Rest(); obstacle != "" {
-			c.logger.Info(messageHolds, "reason", obstacle)
+			c.logger.Info(messageHolds, "reason", wording.Known(obstacle).In(language))
 			return
 		}
 	}
@@ -96,23 +98,23 @@ func (c *computer) obstacle() string {
 	return running.CouldRest()
 }
 
-func (c *computer) work() []string {
+func (c *computer) work(language wording.Language) []string {
 	c.mutex.Lock()
 	running := c.running
 	c.mutex.Unlock()
 	if running == nil {
-		return namesOf(nil)
+		return namesOf(nil, language)
 	}
-	return namesOf(running.Work(node.Asker{}))
+	return namesOf(running.Work(node.Asker{}), language)
 }
 
-func namesOf(work []node.Work) []string {
+func namesOf(work []node.Work, language wording.Language) []string {
 	named := []string{}
 	for _, one := range work[:min(len(work), mostNamed)] {
-		named = append(named, one.What)
+		named = append(named, wording.Known(one.What).In(language))
 	}
 	if more := len(work) - mostNamed; more > 0 {
-		named = append(named, fmt.Sprintf("%d more", more))
+		named = append(named, wording.Say("%d more", more).In(language))
 	}
 	return named
 }

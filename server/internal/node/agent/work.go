@@ -2,6 +2,7 @@ package agent
 
 import (
 	"cmp"
+	"fmt"
 	"path/filepath"
 	"slices"
 
@@ -30,19 +31,23 @@ func (e *Executor) Work(by node.Asker) []node.Work {
 func (s *session) atWork() string {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	place := "in " + filepath.Base(s.directory)
-	if uuid.Validate(filepath.Base(s.directory)) == nil {
-		place = "on a question"
-	}
+	folder := filepath.Base(s.directory)
+	isQuestion := uuid.Validate(folder) == nil
 	switch {
 	case s.ending != "":
 		return ""
+	case len(s.asking) > 0 && isQuestion:
+		return "an agent that waits for an answer on a question"
 	case len(s.asking) > 0:
-		return "an agent that waits for an answer " + place
+		return fmt.Sprintf("an agent that waits for an answer in %s", folder)
+	case s.state == stateWorking && isQuestion:
+		return "an agent at work on a question"
 	case s.state == stateWorking:
-		return "an agent at work " + place
+		return fmt.Sprintf("an agent at work in %s", folder)
+	case s.background > 0 && isQuestion:
+		return "an agent with something in the background on a question"
 	case s.background > 0:
-		return "an agent with something in the background " + place
+		return fmt.Sprintf("an agent with something in the background in %s", folder)
 	default:
 		return ""
 	}

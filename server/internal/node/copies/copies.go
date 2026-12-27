@@ -91,7 +91,7 @@ func (e *Executor) Holds() string {
 
 func (e *Executor) Work(node.Asker) []node.Work {
 	if what := e.Busy(); what != "" {
-		return []node.Work{{What: what + ". It goes on afterwards"}}
+		return []node.Work{{What: fmt.Sprintf("%s. It goes on afterwards", what)}}
 	}
 	return nil
 }
