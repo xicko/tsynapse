@@ -88,7 +88,7 @@ test('a change waits while the hub does not answer, and is not reported as an er
   expect(await screen.findByText('Waits for the hub')).toBeOnTheScreen();
   expect(screen.queryByRole('alert')).toBeNull();
   hub.reachable = true;
-  await waitFor(() => expect(saved.alertsEnabled).toBe(false), { timeout: 5_000 });
+  await waitFor(() => expect(saved.alertsEnabled).toBe(false));
 });
 
 test('a change that the hub refuses after all is undone, and the next one goes on', async () => {
@@ -141,9 +141,7 @@ test('the line under the title counts what waits, and a deleted note is gone at 
   await screen.findByText('Note deleted');
   expect(screen.queryByText('bread')).toBeNull();
   act(() => removeNow());
-  expect(
-    await screen.findByRole('button', { name: /1 change waits/ }, { timeout: 8_000 }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /1 change waits/ })).toBeOnTheScreen();
   setOnline(true);
   await waitFor(() => expect(changes()).toHaveLength(1));
 });
