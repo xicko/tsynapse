@@ -147,7 +147,7 @@ test('the first pin asks once, and a secret cannot be pinned', async () => {
   expect(mockPin).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain('and in its backups');
   await press('Escape');
-  await isGone('in the backups too');
+  await isGone('and in its backups');
   expect(shell.calls.hidePanel).not.toHaveBeenCalled();
   await press('π', { altKey: true }, 'KeyP');
   await doing(() => button('Pin it')?.click());

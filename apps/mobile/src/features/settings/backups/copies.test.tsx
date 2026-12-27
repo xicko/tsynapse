@@ -105,7 +105,7 @@ test('the one computer that can keep copies is allowed from the question', async
   expect(screen.getByText(/^None\. One broken disk/)).toBeOnTheScreen();
   fireEvent.press(await button('Allow desk to keep copies of the backups'));
   expect(await screen.findByText('None yet. desk makes the first one')).toBeOnTheScreen();
-  expect(sure.mock.calls[0]?.[0].message).toMatch(/everything that is on the hub.*not encrypted/);
+  expect(sure.mock.calls[0]?.[0].message).toMatch(/everything on the hub, not encrypted/);
   expect(screen.queryByText(/^Shall/)).toBeNull();
 });
 
