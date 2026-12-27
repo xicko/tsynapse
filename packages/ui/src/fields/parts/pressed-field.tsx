@@ -5,14 +5,14 @@ import { Spinner, styled, View, XStack } from 'tamagui';
 import { FadeIn } from '../../components/fade-in';
 import { FieldFrame, useFieldWords, type FieldWords } from '../../components/field-frame';
 import { reachable } from '../../components/pressable';
-import { pressedLook } from '../../components/pressed-look';
+import { pressedLook, wrongLook } from '../../components/pressed-look';
 import { Text } from '../../components/text';
 import { scale } from '../../theme/scale';
 
 const Pressed = styled(XStack, {
   ...pressedLook,
   role: 'button',
-  variants: { wrong: { true: { borderColor: '$danger' } } } as const,
+  variants: { wrong: { true: wrongLook } } as const,
 });
 
 type Opens = 'menu' | 'dialog';

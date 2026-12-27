@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Input } from 'tamagui';
 
 import { useTypedText } from '../../components/typed-texts';
-import { typedLook } from '../../theme/typed-look';
+import { fieldEdge, typedLook } from '../../theme/typed-look';
 
 export type Writing = {
   readonly example: string;
@@ -104,8 +104,7 @@ export function TypedValue({
       minW={0}
       height="auto"
       minH="$true"
-      borderWidth="$line.hairline"
-      borderColor={isWrong ? '$danger' : '$borderColor'}
+      {...fieldEdge(isWrong)}
       aria-label={label}
       aria-invalid={isWrong}
       aria-describedby={noteId}

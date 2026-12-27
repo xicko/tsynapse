@@ -22,10 +22,16 @@ import { withoutPointer } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
 
+const withEdge = (borderColor: '$borderColor' | '$borderButton') => ({
+  borderColor,
+  hoverStyle: { borderColor },
+  pressStyle: { ...pressed, borderColor },
+});
+
 const looks = {
   primary: { theme: 'accent' },
   secondary: { theme: 'neutral' },
-  selected: { theme: 'selected' },
+  selected: { theme: 'selected', ...withEdge('$borderColor') },
   ghost: { chromeless: true },
   outline: {
     chromeless: true,
@@ -33,9 +39,7 @@ const looks = {
     minH: '$true',
     maxW: '100%',
     py: '$1',
-    borderColor: '$borderButton',
-    hoverStyle: { borderColor: '$borderButton' },
-    pressStyle: { ...pressed, borderColor: '$borderButton' },
+    ...withEdge('$borderButton'),
   },
   danger: { theme: 'danger' },
 } as const;

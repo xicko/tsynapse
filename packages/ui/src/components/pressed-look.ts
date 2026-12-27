@@ -23,3 +23,8 @@ export const pressedLook = {
   pressStyle: { bg: '$surfacePress' },
   focusVisibleStyle: focusRing,
 } as const;
+
+export const wrongLook = {
+  borderColor: '$danger',
+  hoverStyle: { borderColor: '$danger' },
+} as const;

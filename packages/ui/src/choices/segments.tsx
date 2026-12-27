@@ -47,7 +47,7 @@ function ChosenPlace({ shown }: { readonly shown: boolean }) {
       pointerEvents="none"
       rounded="$3"
       borderWidth="$line.hairline"
-      borderColor="$accentBorder"
+      borderColor="$accentText"
       bg="$accentSurface"
       animation="quick"
       animateOnly={['opacity']}

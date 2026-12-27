@@ -7,7 +7,7 @@ import { useShowsDialogs } from '../../components/dialog-window';
 import { FieldNote } from '../../components/field-note';
 import { IconButton } from '../../components/icon-button';
 import { reachable } from '../../components/pressable';
-import { pressedLook } from '../../components/pressed-look';
+import { pressedLook, wrongLook } from '../../components/pressed-look';
 import { Text } from '../../components/text';
 import { faded } from '../../theme/faded';
 import { scale } from '../../theme/scale';
@@ -42,7 +42,7 @@ type KindOfField = Limits & {
 
 const PressedField = styled(XStack, {
   ...pressedLook,
-  variants: { wrong: { true: { borderColor: '$danger' } } } as const,
+  variants: { wrong: { true: wrongLook } } as const,
 });
 
 const opensADialog = { 'aria-haspopup': 'dialog' } as object;

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Input } from 'tamagui';
 
-import { typedLook } from '../theme/typed-look';
+import { fieldEdge, typedLook } from '../theme/typed-look';
 import { FieldFrame, useFieldWords, type FieldWords } from './field-frame';
 import { useTypedText } from './typed-texts';
 
@@ -24,8 +24,7 @@ export function TextField({
         {...typedLook}
         height="auto"
         minH="$true"
-        borderWidth="$line.hairline"
-        borderColor={error ? '$danger' : '$borderColor'}
+        {...fieldEdge(Boolean(error))}
         {...input}
         {...said}
         value={value}

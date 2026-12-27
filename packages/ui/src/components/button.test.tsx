@@ -40,6 +40,14 @@ test.each([{}, { busy: true }])('shows where a button without a fill ends, %j', 
   });
 });
 
+test('shows what is chosen by an edge, not only by a color of the ground', () => {
+  renderThemed(<Button look="selected">Save</Button>);
+  expect(button()).toHaveStyle({
+    borderTopWidth: 1,
+    borderTopColor: themes.dark.accentText,
+  });
+});
+
 test.each([
   ['outline', 2],
   ['secondary', 1],
