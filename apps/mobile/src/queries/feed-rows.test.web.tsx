@@ -87,6 +87,14 @@ test('stays at the newest note while something above or below takes room', async
   expect(list().scrollTop).toBeGreaterThanOrEqual(end());
 });
 
+test('stays at the newest note when a line above takes room and the list moves with it', async () => {
+  const before = end();
+  viewport -= 80;
+  await scrollTo(before - 56);
+  await arrive();
+  expect(list().scrollTop).toBeGreaterThanOrEqual(end());
+});
+
 test('leaves the place alone after the reader moved up', async () => {
   await scrollTo(end() - 300);
   await arrive();
