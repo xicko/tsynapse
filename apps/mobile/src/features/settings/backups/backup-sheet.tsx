@@ -71,7 +71,7 @@ function Choices({ state }: { readonly state: BackupState }) {
       <YStack>
         <Group>
           <SwitchRow
-            label="Back up every night"
+            label="Back up every day"
             hint="Saves the database and the files on the disk of the hub, and checks what was saved"
             value={enabled}
             saving={change.isPending}

@@ -57,14 +57,14 @@ afterEach(() => {
 async function openChoices() {
   renderWithHub(hub, <BackupSection />);
   fireEvent.press(await screen.findByRole('button', { name: /^Backup choices, / }));
-  await screen.findByRole('switch', { name: 'Back up every night' });
+  await screen.findByRole('switch', { name: 'Back up every day' });
 }
 
 test('the last good backup and the schedule are shown', async () => {
   renderWithHub(hub, <BackupSection />);
   expect(screen.getAllByText('Reading…')).toHaveLength(2);
   expect(await screen.findByText('Today, 04:00, checked')).toBeOnTheScreen();
-  expect(screen.getByText('Every night at 04:00, keeps 7')).toBeOnTheScreen();
+  expect(screen.getByText('Every day at 04:00, keeps 7')).toBeOnTheScreen();
 });
 
 test.each<[string, Partial<BackupState>, RegExp]>([
@@ -113,7 +113,7 @@ test('the hour, the number and off are changed in the sheet', async () => {
   expect(await screen.findByRole('button', { name: 'Time, 02:00' })).toBeOnTheScreen();
   fireEvent.press(radio('14'));
   await waitFor(() => expect(state.kept).toBe(14));
-  fireEvent.press(screen.getByRole('switch', { name: 'Back up every night' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Back up every day' }));
   await waitFor(() => expect(state.enabled).toBe(false));
   expect(bodies()).toEqual([{ hour: 2, timeZone: 'Asia/Tokyo' }, { kept: 14 }, { enabled: false }]);
 });
@@ -121,7 +121,7 @@ test('the hour, the number and off are changed in the sheet', async () => {
 test('an hour in another zone says so until one is chosen here', async () => {
   state = { ...state, hour: 4, timeZone: 'UTC', kept: 5 };
   await openChoices();
-  expect(screen.getByText('Every night at 04:00 in UTC, keeps 5')).toBeOnTheScreen();
+  expect(screen.getByText('Every day at 04:00 in UTC, keeps 5')).toBeOnTheScreen();
   expect(screen.getByText('Now at 04:00 in UTC')).toBeOnTheScreen();
   expect(button('Time, No time chosen')).toBeOnTheScreen();
   expect(radio('5')).toBeChecked();
@@ -175,5 +175,5 @@ test('a change on another device arrives through its event', async () => {
   await hub.connect();
   state = { ...state, kept: 30 };
   hub.publish({ type: 'backups.updated', data: undefined });
-  expect(await screen.findByText('Every night at 04:00, keeps 30')).toBeOnTheScreen();
+  expect(await screen.findByText('Every day at 04:00, keeps 30')).toBeOnTheScreen();
 });

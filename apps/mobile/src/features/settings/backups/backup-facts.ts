@@ -76,7 +76,7 @@ export function isInThisZone({ timeZone }: Pick<BackupState, 'timeZone'>, now: n
 export function choicesOf({ enabled, hour, timeZone, kept }: BackupState, now: number): string {
   if (!enabled) return 'Off';
   const zone = isInThisZone({ timeZone }, now) ? '' : ` in ${timeZone}`;
-  return `Every night at ${hourName(hour)}${zone}, keeps ${kept}`;
+  return `Every day at ${hourName(hour)}${zone}, keeps ${kept}`;
 }
 
 export function withCurrent(choices: readonly number[], current: number): readonly number[] {
