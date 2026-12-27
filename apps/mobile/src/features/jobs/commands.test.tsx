@@ -6,6 +6,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { ComputerCommands } from './computer-commands';
 import { JobPage } from './job-screen';
@@ -92,6 +93,7 @@ test('a command is saved on the page of its computer, with an icon and without a
     schedule: '',
     parameters: { command: { nodeId: 'desk', line: 'docker compose restart', icon: 'restart' } },
   });
+  await sheetToClose('New command');
 });
 
 test('one that may delete something asks first by itself, until somebody says no', async () => {
@@ -209,6 +211,7 @@ test('a computer that sleeps is woken first, unless somebody says no', async () 
   await press('Save');
   await waitFor(() => expect(sent('POST')).toHaveLength(1));
   expect(sent('POST')[0]?.body).toMatchObject({ parameters: { command: { wake: true } } });
+  await sheetToClose('New command');
 });
 
 test('while the computer wakes up its command says so', async () => {
