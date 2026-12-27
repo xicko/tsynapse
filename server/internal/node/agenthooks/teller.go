@@ -75,7 +75,7 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 		return nil
 	}
 	own := note{state: told.State, mark: rand.Text()}
-	if told.State == GoesOn {
+	if told.IsHurried {
 		own.mark = before.mark
 	}
 	if err := t.write(told.ID, own); err != nil {
