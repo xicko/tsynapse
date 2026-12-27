@@ -8,7 +8,7 @@ export type Risk = {
 
 const restarts = /(^|[\s;&|"'(])(reboot|shutdown)\b/;
 const removes = /\b(uninstall|pm clear)\b/;
-const deletesFiles = /(^|[\s;&|"'(/])rm\s/;
+const deletesFiles = /(^|[\s;&|"'(/])rm\s|\bxargs\s(.*[\s/])?rm\b|\bfind\s.*\s-delete\b/;
 const overwritesFiles = /(^|[^>=-])>(?![>&]|\s*(\/dev\/null\b|=|\d))/;
 
 export function riskOf(words: readonly string[], phone: string): Risk | undefined {

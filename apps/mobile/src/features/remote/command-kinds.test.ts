@@ -53,6 +53,8 @@ test.each([
   'shell su -c "rm /data/local/tmp/x"',
   'shell /system/bin/rm /sdcard/notes.txt',
   'shell "find /sdcard -name x -exec rm {} +"',
+  'shell "find /sdcard/DCIM -delete"',
+  'shell "ls /sdcard/old | xargs rm"',
   'shell "echo 1 > /sdcard/notes.txt"',
   'shell "ls 2>/sdcard/notes.txt"',
 ])('%s asks before files are deleted or overwritten', (text) =>
@@ -64,6 +66,7 @@ test.each([
   'shell pm list packages',
   'logcat -t 200',
   'shell ls /sdcard/rm',
+  'shell "ls | xargs ls /sdcard/alarm"',
   'shell pm list permissions',
   'shell "echo 1 >> /sdcard/notes.txt"',
   'shell "ls /data 2>/dev/null"',
