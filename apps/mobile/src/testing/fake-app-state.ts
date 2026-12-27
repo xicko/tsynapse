@@ -5,14 +5,17 @@ type Listener = (state: AppStateStatus) => void;
 
 export function installFakeAppState() {
   const listeners = new Set<Listener>();
+  const whenShaded = new Set<Listener>();
   const atFirst = AppState.currentState;
 
   beforeEach(() => {
     listeners.clear();
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    whenShaded.clear();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
       const added = listener;
-      listeners.add(added);
-      return { remove: () => listeners.delete(added) };
+      const heard = event === 'blur' ? whenShaded : listeners;
+      heard.add(added);
+      return { remove: () => heard.delete(added) };
     });
   });
   afterEach(() => {
@@ -25,6 +28,10 @@ export function installFakeAppState() {
       act(() => {
         AppState.currentState = state;
         for (const listener of listeners) listener(state);
+      }),
+    openShade: () =>
+      act(() => {
+        for (const listener of whenShaded) listener(AppState.currentState);
       }),
   };
 }

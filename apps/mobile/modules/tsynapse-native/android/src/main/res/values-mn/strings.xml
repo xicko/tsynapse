@@ -123,6 +123,9 @@
   <string name="tsynapse_update_repair_title">tsynapse ажиллахаа больсон. Шинэчлэх үү?</string>
   <string name="tsynapse_update_ask_text">%1$s хувилбар таны хаб дээр байна.</string>
   <string name="tsynapse_update_ask_text_by_itself">%1$s хувилбар бэлэн. Хариу өгөхгүй бол tsynapse-ийг ашиглаагүй үед тань суулгана.</string>
+  <string name="tsynapse_update_unfinished_title">Гэсэн ч tsynapse-ийг шинэчлэх үү?</string>
+  <string name="tsynapse_update_unfinished_text">Апп дээр дуусаагүй зүйл байна. Шинэчилбэл алдагдана.</string>
+  <string name="tsynapse_update_anyway">Хүчээр шинэчлэх</string>
   <string name="tsynapse_update_now">Одоо шинэчлэх</string>
   <string name="tsynapse_update_later">Дараа</string>
   <string name="tsynapse_update_runs_title">tsynapse-ийг шинэчилж байна</string>

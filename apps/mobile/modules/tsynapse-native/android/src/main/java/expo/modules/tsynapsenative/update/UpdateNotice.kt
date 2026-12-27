@@ -31,6 +31,14 @@ internal class UpdateNotice(private val context: Context) {
     }
   }
 
+  fun askAboutUnfinishedWork(offer: OfferedApp) {
+    val open = openAppIntent(context, TAG)
+    show(R.string.tsynapse_update_unfinished_title, R.string.tsynapse_update_unfinished_text, offer.release, open) {
+      addAction(0, context.getString(R.string.tsynapse_update_anyway), UpdateAction.ANYWAY.intent(context, offer))
+      addAction(0, context.getString(R.string.tsynapse_update_later), UpdateAction.LATER.intent(context, offer))
+    }
+  }
+
   fun askToInstall(release: String, confirmation: Intent) {
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     val install = PendingIntent.getActivity(context, TAG.hashCode(), confirmation, flags)

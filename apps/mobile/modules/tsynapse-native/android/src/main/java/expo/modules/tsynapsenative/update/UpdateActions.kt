@@ -12,6 +12,7 @@ private const val SHA256 = "sha256"
 
 internal enum class UpdateAction {
   NOW,
+  ANYWAY,
   LATER,
   ;
 
@@ -39,6 +40,7 @@ internal class UpdateActions : BroadcastReceiver() {
       val updates = Services.of(context).updates
       when (action) {
         UpdateAction.NOW -> updates.installFromNotice(intent.getStringExtra(RELEASE).orEmpty())
+        UpdateAction.ANYWAY -> updates.installAnyway(intent.getStringExtra(RELEASE).orEmpty())
         UpdateAction.LATER -> updates.putOff(intent.getStringExtra(SHA256).orEmpty())
       }
     }

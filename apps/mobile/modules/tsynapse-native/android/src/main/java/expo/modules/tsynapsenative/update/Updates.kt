@@ -110,6 +110,11 @@ internal class Updates(
   }
 
   fun installFromNotice(release: String) {
+    val offer = shown.value.offer
+    if (offer != null && rest.hasUnfinishedWork) notice.askAboutUnfinishedWork(offer) else installAnyway(release)
+  }
+
+  fun installAnyway(release: String) {
     noticeWaits = true
     notice.tellThatItRuns(release)
     installNow()

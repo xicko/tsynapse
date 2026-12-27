@@ -52,6 +52,12 @@ test('the phone knows what an update would throw away', () => {
   typeName('');
   appState.change('active');
   expect(phone.unfinishedWork).toBe(false);
+  typeName('half a name');
+  appState.openShade();
+  expect(phone.unfinishedWork).toBe(true);
+  typeName('');
+  appState.openShade();
+  expect(phone.unfinishedWork).toBe(false);
   hub.reachable = false;
   act(() => useWaitingStore.getState().add(hub.url, 'a note that waits'));
   expect(phone.unfinishedWork).toBe(true);

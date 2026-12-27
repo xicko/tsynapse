@@ -102,6 +102,20 @@ class UpdateQuestionTest {
   }
 
   @Test
+  fun `a press asks once more while the app holds something unfinished`() {
+    test.follow()
+    test.rest.hasUnfinishedWork = true
+    test.updates.installFromNotice("2026-12-24-ba9876543210")
+    assertEquals("Update tsynapse anyway?", title())
+    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    assertTrue(test.installer.installed.isEmpty())
+    val anyway = intentOf("Update anyway")
+    assertEquals(UpdateAction.ANYWAY, UpdateAction.of(anyway))
+    test.updates.installAnyway(checkNotNull(anyway.getStringExtra("release")))
+    assertEquals(Step.INSTALLING, test.follow())
+  }
+
+  @Test
   fun `a hub that went away after the press is told`() {
     test.follow()
     test.updates.installFromNotice("2026-12-24-ba9876543210")

@@ -28,7 +28,10 @@ export function AppUpdateWatch() {
     if (!updates) return undefined;
     const tell = () => updates.setUnfinishedWork(wouldLoseWork(queryClient));
     tell();
-    const appState = AppState.addEventListener('change', tell);
+    const looks = [
+      AppState.addEventListener('change', tell),
+      AppState.addEventListener('blur', tell),
+    ];
     const stops = [
       useWaitingStore.subscribe(tell),
       queryClient.getMutationCache().subscribe(tell),
@@ -40,7 +43,7 @@ export function AppUpdateWatch() {
       }),
     ];
     return () => {
-      appState.remove();
+      for (const look of looks) look.remove();
       for (const stop of stops) stop();
     };
   }, [listen, queryClient]);

@@ -123,6 +123,9 @@
   <string name="tsynapse_update_repair_title">tsynapse stopped working. Do you want to update it?</string>
   <string name="tsynapse_update_ask_text">Version %1$s is on your hub.</string>
   <string name="tsynapse_update_ask_text_by_itself">Version %1$s is ready. Without an answer it is installed while you do not use tsynapse.</string>
+  <string name="tsynapse_update_unfinished_title">Update tsynapse anyway?</string>
+  <string name="tsynapse_update_unfinished_text">Something in the app is not finished and would be lost.</string>
+  <string name="tsynapse_update_anyway">Update anyway</string>
   <string name="tsynapse_update_now">Update now</string>
   <string name="tsynapse_update_later">Later</string>
   <string name="tsynapse_update_runs_title">tsynapse is being updated</string>
