@@ -72,12 +72,17 @@ function End({
       onMove(end, wanted);
     },
   } as object;
+  const actions = {
+    accessibilityActions: disabled ? [] : steps,
+    onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
+      onMove(end, own + (nativeEvent.actionName === 'increment' ? scale.step : -scale.step)),
+  } as object;
   return (
     <SliderThumb at={at} width={width}>
       <View
         {...reachable}
         {...said}
-        {...(Platform.OS === 'web' ? keys : {})}
+        {...(Platform.OS === 'web' ? keys : actions)}
         {...around}
         role="slider"
         aria-label={`${said['aria-label']}, ${end === 0 ? 'from' : 'to'}`}
@@ -85,10 +90,6 @@ function End({
         aria-valuemax={end === 0 ? now[1] : scale.most}
         aria-valuenow={own}
         aria-valuetext={inWords(own)}
-        accessibilityActions={disabled ? [] : steps}
-        onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
-          onMove(end, own + (nativeEvent.actionName === 'increment' ? scale.step : -scale.step))
-        }
         width={target}
         height={target}
         items="center"
