@@ -7,11 +7,19 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
-import { focusRing, reachable } from '../components/pressable';
+import { reachable } from '../components/pressable';
 import { SliderThumb, SliderTrack, ThumbLook } from '../components/slider-look';
-import { shareAt, shareOf, thumbSize, valueAt, type SliderScale } from '../components/slider-scale';
+import {
+  shareAt,
+  shareOf,
+  target,
+  thumbSize,
+  valueAt,
+  type SliderScale,
+} from '../components/slider-scale';
 import { useSettledShare } from '../components/use-settled-share';
 import { useSlideGesture } from '../components/use-slide-gesture';
+import { focusRing } from '../theme/focus-ring';
 
 import { endNear, moved, wantedByKey, type Span, type SpanEnd } from './parts/span';
 
@@ -27,7 +35,6 @@ type RangeSliderProps = FieldWords & {
 };
 
 const steps = [{ name: 'increment' }, { name: 'decrement' }];
-const target = 44;
 const around = { m: (thumbSize - target) / 2 };
 
 type EndProps = {

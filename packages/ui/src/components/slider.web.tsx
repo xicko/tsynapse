@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { View } from 'tamagui';
 
+import { focusRing } from '../theme/focus-ring';
 import { FieldFrame, useFieldWords } from './field-frame';
 import { SliderThumb, SliderTrack, type SliderProps } from './slider-look';
 import { shareOf } from './slider-scale';
@@ -72,9 +73,7 @@ export function Slider({
         justify="center"
         rounded="$round"
         onLayout={({ nativeEvent }: LayoutChangeEvent) => width.set(nativeEvent.layout.width)}
-        {...(isMarked
-          ? { outlineColor: '$outlineColor', outlineStyle: 'solid', outlineWidth: 2 }
-          : {})}
+        {...(isMarked ? { ...focusRing, outlineOffset: 0 } : {})}
       >
         <SliderTrack to={share} width={width} />
         <SliderThumb at={share} width={width} />

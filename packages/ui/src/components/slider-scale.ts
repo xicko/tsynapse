@@ -1,4 +1,7 @@
-export const thumbSize = 24;
+import { scale } from '../theme/scale';
+
+export const thumbSize = scale.size[5];
+export const target = scale.size.true;
 
 export type SliderScale = {
   readonly least: number;

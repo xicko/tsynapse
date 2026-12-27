@@ -62,22 +62,6 @@
   "src/components/slider-look.tsx": {
     "design/line": {
       "count": 1
-    },
-    "design/size": {
-      "count": 4
-    },
-    "design/space": {
-      "count": 1
-    }
-  },
-  "src/components/slider.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
-  "src/components/slider.web.tsx": {
-    "design/size": {
-      "count": 1
     }
   },
   "src/components/states.tsx": {

@@ -4,10 +4,11 @@ import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { View } from 'tamagui';
 
+import { scale } from '../theme/scale';
 import type { FieldWords } from './field-frame';
 import { thumbSize } from './slider-scale';
 
-const trackHeight = 6;
+const trackHeight = scale.size[1.5];
 
 export type SliderProps = FieldWords & {
   readonly value: number;
