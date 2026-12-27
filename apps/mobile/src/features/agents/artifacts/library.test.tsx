@@ -112,7 +112,7 @@ test('it asks before the last thing that keeps something goes', async () => {
   await agents.open('/agents?tab=artifacts&list=starred');
   await press('More for Prices');
   await press('Take the star away');
-  expect(await screen.findByText(/^Only the star still keeps "Prices"/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Only the star keeps "Prices"/)).toBeOnTheScreen();
   await press('Cancel');
   await waitFor(() => expect(screen.queryByText(/^Only the star/)).not.toBeOnTheScreen());
   expect(await button(/^Prices, .*, with a star$/)).toBeOnTheScreen();

@@ -104,7 +104,7 @@ test('shows everything first, and the changes of one turn when it is chosen', as
   fireEvent.press(button(/^Turn 1: Do step 1, 1 file, /));
   expect(await row(/^turn-1\.ts/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^all\.ts/ })).not.toBeOnTheScreen();
-  expect(screen.getByText(/^What changed during turn 1, /)).toBeOnTheScreen();
+  expect(screen.getByText(/^All changes during turn 1, /)).toBeOnTheScreen();
   expect(button('Shown: Turn 1. Choose other changes')).toBeOnTheScreen();
   expect(queries('/changes')).toEqual([{}, { turn: '1' }]);
   fireEvent.press(button(/^turn-1\.ts/));
@@ -147,7 +147,7 @@ test('what is new since the last look is one press away', async () => {
   fireEvent.press(await screen.findByRole('togglebutton', newOnes));
   expect(await row(/^fresh\.ts/)).toBeOnTheScreen();
   expect(button('Shown: Since you last looked. Choose other changes')).toBeOnTheScreen();
-  expect(screen.getByText(/^What is different since turn 2 ended/)).toBeOnTheScreen();
+  expect(screen.getByText(/^All changes since turn 2 ended/)).toBeOnTheScreen();
   expect(queries('/changes').at(-1)).toEqual({ after: '2' });
   fireEvent.press(screen.getByRole('togglebutton', newOnes));
   expect(await row(/^all\.ts/)).toBeOnTheScreen();

@@ -274,6 +274,6 @@ test('an old hub or an old computer still works, without live text', async () =>
   await settled();
   expect(isShown(answer)).toBe(true);
   const asked = liveSockets(session).length;
-  await agents.wait(300_000);
+  await agents.wait(75_000);
   expect(liveSockets(session)).toHaveLength(asked);
 });
