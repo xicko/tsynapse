@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/until"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -41,7 +42,7 @@ const (
 )
 
 type actionsStandIn struct {
-	names    map[core.Action]string
+	names    map[core.Action]wording.Text
 	worksOn  string
 	ran      []core.Action
 	callers  []string
@@ -57,12 +58,12 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob}, nil
 }
 
-func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
+func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (wording.Text, error) {
 	target, err := a.Target(ctx, action)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
-	return "Does " + target.Name, a.failures[action]
+	return wording.Join([]wording.Text{wording.AsIs("Does"), target.Name}, " "), a.failures[action]
 }
 
 func (a *actionsStandIn) Run(ctx context.Context, source core.ActionSource, action core.Action) (core.Deed, error) {
@@ -73,7 +74,7 @@ func (a *actionsStandIn) Run(ctx context.Context, source core.ActionSource, acti
 	a.ran = append(a.ran, action)
 	a.callers = append(a.callers, loginOf(ctx))
 	a.sources = append(a.sources, source)
-	return core.Deed{Said: "Did " + target.Name, Effects: a.effectsOf(source, action)}, a.failures[action]
+	return core.Deed{Said: wording.Join([]wording.Text{wording.AsIs("Did"), target.Name}, " "), Effects: a.effectsOf(source, action)}, a.failures[action]
 }
 
 func (a *actionsStandIn) effectsOf(source core.ActionSource, action core.Action) []core.Effect {
@@ -140,7 +141,7 @@ type bench struct {
 func newBench(t *testing.T) *bench {
 	t.Helper()
 	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
-	made.actions = &actionsStandIn{names: map[core.Action]string{wakeDesk: "desk", runReport: "Report", sayUrgent: "a message"}, failures: map[core.Action]error{}}
+	made.actions = &actionsStandIn{names: map[core.Action]wording.Text{wakeDesk: wording.AsIs("desk"), runReport: wording.AsIs("Report"), sayUrgent: wording.AsIs("a message")}, failures: map[core.Action]error{}}
 	made.phones = &phonesStandIn{ownerLogin: coretest.Caller.Login}
 	made.Devices.Items = []core.Device{{ID: deskID, Name: "desk.example.ts.net"}, {ID: phoneID, Name: "phone.example.ts.net"}}
 	made.Dependencies.Now = func() time.Time { return made.now }
@@ -149,7 +150,7 @@ func newBench(t *testing.T) *bench {
 	made.tags = tagNames{tagID: "Door"}
 	made.service.UseTags(made.tags)
 	made.service.UseJobs(tagNames{jobID: "Report"})
-	made.service.KnowProblems(map[string]string{"disk": "The disk of a computer is full", "heat": "A computer is too hot"})
+	made.service.KnowProblems(map[string]wording.Text{"disk": wording.AsIs("The disk of a computer is full"), "heat": wording.Say("A computer is too hot")})
 	made.api = made.serve(coretest.Caller)
 	return made
 }

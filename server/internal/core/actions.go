@@ -51,7 +51,7 @@ type ActionSource struct {
 }
 
 type ActionTarget struct {
-	Name        string
+	Name        wording.Text
 	StartsAgent bool
 }
 
@@ -64,13 +64,13 @@ type Effect struct {
 }
 
 type Deed struct {
-	Said    string
+	Said    wording.Text
 	Effects []Effect
 }
 
 type Actions interface {
 	Target(ctx context.Context, action Action) (ActionTarget, error)
-	Preview(ctx context.Context, action Action) (would string, err error)
+	Preview(ctx context.Context, action Action) (would wording.Text, err error)
 	Run(ctx context.Context, source ActionSource, action Action) (Deed, error)
 }
 
@@ -99,7 +99,7 @@ type AgentTask struct {
 
 type AgentStarter interface {
 	WhyNoAgent(ctx context.Context, nodeID string) error
-	StartAgent(ctx context.Context, task AgentTask) (place string, err error)
+	StartAgent(ctx context.Context, task AgentTask) (place wording.Text, err error)
 }
 
 type PageSender interface {

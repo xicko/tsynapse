@@ -32,7 +32,7 @@ func TestAProblemStartsARuleWhenItBegins(t *testing.T) {
 	if want := []core.Moment{{Kind: core.MomentProblem, DeviceID: "n1", Problem: "disk"}}; !slices.EqualFunc(told, want, isSame) {
 		t.Fatalf("told %+v, want %+v", told, want)
 	}
-	if labels := bench.service.Labels(); labels["disk"] != "The disk is full" {
+	if labels := bench.service.Labels(); labels["disk"].String() != "The disk is full" {
 		t.Errorf("the labels are %v", labels)
 	}
 }

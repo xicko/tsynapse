@@ -57,8 +57,8 @@ WHERE id = (SELECT newest.id FROM rule_runs newest WHERE newest.rule_id = sqlc.a
   AND rule_runs.state = 'skipped' AND rule_runs.message = sqlc.arg('message');
 
 -- name: AddRun :exec
-INSERT INTO rule_runs (rule_id, state, message, at)
-SELECT rules.id, sqlc.arg('state')::text, sqlc.arg('message')::text, sqlc.arg('at')::timestamptz
+INSERT INTO rule_runs (rule_id, state, message, texts, at)
+SELECT rules.id, sqlc.arg('state')::text, sqlc.arg('message')::text, sqlc.arg('texts'), sqlc.arg('at')::timestamptz
 FROM rules WHERE rules.id = sqlc.arg('rule_id');
 
 -- name: ForgetRuns :exec

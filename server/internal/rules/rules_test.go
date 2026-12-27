@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -70,12 +71,12 @@ func TestOneFailureDoesNotStopTheOthers(t *testing.T) {
 	bench.actions.failures[wakeDesk] = huma.Error503ServiceUnavailable("no other node is connected")
 	bench.happen(deskOff)
 	bench.wantRan(wakeDesk, runReport)
-	bench.wantRuns(rule, "failed: Did desk: no other node is connected\nDid Report")
+	bench.wantRuns(rule, "failed: Did desk: No other node is connected\nDid Report")
 
 	bench.actions.failures[wakeDesk] = errors.New("password=secret")
 	delete(bench.actions.names, runReport)
 	bench.happen(deskOff)
-	bench.wantRuns(rule, "failed: Did desk: something went wrong in the hub\nWhat it was for is gone", "failed: Did desk: no other node is connected\nDid Report")
+	bench.wantRuns(rule, "failed: Did desk: Something went wrong in the hub\nWhat it was for is gone", "failed: Did desk: No other node is connected\nDid Report")
 	if got := bench.read(rule); got.Actions[1].TargetName != "" {
 		t.Errorf("the job that is gone is still named %q", got.Actions[1].TargetName)
 	}
@@ -255,7 +256,7 @@ func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	board := core.Action{Kind: core.ActionSendPage, DeviceID: deskID, URL: "https://example.com/urgent"}
-	bench.actions.names[board] = "example.com/urgent to desk"
+	bench.actions.names[board] = wording.AsIs("example.com/urgent to desk")
 	rule := bench.create("Tell me", RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, board)
 	bench.arrive("com.example.mail", "Anna", "Urgent")
 	bench.arrive("com.example.push", "A page from Tell me", board.URL)
@@ -267,7 +268,7 @@ func TestAnAgentIsToldWhatHappenedButNoText(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	look := core.Action{Kind: core.ActionStartAgent, Task: "Look what fills it"}
-	bench.actions.names[look] = "“Look what fills it”"
+	bench.actions.names[look] = wording.AsIs("“Look what fills it”")
 	bench.create("Disk", RuleTrigger{Kind: core.MomentProblem}, look)
 	bench.create("Mail", RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, look)
 	bench.create("Arrive", comesHome, look)

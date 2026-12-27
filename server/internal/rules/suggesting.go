@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -32,7 +33,7 @@ func (s *Service) UseJobs(jobs core.JobNames) {
 func (s *Service) Parts(ctx context.Context) (core.RuleParts, error) {
 	var parts core.RuleParts
 	for kind, label := range s.problems {
-		parts.Problems = append(parts.Problems, core.Named{ID: kind, Name: label})
+		parts.Problems = append(parts.Problems, core.Named{ID: kind, Name: label.String()})
 	}
 	slices.SortFunc(parts.Problems, func(a, b core.Named) int { return cmp.Compare(a.Name, b.Name) })
 	var err error
@@ -43,42 +44,42 @@ func (s *Service) Parts(ctx context.Context) (core.RuleParts, error) {
 	return parts, err
 }
 
-func (s *Service) InWords(ctx context.Context, suggested core.SuggestedRule) (string, error) {
+func (s *Service) InWords(ctx context.Context, suggested core.SuggestedRule) (wording.Text, error) {
 	switch {
 	case loginOf(ctx) == "":
-		return "", errNoPerson
+		return wording.Text{}, errNoPerson
 	case len(suggested.Actions) == 0 || len(suggested.Actions) > mostActions:
-		return "", errNoDeeds
+		return wording.Text{}, errNoDeeds
 	case suggested.MostPerHour < 0 || suggested.MostPerHour > core.MostRunsPerHour:
-		return "", errPerHour
+		return wording.Text{}, errPerHour
 	case isTooLong(suggested):
-		return "", errTooLong
+		return wording.Text{}, errTooLong
 	}
 	if _, err := s.encodeTrigger(ctx, suggested.Trigger); err != nil {
-		return "", toldToAgent(err)
+		return wording.Text{}, toldToAgent(err)
 	}
 	if _, err := s.encodeActions(ctx, suggested.Actions); err != nil {
-		return "", toldToAgent(err)
+		return wording.Text{}, toldToAgent(err)
 	}
 	name, err := s.nameOf(ctx, suggested.Trigger)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
-	happening := happens(suggested.Trigger, name)
-	if happening == "" {
-		return "", errNoSuch
-	}
-	deeds := make([]string, len(suggested.Actions))
+	deeds := make([]wording.Text, len(suggested.Actions))
 	for place, action := range suggested.Actions {
 		target, err := s.actions.Target(ctx, action)
 		if err != nil {
-			return "", fmt.Errorf("name what a rule is for: %w", err)
+			return wording.Text{}, fmt.Errorf("name what a rule is for: %w", err)
 		}
-		if deeds[place] = does(action, target.Name); deeds[place] == "" {
-			return "", errNoSuch
+		if deeds[place] = does(action, target.Name); deeds[place].IsEmpty() {
+			return wording.Text{}, errNoSuch
 		}
 	}
-	return inOneSentence(happening, deeds), nil
+	sentence := inOneSentence(suggested.Trigger, name, wording.Listed(deeds))
+	if sentence.IsEmpty() {
+		return wording.Text{}, errNoSuch
+	}
+	return sentence, nil
 }
 
 func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (ruleID string, inTheWay []string, err error) {
@@ -87,7 +88,7 @@ func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (rul
 		return "", nil, err
 	}
 	var wanted CreateRuleInput
-	wanted.Body.Name = cmp.Or(suggested.Name, shortened(sentence))
+	wanted.Body.Name = cmp.Or(suggested.Name, shortened(sentence.String()))
 	wanted.Body.Trigger, wanted.Body.Actions = suggested.Trigger, suggested.Actions
 	wanted.Body.MostPerHour, wanted.Body.Enabled = cmp.Or(suggested.MostPerHour, core.UsualRunsPerHour), true
 	made, err := s.create(ctx, &wanted)

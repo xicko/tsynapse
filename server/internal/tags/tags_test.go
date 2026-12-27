@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -46,7 +47,7 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	return target, nil
 }
 
-func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
+func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (wording.Text, error) {
 	target, err := a.Target(ctx, action)
 	return target.Name, err
 }
@@ -55,7 +56,7 @@ func (a *actionsStandIn) Run(_ context.Context, _ core.ActionSource, action core
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	a.ran = append(a.ran, action)
-	return core.Deed{Said: "Did " + a.targets[action].Name}, a.failure
+	return core.Deed{Said: wording.AsIs("Did " + a.targets[action].Name.String())}, a.failure
 }
 
 func (a *actionsStandIn) forget(action core.Action) {
@@ -97,8 +98,8 @@ func newBench(t *testing.T) *bench {
 	t.Helper()
 	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)}
 	made.actions = &actionsStandIn{targets: map[core.Action]core.ActionTarget{
-		wakeDesk:  {Name: "desk"},
-		runReport: {Name: "Report", StartsAgent: true},
+		wakeDesk:  {Name: wording.AsIs("desk")},
+		runReport: {Name: wording.AsIs("Report"), StartsAgent: true},
 	}}
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.rules = &rulesStandIn{}
@@ -341,4 +342,25 @@ func TestOnlyAPromptAsksForTheAppLock(t *testing.T) {
 		t.Fatalf("waking on a locked phone gave %+v", woken)
 	}
 	bench.wantRan(runReport, wakeDesk)
+}
+
+func TestATapAnswersInTheLanguageOfTheReader(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	door := bench.create("Door", startRules)
+	bench.rules.count = 1
+	mongolian := wording.ForReader(t.Context(), wording.Mongolian)
+	listed := coretest.Decode[core.Page[Tag]](t, bench.api.GetCtx(mongolian, "/tags").Body.Bytes()).Items
+	if len(listed) != 1 || listed[0].TargetName != "дүрмүүд нь" {
+		t.Errorf("listed %+v", listed)
+	}
+	for isLocked, want := range map[bool]string{
+		false: "Дүрмүүд нь эхэллээ",
+		true:  "Дүрмүүдийг нь эхлүүлэхийн тулд tsynapse-ийн түгжээг тайлна уу",
+	} {
+		response := bench.api.PostCtx(mongolian, "/tag-taps", map[string]any{"code": door.Code, "locked": isLocked})
+		if got := coretest.Decode[TagTap](t, response.Body.Bytes()); got.Message != want {
+			t.Errorf("the tap with a locked phone %t says %q, want %q", isLocked, got.Message, want)
+		}
+	}
 }

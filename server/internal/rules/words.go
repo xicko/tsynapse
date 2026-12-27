@@ -6,81 +6,86 @@ import (
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-func happens(trigger RuleTrigger, name string) string {
+func inOneSentence(trigger RuleTrigger, name, deeds wording.Text) wording.Text {
 	switch trigger.Kind {
 	case core.MomentHome:
-		return name + " comes home"
+		return wording.Say("When %s comes home, %s", name, deeds)
 	case core.MomentAway:
-		return name + " leaves home"
+		return wording.Say("When %s leaves home, %s", name, deeds)
 	case core.MomentDeviceOn:
-		return name + " goes on"
+		return wording.Say("When %s goes on, %s", name, deeds)
 	case core.MomentDeviceOff:
-		return name + " goes off"
+		return wording.Say("When %s goes off, %s", name, deeds)
 	case core.MomentMessage:
-		parts := []string{"a message"}
-		if name != "" {
-			parts = append(parts, "of "+name)
-		}
-		if trigger.Words != "" {
-			parts = append(parts, "with “"+trigger.Words+"”")
-		}
-		return strings.Join(append(parts, "comes"), " ")
+		return whenAMessageComes(name, trigger.Words, deeds)
 	case core.MomentProblem:
-		if name == "" {
-			return "there is a problem"
+		if name.IsEmpty() {
+			return wording.Say("When there is a problem, %s", deeds)
 		}
-		return withSmallStart(name)
+		return wording.Say("When %s, %s", withSmallStart(name), deeds)
 	case core.MomentJobDone:
-		return name + " is done"
+		return wording.Say("When %s is done, %s", name, deeds)
 	case core.MomentJobFailed:
-		return name + " fails"
+		return wording.Say("When %s fails, %s", name, deeds)
 	case core.MomentAgentDone:
-		if name == "" {
-			return "an agent is done"
+		if name.IsEmpty() {
+			return wording.Say("When an agent is done, %s", deeds)
 		}
-		return "an agent on " + name + " is done"
+		return wording.Say("When an agent on %s is done, %s", name, deeds)
 	case core.MomentTag:
-		return name + " is tapped"
+		return wording.Say("When %s is tapped, %s", name, deeds)
 	default:
-		return ""
+		return wording.Text{}
 	}
 }
 
-func does(action core.Action, name string) string {
+func whenAMessageComes(app wording.Text, words string, deeds wording.Text) wording.Text {
+	switch {
+	case app.IsEmpty() && words == "":
+		return wording.Say("When a message comes, %s", deeds)
+	case app.IsEmpty():
+		return wording.Say("When a message with “%s” comes, %s", words, deeds)
+	case words == "":
+		return wording.Say("When a message of %s comes, %s", app, deeds)
+	default:
+		return wording.Say("When a message of %s with “%s” comes, %s", app, words, deeds)
+	}
+}
+
+func happens(trigger RuleTrigger, name wording.Text) string {
+	whole := inOneSentence(trigger, name, wording.Text{}).String()
+	return strings.TrimSuffix(strings.TrimPrefix(whole, "When "), ", ")
+}
+
+func does(action core.Action, name wording.Text) wording.Text {
 	switch action.Kind {
 	case core.ActionWake:
-		return "wake " + name
+		return wording.Say("wake %s", name)
 	case core.ActionRunJob:
-		return "run " + name
+		return wording.Say("run %s", name)
 	case core.ActionRing:
-		return "ring " + name
+		return wording.Say("ring %s", name)
 	case core.ActionSendPage:
-		return "send " + name
+		return wording.Say("send %s", name)
 	case core.ActionStartAgent:
-		return "ask an agent " + name
+		return wording.Say("ask an agent %s", name)
 	case core.ActionPauseAgents:
-		return "pause " + name
+		return wording.Say("pause all agents")
 	case core.ActionResumeAgents:
-		return "let " + name + " go on"
+		return wording.Say("let all agents go on")
 	case core.ActionMessage:
-		return "send “" + name + "”"
+		return wording.Say("send “%s”", name)
 	default:
-		return ""
+		return wording.Text{}
 	}
 }
 
-func inOneSentence(happens string, deeds []string) string {
-	last := len(deeds) - 1
-	before := strings.Join(deeds[:last], ", ")
-	if before != "" {
-		before += " and "
-	}
-	return "When " + happens + ", " + before + deeds[last]
-}
-
-func withSmallStart(sentence string) string {
-	first, size := utf8.DecodeRuneInString(sentence)
-	return string(unicode.ToLower(first)) + sentence[size:]
+func withSmallStart(sentence wording.Text) wording.Text {
+	return sentence.Changed(func(_ wording.Language, text string) string {
+		first, size := utf8.DecodeRuneInString(text)
+		return string(unicode.ToLower(first)) + text[size:]
+	})
 }

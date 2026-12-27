@@ -41,7 +41,7 @@ func (d *doer) Startable(_ context.Context, jobID uuid.UUID) (core.ActionTarget,
 	if jobID.String() != reportID {
 		return core.ActionTarget{}, core.ErrNotFound
 	}
-	return core.ActionTarget{Name: "Report", StartsAgent: true}, nil
+	return core.ActionTarget{Name: wording.AsIs("Report"), StartsAgent: true}, nil
 }
 
 func (d *doer) MayStart(context.Context, uuid.UUID) error {
@@ -92,9 +92,9 @@ func (d *doer) WhyNoAgent(context.Context, string) error {
 	return d.err
 }
 
-func (d *doer) StartAgent(_ context.Context, task core.AgentTask) (string, error) {
+func (d *doer) StartAgent(_ context.Context, task core.AgentTask) (wording.Text, error) {
 	d.did = append(d.did, fmt.Sprintf("start %+v", task))
-	return "Codex on attic", d.err
+	return wording.AsIs("Codex on attic"), d.err
 }
 
 var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}, DeviceID: "n5", Happened: "the disk is full"}
@@ -110,31 +110,32 @@ func TestActionsAreDone(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		action core.Action
-		target core.ActionTarget
+		target string
+		starts bool
 		would  string
 		done   string
 		did    string
 	}{
-		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
-		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID + " for Door"},
-		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
-		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, core.ActionTarget{Name: "example.com to desk"}, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
-		{core.Action{Kind: core.ActionStartAgent, Task: "Look"}, core.ActionTarget{Name: "“Look”", StartsAgent: true}, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
-		{core.Action{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n1"}, core.ActionTarget{Name: "on desk “Look”", StartsAgent: true}, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
-		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
-		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents", StartsAgent: true}, "Lets all agents go on", "Let all agents go on", "resume"},
+		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, "desk", false, "Wakes desk", "Waking desk", "wake n1"},
+		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, "Report", true, "Runs Report", "Started Report", "start " + reportID + " for Door"},
+		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, "desk", false, "Rings desk", "Rang desk", "ring n1 for Door"},
+		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, "example.com to desk", false, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
+		{core.Action{Kind: core.ActionStartAgent, Task: "Look"}, "“Look”", true, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
+		{core.Action{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n1"}, "on desk “Look”", true, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
+		{core.Action{Kind: core.ActionPauseAgents}, "all agents", false, "Pauses all agents", "Paused all agents", "pause"},
+		{core.Action{Kind: core.ActionResumeAgents}, "all agents", true, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
 		service, hands, _ := newService()
-		if target, err := service.Target(t.Context(), test.action); err != nil || target != test.target {
+		if target, err := service.Target(t.Context(), test.action); err != nil || target.Name.String() != test.target || target.StartsAgent != test.starts {
 			t.Errorf("Target(%v) = %+v, %v", test.action, target, err)
 		}
-		if would, err := service.Preview(t.Context(), test.action); err != nil || would != test.would {
+		if would, err := service.Preview(t.Context(), test.action); err != nil || would.String() != test.would {
 			t.Errorf("Preview(%v) = %q, %v", test.action, would, err)
 		}
 		if len(hands.did) != 0 {
 			t.Errorf("looking at %v did %q", test.action, hands.did)
 		}
-		if done, err := service.Run(t.Context(), source, test.action); err != nil || done.Said != test.done || !slices.Equal(hands.did, []string{test.did}) {
+		if done, err := service.Run(t.Context(), source, test.action); err != nil || done.Said.String() != test.done || !slices.Equal(hands.did, []string{test.did}) {
 			t.Errorf("Run(%v) = %+v, %v and did %q", test.action, done, err, hands.did)
 		}
 		hands.err = errors.New("no")
@@ -234,10 +235,10 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 	t.Parallel()
 	service, _, fixture := newService()
 	action := core.Action{Kind: core.ActionMessage, Text: "The door is open"}
-	if would, err := service.Preview(t.Context(), action); err != nil || would != "Sends “The door is open”" || len(fixture.Push.Sent()) != 0 {
+	if would, err := service.Preview(t.Context(), action); err != nil || would.String() != "Sends “The door is open”" || len(fixture.Push.Sent()) != 0 {
 		t.Fatalf("Preview = %q, %v and sent %v", would, err, fixture.Push.Sent())
 	}
-	if done, err := service.Run(t.Context(), source, action); err != nil || done.Said != "Sent a message" {
+	if done, err := service.Run(t.Context(), source, action); err != nil || done.Said.String() != "Sent a message" {
 		t.Fatalf("Run = %+v, %v", done, err)
 	}
 	sent := fixture.Push.Sent()
@@ -250,7 +251,7 @@ func TestAPreviewSaysWhyAJobCannotStart(t *testing.T) {
 	t.Parallel()
 	service, hands, _ := newService()
 	hands.err = errors.New("no")
-	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionRunJob, JobID: reportID}); would != "Runs Report" || !errors.Is(err, hands.err) {
+	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionRunJob, JobID: reportID}); would.String() != "Runs Report" || !errors.Is(err, hands.err) {
 		t.Fatalf("Preview = %q, %v", would, err)
 	}
 }
@@ -259,7 +260,31 @@ func TestAPreviewSaysWhyAComputerCannotBeWoken(t *testing.T) {
 	t.Parallel()
 	service, hands, _ := newService()
 	hands.err = errors.New("no")
-	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionWake, DeviceID: "n1"}); would != "Wakes desk" || !errors.Is(err, hands.err) {
+	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionWake, DeviceID: "n1"}); would.String() != "Wakes desk" || !errors.Is(err, hands.err) {
 		t.Fatalf("Preview = %q, %v", would, err)
+	}
+}
+
+func TestActionsAreToldInMongolian(t *testing.T) {
+	t.Parallel()
+	service, _, _ := newService()
+	for _, test := range []struct {
+		action              core.Action
+		target, would, done string
+	}{
+		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, "desk", "desk-г асаана", "desk-г асааж байна"},
+		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, "desk руу example.com", "desk руу example.com-г илгээнэ", "desk руу example.com-г илгээсэн"},
+		{core.Action{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n1"}, "desk дээр “Look”", "Агентаас асууна: desk дээр “Look”", "Агентаас асуусан: Codex on attic"},
+		{core.Action{Kind: core.ActionPauseAgents}, "бүх агент", "Бүх агентыг түр зогсооно", "Бүх агентыг түр зогсоосон"},
+	} {
+		target, targetErr := service.Target(t.Context(), test.action)
+		would, wouldErr := service.Preview(t.Context(), test.action)
+		done, doneErr := service.Run(t.Context(), source, test.action)
+		if err := errors.Join(targetErr, wouldErr, doneErr); err != nil {
+			t.Fatal(err)
+		}
+		if got := []string{target.Name.In(wording.Mongolian), would.In(wording.Mongolian), done.Said.In(wording.Mongolian)}; !slices.Equal(got, []string{test.target, test.would, test.done}) {
+			t.Errorf("%v is told as %q", test.action, got)
+		}
 	}
 }

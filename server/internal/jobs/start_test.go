@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var home = core.ActionSource{Kind: core.SourceRule, Name: "Coming home"}
@@ -28,9 +29,9 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 			target   core.ActionTarget
 			computer string
 		}{
-			{reminder, core.ActionTarget{Name: "Water"}, ""},
-			{prompt, core.ActionTarget{Name: "claude in app", StartsAgent: true}, "node-1"},
-			{goesOn, core.ActionTarget{Name: "Tidy up", StartsAgent: true}, "node-2"},
+			{reminder, core.ActionTarget{Name: wording.AsIs("Water")}, ""},
+			{prompt, core.ActionTarget{Name: wording.AsIs("claude in app"), StartsAgent: true}, "node-1"},
+			{goesOn, core.ActionTarget{Name: wording.AsIs("Tidy up"), StartsAgent: true}, "node-2"},
 		} {
 			if target, err := hub.service.Startable(hub.t.Context(), want.jobID); err != nil || target != want.target {
 				t.Fatalf("Startable() = %+v, %v, want %+v", target, err, want.target)

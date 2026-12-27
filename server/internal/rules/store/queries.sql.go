@@ -10,17 +10,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const addRun = `-- name: AddRun :exec
-INSERT INTO rule_runs (rule_id, state, message, at)
-SELECT rules.id, $1::text, $2::text, $3::timestamptz
-FROM rules WHERE rules.id = $4
+INSERT INTO rule_runs (rule_id, state, message, texts, at)
+SELECT rules.id, $1::text, $2::text, $3, $4::timestamptz
+FROM rules WHERE rules.id = $5
 `
 
 type AddRunParams struct {
 	State   string
 	Message string
+	Texts   wording.Text
 	At      time.Time
 	RuleID  uuid.UUID
 }
@@ -29,6 +31,7 @@ func (q *Queries) AddRun(ctx context.Context, arg AddRunParams) error {
 	_, err := q.db.Exec(ctx, addRun,
 		arg.State,
 		arg.Message,
+		arg.Texts,
 		arg.At,
 		arg.RuleID,
 	)
@@ -205,7 +208,7 @@ func (q *Queries) GetRule(ctx context.Context, arg GetRuleParams) (Rule, error) 
 }
 
 const listNewestRuns = `-- name: ListNewestRuns :many
-SELECT DISTINCT ON (rule_id) id, rule_id, state, message, at, times FROM rule_runs
+SELECT DISTINCT ON (rule_id) id, rule_id, state, message, at, times, texts FROM rule_runs
 WHERE rule_id = ANY($1::uuid[])
 ORDER BY rule_id, id DESC
 `
@@ -226,6 +229,7 @@ func (q *Queries) ListNewestRuns(ctx context.Context, ruleIds []uuid.UUID) ([]Ru
 			&i.Message,
 			&i.At,
 			&i.Times,
+			&i.Texts,
 		); err != nil {
 			return nil, err
 		}
@@ -324,7 +328,7 @@ func (q *Queries) ListRulesFor(ctx context.Context, arg ListRulesForParams) ([]R
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT id, rule_id, state, message, at, times FROM rule_runs
+SELECT id, rule_id, state, message, at, times, texts FROM rule_runs
 WHERE rule_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -352,6 +356,7 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]RuleRun, 
 			&i.Message,
 			&i.At,
 			&i.Times,
+			&i.Texts,
 		); err != nil {
 			return nil, err
 		}

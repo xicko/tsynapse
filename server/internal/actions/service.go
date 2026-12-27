@@ -16,7 +16,6 @@ import (
 
 const (
 	messageUsefulFor = 12 * time.Hour
-	allAgents        = "all agents"
 	longestMessage   = 500
 	longestTask      = 2000
 )
@@ -51,7 +50,7 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		if err != nil {
 			return core.ActionTarget{}, err
 		}
-		return core.ActionTarget{Name: device.DisplayName()}, nil
+		return core.ActionTarget{Name: wording.AsIs(device.DisplayName())}, nil
 	case core.ActionRunJob:
 		jobID, err := uuid.Parse(action.JobID)
 		if err != nil {
@@ -67,26 +66,26 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		if err != nil {
 			return core.ActionTarget{}, err
 		}
-		return core.ActionTarget{Name: shortAddress(page) + " to " + device.DisplayName()}, nil
+		return core.ActionTarget{Name: wording.Say("%s to %s", shortAddress(page), device.DisplayName())}, nil
 	case core.ActionStartAgent:
-		where, err := s.whereAgentWorks(ctx, action.DeviceID)
-		return core.ActionTarget{Name: where + "“" + action.Task + "”", StartsAgent: true}, err
+		task, err := s.taskWithItsPlace(ctx, action)
+		return core.ActionTarget{Name: task, StartsAgent: true}, err
 	case core.ActionPauseAgents, core.ActionResumeAgents:
-		return core.ActionTarget{Name: allAgents, StartsAgent: action.Kind == core.ActionResumeAgents}, nil
+		return core.ActionTarget{Name: wording.Say("all agents"), StartsAgent: action.Kind == core.ActionResumeAgents}, nil
 	default:
-		return core.ActionTarget{Name: action.Text}, nil
+		return core.ActionTarget{Name: wording.AsIs(action.Text)}, nil
 	}
 }
 
-func (s *Service) whereAgentWorks(ctx context.Context, deviceID string) (string, error) {
-	if deviceID == "" {
-		return "", nil
+func (s *Service) taskWithItsPlace(ctx context.Context, action core.Action) (wording.Text, error) {
+	if action.DeviceID == "" {
+		return wording.AsIs("“" + action.Task + "”"), nil
 	}
-	device, err := s.devices.Find(ctx, deviceID)
+	device, err := s.devices.Find(ctx, action.DeviceID)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
-	return "on " + device.DisplayName() + " ", nil
+	return wording.Say("on %s “%s”", device.DisplayName(), action.Task), nil
 }
 
 func shortAddress(page string) string {
@@ -136,28 +135,28 @@ func misfit(action core.Action) string {
 	return ""
 }
 
-func (s *Service) Preview(ctx context.Context, action core.Action) (string, error) {
+func (s *Service) Preview(ctx context.Context, action core.Action) (wording.Text, error) {
 	target, err := s.Target(ctx, action)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	switch action.Kind {
 	case core.ActionWake:
-		return "Wakes " + target.Name, s.hands.Waker.Wakeable(ctx, action.DeviceID)
+		return wording.Say("Wakes %s", target.Name), s.hands.Waker.Wakeable(ctx, action.DeviceID)
 	case core.ActionRunJob:
-		return "Runs " + target.Name, s.hands.Jobs.MayStart(ctx, uuid.MustParse(action.JobID))
+		return wording.Say("Runs %s", target.Name), s.hands.Jobs.MayStart(ctx, uuid.MustParse(action.JobID))
 	case core.ActionRing:
-		return "Rings " + target.Name, s.hands.Ringer.Ringable(ctx, action.DeviceID)
+		return wording.Say("Rings %s", target.Name), s.hands.Ringer.Ringable(ctx, action.DeviceID)
 	case core.ActionSendPage:
-		return "Sends " + target.Name, s.hands.Pages.TakesPages(ctx, action.DeviceID)
+		return wording.Say("Sends %s", target.Name), s.hands.Pages.TakesPages(ctx, action.DeviceID)
 	case core.ActionStartAgent:
-		return "Asks an agent " + target.Name, s.hands.Agents.WhyNoAgent(ctx, action.DeviceID)
+		return wording.Say("Asks an agent %s", target.Name), s.hands.Agents.WhyNoAgent(ctx, action.DeviceID)
 	case core.ActionPauseAgents:
-		return "Pauses " + target.Name, nil
+		return wording.Say("Pauses all agents"), nil
 	case core.ActionResumeAgents:
-		return "Lets " + target.Name + " go on", nil
+		return wording.Say("Lets all agents go on"), nil
 	default:
-		return "Sends “" + target.Name + "”", nil
+		return wording.Say("Sends “%s”", target.Name), nil
 	}
 }
 
@@ -168,23 +167,23 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	}
 	switch action.Kind {
 	case core.ActionWake:
-		return core.Deed{Said: "Waking " + target.Name, Effects: comesOn(action.DeviceID)}, s.hands.Waker.Wake(ctx, action.DeviceID)
+		return core.Deed{Said: wording.Say("Waking %s", target.Name), Effects: comesOn(action.DeviceID)}, s.hands.Waker.Wake(ctx, action.DeviceID)
 	case core.ActionRunJob:
 		computerID, err := s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID), source)
-		return core.Deed{Said: "Started " + target.Name, Effects: worksOn(action.JobID, computerID)}, err
+		return core.Deed{Said: wording.Say("Started %s", target.Name), Effects: worksOn(action.JobID, computerID)}, err
 	case core.ActionRing:
-		return core.Deed{Said: "Rang " + target.Name}, s.hands.Ringer.Ring(ctx, action.DeviceID, wording.AsIs(source.Name))
+		return core.Deed{Said: wording.Say("Rang %s", target.Name)}, s.hands.Ringer.Ring(ctx, action.DeviceID, wording.AsIs(source.Name))
 	case core.ActionSendPage:
-		return core.Deed{Said: "Sent " + target.Name, Effects: isShown(source.Name + " " + action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
+		return core.Deed{Said: wording.Say("Sent %s", target.Name), Effects: isShown(source.Name + " " + action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
 	case core.ActionStartAgent:
 		said, err := s.startAgent(ctx, source, action)
 		return core.Deed{Said: said}, err
 	case core.ActionPauseAgents:
-		return core.Deed{Said: "Paused " + target.Name}, s.hands.Pauser.PauseAgents(ctx)
+		return core.Deed{Said: wording.Say("Paused all agents")}, s.hands.Pauser.PauseAgents(ctx)
 	case core.ActionResumeAgents:
-		return core.Deed{Said: "Let " + target.Name + " go on"}, s.hands.Pauser.ResumeAgents(ctx)
+		return core.Deed{Said: wording.Say("Let all agents go on")}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
-		return core.Deed{Said: "Sent a message", Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
+		return core.Deed{Said: wording.Say("Sent a message"), Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
 			Title:      wording.AsIs(source.Name),
 			Body:       wording.AsIs(action.Text),
 			Category:   core.CategoryRules,
@@ -197,7 +196,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	}
 }
 
-func (s *Service) startAgent(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
+func (s *Service) startAgent(ctx context.Context, source core.ActionSource, action core.Action) (wording.Text, error) {
 	task := core.AgentTask{Text: action.Task, Title: action.Task, NodeID: action.DeviceID, OnlyHere: action.DeviceID != ""}
 	if task.NodeID == "" {
 		task.NodeID = source.DeviceID
@@ -207,7 +206,7 @@ func (s *Service) startAgent(ctx context.Context, source core.ActionSource, acti
 	}
 	place, err := s.hands.Agents.StartAgent(ctx, task)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
-	return "Asked " + place, nil
+	return wording.Say("Asked %s", place), nil
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func (s *Service) Startable(ctx context.Context, jobID uuid.UUID) (core.ActionTarget, error) {
@@ -14,7 +15,7 @@ func (s *Service) Startable(ctx context.Context, jobID uuid.UUID) (core.ActionTa
 	if err != nil {
 		return core.ActionTarget{}, missing(err)
 	}
-	return core.ActionTarget{Name: job.Name, StartsAgent: job.Kind == kindAgentPrompt}, nil
+	return core.ActionTarget{Name: wording.AsIs(job.Name), StartsAgent: job.Kind == kindAgentPrompt}, nil
 }
 
 func (s *Service) MayStart(ctx context.Context, jobID uuid.UUID) error {

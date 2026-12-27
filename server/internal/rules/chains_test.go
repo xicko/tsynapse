@@ -119,7 +119,7 @@ func TestAChainHasAnEnd(t *testing.T) {
 	var last Rule
 	for place := range longestChain + 1 {
 		wake := core.Action{Kind: core.ActionWake, DeviceID: device(place + 1)}
-		bench.actions.names[wake] = wake.DeviceID
+		bench.actions.names[wake] = wording.AsIs(wake.DeviceID)
 		last = bench.create(fmt.Sprintf("Rule %d", place+1), RuleTrigger{Kind: core.MomentDeviceOn, DeviceID: device(place)}, wake)
 	}
 	for place := range longestChain + 1 {

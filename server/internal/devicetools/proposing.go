@@ -27,7 +27,7 @@ func (s *Service) propose(ctx context.Context, asked core.DeviceAsk, wanted node
 	if err != nil {
 		return core.DeviceAnswer{}, err
 	}
-	lines := []string{"rule: " + plain(sentence), "at most: " + perHour(cmp.Or(suggested.MostPerHour, core.UsualRunsPerHour))}
+	lines := []string{"rule: " + plain(sentence.String()), "at most: " + perHour(cmp.Or(suggested.MostPerHour, core.UsualRunsPerHour))}
 	if suggested.Name != "" {
 		lines = append(lines, "name: "+plain(suggested.Name))
 	}
@@ -42,7 +42,7 @@ func (s *Service) propose(ctx context.Context, asked core.DeviceAsk, wanted node
 	if err := s.audit.Record(ctx, ruleAction, ruleID, core.Succeeded); err != nil {
 		s.logger.Error("record a rule of an agent", "rule", ruleID, "error", err)
 	}
-	told := "The rule is on: " + sentence + ". The owner finds it under Schedules, Rules, and can change it or turn it off there."
+	told := "The rule is on: " + sentence.String() + ". The owner finds it under Schedules, Rules, and can change it or turn it off there."
 	if len(inTheWay) > 0 {
 		told += " It could not do everything now, so tell the owner why. " + strings.Join(inTheWay, ". ") + "."
 	}

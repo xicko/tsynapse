@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -32,7 +33,7 @@ type Service struct {
 	moments      chan core.Moment
 	chains       chains
 	toldAt       map[uuid.UUID]time.Time
-	problems     map[string]string
+	problems     map[string]wording.Text
 	tags         core.Tags
 	jobs         core.JobNames
 }
@@ -53,7 +54,7 @@ func (s *Service) UseTags(tags core.Tags) {
 	s.tags = tags
 }
 
-func (s *Service) KnowProblems(labels map[string]string) {
+func (s *Service) KnowProblems(labels map[string]wording.Text) {
 	s.problems = labels
 }
 
@@ -190,7 +191,8 @@ func (s *Service) listRuns(ctx context.Context, input *RunsInput) (*core.Output[
 	if err != nil {
 		return nil, fmt.Errorf("list the runs of a rule: %w", err)
 	}
-	page := core.NewPage(runs, input.Limit, toRun, func(run store.RuleRun) uuid.UUID { return run.ID })
+	reader := wording.OfReader(ctx)
+	page := core.NewPage(runs, input.Limit, func(run store.RuleRun) RuleRun { return toRun(run, reader) }, func(run store.RuleRun) uuid.UUID { return run.ID })
 	return &core.Output[core.Page[RuleRun]]{Body: page}, nil
 }
 
@@ -226,7 +228,7 @@ func (s *Service) present(ctx context.Context, rows ...store.Rule) (map[uuid.UUI
 	}
 	last := make(map[uuid.UUID]*RuleRun, len(newest))
 	for _, run := range newest {
-		last[run.RuleID] = new(toRun(run))
+		last[run.RuleID] = new(toRun(run, wording.OfReader(ctx)))
 	}
 	shown := make(map[uuid.UUID]Rule, len(rows))
 	for _, row := range rows {
@@ -255,54 +257,58 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 		LastRanAt:   row.LastRanAt,
 		CreatedAt:   row.CreatedAt,
 	}
-	if rule.TriggerName, err = s.nameOf(ctx, trigger); err != nil && !errors.Is(err, core.ErrNotFound) {
+	reader := wording.OfReader(ctx)
+	name, err := s.nameOf(ctx, trigger)
+	if err != nil && !errors.Is(err, core.ErrNotFound) {
 		return Rule{}, err
 	}
+	rule.TriggerName = name.In(reader)
 	for _, action := range actions {
 		target, err := s.actions.Target(ctx, action)
 		if err != nil && !errors.Is(err, core.ErrNotFound) {
 			return Rule{}, fmt.Errorf("read what a rule does: %w", err)
 		}
-		rule.Actions = append(rule.Actions, RuleAction{Action: action, TargetName: target.Name})
+		rule.Actions = append(rule.Actions, RuleAction{Action: action, TargetName: target.Name.In(reader)})
 	}
 	return rule, nil
 }
 
-func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (string, error) {
+func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (wording.Text, error) {
 	switch trigger.Kind {
 	case core.MomentMessage:
 		if trigger.AppID == "" {
-			return "", nil
+			return wording.Text{}, nil
 		}
 		names, err := s.dependencies.AppNames.NamesOf(ctx, []string{trigger.AppID})
 		if err != nil {
-			return "", fmt.Errorf("find the app of a rule: %w", err)
+			return wording.Text{}, fmt.Errorf("find the app of a rule: %w", err)
 		}
-		return cmp.Or(names[trigger.AppID], trigger.AppID), nil
+		return wording.AsIs(cmp.Or(names[trigger.AppID], trigger.AppID)), nil
 	case core.MomentProblem:
 		return s.problems[trigger.Problem], nil
 	case core.MomentJobDone, core.MomentJobFailed:
 		job, err := s.actions.Target(ctx, core.Action{Kind: core.ActionRunJob, JobID: trigger.JobID})
 		if err != nil {
-			return "", fmt.Errorf("find the job of a rule: %w", err)
+			return wording.Text{}, fmt.Errorf("find the job of a rule: %w", err)
 		}
 		return job.Name, nil
 	case core.MomentTag:
-		return s.tags.NameOf(ctx, trigger.TagID)
+		name, err := s.tags.NameOf(ctx, trigger.TagID)
+		return wording.AsIs(name), err
 	default:
 		if trigger.Kind == core.MomentAgentDone && trigger.DeviceID == "" {
-			return "", nil
+			return wording.Text{}, nil
 		}
 		device, err := s.devices.Find(ctx, trigger.DeviceID)
 		if err != nil {
-			return "", fmt.Errorf("find the device of a rule: %w", err)
+			return wording.Text{}, fmt.Errorf("find the device of a rule: %w", err)
 		}
-		return device.DisplayName(), nil
+		return wording.AsIs(device.DisplayName()), nil
 	}
 }
 
-func toRun(run store.RuleRun) RuleRun {
-	shown := RuleRun{ID: run.ID.String(), State: run.State, Message: run.Message, At: run.At}
+func toRun(run store.RuleRun, reader wording.Language) RuleRun {
+	shown := RuleRun{ID: run.ID.String(), State: run.State, Message: cmp.Or(run.Texts.In(reader), run.Message), At: run.At}
 	if run.Times > 1 {
 		shown.Count = run.Times
 	}

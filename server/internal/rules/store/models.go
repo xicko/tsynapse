@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type Rule struct {
@@ -29,4 +30,5 @@ type RuleRun struct {
 	Message string
 	At      time.Time
 	Times   int32
+	Texts   wording.Text
 }

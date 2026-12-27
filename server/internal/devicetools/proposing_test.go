@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type fakeRules struct {
@@ -26,8 +27,8 @@ func (r *fakeRules) Parts(context.Context) (core.RuleParts, error) {
 	return r.parts, nil
 }
 
-func (r *fakeRules) InWords(_ context.Context, suggested core.SuggestedRule) (string, error) {
-	return "When " + string(suggested.Trigger.Kind) + " " + suggested.Trigger.DeviceID + suggested.Trigger.JobID + ", " + string(suggested.Actions[0].Kind) + " " + suggested.Actions[0].DeviceID, nil
+func (r *fakeRules) InWords(_ context.Context, suggested core.SuggestedRule) (wording.Text, error) {
+	return wording.AsIs("When " + string(suggested.Trigger.Kind) + " " + suggested.Trigger.DeviceID + suggested.Trigger.JobID + ", " + string(suggested.Actions[0].Kind) + " " + suggested.Actions[0].DeviceID), nil
 }
 
 func (r *fakeRules) TurnOn(ctx context.Context, suggested core.SuggestedRule) (ruleID string, inTheWay []string, err error) {

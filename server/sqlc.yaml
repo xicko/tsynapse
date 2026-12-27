@@ -707,6 +707,8 @@ sql:
         emit_empty_slices: true
         omit_unused_structs: true
         overrides:
+          - column: rule_runs.texts
+            go_type: github.com/xicko/tsynapse/server/internal/wording.Text
           - db_type: uuid
             go_type: github.com/google/uuid.UUID
           - db_type: uuid

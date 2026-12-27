@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func (b *bench) asCaller() context.Context {
@@ -23,8 +24,8 @@ func TestASuggestedRuleIsOneSentence(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	pause, resume, ring := core.Action{Kind: core.ActionPauseAgents}, core.Action{Kind: core.ActionResumeAgents}, core.Action{Kind: core.ActionRing, DeviceID: phoneID}
-	bench.actions.names[pause], bench.actions.names[resume], bench.actions.names[ring] = "all agents", "all agents", "phone"
-	bench.actions.names[sayUrgent] = sayUrgent.Text
+	bench.actions.names[pause], bench.actions.names[resume], bench.actions.names[ring] = wording.Say("all agents"), wording.Say("all agents"), wording.AsIs("phone")
+	bench.actions.names[sayUrgent] = wording.AsIs(sayUrgent.Text)
 	for want, suggested := range map[string]core.SuggestedRule{
 		"When phone comes home, wake desk":                                         {Trigger: comesHome, Actions: []core.Action{wakeDesk}},
 		"When phone leaves home, pause all agents, run Report and ring phone":      {Trigger: RuleTrigger{Kind: core.MomentAway, DeviceID: phoneID}, Actions: []core.Action{pause, runReport, ring}},
@@ -36,7 +37,7 @@ func TestASuggestedRuleIsOneSentence(t *testing.T) {
 		"When an agent on desk is done, ring phone":                                {Trigger: RuleTrigger{Kind: core.MomentAgentDone, DeviceID: deskID}, Actions: []core.Action{ring}},
 		"When Door is tapped, pause all agents":                                    {Trigger: RuleTrigger{Kind: core.MomentTag, TagID: tagID}, Actions: []core.Action{pause}},
 	} {
-		if got, err := bench.service.InWords(bench.asCaller(), suggested); err != nil || got != want {
+		if got, err := bench.service.InWords(bench.asCaller(), suggested); err != nil || got.String() != want {
 			t.Errorf("said %q, %v, want %q", got, err, want)
 		}
 	}
@@ -57,7 +58,7 @@ func TestASuggestedRuleRunsForThePersonWhoAsked(t *testing.T) {
 	bench.wantRan(wakeDesk)
 
 	long := core.Action{Kind: core.ActionMessage, Text: strings.Repeat("ä", 500)}
-	bench.actions.names[long] = long.Text
+	bench.actions.names[long] = wording.AsIs(long.Text)
 	id, _, err = bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{long}})
 	if err != nil {
 		t.Fatal(err)

@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -54,15 +53,15 @@ func (c chain) inOrderFor(login string) wording.Text {
 	return order
 }
 
-func (c chain) refusal(row store.Rule) (reason string, title wording.Text) {
+func (c chain) refusal(row store.Rule) (reason, title wording.Text) {
 	order := c.with(row).inOrderFor(row.Login)
 	switch {
 	case slices.ContainsFunc(c.links, func(one link) bool { return one.id == row.ID }):
-		return "It ends here, or it would go in a circle: " + order.String(), wording.Say("Rules go in a circle")
+		return wording.Say("It ends here, or it would go in a circle: %s", order), wording.Say("Rules go in a circle")
 	case len(c.links) >= longestChain:
-		return fmt.Sprintf("It ends here, because %d rules started one another: %s", len(c.links), order), wording.Say("Many rules started one another")
+		return wording.Say("It ends here, because %d rules started one another: %s", len(c.links), order), wording.Say("Many rules started one another")
 	default:
-		return "", wording.Text{}
+		return wording.Text{}, wording.Text{}
 	}
 }
 

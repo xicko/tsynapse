@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -33,8 +32,8 @@ const (
 )
 
 type result struct {
-	state   string
-	message string
+	state string
+	told  wording.Text
 }
 
 func (s *Service) Note(moment core.Moment) {
@@ -121,24 +120,24 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	defer cancel()
 	trigger, actions, err := partsOf(row)
 	if err != nil {
-		return result{state: stateFailed, message: httperror.BeginLarge(s.inWords(row, err))}
+		return result{state: stateFailed, told: s.inWords(row, err)}
 	}
 	if by.isEcho {
-		return result{state: stateSkipped, message: "What a rule sent starts none, and this came from " + by.links[len(by.links)-1].nameFor(row.Login).String()}
+		return result{state: stateSkipped, told: wording.Say("What a rule sent starts none, and this came from %s", by.links[len(by.links)-1].nameFor(row.Login))}
 	}
-	if reason, title := by.refusal(row); reason != "" {
+	if reason, title := by.refusal(row); !reason.IsEmpty() {
 		s.tellRefusal(ctx, row, by.with(row), title)
-		return result{state: stateSkipped, message: reason}
+		return result{state: stateSkipped, told: reason}
 	}
 	refusal, err := s.lockRefusal(ctx, by, actions)
 	if err == nil && refusal == "" {
 		refusal, err = s.refusal(ctx, row, trigger)
 	}
 	if err != nil {
-		return result{state: stateFailed, message: httperror.BeginLarge(s.inWords(row, err))}
+		return result{state: stateFailed, told: s.inWords(row, err)}
 	}
 	if refusal != "" {
-		return result{state: stateSkipped, message: refusal}
+		return result{state: stateSkipped, told: wording.Known(refusal)}
 	}
 	ended := s.act(ctx, row, actions, by.with(row), core.ActionSource{
 		Kind: core.SourceRule, Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()},
@@ -175,18 +174,18 @@ func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigg
 
 func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action, by chain, source core.ActionSource) result {
 	ended := result{state: stateDone}
-	var told []string
+	var told []wording.Text
 	for _, action := range actions {
 		done, err := s.actions.Run(ctx, source, action)
 		if err != nil {
 			ended.state = stateFailed
-			done.Said = httperror.BeginLarge(strings.TrimPrefix(done.Said+": ", ": ") + s.inWords(row, err))
-		} else {
-			s.chains.await(by, done.Effects, s.dependencies.Now())
+			told = append(told, afterWhat(done.Said, s.inWords(row, err)))
+			continue
 		}
+		s.chains.await(by, done.Effects, s.dependencies.Now())
 		told = append(told, done.Said)
 	}
-	ended.message = strings.Join(told, "\n")
+	ended.told = wording.Join(told, "\n")
 	return ended
 }
 
@@ -231,18 +230,25 @@ func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment 
 	return told
 }
 
-func (s *Service) inWords(row store.Rule, err error) string {
+func afterWhat(said, problem wording.Text) wording.Text {
+	if said.IsEmpty() {
+		return problem
+	}
+	return wording.Join([]wording.Text{said, problem}, ": ")
+}
+
+func (s *Service) inWords(row store.Rule, err error) wording.Text {
 	var known huma.StatusError
 	switch {
 	case errors.Is(err, core.ErrNotFound):
-		return "what it was for is gone"
+		return wording.Say("What it was for is gone")
 	case errors.As(err, &known):
-		return known.Error()
+		return wording.Known(httperror.BeginLarge(known.Error()))
 	case errors.Is(err, context.DeadlineExceeded):
-		return "it took too long"
+		return wording.Say("It took too long")
 	default:
 		s.dependencies.Logger.Error("run a rule", "rule", row.ID, "error", err)
-		return "something went wrong in the hub"
+		return wording.Say("Something went wrong in the hub")
 	}
 }
 
@@ -260,14 +266,14 @@ func (s *Service) keep(ctx context.Context, row store.Rule, ended result) {
 func (s *Service) store(ctx context.Context, queries *store.Queries, row store.Rule, ended result) error {
 	now := s.dependencies.Now()
 	if ended.state == stateSkipped {
-		repeated, err := queries.SkipAgain(ctx, store.SkipAgainParams{RuleID: row.ID, Message: ended.message, At: now})
+		repeated, err := queries.SkipAgain(ctx, store.SkipAgainParams{RuleID: row.ID, Message: ended.told.String(), At: now})
 		if err != nil || repeated > 0 {
 			return err
 		}
 	} else if err := queries.NoteRan(ctx, store.NoteRanParams{ID: row.ID, At: now}); err != nil {
 		return err
 	}
-	if err := queries.AddRun(ctx, store.AddRunParams{RuleID: row.ID, State: ended.state, Message: ended.message, At: now}); err != nil {
+	if err := queries.AddRun(ctx, store.AddRunParams{RuleID: row.ID, State: ended.state, Message: ended.told.String(), Texts: ended.told, At: now}); err != nil {
 		return err
 	}
 	kept := int64(keptRuns)

@@ -6,8 +6,8 @@ import (
 	"errors"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 func (s *Service) try(ctx context.Context, input *PathInput) (*core.Output[RuleTrial], error) {
@@ -23,12 +23,13 @@ func (s *Service) try(ctx context.Context, input *PathInput) (*core.Output[RuleT
 	if err != nil {
 		return nil, err
 	}
+	reader := wording.OfReader(ctx)
 	trial := RuleTrial{Works: problem == "", Problem: problem, Steps: make([]RuleTrialStep, 0, len(actions))}
 	for _, action := range actions {
 		text, err := s.actions.Preview(ctx, action)
-		step := RuleTrialStep{Text: cmp.Or(text, "Does nothing")}
+		step := RuleTrialStep{Text: cmp.Or(text, wording.Say("Does nothing")).In(reader)}
 		if err != nil {
-			step.Problem = httperror.BeginLarge(s.inWords(row, err))
+			step.Problem = s.inWords(row, err).In(reader)
 			trial.Works = false
 		}
 		trial.Steps = append(trial.Steps, step)

@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/tags/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var startRules = core.Action{Kind: core.ActionStartRules}
@@ -173,13 +174,13 @@ func (s *Service) present(ctx context.Context, row store.Tag) (Tag, error) {
 	if err != nil && !errors.Is(err, core.ErrNotFound) {
 		return Tag{}, fmt.Errorf("read what a tag does: %w", err)
 	}
-	tag.TargetName = target.Name
+	tag.TargetName = target.Name.In(wording.OfReader(ctx))
 	return tag, nil
 }
 
 func (s *Service) targetOf(ctx context.Context, action core.Action) (core.ActionTarget, error) {
 	if action == startRules {
-		return core.ActionTarget{Name: "its rules", StartsAgent: true}, nil
+		return core.ActionTarget{Name: wording.Say("its rules"), StartsAgent: true}, nil
 	}
 	return s.actions.Target(ctx, action)
 }

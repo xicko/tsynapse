@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -24,14 +25,14 @@ func (s *Service) WhyNoAgent(ctx context.Context, nodeID string) error {
 	return err
 }
 
-func (s *Service) StartAgent(ctx context.Context, task core.AgentTask) (string, error) {
+func (s *Service) StartAgent(ctx context.Context, task core.AgentTask) (wording.Text, error) {
 	caller, err := callerOf(ctx)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	chosen, err := s.whoTakes(ctx, task)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	wanted := order{
 		caller:      identity.Caller{Login: caller.Login},
@@ -44,28 +45,28 @@ func (s *Service) StartAgent(ctx context.Context, task core.AgentTask) (string, 
 	ctx = context.WithoutCancel(ctx)
 	created, err := s.create(ctx, wanted, s.policiesFor(ctx, wanted))
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	s.noteStart(ctx, created...)
 	if err := s.openLate(ctx, created[0].ID); err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	started, err := s.find(ctx, created[0].ID)
 	if err != nil {
-		return "", err
+		return wording.Text{}, err
 	}
 	if started.State == stateFailed {
-		return "", huma.Error409Conflict("the agent did not start. Its page says why")
+		return wording.Text{}, huma.Error409Conflict("the agent did not start. Its page says why")
 	}
 	device, err := s.devices.Find(ctx, chosen.NodeID)
 	if err != nil {
-		return "", fmt.Errorf("find the computer of a new agent: %w", err)
+		return wording.Text{}, fmt.Errorf("find the computer of a new agent: %w", err)
 	}
-	place := nameOf(chosen.Provider) + " on " + device.DisplayName()
+	name, computer := nameOf(chosen.Provider), device.DisplayName()
 	if isUnlaunched(started) {
-		place += ", which starts as soon as the computer answers"
+		return wording.Say("%s on %s, which starts as soon as the computer answers", name, computer), nil
 	}
-	return place, nil
+	return wording.Say("%s on %s", name, computer), nil
 }
 
 func (s *Service) whoTakes(ctx context.Context, task core.AgentTask) (candidate, error) {

@@ -1,6 +1,10 @@
 package core
 
-import "context"
+import (
+	"context"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
+)
 
 const (
 	UsualRunsPerHour = 6
@@ -37,7 +41,7 @@ type RuleParts struct {
 
 type RuleSuggestions interface {
 	Parts(ctx context.Context) (RuleParts, error)
-	InWords(ctx context.Context, suggested SuggestedRule) (string, error)
+	InWords(ctx context.Context, suggested SuggestedRule) (wording.Text, error)
 	TurnOn(ctx context.Context, suggested SuggestedRule) (ruleID string, inTheWay []string, err error)
 }
 
