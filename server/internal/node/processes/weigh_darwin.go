@@ -8,10 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/systemlibrary"
 )
 
-const (
-	systemLibrary = "/usr/lib/libSystem.B.dylib"
-	usageVersion  = 1
-)
+const usageVersion = 1
 
 const (
 	usedByUser         = 2
@@ -37,7 +34,7 @@ type usageReader struct {
 var openUsageReader = sync.OnceValues(func() (*usageReader, error) {
 	opened := &usageReader{}
 	var readRate func(rate *clockRate) int32
-	if err := systemlibrary.Open(systemLibrary, map[string]any{"proc_pid_rusage": &opened.read, "mach_timebase_info": &readRate}); err != nil {
+	if err := systemlibrary.Open(systemlibrary.System, map[string]any{"proc_pid_rusage": &opened.read, "mach_timebase_info": &readRate}); err != nil {
 		return nil, err
 	}
 	if failed := readRate(&opened.rate); failed != 0 || opened.rate.denominator == 0 {

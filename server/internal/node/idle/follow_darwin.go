@@ -12,8 +12,6 @@ import (
 )
 
 const (
-	systemPath = "/usr/lib/libSystem.B.dylib"
-
 	sameFile       = 1
 	longestSignals = 256
 )
@@ -25,12 +23,12 @@ func follow(ctx context.Context, changed func()) error {
 }
 
 func hear(ctx context.Context, names []string, changed func()) error {
-	var register func(name string, file *int32, flags int32, token *int32) uint32
+	var register func(name string, file *uint32, flags int32, token *int32) uint32
 	var cancel func(token int32) uint32
-	if err := systemlibrary.Open(systemPath, map[string]any{"notify_register_file_descriptor": &register, "notify_cancel": &cancel}); err != nil {
+	if err := systemlibrary.Open(systemlibrary.System, map[string]any{"notify_register_file_descriptor": &register, "notify_cancel": &cancel}); err != nil {
 		return err
 	}
-	var file int32
+	var file uint32
 	for place, name := range names {
 		var token int32
 		if failed := register(name, &file, int32(min(place, sameFile)), &token); failed != 0 {

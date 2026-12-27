@@ -9,30 +9,16 @@ import (
 )
 
 const (
-	OwnSession = ^uint32(0)
-
 	currentServer = 0
 	askDetails    = 25
 	firstLevel    = 1
-	stateLocked   = 0
 )
 
 var querySession = windows.NewLazySystemDLL("wtsapi32.dll").NewProc("WTSQuerySessionInformationW")
 
-type Details struct {
-	level uint32
-	_     [2]uint32
-	State uint32
-	flags int32
-}
-
-func (d Details) IsLocked() bool {
-	return d.flags == stateLocked
-}
-
 func DetailsOf(id uint32) (details Details, err error) {
 	err = Ask(id, askDetails, func(answer *Details, size uint32) error {
-		if uintptr(size) < unsafe.Sizeof(Details{}) || answer.level != firstLevel {
+		if uintptr(size) < unsafe.Sizeof(Details{}) || answer.Level != firstLevel {
 			return errors.New("the answer has an unknown form")
 		}
 		details = *answer

@@ -37,7 +37,7 @@ func TestAnotherAccountIsNotAtTheScreen(t *testing.T) {
 func TestTheLockIsHeardUntilTheEnd(t *testing.T) {
 	t.Parallel()
 	var post func(name string) uint32
-	if err := systemlibrary.Open(systemPath, map[string]any{"notify_post": &post}); err != nil {
+	if err := systemlibrary.Open(systemlibrary.System, map[string]any{"notify_post": &post}); err != nil {
 		t.Fatal(err)
 	}
 	locks := fmt.Sprintf("com.xicko.tsynapse.test.%d.locks", os.Getpid())

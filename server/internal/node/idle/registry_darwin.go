@@ -10,9 +10,6 @@ import (
 )
 
 const (
-	foundationPath = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
-	registryPath   = "/System/Library/Frameworks/IOKit.framework/IOKit"
-
 	usualPort      = 0
 	usualAllocator = 0
 	noOptions      = 0
@@ -47,7 +44,7 @@ var openRegistry = sync.OnceValues(func() (*registry, error) {
 	var describe func(class string) reference
 	var find func(port uint32, description reference) uint32
 	var findRoot func(port uint32) uint32
-	if err := systemlibrary.Open(foundationPath, map[string]any{
+	if err := systemlibrary.Open(systemlibrary.Foundation, map[string]any{
 		"CFArrayGetCount":           &opened.count,
 		"CFArrayGetValueAtIndex":    &opened.item,
 		"CFDictionaryGetValue":      &opened.value,
@@ -58,7 +55,7 @@ var openRegistry = sync.OnceValues(func() (*registry, error) {
 	}); err != nil {
 		return nil, err
 	}
-	if err := systemlibrary.Open(registryPath, map[string]any{
+	if err := systemlibrary.Open(systemlibrary.IOKit, map[string]any{
 		"IORegistryEntryCreateCFProperty": &opened.property,
 		"IORegistryGetRootEntry":          &findRoot,
 		"IOServiceGetMatchingService":     &find,
