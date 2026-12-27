@@ -35,16 +35,17 @@ var usualTurnLimits = turnLimits{prompt: time.Second, snapshot: 500 * time.Milli
 var errNoTurn = nodelink.Errorf(nodelink.CodeNotFound, "this turn is no longer known")
 
 type turn struct {
-	Number  int64         `json:"number"`
-	Last    int64         `json:"last,omitempty"`
-	Prompt  string        `json:"prompt,omitempty"`
-	Began   time.Time     `json:"began"`
-	Ended   time.Time     `json:"ended,omitzero"`
-	From    git.Snapshot  `json:"from"`
-	To      *git.Snapshot `json:"to,omitempty"`
-	Files   int64         `json:"files,omitempty"`
-	Added   int64         `json:"added,omitempty"`
-	Removed int64         `json:"removed,omitempty"`
+	Number    int64         `json:"number"`
+	Last      int64         `json:"last,omitempty"`
+	TakesBack int64         `json:"takesBack,omitempty"`
+	Prompt    string        `json:"prompt,omitempty"`
+	Began     time.Time     `json:"began"`
+	Ended     time.Time     `json:"ended,omitzero"`
+	From      git.Snapshot  `json:"from"`
+	To        *git.Snapshot `json:"to,omitempty"`
+	Files     int64         `json:"files,omitempty"`
+	Added     int64         `json:"added,omitempty"`
+	Removed   int64         `json:"removed,omitempty"`
 }
 
 func (t turn) last() int64 {

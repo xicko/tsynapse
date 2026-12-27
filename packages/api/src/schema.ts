@@ -1120,6 +1120,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/take-back': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Look at what would change when the last turn of an agent is taken back */
+    readonly get: operations['look-at-agent-take-back'];
+    readonly put?: never;
+    /** Put the files in the worktree of an agent back as they were before its last turn. Commits stay */
+    readonly post: operations['take-back-agent-turn'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/turns': {
     readonly parameters: {
       readonly query?: never;
@@ -5067,6 +5085,80 @@ export interface components {
        */
       readonly room?: number;
     };
+    readonly AgentStayingFile: {
+      readonly path: string;
+      /**
+       * @description Too large to be kept, in a repository of its own, changed again after the turn, or something else is at its place now
+       * @enum {string}
+       */
+      readonly reason: 'large' | 'nested' | 'changed_later' | 'in_the_way';
+    };
+    readonly AgentTakeBack: {
+      /** Format: int64 */
+      readonly added: number;
+      /** Format: date-time */
+      readonly beganAt?: string;
+      /**
+       * Format: int64
+       * @description Commits since the turn began. They stay
+       */
+      readonly commits: number;
+      /** @description What happens to the files when the turn is taken back */
+      readonly files: readonly components['schemas']['AgentChangedFile'][];
+      /**
+       * @description Why the last turn cannot be taken back
+       * @enum {string}
+       */
+      readonly obstacle?:
+        | 'no_worktree'
+        | 'at_work'
+        | 'shared'
+        | 'no_turn'
+        | 'nothing'
+        | 'state_gone'
+        | 'no_git'
+        | 'no_repository'
+        | 'ignored'
+        | 'slow'
+        | 'not_begun'
+        | 'no_folder'
+        | 'unreadable';
+      /** @description The beginning of the message that started the turn */
+      readonly prompt: string;
+      /**
+       * Format: int64
+       * @description How many of them a remote has
+       */
+      readonly pushed: number;
+      /** Format: int64 */
+      readonly removed: number;
+      /** @description Names what this answer shows. Send it to say yes to exactly that */
+      readonly state?: string;
+      /** @description Files of the turn that stay as they are */
+      readonly stays: readonly components['schemas']['AgentStayingFile'][];
+      /**
+       * Format: int64
+       * @description How many more files stay
+       */
+      readonly staysUnlisted: number;
+      /** @description False when nothing was written, because this was only a look or because the files changed since the look */
+      readonly takenBack: boolean;
+      /**
+       * Format: int64
+       * @description The turn that the last turn took back, so that this brings its changes again. Missing for a turn of the agent
+       */
+      readonly takesBack?: number;
+      /**
+       * Format: int64
+       * @description The number of the last turn
+       */
+      readonly turn: number;
+      /**
+       * Format: int64
+       * @description How many more files there are
+       */
+      readonly unlisted: number;
+    };
     readonly AgentTarget: {
       /** @description Where the agent works. Needed for everything but a question */
       readonly directory?: string;
@@ -5207,6 +5299,11 @@ export interface components {
       readonly prompt: string;
       /** Format: int64 */
       readonly removed: number;
+      /**
+       * Format: int64
+       * @description The turn whose changes were taken back here. Missing for a turn of the agent
+       */
+      readonly takesBack?: number;
     };
     readonly AgentTurnList: {
       /** @description The last turns, oldest first */
@@ -8039,6 +8136,10 @@ export interface components {
        */
       readonly state: 'done' | 'repeated' | 'locked';
     };
+    readonly TakeBackInputBody: {
+      /** @description The state from the look */
+      readonly state: string;
+    };
     readonly TapInputBody: {
       /** @description What the sticker holds */
       readonly code: string;
@@ -8702,6 +8803,8 @@ export type AgentSiteList = components['schemas']['AgentSiteList'];
 export type AgentSiteView = components['schemas']['AgentSiteView'];
 export type AgentSkill = components['schemas']['AgentSkill'];
 export type AgentSkillList = components['schemas']['AgentSkillList'];
+export type AgentStayingFile = components['schemas']['AgentStayingFile'];
+export type AgentTakeBack = components['schemas']['AgentTakeBack'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
@@ -8950,6 +9053,7 @@ export type SummaryApp = components['schemas']['SummaryApp'];
 export type SummaryAppList = components['schemas']['SummaryAppList'];
 export type Tag = components['schemas']['Tag'];
 export type TagTap = components['schemas']['TagTap'];
+export type TakeBackInputBody = components['schemas']['TakeBackInputBody'];
 export type TapInputBody = components['schemas']['TapInputBody'];
 export type TemperatureVitals = components['schemas']['TemperatureVitals'];
 export type Terminal = components['schemas']['Terminal'];
@@ -11411,6 +11515,74 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'look-at-agent-take-back': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTakeBack'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'take-back-agent-turn': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['TakeBackInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTakeBack'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -25,6 +25,7 @@ type Baseline struct {
 	Prefix string          `json:"prefix"`
 	Format string          `json:"format"`
 	Tree   string          `json:"tree"`
+	Commit string          `json:"commit,omitempty"`
 	Taken  time.Time       `json:"taken"`
 	Large  map[string]Mark `json:"large,omitempty"`
 }
@@ -75,6 +76,9 @@ func (p Program) Begin(ctx context.Context, directory, folder string) (Baseline,
 		return Baseline{}, err
 	}
 	baseline.Large = left.large
+	if baseline.Commit, err = p.commitIn(ctx, place.Folder); err != nil {
+		return Baseline{}, err
+	}
 	baseline.Tree, err = inside.writeTree(ctx)
 	return baseline, err
 }
@@ -122,7 +126,7 @@ func (p private) store(ctx context.Context) (leftOut, error) {
 		return leftOut{}, fmt.Errorf("look for changed files: %w", err)
 	}
 	left := leftOut{large: map[string]Mark{}}
-	var kept []string
+	var kept, replaced []string
 	stored := int64(0)
 	for _, record := range distinct(records(output)) {
 		path, isNew := strings.CutPrefix(record, newMark)
@@ -143,7 +147,16 @@ func (p private) store(ctx context.Context) (leftOut, error) {
 			}
 			stored += details.Size()
 		}
+		if err == nil && details.IsDir() && !isNew && !p.isRepository(path) {
+			replaced = append(replaced, path)
+			continue
+		}
 		kept = append(kept, path)
+	}
+	if len(replaced) > 0 {
+		if _, err := p.run(ctx, joined(distinct(replaced)), "update-index", "-z", "--force-remove", "--stdin"); err != nil {
+			return leftOut{}, fmt.Errorf("leave files out that are folders now: %w", err)
+		}
 	}
 	if len(kept) > 0 {
 		if _, err := p.run(ctx, joined(distinct(kept)), "update-index", "-z", "--add", "--remove", "--replace", "--stdin"); err != nil {
@@ -151,6 +164,11 @@ func (p private) store(ctx context.Context) (leftOut, error) {
 		}
 	}
 	return left, nil
+}
+
+func (p private) isRepository(path string) bool {
+	_, err := os.Lstat(filepath.Join(p.folder, filepath.FromSlash(path), repositoryFolder))
+	return err == nil
 }
 
 func (p private) writeTree(ctx context.Context) (string, error) {

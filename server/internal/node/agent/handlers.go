@@ -56,6 +56,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentTurns:       e.turns,
 		nodelink.MethodAgentTurnChanges: e.turnChanges,
 		nodelink.MethodAgentTurnDiff:    e.turnDiff,
+		nodelink.MethodAgentTakeBack:    e.takeBack,
 
 		nodelink.MethodAgentBranch:         e.branch,
 		nodelink.MethodAgentBranches:       e.branches,

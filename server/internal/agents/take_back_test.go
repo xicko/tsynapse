@@ -1,0 +1,119 @@
+package agents
+
+import (
+	"net/http"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (b *bench) takeBack(id, state string) AgentTakeBack {
+	b.t.Helper()
+	path := "/agent-sessions/" + id + "/take-back"
+	if state == "" {
+		response := b.phone.Get(path)
+		coretest.WantStatus(b.t, response.Code, http.StatusOK)
+		return coretest.Decode[AgentTakeBack](b.t, response.Body.Bytes())
+	}
+	response := b.phone.Post(path, map[string]any{"state": state})
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[AgentTakeBack](b.t, response.Body.Bytes())
+}
+
+func (b *bench) restingApart() string {
+	b.t.Helper()
+	b.makesWorktrees()
+	id := b.start(apart())[0].ID
+	event := state(1, 1, stateIdle)
+	event.ResumeToken = "token"
+	b.deliver(id, event)
+	return id
+}
+
+func TestATurnIsTakenBackAfterALook(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.restingApart()
+	began := time.Date(2026, 12, 26, 20, 0, 0, 0, time.UTC)
+	var asked []nodelink.AgentTakeBackAsk
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentTakeBack] = func(_ string, parameters any) (any, error) {
+		request, _ := parameters.(nodelink.AgentTakeBackAsk)
+		asked = append(asked, request)
+		return nodelink.AgentTakeBack{
+			Done: request.State == "2.a.b", State: "2.a.b", Turn: 2, Prompt: strings.Repeat("ä", turnPromptMax+1), Began: began,
+			Changes: nodelink.AgentChanges{Files: []nodelink.AgentChangedFile{{Kind: "delete", Path: "a.go", Removed: 4}}, Removed: 4},
+			Stays:   []nodelink.AgentStaying{{Path: "film.mp4", Reason: nodelink.StaysLarge}, {Path: "b.go", Reason: "a new reason"}},
+			Commits: 2, Pushed: 1,
+		}, nil
+	}
+	wanted := AgentTakeBack{
+		State: "2.a.b", Turn: 2, Prompt: strings.Repeat("ä", turnPromptMax-1) + "…", BeganAt: &began,
+		Files: []AgentChangedFile{{Kind: "delete", Path: "a.go", Removed: 4}}, Removed: 4,
+		Stays:   []AgentStayingFile{{Path: "film.mp4", Reason: "large"}, {Path: "b.go", Reason: "in_the_way"}},
+		Commits: 2, Pushed: 1,
+	}
+	if look := b.takeBack(id, ""); !reflect.DeepEqual(look, wanted) {
+		t.Fatalf("the look is %+v", look)
+	}
+	if old := b.takeBack(id, "1.a.b"); !reflect.DeepEqual(old, wanted) {
+		t.Fatalf("an old look gives %+v", old)
+	}
+	entry := coretest.AuditEntry{Action: takeBackAction, Target: id, Outcome: core.Succeeded}
+	if slices.Contains(b.fixture.Audit.Entries(), entry) {
+		t.Fatal("the audit log names a taking back that did not happen")
+	}
+	wanted.TakenBack = true
+	if done := b.takeBack(id, "2.a.b"); !reflect.DeepEqual(done, wanted) {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	if !slices.Contains(b.fixture.Audit.Entries(), entry) {
+		t.Fatal("the audit log does not name the taking back")
+	}
+	if !slices.Equal(asked, []nodelink.AgentTakeBackAsk{{SessionID: id}, {SessionID: id, State: "1.a.b"}, {SessionID: id, State: "2.a.b"}}) {
+		t.Fatalf("the node was asked %+v", asked)
+	}
+}
+
+func TestATurnStaysWhereTakingItBackIsNotSafe(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	asked := b.answerWith(nodelink.MethodAgentTakeBack, nodelink.AgentTakeBack{Done: true}, nil)
+	inMainFolder := b.finishOne()
+	resting := b.restingApart()
+	working := b.start(apart())[0].ID
+	for id, wanted := range map[string]string{inMainFolder: "no_worktree", working: "at_work", resting: "shared"} {
+		for _, state := range []string{"", "2.a.b"} {
+			if answer := b.takeBack(id, state); answer.Obstacle != wanted || answer.TakenBack {
+				t.Errorf("instead of %s the answer is %+v", wanted, answer)
+			}
+		}
+	}
+	if len(*asked) != 0 {
+		t.Fatalf("the node was asked %+v", *asked)
+	}
+	path := "/agent-sessions/" + uuid.NewString() + "/take-back"
+	coretest.WantStatus(t, b.phone.Get(path).Code, http.StatusNotFound)
+	coretest.WantStatus(t, b.phone.Post(path, map[string]any{"state": "1.a.b"}).Code, http.StatusNotFound)
+	coretest.WantStatus(t, b.phone.Post("/agent-sessions/"+resting+"/take-back", map[string]any{"state": ""}).Code, http.StatusUnprocessableEntity)
+}
+
+func TestAnOlderComputerTakesNoTurnBack(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.restingApart()
+	b.answerWith(nodelink.MethodAgentTakeBack, nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"))
+	response := b.phone.Get("/agent-sessions/" + id + "/take-back")
+	coretest.WantStatus(t, response.Code, http.StatusConflict)
+	if problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); problem.Type != "urn:tsynapse:"+olderNode || !strings.Contains(problem.Detail, "take back a turn") {
+		t.Fatalf("the problem is %+v", problem)
+	}
+}

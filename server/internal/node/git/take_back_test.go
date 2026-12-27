@@ -1,0 +1,259 @@
+//go:build darwin || linux
+
+package git
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func (b *bench) plan(baseline Baseline, from Snapshot, to *Snapshot) Return {
+	b.t.Helper()
+	plan, err := b.program.PlanReturn(b.t.Context(), b.directory, baseline, from, to)
+	if err != nil {
+		b.t.Fatalf("plan: %v", explained(err))
+	}
+	return plan
+}
+
+func (b *bench) takeBack(baseline Baseline, from, to Snapshot, wantedStays ...string) Snapshot {
+	b.t.Helper()
+	plan := b.plan(baseline, from, &to)
+	names := map[Reason]string{StaysLarge: "large", StaysNested: "nested", StaysChangedLater: "later", StaysInTheWay: "in the way"}
+	var stays []string
+	for _, staying := range plan.Stays {
+		stays = append(stays, fmt.Sprintf("%s %s", staying.Path, names[staying.Reason]))
+	}
+	if !slices.Equal(stays, wantedStays) {
+		b.t.Fatalf("%q stay instead of %q", stays, wantedStays)
+	}
+	if err := b.program.Return(b.t.Context(), b.directory, baseline, plan); err != nil {
+		b.t.Fatalf("return: %v", explained(err))
+	}
+	after := b.snapshot(baseline)
+	b.expectBetween(baseline, plan.Wanted, after)
+	return after
+}
+
+func (b *bench) contents() map[string]string {
+	b.t.Helper()
+	found := map[string]string{}
+	for path, print := range fingerprint(b.t, b.folder) {
+		relative, err := filepath.Rel(b.folder, path)
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		parts := strings.Fields(print)
+		switch {
+		case relative == "." || strings.HasPrefix(relative+"/", ".git/") || strings.HasPrefix(print, "d"):
+		case strings.HasPrefix(print, "L"):
+			found[relative], err = os.Readlink(path)
+			if err != nil {
+				b.t.Fatal(err)
+			}
+		default:
+			found[relative] = parts[0][3:4] + " " + parts[2]
+		}
+	}
+	return found
+}
+
+func (b *bench) expectContents(what string, wanted map[string]string) {
+	b.t.Helper()
+	if found := b.contents(); !maps.Equal(found, wanted) {
+		b.t.Fatalf("%s the folder holds\n%v\ninstead of\n%v", what, found, wanted)
+	}
+}
+
+func TestATurnIsTakenBackAndBroughtAgain(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{
+		"a.txt": "one\ntwo\n", "gone.txt": "one\n", "old.txt": "enough text\nto know\nthe file again\n",
+		"folder/x.txt": "one\n", "plain": "one\n", "run.sh": "echo\n", ".gitignore": "secret.txt\n",
+	})
+	if err := os.Chmod(filepath.Join(b.folder, "run.sh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	b.write("mine.txt", "not committed\n")
+	b.write("secret.txt", "key\n")
+	baseline := b.begin()
+	from := b.snapshot(baseline)
+	before := b.contents()
+	b.write("a.txt", "one\nthree\n")
+	b.write("mine.txt", "of the agent\n")
+	b.write("deep/new/file.txt", "first\n")
+	b.remove("gone.txt")
+	b.move("old.txt", "moved.txt")
+	b.remove("folder")
+	b.write("folder", "a file now\n")
+	b.remove("plain")
+	b.write("plain/inside.txt", "a folder now\n")
+	b.remove("run.sh")
+	if err := os.Symlink("a.txt", filepath.Join(b.folder, "run.sh")); err != nil {
+		t.Fatal(err)
+	}
+	to := b.snapshot(baseline)
+	b.write("secret.txt", "another key\n")
+	after := b.contents()
+	owner := withoutDatesOfObjects(fingerprint(t, filepath.Join(b.folder, ".git")))
+
+	restored := b.takeBack(baseline, from, to)
+	b.write("secret.txt", "key\n")
+	b.expectContents("after the turn was taken back", before)
+	if _, err := os.Lstat(filepath.Join(b.folder, "deep")); !os.IsNotExist(err) {
+		t.Fatalf("an empty folder of the turn stays: %v", err)
+	}
+	b.write("secret.txt", "another key\n")
+	b.takeBack(baseline, to, restored)
+	b.expectContents("after it was brought again", after)
+	if now := withoutDatesOfObjects(fingerprint(t, filepath.Join(b.folder, ".git"))); !maps.Equal(owner, now) {
+		t.Fatalf("the repository of the owner was changed: %v then %v", owner, now)
+	}
+}
+
+func TestWhatChangedAfterTheTurnStays(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"both.txt": "one\n", "turn.txt": "one\n", "later.txt": "one\n", "again.txt": "one\n", "gone.txt": "one\n"})
+	baseline := b.begin()
+	from := b.snapshot(baseline)
+	b.write("both.txt", "of the agent\n")
+	b.write("turn.txt", "of the agent\n")
+	b.write("again.txt", "of the agent\n")
+	b.remove("gone.txt")
+	to := b.snapshot(baseline)
+	b.write("both.txt", "of the owner\n")
+	b.write("later.txt", "of the owner\n")
+	b.write("again.txt", "one\n")
+	b.write("gone.txt", "of the owner\n")
+	wanted := b.contents()
+	b.takeBack(baseline, from, to, "both.txt later", "gone.txt later")
+	b.write("turn.txt", "of the agent\n")
+	b.expectContents("apart from the file of the turn", wanted)
+	b.takeBack(baseline, from, to, "both.txt later", "gone.txt later")
+	if content, err := os.ReadFile(filepath.Join(b.folder, "turn.txt")); err != nil || string(content) != "one\n" {
+		t.Fatalf("the file of the turn holds %q, %v", content, err)
+	}
+	if plan := b.plan(baseline, from, &to); !plan.IsNothing() {
+		t.Fatalf("a turn that was taken back still wants %+v", plan)
+	}
+}
+
+func TestLargeAndNestedAndIgnoredFilesStay(t *testing.T) {
+	b := newBench(t)
+	large := strings.Repeat("0123456789abcdef\n", FileLimit/16)
+	b.repository(map[string]string{"grows.txt": "small\n", "ignored.txt": "one\n", "a.txt": "one\n"})
+	b.write("shrinks.dat", large)
+	b.write("gone.dat", large)
+	b.write("untouched.dat", large)
+	baseline := b.begin()
+	from := b.snapshot(baseline)
+	b.write("grows.txt", large)
+	b.write("shrinks.dat", "small\n")
+	b.remove("gone.dat")
+	b.write("new.dat", large)
+	b.write("a.txt", "two\n")
+	b.remove("ignored.txt")
+	b.write("inner/b.txt", "one\n")
+	b.git(filepath.Join(b.folder, "inner"), "init", "-q")
+	to := b.snapshot(baseline)
+	b.write(".gitignore", "ignored.txt\n")
+	b.write("ignored.txt", "written after the turn\n")
+	wanted := b.contents()
+	b.takeBack(baseline, from, to, "gone.dat large", "grows.txt large", "ignored.txt in the way", "new.dat large", "shrinks.dat large")
+	b.write("a.txt", "two\n")
+	b.expectContents("apart from the small file", wanted)
+}
+
+func TestNothingIsWrittenWhenAFileChangedSinceTheLook(t *testing.T) {
+	for name, change := range map[string]func(b *bench){
+		"a file of the turn":       func(b *bench) { b.write("b.txt", "of the owner\n") },
+		"a file that was deleted":  func(b *bench) { b.write("gone.txt", "of the owner\n") },
+		"a folder that was a file": func(b *bench) { b.remove("b.txt"); b.write("b.txt/c.txt", "of the owner\n") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t)
+			b.repository(map[string]string{"a.txt": "one\n", "b.txt": "one\n", "gone.txt": "one\n"})
+			baseline := b.begin()
+			from := b.snapshot(baseline)
+			b.write("a.txt", "two\n")
+			b.write("b.txt", "two\n")
+			b.remove("gone.txt")
+			to := b.snapshot(baseline)
+			plan := b.plan(baseline, from, &to)
+			change(b)
+			wanted := b.contents()
+			if err := b.program.Return(t.Context(), b.directory, baseline, plan); !errors.Is(err, ErrChangedSince) {
+				t.Fatalf("the return gives %v", err)
+			}
+			b.expectContents("after the refusal", wanted)
+			b.takeBack(baseline, from, to, map[string][]string{
+				"a file of the turn": {"b.txt later"}, "a file that was deleted": {"gone.txt later"}, "a folder that was a file": {"b.txt later"},
+			}[name]...)
+		})
+	}
+}
+
+func TestAStateThatIsNotCompleteIsNotPutBack(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n"})
+	b.write("a.txt", "not committed\n")
+	baseline := b.begin()
+	from := b.snapshot(baseline)
+	b.write("a.txt", "two\n")
+	to := b.snapshot(baseline)
+	inside := b.program.following(b.directory, baseline)
+	steps, err := inside.steps(t.Context(), from.Tree, to.Tree)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("the turn changed %v, %v", steps, err)
+	}
+	content := steps[0].was.content
+	if err := os.Remove(filepath.Join(b.directory, "objects", content[:2], content[2:])); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.program.PlanReturn(t.Context(), b.directory, baseline, from, &to); !errors.Is(err, ErrStateGone) {
+		t.Fatalf("the plan gives %v", err)
+	}
+}
+
+func TestOnlyTheFolderOfTheSessionIsPutBack(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"in/a.txt": "one\n", "out.txt": "one\n"})
+	baseline := b.beginIn(filepath.Join(b.folder, "in"))
+	from := b.snapshot(baseline)
+	b.write("in/a.txt", "two\n")
+	b.write("in/both.txt", "two\n")
+	b.write("out.txt", "two\n")
+	to := b.snapshot(baseline)
+	b.write("in/both.txt", "three\n")
+	wanted := b.contents()
+	b.takeBack(baseline, from, to, "both.txt later")
+	b.write("in/a.txt", "two\n")
+	b.expectContents("apart from the file in the folder", wanted)
+}
+
+func TestCommitsOfATurnAreCounted(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n"})
+	remote := filepath.Join(b.home, "remote.git")
+	b.git(b.home, "init", "-q", "--bare", remote)
+	b.git(b.folder, "remote", "add", "origin", remote)
+	baseline := b.begin()
+	b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "second")
+	b.git(b.folder, "push", "-q", "origin", "main")
+	between := b.snapshot(baseline)
+	b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "third")
+	for _, one := range []struct {
+		from   Snapshot
+		wanted Commits
+	}{{baseline.Snapshot(), Commits{Made: 2, Pushed: 1}}, {between, Commits{Made: 1}}, {b.snapshot(baseline), Commits{}}, {Snapshot{}, Commits{}}} {
+		if found, err := b.program.CommitsSince(t.Context(), baseline, one.from); err != nil || found != one.wanted {
+			t.Errorf("since %+v the commits are %+v, %v", one.from, found, err)
+		}
+	}
+}

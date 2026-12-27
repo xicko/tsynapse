@@ -21,13 +21,14 @@ const (
 
 type Snapshot struct {
 	Tree   string          `json:"tree"`
+	Commit string          `json:"commit,omitempty"`
 	Taken  time.Time       `json:"taken"`
 	Large  map[string]Mark `json:"large,omitempty"`
 	Nested []string        `json:"nested,omitempty"`
 }
 
 func (b Baseline) Snapshot() Snapshot {
-	return Snapshot{Tree: b.Tree, Taken: b.Taken, Large: b.Large}
+	return Snapshot{Tree: b.Tree, Commit: b.Commit, Taken: b.Taken, Large: b.Large}
 }
 
 func (p Program) following(directory string, baseline Baseline) private {
@@ -54,9 +55,21 @@ func (p Program) Snapshot(ctx context.Context, directory string, baseline Baseli
 	if err != nil {
 		return Snapshot{}, err
 	}
+	commit, err := p.commitIn(ctx, baseline.Folder)
+	if err != nil {
+		return Snapshot{}, err
+	}
 	return Snapshot{
-		Tree: tree, Taken: time.Now().UTC(), Large: left.large, Nested: left.nested[:min(len(left.nested), nestedLimit)],
+		Tree: tree, Commit: commit, Taken: time.Now().UTC(), Large: left.large, Nested: left.nested[:min(len(left.nested), nestedLimit)],
 	}, nil
+}
+
+func (p Program) commitIn(ctx context.Context, folder string) (string, error) {
+	commit, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("find the commit of a folder: %w", err)
+	}
+	return commit, nil
 }
 
 func (p private) follow(ctx context.Context, beginning string) error {

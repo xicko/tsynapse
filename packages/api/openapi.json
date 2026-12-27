@@ -3329,6 +3329,135 @@
         ],
         "type": "object"
       },
+      "AgentStayingFile": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Too large to be kept, in a repository of its own, changed again after the turn, or something else is at its place now",
+            "enum": [
+              "large",
+              "nested",
+              "changed_later",
+              "in_the_way"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "AgentTakeBack": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "beganAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commits": {
+            "description": "Commits since the turn began. They stay",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "What happens to the files when the turn is taken back",
+            "items": {
+              "$ref": "#/components/schemas/AgentChangedFile"
+            },
+            "type": "array"
+          },
+          "obstacle": {
+            "description": "Why the last turn cannot be taken back",
+            "enum": [
+              "no_worktree",
+              "at_work",
+              "shared",
+              "no_turn",
+              "nothing",
+              "state_gone",
+              "no_git",
+              "no_repository",
+              "ignored",
+              "slow",
+              "not_begun",
+              "no_folder",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The beginning of the message that started the turn",
+            "type": "string"
+          },
+          "pushed": {
+            "description": "How many of them a remote has",
+            "format": "int64",
+            "type": "integer"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "description": "Names what this answer shows. Send it to say yes to exactly that",
+            "type": "string"
+          },
+          "stays": {
+            "description": "Files of the turn that stay as they are",
+            "items": {
+              "$ref": "#/components/schemas/AgentStayingFile"
+            },
+            "type": "array"
+          },
+          "staysUnlisted": {
+            "description": "How many more files stay",
+            "format": "int64",
+            "type": "integer"
+          },
+          "takenBack": {
+            "description": "False when nothing was written, because this was only a look or because the files changed since the look",
+            "type": "boolean"
+          },
+          "takesBack": {
+            "description": "The turn that the last turn took back, so that this brings its changes again. Missing for a turn of the agent",
+            "format": "int64",
+            "type": "integer"
+          },
+          "turn": {
+            "description": "The number of the last turn",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unlisted": {
+            "description": "How many more files there are",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "takenBack",
+          "turn",
+          "prompt",
+          "files",
+          "unlisted",
+          "added",
+          "removed",
+          "stays",
+          "staysUnlisted",
+          "commits",
+          "pushed"
+        ],
+        "type": "object"
+      },
       "AgentTarget": {
         "additionalProperties": false,
         "properties": {
@@ -3615,6 +3744,11 @@
             "type": "string"
           },
           "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "takesBack": {
+            "description": "The turn whose changes were taken back here. Missing for a turn of the agent",
             "format": "int64",
             "type": "integer"
           }
@@ -10927,6 +11061,21 @@
         ],
         "type": "object"
       },
+      "TakeBackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "description": "The state from the look",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "TapInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -16318,6 +16467,112 @@
           }
         },
         "summary": "Stop an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/take-back": {
+      "get": {
+        "operationId": "look-at-agent-take-back",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTakeBack"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look at what would change when the last turn of an agent is taken back",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "take-back-agent-turn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTakeBack"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put the files in the worktree of an agent back as they were before its last turn. Commits stay",
         "tags": [
           "agents"
         ]

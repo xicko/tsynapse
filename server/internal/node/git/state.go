@@ -23,14 +23,18 @@ type State struct {
 }
 
 func (p Program) State(ctx context.Context, place Place) (State, error) {
-	commit, branch, err := p.current(ctx, place.Folder)
+	commit, err := p.commitIn(ctx, place.Folder)
 	if err != nil {
 		return State{}, err
 	}
 	if commit == "" {
 		return State{}, ErrNoCommit
 	}
-	state := State{Branch: branch, commit: commit}
+	head, err := p.answers(ctx, place.Folder, "symbolic-ref", "--quiet", "HEAD")
+	if err != nil {
+		return State{}, fmt.Errorf("find the branch of a folder: %w", err)
+	}
+	state := State{Branch: strings.TrimPrefix(head, localBranches), commit: commit}
 	remotes, err := p.remotes(ctx, place.Folder)
 	if err != nil || len(remotes) == 0 {
 		return state, err

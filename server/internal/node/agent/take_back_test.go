@@ -1,0 +1,163 @@
+//go:build darwin || linux
+
+package agent
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (b *bench) takeBack(sessionID, state string) nodelink.AgentTakeBack {
+	b.t.Helper()
+	var answer nodelink.AgentTakeBack
+	if err := b.call(nodelink.MethodAgentTakeBack, nodelink.AgentTakeBackAsk{SessionID: sessionID, State: state}, &answer); err != nil {
+		b.t.Fatal(err)
+	}
+	return answer
+}
+
+func (b *bench) expectText(path, wanted string) {
+	b.t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil || string(content) != wanted {
+		b.t.Fatalf("%s holds %q instead of %q, %v", filepath.Base(path), content, wanted, err)
+	}
+}
+
+func TestTheLastTurnIsTakenBackAndBroughtAgain(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{claudeName, codexName} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", "gone.txt": "one\n"})
+			request := b.request(name, folder, "run echo two >> a.txt")
+			place, id := b.apart(request).Directory, request.SessionID
+			b.turnsEnd(id, 1)
+			b.say(id, "run echo three >> a.txt && echo new > b.txt && rm gone.txt")
+			b.turnsEnd(id, 2)
+			b.computer.Git(place, "commit", "-qam", "secret words")
+
+			look := b.takeBack(id, "")
+			if names := namesOf(look.Changes); look.Done || look.Obstacle != "" || look.Turn != 2 || look.TakesBack != 0 || look.Commits != 1 || look.Pushed != 0 ||
+				!slices.Equal(names, []string{"change a.txt", "delete b.txt", "create gone.txt"}) {
+				t.Fatalf("the look gives %+v", look)
+			}
+			b.expectText(filepath.Join(place, "a.txt"), "one\ntwo\nthree\n")
+			if done := b.takeBack(id, look.State); !done.Done {
+				t.Fatalf("the taking back gives %+v", done)
+			}
+			b.expectText(filepath.Join(place, "a.txt"), "one\ntwo\n")
+			b.expectText(filepath.Join(place, "gone.txt"), "one\n")
+			if exists(t, filepath.Join(place, "b.txt")) {
+				t.Fatal("a file of the turn stays")
+			}
+			if last := b.computer.Git(place, "log", "-1", "--format=%s"); last != "secret words\n" {
+				t.Fatalf("the last commit is %q", last)
+			}
+			turns := b.turnsOf(id).Turns
+			if back := turns[len(turns)-1]; len(turns) != 3 || back.Number != 3 || back.TakesBack != 2 || back.Files != 3 || back.Ended.IsZero() {
+				t.Fatalf("the turns are %+v", turns)
+			}
+			b.expectSpan(id, nodelink.AgentSpan{Turn: 3}, "change a.txt", "delete b.txt", "create gone.txt")
+
+			again := b.takeBack(id, "")
+			if again.Turn != 3 || again.TakesBack != 2 || again.State == look.State {
+				t.Fatalf("the second look gives %+v", again)
+			}
+			if old := b.takeBack(id, look.State); old.Done || old.State != again.State {
+				t.Fatalf("an old look gives %+v", old)
+			}
+			if done := b.takeBack(id, again.State); !done.Done {
+				t.Fatalf("bringing it again gives %+v", done)
+			}
+			b.expectText(filepath.Join(place, "a.txt"), "one\ntwo\nthree\n")
+			b.expectText(filepath.Join(place, "b.txt"), "new\n")
+			b.say(id, "run echo four >> a.txt")
+			if turns := b.turnsEnd(id, 5); turns[4].Number != 5 || turns[4].Files != 1 {
+				t.Fatalf("after it the turns are %+v", turns)
+			}
+			if written := b.log.String(); strings.Contains(written, "secret words") || strings.Contains(written, "gone.txt") {
+				t.Fatalf("the log tells what was changed: %s", written)
+			}
+		})
+	}
+}
+
+func TestWhatChangedSinceTheLookIsLookedAtAgain(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", "b.txt": "one\n"})
+	request := b.request(claudeName, folder, "run echo two > a.txt && echo two > b.txt")
+	place, id := b.apart(request).Directory, request.SessionID
+	b.turnsEnd(id, 1)
+	look := b.takeBack(id, "")
+	agenttest.Write(t, filepath.Join(place, "a.txt"), "of the owner\n")
+	next := b.takeBack(id, look.State)
+	if next.Done || !slices.Equal(namesOf(next.Changes), []string{"change b.txt"}) ||
+		!reflect.DeepEqual(next.Stays, []nodelink.AgentStaying{{Path: "a.txt", Reason: nodelink.StaysChangedLater}}) {
+		t.Fatalf("after the owner wrote a file the answer is %+v", next)
+	}
+	b.expectText(filepath.Join(place, "b.txt"), "two\n")
+	if done := b.takeBack(id, next.State); !done.Done {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	b.expectText(filepath.Join(place, "a.txt"), "of the owner\n")
+	b.expectText(filepath.Join(place, "b.txt"), "one\n")
+}
+
+func TestNoTurnIsTakenBackWhereItMustNot(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n"})
+	main := b.start(b.request(claudeName, folder, "run echo two > a.txt"))
+	b.turnsEnd(main, 1)
+	busy := b.request(claudeName, folder, "run echo two > a.txt\nsay ready\nawait")
+	b.apart(busy)
+	b.waitFor(busy.SessionID, "the agent waits", func(event nodelink.AgentEvent) bool { return event.Text == "ready" })
+	quiet := b.request(claudeName, folder, "say hello")
+	b.apart(quiet)
+	b.turnsEnd(quiet.SessionID, 1)
+	removed := b.request(claudeName, folder, "run echo two > a.txt")
+	b.apart(removed)
+	b.turnsEnd(removed.SessionID, 1)
+	b.end(removed.SessionID)
+	b.removeWorktree(removed.SessionID, true)
+	for id, wanted := range map[string]string{
+		main: nodelink.ObstacleNoWorktree, busy.SessionID: nodelink.ObstacleAtWork, quiet.SessionID: nodelink.ObstacleNothing,
+		removed.SessionID: nodelink.ObstacleNoFolder, uuid.NewString(): nodelink.ObstacleNotBegun,
+	} {
+		for _, state := range []string{"", "1.a.b"} {
+			if answer := b.takeBack(id, state); answer.Obstacle != wanted || answer.Done {
+				t.Errorf("instead of %s the answer to %q is %+v", wanted, state, answer)
+			}
+		}
+	}
+	b.expectText(filepath.Join(folder, "a.txt"), "two\n")
+}
+
+func TestATurnIsTakenBackAfterItsAgentEnded(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n"})
+	request := b.request(claudeName, folder, "run echo two > a.txt\nsay ready\nawait")
+	place, id := b.apart(request).Directory, request.SessionID
+	b.waitFor(id, "the agent waits", func(event nodelink.AgentEvent) bool { return event.Text == "ready" })
+	b.end(id)
+	if done := b.takeBack(id, b.takeBack(id, "").State); !done.Done {
+		t.Fatalf("the taking back gives %+v", done)
+	}
+	b.expectText(filepath.Join(place, "a.txt"), "one\n")
+	if turns := b.turnsOf(id).Turns; len(turns) != 2 || turns[0].Ended.IsZero() || turns[0].Files != 1 {
+		t.Fatalf("the turns are %+v", turns)
+	}
+}
