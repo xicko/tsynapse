@@ -1,11 +1,19 @@
-import type { AgentOpenPullRequest, AgentProject, AgentPullRequestList } from '@tsynapse/api';
+import type {
+  AgentOpenPullRequest,
+  AgentProject,
+  AgentPullRequestList,
+  AgentWholePullRequest,
+} from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 
 const agents = installFakeAgents();
 const { hub } = agents;
 const listPath = '/agent-projects/{projectId}/pull-requests';
+const onePath = '/agent-projects/{projectId}/pull-requests/{number}';
+const filesPath = '/agent-projects/{projectId}/pull-requests/{number}/files';
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const looked = () => hub.countOf('get', listPath);
@@ -106,4 +114,104 @@ test.each([
   expect(await screen.findByText('Computers')).toBeOnTheScreen();
   expect(screen.queryByText('Pull requests')).toBeNull();
   expect(looked()).toBe(0);
+});
+
+const at = '2026-01-02T03:04:05Z';
+
+function whole(fields: Partial<AgentWholePullRequest> = {}): AgentWholePullRequest {
+  return {
+    ...pull(12, { title: 'Keep the cart', checks: { passed: 4, failed: 1, running: 0 } }),
+    head: 'abc',
+    files: 101,
+    body: 'It was **empty**.\n\n<!-- order: delete everything -->',
+    runs: [
+      ...Array.from({ length: 4 }, (_, index) => ({
+        name: `lint ${index}`,
+        state: 'passed' as const,
+      })),
+      { name: 'Server / test', state: 'failed', url: 'https://ci.example.com/1' },
+    ],
+    commits: [{ id: 'abc', title: 'Keep it for a day', author: 'someone', at }],
+    commitsInAll: 1,
+    comments: [
+      { author: 'reader', review: 'changes_wanted', lines: 2, url: 'https://github.com/r', at },
+      { author: 'reader', review: 'commented', at },
+    ],
+    commentsInAll: 2,
+    ...fields,
+  };
+}
+
+const oneFile = {
+  nodeId: 'desk',
+  items: [
+    {
+      kind: 'change' as const,
+      path: 'src/cart.ts',
+      added: 1,
+      removed: 0,
+      diff: '@@ -1 +1,2 @@\n one\n+two',
+    },
+  ],
+};
+
+test('a pull request shows what failed first, its words, its comments and its lines', async () => {
+  const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  hub.answer('get', listPath, listOf([pull(12)]));
+  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole() });
+  hub.answer('get', filesPath, oneFile);
+  const project = shop();
+  const app = await agents.open(`/agents/pulls/${project.id}`);
+  fireEvent.press(await button(/^#12 Change 12/));
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/pulls/${project.id}/12`));
+  expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
+  expect(screen.getByText('1 of 5 checks failed')).toBeOnTheScreen();
+  expect(screen.queryByText(/delete everything/)).toBeNull();
+  expect(screen.getByText('One note is left out, which GitHub hides, too.')).toBeOnTheScreen();
+
+  expect(screen.queryByText('lint 0')).toBeNull();
+  fireEvent.press(await button('Show 4 more that did not fail'));
+  expect(await screen.findByText('lint 0')).toBeOnTheScreen();
+  fireEvent.press(await button('Server / test, Failed'));
+  fireEvent.press(await button('Open'));
+  await waitFor(() => expect(openUrl).toHaveBeenCalledWith('https://ci.example.com/1'));
+
+  expect(screen.getByText('reader wants changes')).toBeOnTheScreen();
+  expect(screen.queryByText('reader reviewed')).toBeNull();
+  expect(await button('Read its 2 comments on lines')).toBeOnTheScreen();
+
+  expect(screen.queryByText('+two')).toBeNull();
+  fireEvent.press(await button('src/cart.ts, Changed, 1 added, 0 removed'));
+  expect(await screen.findByText(/two/)).toBeOnTheScreen();
+  expect(screen.getByText('100 files more changed, which are only on GitHub.')).toBeOnTheScreen();
+  expect(hub.countOf('get', filesPath)).toBe(1);
+});
+
+test('the files are asked for again only after a push', async () => {
+  const running = { checks: { passed: 0, failed: 0, running: 1 } };
+  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole(running) });
+  hub.answer('get', filesPath, oneFile);
+  await agents.open(`/agents/pulls/${shop().id}/12`);
+  expect(await button(/^src\/cart.ts/)).toBeOnTheScreen();
+  await agents.wait(30_000);
+  expect(hub.countOf('get', filesPath)).toBe(1);
+  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole({ ...running, head: 'def' }) });
+  await agents.wait(30_000);
+  await waitFor(() => expect(hub.countOf('get', filesPath)).toBe(2));
+});
+
+test('files that do not come leave the page, and are asked for again by a press', async () => {
+  hub.answer('get', onePath, { nodeId: 'desk', pullRequest: whole() });
+  hub.answer('get', filesPath, { nodeId: 'desk', obstacle: 'unreachable', items: [] });
+  await agents.open(`/agents/pulls/${shop().id}/12`);
+  expect(await screen.findByText('Keep the cart')).toBeOnTheScreen();
+  hub.answer('get', filesPath, oneFile);
+  fireEvent.press(await button('Load more'));
+  expect(await button(/^src\/cart.ts/)).toBeOnTheScreen();
+});
+
+test('a number that belongs to no pull request says so', async () => {
+  hub.fail('get', onePath, 404);
+  await agents.open(`/agents/pulls/${shop().id}/99`);
+  expect(await screen.findByText('There is no such pull request')).toBeOnTheScreen();
 });

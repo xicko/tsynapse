@@ -1,0 +1,36 @@
+import type { AgentPullRequestFile } from '@tsynapse/api';
+import { memo } from 'react';
+import { Text, YStack } from 'tamagui';
+
+import { FileFold } from '../changes/file-fold';
+import { DiffView } from '../sessions/steps/diff-view';
+
+type PullFileProps = {
+  readonly id: string;
+  readonly file: AgentPullRequestFile;
+  readonly open: boolean;
+  readonly onToggle: (path: string) => void;
+};
+
+function withoutLines({ hidden, kind }: AgentPullRequestFile): string {
+  if (hidden === 'binary') return 'This is not text, so there are no lines to compare.';
+  if (hidden === 'large') return 'It changed too much for GitHub to send its lines.';
+  return kind === 'move' ? 'Its lines are the same.' : 'It has no changed lines.';
+}
+
+export const PullFile = memo(function PullFile({ id, file, open, onToggle }: PullFileProps) {
+  return (
+    <FileFold file={file} open={open} onToggle={onToggle}>
+      <YStack gap="$2">
+        {file.diff || file.omitted || file.from ? (
+          <DiffView id={`${id}/${file.path}`} change={file} isOnlyOne />
+        ) : null}
+        {file.diff || file.omitted ? null : (
+          <Text fontSize="$2" color="$textMuted">
+            {withoutLines(file)}
+          </Text>
+        )}
+      </YStack>
+    </FileFold>
+  );
+});

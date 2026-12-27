@@ -1,4 +1,9 @@
-import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
+import type {
+  AgentCheckRun,
+  AgentOpenPullRequest,
+  AgentPullRequestList,
+  AgentPullRequestRemark,
+} from '@tsynapse/api';
 
 import { computerNeedsUpdate } from '@/hub/needs-update';
 import { shortTime } from '@/time/format-time';
@@ -13,7 +18,7 @@ import {
 } from '../publish/branch-words';
 import { revealHidden } from '../text/plain-text';
 
-type Obstacle = NonNullable<AgentPullRequestList['obstacle']>;
+export type Obstacle = NonNullable<AgentPullRequestList['obstacle']>;
 
 export type Told = { readonly title: string; readonly message?: string; readonly help?: Help };
 
@@ -75,7 +80,10 @@ export const obstacleTold = (obstacle: Obstacle, computer: string): Told =>
 export const isOnGitHub = (repository: string | undefined): boolean =>
   /^(ssh\.)?github\.com\//.test(repository ?? '');
 
-export function standingText({ draft, review, checks }: AgentOpenPullRequest): string {
+const endings = { merged: 'Merged', closed: 'Closed without a merge' } as const;
+
+export function standingText({ state, draft, review, checks }: AgentOpenPullRequest): string {
+  if (state !== 'open') return endings[state];
   return sentenceOf([
     ...(draft ? ['draft'] : []),
     ...(review ? [reviews[review]] : []),
@@ -101,4 +109,32 @@ export function openText({ total, items }: AgentPullRequestList): string {
   const more = total > items.length ? ' or more' : '';
   const open = `${total.toLocaleString('en')} open`;
   return failing > 0 ? `${open}, ${failing}${more} with a problem` : open;
+}
+
+const checkOrder: readonly AgentCheckRun['state'][] = ['failed', 'running', 'passed', 'skipped'];
+
+export const checksInOrder = (runs: readonly AgentCheckRun[]): readonly AgentCheckRun[] =>
+  checkOrder.flatMap((state) => runs.filter((run) => run.state === state));
+
+export const isOpenCheck = ({ state }: AgentCheckRun): boolean =>
+  state === 'failed' || state === 'running';
+
+const said = {
+  approved: 'approved',
+  changes_wanted: 'wants changes',
+  commented: 'reviewed',
+  dismissed: 'reviewed, and the review was dismissed',
+} as const;
+
+export const remarkTitle = ({ author, review }: AgentPullRequestRemark): string =>
+  [revealHidden(author ?? 'A deleted account'), review ? said[review] : '']
+    .filter(Boolean)
+    .join(' ');
+
+const hiddenNote = /<!--[\s\S]*?(?:-->|$)/g;
+const foldingTags = /<\/?(?:details|summary)[^>]*>/gi;
+
+export function withoutNotes(markdown: string): { readonly text: string; readonly notes: number } {
+  const notes = markdown.match(hiddenNote)?.length ?? 0;
+  return { text: markdown.replace(hiddenNote, '').replace(foldingTags, '\n').trim(), notes };
 }

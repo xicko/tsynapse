@@ -137,17 +137,6 @@
       "count": 3
     }
   },
-  "src/features/agents/changes/changed-file.tsx": {
-    "design/icon": {
-      "count": 1
-    },
-    "design/line": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/features/agents/changes/changes-screen.tsx": {
     "design/line": {
       "count": 1

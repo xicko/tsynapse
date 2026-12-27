@@ -1,33 +1,32 @@
 import type { AgentOpenPullRequest, AgentPullRequestList } from '@tsynapse/api';
-import { ArrowLeft, ExternalLink, GitPullRequest } from '@tamagui/lucide-icons';
-import { Button, EmptyState, IconButton, Row } from '@tsynapse/ui';
+import { GitPullRequest } from '@tamagui/lucide-icons';
+import { Row } from '@tsynapse/ui';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
-import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
-import { PageTitle } from '@/navigation/details/page-title';
-import { useHasDetails } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
-import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { withRows } from '@/queries/with-data';
 import { useNow } from '@/time/use-now';
 
-import { openProject } from '../open-agent';
-import { useProject } from '../projects/project-queries';
+import { openProject, openPull } from '../open-agent';
 import { pullRequestProblem } from '../publish/branch-words';
-import { GitHubHelp } from '../publish/git-hub-help';
-import { askToOpen } from '../text/answer/ask-to-open';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { useOpenPulls } from './pull-queries';
-import { obstacleTold, openText, pullDetail } from './pull-words';
+import { openText, pullDetail } from './pull-words';
+import { PullsHead } from './pulls-head';
+import { PullsObstacle } from './pulls-obstacle';
 
-type PullRowProps = { readonly pull: AgentOpenPullRequest; readonly now: number };
+type PullRowProps = {
+  readonly projectId: string;
+  readonly pull: AgentOpenPullRequest;
+  readonly now: number;
+};
 
-function PullRow({ pull, now }: PullRowProps) {
-  const { number, title, url } = pull;
+function PullRow({ projectId, pull, now }: PullRowProps) {
+  const { number, title } = pull;
   return (
     <Row
       icon={GitPullRequest}
@@ -35,53 +34,8 @@ function PullRow({ pull, now }: PullRowProps) {
       titleLines={2}
       problem={pullRequestProblem(pull)}
       detail={pullDetail(pull, now)}
-      trailing={<ExternalLink size="$icon.standard" color="$textFaint" />}
-      onPress={() => void askToOpen(url)}
+      onPress={() => openPull(projectId, number)}
     />
-  );
-}
-
-type ObstacleProps = {
-  readonly projectId: string;
-  readonly list: AgentPullRequestList & {
-    readonly obstacle: NonNullable<AgentPullRequestList['obstacle']>;
-  };
-  readonly look: () => Promise<unknown>;
-};
-
-function Obstacle({ projectId, list: { obstacle, nodeId = '' }, look }: ObstacleProps) {
-  const { refreshing, refresh } = useManualRefresh(look);
-  const { data: project } = useProject(projectId);
-  const { get, nameOf } = useComputers();
-  const { title, message = '', help } = obstacleTold(obstacle, nameOf(nodeId));
-  const away = project?.computers[0]?.nodeId;
-  return (
-    <EmptyState title={title} message={message}>
-      {help ? <GitHubHelp help={help} nodeId={nodeId} /> : null}
-      {obstacle === 'no_computer' && away ? (
-        <WakeOffer computer={get(away)} inGap="$4" then="Then the pull requests show up here." />
-      ) : null}
-      <Button look="outline" busy={refreshing} onPress={refresh}>
-        Look again
-      </Button>
-    </EmptyState>
-  );
-}
-
-function Head({ projectId }: { readonly projectId: string }) {
-  const isBeside = useHasDetails();
-  if (!isBeside) return <PageTitle>Pull requests</PageTitle>;
-  return (
-    <XStack items="center">
-      <IconButton
-        label="Back to the project"
-        icon={ArrowLeft}
-        onPress={() => openProject(projectId)}
-      />
-      <View flex={1}>
-        <PageTitle>Pull requests</PageTitle>
-      </View>
-    </XStack>
   );
 }
 
@@ -103,9 +57,18 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
   const { obstacle } = data ?? {};
   return (
     <View key={projectId} flex={1} bg="$background">
-      <Head projectId={projectId} />
+      <PullsHead
+        title="Pull requests"
+        back="Back to the project"
+        onBack={() => openProject(projectId)}
+      />
       {data && obstacle ? (
-        <Obstacle projectId={projectId} list={{ ...data, obstacle }} look={query.refetch} />
+        <PullsObstacle
+          projectId={projectId}
+          obstacle={obstacle}
+          nodeId={data.nodeId}
+          look={query.refetch}
+        />
       ) : (
         <GroupedList
           query={withRows(query, data?.items)}
@@ -117,7 +80,7 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
           }}
           {...(data && data.total > 0 ? { header: <About list={data} /> } : {})}
           keyOf={({ number }) => String(number)}
-          renderItem={(pull) => <PullRow pull={pull} now={now} />}
+          renderItem={(pull) => <PullRow projectId={projectId} pull={pull} now={now} />}
         />
       )}
     </View>

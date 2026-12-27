@@ -23,12 +23,18 @@ function TerminalButton({ nodeId }: { readonly nodeId: string }) {
   );
 }
 
-type GitHubHelpProps = { readonly help: Help; readonly nodeId: string };
+type GitHubHelpProps = {
+  readonly help: Help;
+  readonly nodeId: string;
+  readonly centered?: boolean;
+};
 
-export function GitHubHelp({ help: { text, command, link }, nodeId }: GitHubHelpProps) {
+export function GitHubHelp({ help, nodeId, centered = false }: GitHubHelpProps) {
+  const { text, command, link } = help;
+  const place = centered ? 'center' : 'flex-start';
   return (
-    <YStack gap="$2" pt="$1">
-      <Text fontSize="$2" color="$textMuted">
+    <YStack gap="$2" pt="$1" items={place}>
+      <Text fontSize="$2" color="$textMuted" {...(centered ? { text: 'center' } : {})}>
         {text}
       </Text>
       {command ? (
@@ -37,7 +43,7 @@ export function GitHubHelp({ help: { text, command, link }, nodeId }: GitHubHelp
         </PlainText>
       ) : null}
       {command || link ? (
-        <XStack gap="$2" flexWrap="wrap">
+        <XStack gap="$2" flexWrap="wrap" justify={place}>
           {command ? (
             <Button look="outline" onPress={() => void copyText(command, 'Command')}>
               Copy the command

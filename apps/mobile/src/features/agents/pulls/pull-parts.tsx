@@ -1,0 +1,160 @@
+import type {
+  AgentCheckRun,
+  AgentPullRequestCommit,
+  AgentPullRequestRemark,
+  AgentWholePullRequest,
+} from '@tsynapse/api';
+import { Check, CircleDashed, GitCommitHorizontal, Minus, X } from '@tamagui/lucide-icons';
+import { Button, Card, Row, Section } from '@tsynapse/ui';
+import { Text, View, XStack, YStack } from 'tamagui';
+
+import { shortTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { askToOpen } from '../text/answer/ask-to-open';
+import { revealHidden } from '../text/plain-text';
+
+import { FirstRows } from './first-rows';
+import { MarkedBody } from './marked-body';
+import { checksInOrder, isOpenCheck, remarkTitle } from './pull-words';
+
+const fewCommits = 5;
+const fewChecks = 3;
+
+const checkSigns = {
+  passed: { icon: Check, color: '$successText', text: 'Passed' },
+  failed: { icon: X, color: '$dangerText', text: 'Failed' },
+  running: { icon: CircleDashed, color: '$infoText', text: 'Runs' },
+  skipped: { icon: Minus, color: '$textMuted', text: 'Left out' },
+} as const;
+
+function CheckRow({ run: { name, state, url } }: { readonly run: AgentCheckRun }) {
+  const { icon: Icon, color, text } = checkSigns[state];
+  return (
+    <Row
+      title={revealHidden(name)}
+      detail={text}
+      leading={
+        <View shrink={0}>
+          <Icon size="$icon.standard" color={color} />
+        </View>
+      }
+      disabled={url === undefined}
+      {...(url ? {} : { trailing: null })}
+      onPress={() => void (url && askToOpen(url))}
+    />
+  );
+}
+
+export function PullChecks({ runs }: Pick<AgentWholePullRequest, 'runs'>) {
+  if (runs.length === 0) return null;
+  const open = runs.filter(isOpenCheck).length;
+  return (
+    <Section label="Checks">
+      <FirstRows
+        items={checksInOrder(runs)}
+        few={open || fewChecks}
+        more={(hidden) => `Show ${hidden} more${open > 0 ? ' that did not fail' : ''}`}
+      >
+        {(run, index) => <CheckRow key={index} run={run} />}
+      </FirstRows>
+    </Section>
+  );
+}
+
+type CommitRowProps = {
+  readonly commit: AgentPullRequestCommit;
+  readonly now: number;
+  readonly url: string;
+};
+
+function CommitRow({ commit: { id, title, author, at }, now, url }: CommitRowProps) {
+  return (
+    <Row
+      icon={GitCommitHorizontal}
+      title={revealHidden(title)}
+      titleLines={2}
+      detail={[author, shortTime(at, now), id]
+        .filter(Boolean)
+        .map(String)
+        .map(revealHidden)
+        .join(' · ')}
+      onPress={() => void askToOpen(`${url}/commits/${id}`)}
+    />
+  );
+}
+
+export function PullCommits({
+  commits,
+  commitsInAll,
+  url,
+}: Pick<AgentWholePullRequest, 'commits' | 'commitsInAll' | 'url'>) {
+  const now = useNow();
+  if (commits.length === 0) return null;
+  return (
+    <Section label={commitsInAll === 1 ? 'One commit' : `${commitsInAll} commits, newest first`}>
+      <FirstRows
+        items={commits.toReversed()}
+        few={fewCommits}
+        more={(hidden) => `Show ${hidden} older ones`}
+      >
+        {(commit) => <CommitRow key={commit.id} commit={commit} now={now} url={url} />}
+      </FirstRows>
+    </Section>
+  );
+}
+
+function Remark({
+  remark,
+  now,
+}: {
+  readonly remark: AgentPullRequestRemark;
+  readonly now: number;
+}) {
+  const { body, lines = 0, url, at } = remark;
+  return (
+    <Card>
+      <XStack gap="$2" items="baseline">
+        <Text flex={1} minW={0} fontSize="$3" fontWeight="600">
+          {remarkTitle(remark)}
+        </Text>
+        <Text fontSize="$1" color="$textMuted">
+          {shortTime(at, now)}
+        </Text>
+      </XStack>
+      {body ? <MarkedBody>{body}</MarkedBody> : null}
+      {lines > 0 && url ? (
+        <Button look="outline" self="flex-start" onPress={() => void askToOpen(url)}>
+          {lines === 1 ? 'Read its comment on a line' : `Read its ${lines} comments on lines`}
+        </Button>
+      ) : null}
+    </Card>
+  );
+}
+
+const saysSomething = ({ body, lines, review }: AgentPullRequestRemark): boolean =>
+  Boolean(body) || Boolean(lines) || review !== 'commented';
+
+export function PullComments({
+  comments,
+  commentsInAll,
+}: Pick<AgentWholePullRequest, 'comments' | 'commentsInAll'>) {
+  const now = useNow();
+  const shown = comments.filter(saysSomething);
+  const older = commentsInAll - comments.length;
+  if (shown.length === 0) return null;
+  return (
+    <Section label="Comments">
+      <YStack gap="$3">
+        {older > 0 ? (
+          <Text px="$1" fontSize="$2" color="$textMuted">
+            {`${older} older ones are only on GitHub.`}
+          </Text>
+        ) : null}
+        {shown.map((remark, index) => (
+          <Remark key={index} remark={remark} now={now} />
+        ))}
+      </YStack>
+    </Section>
+  );
+}

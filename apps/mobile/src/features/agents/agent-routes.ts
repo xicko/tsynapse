@@ -42,6 +42,13 @@ export function pullsHref(projectId: string): Href {
   return { pathname: '/agents/pulls/[projectId]', params: { projectId } };
 }
 
+export function pullHref(projectId: string, number: number): Href {
+  return {
+    pathname: '/agents/pulls/[projectId]/[number]',
+    params: { projectId, number: String(number) },
+  };
+}
+
 export function approvalHref(approvalId: string): Href {
   return { pathname: '/agents/approvals/[approvalId]', params: { approvalId } };
 }

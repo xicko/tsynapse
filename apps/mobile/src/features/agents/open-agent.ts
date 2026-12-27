@@ -11,6 +11,7 @@ import {
   pageHref,
   placeAt,
   projectHref,
+  pullHref,
   pullsHref,
   sessionHref,
 } from './agent-routes';
@@ -65,6 +66,14 @@ export function openProject(projectId: string): void {
 export function openPulls(projectId: string): void {
   if (hasDetails()) openOnTab({ pathname: '/agents', params: { pulls: projectId } });
   else router.push(pullsHref(projectId));
+}
+
+export function openPull(projectId: string, number: number): void {
+  if (hasDetails()) {
+    openOnTab({ pathname: '/agents', params: { pull: `${projectId}/${number}` } });
+  } else {
+    router.push(pullHref(projectId, number));
+  }
 }
 
 export function openApproval(approvalId: string): void {
