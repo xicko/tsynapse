@@ -3,6 +3,7 @@ import { infiniteQueryOptions, type InfiniteData, type QueryKey } from '@tanstac
 export type Page<Item> = {
   readonly items: readonly Item[];
   readonly nextCursor?: string;
+  readonly known?: string | undefined;
 };
 
 type Cursor = string | undefined;

@@ -28,6 +28,8 @@ const crowds: ReadonlySet<HubEvent['type']> = new Set([
   'devices.synced',
   'node.updated',
   'notification.created',
+  'notification.deleted',
+  'notification.dismissed',
   'agent.session.deleted',
   'agent.project.updated',
   'agent.limits.updated',
