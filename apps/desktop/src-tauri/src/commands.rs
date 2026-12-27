@@ -3,14 +3,14 @@ use std::{net::IpAddr, sync::Arc};
 use serde::Deserialize;
 use tauri::{
     AppHandle, Manager, State, WebviewWindow,
-    async_runtime::spawn_blocking,
-    ipc::{Channel, Response},
+    ipc::{Channel, InvokeBody, Request},
 };
 use tauri_plugin_autostart::{Error as AutostartError, ManagerExt};
 
 use crate::{
     address::hub_address,
     click,
+    clipboard::Item,
     desktop::{Desktop, View},
     errand::{Errand, Errands},
     error::{Error, Result},
@@ -387,14 +387,38 @@ pub struct Taken {
 
 #[tauri::command]
 pub fn take_text(app: AppHandle, desktop: App<'_>, taken: Taken) -> Result<()> {
-    if taken.seconds_left.is_none() && panel::is_about_to_paste(&app) {
-        let put = desktop.take_text(panel::without_last_breaks(&taken.text), None)?;
-        panel::hide_and_paste(&app, put);
+    let Taken { text, seconds_left } = taken;
+    let pastes = seconds_left.is_none() && panel::is_about_to_paste(&app);
+    let text = if pastes {
+        panel::without_last_breaks(&text)
     } else {
-        desktop.take_text(taken.text, taken.seconds_left)?;
-        panel::hide(&app);
-    }
+        text
+    };
+    let put = desktop.take(&Item::Text(text), seconds_left)?;
+    leave_the_panel(&app, put, pastes);
     Ok(())
+}
+
+#[tauri::command(async)]
+pub fn take_picture(app: AppHandle, desktop: App<'_>, picture: Request<'_>) -> Result<()> {
+    let picture = match picture.body() {
+        InvokeBody::Raw(bytes) => bytes.clone(),
+        InvokeBody::Json(bytes) => {
+            Vec::deserialize(bytes).map_err(|error| Error::Clipboard(error.to_string()))?
+        }
+    };
+    let pastes = panel::is_about_to_paste(&app);
+    let put = desktop.take(&Item::Picture(picture), None)?;
+    leave_the_panel(&app, put, pastes);
+    Ok(())
+}
+
+fn leave_the_panel(app: &AppHandle, put: u64, pastes: bool) {
+    if pastes {
+        panel::hide_and_paste(app, put);
+    } else {
+        panel::hide(app);
+    }
 }
 
 #[tauri::command]

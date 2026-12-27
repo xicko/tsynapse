@@ -1,5 +1,6 @@
-import type { Clip } from '@tsynapse/api';
+import type { Clip, ClipPicture } from '@tsynapse/api';
 
+import { formatBytes } from '@/features/files/file-facts';
 import { spanUntil, timeInDay } from '@/time/format-time';
 
 const shownCharacters = 400;
@@ -9,6 +10,8 @@ export function previewOf(text: string): string {
   const shown = text.trim().slice(0, shownCharacters);
   return shown.replace(/\n\s*\n/g, '\n');
 }
+
+export const pictureLine = ({ sizeBytes }: ClipPicture) => `Picture, ${formatBytes(sizeBytes)}`;
 
 export function factsOf(clip: Clip, device: string, now: number): string {
   const { copiedAt, expiresAt, sensitive, picture } = clip;

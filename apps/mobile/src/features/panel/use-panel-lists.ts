@@ -8,8 +8,8 @@ import { useNow } from '@/time/use-now';
 
 import { listsOf } from './panel-entries';
 
-function useEveryClip() {
-  const { data, error, isPending, refetch, ...pages } = useClips('');
+function useEveryClip(withPictures: boolean) {
+  const { data, error, isPending, refetch, ...pages } = useClips('', withPictures);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
@@ -18,8 +18,8 @@ function useEveryClip() {
   return { clips: data, isPending, misses, refetch };
 }
 
-export function usePanelLists(typed: string) {
-  const { clips, isPending, misses, refetch } = useEveryClip();
+export function usePanelLists(typed: string, withPictures: boolean) {
+  const { clips, isPending, misses, refetch } = useEveryClip(withPictures);
   const { data: pins, error, isOffered, refetch: refetchPins } = usePins();
   useTellMissing({ data: pins, error, refetch: refetchPins, isLoading: false }, 'pinned texts');
   const nameOf = useDeviceName();

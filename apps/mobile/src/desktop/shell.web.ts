@@ -12,7 +12,7 @@ import type {
 
 async function call<Result = void>(
   command: string,
-  parameters?: Record<string, unknown>,
+  parameters?: Record<string, unknown> | ArrayBuffer,
 ): Promise<Result> {
   try {
     return await invoke<Result>(command, parameters);
@@ -51,19 +51,7 @@ const shell: DesktopShell = {
   setClipboard: (on) => call('set_clipboard', { on }),
   sendKept: (id) => call('send_kept', { id }),
   takeText: (taken) => call('take_text', { taken }),
-  takeFilesToSend: (most, mostCounted) =>
-    call<FilesToSend | null>('take_files_to_send', { most, mostCounted }),
-  chooseFilesToSend: (kind, most, mostCounted) =>
-    call<FilesToSend | null>('choose_files_to_send', { kind, most, mostCounted }),
-  deliverFile: (file, wish, onProgress) =>
-    call<DeliveredWay>('deliver_file', {
-      file,
-      wish,
-      told: new Channel<DeliveryProgress>(onProgress),
-    }),
-  stopDelivery: (id) => call('stop_delivery', { id }),
-  readFileToSend: (id, start, end) => call<ArrayBuffer>('read_file_to_send', { id, start, end }),
-  forgetFilesToSend: (ids) => call('forget_files_to_send', { ids }),
+  takePicture: (picture) => call('take_picture', picture),
   ignoreNextCopy: (on) => call('ignore_next_copy', { on }),
   hidePanel: () => call('hide_panel'),
   openFromPanel: (errand) => call('open_from_panel', { errand }),

@@ -10,6 +10,7 @@ import { installFakeShell } from '@/testing/fake-shell';
 
 import { PanelList } from './panel-list.web';
 
+const mockLoad = jest.fn<Promise<ArrayBuffer>, [unknown, string, AbortSignal]>();
 const mockLists: { clips: Clip[]; pins: PinnedClip[] } = { clips: [], pins: [] };
 const mockPin = jest.fn<unknown, [Clip]>();
 const mockUnpin = jest.fn();
@@ -18,6 +19,11 @@ const mockDeleteAll = jest.fn();
 const mockRefetch = jest.fn(() => Promise.resolve());
 
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
+jest.mock('@/hub/hub-session', () => ({ useHub: () => ({ api: {} }) }));
+jest.mock('@/hub/use-hub-address', () => ({ useHubAddress: () => 'http://hub.test' }));
+jest.mock('@/features/clipboard/load-picture', () => ({
+  loadPicture: (...asked: [unknown, string, AbortSignal]) => mockLoad(...asked),
+}));
 jest.mock('@/queries/use-tailnet-devices', () => ({ useTailnetDevices: () => ({ devices: [] }) }));
 jest.mock('@/features/clipboard/clip-queries', () => ({
   ...jest.requireActual<typeof ClipQueries>('@/features/clipboard/clip-queries'),
@@ -46,7 +52,7 @@ const clip = (id: string, text: string, part: Partial<Clip> = {}): Clip => ({
 function Drawn() {
   const state = useDesktopStore((store) => store.state);
   const found = findShell();
-  return found && state ? <PanelList shell={found} state={state} /> : null;
+  return found && state ? <PanelList shell={found} state={state} withPictures /> : null;
 }
 
 const field = () => document.querySelector('input') as HTMLInputElement;
@@ -71,6 +77,16 @@ async function isGone(text: string) {
     await doing(() => undefined);
   }
   expect(document.body.textContent).not.toContain(text);
+}
+async function showPicture() {
+  const picture = {
+    mediaType: 'image/png',
+    sizeBytes: 1_200_000,
+    width: 1200,
+    height: 800,
+  } as const;
+  mockLists.clips = [clip('4', '', { picture }), ...mockLists.clips];
+  await shell.show({ paste: false });
 }
 const taken = () => shell.calls.takeText.mock.lastCall?.[0];
 
@@ -198,4 +214,32 @@ test('Esc leaves, and a pause is shown on top', async () => {
   expect(shell.calls.setClipboard).toHaveBeenCalledWith(true);
   await press('Escape');
   expect(shell.calls.hidePanel).toHaveBeenCalled();
+});
+
+test('Enter loads a picture and gives it to the app, and a picture cannot be pinned', async () => {
+  const bytes = new ArrayBuffer(8);
+  const loaded = Promise.withResolvers<ArrayBuffer>();
+  mockLoad.mockReturnValue(loaded.promise);
+  await showPicture();
+  expect(chosen()).toContain('Picture, 1.2 MB');
+  await press('π', { altKey: true }, 'KeyP');
+  expect(document.body.textContent).not.toContain('and in its backups');
+  await press('Enter');
+  expect(chosen()).toContain('Loading…');
+  expect(mockLoad.mock.lastCall?.[1]).toBe('4');
+  await doing(() => loaded.resolve(bytes));
+  expect(shell.calls.takePicture).toHaveBeenCalledWith(bytes);
+  expect(shell.calls.takeText).not.toHaveBeenCalled();
+});
+
+test('a picture that still loads when the window is left goes nowhere', async () => {
+  const loaded = Promise.withResolvers<ArrayBuffer>();
+  mockLoad.mockReturnValue(loaded.promise);
+  await showPicture();
+  await press('Enter');
+  await doing(() => window.dispatchEvent(new Event('blur')));
+  expect(mockLoad.mock.lastCall?.[2].aborted).toBe(true);
+  await doing(() => loaded.resolve(new ArrayBuffer(8)));
+  expect(shell.calls.takePicture).not.toHaveBeenCalled();
+  expect(document.body.textContent).not.toContain('That did not work');
 });

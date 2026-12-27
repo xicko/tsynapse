@@ -1,6 +1,6 @@
 import type { Clip, PinnedClip } from '@tsynapse/api';
 
-import { factsOf, hiddenText, isKept } from '@/features/clipboard/clip-text';
+import { factsOf, hiddenText, isKept, pictureLine } from '@/features/clipboard/clip-text';
 import type { FromDevice } from '@/features/clipboard/use-device-name';
 
 const longestLine = 200;
@@ -35,6 +35,13 @@ export const lineOf = (text: string) =>
     .replace(/\s+/g, ' ')
     .slice(0, longestLine);
 
+function lineOfClip({ sensitive, picture, text }: Clip): string {
+  if (picture) return pictureLine(picture);
+  return sensitive ? hiddenText : lineOf(text);
+}
+
+export const canBePinned = ({ clip }: PanelEntry) => !clip?.sensitive && !clip?.picture;
+
 function finder(typed: string): (text: string) => boolean {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   return (text) => {
@@ -48,7 +55,10 @@ export function listsOf({ pins, clips, typed, now, nameOf }: Listed): PanelLists
   const pinnedTexts = new Set(pins.map(({ text }) => text));
   const isListed = (clip: Clip) =>
     isKept(clip, now) &&
-    (clip.sensitive ? typed.trim() === '' : !pinnedTexts.has(clip.text) && matches(clip.text));
+    (clip.sensitive
+      ? typed.trim() === ''
+      : !pinnedTexts.has(clip.text) &&
+        matches(clip.picture ? pictureLine(clip.picture) : clip.text));
   return {
     pinned: pins
       .filter(({ text }) => matches(text))
@@ -63,7 +73,7 @@ export function listsOf({ pins, clips, typed, now, nameOf }: Listed): PanelLists
     copied: clips.filter(isListed).map((clip) => ({
       id: clip.id,
       text: clip.text,
-      line: clip.sensitive ? hiddenText : lineOf(clip.text),
+      line: lineOfClip(clip),
       facts: factsOf(clip, nameOf(clip), now),
       isSensitive: clip.sensitive ?? false,
       clip,

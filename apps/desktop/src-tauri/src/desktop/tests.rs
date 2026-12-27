@@ -120,7 +120,9 @@ fn an_app_that_ends_leaves_no_secret_on_the_clipboard() {
     let folder = tempfile::tempdir().unwrap();
     let clipboard = Fake::default();
     let desktop = start_beside(&clipboard, folder.path(), |_| {}, |_| {});
-    desktop.take_text("a secret".into(), Some(600)).unwrap();
+    desktop
+        .take(&Item::Text("a secret".into()), Some(600))
+        .unwrap();
     assert_eq!(clipboard.there(), "a secret");
     block_on(desktop.end_programs());
     assert_eq!(clipboard.there(), "");

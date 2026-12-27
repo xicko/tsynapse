@@ -1,6 +1,6 @@
 import type { Clip, PinnedClip } from '@tsynapse/api';
 
-import { lineOf, listsOf } from './panel-entries';
+import { canBePinned, lineOf, listsOf } from './panel-entries';
 
 const now = Date.parse('2026-01-02T12:00:00Z');
 const from = { deviceId: 'desk', deviceName: 'desk' };
@@ -52,6 +52,16 @@ test('a secret is never in the line that is shown', () => {
   const secret = copied.find(({ id }) => id === '2');
   expect(secret?.isSensitive).toBe(true);
   expect(secret?.line).not.toContain('4829');
+});
+
+test('a picture is found by its kind and is never pinned', () => {
+  const size = { width: 1200, height: 800, sizeBytes: 1_200_000 };
+  const picture = clip('5', '', { picture: { mediaType: 'image/png', ...size } });
+  const found = (typed: string) =>
+    listsOf({ pins: [], clips: [picture, ...clips], typed, now, nameOf: () => 'Desk' }).copied;
+  expect(found('')[0]?.line).toBe('Picture, 1.2 MB');
+  expect(found('pict').map(({ id }) => id)).toEqual(['5']);
+  expect(found('').map(canBePinned)).toEqual([false, true, false, true]);
 });
 
 test('a text of several lines becomes one short line', () => {

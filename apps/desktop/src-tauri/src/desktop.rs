@@ -368,13 +368,13 @@ impl Desktop {
         }
     }
 
-    pub fn take_text(&self, text: String, seconds_left: Option<u64>) -> Result<u64> {
+    pub fn take(&self, item: &Item, seconds_left: Option<u64>) -> Result<u64> {
         self.clipboard
-            .take(text, seconds_left)
+            .take(item, seconds_left)
             .map_err(Error::Clipboard)
     }
 
-    pub fn still_has_text(&self, put: u64) -> bool {
+    pub fn still_has(&self, put: u64) -> bool {
         self.clipboard.still_has(put)
     }
 

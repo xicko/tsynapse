@@ -131,11 +131,11 @@ fn a_secret_leaves_the_clipboard_after_its_time() {
 #[test]
 fn a_taken_text_is_known_until_something_else_is_there() {
     let (fake, clipboard, _told) = start();
-    let first = clipboard.take("again".into(), None).unwrap();
+    let first = clipboard.take(&Item::Text("again".into()), None).unwrap();
     assert!(clipboard.still_has(first));
     clipboard.put(clip("from the phone", 0, None));
     assert!(!clipboard.still_has(first));
-    let second = clipboard.take("again".into(), None).unwrap();
+    let second = clipboard.take(&Item::Text("again".into()), None).unwrap();
     fake.copy(&[TEXT], "again");
     assert!(!clipboard.still_has(second));
 }
@@ -143,7 +143,9 @@ fn a_taken_text_is_known_until_something_else_is_there() {
 #[test]
 fn an_app_that_ends_leaves_no_secret_and_takes_nothing_else() {
     let (fake, clipboard, _told) = start();
-    clipboard.take("a secret".into(), Some(600)).unwrap();
+    clipboard
+        .take(&Item::Text("a secret".into()), Some(600))
+        .unwrap();
     clipboard.leave_no_secret();
     assert_eq!(fake.there(), "");
     clipboard.put(clip("a secret", 0, Some(600)));
@@ -206,7 +208,7 @@ fn only_the_next_copy_is_left_alone() {
 #[test]
 fn a_text_is_taken_also_while_it_is_off_and_does_not_go_out() {
     let (fake, clipboard, told) = start();
-    clipboard.take("again".into(), None).unwrap();
+    clipboard.take(&Item::Text("again".into()), None).unwrap();
     fake.tell();
     assert_eq!(fake.there(), "again");
     clipboard.put(clip("older", 300, None));
@@ -215,7 +217,9 @@ fn a_text_is_taken_also_while_it_is_off_and_does_not_go_out() {
 
     let fake = Fake::default();
     let closed = Clipboard::new(fake.opener(), |_| {});
-    closed.take("a secret".into(), Some(600)).unwrap();
+    closed
+        .take(&Item::Text("a secret".into()), Some(600))
+        .unwrap();
     assert_eq!(fake.there(), "a secret");
     closed.clear(1);
     assert_eq!(fake.there(), "");

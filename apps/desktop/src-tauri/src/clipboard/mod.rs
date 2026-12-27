@@ -166,12 +166,12 @@ impl Clipboard {
         }
     }
 
-    pub fn take(&self, text: String, seconds_left: Option<u64>) -> Result<u64, String> {
+    pub fn take(&self, item: &Item, seconds_left: Option<u64>) -> Result<u64, String> {
         let mut state = self.lock();
         if state.board.is_none() {
             state.board = Some((self.open)().map_err(Reason::said)?);
         }
-        self.write(&mut state, &Item::Text(text), seconds_left)?;
+        self.write(&mut state, item, seconds_left)?;
         state.changed_at = Some(SystemTime::now());
         Ok(state.puts)
     }

@@ -79,21 +79,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setClipboard: jest.fn((clipboard: boolean) => show({ clipboard })),
     sendKept: jest.fn((_id: string) => show({ kept: null })),
     takeText: jest.fn((_taken: TakenText) => Promise.resolve()),
-    takeFilesToSend: jest.fn((_most: number, _mostCounted: number) =>
-      Promise.resolve<FilesToSend | null>(null),
-    ),
-    chooseFilesToSend: jest.fn((_kind: KindOfChoice, _most: number, _mostCounted: number) =>
-      Promise.resolve<FilesToSend | null>(null),
-    ),
-    deliverFile: jest.fn(
-      (_file: number, _wish: FileWish, _onProgress: (progress: DeliveryProgress) => void) =>
-        Promise.resolve<DeliveredWay>('direct'),
-    ),
-    stopDelivery: jest.fn((_id: string) => Promise.resolve()),
-    readFileToSend: jest.fn((_id: number, _start: number, _end: number) =>
-      Promise.resolve(new ArrayBuffer(0)),
-    ),
-    forgetFilesToSend: jest.fn((_ids: readonly number[]) => Promise.resolve()),
+    takePicture: jest.fn((_picture: ArrayBuffer) => Promise.resolve()),
     ignoreNextCopy: jest.fn((ignoresNextCopy: boolean) => show({ ignoresNextCopy })),
     hidePanel: jest.fn(() => Promise.resolve()),
     openFromPanel: jest.fn((_errand: Errand) => Promise.resolve()),

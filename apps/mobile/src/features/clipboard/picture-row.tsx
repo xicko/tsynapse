@@ -4,13 +4,12 @@ import type { MenuItem } from '@tsynapse/ui';
 import { memo, useState } from 'react';
 
 import { FileBadge } from '@/features/files/file-badge';
-import { formatBytes } from '@/features/files/file-facts';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { useHubAddress } from '@/hub/use-hub-address';
 
 import { clipAddress } from './clip-picture';
 import { useDeleteClip } from './clip-queries';
-import { factsOf } from './clip-text';
+import { factsOf, pictureLine } from './clip-text';
 import { TextRow } from './text-row';
 import { useCopyPicture } from './use-copy-picture';
 
@@ -30,7 +29,7 @@ export const PictureRow = memo(function PictureRow(props: PictureRowProps) {
   const remove = useDeleteClip();
   const { mutate: copy, isPending: isCopying } = useCopyPicture(clip, picture);
   const [open, setOpen] = useState(false);
-  const shown = `Picture, ${formatBytes(picture.sizeBytes)}`;
+  const shown = pictureLine(picture);
   const actions: readonly MenuItem[] = [
     { name: 'copy', label: 'Copy', icon: Copy, run: () => copy() },
     { name: 'show', label: 'Show', icon: Eye, run: () => setOpen(true) },

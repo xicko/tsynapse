@@ -9,6 +9,7 @@
     "allow-set-clipboard",
     "allow-send-kept",
     "allow-take-text",
+    "allow-take-picture",
     "allow-ignore-next-copy",
     "allow-hide-panel",
     "allow-open-from-panel"

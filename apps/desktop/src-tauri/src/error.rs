@@ -51,8 +51,8 @@ pub enum Error {
     #[error("the file did not arrive: it was interrupted")]
     DeliveryInterrupted,
     #[error("{0}")]
-    Mirror(Reason),
-    #[error("the text did not reach the clipboard: {0}")]
+    Mirror(&'static str),
+    #[error("that did not reach the clipboard: {0}")]
     Clipboard(String),
     #[error("these keys cannot open the panel: {0}")]
     Keys(#[from] tauri_plugin_global_shortcut::Error),

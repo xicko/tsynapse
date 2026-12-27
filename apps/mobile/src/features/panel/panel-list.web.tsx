@@ -23,6 +23,7 @@ const nothingYet = 'What you copy on any of your devices is here for a day.';
 type PanelListProps = {
   readonly shell: DesktopShell;
   readonly state: DesktopState;
+  readonly withPictures: boolean;
 };
 
 function useChoice(entries: readonly PanelEntry[], first: number) {
@@ -76,17 +77,18 @@ function Heading({ children }: { readonly children: string }) {
   );
 }
 
-export function PanelList({ shell, state }: PanelListProps) {
+export function PanelList({ shell, state, withPictures }: PanelListProps) {
   const field = useRef<SearchLineInput>(null);
   const [typed, setTyped] = useState('');
-  const { pinned, copied, isPending, misses, canPin, refresh } = usePanelLists(typed);
+  const { pinned, copied, isPending, misses, canPin, refresh } = usePanelLists(typed, withPictures);
   const entries = [...pinned, ...copied];
   const { place, chosen, choose, forget } = useChoice(
     entries,
     typed || copied.length === 0 ? 0 : pinned.length,
   );
   const { onPointer, forgetPointer } = usePointer(choose);
-  const { question, answer, take, pin, remove, clear } = usePanelActions(shell);
+  const { question, answer, take, loadingId, stopLoading, pin, remove, clear } =
+    usePanelActions(shell);
 
   const type = (text: string) => {
     setTyped(text);
@@ -140,6 +142,7 @@ export function PanelList({ shell, state }: PanelListProps) {
       forgetKeys();
       type('');
       answer(false);
+      stopLoading();
     },
   );
   useEffect(() => focusOn(field), []);
@@ -150,6 +153,7 @@ export function PanelList({ shell, state }: PanelListProps) {
       entry={entry}
       place={own}
       chosen={own === place}
+      loading={entry.id === loadingId}
       canPin={canPin}
       onPointer={onPointer}
       onTake={take}

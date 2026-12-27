@@ -31,8 +31,11 @@ export function CopiedPart({ shell, state }: CopiedPartProps) {
       loading="Looking at your clipboard…"
       failed="Could not load your clipboard"
     >
-      {({ clipboardShared }) => {
-        if (clipboardShared) return <PanelList shell={shell} state={state} />;
+      {({ clipboardShared, clipboardPictures }) => {
+        if (clipboardShared) {
+          const withPictures = clipboardPictures !== undefined;
+          return <PanelList shell={shell} state={state} withPictures={withPictures} />;
+        }
         const { errand, ...notice } = unready[clipboardShared === undefined ? 'old' : 'off'];
         return (
           <PanelNotice

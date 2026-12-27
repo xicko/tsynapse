@@ -169,7 +169,7 @@ pub fn hide_and_paste(app: &AppHandle, put: u64) {
     };
     let (app, desktop) = (app.clone(), Arc::clone(&app.state::<Arc<Desktop>>()));
     spawn_blocking(move || {
-        let is_still_copied = || desktop.still_has_text(put);
+        let is_still_copied = || desktop.still_has(put);
         if let Err(missed) = front::paste_into(&front, is_still_copied, || hide(&app)) {
             log::warn!("the chosen text is only in the clipboard: {missed}");
         }

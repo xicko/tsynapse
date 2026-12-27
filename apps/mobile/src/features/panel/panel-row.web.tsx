@@ -1,10 +1,15 @@
 import { t } from '@lingui/core/macro';
 import { Pin, PinOff, Trash2 } from '@tamagui/lucide-icons';
+import type { ClipPicture } from '@tsynapse/api';
 import { scale, Text } from '@tsynapse/ui';
 import { memo, useEffect } from 'react';
 import { styled, View, XStack, YStack } from 'tamagui';
 
-import type { PanelEntry } from './panel-entries';
+import { clipAddress } from '@/features/clipboard/clip-picture';
+import { FileBadge } from '@/features/files/file-badge';
+import { useHubAddress } from '@/hub/use-hub-address';
+
+import { canBePinned, type PanelEntry } from './panel-entries';
 import { numberLabel, otherLabel } from './panel-keys';
 
 const lastNumber = 9;
@@ -49,6 +54,7 @@ type PanelRowProps = RowActions & {
   readonly entry: PanelEntry;
   readonly place: number;
   readonly chosen: boolean;
+  readonly loading: boolean;
   readonly canPin: boolean;
 };
 
@@ -70,7 +76,7 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
     }) as object;
   return (
     <XStack mr="$-1.5">
-      {canPin && !entry.isSensitive ? (
+      {canPin && canBePinned(entry) ? (
         <Tool {...tool(`${pinLabel} (${otherLabel('P')})`, () => onPin(entry))}>
           <Icon size={scale.icon.standard} color="$textMuted" />
         </Tool>
@@ -84,10 +90,17 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
   );
 }
 
+type ThumbnailProps = { readonly id: string; readonly picture: ClipPicture };
+
+function Thumbnail({ id, picture }: ThumbnailProps) {
+  const address = clipAddress(useHubAddress(), id, 'thumbnail');
+  return <FileBadge name="" mediaType={picture.mediaType} picture={address} isShortLived />;
+}
+
 export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
-  const { entry, place, chosen, canPin, onPointer, onTake, onPin, onDelete } = props;
-  const { line, facts, isSensitive } = entry;
-  const name = isSensitive ? t`Hidden text` : line;
+  const { entry, place, chosen, loading, canPin, onPointer, onTake, onPin, onDelete } = props;
+  const { line, clip } = entry;
+  const facts = loading ? 'Loading…' : entry.facts;
 
   useEffect(() => {
     if (chosen) document.getElementById(optionIdOf(place))?.scrollIntoView({ block: 'nearest' });
@@ -103,6 +116,7 @@ export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
       {...keepsTheField}
       {...{ onMouseMove: (event: PointerPlace) => onPointer(place, event) }}
     >
+      {clip?.picture ? <Thumbnail id={clip.id} picture={clip.picture} /> : null}
       <YStack flex={1} minW={0}>
         <Text fontSize="$3" lineHeight="$2" numberOfLines={1}>
           {line}
