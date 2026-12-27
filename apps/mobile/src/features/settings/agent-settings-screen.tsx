@@ -61,8 +61,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsGoOn === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Agents go on by themselves"
-            hint="After a restart of their computer, and when a usage limit is reset"
+            label="Agents go on after a restart or a limit"
             value={settings.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}
@@ -80,21 +79,9 @@ export function AgentSettingsScreen() {
     <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <Group>
-          <Row
-            title="Accounts and limits"
-            detail="How much of each Claude and Codex account is used, and when it starts again"
-            onPress={() => router.push(limitsHref)}
-          />
-          <Row
-            title="What agents take"
-            detail="How much of the processor and the memory of each computer goes to agents"
-            onPress={() => router.push(loadHref)}
-          />
-          <Row
-            title="Skills"
-            detail="Which of your skills the sessions of Codex know"
-            onPress={() => router.push('/settings/skills')}
-          />
+          <Row title="Accounts and limits" onPress={() => router.push(limitsHref)} />
+          <Row title="What agents take" onPress={() => router.push(loadHref)} />
+          <Row title="Skills" onPress={() => router.push('/settings/skills')} />
         </Group>
         <QueryView
           query={withData(query, settings)}

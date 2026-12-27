@@ -54,11 +54,6 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
       <Text fontSize="$3" fontWeight="600" role="heading">
         Copies on other computers
       </Text>
-      <Text fontSize="$2" color="$textMuted">
-        {keepers.length + offers.length > 0
-          ? 'A computer that you choose fetches each new backup by itself and keeps the last 14.'
-          : 'No computer can keep copies now. It needs tsynapse and a connection to the hub.'}
-      </Text>
       {keepers.length + offers.length > 0 ? (
         <Group>
           {keepers.map((keeper) => (
@@ -83,7 +78,11 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
             </Computer>
           ))}
         </Group>
-      ) : null}
+      ) : (
+        <Text fontSize="$2" color="$textMuted">
+          No computer is connected that can keep copies.
+        </Text>
+      )}
     </YStack>
   );
 }

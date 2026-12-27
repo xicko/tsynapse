@@ -17,7 +17,7 @@ export function lastTime(tookMillis: number | null | undefined): string {
 }
 
 export const whileAndroidInstalls = (tookMillis: number | null | undefined) =>
-  `Android checks and installs it. Google Play Protect may need a minute or two, because it has never seen this version. You can go on using the app until it closes.${lastTime(tookMillis)}`;
+  `Android checks it for a minute or two. You can go on using the app.${lastTime(tookMillis)}`;
 
 export type UpdateText = {
   readonly text: string;
@@ -26,7 +26,7 @@ export type UpdateText = {
 };
 
 const howToMove =
-  'To move once: take what you need out of this app, uninstall it, open the hub in the browser of this phone, and get the Android app under Settings. After that it updates by itself.';
+  'To move once: save what you need, uninstall this app, and install the one under Settings of the hub in your browser.';
 
 const quiet = (text: string, canPress = false): UpdateText => ({
   text,
@@ -51,16 +51,14 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
     case 'not-offered':
       return undefined;
     case 'current':
-      return quiet('This is the newest app that the hub has.');
+      return quiet('Up to date');
     case 'hub-away':
       return quiet('The hub did not answer. The app looks again by itself.', true);
     case 'test-build':
-      return warning(
-        `This app was installed as a test build, so it cannot take the app of the hub. ${howToMove}`,
-      );
+      return warning(`This is a test build, so it cannot take the app of the hub. ${howToMove}`);
     case 'other-key':
       return warning(
-        `This app was signed with another key than the app of the hub, so it cannot take it. ${howToMove}`,
+        `The app of the hub has another key, so this one cannot take it. ${howToMove}`,
       );
     case 'switched-off':
       return quiet(`${next} is on the hub.`, true);

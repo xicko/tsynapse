@@ -71,7 +71,6 @@ test('the switch is off until it is pressed again', async () => {
   expect(byItself()).toBeChecked();
   fireEvent.press(byItself());
   await waitFor(() => expect(byItself()).not.toBeChecked());
-  expect(screen.getByText('It stays on its version')).toBeOnTheScreen();
 });
 
 test('the permission of Android is asked for only when it is missing', async () => {
@@ -87,7 +86,7 @@ test('the permission of Android is asked for only when it is missing', async () 
 test.each(['test-build', 'other-key'] as const)('%s says how to move once', async (step) => {
   phone.update = { ...phone.update, step, mayInstall: false };
   renderWithHub(hub, <AppVersion />);
-  expect(await screen.findByText(/To move once: .* uninstall it/)).toBeOnTheScreen();
+  expect(await screen.findByText(/To move once: .* uninstall this app/)).toBeOnTheScreen();
   expect(screen.queryByRole('switch')).toBeNull();
   expect(button('Install now')).toBeNull();
 });

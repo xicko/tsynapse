@@ -51,7 +51,6 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
         {follows ? (
           <SwitchRow
             label="Update by itself"
-            hint={state.byItself ? undefined : 'It stays on its version'}
             value={state.byItself}
             onChange={(on) => {
               updates.setByItself(on);

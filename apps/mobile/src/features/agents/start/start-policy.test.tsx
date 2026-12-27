@@ -74,7 +74,7 @@ test('Auto takes one press, says what checks it, and comes back the next time', 
   showAll();
   expect(radio(/^Ask me first/)).toBeChecked();
   fireEvent.press(radio(auto));
-  expect(radio(/safety check of Claude Code or Codex .* The check can be wrong\.$/)).toBeChecked();
+  expect(radio(/^Auto.* without asking\. Its safety check can be wrong\.$/)).toBeChecked();
   await start(first);
   expect(started()[0]?.approvalPolicy).toBe('auto');
   const again = await openStart();

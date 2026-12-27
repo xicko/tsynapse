@@ -33,7 +33,7 @@ const phases: Readonly<Partial<Record<AppUpdateState['step'], OfferPhase>>> = {
   refused: 'failed',
 };
 
-const closesForAMoment = 'The app closes for a moment while Android puts the new one in its place.';
+const closesForAMoment = 'The app closes for a moment.';
 
 function textOnAndroid(phase: OfferPhase, state: AppUpdateState): string {
   if (phase === 'asks') return `${closesForAMoment}${lastTime(state.tookMillis)}`;

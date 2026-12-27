@@ -45,6 +45,30 @@ export const explained = {
     'The hub keeps a text for a day in memory, never on its disk. A pinned one stays on the disk.',
     'What looks like a password or a code waits until you send it. A password of plain words looks like any other text.',
   ],
+  notifications: [
+    'When a device was away, an agent on one of your computers says in a few sentences what matters.',
+    'With the second switch you can ask an agent about your messages. Agents in auto or read only cannot do this.',
+    'Codes, passwords and news about money are left out. Long numbers and links are taken out.',
+    'You choose the apps under Apps for Agents. Banks and payments are never sent.',
+  ],
+  backups: [
+    'A backup has the database and all files of the hub, and it is checked after it is made.',
+    'Older ones go when the disk gets full. The last two good ones always stay.',
+    'A computer that you choose fetches each new backup by itself and keeps the last 14.',
+    'Neither the backups nor the copies are encrypted.',
+  ],
+  rights: [
+    'Ask me first: it looks around and asks before each change.',
+    'Change files on its own: it asks for everything beyond a change in its folder.',
+    'Auto: Claude Code or Codex looks at risky commands, and stops them or asks you. This check can be wrong.',
+    'Only read: it changes nothing and never asks.',
+    'A session that exists keeps what it has. You can choose something else for each new one.',
+  ],
+  security: [
+    'A kind of login sends at most 3 messages a day for each computer. The list has all of them.',
+    'Only computers with Linux notice logins so far.',
+    'For failed logins, the account of tsynapse there has to be in the group systemd-journal.',
+  ],
 } as const satisfies Readonly<Record<string, Facts>>;
 
 export type Topic = keyof typeof explained;

@@ -49,11 +49,6 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
       <Swap at={phase}>
         <YStack gap="$2" aria-live="polite">
           <Text>{text}</Text>
-          {phase === 'asks' ? (
-            <Text fontSize="$2" color="$textMuted">
-              After “Later” it asks again tomorrow. Settings has it at any time.
-            </Text>
-          ) : null}
         </YStack>
       </Swap>
       <Reveal open={percent !== undefined}>

@@ -19,7 +19,7 @@ const settings: Settings = {
 };
 let saved = settings;
 
-const alerts = () => screen.getByRole('switch', { name: 'Device alerts' });
+const alerts = () => screen.getByRole('switch', { name: 'Tell me when devices come or go' });
 const wake = () => screen.getByRole('switch', { name: 'Wake-on-LAN' });
 
 function store({ body }: FakeRequest) {

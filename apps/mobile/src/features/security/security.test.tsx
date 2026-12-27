@@ -98,12 +98,10 @@ test('each kind has its choice, and a computer that cannot see everything is nam
   await waitFor(() => expect(logins.getByRole('radio', { name: 'Off' })).toBeChecked());
   expect(kinds.map(({ choice }) => choice)).toEqual(['message', 'off']);
 
-  expect(await screen.findByText('Logins')).toBeOnTheScreen();
+  expect(await screen.findByText('Logins, but not failed ones')).toBeOnTheScreen();
   expect(screen.getByText('Nothing')).toBeOnTheScreen();
-  expect(screen.getByText(/in the group systemd-journal/)).toBeOnTheScreen();
 
   failedLogins = true;
   hub.publish({ type: 'security.updated', data: undefined });
   expect(await screen.findByText('Logins, also failed ones')).toBeOnTheScreen();
-  expect(screen.queryByText(/in the group systemd-journal/)).not.toBeOnTheScreen();
 });

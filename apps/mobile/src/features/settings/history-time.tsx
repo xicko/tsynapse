@@ -10,7 +10,7 @@ type HistoryTimeProps = {
 };
 
 function nameOf(days: number): string {
-  if (days === 0) return 'For ever';
+  if (days === 0) return 'Never';
   return days === 365 ? '1 year' : `${days} days`;
 }
 
@@ -29,10 +29,7 @@ export function HistoryTime({ days, waits, onChange }: HistoryTimeProps) {
   const choices = [...new Set([...offered, days])]
     .sort((left, right) => lengthOf(left) - lengthOf(right))
     .map((value) => ({ value, label: nameOf(value) }));
-  const explanation =
-    days === 0
-      ? 'Nothing goes by itself. You can delete a session in its details.'
-      : 'It is counted from the last change of a session. The title, the folder and the result stay for a year, and a session that you keep stays whole.';
+  const whatStays = days === 0 ? undefined : 'The title and the result stay for a year.';
   const choose = async (chosen: number) => {
     if (chosen === days) return;
     if (lengthOf(chosen) < lengthOf(days) && !(await agrees(chosen))) return;
@@ -40,8 +37,8 @@ export function HistoryTime({ days, waits, onChange }: HistoryTimeProps) {
   };
   return (
     <ChoiceGroup
-      label="How long the output of agents is kept"
-      hint={waits ? 'Waits for the hub' : explanation}
+      label="Delete the output of agents after"
+      hint={waits ? 'Waits for the hub' : whatStays}
       choices={choices}
       selected={days}
       onSelect={(chosen) => void choose(chosen)}

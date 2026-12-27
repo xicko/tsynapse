@@ -12,27 +12,25 @@ export const policies = [
     value: 'ask',
     title: 'Ask me first',
     short: 'asks first',
-    explanation: 'Looks around on its own and asks you before it changes anything.',
+    explanation: 'Looks around and asks before each change.',
   },
   {
     value: 'edit',
     title: 'Change files on its own',
     short: 'changes files on its own',
-    explanation:
-      'Changes files in its folder without asking and asks you before anything beyond that.',
+    explanation: 'Changes files in its folder without asking. It asks for everything beyond that.',
   },
   {
     value: 'auto',
     title: 'Auto, with a safety check',
     short: 'auto',
-    explanation:
-      'Runs commands without asking you. A safety check of Claude Code or Codex looks at risky ones first, and stops them or asks you. The check can be wrong.',
+    explanation: 'Runs commands without asking. Its safety check can be wrong.',
   },
   {
     value: 'read_only',
     title: 'Only read',
     short: 'only reads',
-    explanation: 'Reads and answers. It changes nothing and never asks for permission.',
+    explanation: 'Changes nothing and never asks.',
   },
 ] as const satisfies readonly {
   readonly value: ApprovalPolicy;

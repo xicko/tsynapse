@@ -18,6 +18,7 @@ const app = (appId: string, part: Partial<SummaryApp> = {}): SummaryApp => ({
   sent: true,
   ...part,
 });
+const whereTheyGo = () => screen.getAllByText('The texts go to Anthropic or OpenAI');
 const summing = () => screen.queryByRole('switch', { name: 'Sum up late notifications' });
 const reading = () => screen.queryByRole('switch', { name: 'Let agents read notifications' });
 const patches = (path: string) =>
@@ -56,9 +57,7 @@ test('the switch is off at first and names who gets the texts', async () => {
   renderWithHub(hub, <HubSettings />);
   await waitFor(() => expect(summing()).toBeOnTheScreen());
   expect(summing()).not.toBeChecked();
-  expect(
-    screen.getByText(/the texts of the notifications go to Anthropic or OpenAI/),
-  ).toBeOnTheScreen();
+  expect(whereTheyGo()).toHaveLength(2);
   fireEvent.press(screen.getByRole('switch', { name: 'Sum up late notifications' }));
   await waitFor(() => expect(patches('/settings')).toEqual([{ sumUpNotifications: true }]));
   await waitFor(() => expect(summing()).toBeChecked());
@@ -68,7 +67,7 @@ test('agents read notifications only after the owner turned it on', async () => 
   renderWithHub(hub, <HubSettings />);
   await waitFor(() => expect(reading()).toBeOnTheScreen());
   expect(reading()).not.toBeChecked();
-  expect(screen.getByText(/What it reads goes to Anthropic or OpenAI/)).toBeOnTheScreen();
+  expect(whereTheyGo()).toHaveLength(2);
   fireEvent.press(screen.getByRole('switch', { name: 'Let agents read notifications' }));
   await waitFor(() => expect(patches('/settings')).toEqual([{ agentsReadNotifications: true }]));
   await waitFor(() => expect(reading()).toBeChecked());
@@ -88,7 +87,9 @@ test('an older hub offers no summary', async () => {
   const { sumUpNotifications, ...older } = settings;
   settings = older;
   renderWithHub(hub, <HubSettings />);
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'Device alerts' })).toBeChecked());
+  await waitFor(() =>
+    expect(screen.getByRole('switch', { name: 'Tell me when devices come or go' })).toBeChecked(),
+  );
   expect(sumUpNotifications).toBe(false);
   expect(summing()).not.toBeOnTheScreen();
 });

@@ -17,15 +17,13 @@ export function HubSettings() {
       <SavedDataNotes query={query} inGap="$5" />
       <Group>
         <SwitchRow
-          label="Device alerts"
-          hint="A message when a device comes or goes"
+          label="Tell me when devices come or go"
           value={settings?.alertsEnabled}
           {...switchState(unsaved.alertsEnabled !== undefined, waits)}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
           label="Wake-on-LAN"
-          hint="Lets this hub turn on sleeping computers"
           value={settings?.wakeEnabled}
           {...switchState(unsaved.wakeEnabled !== undefined, waits)}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
@@ -33,7 +31,6 @@ export function HubSettings() {
         {settings && settings.quietWhileInUse === undefined ? null : (
           <SwitchRow
             label="Quiet while a computer is in use"
-            hint="What the computer shows reaches phones without a sound. Approvals always ring"
             value={settings?.quietWhileInUse}
             {...switchState(unsaved.quietWhileInUse !== undefined, waits)}
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}

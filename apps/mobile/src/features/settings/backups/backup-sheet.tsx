@@ -63,7 +63,7 @@ function Schedule({ state, now }: { readonly state: BackupState; readonly now: n
       />
       <ChoiceGroup
         label="Backups to keep"
-        hint="Older ones also go when the disk gets full. The last two good ones always stay."
+        hint="The last two good ones always stay."
         choices={withCurrent(numbers, kept).map((value) => ({ value, label: String(value) }))}
         selected={kept}
         onSelect={(chosen) => void keep(chosen)}
@@ -84,8 +84,7 @@ function Choices({ state }: { readonly state: BackupState }) {
       <YStack>
         <Group>
           <SwitchRow
-            label="Back up every day"
-            hint="Saves the database and the files on the disk of the hub, and checks what was saved"
+            label="Back up every night"
             value={enabled}
             saving={change.isPending}
             onChange={(value) => change.mutate({ enabled: value })}

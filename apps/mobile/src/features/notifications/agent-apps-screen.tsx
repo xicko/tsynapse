@@ -11,7 +11,7 @@ import { useChooseSummaryApp, useSummaryApps, type ShownSummaryApp } from './sum
 const nameOf = ({ appName, appId }: ShownSummaryApp) => appName || appId;
 
 function hintOf({ leftOutFor, platform }: ShownSummaryApp): string | undefined {
-  if (leftOutFor === 'unlisted') return 'Not found in Google Play, so it could be a bank';
+  if (leftOutFor === 'unlisted') return 'Not in Google Play, could be a bank';
   if (platform === 'android') return undefined;
   return platforms.find(({ value }) => value === platform)?.label;
 }
@@ -44,10 +44,7 @@ export function AgentAppsScreen() {
         return (
           <ScrollView bg="$background">
             <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
-              <Text color="$textMuted">
-                A text that looks like a code, a password or news about money is left out, whatever
-                the app. In all others, long numbers and links are taken out first.
-              </Text>
+              <Text color="$textMuted">Codes, passwords and news about money are left out.</Text>
               {others.length > 0 ? (
                 <AppChoices apps={others} />
               ) : (

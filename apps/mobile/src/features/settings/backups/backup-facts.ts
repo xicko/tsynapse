@@ -54,7 +54,7 @@ function firstCopy({ connected, name }: BackupKeeper): string {
 
 export function lastCopy(state: BackupState, now: number): Fact {
   const [latest] = state.copies.keepers;
-  if (!latest) return { detail: 'None. The backups are lost when the disk of the hub breaks.' };
+  if (!latest) return { detail: 'None. One broken disk loses everything.' };
   const { copiedAt, name } = latest;
   return {
     detail: copiedAt ? `${whenOf(copiedAt, now)} on ${name}` : `None yet. ${firstCopy(latest)}`,

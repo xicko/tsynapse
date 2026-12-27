@@ -33,12 +33,7 @@ export function LockSetting() {
   return (
     <Section label="Security">
       <Group>
-        <SwitchRow
-          label="Biometric lock"
-          hint="Asks for your fingerprint or face when the app opens, and hides it in the list of recent apps"
-          value={lockEnabled}
-          onChange={() => void toggleLock()}
-        />
+        <SwitchRow label="Biometric lock" value={lockEnabled} onChange={() => void toggleLock()} />
       </Group>
       <Reveal open={lockEnabled}>
         <View pt="$3">

@@ -49,7 +49,7 @@ test('the settings lead to those for agents, and from there to what ran by itsel
   };
   hub.answer('get', '/agent-morning', nothing);
   const app = await agents.open('/settings');
-  fireEvent.press(await screen.findByRole('button', { name: /^Agents, What they may do/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Agents' }));
   fireEvent.press(await screen.findByRole('button', { name: /^While you were away/ }));
   expect(await screen.findByText('Nothing ran by itself')).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/agents/away');
@@ -60,7 +60,7 @@ test('an older hub says that it needs an update', async () => {
   saved = older;
   await open();
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
-  expect(screen.queryByText(/^An agent waits/)).toBeNull();
+  expect(screen.queryByText(/^Without an answer/)).toBeNull();
 });
 
 test('settings that cannot be loaded are named', async () => {
@@ -84,11 +84,12 @@ test('the time that an agent waits is chosen here', async () => {
 });
 
 test('whether agents go on by themselves is chosen here', async () => {
-  const goOn = () => screen.queryByRole('switch', { name: 'Agents go on by themselves' });
+  const goOn = () =>
+    screen.queryByRole('switch', { name: 'Agents go on after a restart or a limit' });
   saved = { ...saved, agentsGoOn: true };
   await open();
   await waitFor(() => expect(goOn()).toBeChecked());
-  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on by themselves' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on after a restart or a limit' }));
   await waitFor(() => expect(saved.agentsGoOn).toBe(false));
 });
 
@@ -96,10 +97,11 @@ test('how long the output of agents is chosen here', async () => {
   saved = { ...saved, agentHistoryDays: 90 };
   await open();
   expect(await screen.findByRole('radio', { name: '90 days' })).toBeChecked();
-  fireEvent.press(screen.getByRole('radio', { name: 'For ever' }));
+  expect(screen.getByText('The title and the result stay for a year.')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
   await waitFor(() => expect(saved.agentHistoryDays).toBe(0));
-  expect(screen.getByRole('radio', { name: 'For ever' })).toBeChecked();
-  expect(screen.getByText(/Nothing goes by itself/)).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Never' })).toBeChecked();
+  expect(screen.queryByText(/stay for a year/)).not.toBeOnTheScreen();
   expect(confirm).not.toHaveBeenCalled();
 });
 

@@ -83,7 +83,9 @@ test('more permission than at the start is asked for once more, in the words of 
   const question = 'Change files on its own?';
   expect(await screen.findByText(question)).toBeOnTheScreen();
   expect(
-    screen.getByText(/^Changes files in its folder without asking .* began with “Ask me first”\.$/),
+    screen.getByText(
+      /^Changes files in its folder without asking\. .* began with “Ask me first”\.$/,
+    ),
   ).toBeOnTheScreen();
   const sheet = within(screen.getByTestId('confirm-sheet'));
   fireEvent.press(sheet.getByRole('button', { name: 'Cancel' }));

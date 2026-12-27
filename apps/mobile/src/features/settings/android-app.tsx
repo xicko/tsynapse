@@ -26,8 +26,7 @@ export function AndroidApp() {
         />
       </Group>
       <Text px="$1" fontSize="$2" color="$textMuted">
-        Open this page on the phone, press here and install the file. Later versions install
-        themselves.
+        Open this page on the phone and install the file.
       </Text>
     </Section>
   );

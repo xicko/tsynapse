@@ -66,12 +66,8 @@ function Settings() {
               icon={QrCode}
               onPress={() => void openSheet('add-device-sheet')}
             />
-            <Row
-              title="Agents"
-              detail="What they may do, limits, and the message in the morning"
-              icon={Bot}
-              onPress={() => router.push('/settings/agents')}
-            />
+            <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
+            <Row title="Agents" icon={Bot} onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
                 title="Bottom Bar"
@@ -82,7 +78,6 @@ function Settings() {
             <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />
             <Row
               title="Security"
-              detail="New devices, logins, and who used a terminal or an agent"
               icon={ShieldCheck}
               onPress={() => router.push('/settings/security')}
             />
@@ -94,12 +89,7 @@ function Settings() {
               />
             ) : null}
             {canUseTags() ? (
-              <Row
-                title="NFC Tags"
-                detail="Hold the phone on a sticker to wake a computer or run a job"
-                icon={Nfc}
-                onPress={() => router.push('/settings/tags')}
-              />
+              <Row title="NFC Tags" icon={Nfc} onPress={() => router.push('/settings/tags')} />
             ) : null}
             <TrustedAppsRow />
             <PushMessagesRow />

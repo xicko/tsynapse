@@ -4,6 +4,7 @@ import { Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
+import { explains } from '@/explained/explained-sheet';
 
 import type { SettingsChange } from './settings-change';
 
@@ -25,7 +26,8 @@ export function AgentNotifications({
       <Group>
         <SwitchRow
           label="Sum up late notifications"
-          hint="When a device was away, an agent on one of your computers says in a few sentences what matters. For this, the texts of the notifications go to Anthropic or OpenAI."
+          hint="The texts go to Anthropic or OpenAI"
+          onInfo={explains('notifications')}
           value={settings?.sumUpNotifications ?? false}
           {...switchState(unsaved.sumUpNotifications !== undefined, waits)}
           onChange={(sumUpNotifications) => onChange({ sumUpNotifications })}
@@ -33,7 +35,7 @@ export function AgentNotifications({
         {settings?.agentsReadNotifications === undefined ? null : (
           <SwitchRow
             label="Let agents read notifications"
-            hint="So you can ask an agent about your messages. What it reads goes to Anthropic or OpenAI. Agents in auto or read only cannot do this."
+            hint="The texts go to Anthropic or OpenAI"
             value={settings.agentsReadNotifications}
             {...switchState(unsaved.agentsReadNotifications !== undefined, waits)}
             onChange={(agentsReadNotifications) => onChange({ agentsReadNotifications })}
@@ -41,7 +43,6 @@ export function AgentNotifications({
         )}
         <Row
           title="Apps for Agents"
-          detail="Which ones an agent may read"
           icon={ListChecks}
           onPress={() => router.push('/settings/agent-apps')}
         />

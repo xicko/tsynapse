@@ -54,7 +54,7 @@ test('Auto takes one press for each agent, and the other one keeps its own', asy
   );
   expect(claude().getByRole('radio', { name: 'Auto, with a safety check' })).toBeChecked();
   expect(codex().getByRole('radio', { name: 'Change files on its own' })).toBeChecked();
-  expect(claude().getByText(/The check can be wrong\.$/)).toBeOnTheScreen();
+  expect(claude().getByText(/Its safety check can be wrong\.$/)).toBeOnTheScreen();
 });
 
 test('one computer gets an exception, and loses it again', async () => {
@@ -84,6 +84,6 @@ test('an older hub shows none of it', async () => {
   const { updatedAt } = saved;
   saved = { alertsEnabled: true, wakeEnabled: true, agentAnswerMinutes: 60, updatedAt };
   renderWithHub(hub, <AgentSettingsScreen />);
-  await screen.findByText(/^An agent waits/);
+  await screen.findByText(/^Without an answer/);
   expect(screen.queryByText('New agent sessions')).toBeNull();
 });

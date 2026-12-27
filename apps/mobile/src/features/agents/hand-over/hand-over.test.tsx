@@ -85,7 +85,7 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
 test('nothing is offered where only one agent is installed', async () => {
   install('claude');
   await agents.open('/settings/agents');
-  await screen.findByRole('switch', { name: 'Agents go on by themselves' });
+  await screen.findByRole('switch', { name: 'Agents go on after a restart or a limit' });
   await waitFor(() => expect(hub.countOf('get', '/agent-hand-overs')).toBe(1));
   await act(() => Promise.resolve());
   expect(screen.queryByRole('switch', { name: label })).not.toBeOnTheScreen();

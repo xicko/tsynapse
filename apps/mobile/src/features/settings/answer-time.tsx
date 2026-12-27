@@ -19,12 +19,8 @@ export function AnswerTime({ minutes, waits, onChange }: AnswerTimeProps) {
     .map((value) => ({ value, label: nameOf(value) }));
   return (
     <ChoiceGroup
-      label="An agent waits for your answer for"
-      hint={
-        waits
-          ? 'Waits for the hub'
-          : 'You are reminded after 10 minutes and after an hour. Without an answer the agent stops, and you can let it ask again.'
-      }
+      label="Without an answer, stop the agent after"
+      hint={waits ? 'Waits for the hub' : undefined}
       choices={choices}
       selected={minutes}
       onSelect={(chosen) => {

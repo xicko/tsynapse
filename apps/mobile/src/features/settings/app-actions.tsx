@@ -20,18 +20,8 @@ export function AppActions() {
             onPress={() => void Linking.openSettings()}
           />
         )}
-        <Row
-          title="Components"
-          detail="Everything this app is built from, with made-up data"
-          icon={Shapes}
-          onPress={() => router.push('/settings/components')}
-        />
-        <Row
-          title="Licenses"
-          detail="The libraries inside and their terms"
-          icon={Scale}
-          onPress={() => router.push('/settings/licenses')}
-        />
+        <Row title="Components" icon={Shapes} onPress={() => router.push('/settings/components')} />
+        <Row title="Licenses" icon={Scale} onPress={() => router.push('/settings/licenses')} />
         <Row title="Reload" icon={RefreshCcw} trailing={null} onPress={reload} />
       </Group>
     </Section>

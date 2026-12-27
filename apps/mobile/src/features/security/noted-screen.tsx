@@ -1,8 +1,9 @@
 import type { SecurityWatcher } from '@tsynapse/api';
 import { ChoiceGroup } from '@tsynapse/ui';
-import { ScrollView, Text, YStack } from 'tamagui';
+import { ScrollView, Text } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { explains } from '@/explained/explained-sheet';
 import { useComputers } from '@/features/agents/use-computers';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -17,37 +18,24 @@ const choices = [
 ] as const;
 
 function seenBy({ logins, failedLogins }: SecurityWatcher): string {
-  if (logins) return failedLogins ? 'Logins, also failed ones' : 'Logins';
+  if (logins) return failedLogins ? 'Logins, also failed ones' : 'Logins, but not failed ones';
   return failedLogins ? 'Failed logins' : 'Nothing';
 }
 
 function Watchers() {
   const query = useSecurityWatchers();
   const { nameOf } = useComputers();
-  useTellMissing(query, 'what each computer notices');
-  const watchers = query.data?.items ?? [];
-  const missesFailures = watchers.some(({ logins, failedLogins }) => logins && !failedLogins);
+  if (!data) return null;
+  const { items: watchers } = data;
   return (
-    <YStack gap="$2">
-      {watchers.length > 0 ? (
-        <FactSection title="What each computer notices">
-          {watchers.map((watcher) => (
-            <FactRow
-              key={watcher.deviceId}
-              label={nameOf(watcher.deviceId)}
-              value={seenBy(watcher)}
-            />
-          ))}
-        </FactSection>
+    <FactSection title="What each computer notices" onInfo={explains('security')}>
+      {watchers.length === 0 ? (
+        <Text fontSize="$3">Only computers with Linux notice logins so far.</Text>
       ) : null}
-      <Text px="$1" fontSize="$2" color="$textMuted">
-        A kind of login sends at most 3 messages a day for each computer. The list has all of them.
-        So far only computers with Linux notice logins.
-        {missesFailures
-          ? ' Failed ones are in the system journal. The account of tsynapse can read it when it is in the group systemd-journal.'
-          : null}
-      </Text>
-    </YStack>
+      {watchers.map((watcher) => (
+        <FactRow key={watcher.deviceId} label={nameOf(watcher.deviceId)} value={seenBy(watcher)} />
+      ))}
+    </FactSection>
   );
 }
 

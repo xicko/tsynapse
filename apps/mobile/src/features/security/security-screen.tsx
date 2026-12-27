@@ -39,7 +39,6 @@ export function SecurityScreen() {
             <Group>
               <Row
                 title="What is noted"
-                detail="What gets into this list, and what sends a message"
                 icon={ListChecks}
                 onPress={() => router.push('/settings/noted')}
               />
@@ -50,8 +49,7 @@ export function SecurityScreen() {
         failed="Could not load what happened"
         empty={{
           title: 'Nothing happened yet',
-          message:
-            'New devices, logins on your computers, and who used a terminal, a phone or an agent.',
+          message: 'New devices, logins and the use of terminals, phones and agents come here.',
         }}
         keyOf={(event) => event.id}
         groupsOf={(events) => daysOf(events, now)}

@@ -102,7 +102,7 @@ async function openChoices() {
 test('the one computer that can keep copies is allowed from the question', async () => {
   show();
   expect(await screen.findByText('Shall desk keep a copy of each backup?')).toBeOnTheScreen();
-  expect(screen.getByText(/^None\. The backups are lost/)).toBeOnTheScreen();
+  expect(screen.getByText(/^None\. One broken disk/)).toBeOnTheScreen();
   fireEvent.press(await button('Allow desk to keep copies of the backups'));
   expect(await screen.findByText('None yet. desk makes the first one')).toBeOnTheScreen();
   expect(sure.mock.calls[0]?.[0].message).toMatch(/everything that is on the hub.*not encrypted/);
@@ -137,7 +137,7 @@ test.each([
 ])('no question is asked when %s', async (_, prepare) => {
   prepare();
   show();
-  expect(await screen.findByText(/^None\. The backups are lost/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^None\. One broken disk/)).toBeOnTheScreen();
   await waitFor(() => expect(hub.countOf('get', '/backup-state')).toBe(1));
   expect(screen.queryByText(/^Shall/)).toBeNull();
 });
@@ -185,5 +185,5 @@ test('a computer that the setting of the hub allows has no button', async () => 
 test('a computer without a connection to the hub is no choice', async () => {
   nodes = [];
   await openChoices();
-  expect(screen.getByText(/^No computer can keep copies now/)).toBeOnTheScreen();
+  expect(screen.getByText(/^No computer is connected that can keep/)).toBeOnTheScreen();
 });

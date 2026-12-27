@@ -17,6 +17,36 @@ type MorningTimeProps = {
   readonly onChange: (at: string) => void;
 };
 
+function OwnTime({ at, onChange }: Pick<MorningTimeProps, 'at' | 'onChange'>) {
+  const [typed, setTyped] = useState(at);
+  const [wrong, setWrong] = useState(false);
+  const save = () => {
+    const time = parseClock(typed);
+    setWrong(!time);
+    if (!time) return;
+    const wanted = formatClock(time);
+    setTyped(wanted);
+    if (wanted !== at) onChange(wanted);
+  };
+  return (
+    <TextField
+      label="Time in the morning"
+      placeholder="07:30"
+      error={wrong ? 'Enter a time such as 07:30' : undefined}
+      value={typed}
+      onChangeText={(text) => {
+        setTyped(text);
+        setWrong(false);
+      }}
+      onBlur={save}
+      onSubmitEditing={save}
+      maxLength={8}
+      autoCorrect={false}
+      autoCapitalize="none"
+    />
+  );
+}
+
 export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
   const isOffered = offered.some((time) => time === at);
   const [chooses, setChooses] = useState(false);
@@ -25,11 +55,7 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
     <YStack gap="$3">
       <ChoiceGroup
         label="In the morning, tell me what agents did"
-        hint={
-          waits
-            ? 'Waits for the hub'
-            : 'One message with the number of agents that finished, failed or wait for you. It comes only when something ran by itself since the evening.'
-        }
+        hint={waits ? 'Waits for the hub' : undefined}
         choices={[
           ...offered.map((value) => ({ value, label: value || 'Never' })),
           { value: other, label: 'Another time' },
@@ -51,12 +77,7 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
         />
       </Reveal>
       <Group>
-        <Row
-          title="While you were away"
-          detail="What agents did by themselves since the evening"
-          icon={Sunrise}
-          onPress={() => router.push(awayHref)}
-        />
+        <Row title="While you were away" icon={Sunrise} onPress={() => router.push(awayHref)} />
       </Group>
     </YStack>
   );
