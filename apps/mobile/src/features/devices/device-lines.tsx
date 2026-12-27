@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { scale, StatusDot, Text } from '@tsynapse/ui';
+import { oneLineOrTwo, scale, StatusDot, Text } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
 import { XStack } from 'tamagui';
 
@@ -81,7 +81,7 @@ export function DeviceLines({ device, usualOwner, now, agents }: DeviceLinesProp
     <>
       <XStack items="center" gap="$1.5">
         <StatusDot tone={online ? 'success' : 'neutral'} />
-        <Text {...quiet} shrink={1} minW={0}>
+        <Text {...quiet} numberOfLines={oneLineOrTwo()} shrink={1} minW={0}>
           {stateOf(device, agents, now)}
         </Text>
       </XStack>

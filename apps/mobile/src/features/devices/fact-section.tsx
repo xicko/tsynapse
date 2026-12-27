@@ -2,6 +2,8 @@ import { t } from '@lingui/core/macro';
 import { Pencil } from '@tamagui/lucide-icons';
 import {
   Card,
+  endGoesBelow,
+  hasLargeLetters,
   IconButton,
   type OnInfo,
   RoomForPictures,
@@ -9,6 +11,7 @@ import {
   RowPicture,
   Section,
   Text,
+  textBeforeAnEnd,
   useLinesInRoom,
 } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
@@ -86,11 +89,11 @@ export function FactRow({ label, icon, value, canCopy = false, onChange }: FactR
   return (
     <XStack items="center" gap="$2" minH={canCopy || onChange ? '$true' : '$6'}>
       <RowPicture icon={icon} />
-      <XStack ref={words} flex={1} minW={0} items="center" gap="$2">
-        <Text shrink={0} maxW="60%" fontSize="$3" color="$textMuted">
+      <XStack {...endGoesBelow} ref={words} flex={1} minW={0} items="center" columnGap="$2">
+        <Text shrink={0} maxW={hasLargeLetters() ? '100%' : '60%'} fontSize="$3" color="$textMuted">
           {label}
         </Text>
-        <Text flex={1} minW={0} fontSize="$3" fontWeight="500" text="right" select="text">
+        <Text {...textBeforeAnEnd()} fontSize="$3" fontWeight="500" text="right" select="text">
           {value || '—'}
         </Text>
       </XStack>

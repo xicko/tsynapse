@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
-import { Reveal, Text } from '@tsynapse/ui';
+import { oneLineOrTwo, Reveal, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
@@ -55,7 +55,7 @@ export function ProjectUsage({ px, lines, inGap }: ProjectUsageProps) {
             text="left"
             fontSize="$2"
             color="$textMuted"
-            numberOfLines={1}
+            numberOfLines={oneLineOrTwo()}
             fontVariant={['tabular-nums']}
           >
             {line}

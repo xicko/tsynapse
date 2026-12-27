@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Badge, Text } from '@tsynapse/ui';
+import { Badge, endGoesBelow, oneLineOrTwo, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
@@ -43,8 +43,8 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
       <XStack items="center" gap="$3">
         <ComputerMark id={session.nodeId} moves={false} />
         <YStack flex={1} minW={0} gap="$2">
-          <XStack justify="space-between" items="center" gap="$3">
-            <YStack flex={1} minW={0}>
+          <XStack {...endGoesBelow} items="center" columnGap="$3">
+            <YStack {...textBeforeAnEnd()}>
               <Badge>{name}</Badge>
             </YStack>
             <Text shrink={0} fontSize="$2" color="$textMuted">
@@ -56,7 +56,7 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
           </Text>
         </YStack>
       </XStack>
-      <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
         {place}
       </Text>
     </CardButton>

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
-import { StateRing, Swap, Text } from '@tsynapse/ui';
+import { endGoesBelow, oneLineOrTwo, StateRing, Swap, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useId } from 'react';
 import { XStack } from 'tamagui';
 
@@ -107,8 +107,13 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
       shown={shown}
       onPress={isClosed ? undefined : () => openApproval(approval.id)}
     >
-      <XStack justify="space-between" items="center" gap="$3">
-        <PlainText fontWeight="600" shrink={1} numberOfLines={1} select="none">
+      <XStack {...endGoesBelow} items="center" columnGap="$3">
+        <PlainText
+          {...textBeforeAnEnd()}
+          fontWeight="600"
+          numberOfLines={oneLineOrTwo()}
+          select="none"
+        >
           {title}
         </PlainText>
         {isClosed ? null : <TimeLeft id={`${id}left`} until={approval.expiresAt} />}
@@ -122,8 +127,14 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
       >
         {asked}
       </PlainText>
-      <XStack justify="space-between" items="center" gap="$3">
-        <PlainText fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1} select="none">
+      <XStack {...endGoesBelow} items="center" columnGap="$3">
+        <PlainText
+          {...textBeforeAnEnd()}
+          fontSize="$2"
+          color="$textMuted"
+          numberOfLines={oneLineOrTwo()}
+          select="none"
+        >
           {place}
         </PlainText>
         <Swap at={approval.keptAnswer ? 'kept' : approval.status} quick>

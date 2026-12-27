@@ -1,12 +1,13 @@
 import { t } from '@lingui/core/macro';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
-import { PixelRatio, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { Spinner, styled, View, XStack } from 'tamagui';
 
 import { IconButton } from '../../components/icon-button';
 import { offLook, reachable } from '../../components/pressable';
 import { Text } from '../../components/text';
 import { focusRing } from '../../theme/focus-ring';
+import { growthOfLetters } from '../../theme/letters';
 import { oneOff } from '../../theme/one-off';
 import { scale } from '../../theme/scale';
 import { endWords, saidEnd, type End, type MomentSpan } from './moment-spans';
@@ -116,7 +117,7 @@ function OneEnd(props: OneEndProps) {
     <Half
       active={isActive === true}
       style={overTheEdge}
-      flexBasis={besideEachOther * Math.max(PixelRatio.getFontScale(), 1)}
+      flexBasis={besideEachOther * growthOfLetters()}
     >
       <Pressed
         {...reachable}

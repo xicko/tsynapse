@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { IconButton, StateRing, Text } from '@tsynapse/ui';
+import { IconButton, oneLineOrTwo, StateRing, Text } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { useLocalSearchParams } from 'expo-router';
 import { View, XStack } from 'tamagui';
@@ -43,7 +43,7 @@ function Summary({ sessionId, helper }: SummaryProps) {
             />
           ) : null}
           <StateRing state={signOf(helper)} />
-          <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+          <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
             {revealHidden(kindOfHelper(helper))}
           </Text>
           <WorkOf helper={helper} />

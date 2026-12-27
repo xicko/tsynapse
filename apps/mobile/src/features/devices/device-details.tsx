@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Activity, Info, SlidersHorizontal } from '@tamagui/lucide-icons';
-import { Name, PageTabs, Text } from '@tsynapse/ui';
+import { endGoesBelow, Name, oneLineOrTwo, PageTabs, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -28,13 +28,13 @@ const parts = { now: DeviceNow, facts: DeviceFactsTab, settings: DeviceSettings 
 
 function Head({ device }: DeviceProps) {
   return (
-    <XStack items="center" gap="$3">
+    <XStack {...endGoesBelow} items="center" columnGap="$3">
       <DeviceMark device={device} comesClose />
-      <YStack flex={1} minW={0}>
+      <YStack {...textBeforeAnEnd()}>
         <Name role="heading" fontSize="$7" fontWeight="700" lineHeight="$7" letterSpacing="$7">
           {device.displayName}
         </Name>
-        <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {ownerOf(device)}
         </Text>
         {device.hostsHub ? (

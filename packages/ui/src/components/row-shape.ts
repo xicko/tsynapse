@@ -1,5 +1,4 @@
-import { PixelRatio } from 'react-native';
-
+import { growthOfLetters } from '../theme/letters';
 import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
 
@@ -30,6 +29,6 @@ const leastText = oneOff(72, 'a short name fits in one line');
 export const endGoesBelow = { flexWrap: 'wrap', alignContent: 'center', rowGap: '$1' } as const;
 
 export function textBeforeAnEnd() {
-  const flexBasis = leastText * Math.max(PixelRatio.getFontScale(), 1);
+  const flexBasis = leastText * growthOfLetters();
   return { grow: 1, shrink: 0, flexBasis, minW: 0, maxW: '100%' } as const;
 }

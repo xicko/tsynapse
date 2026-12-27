@@ -1,4 +1,11 @@
-import { RowPicture, Text, useLinesInRoom, type RowIcon } from '@tsynapse/ui';
+import {
+  endGoesBelow,
+  RowPicture,
+  Text,
+  textBeforeAnEnd,
+  useLinesInRoom,
+  type RowIcon,
+} from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -15,8 +22,8 @@ export function NodeNote({ icon, title, tone = '$color', detail, children }: Nod
   return (
     <XStack gap="$2" items="center">
       <RowPicture icon={icon} />
-      <XStack flex={1} minW={0} gap="$3" items="center">
-        <YStack flex={1} minW={0} gap="$1">
+      <XStack {...endGoesBelow} flex={1} minW={0} columnGap="$3" items="center">
+        <YStack {...textBeforeAnEnd()} gap="$1">
           <View ref={words}>
             <Text fontSize="$2" fontWeight="500" color={tone} select="text">
               {title}

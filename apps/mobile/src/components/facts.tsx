@@ -1,4 +1,12 @@
-import { RoomForPictures, RowPicture, Text, useLinesInRoom, type RowIcon } from '@tsynapse/ui';
+import {
+  endGoesBelow,
+  RoomForPictures,
+  RowPicture,
+  Text,
+  textBeforeAnEnd,
+  useLinesInRoom,
+  type RowIcon,
+} from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -19,11 +27,11 @@ export function Fact({ label, icon, children, code = false }: FactProps) {
   return (
     <XStack gap="$3" items="flex-start">
       <RowPicture icon={icon} />
-      <XStack ref={words} flex={1} minW={0} gap="$3">
-        <Text minW="$11" shrink={0} fontSize="$2" lineHeight="$4" color="$textMuted">
+      <XStack {...endGoesBelow} ref={words} flex={1} minW={0} columnGap="$3">
+        <Text minW="$11" maxW="100%" shrink={0} fontSize="$2" lineHeight="$4" color="$textMuted">
           {label}
         </Text>
-        <PlainText flex={1} minW={0} code={code} fontSize={code ? '$2' : '$4'} lineHeight="$4">
+        <PlainText {...textBeforeAnEnd()} code={code} fontSize={code ? '$2' : '$4'} lineHeight="$4">
           {children}
         </PlainText>
       </XStack>

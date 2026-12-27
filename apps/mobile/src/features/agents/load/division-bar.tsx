@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Text } from '@tsynapse/ui';
+import { endGoesBelow, hasLargeLetters, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import type { Division } from './load-words';
@@ -19,8 +19,8 @@ type DivisionBarProps = {
 export function DivisionBar({ title, whole, division }: DivisionBarProps) {
   return (
     <YStack gap="$2">
-      <XStack justify="space-between" gap="$3">
-        <Text shrink={1} minW={0} fontSize="$3" fontWeight="600">
+      <XStack {...endGoesBelow} columnGap="$3">
+        <Text {...textBeforeAnEnd()} fontSize="$3" fontWeight="600">
           {title}
         </Text>
         <Text shrink={0} fontSize="$2" color="$textMuted">
@@ -34,9 +34,9 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
           ) : null,
         )}
       </XStack>
-      <XStack items="flex-end" gap="$3">
+      <XStack {...endGoesBelow} items="flex-end" columnGap="$3">
         {parts.map(({ name, label, color, edge, room }) => (
-          <YStack key={name} grow={room} flexBasis={0} minW={0}>
+          <YStack key={name} grow={room} flexBasis={hasLargeLetters() ? 'auto' : 0} minW={0}>
             <XStack items="center" gap="$1.5">
               <View
                 width="$2"

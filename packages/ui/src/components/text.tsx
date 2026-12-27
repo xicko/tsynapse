@@ -2,6 +2,8 @@ import type { ComponentProps } from 'react';
 import { Platform } from 'react-native';
 import { Text as TextPart } from 'tamagui';
 
+import { linesForLetters } from '../theme/letters';
+
 import { useLiveRegion, type Telling } from './live-region';
 
 export { TextPart };
@@ -27,12 +29,16 @@ function SpokenText({ telling, ...rest }: TextProps & { readonly telling: Heard 
   return <TextPart {...rest} {...useLiveRegion(telling, !isNews)} />;
 }
 
+const linesOf = (lines: TextProps['numberOfLines']) =>
+  typeof lines === 'number' ? { numberOfLines: linesForLetters(lines) } : {};
+
 export function Text({ fontSize = '$3', ...rest }: TextProps) {
   const text = {
     fontSize,
     ...lineOf(fontSize),
     ...(rest.role === 'heading' ? belowTheTitleOfThePage : {}),
     ...rest,
+    ...linesOf(rest.numberOfLines),
   };
   const telling = tellingOf(rest);
   return telling ? <SpokenText telling={telling} {...text} /> : <TextPart {...text} />;

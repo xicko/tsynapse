@@ -6,6 +6,7 @@ import {
   ChosenMark,
   GroupPart,
   type MenuItem,
+  oneLineOrTwo,
   RowButton,
   scale,
   SwipeAway,
@@ -117,7 +118,7 @@ export const NotificationRow = memo(function NotificationRow({
                   fontWeight={dismissedAt ? '400' : '600'}
                   color={dismissedAt ? '$textMuted' : '$color'}
                   text="left"
-                  numberOfLines={1}
+                  numberOfLines={oneLineOrTwo()}
                 >
                   {headingOf(notification)}
                 </Text>
@@ -126,7 +127,7 @@ export const NotificationRow = memo(function NotificationRow({
                 </Text>
               </XStack>
               {conversation ? (
-                <Text fontSize="$2" fontWeight="500" text="left" numberOfLines={1}>
+                <Text fontSize="$2" fontWeight="500" text="left" numberOfLines={oneLineOrTwo()}>
                   {conversation}
                 </Text>
               ) : null}
@@ -135,7 +136,7 @@ export const NotificationRow = memo(function NotificationRow({
                   {body}
                 </Text>
               ) : null}
-              <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={1}>
+              <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={oneLineOrTwo()}>
                 {[appName, deviceName].filter(Boolean).join(' · ')}
               </Text>
             </YStack>

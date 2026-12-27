@@ -72,6 +72,7 @@ export { createSight, InSight } from './motion/sight';
 export { ScrollbarHost } from './scrollbar/scrollbar-host';
 export { settleCurve, settleEasing } from './theme/curves';
 export { faded } from './theme/faded';
+export { growthOfLetters, hasLargeLetters, oneLineOrTwo } from './theme/letters';
 export { oneOff } from './theme/one-off';
 export { scale } from './theme/scale';
 export { shadow } from './theme/shadows';

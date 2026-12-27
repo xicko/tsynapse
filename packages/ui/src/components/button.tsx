@@ -13,6 +13,7 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
+import { hasLargeLetters, linesForLetters } from '../theme/letters';
 
 import { ButtonWords, pictureScale, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
@@ -59,6 +60,13 @@ export type ButtonProps = Omit<
 
 export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
+function wordsOf({ look, fontWeight, textProps }: ButtonProps) {
+  const mayBreak = look === 'outline' || hasLargeLetters();
+  const words = { fontWeight, ...(mayBreak ? upToTwoLines : {}), ...textProps };
+  const { numberOfLines: lines } = words;
+  return typeof lines === 'number' ? { ...words, numberOfLines: linesForLetters(lines) } : words;
+}
+
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
   return label && !children ? hintFor(label) : {};
 }
@@ -100,6 +108,12 @@ function iconOf(icon: unknown, busy: boolean, isUnderRing: boolean): ReactElemen
 const isText = (children: ReactNode) =>
   Children.toArray(children).every((child) => typeof child !== 'object');
 
+function growingWithItsWords({ height = '$true', minH, children }: ButtonProps) {
+  if (!hasLargeLetters() || Children.count(children) === 0 || !isText(children)) return {};
+  const least = height === 'auto' ? '$true' : height;
+  return { height: 'auto', minH: minH ?? least, maxW: '100%', py: '$1' } as const;
+}
+
 function PlainButton({
   look = 'secondary',
   busy = false,
@@ -115,7 +129,7 @@ function PlainButton({
 }: ButtonProps) {
   const off = busy || disabled;
   const staysReachable = off && keepsFocus && Platform.OS === 'web';
-  const words = { fontWeight, ...(look === 'outline' ? upToTwoLines : {}), ...textProps };
+  const words = wordsOf({ look, fontWeight, textProps });
   const isUnderRing = busy && !icon && isText(children);
   return (
     <BaseButton
@@ -128,6 +142,7 @@ function PlainButton({
       textProps={words}
       {...hintOf({ ...rest, children })}
       {...rest}
+      {...growingWithItsWords({ ...rest, children })}
       icon={iconOf(icon, busy, isUnderRing)}
       opacity={disabled && !busy ? faded.off : (opacity ?? 1)}
       disabled={off && !staysReachable}

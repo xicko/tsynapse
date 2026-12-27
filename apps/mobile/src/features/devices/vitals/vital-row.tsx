@@ -1,4 +1,4 @@
-import { RowPicture, Text, type RowIcon } from '@tsynapse/ui';
+import { endGoesBelow, hasLargeLetters, RowPicture, Text, type RowIcon } from '@tsynapse/ui';
 import { ThinLine } from '@tsynapse/ui/content/thin-line';
 import { useMemo, type ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
@@ -27,8 +27,15 @@ export function VitalWords({ icon, label, value, said, isKnown = true, line }: V
   return (
     <XStack items="center" gap="$2" minH="$7">
       <RowPicture icon={icon} />
-      <XStack items="center" gap="$3" flex={1} minW={0}>
-        <Text width="$11" shrink={0} fontSize="$3" color="$textMuted">
+      <XStack {...endGoesBelow} items="center" columnGap="$3" flex={1} minW={0}>
+        <Text
+          width={hasLargeLetters() ? 'auto' : '$11'}
+          minW="$11"
+          maxW="100%"
+          shrink={0}
+          fontSize="$3"
+          color="$textMuted"
+        >
           {label}
         </Text>
         {line ? <Before {...line} /> : <View flex={1} />}
@@ -36,6 +43,8 @@ export function VitalWords({ icon, label, value, said, isKnown = true, line }: V
           <Text
             shrink={0}
             minW="$11"
+            maxW="100%"
+            ms="auto"
             text="right"
             fontSize="$3"
             fontWeight={isKnown ? '500' : '400'}

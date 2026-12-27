@@ -1,5 +1,12 @@
 import { t } from '@lingui/core/macro';
-import { fullnessOf, Problem, ProgressBar, Text } from '@tsynapse/ui';
+import {
+  endGoesBelow,
+  fullnessOf,
+  Problem,
+  ProgressBar,
+  Text,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 const colors = { calm: '$color', close: '$warningText', full: '$dangerText' } as const;
@@ -21,8 +28,8 @@ export function Meter({
 }: MeterProps) {
   return (
     <YStack gap="$1.5">
-      <XStack justify="space-between" gap="$3">
-        <Text shrink={1} minW={0} fontSize="$3">
+      <XStack {...endGoesBelow} columnGap="$3">
+        <Text {...textBeforeAnEnd()} fontSize="$3">
           {name}
         </Text>
         <Text

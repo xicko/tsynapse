@@ -6,6 +6,7 @@ import {
   FadeIn,
   Group,
   type MenuItem,
+  oneLineOrTwo,
   PlatformIcon,
   Row,
   showMenu,
@@ -76,7 +77,7 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
   const shown = all ? work : work.slice(0, shownAtFirst);
   return (
     <YStack gap="$2" role="group" aria-label={t`${name} on ${computer}`}>
-      <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
+      <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
         {name}
       </Text>
       <Group>
@@ -115,7 +116,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
     <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">
         <PlatformIcon platform={node.os} />
-        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
+        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={oneLineOrTwo()}>
           {node.displayName}
         </Text>
         {isFetching ? <Waiting /> : null}

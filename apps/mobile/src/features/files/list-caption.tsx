@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 type ListCaptionProps = {
@@ -11,8 +11,8 @@ type ListCaptionProps = {
 
 export function ListCaption({ text, clearLabel, busy = false, onClear }: ListCaptionProps) {
   return (
-    <XStack items="center" justify="space-between" gap="$3" pb="$2">
-      <Text flex={1} px="$1" fontSize="$2" color="$textMuted">
+    <XStack {...endGoesBelow} items="center" columnGap="$3" pb="$2">
+      <Text {...textBeforeAnEnd()} px="$1" fontSize="$2" color="$textMuted">
         {text}
       </Text>
       <Button

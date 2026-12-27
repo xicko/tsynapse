@@ -1,5 +1,5 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
-import { Name, Problem, Text } from '@tsynapse/ui';
+import { Name, oneLineOrTwo, Problem, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
@@ -94,7 +94,7 @@ export function SessionCard({
             {revealHidden(failure)}
           </Problem>
         ) : null}
-        <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {place}
         </Text>
       </CardButton>

@@ -17,6 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { growthOfLetters } from '../theme/letters';
 import { scale } from '../theme/scale';
 import { boxOf } from './measured';
 import type { Box } from './place-beside';
@@ -62,7 +63,7 @@ export const useRoomForPictures = () => use(RoomHere);
 const mostGrowth = 1.3;
 
 export function growthOfPictures(): number {
-  return Math.min(Math.max(PixelRatio.getFontScale(), 1), mostGrowth);
+  return Math.min(growthOfLetters(), mostGrowth);
 }
 
 export const heightOfLine = () => scale.lineHeight.true * PixelRatio.getFontScale();

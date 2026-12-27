@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { Button, Card, Name, Text } from '@tsynapse/ui';
+import { Button, Card, Name, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { systemOf } from '@/features/devices/device-facts';
@@ -67,7 +67,7 @@ export function ComputerCard({ device }: { readonly device: Device }) {
           <Name fontWeight="600" lines={1}>
             {device.displayName}
           </Name>
-          <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+          <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
             {`${state} · ${systemOf(device)}`}
           </Text>
         </YStack>

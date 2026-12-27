@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentConversationHit } from '@tsynapse/api';
-import { Name, Text } from '@tsynapse/ui';
+import { Name, oneLineOrTwo, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -34,7 +34,7 @@ export function ConversationCard({ nodeId, hit, now, shown }: ConversationCardPr
       </Name>
       {excerpt ? <ExcerptText excerpt={excerpt} /> : null}
       <XStack justify="space-between" gap="$3">
-        <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+        <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {place}
         </Text>
         <Text shrink={0} fontSize="$2" color="$textMuted">

@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, Text } from '@tsynapse/ui';
+import { Button, EmptyState, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, XStack } from 'tamagui';
@@ -91,8 +91,8 @@ export function AccountsScreen() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           >
             <PageColumn kind="text" pt="$2" pb={spaceBelow} gap="$3">
-              <XStack items="center" justify="space-between" gap="$3" pl="$1">
-                <Text shrink={1} fontSize="$2" color="$textMuted" aria-live="polite">
+              <XStack {...endGoesBelow} items="center" columnGap="$3" pl="$1">
+                <Text {...textBeforeAnEnd()} fontSize="$2" color="$textMuted" aria-live="polite">
                   {isAsking ? t`Asking your computers…` : t`Times are in your time zone.`}
                 </Text>
                 <Button

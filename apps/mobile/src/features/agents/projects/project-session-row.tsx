@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
-import { Badge, type MenuItem, Name, RowButton, Text } from '@tsynapse/ui';
+import { Badge, type MenuItem, Name, oneLineOrTwo, RowButton, Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
@@ -75,7 +75,13 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
               <SessionState session={session} standstill={standstill} now={now} />
             </View>
             <XStack grow={1} shrink={1} flexBasis="auto" minW={0} justify="flex-end" gap="$1">
-              <Text shrink={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+              <Text
+                shrink={1}
+                minW={0}
+                fontSize="$2"
+                color="$textMuted"
+                numberOfLines={oneLineOrTwo()}
+              >
                 {place}
               </Text>
               {tokens ? (

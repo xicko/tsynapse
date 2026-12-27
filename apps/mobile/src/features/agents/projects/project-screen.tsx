@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn, Group, Section, Text } from '@tsynapse/ui';
+import { Button, EmptyState, FadeIn, Group, oneLineOrTwo, Section, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -153,7 +153,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
         <YStack gap="$5">
           {project.repository ? (
             <YStack gap="$1">
-              <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
+              <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
                 {revealHidden(project.repository)}
               </Text>
               <ProjectUsage px="$1" lines={usage.inFull} inGap="$1" />
