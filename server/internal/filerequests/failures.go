@@ -23,11 +23,10 @@ const (
 )
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{
-		nodelink.MethodFileNotSent: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return struct{}{}, s.tellNotSent(ctx, nodeID, body)
-		},
+	tell := func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		return struct{}{}, s.tellNotSent(ctx, nodeID, body)
 	}
+	return map[string]nodelink.Handler{nodelink.MethodFileNotSent: tell, nodelink.MethodAgentFileNotSent: tell}
 }
 
 func (s *Service) tellNotSent(ctx context.Context, nodeID string, body json.RawMessage) error {

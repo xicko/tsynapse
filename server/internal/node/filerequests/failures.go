@@ -35,7 +35,7 @@ func (r *Requests) tell(ctx context.Context, hub node.Caller) {
 	r.mutex.Unlock()
 	untold = slices.DeleteFunc(untold, func(failed failure) bool { return failed.hub != node.HubOf(hub) })
 	for index, failed := range untold {
-		if err := tellOne(ctx, hub, failed.report); err != nil {
+		if err := r.tellOne(ctx, hub, failed.report); err != nil {
 			r.logger.Warn("tell the hub that a file is not sent", "error", err)
 			r.mutex.Lock()
 			r.untold = append(untold[index:], r.untold...)
@@ -45,10 +45,10 @@ func (r *Requests) tell(ctx context.Context, hub node.Caller) {
 	}
 }
 
-func tellOne(ctx context.Context, hub node.Caller, report nodelink.FileNotSent) error {
+func (r *Requests) tellOne(ctx context.Context, hub node.Caller, report nodelink.FileNotSent) error {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	err := hub.Call(ctx, nodelink.MethodFileNotSent, report, nil)
+	err := hub.Call(ctx, r.report, report, nil)
 	for _, final := range []nodelink.Code{nodelink.CodeUnknownMethod, nodelink.CodeInvalid, nodelink.CodeForbidden} {
 		if nodelink.HasCode(err, final) {
 			return nil

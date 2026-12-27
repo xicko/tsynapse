@@ -27,12 +27,14 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	go e.keepMeasuring(telling)
 	go e.followLimit(telling, hub)
 	go e.tellSimulates(telling, hub)
+	go e.requests.TellFailures(telling, hub)
 	err := e.exchange(ctx, hub)
 	if !errors.Is(err, errNotTrusted) {
 		return err
 	}
 	stopTelling()
 	e.logger.Warn("running agents are stopped and their events are kept", "reason", err)
+	e.requests.StopAll()
 	e.shutDown(e.running(), untrustedReason)
 	<-ctx.Done()
 	return ctx.Err()

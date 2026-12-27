@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/conversations"
 	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/agent/tokens"
+	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/node/leftovers"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
@@ -95,6 +96,7 @@ type Executor struct {
 	limit          *limitKeeper
 	queue          *heavy.Queue
 	queueProgram   string
+	requests       *filerequests.Requests
 	news           chan struct{}
 	answering      sync.Mutex
 
@@ -138,6 +140,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		tokens:       tokens.NewBook(conversationHome),
 		simulated:    simulated.New(settings, logger),
 		limit:        newLimitKeeper(settings.LimitAgents, logger),
+		requests:     filerequests.New(settings, logger, nodelink.MethodAgentFileNotSent),
 
 		homeOf: conversationHome,
 
@@ -208,14 +211,14 @@ func (e *Executor) Busy() string {
 			return "an agent works, waits for an answer or still runs something in the background"
 		}
 	}
-	return ""
+	return e.gives()
 }
 
 func (e *Executor) Holds() string {
 	if len(e.running()) > 0 {
 		return "an agent is open"
 	}
-	return ""
+	return e.gives()
 }
 
 func (e *Executor) isBusy() bool {

@@ -1,11 +1,14 @@
 package agent
 
 import (
+	"context"
+	"encoding/json"
+
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
+func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodAgentList:      e.list,
 		nodelink.MethodAgentFolders:   e.folders,
@@ -31,6 +34,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
 		nodelink.MethodAgentReadBuild: e.readBuild,
 		nodelink.MethodAgentPage:      e.page,
+		nodelink.MethodAgentFile: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.giveFile(node.HubOf(hub), body)
+		},
 		nodelink.MethodAgentSites:     e.listSites,
 		nodelink.MethodAgentOpenSite:  e.openSite,
 		nodelink.MethodAgentCloseSite: e.closeSite,

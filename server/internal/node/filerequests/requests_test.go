@@ -50,7 +50,7 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, _ any) erro
 
 func requestsWith(t *testing.T, sending func(ctx context.Context, parcel send.Parcel) error) *Requests {
 	t.Helper()
-	made := New(config.Node{}, slog.New(slog.DiscardHandler))
+	made := New(config.Node{}, slog.New(slog.DiscardHandler), nodelink.MethodFileNotSent)
 	made.send = sending
 	made.guarded = func() []string { return nil }
 	t.Cleanup(made.StopAll)
@@ -277,7 +277,7 @@ func TestAFullHubGetsNothingOfTheFile(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	requests := New(config.Node{HubURL: server.URL}, slog.New(slog.DiscardHandler))
+	requests := New(config.Node{HubURL: server.URL}, slog.New(slog.DiscardHandler), nodelink.MethodFileNotSent)
 	t.Cleanup(requests.StopAll)
 	requests.guarded = func() []string { return nil }
 	hub := newHub(thisHub)

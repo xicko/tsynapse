@@ -57,7 +57,7 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, agents: agenthooks.Here, kept: map[string]*session{}}
-	created.requests = filerequests.New(settings, logger)
+	created.requests = filerequests.New(settings, logger, nodelink.MethodFileNotSent)
 	created.kind = created.shells()
 	created.keeper = keeperFor(settings.StateDir)
 	return created

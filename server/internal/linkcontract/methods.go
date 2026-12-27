@@ -121,6 +121,8 @@ var methods = map[string]method{
 	nodelink.MethodAgentStartQuestion: call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
 	nodelink.MethodAgentCheckFork:     call(nodelink.AgentForkCheck{}, nodelink.AgentForkChecked{}),
 	nodelink.MethodAgentPage:          call(nodelink.AgentPageWanted{}, nodelink.AgentPageFound{}),
+	nodelink.MethodAgentFile:          call(nodelink.AgentFileWanted{}, nodelink.FilePromised{}),
+	nodelink.MethodAgentFileNotSent:   call(nodelink.FileNotSent{}, nothing{}),
 	nodelink.MethodAgentSites:         call(nodelink.AgentSitesAsk{}, nodelink.AgentSites{}),
 	nodelink.MethodAgentOpenSite:      call(nodelink.AgentSiteOpen{}, nodelink.AgentSiteOpened{}),
 	nodelink.MethodAgentCloseSite:     call(nodelink.AgentSiteClose{}, nothing{}),

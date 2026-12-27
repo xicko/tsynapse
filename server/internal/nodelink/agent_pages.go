@@ -2,6 +2,9 @@ package nodelink
 
 const (
 	MethodAgentPage = "agent.page"
+	MethodAgentFile = "agent.file"
+
+	MethodAgentFileNotSent = "agent.fileNotSent"
 
 	ShowPage    = "show_page"
 	ShowPicture = "show_picture"
@@ -24,6 +27,11 @@ type AgentPageFound struct {
 	AttachmentID string `json:"attachmentId,omitempty"`
 	Unchanged    bool   `json:"unchanged,omitempty"`
 	Path         string `json:"path,omitempty"`
+}
+
+type AgentFileWanted struct {
+	Directory string `json:"directory"`
+	Path      string `json:"path"`
 }
 
 type AgentPageShown struct {

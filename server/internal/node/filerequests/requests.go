@@ -34,6 +34,7 @@ type Requests struct {
 	guarded func() []string
 	lanes   *semaphore.Weighted
 	news    chan struct{}
+	report  string
 
 	mutex   sync.Mutex
 	life    context.Context
@@ -44,7 +45,8 @@ type Requests struct {
 }
 
 type taken struct {
-	request  nodelink.FileRequest
+	key      string
+	parcel   send.Parcel
 	promised nodelink.FilePromised
 	endedAt  time.Time
 }
@@ -54,13 +56,14 @@ type failure struct {
 	report nodelink.FileNotSent
 }
 
-func New(settings config.Node, logger *slog.Logger) *Requests {
+func New(settings config.Node, logger *slog.Logger, report string) *Requests {
 	made := &Requests{
 		logger:  logger,
 		send:    sendingWith(settings),
 		guarded: repositories.Protected,
 		lanes:   semaphore.NewWeighted(atOnce),
 		news:    make(chan struct{}, 1),
+		report:  report,
 		taken:   map[string]*taken{},
 	}
 	made.life, made.stop = context.WithCancel(context.Background())
@@ -98,7 +101,12 @@ func (r *Requests) Take(ctx context.Context, hub string, body json.RawMessage) (
 		promised.TooLarge = true
 		return promised, nil
 	}
-	return r.begin(hub, request, promised)
+	return r.Give(hub, request.Key, send.Parcel{
+		Path:      request.Path,
+		Recipient: send.Recipient{ID: request.RecipientID},
+		Keep:      time.Duration(request.KeepSeconds) * time.Second,
+		Request:   request.Key,
+	}, promised)
 }
 
 func (r *Requests) look(ctx context.Context, path string) (int64, error) {
@@ -113,7 +121,7 @@ func (r *Requests) look(ctx context.Context, path string) (int64, error) {
 			return
 		}
 		size, err := send.Look(path)
-		answers <- answer{size: size, err: explain(err)}
+		answers <- answer{size: size, err: Explain(err)}
 	}()
 	select {
 	case found := <-answers:
@@ -146,7 +154,7 @@ func isGuarded(guarded []string, path string) bool {
 	})
 }
 
-func explain(err error) error {
+func Explain(err error) error {
 	if err == nil {
 		return nil
 	}
@@ -157,12 +165,12 @@ func explain(err error) error {
 	return nodelink.Errorf(code, "the file cannot be sent, because %s", send.ReasonOf(err))
 }
 
-func (r *Requests) begin(hub string, request nodelink.FileRequest, promised nodelink.FilePromised) (nodelink.FilePromised, error) {
+func (r *Requests) Give(hub, key string, parcel send.Parcel, promised nodelink.FilePromised) (nodelink.FilePromised, error) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	r.forgetOld()
-	if known := r.taken[request.Key]; known != nil {
-		if known.request.Path != request.Path || known.request.RecipientID != request.RecipientID {
+	if known := r.taken[key]; known != nil {
+		if known.parcel.Path != parcel.Path || known.parcel.Recipient.ID != parcel.Recipient.ID {
 			return nodelink.FilePromised{}, nodelink.Errorf(nodelink.CodeInvalid, "this key belongs to another file")
 		}
 		return known.promised, nil
@@ -170,8 +178,8 @@ func (r *Requests) begin(hub string, request nodelink.FileRequest, promised node
 	if r.running >= mostRunning {
 		return nodelink.FilePromised{}, nodelink.Errorf(nodelink.CodeUnavailable, "this computer still has %d files to send", r.running)
 	}
-	started := &taken{request: request, promised: promised}
-	r.taken[request.Key] = started
+	started := &taken{key: key, parcel: parcel, promised: promised}
+	r.taken[key] = started
 	r.running++
 	go r.deliver(r.life, hub, started)
 	return promised, nil
@@ -186,24 +194,24 @@ func (r *Requests) forgetOld() {
 }
 
 func (r *Requests) deliver(life context.Context, hub string, started *taken) {
-	err := r.sendInTurn(life, started.request)
+	err := r.sendInTurn(life, started.parcel)
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	r.running--
 	started.endedAt = time.Now()
 	if err == nil {
-		r.logger.Info("a file that was asked for is sent", "recipient", started.request.RecipientID, "bytes", started.promised.SizeBytes)
+		r.logger.Info("a file that was asked for is sent", "recipient", started.parcel.Recipient.ID, "bytes", started.promised.SizeBytes)
 		return
 	}
-	delete(r.taken, started.request.Key)
+	delete(r.taken, started.key)
 	if life.Err() != nil {
 		return
 	}
 	reason := send.ReasonOf(err)
-	r.logger.Warn("a file that was asked for is not sent", "recipient", started.request.RecipientID, "reason", reason)
+	r.logger.Warn("a file that was asked for is not sent", "recipient", started.parcel.Recipient.ID, "reason", reason)
 	r.untold = append(r.untold, failure{hub: hub, report: nodelink.FileNotSent{
 		Name:        started.promised.Name,
-		RecipientID: started.request.RecipientID,
+		RecipientID: started.parcel.Recipient.ID,
 		Reason:      reason,
 	}})
 	select {
@@ -212,17 +220,12 @@ func (r *Requests) deliver(life context.Context, hub string, started *taken) {
 	}
 }
 
-func (r *Requests) sendInTurn(ctx context.Context, request nodelink.FileRequest) error {
+func (r *Requests) sendInTurn(ctx context.Context, parcel send.Parcel) error {
 	if err := r.lanes.Acquire(ctx, 1); err != nil {
 		return err
 	}
 	defer r.lanes.Release(1)
-	return r.send(ctx, send.Parcel{
-		Path:      request.Path,
-		Recipient: send.Recipient{ID: request.RecipientID},
-		Keep:      time.Duration(request.KeepSeconds) * time.Second,
-		Request:   request.Key,
-	})
+	return r.send(ctx, parcel)
 }
 
 func (r *Requests) IsRunning() bool {
