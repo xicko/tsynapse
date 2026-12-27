@@ -1,5 +1,6 @@
 import type { Node } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { focusManager } from '@tanstack/react-query';
 import type { ScreenshotObstacle } from 'tsynapse-native';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -43,6 +44,8 @@ beforeEach(() => {
     ],
   });
 });
+
+afterEach(() => act(() => focusManager.setFocused(undefined)));
 
 const to = (computer: string) => ({ name: `Send new screenshots to ${computer}` });
 const theSwitch = (computer = 'mini') => screen.getByRole('switch', to(computer));
@@ -96,11 +99,13 @@ test('says what waits and why, and lets the owner open the folder again', async 
     ...phone.screenshots,
     obstacle: { reason: 'no-access', waiting: 0, detail: null },
   };
-  fireEvent.press(
-    await screen.findByRole('button', { name: 'Choose the folder again' }, { timeout: 7_000 }),
-  );
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  fireEvent.press(await screen.findByRole('button', { name: 'Choose the folder again' }));
   await waitFor(() => expect(phone.calls).toEqual(['screenshots to mini']));
-}, 15_000);
+});
 
 test('a computer that is gone can still be left', async () => {
   hub.answer('get', '/nodes', { items: [computer('laptop')] });
