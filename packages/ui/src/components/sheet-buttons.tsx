@@ -23,6 +23,9 @@ const aroundWords = scale.space[1];
 const growsWithItsWords = { height: 'auto', minH: '$true', py: aroundWords } as const;
 const largeText = 1.3;
 
+const heightOfTwoLines = () =>
+  Math.max(scale.size.true + aroundWords, 1.5 * heightOfLine() + 2 * aroundWords);
+
 export function SheetButtons({ children }: { readonly children: ReactNode }) {
   return (
     <SheetFooter>
@@ -44,7 +47,7 @@ function useWordsInRoom(words: ReactNode) {
         const box = boxOf(button.current);
         if (!box) return 0;
         const isBelowAnother = box.top - top >= scale.size.true;
-        const breaks = box.height >= 2 * (heightOfLine() + aroundWords);
+        const breaks = box.height >= heightOfTwoLines();
         return isBelowAnother || breaks ? 2 : 1;
       }),
     [watch, words],

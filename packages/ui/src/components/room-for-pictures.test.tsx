@@ -106,3 +106,13 @@ test.each([
   expect(screen.getByRole('button', { name: 'Later' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Update now' })).toBeOnTheScreen();
 });
+
+test.each([
+  [44, 2],
+  [60, 0],
+])('with large text on Android 14, a button %i high shows %i pictures', (height, shown) => {
+  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.3);
+  layOut(300, { beside: 1, alone: 1 }, () => height);
+  renderThemed(buttons);
+  expect(mockShown.count).toBe(shown);
+});
