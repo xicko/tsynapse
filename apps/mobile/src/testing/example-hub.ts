@@ -5,6 +5,7 @@ import type {
   AgentSession,
   BackupState,
   Device,
+  HubStatus,
   Job,
   Note,
   Notification,
@@ -123,6 +124,16 @@ const backups: BackupState = {
   timeZone: 'UTC',
 };
 
+const hubStatus: HubStatus = {
+  version: '2026.1.1',
+  startedAt: '2026-01-01T08:00:00Z',
+  database: { sizeBytes: 8_000_000, connections: 2, mostConnections: 100, largestTables: [] },
+  push: [],
+  computers: [],
+  devices: [],
+  text: 'tsynapse 2026.1.1',
+};
+
 export const answers = {
   '/devices': { items: devices },
   '/devices/phone': devices[0],
@@ -136,6 +147,7 @@ export const answers = {
   [`/agent-sessions/${sessionId}/turns`]: { items: [] },
   '/jobs': { items: jobs },
   '/backup-state': backups,
+  '/hub/status': hubStatus,
   '/lookout': {
     enabled: true,
     watcher: { deviceId: 'laptop', name: 'laptop' },
