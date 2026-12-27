@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -87,7 +88,7 @@ func (w workingCopy) tells(asked plainCommand) *nodelink.AgentShellCommand {
 		return nil
 	}
 	inside, err := filepath.Rel(w.top, folder)
-	if err != nil || !filepath.IsLocal(inside) {
+	if err != nil || !filepath.IsLocal(inside) || !utf8.ValidString(folder) {
 		return nil
 	}
 	return &nodelink.AgentShellCommand{Line: asked.line, Repository: w.repository, Main: w.main, Folder: filepath.ToSlash(inside)}

@@ -64,9 +64,9 @@ func commandAsked(session store.AgentSession, asked *nodelink.AgentShellCommand)
 	if session.AskedLogin == "" || len(session.AskedTags) > 0 {
 		return nil
 	}
-	judged := commandline.Judge(storable(asked.Line))
+	judged := commandline.Judge(asked.Line)
 	command := &askedCommand{
-		Line: judged.Line, Repository: storable(asked.Repository), Main: storable(asked.Main), Folder: storable(asked.Folder),
+		Line: storable(judged.Line), Repository: storable(asked.Repository), Main: storable(asked.Main), Folder: storable(asked.Folder),
 		Login: session.AskedLogin, Policy: session.ApprovalPolicy, OnlyReads: judged.OnlyReads, Never: judged.Never,
 	}
 	if session.ApprovalPolicy == policyAuto {

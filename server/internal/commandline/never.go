@@ -19,6 +19,11 @@ func (l list) has(word string) bool {
 	return slices.Contains(l, word)
 }
 
+func (l list) hasShortened(flag string) bool {
+	isLong := strings.HasPrefix(flag, "--") && len(flag) > len("--")
+	return l.has(flag) || isLong && slices.ContainsFunc(l, func(whole string) bool { return strings.HasPrefix(whole, flag) })
+}
+
 var (
 	endings = []string{".exe", ".cmd", ".bat", ".com"}
 
@@ -35,7 +40,10 @@ var (
 		npx bunx pnpx uvx pipx uv poetry pipenv conda mamba nix nix-shell nix-env
 		eval source . exec command builtin env xargs nohup setsid nice ionice chrt taskset stdbuf timeout gtimeout time watch entr
 		parallel flock strace ltrace dtrace unshare nsenter chroot systemd-run at batch crontab start open xdg-open direnv dotenv
+		caffeinate xvfb-run watchexec nodemon onchange chokidar concurrently hyperfine valgrind rlwrap unbuffer bwrap firejail
 		dotenvx doppler op ssh mosh ansible vagrant tsyn claude codex gemini aider opencode`)
+
+	shells = names(`sh bash zsh dash ksh fish csh tcsh pwsh powershell cmd`)
 
 	removers = names(`
 		rm rmdir unlink shred srm trash trash-put gio del erase rd mv move cp copy xcopy robocopy dd truncate tee install ln patch
@@ -51,13 +59,14 @@ var (
 		delete deletes deleted del remove removes rm rmi rmdir clean cleans cleaned cleanup clear prune purge destroy drop wipe erase
 		reset restore uninstall unlink overwrite truncate force kill stop down shutdown terminate gc undeploy rollback nuke trash apply
 		evict revoke discard flush obliterate empty fprint fls fprintf`)
-	sendingWords = names(`push publish deploy upload send release submit login`)
-	plainFlags   = names(`--release --no-push`)
+	sendingWords  = names(`push publish deploy upload send release submit login`)
+	plainFlags    = names(`--release --no-push`)
+	enteringFlags = names(`-C --dir --directory --cwd --chdir --prefix --working-directory --project-dir --manifest-path --file --makefile --justfile`)
+	writingSorted = names(`--output --compress-program`)
 
 	secretWords = names(`password passwd passphrase secret secrets token tokens apikey credential credentials bearer`)
 
 	readers         = names(`ls cat head tail wc grep rg cut tr nl stat du df pwd echo basename dirname realpath cmp diff cd`)
-	readersPlaces   = names(`/bin /usr/bin`)
 	runningReaders  = names(`--pre --hostname-bin`)
 	containerReads  = names(`ps images logs version info inspect config`)
 	containerScopes = names(`compose container image`)
@@ -69,7 +78,8 @@ var (
 	gitReads = names(`
 		status diff log show blame add commit fetch pull rev-parse ls-files describe shortlog grep merge-base cat-file
 		range-diff whatchanged version`)
-	gitRunningFlags = names(`-c -O --config-env --exec-path --ext-diff --textconv --open-files-in-pager --upload-pack --git-dir --work-tree`)
+	gitRemovingFlags = names(`-f --output --force --delete --prune`)
+	gitRunningFlags  = names(`-c -O --config-env --exec-path --ext-diff --textconv --open-files-in-pager --upload-pack --git-dir --work-tree`)
 )
 
 func whyNever(command []string) Refusal {
@@ -102,7 +112,36 @@ func whyNever(command []string) Refusal {
 	case program == "go" && slices.Contains(arguments, "run") && strings.Contains(strings.Join(arguments, " "), "@"):
 		return RunsAny
 	}
-	return whyNeverWords(arguments)
+	if !readers.has(program) && slices.ContainsFunc(arguments, namesShell) {
+		return RunsAny
+	}
+	if refusal := whyNeverWords(arguments); refusal != "" {
+		return refusal
+	}
+	return whyNotElsewhere(arguments)
+}
+
+func namesShell(argument string) bool {
+	first, _, _ := strings.Cut(strings.TrimSpace(argument), " ")
+	return shells.has(programOf(first))
+}
+
+func whyNotElsewhere(arguments []string) Refusal {
+	for index, argument := range arguments {
+		flag, place, isJoined := strings.Cut(argument, "=")
+		switch {
+		case strings.HasPrefix(argument, "-C") && len(argument) > len("-C"):
+			place = argument[len("-C"):]
+		case !enteringFlags.hasShortened(flag):
+			continue
+		case !isJoined && index+1 < len(arguments):
+			place = arguments[index+1]
+		}
+		if leavesFolder(place) {
+			return NotFixed
+		}
+	}
+	return ""
 }
 
 func startsReader(argument string) bool {
@@ -111,12 +150,12 @@ func startsReader(argument string) bool {
 }
 
 func writesSorted(argument string) bool {
-	return strings.HasPrefix(argument, "-o") || strings.HasPrefix(argument, "--output") || strings.HasPrefix(argument, "--compress-program")
+	flag, _, _ := strings.Cut(argument, "=")
+	return strings.HasPrefix(argument, "-o") || writingSorted.hasShortened(flag)
 }
 
 func mayChange(command []string) bool {
-	folder, name := path.Split(command[0])
-	return !readers.has(name) || folder != "" && !readersPlaces.has(path.Clean(folder))
+	return !isSystem(command[0], readers)
 }
 
 func whyNeverContainers(arguments []string) Refusal {
@@ -146,22 +185,24 @@ func programOf(word string) string {
 }
 
 func whyNotEnter(arguments []string) Refusal {
-	if len(arguments) != 1 || strings.HasPrefix(arguments[0], "-") || path.IsAbs(arguments[0]) || strings.Contains(arguments[0], ":") {
-		return NotFixed
-	}
-	if slices.Contains(strings.Split(strings.ReplaceAll(arguments[0], `\`, "/"), "/"), "..") {
+	if len(arguments) != 1 || strings.HasPrefix(arguments[0], "-") || leavesFolder(arguments[0]) {
 		return NotFixed
 	}
 	return ""
 }
 
+func leavesFolder(place string) bool {
+	place = strings.ReplaceAll(place, `\`, "/")
+	return path.IsAbs(place) || strings.Contains(place, ":") || slices.Contains(strings.Split(place, "/"), "..")
+}
+
 func whyNeverGit(arguments []string) Refusal {
 	for _, argument := range arguments {
 		flag, _, _ := strings.Cut(argument, "=")
-		if gitRunningFlags.has(flag) || strings.HasPrefix(flag, "-O") || strings.HasPrefix(flag, "-c") {
+		if gitRunningFlags.hasShortened(flag) || strings.HasPrefix(flag, "-O") || strings.HasPrefix(flag, "-c") {
 			return RunsAny
 		}
-		if flag == "-f" || flag == "--output" {
+		if gitRemovingFlags.hasShortened(flag) {
 			return MayDelete
 		}
 	}

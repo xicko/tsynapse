@@ -20,11 +20,13 @@ const (
 	HoldsSecret Refusal = "holds_secret"
 	longestLine         = 500
 	nowhere             = "/dev/null"
+	aroundLine          = " \t\n"
 	bareMarks           = "-_@%+=:,./"
 )
 
 var (
-	wrappingShells = []string{"bash", "zsh", "sh"}
+	wrappingShells = list{"bash", "zsh", "sh"}
+	systemPlaces   = list{"/bin/", "/usr/bin/"}
 	wrappingFlags  = []string{"-lc", "-c"}
 	joints         = []syntax.BinCmdOperator{syntax.AndStmt, syntax.OrStmt, syntax.Pipe}
 	outputs        = []syntax.RedirOperator{syntax.RdrOut, syntax.AppOut, syntax.RdrAll, syntax.AppAll}
@@ -37,10 +39,10 @@ type Verdict struct {
 }
 
 func Judge(text string) Verdict {
-	line := strings.TrimSpace(text)
+	line := strings.Trim(text, aroundLine)
 	commands, isFixed := read(line)
 	if inner, isWrapped := unwrap(commands); isFixed && isWrapped {
-		line = strings.TrimSpace(inner)
+		line = strings.Trim(inner, aroundLine)
 		commands, isFixed = read(line)
 	}
 	if !isFixed {
@@ -59,8 +61,13 @@ func unwrap(commands [][]string) (inner string, isWrapped bool) {
 		return "", false
 	}
 	command := commands[0]
-	isWrapped = slices.Contains(wrappingShells, path.Base(command[0])) && slices.Contains(wrappingFlags, command[1])
+	isWrapped = isSystem(command[0], wrappingShells) && slices.Contains(wrappingFlags, command[1])
 	return command[2], isWrapped
+}
+
+func isSystem(program string, known list) bool {
+	folder, name := path.Split(program)
+	return known.has(name) && (folder == "" || systemPlaces.has(folder))
 }
 
 func read(line string) (commands [][]string, isFixed bool) {
