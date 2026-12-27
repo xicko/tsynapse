@@ -26,6 +26,7 @@ mod page;
 mod panel;
 mod permission;
 mod screen;
+mod sending;
 mod session_window;
 mod settings;
 mod shown;
@@ -169,12 +170,12 @@ fn run() -> tauri::Result<()> {
             commands::send_kept,
             commands::take_text,
             commands::take_picture,
-            commands::sending::take_files_to_send,
-            commands::sending::choose_files_to_send,
-            commands::sending::deliver_file,
-            commands::sending::stop_delivery,
-            commands::sending::read_file_to_send,
-            commands::sending::forget_files_to_send,
+            sending::take_files_to_send,
+            sending::choose_files_to_send,
+            sending::deliver_file,
+            sending::stop_delivery,
+            sending::read_file_to_send,
+            sending::forget_files_to_send,
             commands::ignore_next_copy,
             commands::hide_panel,
             commands::open_from_panel,
