@@ -70,7 +70,9 @@ describe('without a terminal', () => {
       ],
     });
     await openTerminalTab(hub);
-    expect(await screen.findByRole('button', { name: 'Open a terminal on desk' })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Open a terminal on desk' })).toBeVisible(),
+    );
     expect(screen.getByText('desk')).toHaveStyle({ flexGrow: 1 });
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
     expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();

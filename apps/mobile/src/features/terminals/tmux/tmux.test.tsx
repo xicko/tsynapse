@@ -101,7 +101,9 @@ describe('the list', () => {
   test('a session that a terminal shows is listed once, as that terminal', async () => {
     answerTerminals(hub, [attached()]);
     await openTerminalTab(hub);
-    expect(await screen.findByRole('button', { name: /^desk, tmux work · since/ })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^desk, tmux work · since/ })).toBeVisible(),
+    );
     expect(screen.queryByRole('button', { name: row })).toBeNull();
   });
 });
@@ -116,7 +118,9 @@ describe('opening', () => {
     expect(sent('POST')).toEqual([
       { nodeId: 'desk', tmux: { sessionId: session.id }, columns: 47, rows: 30 },
     ]);
-    expect(await screen.findByRole('button', { name: 'Terminal: desk · work' })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Terminal: desk · work' })).toBeVisible(),
+    );
   });
 
   test('a terminal in which it was opened by hand is shown again', async () => {

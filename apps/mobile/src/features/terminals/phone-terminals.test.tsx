@@ -41,7 +41,9 @@ test('a live view is listed under the name of its phone', async () => {
 
 test('a live view names the phone and what it shows', async () => {
   await openTerminalTab(hub, 'log');
-  expect(await screen.findByRole('button', { name: 'Terminal: phone · logcat' })).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Terminal: phone · logcat' })).toBeVisible(),
+  );
   expect(screen.getByLabelText('Terminal on phone')).toBeOnTheScreen();
 });
 
