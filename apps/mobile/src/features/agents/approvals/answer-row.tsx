@@ -6,8 +6,8 @@ import { View, XStack, YStack } from 'tamagui';
 import { TimeLeft } from './time-left';
 
 const leastWidth = oneOff(112, 'three fit beside each other on a phone');
-const usualLetters = 1.2;
-const roomForThree = 340;
+const largestText = 1.2;
+const leastWindow = oneOff(356, 'three with long words fit beside each other');
 
 type AnswerRowProps = {
   readonly until: string;
@@ -16,8 +16,8 @@ type AnswerRowProps = {
 };
 
 export function AnswerRow({ until, first, second }: AnswerRowProps) {
-  const { width, fontScale } = useWindowDimensions();
-  const isTight = fontScale > usualLetters || width / fontScale < roomForThree;
+  const { fontScale, width } = useWindowDimensions();
+  const isTight = fontScale > largestText || width < leastWindow * fontScale;
   const place = { minW: leastWidth, maxW: '100%', grow: isTight ? 1 : 0 } as const;
   return (
     <YStack gap="$2">

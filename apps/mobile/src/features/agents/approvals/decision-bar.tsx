@@ -114,7 +114,7 @@ export function DecisionBar({
             {t`Deny with a reason…`}
           </Button>
         )}
-        <XStack flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
+        <XStack shrink={1} flexWrap="wrap" justify="flex-end" gap="$2" ml="auto">
           {approval.repeatable ? (
             <Button
               key={mayAllow ? 'allow for session' : 'allow for session later'}
