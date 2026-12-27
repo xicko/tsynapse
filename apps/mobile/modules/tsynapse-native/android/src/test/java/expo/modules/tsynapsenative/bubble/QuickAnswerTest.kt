@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.RemoteInput
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.push.RecentWithdrawals
 import expo.modules.tsynapsenative.storage.Removals
@@ -119,6 +120,33 @@ class QuickAnswerTest {
     waitUntil("it is sent") { shown().text == "Sent" }
     assertEquals(listOf("go on"), sessions.answers)
     assertEquals(1, sessions.asked("POST", "/messages").map { it.idempotencyKey }.toSet().size)
+  }
+
+  @Test
+  fun `an answer that did not go out is there for the app, also after another one was typed`() {
+    sessions.disturb = { if (it.path.endsWith("/messages")) TestHub.problem(503) else null }
+    val answers = services.current.answers
+    val shade = MessageShade(context)
+    type(arrives(), "go on")
+    waitUntil("it says so") { shade.sendsAgain("session:$SESSION") }
+    type(arrives(), "stop there")
+    waitUntil("it says so again") { shade.sendsAgain("session:$SESSION") }
+    val unsent = answers.unsentInShade()
+    assertEquals(setOf("go on" to false, "stop there" to true), unsent.map { it.text to it.isLatest }.toSet())
+    assertEquals(setOf(AnswerPlace(SESSION, isInShade = true)), unsent.map { it.place }.toSet())
+    unsent.forEach { answers.wasTaken(it.name) }
+    assertTrue(answers.unsentInShade().isEmpty())
+  }
+
+  @Test
+  fun `a reply that did not go out knows its chat`() {
+    sessions.disturb = { if (it.path.endsWith("/notes")) TestHub.problem(503) else null }
+    type(writes("n1", "chatWith" to "desk-1"), "one")
+    type(writes("n2"), "two")
+    val shade = MessageShade(context)
+    waitUntil("both say so") { listOf("note:n1", "note:n2").all(shade::sendsAgain) }
+    val chats = services.current.answers.unsentInShade().associate { (it.place as ChatPlace).message.chatWith to it.text }
+    assertEquals(mapOf("desk-1" to "one", null to "two"), chats)
   }
 
   @Test

@@ -18,6 +18,7 @@ import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
+import { UnsentAnswers } from '@/features/services/unsent-answers';
 import { TellLanguage } from '@/features/settings/tell-language';
 import { TellTimeZone } from '@/features/settings/tell-time-zone';
 import { thisDevice } from '@/features/settings/this-device/this-device';
@@ -186,6 +187,7 @@ export default function HubLayout() {
           <HearsPage>
             <TransferRunner />
             <NoteRunner />
+            <UnsentAnswers />
             <LeftRecordings />
             <ConnectionWatch>
               <WithSidebar>

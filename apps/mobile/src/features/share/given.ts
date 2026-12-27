@@ -12,6 +12,7 @@ import { sessionDraft } from '@/features/agents/sessions/session-draft';
 import { startDraft } from '@/features/agents/start/start-draft';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { chatDraft } from '@/features/notes/chat-draft';
 import { linksOf } from '@/features/notes/note-parts';
 import { openPage } from '@/navigation/places';
 
@@ -45,7 +46,7 @@ export function discardGiven({ files }: Given): void {
 }
 
 export function giveToDevices(hubUrl: string, { files, text }: Given): void {
-  if (text) addToDraft(hubUrl, 'note', text);
+  if (text) addToDraft(hubUrl, chatDraft(), text);
   openPage(files.length > 0 ? '/storage' : '/message');
   if (files.length > 0) openUploadSheet(files.map(chosenFrom));
 }

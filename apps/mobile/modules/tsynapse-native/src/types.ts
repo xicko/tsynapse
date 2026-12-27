@@ -403,12 +403,21 @@ export type HomeWidgets = {
 
 export type BubbleOutcome = 'opened' | 'bubbles-off' | 'messages-off' | 'not-shown';
 
+export type UnsentAnswer = {
+  readonly name: string;
+  readonly text: string;
+  readonly sessionId?: string;
+  readonly chatWith?: string | null;
+};
+
 export type SessionBubbles = {
   readonly isSupported: () => boolean;
   readonly open: (sessionId: string, title: string) => Promise<BubbleOutcome>;
   readonly remove: (sessionId: string, withDraft: boolean) => Promise<void>;
   readonly openSettings: () => boolean;
   readonly useLock: (minutes: number | null) => void;
+  readonly unsentAnswers: () => Promise<readonly UnsentAnswer[]>;
+  readonly answerWasTaken: (name: string) => void;
 };
 
 export type StickerResult =

@@ -7,8 +7,12 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.SystemScreens
+import expo.modules.tsynapsenative.push.MessageShade
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+private const val PRESSED_NOTICE_LEAVES = 500L
 
 class BubbleModule : Module() {
   private val context: Context
@@ -33,6 +37,12 @@ class BubbleModule : Module() {
       withContext(Dispatchers.IO) { services.bubbles.remove(sessionId, withDraft) }
     }
 
+    AsyncFunction("unsentAnswers") Coroutine { ->
+      withContext(Dispatchers.IO) { unsentAnswers().map(Unsent::toMap) }
+    }
+
+    Function("answerWasTaken") { name: String -> services.answers.wasTaken(name) }
+
     Function("openSettings") {
       services.bubbles.waitForSettings()
       SystemScreens(context).openBubbleSettings()
@@ -43,4 +53,17 @@ class BubbleModule : Module() {
       services.widgets.paint()
     }
   }
+
+  private suspend fun unsentAnswers(): List<Unsent> {
+    val shade = MessageShade(context)
+    val leadsBack = { unsent: Unsent -> unsent.isLatest && shade.sendsAgain(unsent.place.messageKey) }
+    val unsent = services.answers.unsentInShade()
+    if (unsent.any(leadsBack)) delay(PRESSED_NOTICE_LEAVES)
+    return unsent.filterNot(leadsBack)
+  }
+}
+
+private fun Unsent.toMap(): Map<String, String?> = when (place) {
+  is AnswerPlace -> mapOf("name" to name, "text" to text, "sessionId" to place.sessionId)
+  is ChatPlace -> mapOf("name" to name, "text" to text, "chatWith" to place.message.chatWith)
 }

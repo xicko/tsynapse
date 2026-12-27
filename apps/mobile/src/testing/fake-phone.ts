@@ -14,6 +14,7 @@ import type {
   TrustedApp,
   TsynapseNative,
   PairingStart,
+  UnsentAnswer,
   WirelessAdbState,
 } from 'tsynapse-native';
 
@@ -105,6 +106,7 @@ export const phone = {
   bubble: 'opened' as BubbleOutcome,
   bubbleCalls: [] as string[],
   bubbleLock: undefined as number | null | undefined,
+  unsentAnswers: [] as readonly UnsentAnswer[],
   nfc: 'missing' as 'missing' | 'off' | 'on',
   sticker: [] as StickerResult[],
   stickerCalls: [] as string[],
@@ -154,6 +156,7 @@ export function resetPhone() {
   phone.bubble = 'opened';
   phone.bubbleCalls = [];
   phone.bubbleLock = undefined;
+  phone.unsentAnswers = [];
   phone.nfc = 'missing';
   phone.sticker = [];
   phone.stickerCalls = [];
@@ -371,6 +374,10 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => open('bubble settings'),
     useLock: (minutes) => {
       phone.bubbleLock = minutes;
+    },
+    unsentAnswers: () => Promise.resolve(phone.unsentAnswers),
+    answerWasTaken: (taken) => {
+      phone.unsentAnswers = phone.unsentAnswers.filter(({ name }) => name !== taken);
     },
   },
   commandTile: {

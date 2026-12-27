@@ -25,6 +25,11 @@ internal data class AnswerState(val step: AnswerStep, val detail: String? = null
     get() = step == AnswerStep.SENT || step == AnswerStep.WAITS_FOR_COMPUTER
 }
 
+internal data class Unsent(val name: String, val place: Place, val text: String) {
+  val isLatest: Boolean
+    get() = name == place.name
+}
+
 internal class Answers(
   settings: ServiceSettings,
   private val sessions: SessionApi,
@@ -48,7 +53,26 @@ internal class Answers(
   fun write(place: Place, text: String) {
     if (find(place)?.text.orEmpty() == text) return
     if (progress.value[place]?.step != AnswerStep.SENDING) progress.update { it - place }
-    keep(place, if (text.isBlank()) null else Draft(text, null, now()))
+    keep(place.name, if (text.isBlank()) null else Draft(text, null, now()))
+  }
+
+  @Synchronized
+  fun writeAnother(place: Place, text: String) {
+    val earlier = find(place)
+    val isLeft = earlier != null && earlier.text != text && progress.value[place]?.step != AnswerStep.SENDING
+    if (isLeft) keep("${place.name}/${earlier.at}", earlier)
+    write(place, text)
+  }
+
+  @Synchronized
+  fun unsentInShade(): List<Unsent> = drafts().byPlace
+    .mapNotNull { (name, draft) -> placeInShade(name)?.let { Unsent(name, it, draft.text) } }
+    .filterNot { it.isLatest && progress.value[it.place]?.step == AnswerStep.SENDING }
+
+  @Synchronized
+  fun wasTaken(name: String) {
+    progress.update { known -> known.filterKeys { it.name != name } }
+    keep(name, null)
   }
 
   fun send(place: Place): Deferred<AnswerState>? {
@@ -71,9 +95,9 @@ internal class Answers(
 
   @Synchronized
   fun forget(sessionId: String) {
-    val places = listOf(AnswerPlace(sessionId), AnswerPlace(sessionId, isInShade = true))
-    progress.update { it - places.toSet() }
-    places.forEach { keep(it, null) }
+    progress.update { it - setOf(AnswerPlace(sessionId), AnswerPlace(sessionId, isInShade = true)) }
+    val names = drafts().byPlace.keys.filter { it == sessionId || it.startsWith("$sessionId/") }
+    names.forEach { keep(it, null) }
   }
 
   @Synchronized
@@ -86,7 +110,7 @@ internal class Answers(
     if (progress.value[place]?.step == AnswerStep.SENDING) return null
     val draft = find(place) ?: return null
     val keyed = if (draft.key == null) draft.copy(key = UUID.randomUUID().toString()) else draft
-    keep(place, keyed)
+    keep(place.name, keyed)
     progress.update { it + (place to AnswerState(AnswerStep.SENDING)) }
     return keyed
   }
@@ -110,7 +134,7 @@ internal class Answers(
 
   @Synchronized
   private fun ended(place: Place, sent: Draft, state: AnswerState) {
-    if (state.isTaken && find(place)?.key == sent.key) keep(place, null)
+    if (state.isTaken && find(place)?.key == sent.key) keep(place.name, null)
     progress.update { it + (place to state) }
   }
 
@@ -121,11 +145,11 @@ internal class Answers(
     return drafts.copy(byPlace = drafts.byPlace.filterValues { now() - it.at < KEPT_FOR }).also { known = it }
   }
 
-  private fun keep(place: Place, draft: Draft?) {
+  private fun keep(name: String, draft: Draft?) {
     val before = drafts()
-    if (before.byPlace[place.name] == draft) return
-    val others = before.byPlace - place.name
-    val drafts = before.copy(byPlace = if (draft == null) others else others + (place.name to draft))
+    if (before.byPlace[name] == draft) return
+    val others = before.byPlace - name
+    val drafts = before.copy(byPlace = if (draft == null) others else others + (name to draft))
     known = drafts
     saving = scope.launch(inOrder) { store.write(drafts) }
   }

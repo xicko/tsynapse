@@ -13,6 +13,7 @@ import { FeedList } from '@/queries/feed-list';
 import { useToldAsRead } from '@/reading/use-told-as-read';
 import { useNow } from '@/time/use-now';
 
+import { chatDraft } from './chat-draft';
 import type { ChatPlace } from './chat-places';
 import { NoteComposer } from './note-composer';
 import { NoteRow } from './note-row';
@@ -31,8 +32,6 @@ const frame = {
   overflow: 'hidden',
   bg: '$surface',
 } as const;
-
-const draftOf = ({ deviceId }: ChatPlace) => (deviceId === undefined ? 'note' : `chat/${deviceId}`);
 
 const reachOf = ({ deviceId, name }: ChatPlace) =>
   deviceId === undefined
@@ -71,7 +70,7 @@ export function ChatView({ place, devices, ownId }: ChatViewProps) {
   const { hubUrl } = useHub();
   const notes = useNotes(deviceId);
   const removed = useRemovedNotes();
-  const draftName = draftOf(place);
+  const draftName = chatDraft(deviceId);
   const { text, setText } = useDraft(draftName);
   const unsent = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
   const waiting = unsent.filter(({ recipientId }) => recipientId === deviceId);

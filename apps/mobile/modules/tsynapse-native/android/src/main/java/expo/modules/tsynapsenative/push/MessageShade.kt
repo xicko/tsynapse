@@ -23,6 +23,7 @@ private const val ANIMAL_SCALE = 2
 private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
 private const val SENT_AT = "tsynapse.sent-at"
+private const val SENDS_AGAIN = "tsynapse.sends-again"
 private const val LOST_MESSAGES = "lost-messages"
 private val turn = Any()
 
@@ -67,6 +68,7 @@ internal class MessageShade(
       .setOnlyAlertOnce(true)
       .setAutoCancel(true)
     if (again == null) builder.setTimeoutAfter(GOODBYE) else builder.addAction(again)
+    builder.extras.putBoolean(SENDS_AGAIN, again != null)
     builder.extras.putString(ID, shown.extras.getString(ID))
     builder.extras.putBoolean(GIVES_WAY, shown.givesWay)
     builder.extras.putLong(SENT_AT, shown.sentAt)
@@ -90,6 +92,8 @@ internal class MessageShade(
   }
 
   fun shows(key: String): Boolean = shown(key) != null
+
+  fun sendsAgain(key: String): Boolean = shown(key)?.extras?.getBoolean(SENDS_AGAIN) == true
 
   fun shows(key: String, id: String?): Boolean = id != null && shown(key)?.extras?.getString(ID) == id
 

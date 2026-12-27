@@ -100,7 +100,7 @@ internal class QuickAnswer : BroadcastReceiver() {
 
   private suspend fun answer(context: Context, place: Place, typed: String?, intent: Intent) {
     val services = Services.of(context)
-    if (typed != null) services.answers.write(place, typed)
+    if (typed != null) services.answers.writeAnother(place, typed)
     services.answers.saved()
     val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
     val state = if (isLocked) null else withTimeoutOrNull(LONGEST_WAIT) { services.answers.send(place)?.await() }
