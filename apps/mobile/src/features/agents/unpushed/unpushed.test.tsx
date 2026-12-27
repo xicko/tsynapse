@@ -88,6 +88,17 @@ test('each computer with agents is asked, and a slow one holds nobody up', async
   expect(screen.queryByText('printer')).toBeNull();
 });
 
+test('work on no branch is told apart by its folder', async () => {
+  const onNoBranch = (folder: string) => work({ folder, branch: undefined, files: 2 });
+  answer({
+    desk: () => found([onNoBranch('/projects/shop'), onNoBranch('/worktrees/trial')]),
+    attic: () => found([]),
+  });
+  await open();
+  expect(await screen.findByText('shop, on no branch')).toBeOnTheScreen();
+  expect(screen.getByText('trial, on no branch')).toBeOnTheScreen();
+});
+
 test('what was not looked at never looks finished', async () => {
   known.nodes = ['desk', 'attic', 'office', 'studio'].map((name) =>
     computer(name, { capabilities: ['agent'] }),

@@ -13,8 +13,8 @@ export type RepositoryWork = {
 
 export const lastPart = (path: string) => path.split(/[\\/]/).findLast(Boolean) ?? path;
 
-export const nameOf = ({ branch }: UnfinishedCode) =>
-  branch ? revealHidden(branch) : 'On no branch';
+export const nameOf = ({ branch, folder, repository }: UnfinishedCode) =>
+  revealHidden(branch ?? `${lastPart(folder ?? repository)}, on no branch`);
 
 export const keyOf = ({ repository, folder = '', branch = '' }: UnfinishedCode) =>
   [repository, folder, branch].join('\n');
