@@ -14,13 +14,14 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 | Check | Fails when |
 |---|---|
 | `make -C server monterey-tidy` | `go.mod` changed and `monterey/go.mod` did not, or a new module needs a newer Go |
+| `make -C server monterey-vet` | the code or a test uses something that only the newer Go knows, for example an embedded field that is set by its short name |
 | `make -C server monterey-build` | the code does not build with Go 1.26, or the finished `tsyn` names a system newer than 12.0, for Intel or Apple silicon |
 | `make -C server monterey-test` | a test fails with the older versions. On a Mac with Apple silicon the tests of the node also run as an Intel program, which needs Rosetta |
 | `make -C server monterey-vuln` | the finished `tsyn` contains a known vulnerability |
 | `pnpm --filter @tsynapse/desktop app` | the finished app or its `tsyn` names a newer system than `minimumSystemVersion` in `tauri.conf.json` |
 | `pnpm --filter @tsynapse/mobile build` | the web export uses syntax, an API or a style that Safari 15.6 lacks, and does not look for it first |
 
-`make -C server tidy` includes the first check, and `make -C server monterey` is the next three. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version by itself and installs nothing system wide.
+`make -C server tidy` includes the first check, `make -C server lint` the second, and `make -C server monterey` is the next three. So `pnpm verify --quick` already finds code that does not compile, in the packages that changed. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version by itself and installs nothing system wide.
 
 The system that a program names is only what its tools promise. It does not prove that every call exists there.
 

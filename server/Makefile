@@ -17,7 +17,7 @@ PACKAGES ?= ./...
 NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
 .PHONY: build check cross current generate hub lint lint-other-systems test tidy vuln
-.PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
+.PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vet monterey-vuln
 
 build cross lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
 
@@ -55,7 +55,7 @@ hub:
 lint:
 	node ../scripts/check-shape.mjs
 	$(LINT) run --allow-parallel-runners ./...
-	@$(MAKE) --no-print-directory lint-other-systems
+	@$(MAKE) --no-print-directory lint-other-systems monterey-vet
 
 lint-other-systems: export GOBIN := $(CURDIR)/bin
 lint-other-systems:
@@ -110,6 +110,15 @@ monterey-build:
 		GOOS=darwin GOARCH=$${program##*-} CGO_ENABLED=0 $(MONTEREY) build -modfile=monterey/go.mod -o $$program ./cmd/tsyn || exit 1; \
 	done
 	go run ./cmd/macos-minimum $(MONTEREY_SYSTEM) $(MONTEREY_PROGRAMS)
+
+monterey-vet:
+	@for system in $(sort darwin $(shell go env GOHOSTOS)); do \
+		export GOOS=$$system CGO_ENABLED=0; \
+		here=$$($(MONTEREY) list -modfile=monterey/go.mod -e -f '{{if or .GoFiles .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
+		test -n "$$here" || continue; \
+		echo "vet for $$system with Go $(MONTEREY_GO), which builds tsyn for macOS 12"; \
+		$(MONTEREY) vet -modfile=monterey/go.mod $$here || exit 1; \
+	done
 
 monterey-vuln: monterey-build
 	@for program in $(MONTEREY_PROGRAMS); do $(VULN) -mode=binary $$program || exit 1; done
