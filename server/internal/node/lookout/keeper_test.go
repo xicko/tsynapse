@@ -77,19 +77,29 @@ func (g *google) told() []string {
 
 type watched struct {
 	*Keeper
-	google   google
-	answers  atomic.Bool
-	isAlone  atomic.Bool
-	slept    atomic.Int64
+	google  google
+	answers atomic.Bool
+	isAlone atomic.Bool
+	slept   atomic.Int64
+	logs    bytes.Buffer
+
+	hubMutex sync.Mutex
 	reported []nodelink.LookoutTold
 	refusal  error
-	logs     bytes.Buffer
+}
+
+func (w *watched) refuseWith(refusal error) {
+	w.hubMutex.Lock()
+	defer w.hubMutex.Unlock()
+	w.refusal = refusal
 }
 
 func (w *watched) Call(_ context.Context, method string, parameters, _ any) error {
 	if method != nodelink.MethodLookoutTold {
 		return errors.New("the hub does not know " + method)
 	}
+	w.hubMutex.Lock()
+	defer w.hubMutex.Unlock()
 	if w.refusal != nil {
 		return w.refusal
 	}
@@ -252,11 +262,24 @@ func TestSleepOfTheWatcherIsNoSilenceOfTheHub(t *testing.T) {
 		w.take(t, phoneOne)
 		w.Unlinked()
 		until.StillAfter(4 * time.Minute)
-		w.slept.Add(int64(8 * time.Hour))
+		w.slept.Add(int64(30 * time.Minute))
 		until.StillAfter(4 * time.Minute)
 		w.wantTold(t)
 		until.StillAfter(2 * time.Minute)
 		w.wantTold(t, phoneOne)
+	})
+}
+
+func TestTheAccessIsForgottenAfterItsHourAlsoWhenTheWatcherSlept(t *testing.T) {
+	watch(t, func(t *testing.T, w *watched) {
+		w.take(t, phoneOne)
+		w.Unlinked()
+		until.StillAfter(4 * time.Minute)
+		w.slept.Add(int64(time.Hour))
+		until.StillAfter(2 * patience)
+		if w.google.asked != 0 || w.held != nil {
+			t.Errorf("asked google %d times, still holds %v", w.google.asked, w.held != nil)
+		}
 	})
 }
 
@@ -330,10 +353,10 @@ func TestTheHubHearsWhoWasToldAndHowLongItWasAway(t *testing.T) {
 		until.StillAfter(40 * time.Minute)
 		linked, unlink := context.WithCancel(t.Context())
 		w.Linked()
-		w.refusal = errors.New("the database is away")
+		w.refuseWith(errors.New("the database is away"))
 		go func() { _ = w.Report(linked, w) }()
 		until.StillAfter(time.Second)
-		w.refusal = nil
+		w.refuseWith(nil)
 		until.StillAfter(2 * time.Minute)
 		if len(w.reported) != 1 || w.reported[0].AwaySeconds != 40*60 || !slices.Equal(w.reported[0].DeviceIDs, []string{phoneOne, phoneTwo}) {
 			t.Errorf("reported %+v", w.reported)

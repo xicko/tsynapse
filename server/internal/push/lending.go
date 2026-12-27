@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/push/store"
@@ -36,6 +37,6 @@ func (s *Service) LendAccess(ctx context.Context) (nodelink.Lookout, error) {
 		return nodelink.Lookout{}, signInFailure(err)
 	}
 	lent.Access = nodelink.Secret(access.AccessToken)
-	lent.LastsSeconds = int64(time.Until(access.Expiry) / time.Second)
+	lent.LastsSeconds = int64(clock.Until(access.Expiry) / time.Second)
 	return lent, nil
 }

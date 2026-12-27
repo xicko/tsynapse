@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/lookout"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -200,7 +201,7 @@ func TestAnotherHubDeviceGetsNoAnswerBeforeTheLinkEnds(t *testing.T) {
 }
 
 func TestAnotherHubDeviceEndsTheLink(t *testing.T) {
-	b := &Node{news: make(chan struct{}, 1)}
+	b := &Node{news: make(chan struct{}, 1), lookout: lookout.New(lookout.Surroundings{}, lookout.DefaultPace, slog.New(slog.DiscardHandler))}
 	ended := make(chan error, 3)
 	link := func(reason error) { ended <- reason }
 	if !b.meet("nHUB1CNTRL", link) {

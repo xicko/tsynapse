@@ -96,7 +96,7 @@ func (k *Keeper) Take(_ context.Context, body json.RawMessage, _ *nodelink.Strea
 	k.held = &lease{
 		project: order.Project,
 		access:  order.Access,
-		endsAt:  time.Now().Add(time.Duration(order.LastsSeconds) * time.Second),
+		endsAt:  k.wall().Add(time.Duration(order.LastsSeconds) * time.Second),
 		phones:  order.Phones,
 	}
 	return struct{}{}, nil
@@ -186,7 +186,7 @@ func (k *Keeper) watch(ctx context.Context) {
 func (k *Keeper) isNeeded() bool {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	if k.held != nil && !k.isLinked && clock.AwakeUntil(k.held.endsAt) <= 0 {
+	if k.held != nil && !k.isLinked && !k.wall().Before(k.held.endsAt) {
 		k.logger.Warn("the hub is away for so long that this computer may no longer tell the phones")
 		k.held = nil
 	}
