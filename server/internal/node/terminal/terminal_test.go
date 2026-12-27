@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -40,7 +41,7 @@ func TestLoginShellStartsInTheHomeDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	home, err := os.UserHomeDir()
+	account, err := user.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func TestLoginShellStartsInTheHomeDirectory(t *testing.T) {
 	}
 	for _, want := range []string{
 		"name=-" + filepath.Base(shell),
-		"directory=" + home,
+		"directory=" + account.HomeDir,
 		"term=xterm-256color",
 		"shell=" + shell,
 		`probe=""`,
