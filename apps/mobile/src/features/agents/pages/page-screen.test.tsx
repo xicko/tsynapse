@@ -114,8 +114,8 @@ test('a page that the computer does not give says why', async () => {
   });
   await openAnswer(`Look at ${address}`);
   fireEvent.press(await screen.findByRole('link', { name: address }));
-  expect(await screen.findByText('Could not get the page')).toBeOnTheScreen();
-  expect(screen.getByText(/only a page in the folder of the session/)).toBeOnTheScreen();
+  expect(await screen.findByText('Not allowed')).toBeOnTheScreen();
+  expect(screen.getByText(/Only a page in the folder of the session/)).toBeOnTheScreen();
 });
 
 test('an attached page opens like one of an agent, and only when the hub calls it one', async () => {

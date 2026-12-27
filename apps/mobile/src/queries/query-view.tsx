@@ -77,10 +77,10 @@ function QueryStates<Data>({
   const isAway = away || reach !== 'ok';
 
   if (gone && isMissing(error)) return <ErrorState {...gone} />;
-  if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
   if (data === undefined && problem && isRefused(error)) {
     return <ErrorState title="Not allowed" message={sentence(problem)} />;
   }
+  if (data === undefined && isAway) return <HubAway reach={reach} onRetry={retry} />;
   if (data === undefined && problem) {
     return <ErrorState title={failed} message={problem} onRetry={retry} />;
   }

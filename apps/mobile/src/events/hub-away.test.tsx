@@ -114,6 +114,15 @@ test('a silent hub is named after a few seconds, with its last answer', async ()
   expect(screen.getByText(/^Its last answer came at 12:01, 3 h ago\./)).toBeOnTheScreen();
 });
 
+test('a refusal stays on the page when the live connection is missing', async () => {
+  hub.fail('get', '/nodes', 403, { detail: 'this device may not see the computers' });
+  open();
+  await wait(5_000);
+  expect(button(/^No connection/)).toBeOnTheScreen();
+  expect(screen.getByText('Not allowed')).toBeOnTheScreen();
+  expect(screen.getByText('This device may not see the computers.')).toBeOnTheScreen();
+});
+
 test('a slow answer still fills the page', async () => {
   let answer: (response: Response) => void = () => undefined;
   hub.respond('get', '/nodes', () => new Promise((resolve) => (answer = resolve)));
