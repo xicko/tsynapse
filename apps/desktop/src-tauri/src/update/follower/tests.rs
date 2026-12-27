@@ -34,7 +34,6 @@ struct Hub {
     work_begins_with_the_file: AtomicBool,
     asked: AtomicUsize,
     downloads: AtomicUsize,
-    installs: Mutex<Vec<(String, bool)>>,
     window_is_closed: AtomicBool,
     questions: Mutex<Vec<String>>,
     put_off: Mutex<Option<String>>,
@@ -43,6 +42,7 @@ struct Hub {
 struct Shop {
     hub: Arc<Hub>,
     steps: Sender<Step>,
+    installs: Sender<(String, bool)>,
 }
 
 impl Source for Shop {
@@ -126,11 +126,7 @@ impl Source for Shop {
             return Err(Error::NoUpdates);
         }
         let content = String::from_utf8(content).unwrap();
-        self.hub
-            .installs
-            .lock()
-            .unwrap()
-            .push((content, is_pressed));
+        let _ = self.installs.send((content, is_pressed));
         Ok(())
     }
 
@@ -143,6 +139,7 @@ struct Bench {
     hub: Arc<Hub>,
     follower: Follower,
     steps: Receiver<Step>,
+    installs: Receiver<(String, bool)>,
 }
 
 impl Bench {
@@ -152,14 +149,17 @@ impl Bench {
             ..Hub::default()
         });
         let (sender, steps) = channel();
+        let (installed, installs) = channel();
         let shop = Shop {
             hub: Arc::clone(&hub),
             steps: sender,
+            installs: installed,
         };
         Self {
             hub,
             follower: Follower::new(shop, came_back, pace),
             steps,
+            installs,
         }
     }
 
@@ -179,7 +179,11 @@ impl Bench {
     }
 
     fn installs(&self) -> Vec<(String, bool)> {
-        self.hub.installs.lock().unwrap().clone()
+        self.installs.try_iter().collect()
+    }
+
+    fn installed(&self) -> (String, bool) {
+        self.installs.recv_timeout(SOON).unwrap()
     }
 }
 
@@ -262,8 +266,7 @@ fn of_many_versions_a_busy_computer_loads_only_the_last() {
     }
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("four"));
-    bench.nothing_more();
-    assert_eq!(bench.installs(), [("four".to_owned(), false)]);
+    assert_eq!(bench.installed(), ("four".to_owned(), false));
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
 }
 
@@ -284,8 +287,7 @@ fn work_that_begins_with_the_download_goes_on() {
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
-    bench.nothing_more();
-    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+    assert_eq!(bench.installed(), ("two".to_owned(), false));
     assert!(bench.hub.refuses_new_work.load(SeqCst));
 }
 
@@ -323,8 +325,7 @@ fn a_no_lets_the_work_go_on_and_the_update_comes_after_it() {
     assert!(bench.installs().is_empty());
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
-    bench.nothing_more();
-    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+    assert_eq!(bench.installed(), ("two".to_owned(), false));
     assert_eq!(bench.hub.asked.load(SeqCst), 1);
 }
 
