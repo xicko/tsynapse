@@ -1,5 +1,3 @@
-import { act } from '@testing-library/react-native';
-
 import type * as ExpoRouter from 'expo-router';
 
 import type * as FakeShell from '@/testing/fake-shell';
