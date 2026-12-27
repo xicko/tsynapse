@@ -26,12 +26,22 @@ export function hasOwnWorktree({ worktree }: AgentSession): boolean {
   return worktree?.directory !== undefined && !worktree.removed;
 }
 
-export const whyNot = 'Only a session with a worktree of its own can take a turn back.';
+export const whyNot = 'Only a session with a worktree of its own can undo a turn.';
 
 export function wordsFor({ name, isGone }: NextStep) {
   return isGone
-    ? { title: `Bring ${name} back`, done: `The changes of ${name} are back`, submit: 'Bring back' }
-    : { title: `Take ${name} back`, done: `The changes of ${name} are gone`, submit: 'Take back' };
+    ? {
+        title: `Bring ${name} back`,
+        wayBack: 'You can undo it again the same way.',
+        submit: 'Bring back',
+        done: `The changes of ${name} are back`,
+      }
+    : {
+        title: `Undo ${name}`,
+        wayBack: 'You can bring it back the same way.',
+        submit: 'Undo',
+        done: `The changes of ${name} are gone`,
+      };
 }
 
 type OwnObstacle = 'no_worktree' | 'at_work' | 'shared' | 'no_turn' | 'nothing' | 'state_gone';

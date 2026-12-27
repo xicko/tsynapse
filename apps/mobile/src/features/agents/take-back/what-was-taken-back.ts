@@ -15,5 +15,5 @@ export function rootOf(turn: AgentTurn, turns: readonly AgentTurn[]): Root {
 export function whatWasTakenBack(turn: AgentTurn, turns: readonly AgentTurn[]): string | undefined {
   if (!turn.takesBack) return undefined;
   const { name, isGone } = rootOf(turn, turns);
-  return `${name} ${isGone ? 'taken back' : 'brought back'}`;
+  return `${name} ${isGone ? 'undone' : 'brought back'}`;
 }

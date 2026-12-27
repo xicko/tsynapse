@@ -62,6 +62,11 @@ beforeEach(() => {
   hub.answer('get', path, () => shown);
 });
 
+function takenBack(): AgentTakeBack {
+  list = { ...list, items: [...list.items, turn(3, { prompt: '', takesBack: 2 })] };
+  return { ...shown, takenBack: true };
+}
+
 async function openChanges(fields: Partial<AgentSession> = {}) {
   const session = agents.session({ state: 'idle', worktree, ...fields });
   await agents.open(`/agents/changes/${session.id}`);
@@ -74,49 +79,45 @@ test('shows what would change, takes the turn back and offers the way back', asy
     commits: 2,
     pushed: 1,
   });
-  hub.answer('post', path, () => {
-    list = { ...list, items: [...list.items, turn(3, { prompt: '', takesBack: 2 })] };
-    return { ...shown, takenBack: true };
-  });
+  hub.answer('post', path, () => takenBack());
   await openChanges();
-  fireEvent.press(await button('Take turn 2 back'));
+  fireEvent.press(await button('Undo turn 2'));
   expect(await screen.findByText('2 files change')).toBeOnTheScreen();
   expect(screen.getByText('Goes back · src')).toBeOnTheScreen();
   expect(screen.getByText('Goes away · src')).toBeOnTheScreen();
   expect(screen.getByText('Too large to be kept')).toBeOnTheScreen();
   expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();
   expect(sent()).toHaveLength(0);
-  fireEvent.press(await button('Take back'));
+  fireEvent.press(await button('Undo'));
   expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
   expect(sent().map(({ body }) => body)).toEqual([{ state: 'as-seen' }]);
-  await sheetToClose('Take turn 2 back');
+  await sheetToClose('Undo turn 2');
 
   expect(await button('Bring turn 2 back')).toBeOnTheScreen();
   fireEvent.press(await button(/^Shown: /));
-  expect(await button(/^Turn 3: turn 2 taken back, /)).toBeOnTheScreen();
+  expect(await button(/^Turn 3: turn 2 undone, /)).toBeOnTheScreen();
 });
 
 test('files that changed since the look are shown again before anything happens', async () => {
   await openChanges();
-  fireEvent.press(await button('Take turn 2 back'));
+  fireEvent.press(await button('Undo turn 2'));
   await screen.findByText('2 files change');
   hub.answer('post', path, ({ body }) => {
     shown = look({
       state: 'as-seen-later',
       files: look().files.slice(1),
       stays: [{ path: 'src/total.ts', reason: 'changed_later' }],
-      takenBack: (body as { state: string }).state === 'as-seen-later',
     });
-    return shown;
+    return (body as { state: string }).state === shown.state ? takenBack() : shown;
   });
-  fireEvent.press(await button('Take back'));
+  fireEvent.press(await button('Undo'));
   expect(await screen.findByText(/^The files have changed since/)).toBeOnTheScreen();
   expect(screen.getByText('1 file changes')).toBeOnTheScreen();
   expect(screen.getByText('Changed again after the turn · src')).toBeOnTheScreen();
-  fireEvent.press(await button('Take back'));
+  fireEvent.press(await button('Undo'));
   expect(await screen.findByText('The changes of turn 2 are gone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(2);
-  await sheetToClose('Take turn 2 back');
+  await sheetToClose('Undo turn 2');
 });
 
 test.each([
@@ -130,9 +131,9 @@ test.each([
 ] as const)('nothing can be pressed when %s', async (_, fields, said) => {
   shown = look(fields);
   await openChanges();
-  fireEvent.press(await button('Take turn 2 back'));
+  fireEvent.press(await button('Undo turn 2'));
   expect(await screen.findByText(said)).toBeOnTheScreen();
-  expect(await button('Take back')).toBeDisabled();
+  expect(await button('Undo')).toBeDisabled();
 });
 
 test('a folder of the owner has no button and says why at the turn', async () => {
@@ -141,12 +142,12 @@ test('a folder of the owner has no button and says why at the turn', async () =>
   fireEvent.press(await button(/^Shown: /));
   fireEvent.press(await button(/^Turn 2: /));
   expect(await screen.findByText(/^Only a session with a worktree of its own/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Take turn/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Undo turn/ })).toBeNull();
 });
 
 test('there is no button while the agent works or for an older turn', async () => {
   await openChanges({ state: 'working' });
-  expect(screen.queryByRole('button', { name: /^Take turn/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Undo turn/ })).toBeNull();
 });
 
 test('the way back is there when nothing is left to show', async () => {
@@ -161,6 +162,6 @@ test('the way back is there when nothing is left to show', async () => {
 test('a computer with an older version is named', async () => {
   hub.fail('get', path, 409, { type: 'urn:tsynapse:agents:older-node' });
   await openChanges();
-  fireEvent.press(await button('Take turn 2 back'));
+  fireEvent.press(await button('Undo turn 2'));
   expect(await screen.findByText(/needs an update$/)).toBeOnTheScreen();
 });

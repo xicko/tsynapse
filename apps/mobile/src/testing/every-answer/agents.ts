@@ -38,7 +38,11 @@ const sessionOf = (id: string, title: string, more: Partial<AgentSession> = {}):
 
 export const session = sessionOf(ids.session, 'Fix the checkout', {
   role: 'manager',
-  opinions: 1,
+  worktree: {
+    from: 'main',
+    directory: '/projects/shop/.worktrees/fix-checkout',
+    branch: 'fix/checkout',
+  },
   helpers: 1,
   tasks: {
     total: 3,

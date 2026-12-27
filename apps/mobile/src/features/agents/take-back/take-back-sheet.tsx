@@ -190,12 +190,9 @@ function TakeBackBody(request: TakeBackRequest) {
 }
 
 export function TakeBackSheet({ payload }: SheetProps<'take-back-sheet'>) {
+  const words = payload && wordsFor(payload.step);
   return (
-    <BottomSheet
-      id={sheetId}
-      title={payload ? wordsFor(payload.step).title : ''}
-      subtitle="You can undo this the same way."
-    >
+    <BottomSheet id={sheetId} title={words?.title ?? ''} subtitle={words?.wayBack}>
       {payload ? <TakeBackBody {...payload} /> : null}
     </BottomSheet>
   );

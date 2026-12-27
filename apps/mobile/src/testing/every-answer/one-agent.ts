@@ -78,7 +78,7 @@ export const oneAgentAnswers = {
     since: at(-120),
     items: listOf(3, (index) => ({
       number: index + 1,
-      last: 8 * (index + 1),
+      last: index + 1,
       prompt: 'Why is the total wrong?',
       files: 1 + index,
       added: 2 * (index + 1),
