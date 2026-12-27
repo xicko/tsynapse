@@ -89,6 +89,8 @@ private val perHub = listOf(
   WORK_PUT_AWAY,
 )
 
+private val goesAlong = setOf(BUBBLE_ANSWERS)
+
 internal class ServiceSettings(
   private val database: ServiceDatabase,
   private val now: () -> Long = System::currentTimeMillis,
@@ -206,12 +208,13 @@ internal class ServiceSettings(
   val pushTokenIsOutdated: Boolean
     get() = isOn(PUSH_OUTDATED, default = false)
 
-  fun useHub(hubUrl: String): Boolean = database.writableDatabase.transaction {
+  fun useHub(hubUrl: String, before: String? = null): Boolean = database.writableDatabase.transaction {
     val previous = readSetting(HUB_URL)
     if (previous != hubUrl) {
-      setWorkAside(previous)
+      val isTheSame = before != null && previous == before
       setQueueAside(now())
-      perHub.forEach { forgetSetting(it) }
+      perHub.filterNot { isTheSame && it in goesAlong }.forEach { forgetSetting(it) }
+      before?.let { moveTransfers(it, hubUrl) }
       forgetKeptMessages()
       saveSetting(HUB_URL, hubUrl)
       if (previous != null) saveSetting(PUSH_OUTDATED, true.toString())
@@ -219,13 +222,13 @@ internal class ServiceSettings(
     previous != hubUrl
   }
 
-  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null): Boolean =
+  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null) =
     ifStillUsing(hubUrl) {
       saveSetting(DEVICE_ID, deviceId)
       if (hubId != null) saveSetting(HUB_ID, hubId)
       if (onTailnet) saveSetting(ON_TAILNET, true.toString())
-      giveWorkTo(hubId, hubUrl).also { giveQueueTo(hubId, now()) }
-    } == true
+      giveQueueTo(hubId, now())
+    }
 
   fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String, during: LongRange): Boolean =
     wasSent(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint), during)

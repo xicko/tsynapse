@@ -34,7 +34,7 @@ const allDrafts = () => useDraftStore.getState().texts;
 
 beforeEach(() => {
   storage.clearAll();
-  use(first, 'hub-1');
+  use(first, 'hub-1', 'http://before.test:7420');
 });
 
 function leaveWorkAt(hubUrl: string) {

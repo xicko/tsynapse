@@ -4234,6 +4234,7 @@ msgstr "Хуулбар хадгалах боломжтой"
 #: apps/mobile/src/components/form-buttons.tsx
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/connect/use-hub-change.tsx
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/panel/panel-question.tsx
@@ -8261,6 +8262,11 @@ msgstr "IPv6 хаяг"
 msgid "Is this your home?"
 msgstr "Энэ таны гэр үү?"
 
+#: apps/mobile/src/features/connect/use-hub-change.tsx
+#, fuzzy
+msgid "Is this your hub at a new address?"
+msgstr "Энэ шинэ хаягтай болсон таны хаб мөн үү?"
+
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 msgid "It already went to the agent"
 msgstr "Аль хэдийн агентад очсон байна"
@@ -11108,6 +11114,11 @@ msgstr "Энд тусдаа worktree байхгүй: {0}"
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 msgid "No worktrees"
 msgstr "Worktree алга"
+
+#: apps/mobile/src/features/connect/use-hub-change.tsx
+#, fuzzy
+msgid "No, it is another hub"
+msgstr "Үгүй, өөр хаб"
 
 #: apps/mobile/src/features/settings/backups/copies-question.tsx
 msgid "No, thanks"
@@ -16617,6 +16628,11 @@ msgstr "Хаб дахин хариулж байна."
 msgid "The hub asks this computer within 15 minutes."
 msgstr "Хаб энэ компьютерээс 15 минутын дотор асууна."
 
+#: apps/mobile/src/features/connect/use-hub-change.tsx
+#, fuzzy
+msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all that you wrote and turned on for it goes along."
+msgstr "{hubUrl} хаягтай хаб өөрийгөө {before} хаягтай байсан хаб гэж байна. Хэрэв мөн бол түүнд зориулж бичсэн, асаасан бүхэн тань хамт шилжинэ."
+
 #: apps/mobile/src/events/hub-away.tsx
 msgid "The hub can only be reached through it, and its app is not on this phone. Start it the way it was set up here."
 msgstr "Хабтай зөвхөн түүгээр холбогдоно, харин апп нь энэ утсанд алга. Энд тохируулсан аргаараа эхлүүлнэ үү."
@@ -17706,8 +17722,14 @@ msgid "This device is offline."
 msgstr "Энэ төхөөрөмж холболтгүй байна."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
-msgid "This device uses {current} now. Drafts and unfinished transfers stay with that hub."
-msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт тэр хаб дээр үлдэнэ."
+#, fuzzy
+msgid "This device uses {current} now. Drafts and unfinished transfers go along only if it is the same hub."
+msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт зөвхөн ижил хаб бол хамт шилжинэ."
+
+#: apps/mobile/src/features/connect/join-screen.tsx
+#, fuzzy
+#~ msgid "This device uses {current} now. Drafts and unfinished transfers stay with that hub."
+#~ msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт тэр хаб дээр үлдэнэ."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 msgid "This did not work. The switches show what is true now."
@@ -20602,6 +20624,11 @@ msgstr "Менежерт бичсэн"
 #: apps/mobile/src/features/devices/tailnet-section.tsx
 msgid "Yes"
 msgstr "Тийм"
+
+#: apps/mobile/src/features/connect/use-hub-change.tsx
+#, fuzzy
+msgid "Yes, take all along"
+msgstr "Тийм, бүгдийг шилжүүлэх"
 
 #: apps/mobile/src/features/notifications/time-range.ts
 #: apps/mobile/src/time/format-time.ts

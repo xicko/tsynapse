@@ -5,10 +5,10 @@ import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { parseHubAddress } from '@/hub/address';
-import { changeHub } from '@/hub/change-hub';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 
+import { useHubChange } from './use-hub-change';
 import { useHubCheck } from './use-hub-check';
 
 const phones = /Android|iPhone|iPad/i;
@@ -35,12 +35,14 @@ function InBrowser() {
 function Question({ hubUrl }: { readonly hubUrl: string }) {
   const current = useHubStore((state) => state.hubUrl);
   const { checking, problem, check } = useHubCheck();
+  const { question, change } = useHubChange();
 
   const connect = async () => {
     const checked = await check(hubUrl);
-    if (checked && (await changeHub(checked))) goOn();
+    if (checked && (await change(checked))) goOn();
   };
 
+  if (question) return question;
   const message = current
     ? t`This device uses ${current} now. Drafts and unfinished transfers go along only if it is the same hub.`
     : t`Only connect to a hub that is yours. It gets the notifications and files you share.`;

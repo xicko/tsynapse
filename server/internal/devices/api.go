@@ -127,7 +127,7 @@ type Me struct {
 	DeviceName  string `json:"deviceName"`
 	HubID       string `json:"hubId" format:"uuid" doc:"Stays the same when the hub gets another address or moves with its database"`
 
-	HubAddresses []string `json:"hubAddresses" required:"false" nullable:"false" doc:"Every address in the tailnet at which this hub answers, the usual one first. Another one can work while a VPN takes the usual one. Empty when the hub listens nowhere else than on its own computer"`
+	HubAddresses []string `json:"hubAddresses" required:"false" nullable:"false" doc:"Every address in the tailnet at which this hub answers, the usual one first and its MagicDNS name last. Another number can work while a VPN takes the usual one. Empty when the hub listens nowhere else than on its own computer"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {

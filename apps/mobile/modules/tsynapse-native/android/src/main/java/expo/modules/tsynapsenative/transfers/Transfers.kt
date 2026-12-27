@@ -139,6 +139,7 @@ internal class Transfers(
     table.ofHub(hubUrl).filter { it.state != State.CANCELLED }.map { Pictured(it, board.of(it)) }
 
   suspend fun upload(id: String, chosen: Chosen, delivery: Delivery = Delivery()) {
+    val source = keep(chosen)
     val upload = Transfer(
       id = id,
       direction = Direction.UPLOAD,
@@ -147,7 +148,7 @@ internal class Transfers(
       size = chosen.size,
       mediaType = chosen.mediaType,
       startedAt = System.currentTimeMillis(),
-      source = keep(chosen),
+      source = source,
       keepSeconds = delivery.keepSeconds,
       recipient = delivery.recipient,
       group = delivery.group,

@@ -132,16 +132,18 @@ class ServicesTest {
   }
 
   @Test
-  fun `an answer that is not sent comes back when the same hub answers at a new address`() = runBlocking {
+  fun `an answer that is not sent goes along only with the same hub, whatever the new address says`() = runBlocking {
     val place = AnswerPlace("session-1")
+    val otherAddress = hub.url.replace("localhost", "127.0.0.1")
     services.useHub(hub.url)
     assertTrue(services.deliver())
     services.answers.write(place, "run it again")
     services.answers.saved()
-    services.useHub(hub.url.replace("localhost", "127.0.0.1"))
-    assertEquals("", services.answers.draft(place))
-    assertTrue(services.deliver())
+    services.useHub(otherAddress, before = hub.url)
     assertEquals("run it again", services.answers.draft(place))
+    services.useHub(hub.url)
+    assertTrue(services.deliver())
+    assertEquals("", services.answers.draft(place))
   }
 
   @Test

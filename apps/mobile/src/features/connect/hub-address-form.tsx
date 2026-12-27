@@ -9,7 +9,7 @@ import { useHubCheck } from './use-hub-check';
 
 type HubAddressFormProps = {
   readonly submitLabel: string;
-  readonly onConnected: (hub: CheckedHub) => void;
+  readonly onConnected: (hub: CheckedHub) => Promise<unknown>;
 };
 
 export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps) {
@@ -18,7 +18,7 @@ export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps
 
   const submit = async () => {
     const checked = await check(input);
-    if (checked) onConnected(checked);
+    if (checked) await onConnected(checked);
   };
 
   return (

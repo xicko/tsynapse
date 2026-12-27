@@ -3,6 +3,7 @@ package hub
 import (
 	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 
 	"tailscale.com/net/tsaddr"
@@ -10,13 +11,18 @@ import (
 
 const usualWebPort = "80"
 
-func (h *Hub) answerAt(listeners []net.Listener) {
+func (h *Hub) answerAt(listeners []net.Listener, names []string) {
 	addresses := []string{}
+	var port string
 	for _, listener := range listeners {
 		at, err := netip.ParseAddrPort(listener.Addr().String())
 		if err == nil && tsaddr.IsTailscaleIP(at.Addr()) {
 			addresses = append(addresses, "http://"+at.String())
+			port = strconv.Itoa(int(at.Port()))
 		}
+	}
+	if port != "" && len(names) > 0 && names[0] != "" {
+		addresses = append(addresses, originAt(names[0], port))
 	}
 	h.answers.Store(&addresses)
 }

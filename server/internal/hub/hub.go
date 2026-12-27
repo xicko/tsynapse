@@ -284,7 +284,7 @@ func (h *Hub) serve(ctx context.Context, addresses []string, handler http.Handle
 	if err != nil {
 		return err
 	}
-	h.answerAt(listeners)
+	h.answerAt(listeners, names)
 	group, ctx := errgroup.WithContext(ctx)
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })

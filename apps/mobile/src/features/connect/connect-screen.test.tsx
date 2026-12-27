@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 import * as desktop from '@/desktop/shell';
+import { rememberPlace } from '@/hub/hub-places';
 import { useHubStore } from '@/hub/hub-store';
 import { answerConnect } from '@/testing/answer-connect';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -129,6 +130,16 @@ describe('the desktop app', () => {
     expect(findHubs).toHaveBeenCalledTimes(3);
     view.unmount();
   });
+});
+
+test('a phone that has the work of a hub but no address asks before it goes along', async () => {
+  answerConnect(hub);
+  rememberPlace('http://first.test:7420', 'hub-1');
+  renderInApp(<ConnectScreen />);
+  fireEvent.changeText(screen.getByLabelText('Hub address'), hub.url);
+  fireEvent.press(screen.getByRole('button', { name: 'Connect' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Yes, take all along' }));
+  await waitFor(() => expect(hubUrl()).toBe(hub.url));
 });
 
 test('leaving during the check saves nothing', async () => {

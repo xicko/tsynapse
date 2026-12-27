@@ -2,7 +2,7 @@ import type { Me } from '@tsynapse/api';
 
 import { askHub } from './ask-hub';
 import { rememberPlace } from './hub-places';
-import { othersFor, savedRoute, saveRoute } from './saved-route';
+import { addressesIn, othersFor, savedRoute, saveRoute } from './saved-route';
 import { onLate, tellMoved } from './traffic';
 
 const headStart = 1_000;
@@ -85,11 +85,12 @@ export function createHubRoute(hubUrl: string): HubRoute {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    learn: ({ hubId, hubAddresses = [] }) => {
-      const others = othersFor(hubUrl, hubAddresses);
+    learn: ({ hubId, hubAddresses }) => {
+      const named = addressesIn(hubAddresses);
+      const others = othersFor(hubUrl, named);
       const present = address();
       const isStillNamed = present === hubUrl || others.includes(present);
-      route = { hubId, others: isStillNamed ? others : [...others, present], present };
+      route = { hubId, others: isStillNamed ? others : [...others, present], present, named };
       saveRoute(hubUrl, route);
       rememberPlace(hubUrl, hubId);
     },

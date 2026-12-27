@@ -13,6 +13,9 @@ import expo.modules.tsynapsenative.transfers.State
 import expo.modules.tsynapsenative.transfers.Transfer
 import expo.modules.tsynapsenative.transfers.Way
 
+internal fun SQLiteDatabase.moveTransfers(from: String, to: String) =
+  update("transfers", ContentValues(1).apply { put("hub_url", to) }, "hub_url = ?", arrayOf(from))
+
 internal class TransferTable(
   private val database: ServiceDatabase,
   private val now: () -> Long = System::currentTimeMillis,

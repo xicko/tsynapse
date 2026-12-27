@@ -5,8 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 
 internal object SettingName {
   const val HUB_URL = "hub-url"
-  const val HUB_URL_BEFORE = "hub-url-before"
-  const val ANSWERS_ASIDE = "answers-aside"
   const val HUB_ID = "hub-id"
   const val DEVICE_ID = "device-id"
   const val ON_TAILNET = "hub-on-tailnet"

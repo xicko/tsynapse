@@ -156,7 +156,7 @@ internal class Services(
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
   val kept = KeptMessages(database, waitUntil = WaitingMark(context)::setWaitsUntil)
-  private val hub = HubLink(HubApi(tailnetGuard), settings, ::forgetWhatThisHubSent, ::goOnAtTheNewAddress)
+  private val hub = HubLink(HubApi(tailnetGuard), settings, ::forgetWhatThisHubSent)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val receipts = Receipts(removals, schedule::deliver)
@@ -325,8 +325,8 @@ internal class Services(
     scope.launch(Dispatchers.IO) { updates.processStarted() }
   }
 
-  fun useHub(hubUrl: String) {
-    if (settings.useHub(hubUrl)) {
+  fun useHub(hubUrl: String, before: String? = null) {
+    if (settings.useHub(hubUrl, before)) {
       notice.hide()
       kept.forgetAll()
       atWork.forget()
@@ -395,11 +395,6 @@ internal class Services(
     shade.takeBack(withdrawal)
     bubbles.takeBack(withdrawal)
     kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
-  }
-
-  private fun goOnAtTheNewAddress() {
-    answers.hubChanged()
-    transfers.look()
   }
 
   private fun forgetWhatThisHubSent() {

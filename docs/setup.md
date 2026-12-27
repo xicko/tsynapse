@@ -390,7 +390,7 @@ This moves the hub with all its devices, also when the old server is lost. Nothi
    ~/tsynapse/hub.sh restore tsynapse.tar
    ```
 
-5. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. The hub there detects it within a minute and restarts. Every phone, browser and computer then finds the hub where it was. If you skip this step, enter the new address on every device.
+5. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. The hub there notices it within a minute and starts again. Every phone, browser and computer then finds the hub where it was. If you skip this, enter the new address on every device, and say yes when it asks whether this is your hub.
 
 6. **Wait a minute.** Phones, browsers and nodes reconnect automatically, and all approvals from your phone are still valid. A node verifies that the new server has the key of your hub, which is in the backup, and logs `the hub moved to another computer`. A computer that is off now does this later. The computer that keeps copies continues in the same folder and only downloads new data.
 

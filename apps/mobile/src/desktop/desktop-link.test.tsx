@@ -62,7 +62,7 @@ test('the desktop app learns every address of its hub, also a new one', async ()
   act(() => useHubStore.getState().saveHubUrl(usual));
   renderInApp(<DesktopLink />);
   await waitFor(() => expect(shell.calls.setHub).toHaveBeenLastCalledWith(usual, []));
-  act(() => saveRoute(usual, { hubId: 'hub-1', others: [overIPv6], present: usual }));
+  act(() => saveRoute(usual, { hubId: 'hub-1', others: [overIPv6], present: usual, named: [] }));
   await waitFor(() => expect(shell.calls.setHub).toHaveBeenLastCalledWith(usual, [overIPv6]));
   act(() => useHubStore.getState().saveHubUrl('http://100.64.0.9:7420'));
   await waitFor(() =>

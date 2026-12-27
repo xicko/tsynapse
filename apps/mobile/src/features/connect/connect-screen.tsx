@@ -6,13 +6,13 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { View, YStack } from 'tamagui';
 
 import { findShell } from '@/desktop/shell';
-import { changeHub, type CheckedHub } from '@/hub/change-hub';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
 import { onlyWhenStopped } from '@/hub/let-pass';
 
 import { FoundHubs } from './found-hubs';
 import { HubAddressForm } from './hub-address-form';
+import { useHubChange } from './use-hub-change';
 
 function servingOrigin(): string | undefined {
   if (Platform.OS !== 'web' || findShell()) return undefined;
@@ -37,13 +37,13 @@ function useServingHub(onFound: (hubUrl: string) => void): boolean {
   return looking;
 }
 
-const connectTo = (hub: CheckedHub) => void changeHub(hub);
-
 export function ConnectScreen() {
   const saveHubUrl = useHubStore((state) => state.saveHubUrl);
   const looking = useServingHub(saveHubUrl);
+  const { question, change } = useHubChange();
 
   if (looking) return <LoadingState message={t`Looking for the hub…`} />;
+  if (question) return question;
   return (
     <View role="main" flex={1} bg="$background">
       <KeyboardAwareScrollView
@@ -57,8 +57,8 @@ export function ConnectScreen() {
             </Text>
             <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Hub, Connect another device.`}</Text>
           </YStack>
-          <FoundHubs onConnected={connectTo} />
-          <HubAddressForm submitLabel={t`Connect`} onConnected={connectTo} />
+          <FoundHubs onConnected={change} />
+          <HubAddressForm submitLabel={t`Connect`} onConnected={change} />
         </YStack>
       </KeyboardAwareScrollView>
     </View>

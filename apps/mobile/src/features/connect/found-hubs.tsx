@@ -38,7 +38,7 @@ function Looking() {
   return <Waiting label={t`Looking for your hub on the tailnet…`} />;
 }
 
-type FoundHubsProps = { readonly onConnected: (hub: CheckedHub) => void };
+type FoundHubsProps = { readonly onConnected: (hub: CheckedHub) => Promise<unknown> };
 
 export function FoundHubs({ onConnected }: FoundHubsProps) {
   const found = useSearch();
@@ -47,7 +47,7 @@ export function FoundHubs({ onConnected }: FoundHubsProps) {
 
   const connect = async (address: string) => {
     const checked = await check(address);
-    if (checked) onConnected(checked);
+    if (checked) await onConnected(checked);
   };
 
   return (

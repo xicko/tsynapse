@@ -36,6 +36,7 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 - **A device of somebody else is left alone.** The hub tries no port there and looks for no address.
 - **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace. A download ends when nothing of it was taken for 30 seconds.
 - **A link can only suggest a hub.** `tsynapse://connect` carries an address, and the app changes nothing before a press.
+- **The id of a hub is only a claim,** because every device in the tailnet can read it. What was written and turned on goes along by itself only to an address that the hub named, its numbers and its name in the tailnet. At any other address the app asks once and shows it.
 
 ### Browsers
 

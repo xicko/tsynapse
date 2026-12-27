@@ -26,10 +26,23 @@ func TestTheHubNamesOnlyAddressesThatOtherDevicesReach(t *testing.T) {
 	if named := hub.addresses(); named == nil || len(named) != 0 {
 		t.Fatalf("before it listens it names %#v, want an empty list", named)
 	}
-	hub.answerAt([]net.Listener{listenerAt("100.64.0.1:7420"), listenerAt("[fd7a:115c:a1e0::1]:7420"), listenerAt("127.0.0.1:7420"), listenerAt("192.0.2.1:7420")})
-	want := []string{"http://100.64.0.1:7420", "http://[fd7a:115c:a1e0::1]:7420"}
-	if named := hub.addresses(); !slices.Equal(named, want) {
-		t.Fatalf("addresses() = %q, want %q", named, want)
+	names := []string{"hub.example.ts.net", "hub", "100.64.0.1"}
+	inTailnet := []net.Listener{listenerAt("100.64.0.1:7420"), listenerAt("[fd7a:115c:a1e0::1]:7420"), listenerAt("127.0.0.1:7420"), listenerAt("192.0.2.1:7420")}
+	numbers := []string{"http://100.64.0.1:7420", "http://[fd7a:115c:a1e0::1]:7420"}
+	for _, test := range []struct {
+		listeners []net.Listener
+		names     []string
+		want      []string
+	}{
+		{inTailnet, names, append(slices.Clone(numbers), "http://hub.example.ts.net:7420")},
+		{inTailnet, nil, numbers},
+		{inTailnet, []string{"", "", "100.64.0.1"}, numbers},
+		{[]net.Listener{listenerAt("127.0.0.1:7420")}, names, []string{}},
+	} {
+		hub.answerAt(test.listeners, test.names)
+		if named := hub.addresses(); !slices.Equal(named, test.want) {
+			t.Errorf("addresses() = %q, want %q", named, test.want)
+		}
 	}
 }
 

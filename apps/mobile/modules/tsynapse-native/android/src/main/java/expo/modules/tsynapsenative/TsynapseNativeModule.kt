@@ -84,7 +84,7 @@ class TsynapseNativeModule : Module() {
     Function("chooseLanguage") { tag: String? -> language.choose(tag) }
 
     Function("getHubUrl") { services.settings.hubUrl }
-    Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }
+    Function("setHubUrl") { hubUrl: String, before: String? -> services.useHub(hubUrl, before) }
     Function("start") { services.start() }
     Function("processStartedAt") { Process.getStartElapsedRealtime().toDouble() }
     AsyncFunction("getState") { state() }

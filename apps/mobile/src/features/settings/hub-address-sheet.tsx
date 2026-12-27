@@ -4,7 +4,8 @@ import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { HubAddressForm } from '@/features/connect/hub-address-form';
-import { changeHub, type CheckedHub } from '@/hub/change-hub';
+import { useHubChange } from '@/features/connect/use-hub-change';
+import type { CheckedHub } from '@/hub/change-hub';
 import { useHubStore } from '@/hub/hub-store';
 
 const sheetId = 'hub-address-sheet';
@@ -30,18 +31,19 @@ const askToSwitch = () =>
     because: 'lost',
   });
 
-async function switchHub(hub: CheckedHub) {
-  const isOther = hub.hubUrl !== useHubStore.getState().hubUrl;
-  if (isOther && endsWorkHere() && !(await askToSwitch())) return;
-  if (!(await changeHub(hub, () => SheetManager.hide(sheetId)))) return;
-  showToast({ title: t`Hub changed`, message: hub.hubUrl });
-}
-
 export function HubAddressSheet() {
   const hubUrl = useHubStore((state) => state.hubUrl);
+  const { question, change } = useHubChange();
+
+  const switchTo = async (hub: CheckedHub) => {
+    if (hub.hubUrl !== hubUrl && endsWorkHere() && !(await askToSwitch())) return;
+    if (!(await change(hub, () => SheetManager.hide(sheetId)))) return;
+    showToast({ title: t`Hub changed`, message: hub.hubUrl });
+  };
+
   return (
     <BottomSheet id={sheetId} title={t`Change hub`} subtitle={hubUrl ?? undefined}>
-      <HubAddressForm submitLabel={t`Check and use`} onConnected={(hub) => void switchHub(hub)} />
+      {question ?? <HubAddressForm submitLabel={t`Check and use`} onConnected={switchTo} />}
     </BottomSheet>
   );
 }

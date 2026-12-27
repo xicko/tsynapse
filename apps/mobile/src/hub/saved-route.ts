@@ -12,29 +12,36 @@ export type Route = {
   readonly hubId: string;
   readonly others: readonly string[];
   readonly present: string;
+  readonly named: readonly string[];
 };
 
 function isPlainHttp(address: string): boolean {
   return new URL(address).protocol === 'http:';
 }
 
-export function othersFor(hubUrl: string, named: readonly unknown[]): readonly string[] {
-  if (!isPlainHttp(hubUrl) || isLoopback(hubUrl)) return [];
-  const addresses = named.flatMap((address) => {
+export function addressesIn(named: unknown): readonly string[] {
+  if (!Array.isArray(named)) return [];
+  const addresses = named.flatMap((address: unknown) => {
     const { url } = parseHubAddress(typeof address === 'string' ? address : '');
-    const isInTailnet = url && isPlainHttp(url) && tailnetHost.test(new URL(url).hostname);
-    return isInTailnet && url !== hubUrl ? [url] : [];
+    return url === undefined ? [] : [url];
   });
   return [...new Set(addresses)];
+}
+
+export function othersFor(hubUrl: string, named: readonly string[]): readonly string[] {
+  if (!isPlainHttp(hubUrl) || isLoopback(hubUrl)) return [];
+  return named.filter(
+    (url) => url !== hubUrl && isPlainHttp(url) && tailnetHost.test(new URL(url).hostname),
+  );
 }
 
 function routeIn(text: string | undefined, hubUrl: string): Route | undefined {
   try {
     const kept = JSON.parse(text ?? '') as Partial<Record<string, unknown>>;
     if (kept.hubUrl !== hubUrl || typeof kept.hubId !== 'string') return undefined;
-    const others = othersFor(hubUrl, Array.isArray(kept.others) ? kept.others : []);
+    const others = othersFor(hubUrl, addressesIn(kept.others));
     const present = others.find((address) => address === kept.present) ?? hubUrl;
-    return { hubId: kept.hubId, others, present };
+    return { hubId: kept.hubId, others, present, named: addressesIn(kept.named) };
   } catch {
     return undefined;
   }
