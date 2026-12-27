@@ -15,7 +15,7 @@ use crate::{
     errand::{Errand, Errands},
     error::{Error, Result},
     login::Choice,
-    mirror,
+    menu, mirror,
     node::{Copying, FoundHub},
     panel::{self, Part},
     permission::{self, Questions},
@@ -25,6 +25,7 @@ use crate::{
     tray,
     update::Updates,
     window,
+    words::{self, Language, words},
 };
 
 type App<'a> = State<'a, Arc<Desktop>>;
@@ -77,6 +78,24 @@ pub fn set_size(desktop: App<'_>, window: WebviewWindow, percent: u16) -> Result
 }
 
 #[tauri::command]
+pub fn set_language(app: AppHandle, desktop: App<'_>, language: Language) -> Result<()> {
+    desktop.change(|settings| {
+        settings.language = language;
+        Ok(())
+    })?;
+    let before = words::spoken();
+    if before == language {
+        return Ok(());
+    }
+    words::speak(language);
+    let renamed = menu::rename(&app).and_then(|()| tray::rename(&app));
+    if renamed.is_err() {
+        words::speak(before);
+    }
+    renamed
+}
+
+#[tauri::command]
 pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
     desktop.change(|settings| {
         settings.node = on;
@@ -97,7 +116,7 @@ pub async fn set_wake(
         Ok(())
     };
     if on {
-        let question = permission::about_wake;
+        let question = &words().wake;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -116,7 +135,7 @@ pub async fn set_adb(
         Ok(())
     };
     if on {
-        let question = permission::about_adb;
+        let question = &words().adb;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -135,7 +154,7 @@ pub async fn set_power(
         Ok(())
     };
     if on {
-        let question = permission::about_power;
+        let question = &words().power;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -154,7 +173,7 @@ pub async fn set_terminal(
         Ok(())
     };
     if on {
-        let question = permission::about_terminal;
+        let question = &words().terminal;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -179,7 +198,7 @@ pub async fn set_agent(
         Ok(())
     };
     if on {
-        let question = permission::about_agents;
+        let question = &words().agents;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -198,7 +217,7 @@ pub async fn set_folders(
         Ok(())
     };
     if on {
-        let question = permission::about_folders;
+        let question = &words().folders;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
@@ -218,7 +237,7 @@ pub async fn set_mirror(
         Ok(())
     };
     if on {
-        let question = permission::about_mirror;
+        let question = &words().mirror;
         let hub = desktop.hub_for_notifications()?;
         let agreed = permission::agree(&window, hub, &questions, question).await?;
         if let Some(agreement) = agreed {
@@ -246,7 +265,7 @@ pub async fn add_agent_folder(
     questions: State<'_, Questions>,
     window: WebviewWindow,
 ) -> Result<()> {
-    let title = "Choose a folder that agents may work in";
+    let title = words().folder_for_agents;
     if let Some(folder) = permission::choose_folder(&window, &questions, title).await? {
         let folder = permission::agent_folder(folder)?;
         desktop.change(|settings| {
@@ -278,7 +297,7 @@ pub async fn set_receive(
         Ok(())
     };
     if on {
-        let title = "Choose the folder for files from your devices";
+        let title = words().folder_for_files;
         let chosen = permission::agree_on_folder(&window, &desktop, &questions, title).await?;
         if let Some((agreement, folder)) = chosen {
             agreement.turn_on(&desktop, |settings| receive_into(settings, Some(folder)))?;
@@ -431,7 +450,7 @@ pub async fn set_paste(
     };
     if on {
         let hub = desktop.hub_of_the_panel()?;
-        let question = permission::about_paste;
+        let question = &words().paste;
         if let Some(agreement) = permission::agree(&window, hub, &questions, question).await? {
             agreement.turn_on(&desktop, switch)?;
         }

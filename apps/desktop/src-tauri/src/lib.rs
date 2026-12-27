@@ -38,6 +38,7 @@ mod toast;
 mod tray;
 mod update;
 mod window;
+mod words;
 
 use std::{
     env::{self, consts::EXE_SUFFIX},
@@ -143,6 +144,7 @@ fn run() -> tauri::Result<()> {
             commands::set_hub,
             commands::set_theme,
             commands::set_size,
+            commands::set_language,
             commands::set_node,
             commands::set_wake,
             commands::set_adb,
@@ -207,6 +209,7 @@ fn set_up(app: &App) -> error::Result<()> {
         keys_changed: Box::new(panel::shortcut::about(app.clone())),
     });
     let settings = desktop.settings();
+    words::speak(settings.language);
     let comes_back = comeback.take();
     app.manage(Arc::clone(&desktop));
     app.manage(Updates::start(app, &folder, &desktop));

@@ -20,6 +20,7 @@ const shell: DesktopShell = {
   setHub: (address, others) => call('set_hub', { address, others }),
   setTheme: (theme) => call('set_theme', { theme }),
   setSize: (percent) => call('set_size', { percent }),
+  setLanguage: (language) => call('set_language', { language }),
   setNode: (on) => call('set_node', { on }),
   setWake: (on) => call('set_wake', { on }),
   setAdb: (on) => call('set_adb', { on }),

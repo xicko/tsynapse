@@ -8,7 +8,7 @@ use crate::{
     error::Result,
     leaving,
     panel::{self, Part},
-    window,
+    window, words,
 };
 
 pub const OPEN: &str = "open";
@@ -20,7 +20,7 @@ const RELOAD: &str = "reload";
 const CLOSE: &str = "close";
 
 pub fn item(app: &AppHandle, errand: &Entry, with_keys: bool) -> Result<MenuItem<Wry>> {
-    let mut item = MenuItemBuilder::with_id(&errand.id, &errand.title);
+    let mut item = MenuItemBuilder::with_id(&errand.id, errand.title(words::spoken()));
     if let Some(key) = errand.key.as_ref().filter(|_| with_keys) {
         item = item.accelerator(format!("CmdOrCtrl+{key}"));
     }
@@ -45,6 +45,14 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
         }
     }
 }
+
+#[cfg(not(target_os = "macos"))]
+pub fn rename(_: &AppHandle) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+pub use create as rename;
 
 #[cfg(target_os = "macos")]
 fn close(app: &AppHandle) {
@@ -72,6 +80,8 @@ pub fn create(app: &AppHandle) -> Result<()> {
         AboutMetadata, HELP_SUBMENU_ID, MenuBuilder, SubmenuBuilder, WINDOW_SUBMENU_ID,
     };
 
+    let words = words::words();
+    let names = &words.menu;
     let errands = app.state::<Errands>();
     let list = &errands.menu;
     let about = AboutMetadata {
@@ -79,74 +89,76 @@ pub fn create(app: &AppHandle) -> Result<()> {
         version: Some(app.package_info().version.to_string()),
         ..AboutMetadata::default()
     };
-    let quit = MenuItemBuilder::with_id(QUIT, "Quit tsynapse")
+    let quit = MenuItemBuilder::with_id(QUIT, words.quit)
         .accelerator("CmdOrCtrl+Q")
         .build(app)?;
     let program = SubmenuBuilder::new(app, &app.package_info().name)
-        .about(Some(about))
+        .about_with_text(names.about, Some(about))
         .separator()
         .item(&item(app, &list.settings, true)?)
         .separator()
-        .services()
+        .services_with_text(names.services)
         .separator()
-        .hide()
-        .hide_others()
-        .show_all()
+        .hide_with_text(names.hide)
+        .hide_others_with_text(names.hide_others)
+        .show_all_with_text(names.show_all)
         .separator()
         .item(&quit)
         .build()?;
-    let mut file = SubmenuBuilder::new(app, "File");
+    let mut file = SubmenuBuilder::new(app, names.file);
     for new in &list.new {
         file = file.item(&item(app, new, true)?);
     }
-    let close = MenuItemBuilder::with_id(CLOSE, "Close")
-        .accelerator("CmdOrCtrl+W")
-        .build(app)?;
-    let edit = SubmenuBuilder::new(app, "Edit")
-        .undo()
-        .redo()
+    let edit = SubmenuBuilder::new(app, names.edit)
+        .undo_with_text(names.undo)
+        .redo_with_text(names.redo)
         .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
+        .cut_with_text(names.cut)
+        .copy_with_text(names.copy)
+        .paste_with_text(names.paste)
+        .select_all_with_text(names.select_all)
         .build()?;
-    let mut view = SubmenuBuilder::new(app, "View");
+    let mut view = SubmenuBuilder::new(app, names.view);
     for part in &list.view {
         view = view.item(&item(app, part, true)?);
     }
-    let reload = MenuItemBuilder::with_id(RELOAD, "Reload")
+    let reload = MenuItemBuilder::with_id(RELOAD, names.reload)
         .accelerator("CmdOrCtrl+R")
         .build(app)?;
     view = view.separator();
     for size in &list.size {
         view = view.item(&item(app, size, true)?);
     }
-    let mut pages = SubmenuBuilder::new(app, "Go")
+    let mut pages = SubmenuBuilder::new(app, names.go)
         .item(&item(app, &list.back, true)?)
         .separator();
     for page in &list.pages {
         pages = pages.item(&item(app, page, true)?);
     }
-    let windows = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, "Window")
-        .minimize()
-        .maximize()
+    let windows = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, names.window)
+        .minimize_with_text(names.minimize)
+        .maximize_with_text(names.zoom)
         .separator()
-        .bring_all_to_front()
+        .bring_all_to_front_with_text(names.all_to_front)
         .build()?;
-    let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, "Help")
+    let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, names.help)
         .item(&item(app, &list.help, true)?)
         .build()?;
     let menu = MenuBuilder::new(app)
         .item(&program)
-        .item(&file.separator().item(&close).build()?)
+        .item(
+            &file
+                .separator()
+                .close_window_with_text(names.close)
+                .build()?,
+        )
         .item(&edit)
         .item(
             &view
                 .separator()
                 .item(&reload)
                 .separator()
-                .fullscreen()
+                .fullscreen_with_text(names.full_screen)
                 .build()?,
         )
         .item(&pages.build()?)

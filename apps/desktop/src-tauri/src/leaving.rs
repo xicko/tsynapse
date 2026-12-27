@@ -13,6 +13,7 @@ use crate::{
     desktop::Desktop,
     dialog::{Question, agrees},
     window::LABEL,
+    words::{self, Choice, words},
 };
 
 const PATIENCE: Duration = Duration::from_secs(3);
@@ -66,7 +67,7 @@ pub async fn consent(app: &AppHandle, way: Way) -> Consent {
     };
     let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
     let ends = timeout(PATIENCE, desktop.ends()).await.unwrap_or_default();
-    let Some(text) = text_about(way, ends.as_deref()) else {
+    let Some(text) = text_about(way, ends.as_deref(), &words().leaving) else {
         return Consent::Unneeded;
     };
     let window = app
@@ -80,43 +81,39 @@ pub async fn consent(app: &AppHandle, way: Way) -> Consent {
 }
 
 fn question(way: Way, text: String) -> Question {
-    match way {
-        Way::Quit => Question {
-            title: "Quit tsynapse?",
-            text,
-            no: "Keep it open",
-            yes: "Quit",
-        },
-        Way::Update => Question {
-            title: "Update tsynapse now?",
-            text,
-            no: "Not now",
-            yes: "Update now",
-        },
+    let leaving = &words().leaving;
+    let Choice { title, no, yes } = match way {
+        Way::Quit => &leaving.quit,
+        Way::Update => &leaving.update,
+    };
+    Question {
+        title,
+        text,
+        no,
+        yes,
     }
 }
 
-fn text_about(way: Way, ends: Option<&[String]>) -> Option<String> {
-    let before = match way {
-        Way::Quit => "",
-        Way::Update => "The app starts again. ",
+fn text_about(way: Way, ends: Option<&[String]>, leaving: &words::Leaving) -> Option<String> {
+    let what = match ends {
+        Some([]) => return None,
+        Some(work) => format!("{}\n\n• {}", leaving.ends, work.join("\n• ")),
+        None => leaving.unchecked.into(),
     };
-    match ends {
-        Some([]) => None,
-        Some(work) => Some(format!(
-            "{before}This ends on this computer:\n\n• {}",
-            work.join("\n• ")
-        )),
-        None => Some(format!(
-            "{before}What runs on this computer could not be checked. Agents, terminals and \
-             transfers end."
-        )),
-    }
+    Some(match way {
+        Way::Quit => what,
+        Way::Update => format!("{} {what}", leaving.starts_again),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::words::Language;
+
+    fn text_about(way: Way, ends: Option<&[String]>) -> Option<String> {
+        super::text_about(way, ends, &Language::English.words().leaving)
+    }
 
     #[test]
     fn nobody_is_asked_when_nothing_would_end() {

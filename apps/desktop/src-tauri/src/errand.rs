@@ -3,7 +3,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use crate::{error::Result, node::About};
+use crate::{error::Result, node::About, words::Language};
 
 const MENU: &str = include_str!("../menu.json");
 
@@ -17,8 +17,18 @@ pub enum Errand {
 #[derive(Deserialize)]
 pub struct Entry {
     pub id: String,
-    pub title: String,
+    title: String,
+    mn: String,
     pub key: Option<String>,
+}
+
+impl Entry {
+    pub fn title(&self, language: Language) -> &str {
+        match language {
+            Language::English => &self.title,
+            Language::Mongolian => &self.mn,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -176,6 +186,13 @@ mod tests {
             assert_eq!(serde_json::to_string(&errand).unwrap(), told);
         }
         assert!(serde_json::from_str::<Errand>(r#"{"sessionId":"s1"}"#).is_err());
+    }
+
+    #[test]
+    fn an_entry_has_its_name_in_the_chosen_language() {
+        let back = Errands::load().unwrap().menu.back;
+        assert_eq!(back.title(Language::English), "Back");
+        assert_eq!(back.title(Language::Mongolian), "Буцах");
     }
 
     #[test]

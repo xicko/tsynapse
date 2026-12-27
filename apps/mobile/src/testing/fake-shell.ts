@@ -6,6 +6,7 @@ import type {
   Errand,
   FilesToSend,
   PanelPart,
+  ShellLanguage,
   TakenText,
 } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
@@ -42,6 +43,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setHub: jest.fn((hub: string | null, _others: readonly string[]) => show({ hub })),
     setTheme: jest.fn((theme: DesktopState['theme']) => show({ theme })),
     setSize: jest.fn((sizePercent: number) => show({ sizePercent })),
+    setLanguage: jest.fn((language: ShellLanguage) => show({ language })),
     setNode: jest.fn((node: boolean) => show({ node })),
     setWake: jest.fn((wake: boolean) => show({ wake })),
     setAdb: jest.fn((adb: boolean) => show({ adb })),

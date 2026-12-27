@@ -1,11 +1,11 @@
 use std::sync::{
-    OnceLock,
+    Mutex, PoisonError,
     atomic::{AtomicUsize, Ordering},
 };
 
 use tauri::{
     AppHandle, Manager, Wry, include_image,
-    menu::{MenuBuilder, MenuItem, MenuItemBuilder},
+    menu::{Menu, MenuBuilder, MenuItem, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
 
@@ -15,6 +15,7 @@ use crate::{
     menu::{COPIED, OPEN, PANEL, QUIT, item},
     panel::{self, Part},
     window,
+    words::words,
 };
 
 const ICON: &str = "tray";
@@ -25,18 +26,30 @@ const LEFT_CLICK_OPENS_THE_PANEL: bool = cfg!(target_os = "macos");
 #[derive(Default)]
 pub struct Requests {
     waiting: AtomicUsize,
-    entry: OnceLock<MenuItem<Wry>>,
+    entry: Mutex<Option<MenuItem<Wry>>>,
 }
 
-pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
-    let open = MenuItemBuilder::with_id(OPEN, "Open tsynapse").build(app)?;
-    let quit = MenuItemBuilder::with_id(QUIT, "Quit tsynapse").build(app)?;
-    let requests = MenuItemBuilder::with_id(AGENTS, sentence(0)).build(app)?;
+impl Requests {
+    fn keep(&self, entry: MenuItem<Wry>) {
+        *self.entry.lock().unwrap_or_else(PoisonError::into_inner) = Some(entry);
+    }
+
+    fn entry(&self) -> Option<MenuItem<Wry>> {
+        let entry = self.entry.lock().unwrap_or_else(PoisonError::into_inner);
+        entry.clone()
+    }
+}
+
+fn menu(app: &AppHandle) -> Result<Menu<Wry>> {
+    let words = words();
+    let open = MenuItemBuilder::with_id(OPEN, words.tray.open).build(app)?;
+    let quit = MenuItemBuilder::with_id(QUIT, words.quit).build(app)?;
+    let requests = MenuItemBuilder::with_id(AGENTS, (words.tray.requests)(0)).build(app)?;
     let mut menu = MenuBuilder::new(app).item(&open).item(&requests);
     if !LEFT_CLICK_OPENS_THE_PANEL {
-        menu = menu.item(&MenuItemBuilder::with_id(PANEL, "Open the panel").build(app)?);
+        menu = menu.item(&MenuItemBuilder::with_id(PANEL, words.tray.panel).build(app)?);
     }
-    menu = menu.item(&MenuItemBuilder::with_id(COPIED, "Copied texts").build(app)?);
+    menu = menu.item(&MenuItemBuilder::with_id(COPIED, words.tray.copied).build(app)?);
     menu = menu.separator();
     let errands = app.state::<Errands>();
     for new in &errands.menu.new {
@@ -47,6 +60,11 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
         .item(&item(app, &errands.menu.settings, false)?)
         .item(&quit)
         .build()?;
+    app.state::<Requests>().keep(requests);
+    Ok(menu)
+}
+
+pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     let builder = if cfg!(target_os = "macos") {
         TrayIconBuilder::with_id(ICON).icon_templated(include_image!("icons/tray-template.png"))
     } else {
@@ -54,13 +72,17 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     };
     builder
         .tooltip(NAME)
-        .menu(&menu)
+        .menu(&menu(app)?)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(click)
         .build(app)?
         .set_visible(visible)?;
-    if app.state::<Requests>().entry.set(requests).is_err() {
-        log::error!("the icon was made twice");
+    show_requests(app)
+}
+
+pub fn rename(app: &AppHandle) -> Result<()> {
+    if let Some(icon) = icon(app) {
+        icon.set_menu(Some(menu(app)?))?;
     }
     show_requests(app)
 }
@@ -89,8 +111,9 @@ pub fn about_requests(app: AppHandle) -> impl Fn(usize) + Send + Sync + 'static 
 fn show_requests(app: &AppHandle) -> Result<()> {
     let requests = app.state::<Requests>();
     let waiting = requests.waiting.load(Ordering::SeqCst);
-    if let Some(entry) = requests.entry.get() {
-        entry.set_text(sentence(waiting))?;
+    let sentence = (words().tray.requests)(waiting);
+    if let Some(entry) = requests.entry() {
+        entry.set_text(&sentence)?;
         entry.set_enabled(waiting > 0)?;
     }
     if let Some(icon) = icon(app) {
@@ -98,18 +121,10 @@ fn show_requests(app: &AppHandle) -> Result<()> {
         if cfg!(target_os = "macos") {
             icon.set_title(count)?;
         }
-        let about = (waiting > 0).then(|| format!("{NAME}: {}", sentence(waiting)));
+        let about = (waiting > 0).then(|| format!("{NAME}: {sentence}"));
         icon.set_tooltip(Some(about.as_deref().unwrap_or(NAME)))?;
     }
     Ok(())
-}
-
-fn sentence(waiting: usize) -> String {
-    match waiting {
-        0 => "No agent waits for you".into(),
-        1 => "1 request of an agent waits".into(),
-        _ => format!("{waiting} requests of agents wait"),
-    }
 }
 
 pub fn show_or_log(app: &AppHandle, visible: bool) {
@@ -148,9 +163,11 @@ pub fn icon(app: &AppHandle) -> Option<TrayIcon> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::words::Language;
 
     #[test]
     fn the_entry_says_how_many_wait() {
+        let sentence = Language::English.words().tray.requests;
         assert_eq!(sentence(0), "No agent waits for you");
         assert_eq!(sentence(1), "1 request of an agent waits");
         assert_eq!(sentence(12), "12 requests of agents wait");

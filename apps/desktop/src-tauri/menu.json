@@ -2,36 +2,43 @@
   "settings": {
     "id": "page settings",
     "title": "Settings…",
+    "mn": "Тохиргоо…",
     "key": ","
   },
   "new": [
     {
       "id": "new terminal",
       "title": "New Terminal",
+      "mn": "Шинэ терминал",
       "key": "T"
     },
     {
       "id": "start agent",
-      "title": "Start an Agent…"
+      "title": "Start an Agent…",
+      "mn": "Агент эхлүүлэх…"
     },
     {
       "id": "upload",
-      "title": "Upload Files…"
+      "title": "Upload Files…",
+      "mn": "Файл байршуулах…"
     },
     {
       "id": "new job",
-      "title": "New Schedule…"
+      "title": "New Schedule…",
+      "mn": "Шинэ хуваарь…"
     }
   ],
   "view": [
     {
       "id": "search",
       "title": "Search…",
+      "mn": "Хайх…",
       "key": "K"
     },
     {
       "id": "sidebar",
       "title": "Show or Hide Names in Sidebar",
+      "mn": "Хажуугийн самбарын нэрсийг харуулах эсвэл нуух",
       "key": "B"
     }
   ],
@@ -39,72 +46,86 @@
     {
       "id": "bigger",
       "title": "Bigger",
+      "mn": "Томруулах",
       "key": "="
     },
     {
       "id": "smaller",
       "title": "Smaller",
+      "mn": "Жижигрүүлэх",
       "key": "-"
     },
     {
       "id": "usual size",
       "title": "Normal Size",
+      "mn": "Ердийн хэмжээ",
       "key": "0"
     }
   ],
   "back": {
     "id": "back",
     "title": "Back",
+    "mn": "Буцах",
     "key": "["
   },
   "pages": [
     {
       "id": "page devices",
       "title": "Devices",
+      "mn": "Төхөөрөмжүүд",
       "key": "1"
     },
     {
       "id": "page notifications",
       "title": "Notifications",
+      "mn": "Мэдэгдэл",
       "key": "2"
     },
     {
       "id": "page agents",
       "title": "Agents",
+      "mn": "Агентууд",
       "key": "3"
     },
     {
       "id": "page message",
       "title": "Chat",
+      "mn": "Чат",
       "key": "4"
     },
     {
       "id": "page storage",
       "title": "Files",
+      "mn": "Файлууд",
       "key": "5"
     },
     {
       "id": "page terminal",
       "title": "Terminals",
+      "mn": "Терминалууд",
       "key": "6"
     },
     {
       "id": "page crons",
       "title": "Schedules",
+      "mn": "Хуваарь",
       "key": "7"
     },
     {
       "id": "page copied",
       "title": "Copied",
+      "mn": "Хуулсан",
       "key": "8"
     },
     {
       "id": "page shell",
-      "title": "Phone control"
+      "title": "Phone control",
+      "mn": "Утас удирдах"
     }
   ],
   "help": {
     "id": "shortcuts",
-    "title": "Keyboard Shortcuts"
+    "title": "Keyboard Shortcuts",
+    "mn": "Гарын товчлол"
   }
 }

@@ -8,102 +8,13 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::{
     desktop::{Desktop, LinkedHub},
-    dialog,
+    dialog::{self, Question},
     error::{Error, Result},
     settings::Settings,
+    words::{Asks, words},
 };
 
 const QUIET_AFTER_A_NO: Duration = Duration::from_secs(30);
-
-pub struct Question {
-    title: &'static str,
-    text: String,
-}
-
-pub fn about_wake(hub: &str) -> Question {
-    Question {
-        title: "Wake other devices through this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to wake the devices in the \
-             network of this computer, from any of their own."
-        ),
-    }
-}
-
-pub fn about_adb(hub: &str) -> Question {
-    Question {
-        title: "Control phones through this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to control each phone that is \
-             paired with this computer: see its screen, press on it, run commands and install \
-             apps, once the hub trusts this computer with it."
-        ),
-    }
-}
-
-pub fn about_power(hub: &str) -> Question {
-    Question {
-        title: "Let your devices turn this computer off?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to put this computer to sleep, \
-             shut it down, restart it or lock it from any of their devices, also while you work \
-             here."
-        ),
-    }
-}
-
-pub fn about_terminal(hub: &str) -> Question {
-    Question {
-        title: "Allow a shell on this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to open a shell on this computer \
-             and run any command as you, from any of their devices, also while nobody sits here."
-        ),
-    }
-}
-
-pub fn about_agents(hub: &str) -> Question {
-    Question {
-        title: "Allow agents on this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to start coding agents on this \
-             computer. An agent works as you in the folders that you chose: it can read and \
-             change their files and run commands."
-        ),
-    }
-}
-
-pub fn about_folders(hub: &str) -> Question {
-    Question {
-        title: "Sync folders of this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to choose a folder in your home \
-             folder. Its files go to the other computers that hold it, and what changes or is \
-             deleted there changes here, too."
-        ),
-    }
-}
-
-pub fn about_mirror(hub: &str) -> Question {
-    Question {
-        title: "Send the notifications of this computer?",
-        text: format!(
-            "Everyone who can use the hub at {hub} will be able to read the notifications of \
-             this computer on any of their devices, with their full text. That includes private \
-             messages and one-time codes."
-        ),
-    }
-}
-
-pub fn about_paste(hub: &str) -> Question {
-    Question {
-        title: "Paste from the panel into other programs?",
-        text: format!(
-            "What you choose in the panel will go straight into the program in front, also into \
-             an open terminal. The list has texts from every device of the hub at {hub}."
-        ),
-    }
-}
 
 #[derive(Clone, Copy, Default)]
 enum Last {
@@ -163,7 +74,7 @@ pub async fn grant(
     window: &WebviewWindow,
     desktop: &Desktop,
     questions: &Questions,
-    question: impl FnOnce(&str) -> Question,
+    question: &Asks,
     switch: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
     match agree(window, desktop.linked_hub()?, questions, question).await? {
@@ -176,10 +87,10 @@ pub async fn agree<'a>(
     window: &WebviewWindow,
     hub: LinkedHub,
     questions: &'a Questions,
-    question: impl FnOnce(&str) -> Question,
+    question: &Asks,
 ) -> Result<Option<Agreement<'a>>> {
     let mut open = questions.begin(Instant::now())?;
-    if ask(window, question(&hub.address)).await {
+    if ask(window, question, &hub.address).await {
         return Ok(Some(Agreement {
             hub,
             _question: open,
@@ -212,12 +123,13 @@ fn turn_on_for(
     switch(settings)
 }
 
-async fn ask(window: &WebviewWindow, question: Question) -> bool {
-    let question = dialog::Question {
+async fn ask(window: &WebviewWindow, question: &Asks, hub: &str) -> bool {
+    let words = words();
+    let question = Question {
         title: question.title,
-        text: question.text,
-        no: "Keep it off",
-        yes: "Allow",
+        text: (question.text)(hub),
+        no: words.keep_off,
+        yes: words.allow,
     };
     dialog::agrees(window.app_handle(), Some(window), question).await
 }
@@ -283,6 +195,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::words::Language;
 
     fn allow(settings: &mut Settings) -> Result<()> {
         settings.allowed.terminal = true;
@@ -341,20 +254,22 @@ mod tests {
     }
 
     #[test]
-    fn the_question_names_the_hub_and_what_it_allows() {
+    fn the_question_says_what_it_allows() {
+        let words = Language::English.words();
         for (question, power) in [
-            (about_wake("http://hub.test"), "wake"),
-            (about_adb("http://hub.test"), "install"),
-            (about_power("http://hub.test"), "shut it down"),
-            (about_terminal("http://hub.test"), "command"),
-            (about_agents("http://hub.test"), "command"),
-            (about_folders("http://hub.test"), "deleted"),
-            (about_mirror("http://hub.test"), "one-time codes"),
-            (about_paste("http://hub.test"), "terminal"),
+            (&words.wake, "wake"),
+            (&words.adb, "install"),
+            (&words.power, "shut it down"),
+            (&words.terminal, "command"),
+            (&words.agents, "command"),
+            (&words.folders, "deleted"),
+            (&words.mirror, "one-time codes"),
+            (&words.paste, "terminal"),
         ] {
-            assert!(question.text.contains("http://hub.test"));
-            assert!(question.text.contains(power));
-            assert!(!question.text.contains("  "));
+            assert!(
+                (question.text)("http://hub.test").contains(power),
+                "{power}"
+            );
         }
     }
 

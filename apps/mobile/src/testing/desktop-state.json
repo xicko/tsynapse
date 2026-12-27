@@ -3,6 +3,7 @@
   "hubDevice": null,
   "theme": "system",
   "sizePercent": 100,
+  "language": "en",
   "node": true,
   "wake": true,
   "adb": true,

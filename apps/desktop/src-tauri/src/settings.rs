@@ -9,7 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::Url;
 
-use crate::{address::is_page_of_agent, panel::Part};
+use crate::{address::is_page_of_agent, panel::Part, words::Language};
 
 const A_DAY: u64 = 24 * 60 * 60;
 const SMALLEST_SIZE: u16 = 50;
@@ -166,6 +166,7 @@ pub struct Settings {
     pub hub_device: Option<String>,
     pub theme: Theme,
     pub size_percent: u16,
+    pub language: Language,
     pub node: bool,
     #[serde(flatten)]
     pub allowed: Allowed,
@@ -191,6 +192,7 @@ impl Default for Settings {
             hub_device: None,
             theme: Theme::default(),
             size_percent: USUAL_SIZE,
+            language: Language::default(),
             node: true,
             allowed: Allowed::default(),
             agent_folders: Vec::new(),
@@ -417,6 +419,15 @@ mod tests {
             assert!((settings.zoom() - zoom).abs() < f64::EPSILON, "{kept}");
         }
         assert!((Settings::default().zoom() - 1.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn a_language_of_a_later_version_loses_no_other_setting() {
+        let settings = r#"{"language":"de","hub":"http://hub.test:7420","terminal":true}"#;
+        let settings = serde_json::from_str::<Settings>(settings).unwrap();
+        assert_eq!(settings.language, Language::English);
+        assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
+        assert!(settings.allowed.terminal);
     }
 
     #[test]

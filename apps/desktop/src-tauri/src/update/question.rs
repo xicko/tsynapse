@@ -4,18 +4,18 @@ use super::Updates;
 use crate::{
     click::{self, Answer},
     window,
+    words::{Update, words},
 };
 
-const TITLE: &str = "Do you want to update tsynapse?";
-const NOW: &str = "Update now";
-const LATER: &str = "Later";
-
 pub fn ask(app: &AppHandle, release: &str, is_by_itself: bool) {
-    let (app, body) = (app.clone(), body(release, is_by_itself));
-    spawn_blocking(move || match click::ask(&app, TITLE, &body, NOW, LATER) {
-        Ok(answer) => follow(&app, answer),
-        Err(error) => log::error!("the question about the update could not be shown: {error}"),
-    });
+    let words = &words().update;
+    let (app, body) = (app.clone(), body(words, release, is_by_itself));
+    spawn_blocking(
+        move || match click::ask(&app, words.title, &body, words.now, words.later) {
+            Ok(answer) => follow(&app, answer),
+            Err(error) => log::error!("the question about the update could not be shown: {error}"),
+        },
+    );
 }
 
 fn follow(app: &AppHandle, answer: Answer) {
@@ -28,23 +28,24 @@ fn follow(app: &AppHandle, answer: Answer) {
     }
 }
 
-fn body(release: &str, is_by_itself: bool) -> String {
-    if is_by_itself {
-        format!(
-            "Version {release} is ready. Without an answer it is installed while the window is closed."
-        )
+fn body(words: &Update, release: &str, is_by_itself: bool) -> String {
+    let say = if is_by_itself {
+        words.ready
     } else {
-        format!("Version {release} is on your hub.")
-    }
+        words.on_hub
+    };
+    say(release)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::words::Language;
 
     #[test]
     fn the_question_says_what_happens_without_an_answer() {
-        assert!(body("two", true).contains("Without an answer it is installed"));
-        assert_eq!(body("two", false), "Version two is on your hub.");
+        let words = &Language::English.words().update;
+        assert!(body(words, "two", true).contains("Without an answer it is installed"));
+        assert_eq!(body(words, "two", false), "Version two is on your hub.");
     }
 }

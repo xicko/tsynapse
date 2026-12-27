@@ -3,7 +3,7 @@ use tauri_plugin_dialog::{
     DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
 
-const CANCEL: &str = "Cancel";
+use crate::words::words;
 
 pub struct Question {
     pub title: &'static str,
@@ -31,7 +31,7 @@ pub async fn agrees(app: &AppHandle, over: Option<&WebviewWindow>, question: Que
 }
 
 fn buttons(no: &str, yes: &str) -> MessageDialogButtons {
-    MessageDialogButtons::YesNoCancelCustom(no.into(), yes.into(), CANCEL.into())
+    MessageDialogButtons::YesNoCancelCustom(no.into(), yes.into(), words().cancel.into())
 }
 
 fn is_yes(answer: &MessageDialogResult, yes: &str) -> bool {
