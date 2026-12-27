@@ -12,6 +12,7 @@ import {
   archiveOptions,
   nameWebPage,
   packPrograms,
+  packWeb,
   writeChecksums,
   writeManifest,
 } from './contents.mjs';
@@ -73,6 +74,7 @@ async function build({ version, signer, plan, onlyMacos, isPublished }) {
     run('pnpm', ['turbo', 'run', 'build', '--filter=@tsynapse/mobile']);
     await cp(join(root, 'apps', 'mobile', 'dist'), join(folder, 'web'), { recursive: true });
     await nameWebPage(join(folder, 'web'), version);
+    await packWeb(join(folder, 'web'));
     await buildPrograms(given, version, builtAt);
   }
   const apps = await buildApps(plan, { version, builtAt, folder: given });

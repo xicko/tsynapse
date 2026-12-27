@@ -14,12 +14,13 @@ import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 
 import {
   archiveOptions,
   nameWebPage,
   packPrograms,
+  packWeb,
   writeChecksums,
   writeManifest,
 } from './contents.mjs';
@@ -133,6 +134,31 @@ test('the web page carries the name of its release', async (t) => {
   await assert.rejects(nameWebPage(folder, '"><script>'), /cannot be a version/);
   writeFileSync(page, 'no page');
   await assert.rejects(nameWebPage(folder, '1'), /no head/);
+});
+
+test('the web files that shrink lie packed beside themselves', async (t) => {
+  const folder = folderFor(t);
+  const scripts = join(folder, '_expo', 'static');
+  mkdirSync(scripts, { recursive: true });
+  const content = 'a long script '.repeat(1000);
+  for (const name of ['index.html', '_expo/static/[id]-1.js', 'photo.png']) {
+    writeFileSync(join(folder, name), content);
+  }
+  writeFileSync(join(folder, 'short.json'), '{}');
+  await packWeb(folder);
+  assert.deepEqual(readdirSync(scripts).sort(), ['[id]-1.js', '[id]-1.js.br', '[id]-1.js.gz']);
+  assert.deepEqual(
+    readdirSync(folder).sort(),
+    ['_expo', 'index.html', 'index.html.br', 'index.html.gz', 'photo.png', 'short.json'].sort(),
+  );
+  for (const [suffix, unpack] of [
+    ['.br', brotliDecompressSync],
+    ['.gz', gunzipSync],
+  ]) {
+    const packed = readFileSync(join(folder, `index.html${suffix}`));
+    assert.ok(packed.length < content.length / 10);
+    assert.equal(unpack(packed).toString(), content);
+  }
 });
 
 test('the checksums cover every file and notice a change', async (t) => {

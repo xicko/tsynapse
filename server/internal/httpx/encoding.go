@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-func TakesGzip(request *http.Request) bool {
+func Takes(request *http.Request, wanted string) bool {
 	for offer := range strings.SplitSeq(strings.Join(request.Header.Values("Accept-Encoding"), ","), ",") {
 		coding, quality, _ := strings.Cut(offer, ";")
-		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+		if !strings.EqualFold(strings.TrimSpace(coding), wanted) {
 			continue
 		}
 		value, weighted := strings.CutPrefix(strings.ReplaceAll(quality, " ", ""), "q=")

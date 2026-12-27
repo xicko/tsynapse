@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { extname, join, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { createGzip } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, createGzip, gzip } from 'node:zlib';
 
 import { minimumMacOSOf } from './macos.mjs';
 import { checkVersion } from './programs.mjs';
@@ -12,6 +13,16 @@ import { signRelease } from './signing.mjs';
 export const checksumsName = 'SHA256SUMS';
 
 const travelsPacked = /^tsyn-|\.apk$/;
+const packedOnTheWeb = new Set(['.css', '.html', '.js', '.json', '.svg', '.ttf', '.wasm']);
+const smallestPacked = 1024;
+const webPackings = [
+  [
+    '.br',
+    promisify(brotliCompress),
+    { params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY } },
+  ],
+  ['.gz', promisify(gzip), { level: constants.Z_BEST_COMPRESSION }],
+];
 
 async function checksumOf(path) {
   const hash = createHash('sha256');
@@ -56,6 +67,23 @@ export async function nameWebPage(folder, version) {
   if (!html.includes('</head>')) throw new Error('index.html has no head');
   const name = `<meta name="release" content="${checkVersion(version)}">\n</head>`;
   await writeFile(page, html.replace('</head>', name));
+}
+
+export async function packWeb(folder) {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  const pack = async (path) => {
+    const content = await readFile(path);
+    if (content.length < smallestPacked) return;
+    for (const [suffix, compress, options] of webPackings) {
+      const packed = await compress(content, options);
+      if (packed.length < content.length) await writeFile(`${path}${suffix}`, packed);
+    }
+  };
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isFile() && packedOnTheWeb.has(extname(entry.name)))
+      .map((entry) => pack(join(entry.parentPath, entry.name))),
+  );
 }
 
 export async function packPrograms(folder) {

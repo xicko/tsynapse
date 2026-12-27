@@ -67,7 +67,7 @@ func (f file) contentFor(request *http.Request, header http.Header, content stor
 	}
 	header.Set("Vary", "Accept-Encoding")
 	asked := request.Header.Get("Range")
-	if info, err := content.Stat(); err == nil && asked == "" && httpx.TakesGzip(request) {
+	if info, err := content.Stat(); err == nil && asked == "" && httpx.Takes(request, "gzip") {
 		header.Set("ETag", `"`+f.sha256+`-gzip"`)
 		header.Set("Content-Encoding", "gzip")
 		header.Set("Content-Length", strconv.FormatInt(info.Size(), 10))

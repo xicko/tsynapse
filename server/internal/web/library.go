@@ -1,8 +1,6 @@
 package web
 
 import (
-	"bytes"
-	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -17,12 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
-const (
-	smallestCompressed = 1 << 10
-	largestCompressed  = 32 << 20
-)
-
-var compressedTypes = map[string]string{
+var packedTypes = map[string]string{
 	".css":  "text/css; charset=utf-8",
 	".html": "text/html; charset=utf-8",
 	".js":   "text/javascript; charset=utf-8",
@@ -32,15 +25,12 @@ var compressedTypes = map[string]string{
 	".wasm": "application/wasm",
 }
 
+var packings = []struct{ coding, suffix string }{{"br", ".br"}, {"gzip", ".gz"}}
+
 type known struct {
 	size     int64
 	modified time.Time
-	read     func() (contents, error)
-}
-
-type contents struct {
-	hash   string
-	packed []byte
+	hash     func() (string, error)
 }
 
 type library struct {
@@ -54,28 +44,20 @@ func newLibrary(root fs.FS) *library {
 }
 
 func (l *library) serve(response http.ResponseWriter, request *http.Request, name, cache string) error {
-	info, err := fs.Stat(l.root, name)
+	contentType, isPacked := packedTypes[path.Ext(name)]
+	chosen, coding := name, ""
+	if isPacked {
+		chosen, coding = l.choose(request, name)
+	}
+	info, err := fs.Stat(l.root, chosen)
 	if err != nil {
 		return err
 	}
-	found, err := l.contents(name, info)
+	hash, err := l.hash(chosen, info)
 	if err != nil {
 		return err
 	}
-	header := response.Header()
-	if contentType, shrinks := compressedTypes[path.Ext(name)]; shrinks {
-		header.Set("Content-Type", contentType)
-		header.Set("Vary", "Accept-Encoding")
-	}
-	if found.packed != nil && httpx.TakesGzip(request) && request.Header.Get("Range") == "" {
-		header.Set("Cache-Control", cache)
-		header.Set("ETag", `"`+found.hash+`-gzip"`)
-		header.Set("Content-Encoding", "gzip")
-		header.Set("Content-Length", strconv.Itoa(len(found.packed)))
-		http.ServeContent(response, request, name, time.Time{}, bytes.NewReader(found.packed))
-		return nil
-	}
-	file, err := l.root.Open(name)
+	file, err := l.root.Open(chosen)
 	if err != nil {
 		return err
 	}
@@ -84,53 +66,56 @@ func (l *library) serve(response http.ResponseWriter, request *http.Request, nam
 	if !seeks {
 		return errors.New("the file cannot be read in parts")
 	}
+	header := response.Header()
 	header.Set("Cache-Control", cache)
-	header.Set("ETag", `"`+found.hash+`"`)
+	header.Set("ETag", `"`+hash+`"`)
+	if isPacked {
+		header.Set("Content-Type", contentType)
+		header.Set("Vary", "Accept-Encoding")
+	}
+	if coding != "" {
+		header.Set("Content-Encoding", coding)
+		header.Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	}
 	http.ServeContent(response, request, name, time.Time{}, content)
 	return nil
 }
 
-func (l *library) contents(name string, info fs.FileInfo) (contents, error) {
+func (l *library) choose(request *http.Request, name string) (chosen, coding string) {
+	for _, packing := range packings {
+		if httpx.Takes(request, packing.coding) && exists(l.root, name+packing.suffix) {
+			return name + packing.suffix, packing.coding
+		}
+	}
+	return name, ""
+}
+
+func (l *library) hash(name string, info fs.FileInfo) (string, error) {
 	l.mutex.Lock()
 	file, found := l.files[name]
 	if !found || file.size != info.Size() || !file.modified.Equal(info.ModTime()) {
-		file = known{size: info.Size(), modified: info.ModTime(), read: sync.OnceValues(func() (contents, error) {
-			return read(l.root, name, info.Size())
+		file = known{size: info.Size(), modified: info.ModTime(), hash: sync.OnceValues(func() (string, error) {
+			return hashOf(l.root, name)
 		})}
 		l.files[name] = file
 	}
 	l.mutex.Unlock()
-	content, err := file.read()
+	hash, err := file.hash()
 	if err != nil {
 		l.mutex.Lock()
 		delete(l.files, name)
 		l.mutex.Unlock()
 	}
-	return content, err
+	return hash, err
 }
 
-func read(root fs.FS, name string, size int64) (contents, error) {
+func hashOf(root fs.FS, name string) (string, error) {
 	file, err := root.Open(name)
 	if err != nil {
-		return contents{}, err
+		return "", err
 	}
 	defer func() { _ = file.Close() }()
 	hash := sha256.New()
-	_, shrinks := compressedTypes[path.Ext(name)]
-	if !shrinks || size < smallestCompressed || size > largestCompressed {
-		_, err := io.Copy(hash, file)
-		return contents{hash: hex.EncodeToString(hash.Sum(nil))}, err
-	}
-	var packed bytes.Buffer
-	writer, err := gzip.NewWriterLevel(&packed, gzip.BestCompression)
-	if err != nil {
-		return contents{}, err
-	}
-	if _, err := io.Copy(io.MultiWriter(hash, writer), file); err != nil {
-		return contents{}, err
-	}
-	if err := writer.Close(); err != nil {
-		return contents{}, err
-	}
-	return contents{hash: hex.EncodeToString(hash.Sum(nil)), packed: bytes.Clone(packed.Bytes())}, nil
+	_, err = io.Copy(hash, file)
+	return hex.EncodeToString(hash.Sum(nil)), err
 }
