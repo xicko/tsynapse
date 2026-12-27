@@ -146,11 +146,13 @@ fn a_real_node_with_nothing_to_do_rests() {
     let folder = tempfile::tempdir().unwrap();
     let bench = Bench::new(sidecar(), QUICK);
     assert_eq!(block_on(bench.supervisor.rest()), None, "nothing runs yet");
+    assert_eq!(block_on(bench.supervisor.could_rest()), None);
     assert_eq!(block_on(bench.supervisor.ends()), Some(Vec::new()));
     let launch = Launch::node(&settings).map(|launch| launch.at_home_in(folder.path()));
     bench.supervisor.want(launch);
     bench.until(|status| matches!(status, Status::Unlinked { .. }));
     assert_eq!(block_on(bench.supervisor.ends()), Some(Vec::new()));
+    assert_eq!(block_on(bench.supervisor.could_rest()), None);
     assert_eq!(block_on(bench.supervisor.rest()), None);
     block_on(bench.supervisor.end());
 }

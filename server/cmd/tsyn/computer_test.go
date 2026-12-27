@@ -63,6 +63,10 @@ func TestTheAppAsksWhetherItsNodeCanRest(t *testing.T) {
 			if strings.Contains(written.String(), messageRests) {
 				t.Fatalf("a change of the settings made it rest: %s", written.String())
 			}
+			here.follow(strings.NewReader(`{"couldRest":true}` + "\n"))
+			if log := written.String(); !strings.Contains(log, messageCould) || !strings.Contains(log, `"reason":""`) || strings.Contains(log, messageRests) {
+				t.Fatalf("the log has %s", log)
+			}
 			here.follow(strings.NewReader(`{"rest":true}` + "\n"))
 			if !strings.Contains(written.String(), messageRests) {
 				t.Fatalf("the log has %s", written.String())

@@ -86,18 +86,37 @@ fn a_program_hears_every_line_in_turn_and_none_from_before_its_start() {
 
 #[test]
 fn a_node_says_what_it_holds_and_stays_as_it_is() {
+    let hears = "read wish\necho \"$wish\" >> \"$0.wishes\"";
+    let could = |reason: &str| {
+        format!(
+            r#"echo '{{"level":"INFO","msg":"the app asked whether the node could rest","reason":"{reason}"}}' >&2"#
+        )
+    };
     let holds =
         r#"echo '{"level":"INFO","msg":"the node cannot rest","reason":"an agent works"}' >&2"#;
     let (bench, folder) = script(
-        &format!("{LINKED}\nread wish\necho \"$wish\" > \"$0.wish\"\n{holds}\ncat"),
+        &[
+            LINKED,
+            hears,
+            &could("a shell"),
+            hears,
+            &could(""),
+            hears,
+            holds,
+            "cat",
+        ]
+        .join("\n"),
         QUICK,
     );
     bench.supervisor.want(launch("http://hub.test"));
     bench.until(linked);
+    let could_rest = || block_on(bench.supervisor.could_rest());
+    assert_eq!(could_rest().as_deref(), Some("a shell"));
+    assert_eq!(could_rest(), None);
     let obstacle = block_on(bench.supervisor.rest());
     assert_eq!(obstacle.as_deref(), Some("an agent works"));
-    let wish = fs::read_to_string(folder.path().join("tsyn.wish")).unwrap();
-    assert_eq!(wish.trim(), REST);
+    let wishes = fs::read_to_string(folder.path().join("tsyn.wishes")).unwrap();
+    assert_eq!(wishes.trim(), [COULD_REST, COULD_REST, REST].join("\n"));
     assert_eq!(starts(&folder), 1);
     block_on(bench.supervisor.end());
 }
@@ -131,6 +150,10 @@ fn a_node_that_says_nothing_is_not_taken_for_resting() {
     bench.until(linked);
     assert_eq!(
         block_on(bench.supervisor.rest()).as_deref(),
+        Some(NO_ANSWER)
+    );
+    assert_eq!(
+        block_on(bench.supervisor.could_rest()).as_deref(),
         Some(NO_ANSWER)
     );
     assert_eq!(block_on(bench.supervisor.ends()), None);

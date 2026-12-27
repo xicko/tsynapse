@@ -71,6 +71,7 @@ pub trait Source: Send + Sync + 'static {
     fn is_put_off(&self, release: &str) -> bool;
     fn put_off(&self, release: &str);
     fn obstacle(&self) -> impl Future<Output = Option<String>> + Send;
+    fn rest(&self) -> impl Future<Output = Option<String>> + Send;
     fn consent(&self) -> impl Future<Output = Consent> + Send;
     fn install(
         &self,
@@ -79,6 +80,12 @@ pub trait Source: Send + Sync + 'static {
         is_pressed: bool,
     ) -> impl Future<Output = Result<()>> + Send;
     fn tell(&self, step: Step);
+}
+
+#[derive(Clone, Copy)]
+enum Moment {
+    BeforeTheFile,
+    WithTheFile,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -259,7 +266,7 @@ impl<S: Source> Round<S> {
                 return Some(found);
             }
         }
-        if !is_pressed && self.must_wait(&release).await {
+        if !is_pressed && self.must_wait(&release, Moment::BeforeTheFile).await {
             return Some(found);
         }
         let content = match self.source.download(&found.update).await {
@@ -269,7 +276,7 @@ impl<S: Source> Round<S> {
                 return Some(found);
             }
         };
-        if !is_pressed && self.must_wait(&release).await {
+        if !is_pressed && self.must_wait(&release, Moment::WithTheFile).await {
             return Some(found);
         }
         if is_pressed
@@ -302,11 +309,14 @@ impl<S: Source> Round<S> {
         found
     }
 
-    async fn must_wait(&mut self, release: &str) -> bool {
+    async fn must_wait(&mut self, release: &str, moment: Moment) -> bool {
         let reason = if self.waits_for_an_answer(release) {
             Some(WAITS_FOR_AN_ANSWER.into())
         } else {
-            self.source.obstacle().await
+            match moment {
+                Moment::BeforeTheFile => self.source.obstacle().await,
+                Moment::WithTheFile => self.source.rest().await,
+            }
         };
         self.waits_for_rest = reason.is_some();
         if let Some(reason) = reason {

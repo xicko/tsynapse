@@ -282,8 +282,8 @@ func TestANodeRestsOnlyWhenNothingRuns(t *testing.T) {
 		made.begin()
 		synctest.Wait()
 		held.reason = "a terminal is open"
-		if obstacle := made.Rest(); obstacle != held.reason {
-			t.Fatalf("Rest() = %q", obstacle)
+		if could, does := made.CouldRest(), made.Rest(); could != held.reason || does != held.reason {
+			t.Fatalf("CouldRest() = %q, Rest() = %q", could, does)
 		}
 		held.reason = ""
 
@@ -294,12 +294,19 @@ func TestANodeRestsOnlyWhenNothingRuns(t *testing.T) {
 			answered <- err
 		}()
 		<-held.entered
-		if obstacle := made.Rest(); obstacle == "" {
-			t.Fatal("the node rests during a request of the hub")
+		if could, does := made.CouldRest(), made.Rest(); could == "" || does != could {
+			t.Fatalf("during a request of the hub CouldRest() = %q, Rest() = %q", could, does)
 		}
 		held.leave <- struct{}{}
 		if err := <-answered; err != nil {
 			t.Fatal(err)
+		}
+		if obstacle := made.CouldRest(); obstacle != "" {
+			t.Fatalf("CouldRest() = %q", obstacle)
+		}
+		go func() { <-held.entered; held.leave <- struct{}{} }()
+		if _, err := handle(t.Context(), nil, nil); err != nil {
+			t.Fatalf("the question alone made it refuse work: %v", err)
 		}
 		if obstacle := made.Rest(); obstacle != "" {
 			t.Fatalf("Rest() = %q", obstacle)

@@ -116,6 +116,10 @@ func (n *Node) Rest() (obstacle string) {
 	return obstacle
 }
 
+func (n *Node) CouldRest() (obstacle string) {
+	return n.door.couldShut(n.Holds)
+}
+
 func (n *Node) Holds() (obstacle string) {
 	for _, offer := range n.current() {
 		if working, canHold := offer.executor.(holding); canHold && offer.isPrepared() {

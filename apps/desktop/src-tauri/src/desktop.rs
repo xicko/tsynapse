@@ -242,6 +242,10 @@ impl Desktop {
         self.node.rest().await
     }
 
+    pub async fn could_rest(&self) -> Obstacle {
+        self.node.could_rest().await
+    }
+
     pub async fn ends(&self) -> Option<Vec<String>> {
         self.node.ends().await
     }

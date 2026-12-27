@@ -31,15 +31,28 @@ func (d *door) enter() (*visit, bool) {
 func (d *door) shut(holds func() string) (obstacle string, isNew bool) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	if reason := holds(); reason != "" {
-		return reason, false
-	}
-	if d.inside > 0 {
-		return "the hub uses this computer", false
+	if obstacle = d.obstacle(holds); obstacle != "" {
+		return obstacle, false
 	}
 	isNew = !d.closed
 	d.closed = true
 	return "", isNew
+}
+
+func (d *door) couldShut(holds func() string) (obstacle string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return d.obstacle(holds)
+}
+
+func (d *door) obstacle(holds func() string) string {
+	if reason := holds(); reason != "" {
+		return reason
+	}
+	if d.inside > 0 {
+		return "the hub uses this computer"
+	}
+	return ""
 }
 
 func (d *door) open() {

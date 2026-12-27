@@ -223,6 +223,13 @@ impl Source for Shop {
         if let Some(reason) = stage::in_use(&self.app).await {
             return Some(reason.into());
         }
+        self.desktop.could_rest().await
+    }
+
+    async fn rest(&self) -> Option<String> {
+        if let Some(reason) = stage::in_use(&self.app).await {
+            return Some(reason.into());
+        }
         let obstacle = self.desktop.rest().await;
         self.rests.store(obstacle.is_none(), Ordering::SeqCst);
         obstacle

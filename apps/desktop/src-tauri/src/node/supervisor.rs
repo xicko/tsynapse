@@ -20,6 +20,7 @@ use super::{
 use crate::mirror;
 
 const REST: &str = r#"{"rest":true}"#;
+const COULD_REST: &str = r#"{"couldRest":true}"#;
 const ENDS: &str = r#"{"ends":true}"#;
 const NO_ANSWER: &str = "the node does not answer";
 
@@ -77,6 +78,7 @@ type QuestionAboutWork = oneshot::Sender<Vec<String>>;
 
 enum Word {
     Rest(Question),
+    CouldRest(Question),
     Ends(QuestionAboutWork),
     Line(String),
 }
@@ -119,8 +121,16 @@ impl Supervisor {
     }
 
     pub async fn rest(&self) -> Obstacle {
+        self.ask(Word::Rest).await
+    }
+
+    pub async fn could_rest(&self) -> Obstacle {
+        self.ask(Word::CouldRest).await
+    }
+
+    async fn ask(&self, about: impl FnOnce(Question) -> Word) -> Obstacle {
         let (question, answer) = oneshot::channel();
-        let asked = self.words.send(Word::Rest(question)).is_ok();
+        let asked = self.words.send(about(question)).is_ok();
         match timeout(self.keeper.pace.answer, answer).await {
             Ok(Ok(obstacle)) if asked => obstacle,
             _ => Some(NO_ANSWER.into()),
@@ -189,7 +199,7 @@ impl Wishes<'_> {
             tokio::select! {
                 changed = self.orders.changed() => return changed,
                 Some(word) = self.words.recv() => match word {
-                    Word::Rest(question) => drop(question.send(None)),
+                    Word::Rest(question) | Word::CouldRest(question) => drop(question.send(None)),
                     Word::Ends(question) => drop(question.send(Vec::new())),
                     Word::Line(_) => {}
                 },
@@ -272,6 +282,7 @@ impl Keeper {
         };
         let mut reader = Reader::new(launch.command());
         let mut waits_for_rest: Option<Question> = None;
+        let mut asks_about_rest: Option<Question> = None;
         let mut asks_about_work: Option<QuestionAboutWork> = None;
         loop {
             tokio::select! {
@@ -282,6 +293,11 @@ impl Keeper {
                         }
                         if let Some(obstacle) = reader.rest.take()
                             && let Some(question) = waits_for_rest.take()
+                        {
+                            drop(question.send(obstacle));
+                        }
+                        if let Some(obstacle) = reader.could_rest.take()
+                            && let Some(question) = asks_about_rest.take()
                         {
                             drop(question.send(obstacle));
                         }
@@ -303,6 +319,10 @@ impl Keeper {
                     Word::Rest(question) => {
                         let is_told = process.tell(REST).await;
                         waits_for_rest = is_told.then_some(question);
+                    }
+                    Word::CouldRest(question) => {
+                        let is_told = process.tell(COULD_REST).await;
+                        asks_about_rest = is_told.then_some(question);
                     }
                     Word::Ends(question) => {
                         let is_told = process.tell(ENDS).await;

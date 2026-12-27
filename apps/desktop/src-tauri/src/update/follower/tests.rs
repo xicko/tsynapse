@@ -26,6 +26,7 @@ struct Hub {
     refuses_the_install: AtomicBool,
     is_switched_off: AtomicBool,
     obstacle: Mutex<Option<&'static str>>,
+    refuses_new_work: AtomicBool,
     keeps_the_work: AtomicBool,
     work_begins_later: AtomicBool,
     work_begins_with_the_file: AtomicBool,
@@ -89,6 +90,14 @@ impl Source for Shop {
 
     async fn obstacle(&self) -> Option<String> {
         self.hub.obstacle.lock().unwrap().map(Into::into)
+    }
+
+    async fn rest(&self) -> Option<String> {
+        let obstacle = self.obstacle().await;
+        if obstacle.is_none() {
+            self.hub.refuses_new_work.store(true, SeqCst);
+        }
+        obstacle
     }
 
     async fn consent(&self) -> Consent {
@@ -265,10 +274,12 @@ fn work_that_begins_with_the_download_goes_on() {
         assert_eq!(bench.next(), waits);
     }
     assert!(bench.installs().is_empty());
+    assert!(!bench.hub.refuses_new_work.load(SeqCst));
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
     assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+    assert!(bench.hub.refuses_new_work.load(SeqCst));
 }
 
 #[test]
@@ -443,6 +454,7 @@ fn a_file_with_a_wrong_signature_is_not_fetched_again_before_a_press_or_another_
         assert_eq!(bench.next(), failed("two", &Error::Untrusted));
     }
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+    assert!(!bench.hub.refuses_new_work.load(SeqCst));
     bench.follower.install();
     assert_eq!(bench.next(), failed("two", &Error::Untrusted));
     assert_eq!(bench.hub.downloads.load(SeqCst), 2);

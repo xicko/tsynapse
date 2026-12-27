@@ -12,6 +12,7 @@ const ELSEWHERE: &str = "another node of this computer is running";
 const HERE: &str = "this is the node of this computer now";
 const RESTS: &str = "the node rests, so the app can change to a new version";
 const CANNOT_REST: &str = "the node cannot rest";
+const COULD_REST: &str = "the app asked whether the node could rest";
 const WOULD_END: &str = "the app asked what would end with the node";
 const LONGEST_REASON: usize = 300;
 const LONGEST_LINE: usize = 1000;
@@ -34,6 +35,7 @@ pub struct Reader {
     program: &'static str,
     pub report: Report,
     pub rest: Option<Obstacle>,
+    pub could_rest: Option<Obstacle>,
     pub ends: Option<Vec<String>>,
     last_words: Option<String>,
     in_plain_text: bool,
@@ -48,6 +50,7 @@ impl Reader {
                 missing: Vec::new(),
             },
             rest: None,
+            could_rest: None,
             ends: None,
             last_words: None,
             in_plain_text: false,
@@ -109,6 +112,11 @@ impl Reader {
             }
             CANNOT_REST => {
                 self.rest = Some(Some(shorten(&entry.reason, LONGEST_REASON)));
+                return false;
+            }
+            COULD_REST => {
+                let reason = shorten(&entry.reason, LONGEST_REASON);
+                self.could_rest = Some((!reason.is_empty()).then_some(reason));
                 return false;
             }
             WOULD_END => {
@@ -202,6 +210,8 @@ mod tests {
             (COMPUTER, format!("messageRests = \"{RESTS}\"")),
             (COMPUTER, format!("messageHolds = \"{CANNOT_REST}\"")),
             (COMPUTER, "messageHolds, \"reason\", obstacle".into()),
+            (COMPUTER, format!("messageCould = \"{COULD_REST}\"")),
+            (COMPUTER, "messageCould, \"reason\", c.obstacle()".into()),
             (COMPUTER, format!("\"{WOULD_END}\"")),
             (COMPUTER, "messageEnds, \"work\", ".into()),
             (

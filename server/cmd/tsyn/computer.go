@@ -23,6 +23,7 @@ const (
 
 	messageRests = "the node rests, so the app can change to a new version"
 	messageHolds = "the node cannot rest"
+	messageCould = "the app asked whether the node could rest"
 	messageEnds  = "the app asked what would end with the node"
 
 	mostNamed = 6
@@ -30,8 +31,9 @@ const (
 
 type order struct {
 	config.Live
-	Rest bool `json:"rest"`
-	Ends bool `json:"ends"`
+	Rest      bool `json:"rest"`
+	CouldRest bool `json:"couldRest"`
+	Ends      bool `json:"ends"`
 }
 
 type computer struct {
@@ -58,6 +60,10 @@ func (c *computer) follow(input io.Reader) {
 			c.rest()
 			continue
 		}
+		if given.CouldRest {
+			c.logger.Info(messageCould, "reason", c.obstacle())
+			continue
+		}
 		if given.Ends {
 			c.logger.Info(messageEnds, "work", c.work())
 			continue
@@ -78,6 +84,16 @@ func (c *computer) rest() {
 		}
 	}
 	c.logger.Info(messageRests)
+}
+
+func (c *computer) obstacle() string {
+	c.mutex.Lock()
+	running := c.running
+	c.mutex.Unlock()
+	if running == nil {
+		return ""
+	}
+	return running.CouldRest()
 }
 
 func (c *computer) work() []string {
