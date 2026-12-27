@@ -11,8 +11,8 @@ import expo.modules.tsynapsenative.commands.pageOf
 import expo.modules.tsynapsenative.commands.pressIntent
 import expo.modules.tsynapsenative.push.openAppIntent
 
-private const val HEADER_HEIGHT = 56f
-private const val ROW_HEIGHT = 44f
+private const val HEADER_HEIGHT = 60f
+private const val ROW_HEIGHT = 48f
 private const val NOTE_HEIGHT = 32f
 
 internal sealed interface WidgetState {

@@ -197,7 +197,7 @@ class WidgetsTest {
   fun `shows as many rows as fit and says how many are left`() {
     devices = List(5) { device("device $it", online = true) }
     services.useHub(test.hub.url)
-    val tall = add(Source.DEVICES, height = 280f)
+    val tall = add(Source.DEVICES, height = 300f)
     val middle = add(Source.DEVICES, height = 160f)
     val flat = add(Source.DEVICES, height = 60f)
     refresh()

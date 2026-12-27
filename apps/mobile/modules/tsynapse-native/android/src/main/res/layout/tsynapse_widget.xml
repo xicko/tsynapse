@@ -21,8 +21,8 @@
       android:layout_marginStart="8dp" />
     <ImageView
       android:id="@+id/tsynapse_widget_refresh"
-      android:layout_width="44dp"
-      android:layout_height="44dp"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
       android:contentDescription="@string/tsynapse_widget_refresh"
       android:scaleType="center"
       android:src="@drawable/tsynapse_widget_refresh" />
