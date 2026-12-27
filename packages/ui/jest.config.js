@@ -1,3 +1,4 @@
+const { againWhatFailed } = require('./jest/again');
 const { inTurn } = require('./jest/in-turn');
 
-module.exports = inTurn(require('./jest'));
+module.exports = inTurn(againWhatFailed(require('./jest')));

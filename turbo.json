@@ -31,7 +31,7 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["AGENT_SESSION_ID", "APP_TEST_HELPERS", "TSYN_HEAVY_TURN"]
+      "passThroughEnv": ["AGENT_SESSION_ID", "APP_TEST_HELPERS", "FAILED_TESTS", "TSYN_HEAVY_TURN"]
     }
   }
 }

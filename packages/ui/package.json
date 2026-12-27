@@ -7,7 +7,7 @@
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
     "./jest": "./jest/index.js",
-    "./jest/in-english": "./jest/in-english.js",
+    "./jest/again": "./jest/again/index.js",
     "./jest/in-turn": "./jest/in-turn.js",
     "./jest/standing-clock": "./jest/standing-clock.js",
     "./testing": "./src/testing/contrast.ts",
