@@ -49,7 +49,7 @@ var kinds = []kind{
 	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
 	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened or joined")},
 	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, leaves: itsSource, say: sayUse("Control of ", "By a command, keys or its screen,")},
-	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started, or given a message, an answer or a schedule,")},
+	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started or told something")},
 }
 
 func itself(event store.SecurityEvent) string { return event.DeviceID }

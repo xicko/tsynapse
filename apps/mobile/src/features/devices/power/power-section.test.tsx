@@ -42,7 +42,7 @@ let device: Device;
 let nodes: Node[];
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const isOn = 'Wake on LAN, It is on. The app can wake it again';
+const isOn = 'Wake on LAN, The computer is on. The app can wake it again';
 const rest = 'Sleep, shut down, restart or lock';
 
 const sent = () =>
@@ -95,7 +95,7 @@ test('the place of Wake never turns into Sleep, and sleep asks first', async () 
   await open({ ...off, wakeHelp: { chance: 'likely', helpers: [] } });
   fireEvent.press(button(/^Wake on LAN, /));
   update({ ...on, power: { ...everything, wakeUp: 'no-node' } });
-  const woken = 'Wake on LAN, It is on. Nothing that is on can wake it again';
+  const woken = 'Wake on LAN, The computer is on. Nothing that is on can wake it again';
   expect(await screen.findByRole('button', { name: woken })).toBeDisabled();
   await choose('Sleep');
   expect(await screen.findByText('Sleep: desk?')).toBeOnTheScreen();
@@ -263,7 +263,7 @@ test('a computer without it shows how to turn it on', async () => {
     },
   ];
   await open({ ...on, power: undefined });
-  expect(button('Wake on LAN, It is on')).toBeDisabled();
+  expect(button('Wake on LAN, The computer is on')).toBeDisabled();
   fireEvent.press(button('Turn on sleep and shutdown'));
   expect(
     await screen.findByText(/tsyn\.exe" install --capabilities battery,terminal,power$/),

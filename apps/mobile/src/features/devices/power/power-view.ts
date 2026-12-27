@@ -48,7 +48,11 @@ export function wakeRowOf(device: Device, waking: boolean, helper: string | unde
   const row = { title: 'Wake on LAN' };
   if (device.online || device.current) {
     const hint = device.power && wakeHints[device.power.wakeUp];
-    return { ...row, detail: ['It is on', hint].filter(Boolean).join('. '), disabled: true };
+    return {
+      ...row,
+      detail: ['The computer is on', hint].filter(Boolean).join('. '),
+      disabled: true,
+    };
   }
   if (waking)
     return { ...row, title: 'Waking…', detail: 'It can take up to 3 minutes', busy: true };

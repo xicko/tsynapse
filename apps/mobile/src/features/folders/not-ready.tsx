@@ -7,7 +7,10 @@ import { PlainText } from '@/features/agents/text/plain-text-view';
 import type { Obstacle } from '@/features/nodes/capabilities';
 import { AllowButton } from '@/features/nodes/trust';
 
-import type { Helper } from './folder-text';
+import { notOffered, type Helper } from './folder-text';
+
+const reasonOf = (obstacle: Obstacle) =>
+  obstacle === notOffered ? obstacle.title : `${obstacle.title}. ${obstacle.help}`;
 
 type ComputerProps = { readonly node: Node; readonly obstacle: Obstacle };
 
@@ -23,7 +26,7 @@ function Computer({ node, obstacle }: ComputerProps) {
           {node.displayName}
         </Text>
         <PlainText fontSize="$2" color="$textMuted">
-          {mayAllow ? 'It is ready and waits for your yes.' : `${obstacle.title}. ${obstacle.help}`}
+          {mayAllow ? 'It is ready and waits for your yes.' : reasonOf(obstacle)}
         </PlainText>
       </YStack>
       {mayAllow ? <AllowButton node={node} capability="folders" /> : null}
@@ -41,6 +44,11 @@ export function NotReady({ helpers }: { readonly helpers: readonly Helper[] }) {
           <Computer key={node.id} node={node} obstacle={obstacle} />
         ))}
       </Group>
+      {waiting.some(({ obstacle }) => obstacle === notOffered) ? (
+        <Text px="$1" fontSize="$2" color="$textMuted">
+          {notOffered.help}
+        </Text>
+      ) : null}
     </Section>
   );
 }

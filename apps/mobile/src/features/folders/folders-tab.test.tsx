@@ -320,12 +320,14 @@ test('a computer that offers it can be allowed on the page', async () => {
       computer('studio'),
       computer('office', { capabilities: [], withheldCapabilities }),
       computer('attic', { capabilities: [] }),
+      computer('cellar', { capabilities: [] }),
     ],
   });
   renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText(/It needs two computers that you allow/)).toBeOnTheScreen();
   expect(button('Allow office to sync folders')).toBeOnTheScreen();
-  expect(screen.getByText(/^Not turned on there/)).toBeOnTheScreen();
+  expect(screen.getAllByText('Not turned on there')).toHaveLength(2);
+  expect(screen.getByText(/^Turn on "Sync folders" in the app there/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeOnTheScreen();
 });
 

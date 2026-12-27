@@ -24,7 +24,7 @@ export function HubSettings() {
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
-          label="Wake-on-LAN"
+          label="Wake on LAN"
           value={settings?.wakeEnabled}
           {...switchState(unsaved.wakeEnabled !== undefined, waits)}
           onChange={(wakeEnabled) => save({ wakeEnabled })}

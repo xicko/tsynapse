@@ -9,13 +9,29 @@ import { doubtAbout, fixOf } from './readiness';
 
 const hub = installFakeHub();
 
+const connected: Node = {
+  id: 'desk',
+  name: 'desk.example.ts.net',
+  displayName: 'desk',
+  os: 'linux',
+  arch: 'amd64',
+  version: '9.9.9',
+  connected: true,
+  connectedAt: '2026-01-02T03:04:05Z',
+  capabilities: ['agent'],
+  withheldCapabilities: [],
+};
+
 const check = (name: string, state: WakeCheck['state'], card?: string): WakeCheck => ({
   name,
   state,
   ...(card ? { card } : {}),
 });
 
-async function openDevice(overrides: Parameters<typeof createDevice>[0]) {
+async function openDevice(
+  overrides: Parameters<typeof createDevice>[0],
+  nodes: readonly Node[] = [],
+) {
   const device = createDevice({
     id: 'desk',
     os: 'windows',
@@ -24,7 +40,7 @@ async function openDevice(overrides: Parameters<typeof createDevice>[0]) {
   });
   hub.answer('get', '/devices', { items: [device] });
   hub.answer('get', '/devices/{deviceId}', device);
-  hub.answer('get', '/nodes', { items: [] });
+  hub.answer('get', '/nodes', { items: nodes });
   await openApp(hub, '/devices/desk');
   await screen.findByText('Short name');
 }
@@ -80,26 +96,9 @@ test('a computer whose node did not read it yet is not known', async () => {
   expect(screen.getByText(/with tsynapse up to date/)).toBeOnTheScreen();
 });
 
-test('a computer that is on without waking says that, and not to turn it on', async () => {
-  const node: Node = {
-    id: 'desk',
-    name: 'desk',
-    displayName: 'desk',
-    os: 'linux',
-    arch: 'amd64',
-    version: '1',
-    connected: true,
-    connectedAt: '2026-03-02T08:00:00Z',
-    capabilities: ['terminal'],
-    withheldCapabilities: [],
-  };
-  const wakeHelp = { chance: 'no-card' as const, helpers: [] };
-  const device = createDevice({ id: 'desk', os: 'linux', wakeHelp });
-  hub.answer('get', '/devices', { items: [device] });
-  hub.answer('get', '/devices/{deviceId}', device);
-  hub.answer('get', '/nodes', { items: [node] });
-  await openApp(hub, '/devices/desk?tab=facts');
-  expect(await screen.findByText('tsynapse is not set up for waking there.')).toBeOnTheScreen();
+test('a computer that is on but may not look says how it can', async () => {
+  await openDevice({}, [connected]);
+  expect(await screen.findByText(/^tsynapse may not look there/)).toBeOnTheScreen();
   expect(screen.queryByText(/with tsynapse up to date/)).toBeNull();
 });
 

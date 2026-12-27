@@ -16,7 +16,7 @@ import { useNow } from '@/time/use-now';
 
 import { HubShape } from './hub-shape';
 import { useHubStatus } from './hub-status-queries';
-import { deviceLines, storedText, wayText } from './status-facts';
+import { deviceLines, installedText, storedText, wayText } from './status-facts';
 
 function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly now: number }) {
   if (devices.length === 0) return null;
@@ -87,11 +87,11 @@ function Report({ status }: { readonly status: HubStatus }) {
         </FactSection>
         {computers.length > 0 ? (
           <FactSection title="Computers">
-            {computers.map(({ deviceId, name, version: installed, linked }) => (
+            {computers.map((computer) => (
               <FactRow
-                key={deviceId}
-                label={name}
-                value={`${installed} · ${linked ? 'linked' : 'not linked'}`}
+                key={computer.deviceId}
+                label={computer.name}
+                value={installedText(computer)}
               />
             ))}
           </FactSection>

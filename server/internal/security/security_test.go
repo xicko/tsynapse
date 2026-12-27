@@ -159,7 +159,7 @@ func TestAUseNamesBothDevices(t *testing.T) {
 	}
 	want := map[string]string{
 		"Terminal on Cellar (server)": "Opened or joined from laptop. 2",
-		"Agent on laptop":             "Started, or given a message, an answer or a schedule, from the device itself. 1",
+		"Agent on laptop":             "Started or told something from the device itself. 1",
 		"Control of n9":               "By a command, keys or its screen, from laptop. 1",
 	}
 	if !maps.Equal(got, want) {

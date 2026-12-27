@@ -1,6 +1,6 @@
-import type { Device, WakeCheck } from '@tsynapse/api';
+import type { Device, Node, WakeCheck } from '@tsynapse/api';
 
-import { sentence } from '@/features/nodes/capabilities';
+import { lackOf, sentence } from '@/features/nodes/capabilities';
 
 export type Fix = {
   readonly title: string;
@@ -93,6 +93,16 @@ export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {
   return checks
     .filter(({ state }) => state === 'unknown')
     .map(({ name }) => unreadNames[name] ?? name.replaceAll('-', ' '));
+}
+
+export function whyUnread(node: Node | undefined): string {
+  if (!node?.connected || node.capabilities.includes('wake')) {
+    return 'Known once the computer was on with tsynapse up to date.';
+  }
+  const lack = lackOf(node, 'wake');
+  return lack
+    ? sentence(lack.reason)
+    : 'tsynapse may not look there. Run the install command again with wake.';
 }
 
 export function doubtAbout(device: Pick<Device, 'os' | 'wakeReadiness'>): string | undefined {

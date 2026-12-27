@@ -52,6 +52,7 @@ test('the page leads from the settings and says how the hub is doing', async () 
   expect(screen.getByText('1.3.0 · not linked')).toBeOnTheScreen();
   expect(screen.getByText('phone · 1.4.0')).toBeOnTheScreen();
   expect(screen.getByText('Battery: 1 h ago')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Notifications:/)).toBeNull();
   expect(screen.getByText('Last request: none since the hub started')).toBeOnTheScreen();
 });
 

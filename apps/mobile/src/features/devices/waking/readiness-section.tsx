@@ -10,7 +10,7 @@ import { timeAgo } from '@/time/format-time';
 import { CopyButton } from '../copy-button';
 import { isComputer } from '../device-facts';
 
-import { fixOf, unreadOf } from './readiness';
+import { fixOf, unreadOf, whyUnread } from './readiness';
 
 const looks = {
   ready: { icon: CircleCheck, color: '$successText', title: 'Ready to wake' },
@@ -21,8 +21,6 @@ const looks = {
 const firmware =
   'Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.';
 const afterShutdown = 'A Mac wakes from sleep, but not after it was shut down.';
-const nothingRead = 'Known once the computer was on with tsynapse up to date.';
-const notOffered = 'tsynapse is not set up for waking there.';
 
 type FixRowProps = {
   readonly check: WakeCheck;
@@ -105,7 +103,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
               {title}
             </Text>
             <Text fontSize="$2" color="$textMuted">
-              {readiness ? `Read ${timeAgo(readiness.readAt, now)}` : whyUnread}
+              {readiness ? `Read ${timeAgo(readiness.readAt, now)}` : whyUnread(node)}
             </Text>
           </YStack>
         </XStack>

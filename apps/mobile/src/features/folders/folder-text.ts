@@ -6,7 +6,7 @@ import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;
 
-const notOffered: Obstacle = {
+export const notOffered: Obstacle = {
   title: 'Not turned on there',
   help: 'Turn on "Sync folders" in the app there. Without the app, run the install command again with the folders.',
 };

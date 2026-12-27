@@ -4,6 +4,7 @@ import { timeAgo } from '@/time/format-time';
 
 type Way = HubStatus['push'][number];
 type Told = HubStatus['devices'][number];
+type Installed = HubStatus['computers'][number];
 type Stored = NonNullable<HubStatus['storage']>[number];
 
 const ways: Readonly<Record<Way['state'], string>> = {
@@ -18,7 +19,7 @@ const stores: Readonly<Partial<Record<string, string>>> = {
   backups: 'Backups',
   notifications: 'Notifications',
   agents: 'Agents',
-  jobs: 'Crons',
+  jobs: 'Schedules',
   notes: 'Notes',
   devices: 'Devices',
   audit: 'Audit log',
@@ -30,11 +31,14 @@ export const storedText = ({ kind }: Stored) => stores[kind] ?? 'Something else'
 
 export const wayText = ({ state }: Way) => ways[state];
 
+export const installedText = ({ version, linked }: Installed) =>
+  linked ? version : `${version} · not linked`;
+
 export function deviceLines(told: Told, now: number): readonly string[] {
-  const ago = (at: string | undefined) => (at ? timeAgo(at, now) : 'not yet');
+  const { heardAt, batteryAt, notificationsAt } = told;
   return [
-    `Last request: ${told.heardAt ? ago(told.heardAt) : 'none since the hub started'}`,
-    `Battery: ${ago(told.batteryAt)}`,
-    `Notifications: ${ago(told.notificationsAt)}`,
+    `Last request: ${heardAt ? timeAgo(heardAt, now) : 'none since the hub started'}`,
+    ...(batteryAt ? [`Battery: ${timeAgo(batteryAt, now)}`] : []),
+    ...(notificationsAt ? [`Notifications: ${timeAgo(notificationsAt, now)}`] : []),
   ];
 }
