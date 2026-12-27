@@ -25,6 +25,7 @@ function Results({ hosts, words }: HostsProps) {
       <PageColumn kind="list" pt="$2" pb={spaceBelow} gap="$5">
         <SearchedComputers
           hosts={hosts}
+          words={words}
           renderAnswer={(node) => <ComputerResults node={node} words={words} />}
         />
       </PageColumn>

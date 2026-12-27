@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
+import { useTellAnswer } from '@/features/nodes/in-order-of-answers';
 import { computerTooOld, hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
 import { useNow } from '@/time/use-now';
@@ -100,6 +101,7 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
+  useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const pushing = usePush(node);
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);

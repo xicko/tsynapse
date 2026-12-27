@@ -6,6 +6,7 @@ import { ScrollView, Text } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { obstacleTo } from '@/features/nodes/capabilities';
+import { InOrderOfAnswers } from '@/features/nodes/in-order-of-answers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -16,6 +17,8 @@ import { LeftOut } from '../left-out';
 import { ComputerWork } from './computer-work';
 
 const noAgents = { title: 'No agents', help: '' };
+
+const idOf = ({ id }: Node) => id;
 
 const isForAgents = ({ capabilities, withheldCapabilities }: Node) =>
   capabilities.includes('agent') ||
@@ -58,21 +61,28 @@ export function UnpushedScreen() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           >
             <PageColumn kind="text" grow={1} pt="$3" pb={spaceBelow} gap="$5">
-              {here.map((node) => (
-                <ComputerWork key={node.id} node={node} />
-              ))}
               {here.length + away.length === 0 ? (
                 <EmptyState
                   title="No computer to look at"
                   message="A computer that runs Claude Code or Codex appears here."
                 />
               ) : null}
-              <LeftOut rows={away} />
-              {here.length > 0 ? (
-                <Text px="$1" fontSize="$2" color="$textMuted">
-                  Work that is only on one computer, in its folders for agents. No remote is asked.
-                </Text>
-              ) : null}
+              <InOrderOfAnswers
+                items={here}
+                idOf={idOf}
+                renderItem={(node) => <ComputerWork key={node.id} node={node} />}
+                after={
+                  <>
+                    <LeftOut rows={away} />
+                    {here.length > 0 ? (
+                      <Text px="$1" fontSize="$2" color="$textMuted">
+                        Work that is only on one computer, in its folders for agents. No remote is
+                        asked.
+                      </Text>
+                    ) : null}
+                  </>
+                }
+              />
             </PageColumn>
           </ScrollView>
         );

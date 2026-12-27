@@ -4,40 +4,38 @@ import { useState, type ReactElement } from 'react';
 
 import type { Host } from '@/features/terminals/hosts';
 
+import { InOrderOfAnswers } from './in-order-of-answers';
 import { NotSearched } from './not-searched';
-
-function useFirstOrder(hosts: readonly Host[]): readonly Host[] {
-  const [known, setKnown] = useState<readonly string[]>([]);
-  const added = hosts.map(({ node }) => node.id).filter((id) => !known.includes(id));
-  const order = added.length > 0 ? [...known, ...added] : known;
-  if (order !== known) setKnown(order);
-  return order.flatMap((id) => hosts.find(({ node }) => node.id === id) ?? []);
-}
 
 type SearchedComputersProps = {
   readonly hosts: readonly Host[];
+  readonly words: string;
   readonly renderAnswer: (node: Host['node']) => ReactElement;
 };
 
-export function SearchedComputers({ hosts, renderAnswer }: SearchedComputersProps) {
-  const inOrder = useFirstOrder(hosts);
-  const [searchedAtFirst] = useState(
-    () => new Set(hosts.flatMap(({ node, obstacle }) => (obstacle ? [] : [node.id]))),
-  );
+const idOf = ({ node }: Host) => node.id;
+const isAsked = ({ obstacle }: Host) => obstacle === undefined;
+
+export function SearchedComputers({ hosts, words, renderAnswer }: SearchedComputersProps) {
+  const [searchedAtFirst] = useState(() => new Set(hosts.filter(isAsked).map(idOf)));
   return (
-    <>
-      {inOrder.map(({ node, obstacle }) => (
+    <InOrderOfAnswers
+      round={words}
+      items={hosts}
+      idOf={idOf}
+      isAsked={isAsked}
+      renderItem={(host) => (
         <Reveal
-          key={node.id}
-          open={obstacle === undefined}
-          appears={!searchedAtFirst.has(node.id)}
+          key={host.node.id}
+          open={isAsked(host)}
+          appears={!searchedAtFirst.has(host.node.id)}
           follows
           inGap="$5"
         >
-          {renderAnswer(node)}
+          {renderAnswer(host.node)}
         </Reveal>
-      ))}
-      <NotSearched hosts={inOrder} here={useIsFocused()} />
-    </>
+      )}
+      after={<NotSearched hosts={hosts} here={useIsFocused()} />}
+    />
   );
 }

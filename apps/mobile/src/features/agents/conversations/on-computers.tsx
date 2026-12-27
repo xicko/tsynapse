@@ -94,6 +94,7 @@ export function OnComputers({ hosts, ...props }: OnComputersProps) {
       </YStack>
       <SearchedComputers
         hosts={hosts}
+        words={props.words}
         renderAnswer={(node) => <ConversationsOn {...props} node={node} />}
       />
     </YStack>

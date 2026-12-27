@@ -9,6 +9,7 @@ import { hubTooOld } from '@/hub/needs-update';
 import { useProblem } from '@/queries/use-problem';
 
 import { sentence } from './capabilities';
+import { useTellAnswer } from './in-order-of-answers';
 
 type Asked<Data> = {
   readonly data: Data | undefined;
@@ -18,7 +19,7 @@ type Asked<Data> = {
 };
 
 type ComputerAnswerProps<Data> = {
-  readonly node: Pick<Node, 'displayName' | 'os'>;
+  readonly node: Pick<Node, 'id' | 'displayName' | 'os'>;
   readonly query: Asked<Data>;
   readonly countOf: (data: Data) => string;
   readonly noteOf: (data: Data) => string | undefined;
@@ -33,6 +34,7 @@ export function ComputerAnswer<Data>({
   children,
 }: ComputerAnswerProps<Data>) {
   const problem = useProblem(error);
+  useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const isOlderHub = isMissing(error);
   const said = isOlderHub ? hubTooOld : problem ? sentence(problem) : data && noteOf(data);
   const status = problem ? 'No answer' : data && countOf(data);
