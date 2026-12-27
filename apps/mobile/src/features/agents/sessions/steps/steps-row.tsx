@@ -1,7 +1,8 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useLayoutEffect, useRef } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useLate } from '../../live/use-late';
 import { useUnfoldedStore } from '../../text/unfolded-store';
@@ -54,9 +55,9 @@ function Entries({ id, sessionId, entries, now }: EntriesProps) {
         ),
       )}
       {left > 0 ? (
-        <Button look="outline" self="flex-start" m="$2" color="$textMuted" onPress={takeMore}>
-          {`Show ${left.toLocaleString('en')} more`}
-        </Button>
+        <View m="$2">
+          <ShowMore more={left} step={entriesAtOnce} onPress={takeMore} />
+        </View>
       ) : null}
     </YStack>
   );

@@ -294,7 +294,7 @@ test('a tap copies the whole note, also when it is shown in part', async () => {
   renderWithHub(hub, <NotesScreen />);
   const text = await screen.findByText(body);
   expect(text).toHaveProp('numberOfLines', 14);
-  fireEvent.press(button('Show all'));
+  fireEvent.press(button('Show more'));
   expect(screen.getByText(body)).not.toHaveProp('numberOfLines', 14);
   expect(button('Show less')).toBeExpanded();
   fireEvent.press(bubble('Note long .*end'));

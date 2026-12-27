@@ -1,6 +1,7 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn, Group, Section } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
@@ -62,7 +63,7 @@ function Others({ sessions, namesProgram, total }: OthersProps) {
     <Section label="Other conversations">
       <Sessions sessions={shown} namesProgram={namesProgram} />
       {!all && total > fewOthers ? (
-        <Button onPress={() => setAll(true)}>{`Show all ${total}`}</Button>
+        <ShowMore more={total - fewOthers} onPress={() => setAll(true)} />
       ) : null}
     </Section>
   );

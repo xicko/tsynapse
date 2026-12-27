@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronUp, Folder } from '@tamagui/lucide-icons';
-import { Button, Card, confirm, Reveal } from '@tsynapse/ui';
+import { Folder } from '@tamagui/lucide-icons';
+import { Card, confirm, Reveal } from '@tsynapse/ui';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import { Text, XStack } from 'tamagui';
 
 import { percentOf } from '../file-facts';
@@ -86,18 +87,11 @@ export function GroupRow({
         />
       </Reveal>
       <Reveal open={foldable} inGap="$3">
-        <Button
-          look="ghost"
-          justify="flex-start"
-          px="$2"
-          aria-expanded={open}
-          iconAfter={open ? ChevronUp : ChevronDown}
-          onPress={onToggle}
-        >
-          <Text color={problems ? '$dangerText' : '$color'}>
-            {problems ?? `Show the ${transfers.length} files`}
+        <FoldHead dense open={open} onToggle={onToggle}>
+          <Text text="left" fontSize="$3" color={problems ? '$dangerText' : '$color'}>
+            {problems ?? `The ${transfers.length} files`}
           </Text>
-        </Button>
+        </FoldHead>
       </Reveal>
       <RemedyButtons {...buttons} />
     </Card>

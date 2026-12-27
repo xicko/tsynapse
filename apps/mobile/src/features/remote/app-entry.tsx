@@ -1,6 +1,6 @@
 import type { DeviceApp } from '@tsynapse/api';
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, Reveal, Row } from '@tsynapse/ui';
+import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { nameOf, type AppAction } from './apps';
@@ -50,7 +50,6 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
 }
 
 export function AppEntry({ app, expanded, running, onToggle, onAct }: AppEntryProps) {
-  const Chevron = expanded ? ChevronUp : ChevronDown;
   return (
     <YStack bg="$surface">
       <Row
@@ -58,7 +57,8 @@ export function AppEntry({ app, expanded, running, onToggle, onAct }: AppEntryPr
         titleLines={2}
         detail={app.name ? app.package : undefined}
         shown={expanded}
-        trailing={<Chevron size={18} color="$textFaint" />}
+        expanded={expanded}
+        trailing={<FoldArrow open={expanded} />}
         onPress={onToggle}
       />
       <Reveal open={expanded}>

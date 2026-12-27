@@ -188,9 +188,9 @@ describe('an answer that wants to do harm', () => {
     const items = () => screen.getAllByText('•', { includeHiddenElements: true });
     renderInApp(<AnswerText>{'- a\n'.repeat(3_000)}</AnswerText>);
     expect(items()).toHaveLength(2_000);
-    fireEvent.press(screen.getByRole('button', { name: 'Show more of the answer' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Show more, the answer' }));
     expect(items()).toHaveLength(3_000);
-    expect(screen.queryByRole('button', { name: 'Show more of the answer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show more, the answer' })).toBeNull();
   });
 });
 

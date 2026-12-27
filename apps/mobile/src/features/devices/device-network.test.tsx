@@ -73,7 +73,7 @@ test.each([400, 1280])(
     open.forEach(copies);
 
     expect(screen.queryByText('Full name')).toBeNull();
-    const more = button('Show Tailscale facts');
+    const more = button('Tailscale facts');
     expect(more.props['aria-expanded']).toBe(false);
     fireEvent.press(more);
     expect(screen.getByText('desk.example.test')).toBeOnTheScreen();
@@ -92,7 +92,7 @@ test.each([400, 1280])(
       'Key expires',
     ];
     folded.forEach(copies);
-    fireEvent.press(button('Hide Tailscale facts'));
+    fireEvent.press(button('Tailscale facts'));
     await waitFor(() => expect(screen.queryByText('Full name')).not.toBeOnTheScreen());
   },
 );
@@ -148,7 +148,7 @@ test('an old hub leaves out what it does not know', async () => {
   devices = [createDevice({ id: 'desk', os: 'windows', online: false })];
   await openApp(hub, '/devices/desk');
   expect(await screen.findByText('Short name')).toBeOnTheScreen();
-  fireEvent.press(button('Show Tailscale facts'));
+  fireEvent.press(button('Tailscale facts'));
   expect(screen.getByText('Full name')).toBeOnTheScreen();
   for (const unknown of ['Exit node', 'Offers networks', 'In the tailnet since', 'Connection']) {
     expect(screen.queryByText(unknown)).toBeNull();

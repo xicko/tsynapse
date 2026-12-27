@@ -36,18 +36,26 @@ type FoldHeadProps = {
   readonly onToggle: (open: boolean) => void;
   readonly name?: string | undefined;
   readonly disabled?: boolean;
+  readonly dense?: boolean;
   readonly children: ReactNode;
 };
 
-export function FoldHead({ open, onToggle, name, disabled = false, children }: FoldHeadProps) {
+export function FoldHead({
+  open,
+  onToggle,
+  name,
+  disabled = false,
+  dense = false,
+  children,
+}: FoldHeadProps) {
   return (
     <Button
       look="ghost"
       height="auto"
-      minH="$8"
+      minH={dense ? '$true' : '$8'}
       width="100%"
       px="$2"
-      py="$1.5"
+      py={dense ? 0 : '$1.5'}
       justify="flex-start"
       disabled={disabled}
       aria-expanded={open}
@@ -64,7 +72,7 @@ export function FoldHead({ open, onToggle, name, disabled = false, children }: F
             children
           )}
         </View>
-        <FoldArrow open={open} />
+        <FoldArrow open={open} {...(dense ? { size: 16 } : {})} />
       </XStack>
     </Button>
   );

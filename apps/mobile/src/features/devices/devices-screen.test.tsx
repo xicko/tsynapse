@@ -205,9 +205,9 @@ describe('details', () => {
     expect(screen.getByRole('button', { name: 'Copy ADB' })).toBeOnTheScreen();
     expect(screen.queryByText(/"displayName"/)).toBeNull();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Show raw data' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Raw data' }));
     expect(screen.getByText(/"displayName": "phone"/)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Hide raw data' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Raw data' }));
     expect(screen.queryByText(/"displayName"/)).toBeNull();
   });
 

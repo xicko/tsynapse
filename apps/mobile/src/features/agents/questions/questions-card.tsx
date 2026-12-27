@@ -1,6 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { ChevronDown } from '@tamagui/lucide-icons';
 import { Badge, Group, Reveal, Row, RowButton } from '@tsynapse/ui';
+import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { Text, View, XStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
@@ -40,7 +41,6 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
   const { data: questions = [], hasNextPage, isFetchingNextPage, fetchNextPage } = useQuestions();
   const { unfolded, toggle } = useUnfoldedStore();
   const open = unfolded.has(unfoldedName);
-  const Chevron = open ? ChevronUp : ChevronDown;
   const state = stateOf(questions);
   const news = newAmong(questions, seen);
   const count = `${questions.length}${hasNextPage ? '+' : ''}`;
@@ -79,9 +79,7 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
               {when}
             </Text>
           )}
-          <View shrink={0}>
-            <Chevron size={18} color="$textMuted" />
-          </View>
+          <FoldArrow open={open} />
         </XStack>
       </RowButton>
       <Reveal open={open} follows>

@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, FadeIn, motion, RestsWhen, Reveal, RollingText, StateRing } from '@tsynapse/ui';
+import { FoldArrow } from '@tsynapse/ui/show/fold';
 import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
@@ -38,7 +38,6 @@ type LineProps = { readonly work: Work; readonly thoughts: ThoughtsProps | undef
 
 function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
   const isStill = useReducedMotion();
-  const Chevron = thoughts?.isOpen ? ChevronUp : ChevronDown;
   return (
     <Animated.View
       aria-hidden={!isShown}
@@ -69,7 +68,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
             </View>
             {thoughts ? (
               <FadeIn>
-                <Chevron size={16} color="$textMuted" />
+                <FoldArrow open={thoughts.isOpen} size={16} />
               </FadeIn>
             ) : null}
           </XStack>

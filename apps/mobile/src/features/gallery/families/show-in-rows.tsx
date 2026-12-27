@@ -118,7 +118,7 @@ function ShowMores({ data }: ShownProps) {
         of={data.address}
         onPress={() => setOpen(!open)}
       />
-      <ShowMore more={data.count} onPress={nothingHappens} />
+      <ShowMore more={data.count} step={10} onPress={nothingHappens} />
       <ShowMore onPress={nothingHappens} />
     </YStack>
   );

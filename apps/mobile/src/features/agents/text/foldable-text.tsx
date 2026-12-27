@@ -1,6 +1,7 @@
-import { Button, SmoothHeight } from '@tsynapse/ui';
+import { SmoothHeight } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { ComponentProps } from 'react';
-import { YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { fold, type FoldedText } from './plain-text';
 import { PlainText } from './plain-text-view';
@@ -17,10 +18,13 @@ type FoldableTextProps = Omit<ComponentProps<typeof PlainText>, 'children' | 'co
   readonly kind: keyof typeof limits;
 };
 
-function whatIsHidden({ hiddenLines, hiddenCharacters }: FoldedText): string {
+const lines = ['line', 'lines'] as const;
+const characters = ['character', 'characters'] as const;
+
+function whatIsHidden({ hiddenLines, hiddenCharacters }: FoldedText) {
   return hiddenLines > 0
-    ? `Show ${hiddenLines.toLocaleString('en')} more ${hiddenLines === 1 ? 'line' : 'lines'}`
-    : `Show ${hiddenCharacters.toLocaleString('en')} more characters`;
+    ? ({ more: hiddenLines, unit: lines } as const)
+    : ({ more: hiddenCharacters, unit: characters } as const);
 }
 
 export function FoldableText({ id, children, kind, ...props }: FoldableTextProps) {
@@ -37,15 +41,9 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
     <YStack items="flex-start" minW={0}>
       {isFoldable ? <SmoothHeight>{text}</SmoothHeight> : text}
       {isFoldable ? (
-        <Button
-          look="outline"
-          mt="$2"
-          color="$textMuted"
-          aria-expanded={unfolded}
-          onPress={() => toggle(id)}
-        >
-          {unfolded ? 'Show less' : whatIsHidden(folded)}
-        </Button>
+        <View mt="$2">
+          <ShowMore {...whatIsHidden(folded)} open={unfolded} onPress={() => toggle(id)} />
+        </View>
       ) : null}
     </YStack>
   );

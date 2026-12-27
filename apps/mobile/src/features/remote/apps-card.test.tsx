@@ -105,11 +105,11 @@ test('a long list is shown in parts', async () => {
   await openShellTab(hub, 'Tools');
   await row('com.example.app0');
   expect(rows()).toHaveLength(20);
-  press('Show more (50 left)');
+  press('Show 40 more (50 left)');
   expect(rows()).toHaveLength(60);
-  press('Show more (10 left)');
+  press('Show 10 more');
   expect(rows()).toHaveLength(70);
-  expect(screen.queryByRole('button', { name: /^Show more/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Show .* more/ })).toBeNull();
 });
 
 test('it says that the phone is asked, and that it has nothing to show', async () => {

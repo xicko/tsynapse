@@ -232,7 +232,7 @@ describe('what an agent did', () => {
     fireEvent.press(await screen.findByRole('button', { name: /Ran 100 commands/ }));
     expect(row(/Ran 25 commands/)).toBeExpanded();
     expect(screen.getAllByRole('button', { name: /Ran part/ })).toHaveLength(25 + 40);
-    fireEvent.press(row(/^Show 60 more$/));
+    fireEvent.press(row(/^Show 40 more \(60 left\)$/));
     fireEvent.press(row(/^Show 20 more$/));
     expect(screen.getAllByRole('button', { name: /Ran part/ })).toHaveLength(125);
   });

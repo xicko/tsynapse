@@ -1,15 +1,6 @@
-import {
-  Button,
-  faded,
-  motion,
-  ProgressBar,
-  Reveal,
-  RollingText,
-  settleCurve,
-  StateRing,
-} from '@tsynapse/ui';
+import { motion, ProgressBar, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
@@ -68,24 +59,14 @@ type TaskBarProps = {
 };
 
 function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
-  const Chevron = open ? ChevronUp : ChevronDown;
   const doing = revealHidden(tasks.now ?? '');
   const label = [open ? 'Hide the tasks' : 'Show the tasks', howFar(tasks), doing]
     .filter(Boolean)
     .join('. ');
   return (
-    <PageColumn kind="text" px={0}>
-      <Button
-        look="ghost"
-        height="auto"
-        minH={44}
-        px="$4"
-        justify="flex-start"
-        aria-label={label}
-        aria-expanded={open}
-        onPress={onToggle}
-      >
-        <XStack flex={1} minW={0} items="center" gap="$3">
+    <PageColumn kind="text" px="$2">
+      <FoldHead dense open={open} name={label} onToggle={onToggle}>
+        <XStack items="center" gap="$3">
           <View shrink={0}>
             <RollingText
               fontSize="$2"
@@ -97,9 +78,8 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
           <View flex={1} minW={0}>
             <RollingText by="phrases" text="left" fontSize="$2" color="$textMuted" parts={doing} />
           </View>
-          <Chevron size={18} />
         </XStack>
-      </Button>
+      </FoldHead>
     </PageColumn>
   );
 }

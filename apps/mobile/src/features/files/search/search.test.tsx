@@ -101,7 +101,7 @@ test('a computer that cannot answer says why and can be asked again', async () =
   press('Ask desk again');
   expect(await on('desk').findByText('7 found')).toBeOnTheScreen();
   expect(screen.queryByText('plan 6.txt')).toBeNull();
-  press('Show all 7 on desk');
+  press('Show 2 more, desk');
   expect(screen.getByText('plan 6.txt')).toBeOnTheScreen();
 });
 

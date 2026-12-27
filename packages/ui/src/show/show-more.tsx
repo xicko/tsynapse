@@ -4,6 +4,7 @@ type Unit = readonly [one: string, several: string];
 
 type ShowMoreProps = {
   readonly more?: number | undefined;
+  readonly step?: number;
   readonly unit?: Unit;
   readonly of?: string;
   readonly open?: boolean;
@@ -12,14 +13,18 @@ type ShowMoreProps = {
   readonly onPress: () => void;
 };
 
-export function moreWords(more: number | undefined, unit?: Unit): string {
-  if (more === undefined) return 'Show more';
-  const words = ['Show', more.toLocaleString('en'), 'more'];
-  return (unit ? [...words, unit[more === 1 ? 0 : 1]] : words).join(' ');
+export function moreWords(left: number | undefined, unit?: Unit, step = left): string {
+  if (left === undefined || step === undefined) return 'Show more';
+  const next = Math.min(step, left);
+  const words = ['Show', next.toLocaleString('en'), 'more'];
+  if (unit) words.push(unit[next === 1 ? 0 : 1]);
+  if (next < left) words.push(`(${left.toLocaleString('en')} left)`);
+  return words.join(' ');
 }
 
 export function ShowMore({
   more,
+  step,
   unit,
   of,
   open,
@@ -27,7 +32,7 @@ export function ShowMore({
   disabled = false,
   onPress,
 }: ShowMoreProps) {
-  const words = open ? 'Show less' : moreWords(more, unit);
+  const words = open ? 'Show less' : moreWords(more, unit, step);
   return (
     <Button
       look="outline"

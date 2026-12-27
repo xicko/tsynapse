@@ -1,6 +1,7 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { Button, FadeIn, LoadingState, SmoothHeight } from '@tsynapse/ui';
+import { FadeIn, LoadingState, SmoothHeight } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
@@ -50,9 +51,7 @@ function Beginning({ file }: { readonly file: HubFile }) {
             {whole ? data : beginning}
           </Text>
         </YStack>
-        {whole || beginning === data ? null : (
-          <Button onPress={() => setWhole(true)}>Show more</Button>
-        )}
+        {whole || beginning === data ? null : <ShowMore onPress={() => setWhole(true)} />}
         {whole && cut ? (
           <Text fontSize="$2" color="$textMuted">
             {`These are the first ${formatBytes(mostRead)}. Download the file to see the rest.`}

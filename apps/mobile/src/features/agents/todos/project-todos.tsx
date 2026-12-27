@@ -1,5 +1,5 @@
-import { ListTodo } from '@tamagui/lucide-icons';
-import { Button, Section } from '@tsynapse/ui';
+import { FadeIn, Section } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 
 import { LatePart } from '@/queries/late-part';
@@ -27,7 +27,7 @@ export function ProjectTodos({ projectId }: { readonly projectId: string }) {
       <Section label={todosTitle}>
         <TodoList todos={all ? todos : todos.slice(0, few)} />
         {!all && todos.length > few ? (
-          <Button onPress={() => setAll(true)}>{`Show all ${todos.length}`}</Button>
+          <ShowMore more={todos.length - few} onPress={() => setAll(true)} />
         ) : null}
       </Section>
     </LatePart>

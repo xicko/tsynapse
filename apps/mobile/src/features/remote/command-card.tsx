@@ -1,4 +1,5 @@
 import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -21,6 +22,8 @@ const monospace = Platform.select({
   android: 'monospace',
   default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 });
+
+const above = ['character above', 'characters above'] as const;
 
 function startOfTail(output: string, length: number): number {
   const cut = output.length - length;
@@ -52,9 +55,12 @@ function Output({ result, onLive }: OutputProps) {
   return (
     <YStack gap="$2">
       {hidden > 0 ? (
-        <Button self="flex-start" onPress={() => setLength(length * growth)}>
-          {`Show more (${hidden.toLocaleString()} characters above)`}
-        </Button>
+        <ShowMore
+          more={hidden}
+          step={length * (growth - 1)}
+          unit={above}
+          onPress={() => setLength(length * growth)}
+        />
       ) : null}
       <Text
         fontSize="$2"

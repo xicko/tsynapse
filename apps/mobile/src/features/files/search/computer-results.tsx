@@ -1,6 +1,15 @@
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { Button, Group, Row, type MenuItem } from '@tsynapse/ui';
+import {
+  Button,
+  FadeIn,
+  Group,
+  PlatformIcon,
+  Row,
+  SmoothHeight,
+  type MenuItem,
+} from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -54,14 +63,11 @@ function FoundFiles({ files, node }: FoundFilesProps) {
         ))}
       </Group>
       {shown.length < files.length ? (
-        <Button
-          look="outline"
-          self="flex-start"
-          aria-label={`Show all ${files.length} on ${node.displayName}`}
+        <ShowMore
+          more={files.length - shown.length}
+          of={node.displayName}
           onPress={() => setAll(true)}
-        >
-          {`Show all ${files.length}`}
-        </Button>
+        />
       ) : null}
     </YStack>
   );

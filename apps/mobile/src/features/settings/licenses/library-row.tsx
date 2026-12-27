@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronRight, ExternalLink } from '@tamagui/lucide-icons';
+import { ExternalLink } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import { memo } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -40,35 +41,22 @@ function Terms({ name, source, texts }: Library) {
 
 export const LibraryRow = memo(function LibraryRow({ library, open, onToggle }: LibraryRowProps) {
   const { name, terms } = library;
-  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <YStack borderBottomWidth={1} borderColor="$borderColor">
-      <Button
-        look="ghost"
-        height="auto"
-        minH={52}
-        mx="$-2"
-        px="$2"
-        py="$2"
-        justify="flex-start"
-        aria-label={[name, terms].filter(Boolean).join(', ')}
-        aria-expanded={open}
-        onPress={() => onToggle(library)}
+      <FoldHead
+        open={open}
+        name={[name, terms].filter(Boolean).join(', ')}
+        onToggle={() => onToggle(library)}
       >
-        <XStack flex={1} minW={0} items="center" gap="$2">
-          <Chevron size={18} color="$textMuted" />
-          <YStack flex={1} minW={0} items="flex-start">
-            <Text maxW="100%" fontSize="$3" color="$color" text="left">
-              {name}
-            </Text>
-            {terms ? (
-              <Text maxW="100%" fontSize="$2" color="$textMuted" text="left">
-                {terms}
-              </Text>
-            ) : null}
-          </YStack>
-        </XStack>
-      </Button>
+        <Text fontSize="$3" color="$color" text="left">
+          {name}
+        </Text>
+        {terms ? (
+          <Text fontSize="$2" color="$textMuted" text="left">
+            {terms}
+          </Text>
+        ) : null}
+      </FoldHead>
       {open ? <Terms {...library} /> : null}
     </YStack>
   );

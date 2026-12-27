@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -96,11 +96,10 @@ type FoldButtonProps = {
 
 export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
   if (open === undefined) return <FlatRow sign={sign}>{children}</FlatRow>;
-  const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <FlatRow
       sign={sign}
-      end={<Chevron size={16} color="$textMuted" />}
+      end={<FoldArrow open={open} size={16} />}
       aria-expanded={open}
       onPress={onPress}
     >

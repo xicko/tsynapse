@@ -85,6 +85,23 @@ const drawnByHand = [
   },
 ];
 
+const foldedByHand = [
+  {
+    selector:
+      ":matches(JSXAttribute[name.name='aria-expanded'], Property[key.value='aria-expanded'])",
+    message:
+      'Use `Fold`, `FoldHead`, `Accordion` or `ShowMore`. They bring one arrow, the smooth height and the words.',
+  },
+];
+const opensNoFold = [
+  'apps/mobile/src/components/app-error-boundary.tsx',
+  'apps/mobile/src/features/agents/{beside/beside-buttons,live/activity,questions/ask-box}.tsx',
+  'apps/mobile/src/features/agents/sessions/steps/step-row.tsx',
+  'apps/mobile/src/features/agents/{suggestions/use-suggestions.ts,todos/todo-card.tsx}',
+  'apps/mobile/src/features/panel/panel-list.web.tsx',
+  'apps/mobile/src/palette/palette.web.tsx',
+];
+
 const layout =
   '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
 const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
@@ -218,64 +235,27 @@ export default defineConfig([
     },
   },
   {
-    files: ['apps/mobile/src/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: 'tamagui', importNames: ['Input', 'TextArea'], ...bareFields },
-            {
-              name: 'react-native',
-              importNames: ['TextInput'],
-              allowTypeImports: true,
-              ...bareFields,
-            },
-          ],
-        },
-      ],
-    },
+    files: typescriptFiles,
+    rules: forbid(
+      outsideOfJavaScript,
+      underTheFinger,
+      withoutLayout,
+      lessMotion,
+      drawnByHand,
+      foldedByHand,
+    ),
   },
   {
-    files: ['packages/ui/src/sheets/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
+    files: opensNoFold,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, drawnByHand),
   },
   {
-    files: ['apps/mobile/src/features/**/*.tsx'],
-    ignores: [...tests, ...doesNotAskTheHub],
-    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, statesByHand] }] },
-  },
-  {
-    files: partsOfTheApps,
-    ignores: [...tests, '**/theme/**'],
-    plugins: { design: { rules: designRules } },
-    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
-  },
-  {
-    files: ['**/scripts/**', 'deploy/**'],
-    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
-    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
-  },
-  { files: typescriptFiles, rules: forbid(casts, drawnByHand, ...movement) },
-  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
-  {
-    files: partsOfTheApps,
-    ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, casts, drawnByHand, ...movement),
-  },
-  {
-    files: [
-      'packages/ui/src/{choices,components}/**/*.tsx',
-      'packages/ui/src/dates/parts/choice-grid.tsx',
-      'packages/ui/src/fields/parts/listed-line.tsx',
-    ],
-    ignores: tests,
-    rules: forbid(words, casts, ...movement),
+    files: ['packages/ui/src/{choices,components,show}/**/*.tsx'],
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
   },
   {
     files: movesWhatIsBeside,
-    rules: forbid(words, casts, drawnByHand, outsideOfJavaScript, underTheFinger, lessMotion),
+    rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion, drawnByHand, foldedByHand),
   },
   {
     files: isAskedAbove,

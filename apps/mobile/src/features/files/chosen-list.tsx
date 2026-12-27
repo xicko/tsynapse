@@ -1,5 +1,6 @@
 import { Folder, X } from '@tamagui/lucide-icons';
-import { Button, IconButton } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 
 import { foldersIn, looseIn } from './bundles';
@@ -51,11 +52,7 @@ export function ChosenList({ files, onRemove }: ChosenListProps) {
           <LeaveOut name={file.name} onPress={() => onRemove([file])} />
         </FileRow>
       ))}
-      {hidden > 0 ? (
-        <Button look="outline" onPress={() => setAll(true)}>
-          {`Show ${hidden} more`}
-        </Button>
-      ) : null}
+      {hidden > 0 ? <ShowMore more={hidden} onPress={() => setAll(true)} /> : null}
     </>
   );
 }

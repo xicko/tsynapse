@@ -22,6 +22,7 @@ const refused = {
   'a list that always glides': 'list.scrollToEnd({ animated: true });',
   'a page that always fades': "const options = { animation: 'fade' };",
   'a radio button by hand': `<View role={several ? 'checkbox' : 'button'} />;`,
+  'a fold by hand': '<Button aria-expanded={open} />;',
 };
 
 const allowed = {

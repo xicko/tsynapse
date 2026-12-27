@@ -1,6 +1,7 @@
 import type { Device, DeviceApp } from '@tsynapse/api';
 import { LayoutGrid } from '@tamagui/lucide-icons';
-import { Button, confirm, Group, SearchField } from '@tsynapse/ui';
+import { confirm, Group, SearchField } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Text, View, YStack } from 'tamagui';
 
@@ -69,7 +70,7 @@ function AppList({ device, apps }: AppListProps) {
         </Text>
       )}
       {hidden > 0 ? (
-        <Button onPress={() => setShown(shown + more)}>{`Show more (${hidden} left)`}</Button>
+        <ShowMore more={hidden} step={more} onPress={() => setShown(shown + more)} />
       ) : null}
     </YStack>
   );

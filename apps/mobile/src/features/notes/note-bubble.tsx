@@ -1,4 +1,5 @@
-import { Button, faded, type MenuItem, menuTrigger, Reveal } from '@tsynapse/ui';
+import { menuTrigger, Reveal, type MenuItem } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -94,9 +95,9 @@ export function NoteBubble({
         ) : null}
       </XStack>
       {long ? (
-        <Button look="outline" aria-expanded={open} onPress={() => setOpen(!open)}>
-          {open ? 'Show less' : 'Show all'}
-        </Button>
+        <XStack>
+          <ShowMore open={open} onPress={() => setOpen(!open)} />
+        </XStack>
       ) : null}
       <Reveal open={foot !== undefined} inGap="$1">
         <Text px="$2" fontSize="$1" color="$textMuted">

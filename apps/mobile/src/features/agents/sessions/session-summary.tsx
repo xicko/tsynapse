@@ -1,6 +1,7 @@
-import { Button, IconButton, Reveal } from '@tsynapse/ui';
+import { IconButton, Reveal } from '@tsynapse/ui';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown, ChevronUp, ScreenShare } from '@tamagui/lucide-icons';
+import { ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -104,42 +105,34 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
 
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
-  const Chevron = open ? ChevronUp : ChevronDown;
   const place = `${computer} · ${workplaceName(session)}`;
   const action = open ? 'Hide the details' : 'Show the details';
   return (
     <>
       <PageColumn kind="text" px={0}>
-        <XStack items="center" pr="$2">
-          <Button
-            look="ghost"
-            flex={1}
-            minW={0}
-            height="auto"
-            minH={44}
-            px="$4"
-            justify="flex-start"
-            aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
-            aria-expanded={open}
-            onPress={() => setOpen(!open)}
-          >
-            <XStack flex={1} minW={0} items="center" gap="$3">
-              <SessionState session={session} standstill={standstill} now={now} />
-              <Text
-                grow={1}
-                shrink={1}
-                flexBasis={0}
-                minW={0}
-                text="left"
-                fontSize="$2"
-                color="$textMuted"
-                numberOfLines={1}
-              >
-                {place}
-              </Text>
-              <Chevron size={18} />
-            </XStack>
-          </Button>
+        <XStack items="center" px="$2">
+          <View flex={1} minW={0}>
+            <FoldHead
+              dense
+              open={open}
+              name={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
+              onToggle={setOpen}
+            >
+              <XStack items="center" gap="$3">
+                <SessionState session={session} standstill={standstill} now={now} />
+                <Text
+                  flex={1}
+                  minW={0}
+                  text="left"
+                  fontSize="$2"
+                  color="$textMuted"
+                  numberOfLines={1}
+                >
+                  {place}
+                </Text>
+              </XStack>
+            </FoldHead>
+          </View>
           <ScreenButton nodeId={session.nodeId} />
           {session.question ? null : <BesideButtons session={session} />}
         </XStack>

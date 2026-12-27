@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useId, useMemo } from 'react';
 
 import type { Block } from '../markdown/blocks';
@@ -11,10 +11,6 @@ export function useShownPart(blocks: readonly Block[], partsAtOnce: number, what
     () => limited(blocks, partsAtOnce * shares),
     [blocks, partsAtOnce, shares],
   );
-  const more = isWhole ? null : (
-    <Button look="outline" self="flex-start" onPress={takeMore}>
-      {`Show more of ${what}`}
-    </Button>
-  );
+  const more = isWhole ? null : <ShowMore of="the answer" onPress={takeMore} />;
   return { shown, more };
 }

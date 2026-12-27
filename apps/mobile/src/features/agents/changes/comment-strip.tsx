@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronUp, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal } from '@tsynapse/ui';
+import { X } from '@tamagui/lucide-icons';
+import { IconButton, Reveal } from '@tsynapse/ui';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
@@ -44,20 +45,12 @@ function CommentRow({ comment, onRemove }: CommentRowProps) {
 export function CommentStrip({ comments, onRemove }: CommentStripProps) {
   const [open, setOpen] = useState(false);
   const count = comments.length;
-  const Chevron = open ? ChevronDown : ChevronUp;
   return (
     <Reveal open={count > 0} follows inGap="$2">
       <YStack>
-        <Button
-          look="ghost"
-          px="$2"
-          justify="flex-start"
-          aria-expanded={open}
-          iconAfter={<Chevron size={18} />}
-          onPress={() => setOpen(!open)}
-        >
+        <FoldHead open={open} onToggle={setOpen}>
           {`${count} ${count === 1 ? 'comment goes' : 'comments go'} with this message`}
-        </Button>
+        </FoldHead>
         <Reveal open={open}>
           <ScrollView style={{ maxHeight: tallest }} keyboardShouldPersistTaps="handled">
             <YStack px="$2" gap="$2">

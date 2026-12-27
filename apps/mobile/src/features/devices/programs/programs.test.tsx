@@ -48,7 +48,7 @@ test('the page of a computer leads to its programs, which can be searched', asyn
   ).toBeOnTheScreen();
 
   expect(screen.queryByText('tool-23')).not.toBeOnTheScreen();
-  fireEvent.press(button('Show all 25'));
+  fireEvent.press(button('Show 5 more'));
   expect(screen.getByText('tool-23')).toBeOnTheScreen();
 
   const field = screen.getByLabelText('Find a program');

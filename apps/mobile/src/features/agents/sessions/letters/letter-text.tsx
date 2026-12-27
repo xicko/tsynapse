@@ -1,5 +1,6 @@
 import { Copy } from '@tamagui/lucide-icons';
 import { Button, SmoothHeight } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useMemo } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -34,16 +35,7 @@ export function LetterText({ id, writer, isOnlyOne, children }: LetterTextProps)
         </YStack>
       </SmoothHeight>
       <XStack gap="$2" flexWrap="wrap">
-        {folded.isWhole ? null : (
-          <Button
-            look="outline"
-            color="$textMuted"
-            aria-expanded={unfolded}
-            onPress={() => toggle(id)}
-          >
-            {unfolded ? 'Show less' : 'Show the whole text'}
-          </Button>
-        )}
+        {folded.isWhole ? null : <ShowMore open={unfolded} onPress={() => toggle(id)} />}
         <Button
           look="outline"
           icon={Copy}

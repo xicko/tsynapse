@@ -113,9 +113,9 @@ test('a long output shows its end first and the rest on request', async () => {
   run('shell dumpsys');
   expect(await screen.findByText(/last$/)).toBeOnTheScreen();
   expect(screen.queryByText(/^first/)).toBeNull();
-  fireEvent.press(screen.getByRole('button', { name: /^Show more/ }));
+  fireEvent.press(screen.getByRole('button', { name: /^Show .* characters above/ }));
   expect(screen.getByText(/^first\.+last$/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Show more/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Show .* above/ })).toBeNull();
 });
 
 test('stopping a command ends its request and says so', async () => {

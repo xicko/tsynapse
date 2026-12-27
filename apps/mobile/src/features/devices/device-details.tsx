@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Button, Problem } from '@tsynapse/ui';
-import { useState } from 'react';
+import { Fold } from '@tsynapse/ui/show/fold';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -93,8 +93,6 @@ function Facts({ device, now }: DeviceProps & { readonly now: number }) {
 }
 
 export function DeviceDetails({ device }: DeviceProps) {
-  const now = useNow();
-  const [raw, setRaw] = useState(false);
   return (
     <ScrollView bg="$background" {...takesDropsFor(device.id)}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
@@ -115,12 +113,10 @@ export function DeviceDetails({ device }: DeviceProps) {
         </XStack>
         <LostLineNote device={device} />
         <DeviceControls device={device} />
-        <ComputerSection device={device} now={now} />
-        <Facts device={device} now={now} />
-        <Button look="outline" aria-expanded={raw} onPress={() => setRaw(!raw)}>
-          {raw ? 'Hide raw data' : 'Show raw data'}
-        </Button>
-        {raw ? <RawDevice device={device} /> : null}
+        <Facts device={device} />
+        <Fold head="Raw data">
+          <RawDevice device={device} />
+        </Fold>
       </PageColumn>
     </ScrollView>
   );

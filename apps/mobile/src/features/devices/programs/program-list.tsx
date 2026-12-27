@@ -1,5 +1,6 @@
 import type { PackageList } from '@tsynapse/api';
-import { Button, Card, Section } from '@tsynapse/ui';
+import { Card, Section } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Text, XStack } from 'tamagui';
 
@@ -47,9 +48,7 @@ export function ProgramList({ title, packages, note, trouble, whole = false }: P
         </Card>
       ) : null}
       {shown.length < packages.length ? (
-        <Button look="outline" self="flex-start" onPress={() => setAll(true)}>
-          {`Show all ${packages.length}`}
-        </Button>
+        <ShowMore more={packages.length - shown.length} onPress={() => setAll(true)} />
       ) : null}
     </Section>
   );

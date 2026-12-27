@@ -1,5 +1,5 @@
 import type { AgentChange } from '@tsynapse/api';
-import { Button, faded } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -114,6 +114,8 @@ const kinds: Readonly<Record<AgentChange['kind'], string>> = {
   move: 'Moved',
 };
 
+const lineOrLines = ['line', 'lines'] as const;
+
 function linesText(lines: number): string {
   return `${lines.toLocaleString('en')} more ${lines === 1 ? 'line' : 'lines'}`;
 }
@@ -163,9 +165,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         </YStack>
       ) : null}
       {left > 0 ? (
-        <Button look="outline" self="flex-start" color="$textMuted" onPress={takeMore}>
-          {`Show ${linesText(left)}`}
-        </Button>
+        <ShowMore more={left} step={linesAtOnce} unit={lineOrLines} onPress={takeMore} />
       ) : omitted > 0 ? (
         <Text fontSize="$1" color="$textMuted">
           {`${linesText(omitted)} in this change, which the computer did not send`}

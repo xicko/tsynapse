@@ -1,7 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Button, Reveal } from '@tsynapse/ui';
-import { useState } from 'react';
-import { YStack } from 'tamagui';
+import { Fold } from '@tsynapse/ui/show/fold';
 
 import { fullTime } from '@/time/format-time';
 
@@ -50,15 +48,9 @@ function TailnetFacts({ device, now }: TailnetProps) {
 }
 
 export function TailnetSection(props: TailnetProps) {
-  const [open, setOpen] = useState(false);
   return (
-    <YStack gap="$3">
-      <Button look="outline" aria-expanded={open} onPress={() => setOpen(!open)}>
-        {open ? 'Hide Tailscale facts' : 'Show Tailscale facts'}
-      </Button>
-      <Reveal open={open} inGap="$3">
-        <TailnetFacts {...props} />
-      </Reveal>
-    </YStack>
+    <Fold head="Tailscale facts">
+      <TailnetFacts {...props} />
+    </Fold>
   );
 }

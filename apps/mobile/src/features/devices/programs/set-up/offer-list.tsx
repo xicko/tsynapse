@@ -1,5 +1,6 @@
 import { Button, Card, Section } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Text, XStack } from 'tamagui';
 
@@ -54,9 +55,7 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
             {chosen > 0 ? 'Choose none' : 'Choose all'}
           </Button>
           {shown.length < missing.length ? (
-            <Button look="outline" onPress={() => setAll(true)}>
-              {`Show all ${missing.length}`}
-            </Button>
+            <ShowMore more={missing.length - shown.length} onPress={() => setAll(true)} />
           ) : null}
         </XStack>
       ) : null}

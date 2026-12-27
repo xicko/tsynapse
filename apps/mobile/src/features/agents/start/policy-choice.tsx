@@ -1,8 +1,8 @@
-import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
+import { FieldNote, Reveal, Section } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { policies, type ApprovalPolicy } from '../names';
 
@@ -27,30 +27,18 @@ type ChosenProps = {
 function Chosen({ policy, onPress }: ChosenProps) {
   const { title, explanation } = policies.find(({ value }) => value === policy) ?? differs;
   return (
-    <Button
-      look="ghost"
-      height="auto"
-      minH={44}
-      p="$2"
-      justify="flex-start"
-      aria-label={`What it may do: ${title}. ${explanation} Choose another`}
-      aria-expanded={false}
-      onPress={onPress}
+    <FoldHead
+      open={false}
+      name={`What it may do: ${title}. ${explanation} Choose another`}
+      onToggle={onPress}
     >
-      <XStack flex={1} minW={0} items="center" gap="$3">
-        <YStack flex={1} minW={0}>
-          <Text text="left" fontSize="$4" color="$color">
-            {title}
-          </Text>
-          <Text text="left" fontSize="$2" color="$textMuted">
-            {explanation}
-          </Text>
-        </YStack>
-        <View shrink={0}>
-          <ChevronDown size={18} color="$textMuted" />
-        </View>
-      </XStack>
-    </Button>
+      <Text text="left" fontSize="$4" color="$color">
+        {title}
+      </Text>
+      <Text text="left" fontSize="$2" color="$textMuted">
+        {explanation}
+      </Text>
+    </FoldHead>
   );
 }
 

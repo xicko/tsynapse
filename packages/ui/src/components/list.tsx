@@ -220,6 +220,7 @@ type RowProps = Omit<RowTextProps, 'children'> & {
   readonly disabled?: boolean;
   readonly shown?: boolean | undefined;
   readonly chosen?: boolean | undefined;
+  readonly expanded?: boolean;
   readonly actions?: readonly MenuItem[];
   readonly onPress: (event: GestureResponderEvent) => void;
   readonly onLongPress?: () => void;
@@ -240,6 +241,7 @@ export function Row({
   disabled = false,
   shown,
   chosen,
+  expanded,
   actions = [],
   onPress,
   onLongPress,
@@ -250,6 +252,7 @@ export function Row({
     <RowFrame
       {...reachable}
       {...stateOf(shown, chosen)}
+      {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
       aria-label={label ?? [title, problem, detail].filter(Boolean).join(', ')}
       aria-disabled={off}
       aria-busy={busy}
