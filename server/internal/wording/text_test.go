@@ -14,7 +14,7 @@ func TestATextIsSaidInTheLanguageOfItsReader(t *testing.T) {
 		mongolian string
 	}{
 		"values in another order":      {Say("%d new files from %s", 3, "laptop"), "3 new files from laptop", "laptop төхөөрөмжөөс 3 шинэ файл"},
-		"a text inside of a text":      {Say("It did not answer for %s.", Say("%d minutes", 5)), "It did not answer for 5 minutes.", "5 минут хариу өгсөнгүй."},
+		"a text inside of a text":      {Say("It did not answer for %s.", Say("%d minutes", 5)), "It did not answer for 5 minutes.", "5 минут хугацаанд хариу өгсөнгүй."},
 		"without a translation":        {Say("Nobody has translated %s", Say("a minute")), "Nobody has translated a minute", "Nobody has translated a minute"},
 		"words of the owner":           {AsIs("The hub is back"), "The hub is back", "The hub is back"},
 		"words of the owner in a text": {Say("%s failed", "a computer 100%"), "a computer 100% failed", "a computer 100% алдаатай дууслаа"},
