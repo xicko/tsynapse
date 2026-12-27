@@ -6,11 +6,13 @@ import { useTheme, View, YStack, type TamaguiElement } from 'tamagui';
 
 import { boxOf } from '../components/measured';
 import { HeightsAtOnce } from '../components/reveal';
+import { TypedInside } from '../components/typed-texts';
 import { HintHostInside } from '../hint/hint-host';
 import { scale } from '../theme/scale';
 import { ListInside } from './list-inside';
 import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetFrameProps } from './sheet-frame-props';
+import { useLeaving } from './use-leaving';
 import { useNativeSheet } from './use-native-sheet';
 import { useWrongFields, WrongFieldsInside, type Scroller } from './wrong-fields';
 
@@ -39,7 +41,8 @@ const scrollView: Scroller<ScrollViewInstance> = {
   scrollTo: (view, y, animated) => view.scrollTo({ y, animated }),
 };
 
-export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameProps) {
+export function SheetFrame({ id, title, scrolls, header, children, onClose }: SheetFrameProps) {
+  const { holdsTyped, note, leave } = useLeaving(onClose);
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const { place, footer } = useFooter();
@@ -57,7 +60,7 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
   const hasFooter = footer.length > 0;
   const body = (
     <YStack shrink={1} px="$4" pt="$4" pb="$2" gap="$4">
-      {children}
+      <TypedInside value={note}>{children}</TypedInside>
     </YStack>
   );
   return (
@@ -67,6 +70,8 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
         testID={id}
         detents={detents}
         initialDetentIndex={0}
+        dismissible={!holdsTyped}
+        onDismissAttempt={() => void leave()}
         maxContentHeight={height * shareOfScreen}
         maxContentWidth={scale.width.wide}
         cornerRadius={scale.radius[7]}

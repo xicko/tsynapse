@@ -7883,6 +7883,7 @@ msgid "directly"
 msgstr "шууд"
 
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#: packages/ui/src/sheets/use-leaving.ts
 #, fuzzy
 msgid "Discard"
 msgstr "Хаях"
@@ -7891,6 +7892,11 @@ msgstr "Хаях"
 #, fuzzy
 msgid "Discard message"
 msgstr "Мессежийг хаях"
+
+#: packages/ui/src/sheets/use-leaving.ts
+#, fuzzy
+msgid "Discard what you typed?"
+msgstr "Бичсэн зүйлээ хаях уу?"
 
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 #: apps/mobile/src/features/services/tailscale-section.tsx
@@ -10811,6 +10817,11 @@ msgstr "Зөвшөөрсөнгүй"
 #, fuzzy
 msgid "It was not merged"
 msgstr "Merge хийж чадсангүй"
+
+#: packages/ui/src/sheets/use-leaving.ts
+#, fuzzy
+msgid "It was not saved."
+msgstr "Үүнийг хадгалаагүй байна."
 
 #: apps/mobile/src/features/clipboard/use-share-text.ts
 #, fuzzy

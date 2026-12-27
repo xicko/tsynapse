@@ -31,6 +31,8 @@ The first line that fits is the answer.
 - a menu and a question, because both are gone after one press,
 - a picker of one value, such as a day, a time or a span. It returns to the field that opened it, and nothing leads further from there.
 
+**Typed text does not go with a swipe.** A sheet asks before a swipe, Back or Escape takes it along. Its fields come from `@tsynapse/ui`, or say `useTypedText`.
+
 **A list that grows is a page.** Lint refuses `QueryList`, `GroupedList`, `FeedList` and `fetchNextPage` in a file named `*-sheet.tsx`.
 
 The table follows the guidelines of [Material 3](https://m3.material.io/components/bottom-sheets/guidelines) and [Apple](https://developer.apple.com/design/human-interface-guidelines/sheets).

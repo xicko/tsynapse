@@ -1,4 +1,4 @@
-import type { ConfirmRequest } from '../components/confirm-sheet';
+import type { ConfirmRequest } from '../components/confirm';
 import type { OfferedItems } from '../menu/menu-sheet';
 import { framedSheets, hideSheet, showSheet } from './shown-sheets';
 

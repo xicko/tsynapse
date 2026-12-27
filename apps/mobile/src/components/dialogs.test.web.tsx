@@ -32,12 +32,12 @@ const type = (text: string) =>
 const openSheets = () => getSheetStack().map(({ id }) => id);
 const openNameSheet = () => void SheetManager.show('device-name-sheet');
 const pressOutside = (id: string) => byId(`${id}-backdrop`)?.click();
-const pressEscape = () =>
-  closing(() => {
-    for (const kind of ['keydown', 'keyup']) {
-      document.dispatchEvent(new KeyboardEvent(kind, { key: 'Escape', bubbles: true }));
-    }
-  });
+const escape = () => {
+  for (const kind of ['keydown', 'keyup']) {
+    document.dispatchEvent(new KeyboardEvent(kind, { key: 'Escape', bubbles: true }));
+  }
+};
+const pressEscape = () => closing(escape);
 
 async function ask() {
   const answers: boolean[] = [];
@@ -101,6 +101,19 @@ describe.each([
     expect(openSheets()).toEqual(['device-name-sheet']);
     expect(document.activeElement).toBe(nameField());
     await pressEscape();
+    expect(openSheets()).toEqual([]);
+  });
+
+  test('Escape asks before typed text goes', async () => {
+    await doing(openNameSheet);
+    await type('desktop');
+    await doing(escape);
+    expect(document.body.textContent).toContain('Discard what you typed?');
+    await closing(() => button('Cancel')?.click());
+    expect(openSheets()).toEqual(['device-name-sheet']);
+    expect(nameField()?.value).toBe('desktop');
+    await doing(escape);
+    await closing(() => button('Discard')?.click());
     expect(openSheets()).toEqual([]);
   });
 

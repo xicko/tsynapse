@@ -1,10 +1,13 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useState } from 'react';
 import { Text } from 'tamagui';
 
 import { BottomSheet } from '../components/bottom-sheet';
+import { ConfirmSheet } from '../components/confirm-sheet';
 import { SheetButton, SheetButtons } from '../components/sheet-buttons';
+import { TextField } from '../components/text-field';
 import { renderThemed } from '../testing/render';
 import { showToast } from '../toast/current-toast';
 import { SheetHost, SheetList, SheetManager, ToastsAboveSheets } from './index';
@@ -43,10 +46,19 @@ function Rows() {
   );
 }
 
+function Name() {
+  const [name, setName] = useState('desk');
+  return (
+    <BottomSheet id={id} title="Rename">
+      <TextField label="Name" value={name} onChangeText={setName} />
+    </BottomSheet>
+  );
+}
+
 function open(Sheet = Letter) {
   const { unmount } = renderThemed(
     <>
-      <SheetHost sheets={{ [id]: Sheet }} />
+      <SheetHost sheets={{ [id]: Sheet, 'confirm-sheet': ConfirmSheet }} />
       <ToastsAboveSheets />
     </>,
   );
@@ -70,6 +82,28 @@ test.each([
   await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
   expect(dismiss).toHaveBeenCalledWith(!isCalm);
   expect(screen.queryByText('Dear reader')).toBeNull();
+});
+
+test('a pull does not take typed text along without a yes', async () => {
+  const { closed } = open(Name);
+  expect(sheet()).toHaveProp('dismissible', true);
+  fireEvent.changeText(screen.getByLabelText('Name'), 'desktop');
+  expect(sheet()).toHaveProp('dismissible', false);
+  fireEvent(sheet(), 'dismissAttempt');
+  fireEvent.press(await screen.findByText('Cancel'));
+  await waitFor(() => expect(screen.queryByText('Discard what you typed?')).not.toBeOnTheScreen());
+  expect(screen.getByLabelText('Name')).toHaveProp('value', 'desktop');
+  expect(closed).not.toHaveBeenCalled();
+  fireEvent(sheet(), 'dismissAttempt');
+  fireEvent.press(await screen.findByText('Discard'));
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+});
+
+test('a field that got its first text back holds nothing', () => {
+  open(Name);
+  fireEvent.changeText(screen.getByLabelText('Name'), 'desktop');
+  fireEvent.changeText(screen.getByLabelText('Name'), 'desk');
+  expect(sheet()).toHaveProp('dismissible', true);
 });
 
 test('is gone after somebody pulled it away, and can open again', async () => {

@@ -9,15 +9,18 @@ const farEnough = 96;
 const fastEnough = 900;
 const calmly = { duration: motion.standard, easing: Easing.bezier(...settle) };
 
-export function usePullAway(enabled: boolean, onAway: () => void) {
+export function usePullAway(enabled: boolean, leave: () => Promise<boolean>) {
   const pulled = useSharedValue(0);
+  const goAway = async () => {
+    if (!(await leave())) pulled.set(withTiming(0, calmly));
+  };
   const gesture = usePanGesture({
     enabled,
     activeOffsetY: pull,
     onUpdate: ({ translationY }) => pulled.set(Math.max(0, translationY)),
     onDeactivate: ({ translationY, velocityY, canceled }) => {
       const isAway = translationY > farEnough || velocityY > fastEnough;
-      if (isAway && !canceled) scheduleOnRN(onAway);
+      if (isAway && !canceled) scheduleOnRN(goAway);
       else pulled.set(withTiming(0, calmly));
     },
   });

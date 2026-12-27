@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderThemed } from '../testing/render';
 import { WithSheets } from '../testing/sheets';
-import { confirm } from './confirm-sheet';
+import { confirm } from './confirm';
 
 const request = {
   title: 'Delete the job?',

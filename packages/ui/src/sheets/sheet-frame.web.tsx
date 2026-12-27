@@ -7,6 +7,7 @@ import { View, YStack } from 'tamagui';
 
 import { useShowsDialogs } from '../components/dialog-window';
 import { ScrollingBody } from '../components/scrolling-body';
+import { TypedInside } from '../components/typed-texts';
 import { useTypedField } from '../components/use-typed-field';
 import { motion, settle } from '../theme/motion';
 import { oneOff } from '../theme/one-off';
@@ -16,6 +17,7 @@ import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetForm, SheetFrameProps } from './sheet-frame-props';
 import { SheetAround, useSheetAround } from './shown-sheets';
 import { useFocusInside } from './use-focus-inside';
+import { useLeaving } from './use-leaving';
 import { usePullAway } from './use-pull-away';
 import { scrollingBody } from './scrolling-body-of-sheet';
 import { useWrongFields, WrongFieldsInside } from './wrong-fields';
@@ -73,15 +75,17 @@ function useMovement(atTheEdge: boolean) {
 type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
   readonly form: SheetForm | 'edge';
   readonly isOnTop: boolean;
+  readonly leave: () => Promise<boolean>;
 };
 
-function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: SheetWindowProps) {
+function SheetWindow(props: SheetWindowProps) {
+  const { id, form, isOnTop, scrolls, header, children, onClose, leave } = props;
   const atTheEdge = form === 'edge';
   const { bottom } = useSafeAreaInsets();
   const { body, placeCard, placeBody, placeButtons } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
   const wrongFields = useWrongFields({ view: body, scroller: scrollingBody });
-  const pullAway = usePullAway(atTheEdge, onClose);
+  const pullAway = usePullAway(atTheEdge, leave);
   const { place, footer } = useFooter();
   const { pb, ...sides } = inside[form];
   const hasFooter = footer.length > 0;
@@ -146,6 +150,7 @@ export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
   const form = useShowsDialogs() ? inWideWindow : 'edge';
   const [isOnTop, setIsOnTop] = useState(false);
   const isLeaving = use(SheetAround)?.isClosing === true;
+  const { note, leave } = useLeaving(frame.onClose);
   return (
     <Modal
       transparent
@@ -154,9 +159,11 @@ export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
       aria-label={title}
       testID={`${frame.id}-window`}
       onShow={() => setIsOnTop(true)}
-      onRequestClose={frame.onClose}
+      onRequestClose={() => void leave()}
     >
-      <SheetWindow {...frame} form={form} isOnTop={isOnTop} />
+      <TypedInside value={note}>
+        <SheetWindow {...frame} form={form} isOnTop={isOnTop} leave={leave} />
+      </TypedInside>
       <ToastHost coversButtons={form === 'edge' && !isLeaving} />
     </Modal>
   );
