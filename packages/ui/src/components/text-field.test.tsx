@@ -18,6 +18,11 @@ test('the input is found by its label', () => {
   expect(onChangeText).toHaveBeenCalledWith('7420');
 });
 
+test('the field is as high as its text when that is large', () => {
+  renderThemed(<TextField label="Port" />);
+  expect(screen.getByLabelText('Port')).toHaveStyle({ height: 'auto', minHeight: 44 });
+});
+
 function NameField() {
   const [value, setValue] = useState('Desk');
   return <TextField label="Name" value={value} onChangeText={setValue} />;

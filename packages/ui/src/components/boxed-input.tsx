@@ -43,6 +43,8 @@ export function BoxedInput({
       <Input
         {...overTheEdge}
         flex={1}
+        height="auto"
+        minH="$true"
         borderWidth={0}
         bg="transparent"
         focusVisibleStyle={{ outlineWidth: 0 }}
