@@ -67,25 +67,34 @@ async fn close(app: AppHandle, label: String) {
     let Some(window) = app.get_webview_window(&label) else {
         return;
     };
-    let is_hidden = !window.is_fullscreen().unwrap_or_default() && window.hide().is_ok();
+    let fills_a_mac_screen = window::fills_a_mac_screen(&window);
+    let is_hidden = !fills_a_mac_screen && window.hide().is_ok();
     let holds = || {
         let (app, window) = (app.clone(), window.clone());
         async move { stage::holds_something(&app, &window).await }
     };
-    let is_back = || is_hidden && window.is_visible().unwrap_or_default();
-    if !stays_away(holds, is_back, NEXT_LOOK).await {
-        return;
-    }
-    if let Err(error) = stage::end(&app, &window) {
+    let is_back = || window.is_visible().unwrap_or_default();
+    let closed = if may_end(is_hidden, holds, is_back, NEXT_LOOK).await {
+        stage::end(&app, &window)
+    } else if fills_a_mac_screen {
+        window.set_fullscreen(false)
+    } else {
+        Ok(())
+    };
+    if let Err(error) = closed {
         log::error!("the window of a session could not be closed: {error}");
     }
 }
 
-async fn stays_away<Look: Future<Output = bool>>(
+async fn may_end<Look: Future<Output = bool>>(
+    is_hidden: bool,
     holds_something: impl Fn() -> Look,
     is_back: impl Fn() -> bool,
     next_look: Duration,
 ) -> bool {
+    if !is_hidden {
+        return !holds_something().await;
+    }
     while holds_something().await {
         sleep(next_look).await;
         if is_back() {
@@ -110,7 +119,7 @@ mod tests {
             ready(looks.get() <= looks_with_work)
         };
         let is_back = || back_at_look.is_some_and(|look| look <= looks.get());
-        block_on(stays_away(holds_something, is_back, Duration::ZERO))
+        block_on(may_end(true, holds_something, is_back, Duration::ZERO))
     }
 
     #[test]
@@ -124,6 +133,19 @@ mod tests {
         assert!(!closes(0, Some(1)), "during the only look");
         assert!(!closes(2, Some(1)), "while it had work");
         assert!(!closes(2, Some(3)), "during the last look");
+    }
+
+    #[test]
+    fn a_window_that_still_shows_stays_while_its_page_holds_something() {
+        for has_work in [true, false] {
+            let looks = Cell::new(0);
+            let holds_something = || {
+                looks.set(looks.get() + 1);
+                ready(has_work && looks.get() == 1)
+            };
+            let ends = block_on(may_end(false, holds_something, || true, Duration::ZERO));
+            assert_eq!(ends, !has_work);
+        }
     }
 
     #[test]

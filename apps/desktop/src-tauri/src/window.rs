@@ -125,6 +125,10 @@ pub fn load_again(page: &tauri::Webview) {
     }
 }
 
+pub fn fills_a_mac_screen(window: &WebviewWindow) -> bool {
+    cfg!(target_os = "macos") && window.is_fullscreen().unwrap_or_default()
+}
+
 pub fn is_visible(app: &AppHandle) -> bool {
     all(app).any(|window| window.is_visible().unwrap_or(true))
 }

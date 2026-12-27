@@ -75,8 +75,7 @@ impl Stage for MainWindow {
         let Some(window) = self.window() else {
             return false;
         };
-        let fills_a_mac_screen =
-            cfg!(target_os = "macos") && window.is_fullscreen().unwrap_or_default();
+        let fills_a_mac_screen = window::fills_a_mac_screen(&window);
         let hidden = if fills_a_mac_screen {
             window.set_fullscreen(false)
         } else {
