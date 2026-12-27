@@ -79,6 +79,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   const turns = createTurns(limits);
   let claims: TabClaims | undefined;
   let tidied = false;
+  let isStopped = false;
 
   const isKnown = (job: Job) => jobs.get(job.transfer.record.id) === job;
 
@@ -100,7 +101,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   function save(job: Job, change: Partial<UploadRecord> | Partial<DownloadRecord>) {
     const record = { ...job.transfer.record, ...change } as TransferRecord;
     job.transfer = { ...job.transfer, record };
-    if (!isKnown(job)) return;
+    if (!isKnown(job) || isStopped) return;
     saveTransfer(record);
     publish();
   }
@@ -332,12 +333,14 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   return {
     store,
     start: () => {
+      isStopped = false;
       tidy();
       claims = openTabClaims?.((transferId) => jobs.has(transferId));
       for (const job of [...jobs.values()]) restore(job);
       void adopt();
     },
     stop: () => {
+      isStopped = true;
       claims?.close();
       claims = undefined;
       for (const { run: current } of jobs.values()) current?.controller.abort();

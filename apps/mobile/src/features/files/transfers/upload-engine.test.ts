@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 
+import { moveHubTo, rememberPlace } from '@/hub/hub-places';
 import { storage } from '@/storage/storage';
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -344,6 +345,22 @@ describe('pausing', () => {
     engine.resume(id);
     await until(finished(engine));
     expect(hub.countOf('post', '/uploads')).toBe(1);
+  });
+
+  test('an address of the hub that changes while the hub opens the upload does not lose it', async () => {
+    const gate = createGate();
+    files.beforeCreate = async () => {
+      await gate.pass();
+      return undefined;
+    };
+    rememberPlace(hub.url, 'hub-1');
+    const { engine } = await startUpload();
+    await until(() => gate.wasReached());
+    moveHubTo('https://hub.example.ts.net', 'hub-1');
+    engine.stop();
+    gate.open();
+    await settle(100);
+    expect(savedTransfers().map(({ hubUrl }) => hubUrl)).toEqual(['https://hub.example.ts.net']);
   });
 
   test('pressing pause and continue quickly sends every byte once', async () => {

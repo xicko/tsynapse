@@ -29,8 +29,9 @@ export function rememberPlace(hubUrl: string, hubId: string): void {
 
 export function moveHubTo(hubUrl: string, hubId: string): void {
   const before = savedPlaces()[hubId];
+  if (typeof before === 'string' && before !== hubUrl) {
+    bringAlong(before, hubUrl);
+    for (const read of readers) read();
+  }
   rememberPlace(hubUrl, hubId);
-  if (typeof before !== 'string' || before === hubUrl) return;
-  bringAlong(before, hubUrl);
-  for (const read of readers) read();
 }

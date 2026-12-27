@@ -137,6 +137,25 @@ test('what was typed and what was under way goes along when the hub gets another
   expect(useRemoteStore.getState().deviceId).toBe('desk');
 });
 
+test.each([0, 1, 5, 12])(
+  'a move that fails after %i writes is finished by the next try',
+  (writes) => {
+    leaveWorkAt(first);
+    const write = storage.set.bind(storage);
+    let left = writes;
+    const full = jest.spyOn(storage, 'set').mockImplementation((key, value) => {
+      if (left === 0) throw new Error('The storage is full.');
+      left -= 1;
+      write(key, value);
+    });
+    expect(() => saveHubUrl(second, 'hub-1')).toThrow('The storage is full.');
+    full.mockRestore();
+    expect(useHubStore.getState().hubUrl).toBe(first);
+    use(second, 'hub-1');
+    expect(workNow()).toEqual(workAt(second));
+  },
+);
+
 test('another hub gets nothing, and the first one has its work back at any address', () => {
   leaveWorkAt(first);
   use(second, 'hub-2');
