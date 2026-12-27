@@ -11,8 +11,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -25,16 +27,18 @@ type shellStandIn struct {
 	err    error
 	takes  time.Duration
 	prints string
+	away   bool
 }
 
 func (s *shellStandIn) ask(ctx context.Context, _ string, request nodelink.TerminalRun, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
 	s.mutex.Lock()
 	s.asked = append(s.asked, request)
-	answer, err, takes, prints := s.answer, s.err, s.takes, s.prints
+	answer, err, takes, prints, isAway := s.answer, s.err, s.takes, s.prints, s.away
 	s.mutex.Unlock()
-	if prints != "" {
-		hear(nodelink.TerminalPart{Text: prints})
+	if isAway {
+		return nodelink.TerminalRan{}, nodelink.ErrDisconnected
 	}
+	hear(nodelink.TerminalPart{Text: prints})
 	select {
 	case <-time.After(takes):
 		return answer, err
@@ -53,6 +57,12 @@ func (s *shellStandIn) will(answer nodelink.TerminalRan, err error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.answer, s.err = answer, err
+}
+
+func (s *shellStandIn) isAway(away bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.away = away
 }
 
 func (s *shellStandIn) taken() []nodelink.TerminalRun {
@@ -346,5 +356,62 @@ func TestACommandWhoseConnectionBrokeKeepsWhatWasSeen(t *testing.T) {
 			t.Fatalf("it shows %+v", got)
 		}
 		hub.wantPushes("Restart the shop: Broke off on desk")
+	})
+}
+
+func TestACommandWakesItsComputerFirst(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.shell.isAway(true)
+		job := hub.create(command(map[string]any{"wake": true}, ""))
+		hub.runNow(job.ID)
+		hub.sleep(time.Minute)
+		hub.wantWoken(1)
+		if run := hub.lastRun(job.ID); run.Status != "running" || run.Message != "the computer is waking up" || run.WokenAt == nil {
+			t.Fatalf("while it wakes up the run is %+v", run)
+		}
+		hub.shell.work("begun", time.Hour)
+		hub.shell.isAway(false)
+		hub.sleep(10 * time.Second)
+		if run := hub.lastRun(job.ID); run.Status != "running" || run.Message != "" {
+			t.Fatalf("once it is awake the run is %+v", run)
+		}
+		hub.sleep(2 * time.Hour)
+		if run := hub.lastRun(job.ID); run.Status != "succeeded" {
+			t.Fatalf("the run is %+v", run)
+		}
+		hub.wantPushes("Restart the shop: Done on desk")
+	})
+}
+
+func TestACommandSaysWhyItsComputerDidNotWakeUp(t *testing.T) {
+	onCommands(t, func(hub *harness) {
+		hub.shell.isAway(true)
+		asleep := hub.create(command(nil, ""))
+		hub.runNow(asleep.ID)
+		if run := hub.lastRun(asleep.ID); run.Message != "desk is not connected" {
+			t.Fatalf("without the wish it says %q", run.Message)
+		}
+		hub.wantWoken(0)
+
+		job := hub.change(asleep.ID, map[string]any{"parameters": command(map[string]any{"wake": true}, "")["parameters"]})
+		for _, test := range []struct {
+			isOn    bool
+			refusal error
+			waits   time.Duration
+			reason  string
+		}{
+			{false, nil, core.WakePatience, "it did not come, although the hub tried to wake it"},
+			{false, huma.Error403Forbidden("wake-on-LAN is turned off in the settings"), 0, "wake-on-LAN is turned off in the settings"},
+			{true, nil, linkPatience, "it is on, but tsyn does not run there"},
+		} {
+			hub.computerIs(test.isOn, false)
+			hub.refuseWakes(test.refusal)
+			hub.runNow(job.ID)
+			hub.sleep(test.waits + 5*time.Second)
+			if run := hub.lastRun(job.ID); run.Status != "failed" || run.Message != "desk is not connected, and "+test.reason {
+				t.Errorf("the run is %+v, want %q", run, test.reason)
+			}
+		}
+		hub.wantWoken(1)
 	})
 }

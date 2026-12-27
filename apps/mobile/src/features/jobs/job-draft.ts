@@ -24,6 +24,7 @@ export type JobDraft = {
   readonly line: string;
   readonly icon: IconName | undefined;
   readonly asksFirst: boolean | undefined;
+  readonly wakes: boolean;
   readonly pressed: boolean;
   readonly timeZone: string;
   readonly schedule: ScheduleDraft;
@@ -62,6 +63,7 @@ const noCommand = {
   line: '',
   icon: undefined,
   asksFirst: undefined,
+  wakes: true,
   pressed: true,
 } as const;
 
@@ -93,7 +95,7 @@ export function draftOf(job: Job): JobDraft {
   return {
     ...noCommand,
     ...command,
-    ...(command ? chosenFor(command) : {}),
+    ...(command ? { asksFirst: command.asksFirst === true, wakes: command.wake === true } : {}),
     ...{ name, kind, message, since, url, timeZone, pressed },
     schedule: pressed ? defaultSchedule : toDraft(schedule),
   };
@@ -104,7 +106,12 @@ function commandOf(draft: JobDraft, problems: JobProblems): JobCommand {
   const [line, folder] = [draft.line.trim(), draft.folder.trim()];
   if (!line) problems['parameters.command.line'] = 'Enter a command.';
   if (!nodeId) problems['parameters.command.nodeId'] = 'Choose a computer.';
-  return { nodeId, line, icon, ...(folder ? { folder } : {}), ...(asksFirst ? { asksFirst } : {}) };
+  return {
+    ...{ nodeId, line, icon },
+    ...(folder ? { folder } : {}),
+    ...(asksFirst ? { asksFirst } : {}),
+    ...(draft.wakes ? { wake: true } : {}),
+  };
 }
 
 function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
@@ -147,7 +154,7 @@ export function checkDraft(draft: JobDraft): Checked {
 }
 
 function sameCommand(first: JobCommand | undefined, second: JobCommand | undefined): boolean {
-  return (['nodeId', 'line', 'folder', 'icon', 'asksFirst'] as const).every(
+  return (['nodeId', 'line', 'folder', 'icon', 'asksFirst', 'wake'] as const).every(
     (key) => (first?.[key] || '') === (second?.[key] || ''),
   );
 }

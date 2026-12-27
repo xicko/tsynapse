@@ -2,20 +2,18 @@ import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 type WakeFirstProps = {
   readonly shown: boolean;
+  readonly hint?: string;
   readonly wakes: boolean;
   readonly onChange: (wakes: boolean) => void;
 };
 
-export function WakeFirst({ shown, wakes, onChange }: WakeFirstProps) {
+const atItsTime = 'When it is off at that time';
+
+export function WakeFirst({ shown, hint = atItsTime, wakes, onChange }: WakeFirstProps) {
   return (
     <Reveal open={shown} follows inGap="$4">
       <Group>
-        <SwitchRow
-          label="Wake the computer first"
-          hint="When it is off at that time"
-          value={wakes}
-          onChange={onChange}
-        />
+        <SwitchRow label="Wake the computer first" hint={hint} value={wakes} onChange={onChange} />
       </Group>
     </Reveal>
   );

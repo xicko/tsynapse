@@ -11,6 +11,10 @@ export function explainOlderHub(error: unknown): never {
   throw error;
 }
 
+function withoutWake<Part extends { readonly wake?: boolean }>({ wake: _, ...kept }: Part) {
+  return kept;
+}
+
 type WithParameters = { readonly parameters?: JobParameters };
 
 export async function orWithoutWake<Body extends WithParameters, Sent>(
@@ -21,8 +25,15 @@ export async function orWithoutWake<Body extends WithParameters, Sent>(
     return await send(body);
   } catch (error) {
     const { parameters } = body;
-    if (!parameters?.agent?.wake || !hasUnknownProperty(error)) throw error;
-    const { wake: _, ...agent } = parameters.agent;
-    return send({ ...body, parameters: { ...parameters, agent } });
+    const { agent, command } = parameters ?? {};
+    if (!(agent?.wake || command?.wake) || !hasUnknownProperty(error)) throw error;
+    return send({
+      ...body,
+      parameters: {
+        ...parameters,
+        ...(agent ? { agent: withoutWake(agent) } : {}),
+        ...(command ? { command: withoutWake(command) } : {}),
+      },
+    });
   }
 }

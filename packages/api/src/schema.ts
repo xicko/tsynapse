@@ -7152,6 +7152,8 @@ export interface components {
       readonly line: string;
       /** @description The computer that runs it. It needs trust in terminal */
       readonly nodeId: string;
+      /** @description Wake the computer first when it is off or asleep, once for each run. Only a computer of the one who allowed the command, and only while waking is on in the settings */
+      readonly wake?: boolean;
     };
     readonly JobLimits: {
       /**

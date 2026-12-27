@@ -46,7 +46,7 @@ export function isFailing(job: Failing): boolean {
 
 export function lastEndOf({ lastRun }: Pick<Job, 'lastRun'>, now: number): string | undefined {
   if (!lastRun) return 'Never ran';
-  if (lastRun.status === 'running') return 'Running…';
+  if (lastRun.status === 'running') return lastRun.message ? 'Waking the computer…' : 'Running…';
   return lastRun.status === 'failed' ? undefined : `Done ${timeAgo(lastRun.startedAt, now)}`;
 }
 

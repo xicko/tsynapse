@@ -31,7 +31,7 @@ const (
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
-	waker        core.PromptWaker
+	waker        core.JobWaker
 	givers       core.Givers
 	probe        func(ctx context.Context, address string) health
 	checking     chan struct{}
@@ -45,7 +45,7 @@ type Service struct {
 	tell         core.TellMoment
 }
 
-func New(dependencies core.Dependencies, waker core.PromptWaker) *Service {
+func New(dependencies core.Dependencies, waker core.JobWaker) *Service {
 	dependencies.Now = wallClock(dependencies.Now)
 	service := &Service{
 		dependencies: dependencies,

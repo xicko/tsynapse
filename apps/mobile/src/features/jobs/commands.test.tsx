@@ -2,6 +2,7 @@ import type { Job, JobRun, Node } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -194,6 +195,27 @@ test('while it runs the page follows what it prints, and stops it after a questi
   await act(() => jest.advanceTimersByTimeAsync(100));
   expect(sent('POST').map(({ path }) => path)).toEqual(['/jobs/job-1/runs/run-9/stop']);
   jest.useRealTimers();
+});
+
+test('a computer that sleeps is woken first, unless somebody says no', async () => {
+  const config = { macAddress: '00:00:5e:00:53:01' };
+  const off = createDevice({ id: 'desk', os: 'linux', online: false, config });
+  hub.answer('get', '/devices', { items: [off, createDevice({ id: 'phone', current: true })] });
+  showComputer();
+  await openForm();
+  fill('Name', 'Restart the shop');
+  fill('Command', 'docker compose restart');
+  expect(await screen.findByRole('switch', { name: /^Wake the computer first/ })).toBeChecked();
+  await press('Save');
+  await waitFor(() => expect(sent('POST')).toHaveLength(1));
+  expect(sent('POST')[0]?.body).toMatchObject({ parameters: { command: { wake: true } } });
+});
+
+test('while the computer wakes up its command says so', async () => {
+  const lastRun = createRun({ status: 'running', message: 'the computer is waking up' });
+  jobs = [restart({ wake: true }, { lastRun })];
+  showComputer();
+  expect(await screen.findByText('Waking the computer…')).toBeOnTheScreen();
 });
 
 test('a computer that offers no shell and has no command says nothing about them', async () => {

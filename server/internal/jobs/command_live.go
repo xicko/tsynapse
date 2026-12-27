@@ -75,6 +75,7 @@ func (s *Service) askComputer(ctx context.Context, nodeID string, request nodeli
 		return ran, err
 	}
 	defer stream.Close()
+	hear(nodelink.TerminalPart{})
 	for {
 		var part nodelink.TerminalPart
 		if stream.Receive(ctx, &part) != nil {

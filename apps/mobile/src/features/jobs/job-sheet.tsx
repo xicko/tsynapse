@@ -11,6 +11,9 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { timeHereAndIn } from '@/time/format-time';
 
+import { useDevices } from '../devices/devices-queries';
+import { canWakeLater } from '../later/can-wake-later';
+import { WakeFirst } from '../later/wake-first';
 import { startHref } from '../agents/agent-routes';
 
 import {
@@ -72,6 +75,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
     form.forget(...fields);
   };
 
+  const mayWake = canWakeLater(useDevices().data ?? [], draft.nodeId) && draft.kind === 'command';
   const isPrompt = draft.kind === 'agent_prompt';
   const isCommand = draft.kind === 'command';
   const isTimed = !isPrompt && !(isCommand && draft.pressed);
@@ -83,7 +87,8 @@ function JobForm({ job, commandOn }: JobFormProps) {
       router.push(startHref());
       return;
     }
-    const checked = checkDraft(draft);
+    const wakes = mayWake ? draft.wakes : job?.parameters.command?.wake === true;
+    const checked = checkDraft({ ...draft, wakes });
     if ('problems' in checked) {
       form.report(checked.problems);
       return;
@@ -157,6 +162,12 @@ function JobForm({ job, commandOn }: JobFormProps) {
             onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
           />
         </Reveal>
+        <WakeFirst
+          shown={mayWake}
+          hint="When it is off or sleeps"
+          wakes={draft.wakes}
+          onChange={(wakes) => change({ wakes })}
+        />
         <Reveal open={isTimed} follows inGap="$4">
           <YStack gap="$4">
             <ScheduleFields

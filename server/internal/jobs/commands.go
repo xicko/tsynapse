@@ -124,7 +124,7 @@ func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.
 	name := core.ShortName(computer.Name)
 	live, end := s.live.begin(runID)
 	defer end()
-	ran, err := s.callComputer(ctx, computer, wanted, live.hear)
+	ran, err := s.callAwake(ctx, job, runID, computer, wanted, live.hear)
 	if err == nil {
 		return outcomeOf(ran, name)
 	}
@@ -174,7 +174,10 @@ func inShell(system, line string) []string {
 
 func whyNotRun(err error, name string) string {
 	var refused *nodelink.Error
+	var asleep *stillAsleepError
 	switch {
+	case errors.As(err, &asleep):
+		return name + " is not connected, and " + asleep.reason
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return name + " is not connected"
 	case errors.Is(err, errBroke):

@@ -69,6 +69,7 @@ type AgentPrompts interface {
 	NotePlanned(ctx context.Context, wanted ScheduledPrompt)
 }
 
-type PromptWaker interface {
+type JobWaker interface {
 	WakeForPrompt(ctx context.Context, deviceID string) error
+	WakeForCommand(ctx context.Context, deviceID string) error
 }

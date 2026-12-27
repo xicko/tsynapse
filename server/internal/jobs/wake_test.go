@@ -32,6 +32,10 @@ func (c *computerStandIn) Find(_ context.Context, deviceID string) (core.Device,
 	return core.Device{ID: deviceID, Name: "desk.example.ts.net", OS: c.system, Online: c.online}, nil
 }
 
+func (c *computerStandIn) WakeForCommand(ctx context.Context, deviceID string) error {
+	return c.WakeForPrompt(ctx, deviceID)
+}
+
 func (c *computerStandIn) WakeForPrompt(ctx context.Context, deviceID string) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

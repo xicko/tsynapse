@@ -7,6 +7,7 @@ type JobCommand struct {
 	Folder    string `json:"folder,omitempty" maxLength:"1000" doc:"Where it runs. Without it, in the home folder"`
 	Line      string `json:"line" minLength:"1" maxLength:"4000" doc:"What sh runs, or PowerShell on Windows. It ends after 6 hours at the latest"`
 	Icon      string `json:"icon,omitempty" enum:"play,power,restart,stop,server,database,globe,backup,download,upload,update,clean,light,music,lock,build"`
+	Wake      bool   `json:"wake,omitempty" doc:"Wake the computer first when it is off or asleep, once for each run. Only a computer of the one who allowed the command, and only while waking is on in the settings"`
 	AsksFirst bool   `json:"asksFirst,omitempty" doc:"Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask"`
 }
 

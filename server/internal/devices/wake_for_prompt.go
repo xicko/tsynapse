@@ -10,11 +10,22 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const promptWakeAction = "agent.schedule.wake"
+const (
+	promptWakeAction  = "agent.schedule.wake"
+	commandWakeAction = "job.command.wake"
+)
 
-var errOfAnother = huma.Error403Forbidden("it belongs to somebody else, so nothing wakes it for this prompt")
+var errOfAnother = huma.Error403Forbidden("it belongs to somebody else, so nothing wakes it for this")
 
 func (s *Service) WakeForPrompt(ctx context.Context, deviceID string) error {
+	return s.wakeForJob(ctx, deviceID, promptWakeAction)
+}
+
+func (s *Service) WakeForCommand(ctx context.Context, deviceID string) error {
+	return s.wakeForJob(ctx, deviceID, commandWakeAction)
+}
+
+func (s *Service) wakeForJob(ctx context.Context, deviceID, action string) error {
 	row, err := s.find(ctx, deviceID)
 	if err != nil {
 		return err
@@ -28,7 +39,7 @@ func (s *Service) WakeForPrompt(ctx context.Context, deviceID string) error {
 		return nil
 	}
 	if err == nil {
-		s.recordWake(ctx, promptWakeAction, deviceID, outcome)
+		s.recordWake(ctx, action, deviceID, outcome)
 	}
 	return err
 }
