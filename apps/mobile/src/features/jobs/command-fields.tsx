@@ -106,7 +106,6 @@ export function CommandFields({
         {...plainTyping}
         label={fieldLabels['parameters.command.line']}
         placeholder="docker compose restart web"
-        hint="As you would type it in a terminal there."
         error={problems['parameters.command.line']}
         minH={scale.size[10]}
         tallest={200}
