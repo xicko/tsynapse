@@ -355,9 +355,7 @@ test('Windows shows its notifications only to the app, so that switch stays besi
     nodeReport: { status, missing: [{ capability: 'notifications', reason }] },
   });
   expect(screen.getByText(`Not available: its notifications. ${reason}`)).toBeOnTheScreen();
-  expect(
-    screen.getByText(/switches for files, the shell and agents are not shown/),
-  ).toBeOnTheScreen();
+  expect(screen.getByText(/^The install command set up tsynapse here/)).toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'Shell' })).toBeNull();
   expect(button(mirror)).not.toBeChecked();
   fireEvent.press(button(mirror));
