@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, Problem, scale, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, growthOfLetters, Problem, scale, useShowsDialogs } from '@tsynapse/ui';
 import { RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
@@ -33,8 +33,10 @@ export function openCharacters(deviceId: string): void {
 }
 
 function Place({ children }: { readonly children: ReactNode }) {
+  const usual = useShowsDialogs() ? 5 : 4;
+  const inARow = Math.max(2, Math.ceil(usual / growthOfLetters()));
   return (
-    <View width={useShowsDialogs() ? '20%' : '25%'} p="$0.5">
+    <View width={`${100 / inARow}%`} p="$0.5">
       {children}
     </View>
   );

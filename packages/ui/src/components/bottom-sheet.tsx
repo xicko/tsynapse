@@ -7,6 +7,8 @@ import { SheetManager } from '../sheets';
 import { AboveContent } from '../sheets/above-content';
 import { SheetFrame } from '../sheets/sheet-frame';
 import type { SheetForm } from '../sheets/sheet-frame-props';
+import { oneLineOrTwo } from '../theme/letters';
+
 import { IconButton } from './icon-button';
 import { Reveal } from './reveal';
 import { Text } from './text';
@@ -33,7 +35,7 @@ function SheetHeader({ title, titleLines = 2, subtitle, onClose }: SheetHeaderPr
           {title}
         </Text>
         <Reveal open={Boolean(subtitle)}>
-          <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+          <Text fontSize="$2" color="$textMuted" numberOfLines={oneLineOrTwo()}>
             {subtitle}
           </Text>
         </Reveal>

@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentTakeBack } from '@tsynapse/api';
 
-import { BottomSheet, EmptyState, showToast, Text } from '@tsynapse/ui';
+import { BottomSheet, EmptyState, oneLineOrTwo, showToast, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
 
@@ -64,7 +64,7 @@ function FileLine({ path, about, added = 0, removed = 0 }: FileLineProps) {
         <Text fontSize="$3" numberOfLines={1}>
           {revealHidden(name)}
         </Text>
-        <Text fontSize="$1" color="$textMuted" numberOfLines={1}>
+        <Text fontSize="$1" color="$textMuted" numberOfLines={oneLineOrTwo()}>
           {revealHidden([about, folder].filter(Boolean).join(' · '))}
         </Text>
       </YStack>

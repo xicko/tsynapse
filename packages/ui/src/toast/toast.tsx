@@ -7,6 +7,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { useLiveRegion } from '../components/live-region';
 import { Text } from '../components/text';
+import { growthOfLetters } from '../theme/letters';
 import { scale } from '../theme/scale';
 import { Button } from '../components/button';
 import { motion } from '../theme/motion';
@@ -32,7 +33,8 @@ const looks = {
 
 const aboveTabs = scale.space[11];
 const belowStatusBar = scale.space[2];
-const roomForWords = scale.size[12];
+const mostGrowth = 2;
+const roomForWords = () => scale.size[12] * Math.min(growthOfLetters(), mostGrowth);
 const moves = {
   bottom: {
     entering: FadeInDown.duration(motion.standard),
@@ -74,7 +76,7 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
           flexGrow: 1,
           flexShrink: 1,
           flexBasis: 0,
-          minWidth: roomForWords,
+          minWidth: roomForWords(),
           flexDirection: 'row',
           alignItems: 'center',
           gap: scale.space[3],
