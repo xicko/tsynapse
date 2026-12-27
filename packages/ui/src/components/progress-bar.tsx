@@ -48,11 +48,12 @@ type PartProps = {
 };
 
 function KnownPart({ share, height, bg }: PartProps & { readonly share: number }) {
+  const missing = useDirection() === 'rtl' ? all - share : share - all;
   return (
     <Animated.View
       style={{
-        width: `${share}%`,
-        transitionProperty: 'width',
+        transform: [{ translateX: `${missing}%` }],
+        transitionProperty: 'transform',
         transitionDuration: useReducedMotion() ? 0 : motion.relaxed,
         transitionTimingFunction: settleCurve,
       }}

@@ -220,7 +220,6 @@ const movesWhatIsBeside = [
   'packages/ui/src/components/reveal.tsx',
 ];
 const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
-const waitsForRepair = ['packages/ui/src/components/progress-bar.tsx'];
 
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
@@ -367,7 +366,6 @@ export default defineConfig([
     files: isAskedAbove,
     rules: forbid(words, bareText, code, outsideOfJavaScript, underTheFinger, withoutLayout),
   },
-  { files: waitsForRepair, rules: forbid(words, bareText, code, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
