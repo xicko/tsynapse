@@ -33,6 +33,29 @@ test('a rule becomes a draft and the same rule again', () => {
   });
 });
 
+test('a rule that lost a computer, a job or its phone can be edited', () => {
+  const { triggerName: _, ...rule } = createRule({
+    actions: [
+      { kind: 'wake', deviceId: 'desk', targetName: 'desk' },
+      { kind: 'wake', deviceId: 'sold' },
+      { kind: 'run-job', jobId: 'deleted' },
+    ],
+  });
+  const draft = draftOf(rule);
+  expect(checkDraft(draft, '')).toEqual({
+    problems: { 'trigger.deviceId': 'Choose a device.', jobs: 'Choose a job.' },
+  });
+  expect(checkDraft({ ...draft, deviceId: 'phone', jobs: ['report'] }, '')).toMatchObject({
+    body: {
+      trigger: { kind: 'home', deviceId: 'phone' },
+      actions: [
+        { kind: 'wake', deviceId: 'desk' },
+        { kind: 'run-job', jobId: 'report' },
+      ],
+    },
+  });
+});
+
 test('a rule for a message keeps its app, its words and the phone that rings', () => {
   const rule = createRule({
     trigger: { kind: 'message', appId: 'com.example.chat', words: 'urgent' },

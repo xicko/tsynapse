@@ -72,19 +72,23 @@ const devicesFor = (actions: Rule['actions'], wanted: ActionKind) =>
   present(actions.filter(({ kind }) => kind === wanted).map(({ deviceId }) => deviceId));
 
 export function draftOf(rule: Rule): RuleDraft {
-  const { name, trigger, triggerName, actions, mostPerHour: perHour } = rule;
+  const { name, trigger, triggerName, mostPerHour: perHour } = rule;
   const { appId } = trigger;
+  const isStarterGone = triggerName === undefined && trigger.kind !== 'agent-done';
+  const actions = rule.actions.filter(({ targetName }) => targetName !== undefined);
   return {
     name: name === asName(sentenceOf(rule)) ? '' : name,
     trigger: trigger.kind,
-    deviceId: trigger.deviceId,
+    deviceId: isStarterGone ? undefined : trigger.deviceId,
     words: trigger.words ?? '',
     app: appId ? { id: appId, name: triggerName ?? appId } : undefined,
     onlyApp: appId !== undefined,
     problem: trigger.problem,
-    endedJob: trigger.jobId,
-    tag: trigger.tagId,
-    does: [...new Set(actions.map(({ kind }) => kind))].filter((kind) => kind !== 'start-rules'),
+    endedJob: isStarterGone ? undefined : trigger.jobId,
+    tag: isStarterGone ? undefined : trigger.tagId,
+    does: [...new Set(rule.actions.map(({ kind }) => kind))].filter(
+      (kind) => kind !== 'start-rules',
+    ),
     computers: devicesFor(actions, 'wake'),
     phones: devicesFor(actions, 'ring'),
     jobs: present(actions.map(({ jobId }) => jobId)),
