@@ -37,6 +37,7 @@ const deeds: Readonly<Record<string, (target: string) => string>> = {
   'run-job': (job) => `run ${job}`,
   message: (text) => `send “${text}”`,
   ring: (phone) => `ring ${phone}`,
+  'send-page': (page) => `send ${page}`,
   'pause-agents': (agents) => `pause ${agents}`,
   'resume-agents': (agents) => `let ${agents} go on`,
 } satisfies Record<ActionKind, (target: string) => string>;
@@ -46,6 +47,7 @@ const lost: Readonly<Record<string, string>> = {
   'run-job': 'run a job that is gone',
   message: 'send a message',
   ring: 'ring a phone that is gone',
+  'send-page': 'send a page to a computer that is gone',
   'pause-agents': 'pause all agents',
   'resume-agents': 'let all agents go on',
 } satisfies Record<ActionKind, string>;

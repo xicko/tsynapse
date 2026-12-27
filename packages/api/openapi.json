@@ -155,7 +155,7 @@
         "additionalProperties": false,
         "properties": {
           "deviceId": {
-            "description": "For wake: the computer that is woken. For ring: the phone that rings",
+            "description": "For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it",
             "maxLength": 200,
             "type": "string"
           },
@@ -165,7 +165,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it",
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it",
             "enum": [
               "wake",
               "run-job",
@@ -173,6 +173,7 @@
               "ring",
               "pause-agents",
               "resume-agents",
+              "send-page",
               "start-rules"
             ],
             "type": "string"
@@ -180,6 +181,11 @@
           "text": {
             "description": "Only for message: what the devices of the owner show",
             "maxLength": 500,
+            "type": "string"
+          },
+          "url": {
+            "description": "Only for send-page: the address of the page, with http or https",
+            "maxLength": 2000,
             "type": "string"
           }
         },
@@ -10835,7 +10841,7 @@
         "additionalProperties": false,
         "properties": {
           "deviceId": {
-            "description": "For wake: the computer that is woken. For ring: the phone that rings",
+            "description": "For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it",
             "maxLength": 200,
             "type": "string"
           },
@@ -10845,7 +10851,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it",
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it",
             "enum": [
               "wake",
               "run-job",
@@ -10853,6 +10859,7 @@
               "ring",
               "pause-agents",
               "resume-agents",
+              "send-page",
               "start-rules"
             ],
             "type": "string"
@@ -10864,6 +10871,11 @@
           "text": {
             "description": "Only for message: what the devices of the owner show",
             "maxLength": 500,
+            "type": "string"
+          },
+          "url": {
+            "description": "Only for send-page: the address of the page, with http or https",
+            "maxLength": 2000,
             "type": "string"
           }
         },

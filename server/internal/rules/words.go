@@ -56,6 +56,8 @@ func does(action core.Action, name string) string {
 		return "run " + name
 	case core.ActionRing:
 		return "ring " + name
+	case core.ActionSendPage:
+		return "send " + name
 	case core.ActionPauseAgents:
 		return "pause " + name
 	case core.ActionResumeAgents:

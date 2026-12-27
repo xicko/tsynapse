@@ -56,6 +56,9 @@ beforeEach(() => {
     kinds: [{ kind: 'computer-disk', label: 'The disk of a computer is full', muted: false }],
   });
   hub.answer('get', '/tags', { items: [] });
+  hub.answer('get', '/message-computers', {
+    items: [{ deviceId: 'desk', readAt: '2026-12-26T00:00:00Z' }],
+  });
   hub.answer('get', '/devices', {
     items: [
       createDevice({ id: 'phone', displayName: 'phone', os: 'android' }),
@@ -175,6 +178,32 @@ test('a message of one app rings a phone', async () => {
         name: 'When a message with “urgent” comes, ring phone',
         trigger: { kind: 'message', words: 'urgent' },
         actions: [{ kind: 'ring', deviceId: 'phone' }],
+        mostPerHour: 6,
+        enabled: true,
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
+test('a page is sent to a computer that shows messages', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  fireEvent.press(await screen.findByRole('radio', { name: 'phone' }));
+  pick('checkbox', 'Send a page to a computer');
+  fireEvent.press(await screen.findByRole('checkbox', { name: 'desk' }));
+  expect(screen.queryByRole('checkbox', { name: 'server' })).toBeNull();
+  fireEvent.changeText(screen.getByLabelText('Page'), 'https://example.com/board/');
+  const sentence = 'When phone comes home, send example.com/board to desk';
+  expect(screen.getByText(sentence)).toBeOnTheScreen();
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toEqual([
+      {
+        name: sentence,
+        trigger: { kind: 'home', deviceId: 'phone' },
+        actions: [{ kind: 'send-page', deviceId: 'desk', url: 'https://example.com/board/' }],
         mostPerHour: 6,
         enabled: true,
       },

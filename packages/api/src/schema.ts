@@ -3894,7 +3894,7 @@ export interface components {
       readonly action: 'open' | 'stop' | 'info' | 'uninstall';
     };
     readonly Action: {
-      /** @description For wake: the computer that is woken. For ring: the phone that rings */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -3902,13 +3902,22 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
       readonly kind:
-        'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents' | 'start-rules';
+        | 'wake'
+        | 'run-job'
+        | 'message'
+        | 'ring'
+        | 'pause-agents'
+        | 'resume-agents'
+        | 'send-page'
+        | 'start-rules';
       /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
+      /** @description Only for send-page: the address of the page, with http or https */
+      readonly url?: string;
     };
     readonly ActivityInputBody: {
       /** @description Somebody uses the calling device now. Holds for the time in seconds, so say it again before that */
@@ -8289,7 +8298,7 @@ export interface components {
       readonly triggerName?: string;
     };
     readonly RuleAction: {
-      /** @description For wake: the computer that is woken. For ring: the phone that rings */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -8297,15 +8306,24 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
       readonly kind:
-        'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents' | 'start-rules';
+        | 'wake'
+        | 'run-job'
+        | 'message'
+        | 'ring'
+        | 'pause-agents'
+        | 'resume-agents'
+        | 'send-page'
+        | 'start-rules';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
       /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
+      /** @description Only for send-page: the address of the page, with http or https */
+      readonly url?: string;
     };
     readonly RuleRun: {
       /**

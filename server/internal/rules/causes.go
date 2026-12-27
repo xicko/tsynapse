@@ -37,10 +37,10 @@ func (c *causes) note(rule string, action core.Action, now time.Time) {
 		c.awaited[action.DeviceID] = cause{rule: rule, until: now.Add(wakingFor)}
 	case core.ActionRunJob:
 		c.awaited[strings.ToLower(action.JobID)] = cause{rule: rule, until: now.Add(workingFor)}
-	case core.ActionMessage:
+	case core.ActionMessage, core.ActionSendPage:
 		c.sent = append(c.sent, sentText{
 			cause:  cause{rule: rule, until: now.Add(sendingFor)},
-			phrase: secrecy.Folded(rule + " " + action.Text),
+			phrase: secrecy.Folded(rule + " " + action.Text + action.URL),
 		})
 		c.sent = c.sent[max(0, len(c.sent)-mostSent):]
 	default:

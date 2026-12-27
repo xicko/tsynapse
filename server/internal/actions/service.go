@@ -23,6 +23,7 @@ type Hands struct {
 	Jobs   core.JobStarter
 	Ringer core.Ringer
 	Pauser core.AgentPauser
+	Pages  core.PageSender
 }
 
 type Service struct {
@@ -53,11 +54,26 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 			return core.ActionTarget{}, fmt.Errorf("read the id of a job: %w", err)
 		}
 		return s.hands.Jobs.Startable(ctx, jobID)
+	case core.ActionSendPage:
+		page, err := s.hands.Pages.PageAt(action.URL)
+		if err != nil {
+			return core.ActionTarget{}, huma.Error422UnprocessableEntity(err.Error())
+		}
+		device, err := s.devices.Find(ctx, action.DeviceID)
+		if err != nil {
+			return core.ActionTarget{}, err
+		}
+		return core.ActionTarget{Name: shortAddress(page) + " to " + device.DisplayName()}, nil
 	case core.ActionPauseAgents, core.ActionResumeAgents:
 		return core.ActionTarget{Name: allAgents, StartsAgent: action.Kind == core.ActionResumeAgents}, nil
 	default:
 		return core.ActionTarget{Name: action.Text}, nil
 	}
+}
+
+func shortAddress(page string) string {
+	_, address, _ := strings.Cut(page, "://")
+	return strings.TrimSuffix(address, "/")
 }
 
 func misfit(action core.Action) string {
@@ -77,6 +93,10 @@ func misfit(action core.Action) string {
 	case core.ActionMessage:
 		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text}) {
 			return "a message needs a text that is not blank and nothing else"
+		}
+	case core.ActionSendPage:
+		if action.DeviceID == "" || action.URL == "" || action != (core.Action{Kind: action.Kind, DeviceID: action.DeviceID, URL: action.URL}) {
+			return "sending a page needs a url and a deviceId and nothing else"
 		}
 	case core.ActionPauseAgents, core.ActionResumeAgents:
 		if action != (core.Action{Kind: action.Kind}) {
@@ -100,6 +120,8 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 		return "Runs " + target.Name, s.hands.Jobs.MayStart(ctx, uuid.MustParse(action.JobID))
 	case core.ActionRing:
 		return "Rings " + target.Name, s.hands.Ringer.Ringable(ctx, action.DeviceID)
+	case core.ActionSendPage:
+		return "Sends " + target.Name, s.hands.Pages.TakesPages(ctx, action.DeviceID)
 	case core.ActionPauseAgents:
 		return "Pauses " + target.Name, nil
 	case core.ActionResumeAgents:
@@ -121,6 +143,8 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return "Started " + target.Name, s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID))
 	case core.ActionRing:
 		return "Rang " + target.Name, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
+	case core.ActionSendPage:
+		return "Sent " + target.Name, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
 	case core.ActionPauseAgents:
 		return "Paused " + target.Name, s.hands.Pauser.PauseAgents(ctx)
 	case core.ActionResumeAgents:

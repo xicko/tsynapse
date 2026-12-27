@@ -73,31 +73,46 @@ func (s *Service) listComputers(ctx context.Context, _ *core.Empty) (*core.Outpu
 }
 
 func (s *Service) openPage(ctx context.Context, input *OpenPageInput) (*core.Empty, error) {
-	page, err := pageAt(input.Body.URL)
-	if err != nil {
-		return nil, huma.Error422UnprocessableEntity(err.Error())
-	}
+	caller, _ := identity.FromContext(ctx)
+	return nil, s.SendPage(ctx, input.DeviceID, input.Body.URL, core.CallerName(ctx, s.dependencies.Devices, caller))
+}
+
+func (s *Service) PageAt(address string) (string, error) {
+	return pageAt(address)
+}
+
+func (s *Service) TakesPages(ctx context.Context, deviceID string) error {
 	found, err := s.computers(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if !slices.ContainsFunc(found, func(computer MessageComputer) bool { return computer.DeviceID == input.DeviceID }) {
-		return nil, huma.Error409Conflict("this computer shows no messages. Open the tsynapse app there once")
+	if !slices.ContainsFunc(found, func(computer MessageComputer) bool { return computer.DeviceID == deviceID }) {
+		return huma.Error409Conflict("this computer shows no messages. Open the tsynapse app there once")
 	}
-	caller, _ := identity.FromContext(ctx)
+	return nil
+}
+
+func (s *Service) SendPage(ctx context.Context, deviceID, address, from string) error {
+	page, err := pageAt(address)
+	if err != nil {
+		return huma.Error422UnprocessableEntity(err.Error())
+	}
+	if err := s.TakesPages(ctx, deviceID); err != nil {
+		return err
+	}
 	err = s.Send(ctx, core.Message{
-		Title:        "A page from " + core.CallerName(ctx, s.dependencies.Devices, caller),
+		Title:        "A page from " + from,
 		Body:         page,
 		Category:     pageCategory,
 		Key:          pageKey + uuid.NewString(),
 		Data:         map[string]string{"url": page},
-		OnlyDeviceID: input.DeviceID,
+		OnlyDeviceID: deviceID,
 		OnlyPushed:   true,
 	})
 	if errors.Is(err, errQueueFull) || errors.Is(err, errStopped) {
-		return nil, huma.Error503ServiceUnavailable(err.Error())
+		return huma.Error503ServiceUnavailable(err.Error())
 	}
-	return nil, err
+	return err
 }
 
 func pageAt(text string) (string, error) {

@@ -252,6 +252,18 @@ func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	bench.wantRuns(rule, "done: Did a message", "skipped: “Tell me” caused this, and a rule never starts another one", "done: Did a message")
 }
 
+func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	board := core.Action{Kind: core.ActionSendPage, DeviceID: deskID, URL: "https://example.com/urgent"}
+	bench.actions.names[board] = "example.com/urgent to desk"
+	rule := bench.create("Tell me", RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, board)
+	bench.arrive("com.example.mail", "Anna", "Urgent")
+	bench.arrive("com.example.push", "A page from Tell me", board.URL)
+	bench.wantRan(board)
+	bench.wantRuns(rule, "skipped: “Tell me” caused this, and a rule never starts another one", "done: Did example.com/urgent to desk")
+}
+
 func TestARuleHasALimitForAnHour(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)

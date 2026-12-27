@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -65,13 +66,29 @@ func (d *doer) ResumeAgents(context.Context) error {
 	return d.err
 }
 
+func (d *doer) PageAt(address string) (string, error) {
+	if !strings.HasPrefix(address, "https://") {
+		return "", errors.New("not a page")
+	}
+	return address, nil
+}
+
+func (d *doer) TakesPages(context.Context, string) error {
+	return d.err
+}
+
+func (d *doer) SendPage(_ context.Context, deviceID, page, from string) error {
+	d.did = append(d.did, "send "+page+" to "+deviceID+" from "+from)
+	return d.err
+}
+
 var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}
 	hands := &doer{}
-	return New(fixture.Dependencies, Hands{Waker: hands, Jobs: hands, Ringer: hands, Pauser: hands}), hands, fixture
+	return New(fixture.Dependencies, Hands{Waker: hands, Jobs: hands, Ringer: hands, Pauser: hands, Pages: hands}), hands, fixture
 }
 
 func TestActionsAreDone(t *testing.T) {
@@ -86,6 +103,7 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
+		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, core.ActionTarget{Name: "example.com to desk"}, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
 		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
 		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents", StartsAgent: true}, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
@@ -123,6 +141,10 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionRing},
 		{Kind: core.ActionRing, DeviceID: "n1", Text: "Hello"},
 		{Kind: core.ActionPauseAgents, DeviceID: "n1"},
+		{Kind: core.ActionSendPage, DeviceID: "n1"},
+		{Kind: core.ActionSendPage, URL: "https://example.com"},
+		{Kind: core.ActionSendPage, DeviceID: "n1", URL: "file:///etc/passwd"},
+		{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com", Text: "Look"},
 		{Kind: core.ActionStartRules},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
@@ -136,6 +158,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 	for _, action := range []core.Action{
 		{Kind: core.ActionWake, DeviceID: "n2"},
 		{Kind: core.ActionRing, DeviceID: "n2"},
+		{Kind: core.ActionSendPage, DeviceID: "n2", URL: "https://example.com"},
 		{Kind: core.ActionRunJob, JobID: uuid.NewString()},
 	} {
 		if _, err := service.Run(t.Context(), source, action); !errors.Is(err, core.ErrNotFound) {

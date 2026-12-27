@@ -6,6 +6,7 @@ import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 import { useTags } from '@/features/tags/tags-queries';
+import { usePageScreens } from '@/features/pages/page-computers';
 import { useProblems } from '@/features/problems/problems-queries';
 
 import { aboutAgents, chosenApp, type RuleDraft } from './rule-draft';
@@ -20,11 +21,14 @@ const named = ({ id, displayName }: Device): Choice => ({ value: id, label: disp
 const labelOf = (choices: readonly Choice[], id: string) =>
   choices.find(({ value }) => value === id)?.label;
 
+const shortAddress = (page: string) => page.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
 export function useRuleTargets() {
   const { data: devices } = useDevices();
   const { data: jobs } = useJobs();
   const { kinds } = useProblems();
   const { data: tags } = useTags();
+  const { data: shown } = usePageScreens();
   const all = devices ?? [];
   const wakeable = all.filter((device) => isComputer(device) && !device.hostsHub);
   return {
@@ -34,6 +38,8 @@ export function useRuleTargets() {
     everyComputer: all.filter(isComputer).map(named),
     computers: wakeable.map(named),
     ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
+    screens: all.filter(({ id }) => shown?.items.some((one) => one.deviceId === id)).map(named),
+    screensAreKnown: devices !== undefined && shown !== undefined,
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     problems: kinds.map(({ kind, label }): Choice => ({ value: kind, label })),
     tags: tags?.map(({ id, name }): Choice => ({ value: id, label: name })),
@@ -72,7 +78,8 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
 }
 
 export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
-  const { does, computers, jobs, phones, text } = draft;
+  const { does, computers, jobs, phones, screens, text } = draft;
+  const page = shortAddress(draft.page.trim());
   const message = text.trim();
   return {
     happens: happensIn(draft, targets),
@@ -86,6 +93,12 @@ export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
       ...aboutAgents(does).map((kind) => actionWords(kind, undefined)),
       ...(does.includes('ring')
         ? phones.map((id) => actionWords('ring', labelOf(targets.ringing, id)))
+        : []),
+      ...(does.includes('send-page') && page
+        ? screens.map((id) => {
+            const screen = labelOf(targets.screens, id);
+            return actionWords('send-page', screen && `${page} to ${screen}`);
+          })
         : []),
       ...(does.includes('message') && message ? [actionWords('message', message)] : []),
     ],

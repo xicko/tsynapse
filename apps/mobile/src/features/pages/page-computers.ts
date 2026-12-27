@@ -29,6 +29,11 @@ export const pageComputersOptions = (api: Api) =>
     },
   });
 
+export function usePageScreens() {
+  const { api } = useHub();
+  return useQuery(pageComputersOptions(api));
+}
+
 export function usePageComputers(enabled = true): readonly PageComputer[] {
   const { api } = useHub();
   const { data: devices } = useDevices();

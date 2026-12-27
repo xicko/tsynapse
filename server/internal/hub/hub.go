@@ -143,7 +143,7 @@ func (h *Hub) buildModules() []core.Module {
 	foldersService.UseTrust(nodesService)
 	jobsService := jobs.New(dependencies, devicesService)
 	pushService.TellDeliveries(jobsService.NoteDeliveries)
-	actionsService := actions.New(dependencies, actions.Hands{Waker: devicesService, Jobs: jobsService, Ringer: pushService, Pauser: loadService})
+	actionsService := actions.New(dependencies, actions.Hands{Waker: devicesService, Jobs: jobsService, Ringer: pushService, Pauser: loadService, Pages: pushService})
 	rulesService := rules.New(dependencies, devicesService, actionsService)
 	devicesService.TellMoments(rulesService.Note)
 	notificationsService.TellMoments(rulesService.Note)

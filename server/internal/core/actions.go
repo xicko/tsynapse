@@ -18,14 +18,16 @@ const (
 	ActionRing         ActionKind = "ring"
 	ActionPauseAgents  ActionKind = "pause-agents"
 	ActionResumeAgents ActionKind = "resume-agents"
+	ActionSendPage     ActionKind = "send-page"
 	ActionStartRules   ActionKind = "start-rules"
 )
 
 type Action struct {
-	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents,start-rules" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. start-rules: only for a tag, which then does nothing but start the rules that name it"`
-	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"For wake: the computer that is woken. For ring: the phone that rings"`
+	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents,send-page,start-rules" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it"`
+	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it"`
 	JobID    string     `json:"jobId,omitempty" format:"uuid" doc:"Only for run-job: the job that runs now"`
 	Text     string     `json:"text,omitempty" maxLength:"500" doc:"Only for message: what the devices of the owner show"`
+	URL      string     `json:"url,omitempty" maxLength:"2000" doc:"Only for send-page: the address of the page, with http or https"`
 }
 
 type ActionSource struct {
@@ -59,6 +61,12 @@ type JobStarter interface {
 type AgentPauser interface {
 	PauseAgents(ctx context.Context) error
 	ResumeAgents(ctx context.Context) error
+}
+
+type PageSender interface {
+	PageAt(address string) (string, error)
+	TakesPages(ctx context.Context, deviceID string) error
+	SendPage(ctx context.Context, deviceID, page, from string) error
 }
 
 type Ringer interface {

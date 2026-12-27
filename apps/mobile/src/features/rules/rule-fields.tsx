@@ -24,6 +24,7 @@ const deeds = [
   { value: 'run-job', label: 'Run a job' },
   { value: 'message', label: 'Send me a message' },
   { value: 'ring', label: 'Ring a phone' },
+  { value: 'send-page', label: 'Send a page to a computer' },
   { value: 'pause-agents', label: 'Pause all agents' },
   { value: 'resume-agents', label: 'Let all agents go on' },
 ] as const satisfies readonly { readonly value: ActionKind; readonly label: string }[];
@@ -42,6 +43,8 @@ function Nothing({ children }: { readonly children: string }) {
     </Text>
   );
 }
+
+const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'text'] as const;
 
 const noJobs = 'There is no job yet. Make one under Jobs first.';
 const anyApp = 'any';
@@ -189,6 +192,36 @@ export function TriggerFields(props: RuleFieldsProps) {
   );
 }
 
+function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  if (targets.screensAreKnown && targets.screens.length === 0) {
+    return <Nothing>No computer shows messages yet. Open the tsynapse app on one first.</Nothing>;
+  }
+  return (
+    <YStack gap="$4">
+      <TextField
+        label="Page"
+        placeholder="https://example.com"
+        value={draft.page}
+        error={problems.page}
+        maxLength={2000}
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        onChangeText={(page) => onChange({ page }, 'page')}
+      />
+      <MultiChoiceGroup
+        label="To"
+        choices={targets.screens}
+        selected={draft.screens}
+        error={problems.screens}
+        hint="A press on the message there opens it."
+        onChange={(screens) => onChange({ screens }, 'screens', 'actions')}
+      />
+    </YStack>
+  );
+}
+
 export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   const { does, computers, jobs, phones, text } = draft;
   const isKnown = targets.areKnown;
@@ -199,9 +232,7 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
         choices={deeds}
         selected={does}
         error={problems.actions}
-        onChange={(chosen) =>
-          onChange({ does: chosen }, 'actions', 'computers', 'jobs', 'phones', 'text')
-        }
+        onChange={(chosen) => onChange({ does: chosen }, 'actions', ...actionParts)}
       />
       <Reveal open={does.includes('wake')} follows inGap="$4">
         {isKnown && targets.computers.length === 0 ? (
@@ -243,6 +274,9 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
             onChange={(chosen) => onChange({ phones: chosen }, 'phones', 'actions')}
           />
         )}
+      </Reveal>
+      <Reveal open={does.includes('send-page')} follows inGap="$4">
+        <PageFields draft={draft} targets={targets} problems={problems} onChange={onChange} />
       </Reveal>
       <Reveal open={does.includes('message')} follows inGap="$4">
         <TextField

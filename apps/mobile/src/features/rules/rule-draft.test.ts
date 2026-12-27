@@ -216,3 +216,27 @@ test('a sentence says what a rule does, also when a part is gone or newer than t
     'When there is something that this app does not know yet, do something that this app does not know yet',
   );
 });
+
+test('a rule sends a page to two computers and stays what it is', () => {
+  const url = 'https://example.com/board';
+  const rule = createRule({
+    actions: [
+      { kind: 'send-page', deviceId: 'desk', url, targetName: 'example.com/board to desk' },
+      { kind: 'send-page', deviceId: 'attic', url, targetName: 'example.com/board to attic' },
+    ],
+  });
+  const draft = draftOf(rule);
+  expect(sentenceOf(rule)).toBe(
+    'When phone comes home, send example.com/board to desk and send example.com/board to attic',
+  );
+  expect(actionsOf(draft)).toEqual([
+    { kind: 'send-page', deviceId: 'desk', url },
+    { kind: 'send-page', deviceId: 'attic', url },
+  ]);
+  expect(checkDraft({ ...draft, page: 'example.com', screens: [] }, '')).toEqual({
+    problems: {
+      page: 'Enter an address that begins with https://.',
+      screens: 'Choose a computer.',
+    },
+  });
+});

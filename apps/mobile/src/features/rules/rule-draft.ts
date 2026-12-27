@@ -22,6 +22,8 @@ export type RuleDraft = {
   readonly computers: readonly string[];
   readonly jobs: readonly string[];
   readonly phones: readonly string[];
+  readonly page: string;
+  readonly screens: readonly string[];
   readonly text: string;
   readonly perHour: number | undefined;
 };
@@ -37,6 +39,8 @@ export const ruleFields = [
   'computers',
   'jobs',
   'phones',
+  'page',
+  'screens',
   'text',
   'mostPerHour',
 ] as const;
@@ -62,6 +66,8 @@ export function newDraft(app?: RuleApp): RuleDraft {
     computers: [],
     jobs: [],
     phones: [],
+    page: '',
+    screens: [],
     text: '',
     perHour: usualPerHour,
   };
@@ -91,6 +97,8 @@ export function draftOf(rule: Rule): RuleDraft {
     ),
     computers: devicesFor(actions, 'wake'),
     phones: devicesFor(actions, 'ring'),
+    page: actions.find(({ url }) => url)?.url ?? '',
+    screens: devicesFor(actions, 'send-page'),
     jobs: present(actions.map(({ jobId }) => jobId)),
     text: present(actions.map(({ text }) => text)).join('\n'),
     perHour,
@@ -132,7 +140,11 @@ function triggerOf(draft: RuleDraft): RuleTrigger | undefined {
 export const aboutAgents = (does: readonly ActionKind[]) =>
   does.filter((kind) => kind === 'pause-agents' || kind === 'resume-agents');
 
-export function actionsOf({ does, computers, jobs, phones, text }: RuleDraft): Action[] {
+const isPage = (address: string) => /^https?:\/\/[^\s/]/i.test(address);
+
+export function actionsOf(draft: RuleDraft): Action[] {
+  const { does, computers, jobs, phones, screens, text } = draft;
+  const url = draft.page.trim();
   return [
     ...(does.includes('wake')
       ? computers.map((deviceId): Action => ({ kind: 'wake', deviceId }))
@@ -141,6 +153,9 @@ export function actionsOf({ does, computers, jobs, phones, text }: RuleDraft): A
     ...aboutAgents(does).map((kind): Action => ({ kind })),
     ...(does.includes('ring')
       ? phones.map((deviceId): Action => ({ kind: 'ring', deviceId }))
+      : []),
+    ...(does.includes('send-page')
+      ? screens.map((deviceId): Action => ({ kind: 'send-page', deviceId, url }))
       : []),
     ...(does.includes('message') && text.trim()
       ? [{ kind: 'message', text: text.trim() } as const]
@@ -161,7 +176,7 @@ const missingIn: Partial<Record<TriggerKind, RuleProblems>> = {
 };
 
 export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
-  const { name, does, computers, jobs, phones, text, perHour } = draft;
+  const { name, does, computers, jobs, phones, page, screens, text, perHour } = draft;
   const trigger = triggerOf(draft);
   const actions = actionsOf(draft);
   const problems: RuleProblems = {
@@ -170,6 +185,12 @@ export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
     ...(does.includes('wake') && computers.length === 0 ? { computers: 'Choose a computer.' } : {}),
     ...(does.includes('run-job') && jobs.length === 0 ? { jobs: 'Choose a job.' } : {}),
     ...(does.includes('ring') && phones.length === 0 ? { phones: 'Choose a phone.' } : {}),
+    ...(does.includes('send-page') && !isPage(page.trim())
+      ? { page: 'Enter an address that begins with https://.' }
+      : {}),
+    ...(does.includes('send-page') && screens.length === 0
+      ? { screens: 'Choose a computer.' }
+      : {}),
     ...(does.includes('message') && !text.trim() ? { text: 'Enter a message.' } : {}),
     ...(aboutAgents(does).length > 1
       ? { actions: 'Pause the agents or let them go on, not both.' }
