@@ -16,7 +16,7 @@ export function ReceiveFolder({ shell, folder }: ReceiveFolderProps) {
   const { busy, run } = useDesktopAction('Folder for files');
   return (
     <YStack gap="$0.5">
-      <Text pl="$3" fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
+      <Text fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
         {folder}
       </Text>
       <OpenReceiveFolder />

@@ -16,7 +16,7 @@ export function AgentFolders({ shell, folders }: AgentFoldersProps) {
   return (
     <YStack gap="$0.5">
       {folders.map((folder) => (
-        <XStack key={folder} items="center" gap="$2" pl="$3">
+        <XStack key={folder} items="center" gap="$2">
           <Text flex={1} fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
             {folder}
           </Text>
