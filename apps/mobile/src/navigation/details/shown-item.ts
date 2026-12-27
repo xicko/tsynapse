@@ -3,7 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useHasDetails } from '../layout-store';
 
 export type ShownAs =
-  'show' | 'request' | 'changes' | 'helper' | 'page' | 'project' | 'terminal' | 'rule';
+  | 'show'
+  | 'request'
+  | 'changes'
+  | 'helper'
+  | 'page'
+  | 'project'
+  | 'pull'
+  | 'pulls'
+  | 'terminal'
+  | 'rule';
 
 export type ShownItem = {
   readonly shown: string | undefined;
