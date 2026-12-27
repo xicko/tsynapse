@@ -19,7 +19,7 @@ NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/inst
 .PHONY: build check cross current generate hub lint lint-other-systems test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
 
-build lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
+build cross lint-other-systems test monterey-tidy monterey-build monterey-test: | bin/CACHEDIR.TAG
 
 bin/CACHEDIR.TAG:
 	node ../scripts/mark-cache.mjs bin
@@ -32,7 +32,8 @@ check: tidy lint test cross current vuln monterey
 cross:
 	@for platform in $(PLATFORMS); do \
 		echo "build $$platform"; \
-		GOOS=$${platform%/*} GOARCH=$${platform#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/tsyn || exit 1; \
+		GOOS=$${platform%/*} GOARCH=$${platform#*/} CGO_ENABLED=0 go build -ldflags='-s -w' -o bin/another-system ./cmd/tsyn || exit 1; \
+		node ../scripts/check-program-size.mjs $$platform bin/another-system || exit 1; \
 	done
 
 current: generate
