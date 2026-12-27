@@ -58,6 +58,8 @@ func does(action core.Action, name string) string {
 		return "ring " + name
 	case core.ActionSendPage:
 		return "send " + name
+	case core.ActionStartAgent:
+		return "ask an agent " + name
 	case core.ActionPauseAgents:
 		return "pause " + name
 	case core.ActionResumeAgents:

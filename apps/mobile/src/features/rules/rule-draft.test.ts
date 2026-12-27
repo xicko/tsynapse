@@ -240,3 +240,26 @@ test('a rule sends a page to two computers and stays what it is', () => {
     },
   });
 });
+
+test('a rule keeps the task of its agent apart from its message', () => {
+  const rule = createRule({
+    actions: [
+      { kind: 'start-agent', text: 'Look', deviceId: 'desk', targetName: 'on desk “Look”' },
+      { kind: 'message', text: 'It is full', targetName: 'It is full' },
+    ],
+  });
+  const draft = draftOf(rule);
+  expect(sentenceOf(rule)).toBe(
+    'When phone comes home, ask an agent on desk “Look” and send “It is full”',
+  );
+  expect(actionsOf(draft)).toEqual([
+    { kind: 'start-agent', text: 'Look', deviceId: 'desk' },
+    { kind: 'message', text: 'It is full' },
+  ]);
+  expect(actionsOf({ ...draft, agentOn: undefined, does: ['start-agent'] })).toEqual([
+    { kind: 'start-agent', text: 'Look' },
+  ]);
+  expect(checkDraft({ ...draft, task: ' ' }, '')).toEqual({
+    problems: { task: 'Enter what it should do.' },
+  });
+});

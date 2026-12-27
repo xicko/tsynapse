@@ -132,6 +132,9 @@ func (s *Service) encodeActions(ctx context.Context, wanted []core.Action) ([]by
 			return nil, fmt.Errorf("read what an action is for: %w", err)
 		}
 	}
+	if starting := slices.DeleteFunc(slices.Clone(wanted), func(action core.Action) bool { return action.Kind != core.ActionStartAgent }); len(starting) > 1 {
+		return nil, refused("actions", "a rule starts one agent at most")
+	}
 	return encode(wanted)
 }
 

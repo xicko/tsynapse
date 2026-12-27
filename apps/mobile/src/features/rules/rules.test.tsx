@@ -212,6 +212,32 @@ test('a page is sent to a computer that shows messages', async () => {
   await sheetToClose('New rule');
 });
 
+test('a problem starts an agent with a task', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  await screen.findByRole('radio', { name: 'phone' });
+  pick('radio', 'There is a problem');
+  fireEvent.press(await screen.findByRole('radio', { name: 'The disk of a computer is full' }));
+  pick('checkbox', 'Start an agent');
+  fireEvent.changeText(screen.getByLabelText('What should it do?'), 'Look what fills it');
+  const sentence = 'When the disk of a computer is full, ask an agent “Look what fills it”';
+  expect(screen.getByText(sentence)).toBeOnTheScreen();
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toEqual([
+      {
+        name: sentence,
+        trigger: { kind: 'problem', problem: 'computer-disk' },
+        actions: [{ kind: 'start-agent', text: 'Look what fills it' }],
+        mostPerHour: 6,
+        enabled: true,
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
 test('a problem runs a job, and a job that fails sends a message', async () => {
   rules = [];
   await openRules();

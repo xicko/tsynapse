@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -15,7 +16,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
-const reportID = "0197f0a0-0000-7000-8000-000000000001"
+const (
+	reportID = "0197f0a0-0000-7000-8000-000000000001"
+	because  = "\n\nA rule of the owner asks this, because the disk is full. Nobody may be there to answer at once."
+)
 
 type doer struct {
 	did []string
@@ -82,13 +86,22 @@ func (d *doer) SendPage(_ context.Context, deviceID, page, from string) error {
 	return d.err
 }
 
-var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}}
+func (d *doer) WhyNoAgent(context.Context, string) error {
+	return d.err
+}
+
+func (d *doer) StartAgent(_ context.Context, task core.AgentTask) (string, error) {
+	d.did = append(d.did, fmt.Sprintf("start %+v", task))
+	return "Codex on attic", d.err
+}
+
+var source = core.ActionSource{Key: "tag:1", Name: "Door", Data: map[string]string{"ruleId": "1"}, DeviceID: "n5", Happened: "the disk is full"}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}
 	hands := &doer{}
-	return New(fixture.Dependencies, Hands{Waker: hands, Jobs: hands, Ringer: hands, Pauser: hands, Pages: hands}), hands, fixture
+	return New(fixture.Dependencies, Hands{Waker: hands, Jobs: hands, Ringer: hands, Pauser: hands, Pages: hands, Agents: hands}), hands, fixture
 }
 
 func TestActionsAreDone(t *testing.T) {
@@ -104,6 +117,8 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
 		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, core.ActionTarget{Name: "example.com to desk"}, "Sends example.com to desk", "Sent example.com to desk", "send https://example.com/ to n1 from Door"},
+		{core.Action{Kind: core.ActionStartAgent, Text: "Look"}, core.ActionTarget{Name: "“Look”", StartsAgent: true}, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
+		{core.Action{Kind: core.ActionStartAgent, Text: "Look", DeviceID: "n1"}, core.ActionTarget{Name: "on desk “Look”", StartsAgent: true}, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
 		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
 		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents", StartsAgent: true}, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
@@ -146,6 +161,10 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionSendPage, DeviceID: "n1", URL: "file:///etc/passwd"},
 		{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com", Text: "Look"},
 		{Kind: core.ActionStartRules},
+		{Kind: core.ActionStartAgent, DeviceID: "n1"},
+		{Kind: core.ActionStartAgent, Text: "Look", URL: "https://example.com"},
+		{Kind: core.ActionStartAgent, Text: strings.Repeat("a", longestTask+1)},
+		{Kind: core.ActionMessage, Text: strings.Repeat("a", longestMessage+1)},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
 	} {
@@ -158,6 +177,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 	for _, action := range []core.Action{
 		{Kind: core.ActionWake, DeviceID: "n2"},
 		{Kind: core.ActionRing, DeviceID: "n2"},
+		{Kind: core.ActionStartAgent, Text: "Look", DeviceID: "n2"},
 		{Kind: core.ActionSendPage, DeviceID: "n2", URL: "https://example.com"},
 		{Kind: core.ActionRunJob, JobID: uuid.NewString()},
 	} {

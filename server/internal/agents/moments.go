@@ -21,21 +21,21 @@ func (s *Service) tellDone(ctx context.Context, session store.AgentSession, ende
 	if ended != (outcome{text: finishedOutcome, deviceID: ended.deviceID}) {
 		return
 	}
-	ofJob, err := s.worksForJob(ctx, session)
+	bySystem, err := s.worksByItself(ctx, session)
 	if err != nil {
 		s.logger.Error("find out who gave an agent its task", "session", session.ID, "error", err)
 		return
 	}
-	if !ofJob {
+	if !bySystem {
 		s.tell(core.Moment{Kind: core.MomentAgentDone, DeviceID: session.NodeID})
 	}
 }
 
-func (s *Service) worksForJob(ctx context.Context, session store.AgentSession) (bool, error) {
+func (s *Service) worksByItself(ctx context.Context, session store.AgentSession) (bool, error) {
 	for range mostHandedOver {
 		sender, err := s.queries.FindWhoGaveAgentItsTask(ctx, session.ID)
 		if err == nil {
-			return sender == scheduledPrompt, nil
+			return sender != "", nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return false, fmt.Errorf("find the last task of an agent: %w", err)

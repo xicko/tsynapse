@@ -1,6 +1,8 @@
-import { ChoiceGroup, MultiChoiceGroup, Reveal, Section, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, MultiChoiceGroup, Reveal, Section, TextField, scale } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { Text, YStack } from 'tamagui';
+
+import { MultilineField } from '@/features/agents/multiline-field';
 
 import type { RuleDraft, RuleField, RuleProblems } from './rule-draft';
 import { isAboutHome, isAboutJob, type RuleTargets } from './rule-targets';
@@ -24,6 +26,7 @@ const deeds = [
   { value: 'run-job', label: 'Run a job' },
   { value: 'message', label: 'Send me a message' },
   { value: 'ring', label: 'Ring a phone' },
+  { value: 'start-agent', label: 'Start an agent' },
   { value: 'send-page', label: 'Send a page to a computer' },
   { value: 'pause-agents', label: 'Pause all agents' },
   { value: 'resume-agents', label: 'Let all agents go on' },
@@ -44,7 +47,7 @@ function Nothing({ children }: { readonly children: string }) {
   );
 }
 
-const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'text'] as const;
+const actionParts = ['computers', 'jobs', 'phones', 'page', 'screens', 'task', 'text'] as const;
 
 const noJobs = 'There is no job yet. Make one under Jobs first.';
 const anyApp = 'any';
@@ -222,6 +225,32 @@ function PageFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   );
 }
 
+function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
+  return (
+    <YStack gap="$4">
+      <MultilineField
+        label="What should it do?"
+        placeholder="Look what fills the disk"
+        value={draft.task}
+        error={problems.task}
+        maxLength={2000}
+        minH={scale.size[11]}
+        tallest={200}
+        onChangeText={(task) => onChange({ task }, 'task')}
+      />
+      <ChoiceGroup
+        label="On"
+        choices={[{ value: everywhere, label: 'Where it fits' }, ...targets.everyComputer]}
+        selected={draft.agentOn ?? everywhere}
+        hint="It hears what happened, and asks you before it does something."
+        onSelect={(chosen) =>
+          onChange({ agentOn: chosen === everywhere ? undefined : chosen }, 'task')
+        }
+      />
+    </YStack>
+  );
+}
+
 export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
   const { does, computers, jobs, phones, text } = draft;
   const isKnown = targets.areKnown;
@@ -277,6 +306,9 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
       </Reveal>
       <Reveal open={does.includes('send-page')} follows inGap="$4">
         <PageFields draft={draft} targets={targets} problems={problems} onChange={onChange} />
+      </Reveal>
+      <Reveal open={does.includes('start-agent')} follows inGap="$4">
+        <TaskFields draft={draft} targets={targets} problems={problems} onChange={onChange} />
       </Reveal>
       <Reveal open={does.includes('message')} follows inGap="$4">
         <TextField

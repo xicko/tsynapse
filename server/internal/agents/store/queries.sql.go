@@ -1547,7 +1547,7 @@ func (q *Queries) FindLinkedAgentAttachments(ctx context.Context, arg FindLinked
 
 const findWhoGaveAgentItsTask = `-- name: FindWhoGaveAgentItsTask :one
 SELECT detail FROM agent_events
-WHERE session_id = $1 AND kind = 'prompt' AND detail IN ('', 'scheduled')
+WHERE session_id = $1 AND kind = 'prompt' AND detail IN ('', 'scheduled', 'rule')
 ORDER BY sequence DESC LIMIT 1
 `
 

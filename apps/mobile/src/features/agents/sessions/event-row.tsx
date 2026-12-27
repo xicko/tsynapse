@@ -28,6 +28,7 @@ const stateTexts: Readonly<Record<string, string>> = {
 const senders: Readonly<Record<string, string>> = {
   automatic: 'Sent by the hub',
   scheduled: 'Sent at its time, as you planned',
+  rule: 'Sent by a rule',
   hand_over: 'Sent by the hub at the usage limit',
   manager: 'From the manager, another agent',
   opinion: 'Sent by the hub, as you asked',

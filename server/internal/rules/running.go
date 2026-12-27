@@ -133,7 +133,10 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if refusal != "" {
 		return result{state: stateSkipped, message: refusal}
 	}
-	ended := s.act(ctx, row, actions)
+	ended := s.act(ctx, row, actions, core.ActionSource{
+		Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()},
+		DeviceID: moment.DeviceID, Happened: s.whatHappened(ctx, trigger, moment),
+	})
 	outcome := core.Succeeded
 	if ended.state == stateFailed {
 		outcome = core.Failed
@@ -163,9 +166,8 @@ func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigg
 	return "", nil
 }
 
-func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action) result {
+func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action, source core.ActionSource) result {
 	ended := result{state: stateDone}
-	source := core.ActionSource{Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()}}
 	var told []string
 	for _, action := range actions {
 		done, err := s.actions.Run(ctx, source, action)
@@ -179,6 +181,24 @@ func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action
 	}
 	ended.message = strings.Join(told, "\n")
 	return ended
+}
+
+func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment core.Moment) string {
+	if trigger.Kind == core.MomentProblem {
+		trigger.Problem = moment.Problem
+	}
+	name, err := s.nameOf(ctx, trigger)
+	if err != nil {
+		return ""
+	}
+	told := happens(trigger, name)
+	if moment.DeviceID == "" || moment.DeviceID == trigger.DeviceID {
+		return told
+	}
+	if device, err := s.devices.Find(ctx, moment.DeviceID); err == nil {
+		told += ", on " + device.DisplayName()
+	}
+	return told
 }
 
 func (s *Service) inWords(row store.Rule, err error) string {

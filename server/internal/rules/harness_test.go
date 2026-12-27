@@ -38,6 +38,7 @@ type actionsStandIn struct {
 	names    map[core.Action]string
 	ran      []core.Action
 	callers  []string
+	sources  []core.ActionSource
 	failures map[core.Action]error
 }
 
@@ -57,13 +58,14 @@ func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (strin
 	return "Does " + target.Name, a.failures[action]
 }
 
-func (a *actionsStandIn) Run(ctx context.Context, _ core.ActionSource, action core.Action) (string, error) {
+func (a *actionsStandIn) Run(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
 	target, err := a.Target(ctx, action)
 	if err != nil {
 		return "", err
 	}
 	a.ran = append(a.ran, action)
 	a.callers = append(a.callers, loginOf(ctx))
+	a.sources = append(a.sources, source)
 	return "Did " + target.Name, a.failures[action]
 }
 

@@ -204,8 +204,8 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 	if isAutomatic(event.Text) {
 		sender = automaticPrompt
 	}
-	if c.session.BegunBy == begunBySchedule && c.session.LastSequence == 0 {
-		sender = scheduledPrompt
+	if c.session.LastSequence == 0 {
+		sender = cmp.Or(firstSenders[c.session.BegunBy], sender)
 	}
 	if isHandOver(event) {
 		sender = handOverPrompt

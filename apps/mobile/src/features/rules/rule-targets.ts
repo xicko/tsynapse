@@ -77,9 +77,16 @@ function happensIn(draft: RuleDraft, targets: RuleTargets): string | undefined {
   return name ? triggerWords({ kind }, name) : undefined;
 }
 
+function agentWords(task: string, on: string | undefined, { everyComputer }: RuleTargets): string {
+  if (!on) return actionWords('start-agent', `“${task}”`);
+  const computer = labelOf(everyComputer, on);
+  return actionWords('start-agent', computer && `on ${computer} “${task}”`);
+}
+
 export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
-  const { does, computers, jobs, phones, screens, text } = draft;
+  const { does, computers, jobs, phones, screens, agentOn, text } = draft;
   const page = shortAddress(draft.page.trim());
+  const task = draft.task.trim();
   const message = text.trim();
   return {
     happens: happensIn(draft, targets),
@@ -100,6 +107,7 @@ export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
             return actionWords('send-page', screen && `${page} to ${screen}`);
           })
         : []),
+      ...(does.includes('start-agent') && task ? [agentWords(task, agentOn, targets)] : []),
       ...(does.includes('message') && message ? [actionWords('message', message)] : []),
     ],
   };

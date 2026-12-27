@@ -53,7 +53,7 @@ func TestASuggestedRuleRunsForThePersonWhoAsked(t *testing.T) {
 	bench.happen(comesHome)
 	bench.wantRan(wakeDesk)
 
-	long := core.Action{Kind: core.ActionMessage, Text: strings.Repeat("ä", longestText)}
+	long := core.Action{Kind: core.ActionMessage, Text: strings.Repeat("ä", 500)}
 	bench.actions.names[long] = long.Text
 	id, err = bench.service.TurnOn(bench.asCaller(), core.SuggestedRule{Trigger: comesHome, Actions: []core.Action{long}})
 	if err != nil {

@@ -75,41 +75,50 @@ func (s *Service) listQuestionChoices(ctx context.Context, input *AgentQuestionC
 	if _, err := callerOf(ctx); err != nil {
 		return nil, err
 	}
-	told, problems := s.askProviders(ctx)
-	rooms, err := s.knownRooms(ctx)
+	found, obstacles, err := s.whoCanAnswer(ctx, input.NodeID, input.Provider)
 	if err != nil {
 		return nil, err
 	}
+	list := AgentQuestionChoiceList{Items: make([]AgentQuestionChoice, 0, len(found)), Obstacles: obstacles}
+	for index, one := range found {
+		list.Items = append(list.Items, one.shown(found[:index]))
+	}
+	return &core.Output[AgentQuestionChoiceList]{Body: list}, nil
+}
+
+func (s *Service) whoCanAnswer(ctx context.Context, nodeID, provider string) ([]candidate, []AgentQuestionObstacle, error) {
+	told, problems := s.askProviders(ctx)
+	rooms, err := s.knownRooms(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	paused, unplugged := s.pausedNodes(ctx), s.unplugged(ctx)
-	list := AgentQuestionChoiceList{Items: []AgentQuestionChoice{}, Obstacles: []AgentQuestionObstacle{}}
+	obstacles := []AgentQuestionObstacle{}
 	for _, problem := range problems {
-		list.Obstacles = append(list.Obstacles, AgentQuestionObstacle{NodeID: problem.NodeID, Message: problem.Message})
+		obstacles = append(obstacles, AgentQuestionObstacle{NodeID: problem.NodeID, Message: problem.Message})
 	}
 	var found []candidate
 	for _, node := range told {
 		if slices.Contains(paused, node.nodeID) {
-			list.Obstacles = append(list.Obstacles, AgentQuestionObstacle{NodeID: node.nodeID, Message: pausedProblem})
+			obstacles = append(obstacles, AgentQuestionObstacle{NodeID: node.nodeID, Message: pausedProblem})
 			continue
 		}
-		for _, provider := range node.Providers {
-			place := core.AgentPlace{NodeID: node.nodeID, Provider: provider.Name}
-			if message := whyNoAnswer(provider); message != "" {
-				list.Obstacles = append(list.Obstacles, AgentQuestionObstacle{NodeID: place.NodeID, Provider: place.Provider, Message: message})
+		for _, offered := range node.Providers {
+			place := core.AgentPlace{NodeID: node.nodeID, Provider: offered.Name}
+			if message := whyNoAnswer(offered); message != "" {
+				obstacles = append(obstacles, AgentQuestionObstacle{NodeID: place.NodeID, Provider: place.Provider, Message: message})
 				continue
 			}
 			room, isKnown := rooms[place]
 			found = append(found, candidate{
-				AgentPlace: place, effort: leastEffort(provider), room: room, isKnown: isKnown && s.stillHolds(room),
-				isChosen:  isChosenFor(place, input),
+				AgentPlace: place, effort: leastEffort(offered), room: room, isKnown: isKnown && s.stillHolds(room),
+				isChosen:  isChosenFor(place, nodeID, provider),
 				onBattery: slices.Contains(unplugged, node.nodeID),
 			})
 		}
 	}
 	slices.SortStableFunc(found, compareCandidates)
-	for index, one := range found {
-		list.Items = append(list.Items, one.shown(found[:index]))
-	}
-	return &core.Output[AgentQuestionChoiceList]{Body: list}, nil
+	return found, obstacles, nil
 }
 
 func whyNoAnswer(provider nodelink.AgentProvider) string {
@@ -119,9 +128,8 @@ func whyNoAnswer(provider nodelink.AgentProvider) string {
 	return oneLine(provider.Problem, detailLimit)
 }
 
-func isChosenFor(place core.AgentPlace, input *AgentQuestionChoicesInput) bool {
-	return (input.NodeID != "" || input.Provider != "") &&
-		cmp.Or(input.NodeID, place.NodeID) == place.NodeID && cmp.Or(input.Provider, place.Provider) == place.Provider
+func isChosenFor(place core.AgentPlace, nodeID, provider string) bool {
+	return (nodeID != "" || provider != "") && cmp.Or(nodeID, place.NodeID) == place.NodeID && cmp.Or(provider, place.Provider) == place.Provider
 }
 
 func leastEffort(provider nodelink.AgentProvider) string {

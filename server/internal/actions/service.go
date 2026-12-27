@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -16,6 +17,8 @@ const (
 	messageCategory  = "rules"
 	messageUsefulFor = 12 * time.Hour
 	allAgents        = "all agents"
+	longestMessage   = 500
+	longestTask      = 2000
 )
 
 type Hands struct {
@@ -24,6 +27,7 @@ type Hands struct {
 	Ringer core.Ringer
 	Pauser core.AgentPauser
 	Pages  core.PageSender
+	Agents core.AgentStarter
 }
 
 type Service struct {
@@ -64,11 +68,25 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 			return core.ActionTarget{}, err
 		}
 		return core.ActionTarget{Name: shortAddress(page) + " to " + device.DisplayName()}, nil
+	case core.ActionStartAgent:
+		where, err := s.whereAgentWorks(ctx, action.DeviceID)
+		return core.ActionTarget{Name: where + "“" + action.Text + "”", StartsAgent: true}, err
 	case core.ActionPauseAgents, core.ActionResumeAgents:
 		return core.ActionTarget{Name: allAgents, StartsAgent: action.Kind == core.ActionResumeAgents}, nil
 	default:
 		return core.ActionTarget{Name: action.Text}, nil
 	}
+}
+
+func (s *Service) whereAgentWorks(ctx context.Context, deviceID string) (string, error) {
+	if deviceID == "" {
+		return "", nil
+	}
+	device, err := s.devices.Find(ctx, deviceID)
+	if err != nil {
+		return "", err
+	}
+	return "on " + device.DisplayName() + " ", nil
 }
 
 func shortAddress(page string) string {
@@ -93,6 +111,16 @@ func misfit(action core.Action) string {
 	case core.ActionMessage:
 		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text}) {
 			return "a message needs a text that is not blank and nothing else"
+		}
+		if utf8.RuneCountInString(action.Text) > longestMessage {
+			return fmt.Sprintf("a message has up to %d letters", longestMessage)
+		}
+	case core.ActionStartAgent:
+		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text, DeviceID: action.DeviceID}) {
+			return "starting an agent needs a text that is not blank, and at most a deviceId with it"
+		}
+		if utf8.RuneCountInString(action.Text) > longestTask {
+			return fmt.Sprintf("the task of an agent has up to %d letters", longestTask)
 		}
 	case core.ActionSendPage:
 		if action.DeviceID == "" || action.URL == "" || action != (core.Action{Kind: action.Kind, DeviceID: action.DeviceID, URL: action.URL}) {
@@ -122,6 +150,8 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 		return "Rings " + target.Name, s.hands.Ringer.Ringable(ctx, action.DeviceID)
 	case core.ActionSendPage:
 		return "Sends " + target.Name, s.hands.Pages.TakesPages(ctx, action.DeviceID)
+	case core.ActionStartAgent:
+		return "Asks an agent " + target.Name, s.hands.Agents.WhyNoAgent(ctx, action.DeviceID)
 	case core.ActionPauseAgents:
 		return "Pauses " + target.Name, nil
 	case core.ActionResumeAgents:
@@ -145,6 +175,8 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return "Rang " + target.Name, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
 	case core.ActionSendPage:
 		return "Sent " + target.Name, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
+	case core.ActionStartAgent:
+		return s.startAgent(ctx, source, action)
 	case core.ActionPauseAgents:
 		return "Paused " + target.Name, s.hands.Pauser.PauseAgents(ctx)
 	case core.ActionResumeAgents:
@@ -160,4 +192,19 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 			ExpiresAt: s.now().Add(messageUsefulFor),
 		})
 	}
+}
+
+func (s *Service) startAgent(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
+	task := core.AgentTask{Text: action.Text, Title: action.Text, NodeID: action.DeviceID, OnlyHere: action.DeviceID != ""}
+	if task.NodeID == "" {
+		task.NodeID = source.DeviceID
+	}
+	if source.Happened != "" {
+		task.Text += "\n\nA rule of the owner asks this, because " + source.Happened + ". Nobody may be there to answer at once."
+	}
+	place, err := s.hands.Agents.StartAgent(ctx, task)
+	if err != nil {
+		return "", err
+	}
+	return "Asked " + place, nil
 }

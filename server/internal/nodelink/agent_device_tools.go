@@ -59,10 +59,10 @@ type DeviceRuleAsk struct {
 }
 
 type DeviceDeed struct {
-	Kind   string `json:"kind" jsonschema:"wake, ring, run-job, message, pause-agents or resume-agents"`
-	Device string `json:"device,omitempty" jsonschema:"for wake: the computer. For ring: the phone, which needs Android"`
+	Kind   string `json:"kind" jsonschema:"wake, ring, run-job, message, start-agent, pause-agents or resume-agents. start-agent: a new agent without a folder gets a task and asks the owner before it does something"`
+	Device string `json:"device,omitempty" jsonschema:"for wake: the computer. For ring: the phone, which needs Android. For start-agent: the computer, or none for the one that it is about, or one with room"`
 	Job    string `json:"job,omitempty" jsonschema:"for run-job: the name of the job. A job can be a prompt for an agent"`
-	Text   string `json:"text,omitempty" jsonschema:"for message: what the owner reads"`
+	Text   string `json:"text,omitempty" jsonschema:"for message: what the owner reads. For start-agent: its task, as one would write it to an agent. It is told what happened"`
 }
 
 type AgentRecipient struct {

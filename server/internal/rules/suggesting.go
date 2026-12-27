@@ -17,13 +17,12 @@ import (
 const (
 	longestName  = 100
 	longestWords = 200
-	longestText  = 500
 
-	errNoPerson = core.AgentRefusalError("A rule belongs to a person, and nobody with a login gave you this task.")
-	errNoDeeds  = core.AgentRefusalError("Say one to three things that the rule does.")
-	errPerHour  = core.AgentRefusalError("A rule runs from 1 to 60 times in an hour.")
-	errTooLong  = core.AgentRefusalError("A name has up to 100 letters, words to look for up to 200 and a message up to 500.")
-	errNoSuch   = core.AgentRefusalError("A rule cannot do that. The description of this tool lists what can start a rule and what it can do.")
+	errNoPerson = core.AgentRefusal("A rule belongs to a person, and nobody with a login gave you this task.")
+	errNoDeeds  = core.AgentRefusal("Say one to three things that the rule does.")
+	errPerHour  = core.AgentRefusal("A rule runs from 1 to 60 times in an hour.")
+	errTooLong  = core.AgentRefusal("A name has up to 100 letters, words to look for up to 200.")
+	errNoSuch   = core.AgentRefusal("A rule cannot do that. The description of this tool lists what can start a rule and what it can do.")
 )
 
 func (s *Service) UseJobs(jobs core.JobNames) {
@@ -99,8 +98,7 @@ func (s *Service) TurnOn(ctx context.Context, suggested core.SuggestedRule) (str
 }
 
 func isTooLong(suggested core.SuggestedRule) bool {
-	return utf8.RuneCountInString(suggested.Name) > longestName || utf8.RuneCountInString(suggested.Trigger.Words) > longestWords ||
-		slices.ContainsFunc(suggested.Actions, func(action core.Action) bool { return utf8.RuneCountInString(action.Text) > longestText })
+	return utf8.RuneCountInString(suggested.Name) > longestName || utf8.RuneCountInString(suggested.Trigger.Words) > longestWords
 }
 
 func shortened(sentence string) string {

@@ -3894,7 +3894,7 @@ export interface components {
       readonly action: 'open' | 'stop' | 'info' | 'uninstall';
     };
     readonly Action: {
-      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it. For start-agent: the computer it works on, absent for the one that it is about, or one with room */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -3902,7 +3902,7 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-agent: a new session without a folder gets a task, and it asks before it does something. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
       readonly kind:
@@ -3913,8 +3913,9 @@ export interface components {
         | 'pause-agents'
         | 'resume-agents'
         | 'send-page'
+        | 'start-agent'
         | 'start-rules';
-      /** @description Only for message: what the devices of the owner show */
+      /** @description For message: what the devices of the owner show, up to 500 letters. For start-agent: its task */
       readonly text?: string;
       /** @description Only for send-page: the address of the page, with http or https */
       readonly url?: string;
@@ -5207,10 +5208,10 @@ export interface components {
        */
       readonly background?: number;
       /**
-       * @description What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion
+       * @description What started the session, when it was not the owner: a schedule, a rule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion
        * @enum {string}
        */
-      readonly begunBy?: 'schedule' | 'hand_over' | 'manager' | 'opinion';
+      readonly begunBy?: 'schedule' | 'hand_over' | 'manager' | 'opinion' | 'rule';
       /**
        * @description The approval policy that the session started with
        * @enum {string}
@@ -8298,7 +8299,7 @@ export interface components {
       readonly triggerName?: string;
     };
     readonly RuleAction: {
-      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it */
+      /** @description For wake: the computer that is woken. For ring: the phone that rings. For send-page: the computer that shows it. For start-agent: the computer it works on, absent for the one that it is about, or one with room */
       readonly deviceId?: string;
       /**
        * Format: uuid
@@ -8306,7 +8307,7 @@ export interface components {
        */
       readonly jobId?: string;
       /**
-       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-rules: only for a tag, which then does nothing but start the rules that name it
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on. send-page: a computer shows a message, and a press on it opens the page. start-agent: a new session without a folder gets a task, and it asks before it does something. start-rules: only for a tag, which then does nothing but start the rules that name it
        * @enum {string}
        */
       readonly kind:
@@ -8317,10 +8318,11 @@ export interface components {
         | 'pause-agents'
         | 'resume-agents'
         | 'send-page'
+        | 'start-agent'
         | 'start-rules';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
-      /** @description Only for message: what the devices of the owner show */
+      /** @description For message: what the devices of the owner show, up to 500 letters. For start-agent: its task */
       readonly text?: string;
       /** @description Only for send-page: the address of the page, with http or https */
       readonly url?: string;

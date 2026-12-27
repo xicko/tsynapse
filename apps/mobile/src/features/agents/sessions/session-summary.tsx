@@ -41,6 +41,7 @@ type SessionSummaryProps = {
 
 function beginningOf({ begunBy }: AgentSession, device: string): string {
   if (begunBy === 'manager') return 'by the manager of its project';
+  if (begunBy === 'rule') return 'by a rule';
   return begunBy === 'schedule' ? `at its time, planned from ${device}` : `from ${device}`;
 }
 
