@@ -1054,6 +1054,7 @@
   "this folder belongs to another repository": "энэ фолдер өөр repository-д хамаарна",
   "this folder is not known": "энэ фолдер танигдахгүй байна",
   "this folder lies in another synced folder, or holds one": "энэ фолдер өөр синк хийдэг фолдер дотор байна, эсвэл дотроо тийм фолдертой",
+  "this group has all of its files already": "энэ бүлгийн бүх файл аль хэдийн ирсэн байна",
   "this group of files was deleted": "энэ бүлэг файлыг устгасан",
   "this host name is not served here": "энд ийм нэртэй хаб алга",
   "this hub has no programs to give out, start it from a release or set TSYN_PROGRAMS_DIR": "энэ хабд өгөх програм алга, release-ээс эхлүүлэх эсвэл TSYN_PROGRAMS_DIR тавина уу",
