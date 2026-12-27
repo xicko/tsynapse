@@ -17,7 +17,7 @@ import { useHasSidebar } from '@/navigation/layout-store';
 import { canDivide } from '@/navigation/split/can-divide';
 
 import { AccountsScreen } from '../accounts/accounts-screen';
-import { startHref } from '../agent-routes';
+import { startHref, type PartOfAgents } from '../agent-routes';
 import { useToReview } from '../artifacts/artifact-queries';
 import { ArtifactsScreen } from '../artifacts/artifacts-screen';
 import { LoadScreen } from '../load/load-screen';
@@ -36,7 +36,7 @@ import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
 import { useShownAgents, type ShownAgents } from './use-shown-agents';
 
-type AgentsTabName = 'agents' | 'left' | 'artifacts' | 'unpushed' | 'load' | 'limits' | 'archive';
+type AgentsTabName = 'agents' | PartOfAgents;
 
 const start = {
   label: t`Start an agent`,

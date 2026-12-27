@@ -71,6 +71,11 @@ test('an address from before the tabs opens the archive', async () => {
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/agents?tab=archive'));
 });
 
+test.each(['left', 'load', 'limits'])('the old address of %s leads to its tab', async (part) => {
+  const app = await agents.open(`/agents/${part}`);
+  await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?tab=${part}`));
+});
+
 test('another number of columns shows each card once', async () => {
   resizeWindow(600);
   agents.session({ title: 'title one' });

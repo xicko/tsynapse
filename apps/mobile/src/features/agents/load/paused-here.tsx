@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro';
 import { Button } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
+import { openOnTab } from '@/navigation/places';
 
-import { loadHref } from '../agent-routes';
+import { partOfAgents } from '../agent-routes';
 
 export function PausedHere({ computer }: { readonly computer: string }) {
   return (
@@ -14,7 +14,10 @@ export function PausedHere({ computer }: { readonly computer: string }) {
         title={t`Agents on ${computer} are paused`}
         message={t`The limit is 0%. Raise it, and this one goes on.`}
       />
-      <Button height="$true" onPress={() => router.push(loadHref)}>{t`Change the limit`}</Button>
+      <Button
+        height="$true"
+        onPress={() => openOnTab(partOfAgents('load'))}
+      >{t`Change the limit`}</Button>
     </YStack>
   );
 }

@@ -3239,12 +3239,6 @@ msgstr "Төслийн тухай. {about}"
 msgid "Account name not known"
 msgstr "Бүртгэлийн нэр мэдэгдэхгүй"
 
-#: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/agent-settings-screen.tsx
-#, fuzzy
-msgid "Accounts and limits"
-msgstr "Бүртгэл ба хязгаар"
-
 #: apps/mobile/src/palette/entry-row.web.tsx
 #, fuzzy
 msgid "Action"
@@ -24279,12 +24273,6 @@ msgstr "Агентууд юу хийж болох вэ"
 #, fuzzy
 msgid "what agents take"
 msgstr "агентуудын зарцуулалт"
-
-#: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/agent-settings-screen.tsx
-#, fuzzy
-msgid "What agents take"
-msgstr "Агентуудын зарцуулалт"
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy

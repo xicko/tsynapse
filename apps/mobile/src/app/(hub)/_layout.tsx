@@ -9,7 +9,6 @@ import { WaitingChanges } from '@/changes/waiting-changes';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { allowedCommands } from '@/features/agents/always/always-words';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
-import { todosTitle } from '@/features/agents/todos/todo-words';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
@@ -155,9 +154,6 @@ function HubPages() {
       />
       <Stack.Screen name="agents/away" options={agentPage(t`While you were away`)} />
       <Stack.Screen name="agents/in-tmux" options={agentPage(t`In tmux`)} />
-      <Stack.Screen name="agents/limits" options={agentPage(t`Accounts and limits`)} />
-      <Stack.Screen name="agents/load" options={agentPage(t`What agents take`)} />
-      <Stack.Screen name="agents/left" options={agentPage(todosTitle)} />
       <Stack.Screen name="agents/start" options={agentPage(t`Start an agent`)} />
       <Stack.Screen name="agents/[sessionId]" options={agentPage(t`Agent`)} />
       <Stack.Screen name="agents/changes/[sessionId]" options={agentPage(t`Changes`)} />

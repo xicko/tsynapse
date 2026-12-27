@@ -87,15 +87,17 @@ export function startOnPullHref(projectId: string, number: number): Href {
 
 export const allRequestsHref: Href = { pathname: '/agents', params: { q: '' } };
 export const awayHref: Href = '/agents/away';
-export const limitsHref: Href = '/agents/limits';
-export const loadHref: Href = '/agents/load';
-export const todosHref: Href = '/agents/left';
-export const reviewPlace = { pathname: '/agents', params: { tab: 'artifacts' } } as const;
+
+export type PartOfAgents = 'left' | 'artifacts' | 'unpushed' | 'load' | 'limits' | 'archive';
+
+export const partOfAgents = (tab: PartOfAgents) =>
+  ({ pathname: '/agents', params: { tab } }) as const;
+
+export const reviewPlace = partOfAgents('artifacts');
 export const libraryPlace = {
   pathname: '/agents',
   params: { tab: 'artifacts', list: 'all' },
 } as const;
-export const unpushedPlace = { pathname: '/agents', params: { tab: 'unpushed' } } as const;
 
 function tmuxHref({ deviceId, tmux }: AgentPush): Href | undefined {
   const [, sessionId, windowId] = tmuxPlace.exec(String(tmux)) ?? [];

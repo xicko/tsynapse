@@ -17,7 +17,7 @@ const answer = (fields: Partial<AgentLoadList>) =>
 
 const looks = () => hub.requests.filter(({ path }) => path === '/agent-load').length;
 
-const open = () => agents.open('/agents/load');
+const open = () => agents.open('/agents?tab=load');
 
 test('each computer says what agents, everything else and nobody takes', async () => {
   known.nodes = [computer('desk')];

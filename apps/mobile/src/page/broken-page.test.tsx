@@ -10,9 +10,9 @@ jest.mock('@/features/agents/overview/agents-screen', () => ({
     throw new TypeError('Intl.ListFormat is not a constructor');
   },
 }));
-jest.mock('@/features/agents/accounts/accounts-screen', () => ({
-  AccountsScreen: () => {
-    throw new Error('No accounts');
+jest.mock('@/features/agents/morning/morning-screen', () => ({
+  MorningScreen: () => {
+    throw new Error('No morning');
   },
 }));
 
@@ -34,7 +34,7 @@ test('a page whose file throws says so, and the bar leads to the others', async 
 });
 
 test('a page above the bar that throws while it draws keeps its way back', async () => {
-  const app = await agents.open('/agents/limits');
+  const app = await agents.open('/agents/away');
   expect(screen.getByText('This page stopped working')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   await waitFor(() => expect(app.getPathname()).toBe('/agents'));

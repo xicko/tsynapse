@@ -33,5 +33,5 @@ test('a page that breaks leaves the others as they are, and can be tried again',
   await screen.findByText('This page stopped working');
   breaks = false;
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
-  expect(await screen.findByRole('button', { name: /^Accounts and limits/ })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /^Skills/ })).toBeOnTheScreen();
 });

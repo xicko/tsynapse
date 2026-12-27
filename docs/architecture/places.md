@@ -4,7 +4,7 @@ Read this before you add something that can be seen. The questions of the pull r
 
 ## The place
 
-- **A thing has one page.** A second way there is a link, never a second page or a sheet with the same part.
+- **A thing has one page.** A second way there is a link, never a second page or a sheet with the same part. `all-pages.test.mjs` refuses a page that stands at an address and inside of another page.
 - **A new feature first shapes a page that is there.** A page of its own needs a job that no page has.
 - **A setting stands where its effect is seen.** The page Settings holds only what belongs to no other page, and a setting that the app can decide by itself is not one.
 - **The bar at the bottom has at most eight places.** What shows one device opens from that device.

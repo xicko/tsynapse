@@ -114,7 +114,7 @@ test('a question is answered in the list with one press', async () => {
 test('the place in the conversation is one press away, and own words go to the agent', async () => {
   const known = shop();
   left(known, { goesOn: true });
-  const app = await agents.open('/agents/left');
+  const app = await agents.open('/agents?tab=left');
   await press(/^Write in your own words: /);
   const field = await screen.findByLabelText('Your answer to: Open the login page on the phone.');
   fireEvent.changeText(field, ' It stays empty ');
@@ -137,7 +137,7 @@ test('the place in the conversation is one press away, and own words go to the a
 
 test('an entry that is put away can be brought back', async () => {
   left(shop(), {});
-  await agents.open('/agents/left');
+  await agents.open('/agents?tab=left');
   await press(/^Ask me later: /);
   await press('In a week');
   await waitFor(() => expect(sent()[0]?.[2]).toMatchObject({ revision: 3 }));
@@ -148,7 +148,7 @@ test('an entry that is put away can be brought back', async () => {
 
 test('an entry is put away until a day and a time of ones own', async () => {
   left(shop(), {});
-  await agents.open('/agents/left');
+  await agents.open('/agents?tab=left');
   await press(/^Ask me later: /);
   await press('Another day and time…');
   const field = await screen.findByLabelText('Write put away until');
@@ -163,7 +163,7 @@ test('a refused answer stays in the list and says why', async () => {
   hub.fail('post', '/agent-todos/{todoId}/answer', 409, {
     detail: 'the agent changed the words of this in the meantime, read it again',
   });
-  await agents.open('/agents/left');
+  await agents.open('/agents?tab=left');
   await press('Answer: Red');
   await waitFor(() =>
     expect(toast).toHaveBeenCalledWith(
@@ -188,7 +188,7 @@ test('a project shows its own entries and a quiet number', async () => {
 test('a long list is drawn in parts', async () => {
   const known = shop();
   for (let count = 0; count < 45; count += 1) left(known, { text: `Look at page ${count}.` });
-  await agents.open('/agents/left');
+  await agents.open('/agents?tab=left');
   const more = await screen.findByText('Show 6 more');
   expect(screen.getAllByText(/^Look at page/)).toHaveLength(39);
   fireEvent.press(more);
@@ -201,6 +201,6 @@ test('an older hub has no list, and the app shows no line', async () => {
   await agents.open('/agents');
   await button(/^About the project/);
   expect(screen.queryByRole('button', { name: /^\d+ things? left for you$/ })).toBeNull();
-  await agents.open('/agents/left');
+  await agents.open('/agents?tab=left');
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 });

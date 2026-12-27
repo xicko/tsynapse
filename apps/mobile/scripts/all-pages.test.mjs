@@ -37,6 +37,30 @@ test('every route of the app has a page in the list, or a reason why not', () =>
   assert.equal(new Set(pages.map(({ name }) => name)).size, pages.length);
 });
 
+test('a page stands at one address, and what shows it elsewhere is a link', () => {
+  const src = `${app}../`;
+  const sources = globSync('**/*.{ts,tsx}', { cwd: src })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .map((file) => ({ file, text: readFileSync(src + file, 'utf8') }));
+  const pagesInRoutes = sources.flatMap(({ file, text }) =>
+    Array.from(
+      text.matchAll(/^export \{ (\w+) as default \} from '@\/(.+)';$/gm),
+      ([, page, home]) => ({
+        route: file,
+        page,
+        home: `${home}.tsx`,
+      }),
+    ),
+  );
+  assert.ok(pagesInRoutes.length > 20);
+  const twice = pagesInRoutes.flatMap(({ route, page, home }) =>
+    sources
+      .filter(({ file, text }) => file !== route && file !== home && text.includes(`<${page}`))
+      .map(({ file }) => `${page} is the page of ${route} and stands in ${file} too`),
+  );
+  assert.deepEqual(twice, []);
+});
+
 test('every category of the gallery is a page of the list', () => {
   const catalog = readFileSync(`${app}../features/gallery/catalog.ts`, 'utf8');
   const ids = Array.from(catalog.matchAll(/^ {4}id: '(\w+)',$/gm), ([, id]) => id);

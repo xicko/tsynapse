@@ -7,7 +7,6 @@ import { ScrollView } from 'tamagui';
 import { switchState } from '@/changes/switch-state';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { limitsHref, loadHref } from '@/features/agents/agent-routes';
 import { allowedCommands } from '@/features/agents/always/always-words';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { explains } from '@/explained/explained-sheet';
@@ -109,12 +108,6 @@ export function AgentSettingsScreen() {
     <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <Group>
-          <Row
-            title={t`Accounts and limits`}
-            icon="limits"
-            onPress={() => router.push(limitsHref)}
-          />
-          <Row title={t`What agents take`} icon="load" onPress={() => router.push(loadHref)} />
           <Row title={t`Skills`} icon="skills" onPress={() => router.push('/settings/skills')} />
           <Row
             title={allowedCommands}

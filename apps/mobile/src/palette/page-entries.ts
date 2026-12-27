@@ -23,13 +23,7 @@ import {
 import { router, usePathname } from 'expo-router';
 
 import { addToDraft } from '@/drafts/use-draft';
-import {
-  libraryPlace,
-  reviewPlace,
-  startHref,
-  todosHref,
-  unpushedPlace,
-} from '@/features/agents/agent-routes';
+import { libraryPlace, partOfAgents, reviewPlace, startHref } from '@/features/agents/agent-routes';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
@@ -150,7 +144,7 @@ export function useActionEntries(): readonly Entry[] {
       label: t`Show what is left for you`,
       words: 'todo questions answer try open agents',
       icon: ListTodo,
-      run: () => router.push(todosHref),
+      run: () => openOnTab(partOfAgents('left')),
     },
     {
       id: 'to review',
@@ -174,7 +168,7 @@ export function useActionEntries(): readonly Entry[] {
       label: t`Show code that was never pushed`,
       words: 'git commit uncommitted branch lost only here unfinished',
       icon: GitBranch,
-      run: () => openOnTab(unpushedPlace),
+      run: () => openOnTab(partOfAgents('unpushed')),
     },
     {
       id: 'add computer',

@@ -44,7 +44,7 @@ beforeEach(() => {
   });
 });
 
-const open = () => agents.open('/agents/load');
+const open = () => agents.open('/agents?tab=load');
 const slider = () => screen.findByRole('slider', { name: 'Limit for the agents of desk' });
 const chosen = () => hub.requests.filter(({ method }) => method === 'PUT').map(({ body }) => body);
 

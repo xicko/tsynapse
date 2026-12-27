@@ -52,7 +52,7 @@ test('one press pauses the agents of every computer, and the list says so until 
 });
 
 test('the page names a computer that is away and pauses later', async () => {
-  await agents.open('/agents/load');
+  await agents.open('/agents?tab=load');
   fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
   expect(
     await screen.findByText(/^Paused since .* laptop pauses as soon as it connects\.$/),
@@ -83,7 +83,7 @@ test('a computer that does not take it and a hub that is too old are named', asy
     limits = [{ nodeId: 'desk', percent: 0, changedAt: at, pausedAt: at }];
     return { items: limits.map((limit) => ({ ...limit, holds: false, problem: 'no' })) };
   });
-  await agents.open('/agents/load');
+  await agents.open('/agents?tab=load');
   fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
   expect(await screen.findByText('No.')).toBeOnTheScreen();
   hub.fail('delete', '/agent-pause', 404);

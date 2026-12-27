@@ -28,9 +28,6 @@ export const pages = [
     shows: 'Both add up',
   },
   { name: 'agents-found', path: '/agents?q=words', shows: 'On your computers' },
-  { name: 'left', path: '/agents/left', shows: 'May the old cart go?' },
-  { name: 'limits', path: '/agents/limits', shows: '42% used' },
-  { name: 'load', path: '/agents/load', shows: 'pnpm build' },
   {
     name: 'agent-page',
     path: `/agents/pages/${session}/${agentPage}`,
@@ -83,6 +80,9 @@ export const pages = [
 ];
 
 export const leftOut = {
+  '/agents/left': 'leads to this part of the agents',
+  '/agents/limits': 'leads to this part of the agents',
+  '/agents/load': 'leads to this part of the agents',
   '/': 'leads to the page that was open last',
   '/connect': 'leads to the devices in a browser, which has found its hub',
   '/setup': 'leads to the devices, except on a phone with Android',

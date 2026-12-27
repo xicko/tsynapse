@@ -1,11 +1,11 @@
 import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { XStack } from 'tamagui';
 
+import { openOnTab } from '@/navigation/places';
 import { useBelongsHere, type WhenItComes } from '@/queries/arrives-together';
 
-import { todosHref } from '../agent-routes';
+import { partOfAgents } from '../agent-routes';
 
 import { useOpenTodos } from './todo-queries';
 import { leftWords } from './todo-words';
@@ -24,7 +24,7 @@ export function TodosLine({ onlyIf }: { readonly onlyIf: WhenItComes }) {
         px="$1"
         justify="flex-start"
         aria-label={words}
-        onPress={() => router.push(todosHref)}
+        onPress={() => openOnTab(partOfAgents('left'))}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
           <ListTodo size="$icon.standard" color="$textMuted" />

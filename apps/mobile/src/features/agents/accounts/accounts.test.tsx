@@ -55,7 +55,7 @@ function answer(checked: AgentAccountList, saved = checked) {
 
 const checks = () => hub.requests.filter(({ path }) => path === '/agent-account-checks').length;
 
-const open = () => agents.open('/agents/limits');
+const open = () => agents.open('/agents?tab=limits');
 
 test('each account is there once, with its limits and its computers', async () => {
   known.nodes = [computer('desk'), computer('laptop', { connected: false })];
