@@ -20,7 +20,7 @@ type Answers = { readonly round: string; readonly answered: readonly string[] };
 type Told = { readonly round: string; readonly id: string };
 type Computer = Pick<Node, 'id' | 'displayName'>;
 
-const patience = 3_000;
+const patience = 10_000;
 const nobody: readonly string[] = [];
 
 const Answering = createContext<(Answers & { tell: (told: Told) => void }) | undefined>(undefined);

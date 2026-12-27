@@ -66,7 +66,7 @@ test('what stands below comes with the last answer, or after a while, and hides 
   expect(rest()).toBeVisible();
   rerender(page([desk, attic, away], 'plans'));
   expect(rest()).not.toBeVisible();
-  act(() => jest.advanceTimersByTime(2_900));
+  act(() => jest.advanceTimersByTime(9_900));
   expect(rest()).not.toBeVisible();
   act(() => jest.advanceTimersByTime(200));
   expect(rest()).toBeVisible();
