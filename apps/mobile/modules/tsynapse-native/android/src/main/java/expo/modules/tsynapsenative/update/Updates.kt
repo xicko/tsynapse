@@ -201,7 +201,7 @@ internal class Updates(
       return null
     }
     val turn = trials.ask(hubUrl, own, offer.versionCode, isReady) ?: return UpdateView(Step.HUB_AWAY, offer)
-    if (turn.goes) return null
+    if (turn.goes || isPressed) return null
     notice.hide()
     memory.forgetTold()
     return UpdateView(Step.WAITS_FOR_TRIAL, offer, trial = turn.trial)
@@ -223,6 +223,7 @@ internal class Updates(
       whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
       waitForTrial(hubUrl, offer, own, isReady = true)?.let { return it }
     }
+    if (!isPressed) whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
     memory.wasPressed = isPressed
     memory.comesBack = rest.isInFront
     memory.installBegins()

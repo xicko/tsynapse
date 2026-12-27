@@ -161,7 +161,7 @@ pub async fn may_leave(window: &WebviewWindow) -> bool {
 }
 
 pub async fn would_lose_work(window: &WebviewWindow) -> bool {
-    ask(window, LOSE_WORK, QUICK_ANSWER).await == Some(false)
+    ask(window, LOSE_WORK, QUICK_ANSWER).await != Some(true)
 }
 
 #[cfg(target_os = "macos")]

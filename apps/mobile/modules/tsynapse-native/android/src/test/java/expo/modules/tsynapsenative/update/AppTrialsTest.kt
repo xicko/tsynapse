@@ -81,15 +81,46 @@ class AppTrialsTest {
   }
 
   @Test
-  fun `a hub that knows no trials, or fails at them, holds nobody`() {
-    for (status in listOf(404, 403, 422, 500)) {
+  fun `a hub that knows no trials holds nobody`() {
+    for (status in listOf(404, 422)) {
       test.hub.turn = { TestHub.problem(status) }
       test.updates = test.startProcess()
       assertEquals("$status", Step.INSTALLING, test.follow())
     }
-    test.hub.turn = { TestHub.problem(503) }
-    test.updates = test.startProcess()
-    assertEquals(Step.HUB_AWAY, test.follow())
+  }
+
+  @Test
+  fun `an answer that says nothing about the trial installs nothing`() {
+    val page = TestHub.json("<html>").setHeader("Content-Type", "text/html")
+    for (answer in listOf(500, 403, 503).map(TestHub::problem) + page) {
+      test.hub.turn = { answer }
+      assertEquals(answer.status, Step.HUB_AWAY, test.follow())
+    }
+    assertTrue(test.installer.installed.isEmpty())
+    test.hubSays(goes = true)
+    assertEquals(Step.INSTALLING, test.follow())
+  }
+
+  private fun whileTheHubAnswers(goes: Boolean, happens: () -> Unit) {
+    test.hub.turn = {
+      val isReady = lastRun().getJSONObject("next").getBoolean("ready")
+      if (isReady) happens()
+      TestHub.json("""{"goes":${goes || !isReady},"state":"trying"}""")
+    }
+  }
+
+  @Test
+  fun `what the owner does while the hub answers counts`() {
+    whileTheHubAnswers(goes = true) { test.updates.appIsInFront(true) }
+    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    test.updates.appIsInFront(false)
+    test.minutesPass(10)
+    whileTheHubAnswers(goes = true) { test.memory.isByItself = false }
+    assertEquals(Step.SWITCHED_OFF, test.follow())
+    assertTrue(test.installer.installed.isEmpty())
+    test.memory.isByItself = true
+    whileTheHubAnswers(goes = false) { test.updates.installNow() }
+    assertEquals(Step.INSTALLING, test.follow())
   }
 
   @Test
@@ -146,6 +177,9 @@ class AppTrialsTest {
     test.packages.own = test.packages.own.copy(isTestBuild = true)
     assertEquals(Step.TEST_BUILD, test.follow())
     assertTrue(test.hub.runs.isEmpty())
+    val looks = test.plans.now
+    opensFor(minutes = 1)
+    assertEquals(looks, test.plans.now)
   }
 
   @Test

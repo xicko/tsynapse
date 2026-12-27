@@ -2,6 +2,7 @@ package apptrials
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -241,12 +242,72 @@ func TestOnlyFreshFaultsLetAPhoneGoAhead(t *testing.T) {
 		t.Fatalf("with old faults the carried phone goes first: %+v", turn)
 	}
 	h.wantGoes(tablet, true, true)
-	h.runs(tablet, 0, 0, 2)
-	if turn := h.wantsWithFaults(pocket, time.Hour); turn.Goes || turn.State != failed {
-		t.Fatalf("with old faults a phone gets what fails: %+v", turn)
-	}
 	if turn := h.wantsWithFaults(pocket, time.Minute); !turn.Goes {
 		t.Fatalf("a phone that fails right now hears %+v", turn)
+	}
+	h.runs(tablet, 0, 0, 2)
+	if turn := h.wantsWithFaults(pocket, time.Minute); turn.Goes || turn.State != failed {
+		t.Fatalf("a phone that fails gets what fails on another one: %+v", turn)
+	}
+}
+
+func TestThePageKeepsThePhoneThatTriedIt(t *testing.T) {
+	t.Parallel()
+	h := newHouse(t)
+	h.marked = bench
+	h.knows(bench, tablet, pocket)
+	h.wantGoes(bench, true, true)
+	h.now = h.now.Add(13 * time.Hour)
+	h.knows(tablet, pocket)
+	h.runs(tablet, 5*time.Minute, time.Hour, 0)
+	h.now = h.now.Add(13 * time.Hour)
+	h.knows(bench, pocket)
+	if shown := h.shown(); shown.State != passed || shown.TriedBy.DeviceID != tablet || !shown.Installed || !slices.Equal(shown.Waiting, []TrialPhone{{DeviceID: bench, Name: bench}, {DeviceID: pocket, Name: pocket}}) {
+		t.Fatalf("a day after the trial the page shows %+v", shown)
+	}
+}
+
+type brokenPush struct {
+	*coretest.Push
+	isBroken bool
+}
+
+func (p *brokenPush) Send(ctx context.Context, message core.Message) error {
+	if p.isBroken {
+		return errors.New("the queue is full")
+	}
+	return p.Push.Send(ctx, message)
+}
+
+func TestAWarningThatWasNotTakenIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	for name, reports := range map[string]AppRun{
+		"it fails":     {VersionCode: newApp, Follows: true, KnowsEnds: true, BadEnds: 2},
+		"it is silent": {VersionCode: oldApp, Follows: true, KnowsEnds: true, Next: &NextApp{VersionCode: newApp, Ready: true}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newHouse(t)
+			push := &brokenPush{Push: h.fixture.Push, isBroken: true}
+			h.service.dependencies.Push = push
+			h.marked = bench
+			h.knows(bench, tablet, pocket)
+			h.wantGoes(bench, true, true)
+			teller := bench
+			if reports.Next != nil {
+				teller = pocket
+				h.now = h.now.Add(12 * time.Hour)
+			}
+			caller := identity.Caller{Login: "me@example.com", DeviceID: teller}
+			coretest.WantStatus(t, coretest.Serve(t, h.service, caller).Put("/devices/"+teller+"/app-run", reports).Code, http.StatusInternalServerError)
+			push.isBroken = false
+			for range 2 {
+				h.says(teller, reports)
+			}
+			if sent := push.Sent(); len(sent) != 1 {
+				t.Fatalf("the warning was told as %+v", sent)
+			}
+		})
 	}
 }
 

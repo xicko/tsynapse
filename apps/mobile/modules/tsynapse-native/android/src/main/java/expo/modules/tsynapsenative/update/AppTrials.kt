@@ -53,7 +53,10 @@ internal class AppTrials(
   }
 
   suspend fun tell(hubUrl: String, own: AppIdentity, follows: Boolean) {
-    if (own.isTestBuild) return
+    if (own.isTestBuild) {
+      isOnTrial = false
+      return
+    }
     val answer = hub.reportRun(hubUrl, runOf(own, follows)) ?: return
     isOnTrial = trialIn(answer).state == TRYING
   }

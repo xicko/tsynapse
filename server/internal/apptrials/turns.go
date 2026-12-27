@@ -119,11 +119,14 @@ func (t trial) next(except string) string {
 }
 
 func (t trial) mayInstall(caller store.AppRun) bool {
-	if t.State == passed || t.State == given || needsRepair(caller) {
+	switch t.State {
+	case passed, given:
 		return true
-	}
-	if t.State == failed || t.State == silent {
+	case failed, silent:
 		return false
+	}
+	if needsRepair(caller) {
+		return true
 	}
 	if holder := t.holder(); holder != "" {
 		return holder == caller.DeviceID
@@ -136,7 +139,7 @@ func (t trial) mayInstall(caller store.AppRun) bool {
 }
 
 func (t trial) triedBy() string {
-	if (t.State == failed || t.State == silent) && t.DeviceID != nil {
+	if t.State != trying && t.DeviceID != nil {
 		return *t.DeviceID
 	}
 	if holder := t.holder(); holder != "" {
