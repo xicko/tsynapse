@@ -8,9 +8,8 @@ import (
 )
 
 const (
-	rememberSentFor      = 7 * 24 * time.Hour
-	rememberWithdrawnFor = 24 * time.Hour
-	mostWithdrawn        = 60
+	rememberSentFor = 7 * 24 * time.Hour
+	mostWithdrawn   = 60
 )
 
 type sentMessage struct {
@@ -240,8 +239,8 @@ func (l *ledger) forgetOld() {
 	for _, one := range l.sent {
 		one.forgetEnded(now)
 	}
-	maps.DeleteFunc(l.withdrawn, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
-	maps.DeleteFunc(l.gone, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
+	maps.DeleteFunc(l.withdrawn, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberSentFor })
+	maps.DeleteFunc(l.gone, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberSentFor })
 	for deviceID, keys := range l.taken {
 		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return now.Sub(one.at) >= rememberSentFor })
 	}

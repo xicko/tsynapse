@@ -50,6 +50,7 @@ func TestCreateStoresPublishesAndPushes(t *testing.T) {
 		Bundle:          "chat",
 		Urgent:          true,
 		OnComputers:     true,
+		ExpiresAt:       created.CreatedAt.Add(7 * 24 * time.Hour),
 		Data:            map[string]string{"noteId": created.ID, "deviceId": "phone1"},
 		ExcludeDeviceID: "phone1",
 	}}

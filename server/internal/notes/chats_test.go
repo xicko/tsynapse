@@ -93,6 +93,7 @@ func TestAMessageForOneDeviceIsSeenByTheTwoAlone(t *testing.T) {
 		Urgent:       true,
 		OnlyPushed:   true,
 		OnlyDeviceID: "tablet1",
+		ExpiresAt:    created.CreatedAt.Add(7 * 24 * time.Hour),
 		Data:         map[string]string{"noteId": created.ID, "deviceId": "phone1", "chatWith": "phone1"},
 	}}
 	if sent := h.push.Sent(); !reflect.DeepEqual(sent, wantMessages) {

@@ -245,6 +245,7 @@ func directMessage(note store.NotesDirect, sender string) core.Message {
 		Urgent:       true,
 		OnlyPushed:   true,
 		OnlyDeviceID: note.RecipientID,
+		ExpiresAt:    note.CreatedAt.Add(toldFor),
 		Data:         map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID, "chatWith": note.DeviceID},
 	}
 }

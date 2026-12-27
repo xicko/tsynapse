@@ -6,19 +6,20 @@ How a message of the hub reaches phones and computers, and how it is removed aga
 
 A feature calls `core.Push.Send` and does not wait. `push` sends the message to every Android device with a token, to every iPhone that is connected through Bark, and to one ntfy topic. Computers [fetch messages themselves](#what-computers-show).
 
-- **A message has a key** that identifies its subject, such as `note:<id>`. A newer message with the same key replaces it: in the hub, during delivery and on the screen.
-- **A message expires.** After that it is not delivered any more.
-- **A message is localized for each device.** The sender writes `wording.Say("New file from %s", name)`, and the text contains all languages of the hub. The language is selected when the message is sent to a device, and when a computer reads its list. ntfy has no device and gets English. Names and text from people, agents or commands are inserted with `wording.AsIs` or as a value, and are never translated.
-- **The queue is in memory.** Only messages that are left when the hub stops are stored until the next start. A slow device or server does not block others.
-- **Mirrored notifications have the lowest priority.**
-- **Phones stay silent while somebody works at a computer** that shows the same message. Requests of agents, jobs, alerts and problems always ring.
-- **With "Ring where I am", other phones stay silent** while one phone that is in use shows the same message. This is off by default. If no phone reports that it is in use, all of them ring. Urgent messages ring everywhere.
-- **A message about something that is already on the screen is not shown.** This applies to its list and to its own page, never to the page of another session, device or chat. The hub, the app, Android and the desktop app are tested with [the same examples](../../server/internal/push/testdata/pages.json).
-- **Each chat is a separate group.** `chatWith` names the chat, without it the message is for everyone. A press opens that chat. "Reply" answers there, and its field shows the recipient.
-- **After a restart of the phone or an update of the app, the shown messages are restored,** silently and with their original time. Android removes all notifications in these cases without telling the app. The app first asks the hub which ones were read elsewhere in the meantime, and waits at most 10 seconds. Without the hub it restores all of them.
-- **Before the first unlock, one generic notification says that something is waiting,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for messages after the restart the hub only sends this hint, to Android phones that are offline. It rings once, and only for a message with a sound. It disappears when the real messages arrive.
-- **A problem and a security event fit on a lock screen:** the title says what happened in at most 50 characters, the text says what to do in at most 140. The page in the app has the details.
-- **Message texts are never logged,** also not after an error.
+- **A message has a key** that names its subject, such as `note:<id>`. A newer one with the same key takes its place: in the hub, on its way and on the screen.
+- **A message has an end.** After that nobody gets it any more.
+- **A message is said once and read in the language of its device.** The sender writes `wording.Say("New file from %s", name)`, and the text holds itself in every language of the hub. The language is picked when the message leaves for a device, and when a computer reads its list. ntfy has no device and gets English. Names and what people, agents or commands wrote go in with `wording.AsIs` or as a value, and stay as they are.
+- **It waits in memory.** Only what is left when the hub stops is stored until the next start. A slow device or server holds up no other one.
+- **Mirrored notifications give way** to everything else.
+- **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.
+- **With "Ring where I am", the other phones stay quiet** while one phone that is in use shows the same. It is off at first and asks for nothing: when no phone says that it is in use, all of them ring. Urgent messages ring everywhere.
+- **What is on the screen makes no message.** That is its list or its own page, never the page of another session, device or chat. The hub, the app, Android and the desktop app test this with [the same examples](../../server/internal/push/testdata/pages.json).
+- **What somebody wrote waits a week** for a phone or a computer that is away. Most other messages end after a day, because they are old by then.
+- **A chat is a group of its own.** A message says with `chatWith` whose chat it is, and without it, it is to everyone. A press opens that chat. "Reply" goes back there, and its field says to whom.
+- **After a restart of the phone or an update of the app, what was shown comes back,** without a sound and with its old time. Android takes all messages away then and says nothing. The app first asks the hub what was read elsewhere meanwhile, and waits 10 seconds at most. Without the hub it shows what it has.
+- **Before the first unlock one line says that something waits,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for what arrives after the restart the hub sends only that word, to Android phones that are offline. It rings once, and only for a message with a sound. The line goes when the real messages are back.
+- **A problem and a security event fit on a lock screen:** the title says what happened in at most 50 letters, the text says what to do in at most 140. Their pages in the app have the rest.
+- **A text is never logged,** also not when it was refused.
 
 ## Requirements of the services
 

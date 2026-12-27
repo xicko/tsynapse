@@ -24,6 +24,7 @@ const (
 	finishTimeout = 10 * time.Second
 	pushTextLimit = 200
 	pushBundle    = "chat"
+	toldFor       = 7 * 24 * time.Hour
 )
 
 var (
@@ -122,6 +123,7 @@ func pushMessage(note store.Note, sender string) core.Message {
 		Bundle:          pushBundle,
 		Urgent:          true,
 		OnComputers:     true,
+		ExpiresAt:       note.CreatedAt.Add(toldFor),
 		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},
 		ExcludeDeviceID: note.DeviceID,
 	}
