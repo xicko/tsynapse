@@ -49,6 +49,22 @@ A session can have a Git worktree of its own in `.worktrees` of the folder for a
 
 **Agents also make worktrees by themselves,** and those belong to no session. So a computer lists every worktree of the repositories in the folders for agents, with its size, its last change and what is only there. It looks when somebody asks and measures the sizes in the background. The hub adds the session that works in it and stores none of it.
 
+**What is surely done can go by itself.** The hub asks with `agent.doneLeftovers`, and the node names a worktree only when all of this is true:
+
+- Everything in it is committed, and the main branch of its remote has every commit.
+- It holds no file that Git ignores, except what a tool makes again.
+- Git is not in the middle of something there, such as a rebase, and hides no changed file.
+- It is not locked, and not the main branch.
+- Nothing in it changed for 24 hours, no program runs in it, and no agent works in it.
+
+What cannot be read counts as not done. The answer also names the conversations of Claude Code and Codex that worked in the folder, because an agent that rests for a week goes on in the same place. The node looks for the path in their files and tells only their ids.
+
+`agent.clearLeftover` removes one worktree and its branch, after it checked everything again. The node writes the folder, the branch and the commit down first, in `removed-worktrees.json`. So `agent.bringBackLeftover` can make the same worktree again for 30 days. On Windows nothing is removed by itself, because a file that is in use there would leave half a folder.
+
+### What was never pushed
+
+`agent.unfinished` finds work that exists only on one computer: files that are not committed, commits that no remote has, also on a branch in no folder, and repositories without a remote. The node looks only when somebody asks. It searches the folders for agents, not the disk, and asks no remote, so "pushed" means what the computer last knew. **What it could not read or count in time is named,** and never counts as finished. The hub stores nothing of it.
+
 ### Helpers
 
 A helper that an agent starts has a timeline of its own, and the session keeps one event for it. Claude Code sends the texts of helpers only with `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`. In Codex each helper is a thread. What is kept of helpers is limited, because they can do many times more than the agent itself.
