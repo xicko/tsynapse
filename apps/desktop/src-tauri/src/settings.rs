@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn later_is_one_day_for_one_version() {
-        let now = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        let now = UNIX_EPOCH + Duration::from_hours(500_000);
         let after = |seconds| now + Duration::from_secs(seconds);
         let put_off = PutOff::new("two", now);
         assert!(put_off.holds("two", now));

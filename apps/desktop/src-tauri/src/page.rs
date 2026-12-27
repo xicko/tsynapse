@@ -128,7 +128,7 @@ mod tests {
     struct Screen {
         is_needed: AtomicBool,
         never_answers: AtomicBool,
-        fills_the_screen: AtomicBool,
+        is_full: AtomicBool,
     }
 
     struct Actor {
@@ -149,7 +149,7 @@ mod tests {
 
         async fn hide(&self) -> bool {
             self.step("hide");
-            !self.screen.fills_the_screen.load(SeqCst)
+            !self.screen.is_full.load(SeqCst)
         }
 
         async fn would_lose_something(&self) -> bool {
@@ -209,7 +209,7 @@ mod tests {
         page.show();
         assert_eq!([next(&steps), next(&steps)], ["hide", "show"]);
         nothing_more(&steps);
-        screen.fills_the_screen.store(true, SeqCst);
+        screen.is_full.store(true, SeqCst);
         page.hide();
         assert_eq!(next(&steps), "hide");
         nothing_more(&steps);

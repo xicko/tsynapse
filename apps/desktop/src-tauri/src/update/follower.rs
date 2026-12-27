@@ -52,10 +52,10 @@ pub struct Pace {
 
 pub const PACE: Pace = Pace {
     first_look: Duration::from_secs(60),
-    next_look: Duration::from_secs(24 * 60 * 60),
+    next_look: Duration::from_hours(24),
     next_try: Duration::from_secs(60),
     between_looks: Duration::from_secs(60),
-    time_to_answer: Duration::from_secs(10 * 60),
+    time_to_answer: Duration::from_mins(10),
 };
 const WAITS_FOR_AN_ANSWER: &str = "it asked whether to update";
 const WAITS_FOR_WORK: &str = "something still runs on this computer";

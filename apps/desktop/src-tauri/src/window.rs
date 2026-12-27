@@ -21,7 +21,7 @@ use crate::{
 };
 
 pub const LABEL: &str = "main";
-pub const REST: Duration = Duration::from_secs(10 * 60);
+pub const REST: Duration = Duration::from_mins(10);
 pub const HIDDEN: &str = "--hidden";
 
 pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<WebviewWindow> {
