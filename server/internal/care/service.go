@@ -130,7 +130,7 @@ func (s *Service) log(before, after store.Problem) {
 	case after.SolvedAt != nil:
 		logger.Info("a problem is over")
 	case before.SolvedAt != nil || before.Level < after.Level:
-		logger.Warn("a problem", "level", after.Level, "title", after.Title)
+		logger.Warn("a problem", "level", after.Level)
 	}
 }
 

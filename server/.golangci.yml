@@ -84,6 +84,8 @@ linters:
           disabled: true
         - name: package-comments
           disabled: true
+    sloglint:
+      forbidden-keys: [body, content, input, password, pin, prompt, secret, text, title, token]
   exclusions:
     generated: strict
     presets:

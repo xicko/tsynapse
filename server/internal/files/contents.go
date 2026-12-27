@@ -201,6 +201,6 @@ func (s *Service) forgetContentIfLost(ctx context.Context, root *os.Root, owner 
 	if err := owner.ForgetContent(ctx, id); err != nil {
 		return fmt.Errorf("forget a lost content: %w", err)
 	}
-	s.dependencies.Logger.Warn("forgot a content that is gone", "content", id)
+	s.dependencies.Logger.Warn("forgot a content that is gone", "id", id)
 	return nil
 }
