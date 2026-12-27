@@ -6,6 +6,8 @@ const repository = resolve(require.resolve('../package.json'), '../../..');
 const onlyAsks = ['--help', '--listTests', '--showConfig', '--version'];
 const wantedHelpers = /(?:^| )(?:--maxWorkers|-w)[= ](\d+%?)/;
 
+const takesNames = ['--selectProjects', '--ignoreProjects'];
+
 const say = (words) => process.stderr.write(`tsynapse: ${words}\n`);
 
 async function takePlace(givenPorts) {
@@ -38,10 +40,22 @@ function refuseMore(command, mostHelpers) {
   );
 }
 
+function refuseLostPaths(words) {
+  const [first = '', ...others] = words.slice(words.findIndex((word) => takesNames.includes(word)));
+  if (!takesNames.includes(first)) return;
+  const end = others.findIndex((word) => word.startsWith('-'));
+  const lost = others.slice(0, end < 0 ? undefined : end).find((word) => word.includes('/'));
+  if (!lost) return;
+  throw new Error(
+    `Jest takes ${lost} for the name of a project and runs every test. Put it first.`,
+  );
+}
+
 let place;
 
 exports.inTurn = (config, ports) => async () => {
   const command = process.argv.slice(2);
+  refuseLostPaths(command);
   if (!process.env.AGENT_SESSION_ID || command.some((word) => onlyAsks.includes(word)))
     return config;
   const maxWorkers = Number(process.env.APP_TEST_HELPERS) || usualHelpers;

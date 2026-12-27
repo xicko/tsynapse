@@ -54,6 +54,18 @@ test('a person is not limited, and an agent cannot take more', async () => {
   assert.equal(await run(ports, { words: ['--maxWorkers=1'] }).says, '2');
 });
 
+test('a path that would be lost behind the names of projects is refused', async () => {
+  const ports = await freePorts(1);
+  const saidTo = (...words) => run(ports, { words }).says;
+  assert.match(
+    await saidTo('--selectProjects', 'app', 'src/features'),
+    /src\/features for the name/,
+  );
+  assert.equal(await saidTo('src/features', '--selectProjects', 'app'), '2');
+  assert.equal(await saidTo('--selectProjects', 'app', '--silent', 'src/features'), '2');
+  assert.equal(await saidTo('src/features'), '2');
+});
+
 test('a run waits for the one before, also when that one is killed', async () => {
   const ports = await freePorts(1);
   const first = run(ports, { stays: true });
