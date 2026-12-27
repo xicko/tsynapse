@@ -169,3 +169,20 @@ func TestUninstallingKeepsWhatTheDesktopAppUses(t *testing.T) {
 		t.Errorf("output:\n%s", output)
 	}
 }
+
+func TestHooksThatCannotBeTakenOutHoldNoRemovalUp(t *testing.T) {
+	for name, fails := range map[string]error{"taken out": nil, "not readable": errors.New("no JSON")} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.mustInstall(t, ourHub)
+			laptop.hooksFail = fails
+			output, err := laptop.uninstall(t, "")
+			if err != nil || laptop.forgotten != 1 {
+				t.Fatalf("Uninstall() = %v, and the hooks were taken out %d times", err, laptop.forgotten)
+			}
+			if isSaid := strings.Contains(output, "by hand: no JSON"); isSaid != (fails != nil) {
+				t.Fatalf("it said:\n%s", output)
+			}
+		})
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/install"
+	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/find"
 	"github.com/xicko/tsynapse/server/internal/node/folders"
@@ -43,6 +44,9 @@ var commands = map[string]command{
 	"heavy":     runHeavy,
 	"tell":      runTell,
 	"try-limit": runTryLimit,
+
+	"watch-agents":     runWatchAgents,
+	agenthooks.Command: runAgentHook,
 
 	tmux.LauncherCommand: becomeShell,
 	trial.LoadCommand:    runTryLimitLoad,
@@ -104,6 +108,7 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 		KeptTerminals:     func() (int, error) { return terminal.CountKept(ctx, configFolder()) },
 		EndTerminals:      func() { terminal.EndEverything(ctx, configFolder(), logger) },
 		EndFolders:        func() { folders.EndEverything(ctx, configFolder(), logger) },
+		ForgetAgents:      forgetAgents,
 		DiscardUnfinished: func() error { return files.ForgetEverything(logger) },
 	})
 }

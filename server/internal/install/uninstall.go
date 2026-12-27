@@ -23,6 +23,7 @@ type Remains struct {
 	KeptTerminals     func() (int, error)
 	EndTerminals      func()
 	EndFolders        func()
+	ForgetAgents      func() error
 	DiscardUnfinished func() error
 }
 
@@ -40,6 +41,9 @@ func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writ
 	}
 	if err := c.mayEndWork(ctx, whenBusy, output, remains.KeptTerminals); err != nil {
 		return err
+	}
+	if err := remains.ForgetAgents(); err != nil {
+		say("Claude Code still calls this program, take its hooks out by hand: %v", err)
 	}
 	if err := services.forget(ctx, say); err != nil {
 		return fmt.Errorf("remove the service: %w", err)

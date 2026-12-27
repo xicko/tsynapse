@@ -38,8 +38,10 @@ type machine struct {
 	discarded int
 	ended     int
 	letGo     int
+	forgotten int
 	inTmux    int
 	tmuxFails error
+	hooksFail error
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -143,7 +145,7 @@ func (m *machine) uninstall(t *testing.T, whenBusy string) (string, error) {
 	t.Helper()
 	m.commands = nil
 	var output bytes.Buffer
-	m.discarded, m.ended, m.letGo = 0, 0, 0
+	m.discarded, m.ended, m.letGo, m.forgotten = 0, 0, 0, 0
 	remains := Remains{
 		KeptTerminals: func() (int, error) { return m.inTmux, m.tmuxFails },
 		EndTerminals: func() {
@@ -159,6 +161,10 @@ func (m *machine) uninstall(t *testing.T, whenBusy string) (string, error) {
 				t.Error(err)
 			}
 			m.letGo += len(states)
+		},
+		ForgetAgents: func() error {
+			m.forgotten++
+			return m.hooksFail
 		},
 		DiscardUnfinished: func() error {
 			states, err := filepath.Glob(filepath.Join(m.folder(), filesName, "*"))

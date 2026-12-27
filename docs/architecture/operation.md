@@ -67,6 +67,7 @@ What tsynapse writes on a computer or a phone goes by itself, too:
 | | States of a folder at the turns of an agent | the last 50 turns or about 64 MB beside the first state, until the session is deleted |
 | | Files given to an agent | until the session is deleted |
 | | Pictures pasted into a terminal | 24 hours |
+| | Note about an agent in a terminal that waits or is done | until it goes on, at most 7 days |
 | | Worktree of an agent | with its session. One with changes stays until it is [surely done](agents.md#what-changed) |
 | | Note about a worktree that was removed | 30 days, so it can come back |
 | | Copies of the backups | the last 14 |

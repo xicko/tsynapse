@@ -65,5 +65,22 @@ What differs from a shell without `tmux`:
 A node that offers `terminal` also lists the sessions in the account's own `tmux`. Attaching opens a terminal, and closing that only detaches.
 
 - **Sessions are chosen by the ids of `tmux`,** never by a name, and no option or key of it is changed.
-- **Agents in them** are found by the program in front of a pane. They have no approvals and no timeline, because the hub did not start them.
+- **Agents in them** are found by the program in front of a pane. They have no approvals and no timeline, because the hub did not start them. They can [say that they wait](#an-agent-that-somebody-started-by-hand).
 - **`tmux` gives a window one size for all screens.** A terminal of tsynapse gives way while another screen has the same session open. "Fit to this screen" takes the size anyway.
+
+## An agent that somebody started by hand
+
+`tsyn watch-agents on` lets Claude Code tell the devices when it waits for an answer, is done or failed, also in an ordinary terminal. It adds four hooks to the settings of Claude Code in the home folder. `off` takes them out, and everything else in the file stays.
+
+| Hook of Claude Code | What the devices hear |
+| --- | --- |
+| `Notification` | "waits for your answer", when nobody typed for 6 seconds, or "is done", when nobody typed for a minute after the answer |
+| `StopFailure` | "failed" |
+| `UserPromptSubmit`, `SessionEnd` | the message goes away |
+
+- **The hook runs `tsyn agent-hook`,** which tells the hub (`PUT /terminal-agents/{agentId}`) and ends. After "waits" it stays until the record of the conversation changes, looks at it every 5 seconds, and then takes the message back. A long command that was allowed changes it only at its end.
+- **Nothing that was asked or answered leaves the computer,** only the name of the session, of its folder and of its window in tmux. A name that looks like a secret is left out.
+- **It never holds the agent up.** Claude Code does not wait for it, and it never fails.
+- **An agent of tsynapse is left out,** because its session tells the same already.
+- **A session that already runs** reads its changed settings by itself, as Claude Code describes it.
+- **The hub remembers it only in memory,** at most 100 agents of one computer, for a day.

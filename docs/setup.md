@@ -264,6 +264,14 @@ tsyn tell --quiet ./sync-photos.sh
 
 The command runs as usual, and one message then says whether it went well, how long it took and what its last line was. `--quiet` leaves that line out. Phones stay silent while you work at a computer that shows the message, too. The exit code is the one of the command, so it also fits into a script. After Ctrl+C nothing is sent.
 
+## Hear when Claude Code in a terminal waits
+
+```bash
+tsyn watch-agents on
+```
+
+From then on every Claude Code that you start yourself on this computer tells your devices when it waits for your answer, is done or failed. It rings only when nobody typed there for some seconds. The command adds four hooks to the settings of Claude Code, and `tsyn watch-agents off` takes them out again. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
+
 ## Update
 
 On the computer with this repository:

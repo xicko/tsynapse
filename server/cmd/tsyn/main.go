@@ -42,6 +42,7 @@ Usage:
   tsyn health         ask the hub on this computer if it is ready
   tsyn status         print how the hub on this computer is doing
   tsyn tell           run a command and tell your devices when it has ended
+  tsyn watch-agents   let Claude Code tell your devices when it waits or is done
   tsyn heavy          run a heavy command when it is its turn on this computer
   tsyn try-limit      start a load, limit it like an agent and print what it took
   tsyn openapi        print the API description

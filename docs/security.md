@@ -259,6 +259,7 @@ What the limit does not do:
 - **A link from another device never opens by itself.** The message shows its address with foreign letters written out.
 - **Read is not answered.** A request of an agent leaves the other devices only when it is answered, ends or is withdrawn.
 - **`tsyn tell`** never sends a last line that looks like a secret. That is a guess. `--quiet` leaves the line out.
+- **`tsyn watch-agents on`** changes the settings of Claude Code only after this command. What it tells the hub is the name of the session, of its folder and of its window, never a prompt, a command or an answer.
 - **macOS lets the page load http,** because a hub on a tailnet has no certificate. Without Tailscale the page shows what answers at that address. Only the node checks that.
 
 ## Files
