@@ -40,6 +40,7 @@ type About struct {
 	NotificationID string `json:"notificationId,omitempty"`
 	RuleID         string `json:"ruleId,omitempty"`
 	SessionID      string `json:"sessionId,omitempty"`
+	Tmux           string `json:"tmux,omitempty"`
 	URL            string `json:"url,omitempty"`
 }
 

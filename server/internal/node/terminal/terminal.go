@@ -42,7 +42,7 @@ type Executor struct {
 	requests *filerequests.Requests
 	pictures func() (folder string, err error)
 	programs processes.Programs
-	before   atomic.Pointer[comeback.Keeper]
+	agents   func() (agentSettings, error)
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -54,7 +54,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, kept: map[string]*session{}}
+	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, agents: ownAgentSettings, kept: map[string]*session{}}
 	created.requests = filerequests.New(settings, logger)
 	created.kind = created.shells()
 	created.keeper = keeperFor(settings.StateDir)
@@ -146,6 +146,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		},
 		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.requests.Take(ctx, node.HubOf(hub), body)
+		},
+		nodelink.MethodTerminalWatch: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.watchAgents(ctx, body)
 		},
 		nodelink.MethodTmuxList: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.listTmux(ctx, hub)

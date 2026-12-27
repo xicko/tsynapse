@@ -4477,6 +4477,27 @@
         ],
         "type": "object"
       },
+      "AgentWatch": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "False when no agent that can tell of itself is installed there, or the computer is too old for it",
+            "type": "boolean"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "unreadable": {
+            "description": "The settings of the agent hold a mistake, so nothing can be changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "on"
+        ],
+        "type": "object"
+      },
       "AgentWholePullRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5248,6 +5269,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ChangeAgentWatchInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
         "type": "object"
       },
       "ChangeHandOverRuleInputBody": {
@@ -19191,6 +19224,98 @@
         "summary": "Sum what the agents of each project used today and since the weekly limit began anew",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/agent-watches/{nodeId}": {
+      "get": {
+        "operationId": "get-agent-watch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentWatch"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say whether agents in ordinary terminals of a computer tell when they wait or are done",
+        "tags": [
+          "terminals"
+        ]
+      },
+      "put": {
+        "operationId": "change-agent-watch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAgentWatchInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentWatch"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the agents in ordinary terminals of a computer tell when they wait or are done. This changes the settings of the agents there",
+        "tags": [
+          "terminals"
         ]
       }
     },

@@ -1466,6 +1466,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-watches/{nodeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Say whether agents in ordinary terminals of a computer tell when they wait or are done */
+    readonly get: operations['get-agent-watch'];
+    /** Let the agents in ordinary terminals of a computer tell when they wait or are done. This changes the settings of the agents there */
+    readonly put: operations['change-agent-watch'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/announcements': {
     readonly parameters: {
       readonly query?: never;
@@ -6134,6 +6152,13 @@ export interface components {
        */
       readonly since?: string;
     };
+    readonly AgentWatch: {
+      /** @description False when no agent that can tell of itself is installed there, or the computer is too old for it */
+      readonly available: boolean;
+      readonly on: boolean;
+      /** @description The settings of the agent hold a mistake, so nothing can be changed */
+      readonly unreadable?: boolean;
+    };
     readonly AgentWholePullRequest: {
       /**
        * Format: int64
@@ -6435,6 +6460,9 @@ export interface components {
       /** @description One of the efforts that the agent offers */
       readonly effort?: string;
       readonly model?: string;
+    };
+    readonly ChangeAgentWatchInputBody: {
+      readonly on: boolean;
     };
     readonly ChangeHandOverRuleInputBody: {
       /** @enum {string} */
@@ -9985,6 +10013,7 @@ export type AgentTokenUse = components['schemas']['AgentTokenUse'];
 export type AgentTokens = components['schemas']['AgentTokens'];
 export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
+export type AgentWatch = components['schemas']['AgentWatch'];
 export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
@@ -10008,6 +10037,7 @@ export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
+export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
 export type ChangeLookoutInputBody = components['schemas']['ChangeLookoutInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
@@ -13484,6 +13514,72 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentTokenUse'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-watch': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentWatch'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-watch': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeAgentWatchInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentWatch'];
         };
       };
       /** @description Error */

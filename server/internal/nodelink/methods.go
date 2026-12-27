@@ -73,6 +73,7 @@ const (
 
 	MethodTerminalFolders = "terminal.folders"
 	MethodTerminalPicture = "terminal.picture"
+	MethodTerminalWatch   = "terminal.watchAgents"
 	MethodTmuxList        = "terminal.tmuxList"
 	MethodTmuxAttach      = "terminal.tmuxAttach"
 	MethodTmuxChange      = "terminal.tmuxChange"

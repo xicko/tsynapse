@@ -102,6 +102,7 @@ var methods = map[string]method{
 	nodelink.MethodLeaveOff:        call(nodelink.NotBackChoice{}, nothing{}),
 	nodelink.MethodEndProgram:      call(nodelink.EndProgram{}, nodelink.ProgramEnded{}),
 	nodelink.MethodPackageFile:     call(nodelink.PackageLists{}, nodelink.PackageCommand{}),
+	nodelink.MethodTerminalWatch:   call(nodelink.TerminalWatch{}, nodelink.TerminalWatched{}),
 	nodelink.MethodTmuxList:        call(nothing{}, nodelink.TmuxList{}),
 	nodelink.MethodTmuxAttach:      call(nodelink.TmuxAttach{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
 	nodelink.MethodTmuxChange:      call(nodelink.TmuxChange{}, nodelink.TmuxView{}),

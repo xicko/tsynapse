@@ -7,7 +7,17 @@ import (
 	"testing"
 )
 
-const program = "/home/me/my programs/tsyn"
+func programAt(t *testing.T, place string) string {
+	t.Helper()
+	program := filepath.Join(t.TempDir(), place, "tsyn")
+	if err := os.MkdirAll(filepath.Dir(program), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(program, nil, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return program
+}
 
 func settingsWith(t *testing.T, content string) Settings {
 	t.Helper()
@@ -50,13 +60,13 @@ func TestTheSettingsOfTheOwnerStayAsTheyAre(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			settings := settingsWith(t, before)
+			settings, program := settingsWith(t, before), programAt(t, "my programs")
 			for range 2 {
 				if err := settings.Set(program); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if isSet, err := settings.AreSet(program); err != nil || !isSet {
+			if isSet, err := settings.AreSet(); err != nil || !isSet {
 				t.Fatalf("AreSet() = %t, %v:\n%s", isSet, err, settings.content(t))
 			}
 			if count := strings.Count(settings.content(t), Command); count != len(events) {
@@ -65,8 +75,8 @@ func TestTheSettingsOfTheOwnerStayAsTheyAre(t *testing.T) {
 			if err := settings.Set("/another/tsyn"); err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(settings.content(t), program) {
-				t.Fatalf("the old place is still called:\n%s", settings.content(t))
+			if isSet, err := settings.AreSet(); err != nil || isSet || strings.Contains(settings.content(t), program) {
+				t.Fatalf("a program that is not there counts, %t, %v:\n%s", isSet, err, settings.content(t))
 			}
 			if err := settings.Remove(); err != nil {
 				t.Fatal(err)
@@ -78,8 +88,32 @@ func TestTheSettingsOfTheOwnerStayAsTheyAre(t *testing.T) {
 	}
 }
 
+func TestOnlyHooksOfAProgramThatIsGoneAreRepaired(t *testing.T) {
+	t.Parallel()
+	settings, mine, other := settingsWith(t, "{}\n"), programAt(t, "mine"), programAt(t, "other")
+	calls := func(want string) {
+		t.Helper()
+		if err := settings.Repair(mine); err != nil {
+			t.Fatal(err)
+		}
+		if read, err := settings.read(); err != nil || read.calls() != want {
+			t.Fatalf("%q is called, want %q: %v", read.calls(), want, err)
+		}
+	}
+	calls("")
+	if err := settings.Set(other); err != nil {
+		t.Fatal(err)
+	}
+	calls(other)
+	if err := os.Remove(other); err != nil {
+		t.Fatal(err)
+	}
+	calls(mine)
+}
+
 func TestATidyFileStaysTidy(t *testing.T) {
 	t.Parallel()
+	program := programAt(t, "mine")
 	settings := settingsWith(t, "{\n  \"theme\": \"dark\"\n}\n")
 	if err := settings.Set(program); err != nil {
 		t.Fatal(err)
@@ -99,6 +133,7 @@ func orEmpty(content string) string {
 
 func TestSettingsThatCannotBeReadAreLeftAlone(t *testing.T) {
 	t.Parallel()
+	program := programAt(t, "mine")
 	for _, before := range []string{"{", "[]", `{"hooks": []}`, `{"hooks": {"Stop": "say hi"}}`} {
 		settings := settingsWith(t, before)
 		if err := settings.Set(program); err == nil || settings.content(t) != before {
@@ -112,6 +147,7 @@ func TestSettingsThatCannotBeReadAreLeftAlone(t *testing.T) {
 
 func TestALinkToTheSettingsStaysALink(t *testing.T) {
 	t.Parallel()
+	program := programAt(t, "mine")
 	settings := settingsWith(t, "{}\n")
 	real := filepath.Join(t.TempDir(), "claude.json")
 	if err := os.Rename(settings.Path, real); err != nil {

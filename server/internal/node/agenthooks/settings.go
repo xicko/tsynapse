@@ -69,19 +69,52 @@ func wantedBy(program string) map[string]group {
 	}
 }
 
-func (s Settings) AreSet(program string) (bool, error) {
+func (s Settings) AreSet() (bool, error) {
 	read, err := s.read()
 	if err != nil {
 		return false, err
 	}
+	program := read.calls()
+	return program != "" && isThere(program) && read.has(program), nil
+}
+
+func (s Settings) AreOn() bool {
+	isSet, err := s.AreSet()
+	return err == nil && isSet
+}
+
+func (s Settings) AreReadable() bool {
+	_, err := s.read()
+	return err == nil
+}
+
+func (f *settingsFile) has(program string) bool {
 	for event, wanted := range wantedBy(program) {
-		if !slices.ContainsFunc(read.groups[event], func(known group) bool {
+		if !slices.ContainsFunc(f.groups[event], func(known group) bool {
 			return known.Matcher == wanted.Matcher && slices.EqualFunc(known.Hooks, wanted.Hooks, isSame)
 		}) {
-			return false, nil
+			return false
 		}
 	}
-	return true, nil
+	return true
+}
+
+func (f *settingsFile) calls() (program string) {
+	for _, groups := range f.groups {
+		for _, known := range groups {
+			for _, one := range known.Hooks {
+				if one.isOurs() {
+					return one.Command
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func isThere(program string) bool {
+	about, err := os.Stat(program)
+	return err == nil && about.Mode().IsRegular()
 }
 
 func isSame(one, other handler) bool {
@@ -213,14 +246,14 @@ func at(event string, place int) string {
 }
 
 func (s Settings) Set(program string) error {
-	if isSet, err := s.AreSet(program); err != nil || isSet {
+	read, err := s.read()
+	if err != nil || read.has(program) {
 		return err
 	}
 	if err := s.Remove(); err != nil {
 		return err
 	}
-	read, err := s.read()
-	if err != nil {
+	if read, err = s.read(); err != nil {
 		return err
 	}
 	var changes []change
@@ -237,6 +270,17 @@ func (s Settings) Set(program string) error {
 		return err
 	}
 	return read.write()
+}
+
+func (s Settings) Repair(program string) error {
+	read, err := s.read()
+	if err != nil {
+		return err
+	}
+	if called := read.calls(); called == "" || isThere(called) {
+		return nil
+	}
+	return s.Set(program)
 }
 
 func (s Settings) Remove() error {

@@ -70,7 +70,7 @@ A node that offers `terminal` also lists the sessions in the account's own `tmux
 
 ## An agent that somebody started by hand
 
-`tsyn watch-agents on` lets Claude Code tell the devices when it waits for an answer, is done or failed, also in an ordinary terminal. It adds four hooks to the settings of Claude Code in the home folder. `off` takes them out, and everything else in the file stays.
+Claude Code can tell the devices when it waits for an answer, is done or failed, also in an ordinary terminal. One yes turns it on: "Tell me when they wait" beside the agents in `tmux`, the switch in the settings of the computer in the app, or `tsyn watch-agents on` there. It adds four hooks to the settings of Claude Code in the home folder. The switch and `off` take them out, and everything else in the file stays.
 
 | Hook of Claude Code | What the devices hear |
 | --- | --- |
@@ -85,4 +85,6 @@ A node that offers `terminal` also lists the sessions in the account's own `tmux
 - **It does not hold the agent up.** Claude Code does not wait for it, and it never fails. Only the end of a session waits, for 5 seconds at most, when a message is open and the hub does not answer.
 - **An agent of tsynapse is left out,** because its session tells the same already.
 - **A session that already runs** reads its changed settings by itself, as Claude Code describes it.
-- **The hub remembers it only in memory,** at most 100 agents of one computer, for 12 hours.
+- **A press on the message opens the window of `tmux`** in a terminal of the app. An agent in another terminal has no such way, so there the page Agents opens.
+- **Hooks that call a program that is gone are repaired** by the node when it links, for example after the desktop app moved.
+- **The hub remembers it only in memory,** at most 100 agents of one computer, for a day.

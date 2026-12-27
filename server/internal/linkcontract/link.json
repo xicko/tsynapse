@@ -6923,6 +6923,34 @@
         ],
         "type": "object"
       },
+      "TerminalWatch": {
+        "additionalProperties": true,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "TerminalWatched": {
+        "additionalProperties": true,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "unreadable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "on"
+        ],
+        "type": "object"
+      },
       "TmuxAttach": {
         "additionalProperties": true,
         "properties": {
@@ -11958,6 +11986,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TmuxList"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.watchAgents": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminalWatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalWatched"
                 }
               }
             },

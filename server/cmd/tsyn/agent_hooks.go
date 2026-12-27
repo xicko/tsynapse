@@ -67,11 +67,7 @@ func forgetAgents() error {
 }
 
 func sayWhetherSet(settings agenthooks.Settings, output io.Writer) error {
-	program, err := installed.Itself()
-	if err != nil {
-		return err
-	}
-	isSet, err := settings.AreSet(program)
+	isSet, err := settings.AreSet()
 	if err != nil {
 		return err
 	}

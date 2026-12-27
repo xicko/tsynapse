@@ -54,3 +54,13 @@ type TmuxView struct {
 	Others    int    `json:"others,omitempty"`
 	Fits      bool   `json:"fits,omitempty"`
 }
+
+type TerminalWatch struct {
+	On *bool `json:"on,omitempty"`
+}
+
+type TerminalWatched struct {
+	Available  bool `json:"available"`
+	On         bool `json:"on"`
+	Unreadable bool `json:"unreadable,omitempty"`
+}

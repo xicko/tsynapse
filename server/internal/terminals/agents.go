@@ -3,6 +3,7 @@ package terminals
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -18,6 +20,9 @@ const (
 	agentKey      = "terminal-agent:"
 	agentCounts   = 12 * time.Hour
 	mostAgents    = 100
+
+	watchAction  = "terminal.watch_agents"
+	watchTimeout = 15 * time.Second
 
 	agentWaits  = "waits"
 	agentDone   = "done"
@@ -44,7 +49,26 @@ type agentsByHand struct {
 	told  map[string]time.Time
 }
 
+type AgentWatch struct {
+	Available  bool `json:"available" doc:"False when no agent that can tell of itself is installed there, or the computer is too old for it"`
+	On         bool `json:"on"`
+	Unreadable bool `json:"unreadable,omitempty" doc:"The settings of the agent hold a mistake, so nothing can be changed"`
+}
+
+type AgentWatchInput struct {
+	NodeID string `path:"nodeId" maxLength:"64"`
+}
+
+type ChangeAgentWatchInput struct {
+	AgentWatchInput
+	Body struct {
+		On bool `json:"on"`
+	}
+}
+
 func (s *Service) registerAgents(api huma.API) {
+	huma.Register(api, core.Operation("get-agent-watch", http.MethodGet, "/agent-watches/{nodeId}", tag, "Say whether agents in ordinary terminals of a computer tell when they wait or are done", http.StatusOK), s.getAgentWatch)
+	huma.Register(api, core.Operation("change-agent-watch", http.MethodPut, "/agent-watches/{nodeId}", tag, "Let the agents in ordinary terminals of a computer tell when they wait or are done. This changes the settings of the agents there", http.StatusOK), s.changeAgentWatch)
 	huma.Register(api, core.Operation("tell-terminal-agent", http.MethodPut, "/terminal-agents/{agentId}", tag, "Tell every device that an agent in a terminal of the calling computer waits, is done or goes on", http.StatusNoContent), s.tellAgent)
 }
 
@@ -65,8 +89,42 @@ func (s *Service) tellAgent(ctx context.Context, input *AgentStateInput) (*core.
 	}
 	message := messageOf(input, core.CallerName(ctx, s.dependencies.Devices, caller))
 	message.Key, message.EndsAt = key, now.Add(agentCounts)
-	message.Data["nodeId"] = caller.DeviceID
+	message.Data["deviceId"] = caller.DeviceID
 	return nil, s.dependencies.Push.Send(ctx, message)
+}
+
+func (s *Service) getAgentWatch(ctx context.Context, input *AgentWatchInput) (*core.Output[AgentWatch], error) {
+	if _, err := ownerOf(ctx); err != nil {
+		return nil, err
+	}
+	return s.askToWatch(ctx, input.NodeID, nodelink.TerminalWatch{})
+}
+
+func (s *Service) changeAgentWatch(ctx context.Context, input *ChangeAgentWatchInput) (*core.Output[AgentWatch], error) {
+	if _, err := ownerOf(ctx); err != nil {
+		return nil, err
+	}
+	changed, err := s.askToWatch(ctx, input.NodeID, nodelink.TerminalWatch{On: &input.Body.On})
+	result := core.Succeeded
+	if err != nil {
+		result = core.Failed
+	}
+	s.record(ctx, watchAction, input.NodeID, result)
+	return changed, err
+}
+
+func (s *Service) askToWatch(ctx context.Context, nodeID string, asked nodelink.TerminalWatch) (*core.Output[AgentWatch], error) {
+	if !slices.Contains(s.dependencies.Nodes.WithCapability(toComputers.capability), nodeID) {
+		return nil, errNoTerminals
+	}
+	ctx, cancel := context.WithTimeout(ctx, watchTimeout)
+	defer cancel()
+	var told nodelink.TerminalWatched
+	err := s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodTerminalWatch, asked, &told)
+	if err != nil && !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		return nil, core.NodeError(err)
+	}
+	return &core.Output[AgentWatch]{Body: AgentWatch{Available: told.Available, On: told.On, Unreadable: told.Unreadable}}, nil
 }
 
 func messageOf(input *AgentStateInput, computer string) core.Message {
@@ -89,7 +147,7 @@ func messageOf(input *AgentStateInput, computer string) core.Message {
 		message.Body += ", in " + told.Project
 	}
 	if told.Tmux != nil {
-		message.Data["tmuxSessionId"], message.Data["tmuxWindowId"] = told.Tmux.SessionID, told.Tmux.WindowID
+		message.Data["tmux"] = told.Tmux.SessionID + "/" + told.Tmux.WindowID
 	}
 	return message
 }
