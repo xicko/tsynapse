@@ -47,8 +47,19 @@ export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] })
 
 type SessionProps = { readonly session: AgentSession };
 
+function originOf({ forkedFrom, opinionOf }: AgentSession) {
+  if (forkedFrom) {
+    const { sessionId, sequence } = forkedFrom;
+    return { sessionId, sequence, label: originWords(forkedFrom) };
+  }
+  if (!opinionOf) return undefined;
+  const { sessionId, sequence } = opinionOf;
+  return { sessionId, label: judgedWords(opinionOf), ...(sequence > 0 ? { sequence } : {}) };
+}
+
 export function ForkOrigin({ session }: SessionProps) {
-  const { nodeId, forkedFrom, conversationFrom } = session;
+  const { nodeId, conversationFrom } = session;
+  const origin = originOf(session);
   if (conversationFrom) {
     return (
       <OutlinedLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
@@ -56,11 +67,10 @@ export function ForkOrigin({ session }: SessionProps) {
       </OutlinedLink>
     );
   }
-  if (!forkedFrom) return null;
-  const { sessionId, sequence } = forkedFrom;
+  if (!origin) return null;
   return (
-    <OutlinedLink icon={ArrowUpLeft} onPress={() => openSession(sessionId, sequence)}>
-      {originWords(forkedFrom)}
+    <OutlinedLink icon={ArrowUpLeft} onPress={() => openSession(origin.sessionId, origin.sequence)}>
+      {origin.label}
     </OutlinedLink>
   );
 }

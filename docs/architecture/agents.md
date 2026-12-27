@@ -69,6 +69,7 @@ Claude Code and Codex keep every conversation in files, also those from an ordin
 - **The files are only read,** the newest first. After 9 seconds the node answers with what it has and says that there is more.
 - **The hub names the conversations of its own sessions,** so the node leaves those out and each one is found once.
 - **A position is the place of a line in its file.** The files only grow, so it stays right, and a part of a long conversation is read without the rest.
+- **Going on is a copy.** A new session begins with `--fork-session` or `thread/fork`, so the conversation can stay open in its terminal and never changes. The folder and the agent come from the computer, not from the app.
 - **Not found:** what helpers said, the output of tools, and conversations that Codex has compressed, which it does not do by default.
 
 ### A second opinion
