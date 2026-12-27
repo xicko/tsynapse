@@ -4,7 +4,7 @@ import expo.modules.tsynapsenative.hub.timestamp
 import org.json.JSONObject
 
 private const val LONGEST_NAME = 255
-private const val LONGEST_TITLE = 1_000
+internal const val LONGEST_TITLE = 1_000
 private const val LONGEST_BODY = 10_000
 
 internal data class MirroredNotification(
@@ -14,6 +14,7 @@ internal data class MirroredNotification(
   val body: String,
   val conversation: String,
   val postedAt: Long,
+  val offer: Offer = Offer.none,
 ) {
   fun toJson(): String = JSONObject()
     .put("platform", "android")
@@ -23,6 +24,7 @@ internal data class MirroredNotification(
     .putText("title", title, LONGEST_TITLE)
     .putText("body", body, LONGEST_BODY)
     .putText("conversation", conversation, LONGEST_TITLE)
+    .let(offer::addTo)
     .toString()
 
   private fun JSONObject.putText(name: String, text: String, limit: Int): JSONObject =

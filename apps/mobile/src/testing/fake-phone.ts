@@ -29,6 +29,7 @@ const settled: ServiceState = {
   connectionService: true,
   connectionNotices: true,
   largeFilesOverMobileData: false,
+  takesAnswersFromElsewhere: false,
   savesIntoFolders: true,
   fetchesFiles: true,
   waitingNotifications: 0,
@@ -241,6 +242,7 @@ export const tsynapseNative: TsynapseNative = {
     setConnectionService: (connectionService) => change({ connectionService }),
     setConnectionNotices: (connectionNotices) => change({ connectionNotices }),
     letLargeFilesUseMobileData: (largeFilesOverMobileData) => change({ largeFilesOverMobileData }),
+    takeAnswersFromElsewhere: (takesAnswersFromElsewhere) => change({ takesAnswersFromElsewhere }),
     setFetchesFiles: (fetchesFiles) => change({ fetchesFiles }),
     allowNotifications: () => {
       change({ notificationsAllowed: true });

@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
 import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
+import expo.modules.tsynapsenative.storage.SettingName.ANSWERS_FROM_ELSEWHERE
 import expo.modules.tsynapsenative.storage.SettingName.APP_LOCK
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLES
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLE_ANSWERS
@@ -66,6 +67,7 @@ private val perHub = listOf(
   WAKE_TILE,
   LAST_ARRIVAL,
   TOLD_ARRIVALS,
+  ANSWERS_FROM_ELSEWHERE,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
@@ -163,6 +165,10 @@ internal class ServiceSettings(
   var takesCopies: Boolean
     get() = isOn(TAKES_COPIES, default = true)
     set(enabled) = write(TAKES_COPIES, enabled.toString())
+
+  var takesAnswersFromElsewhere: Boolean
+    get() = isOn(ANSWERS_FROM_ELSEWHERE, default = false)
+    set(enabled) = write(ANSWERS_FROM_ELSEWHERE, enabled.toString())
 
   var lastArrival: String?
     get() = database.readableDatabase.readSetting(LAST_ARRIVAL)

@@ -24,6 +24,7 @@ private const val HIDDEN_TEXT = "Text hidden by Android"
 internal class NotificationReader(
   private val packages: PackageManager,
   private val replacementText: String? = textInPlaceOfCodes(),
+  private val offers: () -> Boolean = { false },
 ) {
   fun read(posted: StatusBarNotification): Reading? {
     val whole = readWhole(posted)
@@ -45,6 +46,7 @@ internal class NotificationReader(
       body = extras.text(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT).ifEmpty { extras.lines() },
       conversation = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
       postedAt = posted.postTime,
+      offer = if (offers()) readOffer(posted.notification) else Offer.none,
     )
   }
 

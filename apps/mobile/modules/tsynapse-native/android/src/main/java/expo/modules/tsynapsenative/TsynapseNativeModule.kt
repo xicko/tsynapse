@@ -79,6 +79,7 @@ class TsynapseNativeModule : Module() {
     Function("setConnectionService") { enabled: Boolean -> services.useConnectionService(enabled) }
     Function("setConnectionNotices") { enabled: Boolean -> services.useConnectionNotices(enabled) }
     Function("letLargeFilesUseMobileData") { enabled: Boolean -> services.letLargeFilesUseMobileData(enabled) }
+    Function("takeAnswersFromElsewhere") { enabled: Boolean -> services.takeAnswersFromElsewhere(enabled) }
     Function("setFetchesFiles") { enabled: Boolean -> services.fetchFiles(enabled) }
 
     AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }
@@ -145,6 +146,7 @@ class TsynapseNativeModule : Module() {
     "largeFilesOverMobileData" to services.settings.largeFilesOverMobileData,
     "savesIntoFolders" to services.transfers.savesIntoFolders,
     "fetchesFiles" to services.settings.fetchesFiles,
+    "takesAnswersFromElsewhere" to services.settings.takesAnswersFromElsewhere,
     "packageName" to context.packageName,
     "root" to services.phoneRoot.state(),
   )

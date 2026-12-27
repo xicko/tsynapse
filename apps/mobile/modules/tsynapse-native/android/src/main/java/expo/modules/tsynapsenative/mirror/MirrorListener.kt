@@ -11,7 +11,7 @@ import expo.modules.tsynapsenative.logFailure
 
 internal class MirrorListener : NotificationListenerService() {
   override fun onListenerConnected() {
-    isConnected = true
+    connected = this
     val ranking = currentRanking
     Services.of(this).listenerConnected(shownNow()) { key -> isSilent(key, ranking) }
   }
@@ -31,13 +31,13 @@ internal class MirrorListener : NotificationListenerService() {
   }
 
   override fun onListenerDisconnected() {
-    isConnected = false
+    connected = null
     bindAgain(this)
     Services.of(this).mirror.listenerDisconnected()
   }
 
   override fun onDestroy() {
-    isConnected = false
+    if (connected === this) connected = null
     super.onDestroy()
   }
 
@@ -66,8 +66,12 @@ internal class MirrorListener : NotificationListenerService() {
     )
 
     @Volatile
-    var isConnected = false
-      private set
+    private var connected: MirrorListener? = null
+
+    val isConnected: Boolean
+      get() = connected != null
+
+    fun shownNow(): List<StatusBarNotification>? = connected?.shownNow()
 
     fun component(context: Context) = ComponentName(context, MirrorListener::class.java)
 

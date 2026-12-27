@@ -36,6 +36,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   setConnectionService(enabled: boolean): void;
   setConnectionNotices(enabled: boolean): void;
   letLargeFilesUseMobileData(enabled: boolean): void;
+  takeAnswersFromElsewhere(enabled: boolean): void;
   setFetchesFiles(enabled: boolean): void;
   askForNotifications(): Promise<{ readonly granted: boolean; readonly canAskAgain: boolean }>;
   openNotificationSettings(): boolean;
@@ -180,6 +181,7 @@ export const tsynapseNative: TsynapseNative = {
     setConnectionService: (enabled) => android.setConnectionService(enabled),
     setConnectionNotices: (enabled) => android.setConnectionNotices(enabled),
     letLargeFilesUseMobileData: (enabled) => android.letLargeFilesUseMobileData(enabled),
+    takeAnswersFromElsewhere: (enabled) => android.takeAnswersFromElsewhere(enabled),
     setFetchesFiles: (enabled) => android.setFetchesFiles(enabled),
     allowNotifications,
     openNotificationSettings: () => android.openNotificationSettings(),

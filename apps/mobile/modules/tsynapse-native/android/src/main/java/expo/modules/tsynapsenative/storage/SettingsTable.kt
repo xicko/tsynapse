@@ -26,6 +26,7 @@ internal object SettingName {
   const val WAKE_TILE = "wake-tile"
   const val SEND_TILE = "send-tile"
   const val TAKES_COPIES = "takes-copies"
+  const val ANSWERS_FROM_ELSEWHERE = "answers-from-elsewhere"
   const val LAST_ARRIVAL = "last-arrival"
   const val TOLD_ARRIVALS = "told-arrivals"
   const val TRUSTED_APPS = "trusted-apps"

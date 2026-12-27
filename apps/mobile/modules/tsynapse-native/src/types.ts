@@ -22,6 +22,7 @@ export type ServiceState = {
   readonly connectionService: boolean;
   readonly connectionNotices: boolean;
   readonly largeFilesOverMobileData: boolean;
+  readonly takesAnswersFromElsewhere: boolean;
   readonly savesIntoFolders: boolean;
   readonly fetchesFiles: boolean;
   readonly waitingNotifications: number;
@@ -75,6 +76,7 @@ export type BackgroundServices = {
   readonly setConnectionService: (enabled: boolean) => void;
   readonly setConnectionNotices: (enabled: boolean) => void;
   readonly letLargeFilesUseMobileData: (enabled: boolean) => void;
+  readonly takeAnswersFromElsewhere: (enabled: boolean) => void;
   readonly setFetchesFiles: (enabled: boolean) => void;
   readonly allowNotifications: () => Promise<void>;
   readonly openNotificationSettings: () => boolean;

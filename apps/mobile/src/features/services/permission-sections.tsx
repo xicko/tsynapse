@@ -5,6 +5,7 @@ import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { AnswersSwitch } from './answers-switch';
 import { openScreen } from './open-screen';
 import { OneTimeCodes } from './one-time-codes';
 import { PushTestAnswer, PushTestRow, usePushTest } from './push-test';
@@ -19,7 +20,8 @@ export type ServiceSectionProps = {
   readonly onChanged: () => void;
 };
 
-function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
+function MirrorSection(props: ServiceSectionProps) {
+  const { services, state, onChanged } = props;
   const { mirrorAllowed, root } = state;
   const needsHelp = !mirrorAllowed && !rootIsOn(root);
   const change = () => {
@@ -47,6 +49,7 @@ function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
       ) : null}
       {waiting ? <Hint>{waiting}</Hint> : null}
       {leftOut ? <Hint>{leftOut}</Hint> : null}
+      {mirrorAllowed ? <AnswersSwitch {...props} /> : null}
       {mirrorAllowed ? <OneTimeCodes state={state} /> : null}
     </Section>
   );

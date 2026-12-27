@@ -43,6 +43,7 @@ jest.mock('expo', () => {
     setFetchesFiles: jest.fn(),
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
+    takeAnswersFromElsewhere: jest.fn(),
     cancel: jest.fn(() => Promise.resolve()),
     read: jest.fn(() => Promise.resolve({ step: 'current' })),
     look: jest.fn(),
