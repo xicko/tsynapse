@@ -16,6 +16,7 @@ import {
   mostPerHour,
   newDraft,
   ruleFields,
+  type RuleApp,
   type RuleDraft,
   type RuleField,
 } from './rule-draft';
@@ -26,14 +27,16 @@ import { useChangeRule, useCreateRule } from './rules-queries';
 
 const sheetId = 'rule-sheet';
 
+type RuleFormProps = { readonly rule?: Rule; readonly app?: RuleApp };
+
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
-    'rule-sheet': SheetDefinition<{ payload: { readonly rule: Rule } | undefined }>;
+    'rule-sheet': SheetDefinition<{ payload: RuleFormProps | undefined }>;
   }
 }
 
-function RuleForm({ rule }: { readonly rule: Rule | undefined }) {
-  const [draft, setDraft] = useState(() => (rule ? draftOf(rule) : newDraft()));
+function RuleForm({ rule, app }: RuleFormProps) {
+  const [draft, setDraft] = useState(() => (rule ? draftOf(rule) : newDraft(app)));
   const targets = useRuleTargets();
   const { mutateAsync: create } = useCreateRule();
   const { mutateAsync: change } = useChangeRule(rule?.id ?? '');
@@ -107,5 +110,5 @@ function RuleForm({ rule }: { readonly rule: Rule | undefined }) {
 }
 
 export function RuleSheet({ payload }: SheetProps<'rule-sheet'>) {
-  return <RuleForm rule={payload?.rule} />;
+  return <RuleForm {...payload} />;
 }

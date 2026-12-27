@@ -4,11 +4,13 @@ A rule says: when this happens, do that. The code is in `server/internal/rules`.
 
 | Part | Now |
 | --- | --- |
-| What happens | a device goes on or off, a phone comes home or leaves |
-| What is done | one to three of `core.Actions`: wake a computer, run a job, send a message |
+| What happens | a device goes on or off, a phone comes home or leaves, an app sends a message |
+| What is done | one to three of `core.Actions`: wake a computer, run a job, send a message, ring a phone |
 
 - **A feature tells what happened with `core.TellMoment`** and does not wait for an answer. The rules take one moment after the other, so a slow one holds up nobody.
 - **A moment is a change, never a state.** What was already so when the hub started is none, and neither is a phone that is seen at home again after nobody knew where it was. A restart that the hub asked for is not "off".
-- **To add a moment,** give it a name in `core/moments.go` and tell it where the feature notices the change. **To add an action,** add it to `server/internal/actions`. NFC tags use the same list, without messages.
+- **To add a moment,** give it a name in `core/moments.go` and tell it where the feature notices the change. **To add an action,** add it to `server/internal/actions`. NFC tags use the same list, without messages and ringing.
+- **A message counts once,** on the first device that shows it, also when it came without a sound. One that was removed already, that only changed its text or that is older than 10 minutes starts nothing. Its words are compared in memory from the start of a word, without case, accents and punctuation.
+- **What a rule sent is no message.** The hub remembers it for 12 hours in memory, because a computer can show what a phone got.
 - **A run is done, failed or skipped,** with the reason in words. The same reason again only counts up.
 - **A trial** checks everything that a run checks, asks each action what it would do, and does nothing.

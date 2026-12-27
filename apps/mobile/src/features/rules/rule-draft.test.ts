@@ -33,6 +33,42 @@ test('a rule becomes a draft and the same rule again', () => {
   });
 });
 
+test('a rule for a message keeps its app, its words and the phone that rings', () => {
+  const rule = createRule({
+    trigger: { kind: 'message', appId: 'com.example.chat', words: 'urgent' },
+    triggerName: 'Chat',
+    actions: [
+      { kind: 'wake', deviceId: 'desk', targetName: 'desk' },
+      { kind: 'ring', deviceId: 'phone', targetName: 'phone' },
+    ],
+  });
+  const draft = draftOf(rule);
+  expect(checkDraft(draft, '')).toMatchObject({
+    body: {
+      trigger: { kind: 'message', appId: 'com.example.chat', words: 'urgent' },
+      actions: [
+        { kind: 'wake', deviceId: 'desk' },
+        { kind: 'ring', deviceId: 'phone' },
+      ],
+    },
+  });
+  expect(sentenceOf(rule)).toBe(
+    'When a message of Chat with “urgent” comes, wake desk and ring phone',
+  );
+  expect(checkDraft({ ...draft, onlyApp: false }, '')).toMatchObject({
+    body: { trigger: { kind: 'message', words: 'urgent' } },
+  });
+  expect(checkDraft({ ...draft, onlyApp: false, words: ' ', phones: [] }, '')).toEqual({
+    problems: { 'trigger.words': 'Enter a word.', phones: 'Choose a phone.' },
+  });
+});
+
+test('a rule for every app is not one that lost its app', () => {
+  const { triggerName: _, ...rule } = createRule({ trigger: { kind: 'message', words: 'urgent' } });
+  expect(sentenceOf(rule)).toBe('When a message with “urgent” comes, wake desk');
+  expect(whatIsGone(rule)).toBeUndefined();
+});
+
 test('what is no longer chosen is not done', () => {
   expect(actionsOf({ ...whole, does: ['message'] })).toEqual([{ kind: 'message', text: 'Hello' }]);
 });

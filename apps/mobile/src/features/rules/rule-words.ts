@@ -9,28 +9,40 @@ export const longestName = 100;
 
 const newer = 'something that this app does not know yet';
 
-const happenings: Readonly<Record<string, string>> = {
-  home: 'comes home',
-  away: 'leaves home',
-  'device-on': 'goes on',
-  'device-off': 'goes off',
-} satisfies Record<TriggerKind, string>;
+const orLost = (device: string | undefined) => device ?? 'a device that is gone';
+
+type Happening = (name: string | undefined, words: string | undefined) => string;
+
+const happenings: Readonly<Record<string, Happening>> = {
+  home: (phone) => `${orLost(phone)} comes home`,
+  away: (phone) => `${orLost(phone)} leaves home`,
+  'device-on': (device) => `${orLost(device)} goes on`,
+  'device-off': (device) => `${orLost(device)} goes off`,
+  message: (app, words) =>
+    ['a message', app && `of ${app}`, words && `with “${words}”`, 'comes']
+      .filter(Boolean)
+      .join(' '),
+} satisfies Record<TriggerKind, Happening>;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
   wake: (computer) => `wake ${computer}`,
   'run-job': (job) => `run ${job}`,
   message: (text) => `send “${text}”`,
+  ring: (phone) => `ring ${phone}`,
 } satisfies Record<ActionKind, (target: string) => string>;
 
 const lost: Readonly<Record<string, string>> = {
   wake: 'wake a computer that is gone',
   'run-job': 'run a job that is gone',
   message: 'send a message',
+  ring: 'ring a phone that is gone',
 } satisfies Record<ActionKind, string>;
 
-export function triggerWords(kind: TriggerKind, name: string | undefined): string {
-  const happens = happenings[kind];
-  return happens ? `${name ?? 'a device that is gone'} ${happens}` : `there is ${newer}`;
+export function triggerWords(
+  { kind, words }: Pick<RuleTrigger, 'kind' | 'words'>,
+  name: string | undefined,
+): string {
+  return happenings[kind]?.(name, words) ?? `there is ${newer}`;
 }
 
 export function actionWords(kind: ActionKind, target: string | undefined): string {
@@ -49,7 +61,7 @@ export function sentenceOf({
   actions,
 }: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string {
   return inOneSentence(
-    triggerWords(trigger.kind, triggerName),
+    triggerWords(trigger, triggerName),
     actions.map(({ kind, targetName }) => actionWords(kind, targetName)),
   );
 }
@@ -58,10 +70,11 @@ export const asName = (sentence: string): string =>
   sentence.length > longestName ? `${sentence.slice(0, longestName - 1)}…` : sentence;
 
 export function whatIsGone({
+  trigger,
   triggerName,
   actions,
-}: Pick<Rule, 'triggerName' | 'actions'>): string | undefined {
-  if (triggerName === undefined) return 'The device that starts it is gone';
+}: Pick<Rule, 'trigger' | 'triggerName' | 'actions'>): string | undefined {
+  if (trigger.deviceId && triggerName === undefined) return 'The device that starts it is gone';
   return actions.some(({ targetName }) => targetName === undefined)
     ? 'Something that it was for is gone'
     : undefined;

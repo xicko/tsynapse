@@ -47,8 +47,18 @@ const lost: Rule = {
   createdAt: at(-8_000),
 };
 
+const urgent: Rule = {
+  id: idOf(712),
+  name: 'When a message with “urgent” comes, ring phone',
+  trigger: { kind: 'message', words: 'urgent' },
+  actions: [{ kind: 'ring', deviceId: 'phone', targetName: 'phone' }],
+  mostPerHour: 6,
+  enabled: true,
+  createdAt: at(-7_000),
+};
+
 export const ruleAnswers = {
-  '/rules': { items: [arrive, lost] },
+  '/rules': { items: [arrive, urgent, lost] },
   '/rules/{ruleId}': arrive,
   '/rules/{ruleId}/runs': { items: [ran] },
 } satisfies Partial<EveryAnswer>;

@@ -6,7 +6,7 @@ import { phonesOf } from '@/features/devices/presence';
 import { whyNobodyWakes } from '@/features/devices/wake-help';
 import { useJobs } from '@/features/jobs/jobs-queries';
 
-import type { RuleDraft } from './rule-draft';
+import { chosenApp, type RuleDraft } from './rule-draft';
 import { actionWords, triggerWords, type TriggerKind } from './rule-words';
 
 type Choice = { readonly value: string; readonly label: string };
@@ -27,6 +27,7 @@ export function useRuleTargets() {
     phones: phonesOf(all).map(named),
     devices: all.map(named),
     computers: wakeable.map(named),
+    ringing: all.filter(({ os }) => os.toLowerCase() === 'android').map(named),
     jobs: (jobs ?? []).map(({ id, name }: Job): Choice => ({ value: id, label: name })),
     whyNot: (ids: readonly string[]) =>
       wakeable
@@ -41,18 +42,31 @@ export function useRuleTargets() {
 
 export type RuleTargets = ReturnType<typeof useRuleTargets>;
 
+function happensIn(draft: RuleDraft, { devices }: RuleTargets): string | undefined {
+  const { trigger: kind, deviceId } = draft;
+  if (kind === 'message') {
+    const words = draft.words.trim();
+    const app = chosenApp(draft);
+    return words || app ? triggerWords({ kind, words }, app?.name) : undefined;
+  }
+  const device = deviceId ? labelOf(devices, deviceId) : undefined;
+  return device ? triggerWords({ kind }, device) : undefined;
+}
+
 export function wordsOf(draft: RuleDraft, targets: RuleTargets) {
-  const { trigger, deviceId, does, computers, jobs, text } = draft;
-  const device = deviceId ? labelOf(targets.devices, deviceId) : undefined;
+  const { does, computers, jobs, phones, text } = draft;
   const message = text.trim();
   return {
-    happens: device ? triggerWords(trigger, device) : undefined,
+    happens: happensIn(draft, targets),
     does: [
       ...(does.includes('wake')
         ? computers.map((id) => actionWords('wake', labelOf(targets.computers, id)))
         : []),
       ...(does.includes('run-job')
         ? jobs.map((id) => actionWords('run-job', labelOf(targets.jobs, id)))
+        : []),
+      ...(does.includes('ring')
+        ? phones.map((id) => actionWords('ring', labelOf(targets.ringing, id)))
         : []),
       ...(does.includes('message') && message ? [actionWords('message', message)] : []),
     ],

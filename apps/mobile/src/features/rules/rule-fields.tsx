@@ -10,12 +10,14 @@ const triggers = [
   { value: 'away', label: 'My phone leaves home' },
   { value: 'device-on', label: 'A device goes on' },
   { value: 'device-off', label: 'A device goes off' },
+  { value: 'message', label: 'A message comes' },
 ] as const satisfies readonly { readonly value: TriggerKind; readonly label: string }[];
 
 const deeds = [
   { value: 'wake', label: 'Wake a computer' },
   { value: 'run-job', label: 'Run a job' },
   { value: 'message', label: 'Send me a message' },
+  { value: 'ring', label: 'Ring a phone' },
 ] as const satisfies readonly { readonly value: ActionKind; readonly label: string }[];
 
 type RuleFieldsProps = {
@@ -33,41 +35,78 @@ function Nothing({ children }: { readonly children: string }) {
   );
 }
 
-export function TriggerFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
+const anyApp = 'any';
+
+function MessageFields({ draft, problems, onChange }: Omit<RuleFieldsProps, 'targets'>) {
+  const { app, onlyApp, words } = draft;
+  return (
+    <>
+      {app ? (
+        <ChoiceGroup
+          label="From"
+          choices={[
+            { value: app.id, label: app.name },
+            { value: anyApp, label: 'Any app' },
+          ]}
+          selected={onlyApp ? app.id : anyApp}
+          onSelect={(chosen) => onChange({ onlyApp: chosen !== anyApp }, 'trigger.words')}
+        />
+      ) : null}
+      <TextField
+        label={app && onlyApp ? 'With these words (optional)' : 'With these words'}
+        placeholder="urgent"
+        hint={app ? undefined : 'For one app only, start from one of its notifications.'}
+        value={words}
+        error={problems['trigger.words']}
+        maxLength={200}
+        autoCapitalize="none"
+        onChangeText={(typed) => onChange({ words: typed }, 'trigger.words')}
+      />
+    </>
+  );
+}
+
+function DeviceField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   const aboutHome = isAboutHome(draft.trigger);
   const choices = aboutHome ? targets.phones : targets.devices;
-  const isEmpty = targets.areKnown && choices.length === 0;
+  if (targets.areKnown && choices.length === 0) {
+    return <Nothing>No phone of yours is in the tailnet yet.</Nothing>;
+  }
+  return (
+    <ChoiceGroup
+      label={aboutHome ? 'Phone' : 'Device'}
+      choices={choices}
+      selected={draft.deviceId}
+      error={problems['trigger.deviceId']}
+      hint={
+        draft.trigger === 'away' ? 'It counts after 3 minutes away from your Wi-Fi.' : undefined
+      }
+      onSelect={(deviceId) => onChange({ deviceId }, 'trigger.deviceId')}
+    />
+  );
+}
+
+export function TriggerFields(props: RuleFieldsProps) {
+  const { draft, onChange } = props;
   const choose = (trigger: TriggerKind) =>
     onChange(
       {
         trigger,
-        ...(isAboutHome(trigger) === aboutHome ? {} : { deviceId: undefined }),
+        ...(isAboutHome(trigger) === isAboutHome(draft.trigger) ? {} : { deviceId: undefined }),
       },
       'trigger.deviceId',
+      'trigger.words',
     );
   return (
     <YStack gap="$4">
       <ChoiceGroup label="When" choices={triggers} selected={draft.trigger} onSelect={choose} />
-      {isEmpty ? (
-        <Nothing>No phone of yours is in the tailnet yet.</Nothing>
-      ) : (
-        <ChoiceGroup
-          label={aboutHome ? 'Phone' : 'Device'}
-          choices={choices}
-          selected={draft.deviceId}
-          error={problems['trigger.deviceId']}
-          hint={
-            draft.trigger === 'away' ? 'It counts after 3 minutes away from your Wi-Fi.' : undefined
-          }
-          onSelect={(deviceId) => onChange({ deviceId }, 'trigger.deviceId')}
-        />
-      )}
+      {draft.trigger === 'message' ? <MessageFields {...props} /> : <DeviceField {...props} />}
     </YStack>
   );
 }
 
 export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
-  const { does, computers, jobs, text } = draft;
+  const { does, computers, jobs, phones, text } = draft;
   const isKnown = targets.areKnown;
   return (
     <YStack gap="$4">
@@ -76,7 +115,9 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
         choices={deeds}
         selected={does}
         error={problems.actions}
-        onChange={(chosen) => onChange({ does: chosen }, 'actions', 'computers', 'jobs', 'text')}
+        onChange={(chosen) =>
+          onChange({ does: chosen }, 'actions', 'computers', 'jobs', 'phones', 'text')
+        }
       />
       <Reveal open={does.includes('wake')} follows inGap="$4">
         {isKnown && targets.computers.length === 0 ? (
@@ -102,6 +143,20 @@ export function ActionFields({ draft, targets, problems, onChange }: RuleFieldsP
             selected={jobs}
             error={problems.jobs}
             onChange={(chosen) => onChange({ jobs: chosen }, 'jobs', 'actions')}
+          />
+        )}
+      </Reveal>
+      <Reveal open={does.includes('ring')} follows inGap="$4">
+        {isKnown && targets.ringing.length === 0 ? (
+          <Nothing>Only a phone with Android can ring, and none is here.</Nothing>
+        ) : (
+          <MultiChoiceGroup
+            label="Phones"
+            choices={targets.ringing}
+            selected={phones}
+            error={problems.phones}
+            hint="At alarm volume, also when silent, for 2 minutes."
+            onChange={(chosen) => onChange({ phones: chosen }, 'phones', 'actions')}
           />
         )}
       </Reveal>

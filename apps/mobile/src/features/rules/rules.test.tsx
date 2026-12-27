@@ -2,6 +2,7 @@ import type { Rule, RuleTrial } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { JobsScreen } from '@/features/jobs/jobs-screen';
+import { openSheet } from '@/sheets/open-sheet';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob } from '@/testing/job-fixture';
@@ -119,6 +120,33 @@ test('a new rule is made with a few presses and is on', async () => {
           { kind: 'wake', deviceId: 'desk' },
           { kind: 'message', text: 'Welcome' },
         ],
+        mostPerHour: 6,
+        enabled: true,
+      },
+    ]),
+  );
+  await sheetToClose('New rule');
+});
+
+test('a message of one app rings a phone', async () => {
+  rules = [];
+  await openRules();
+  act(() => void openSheet('rule-sheet', { app: { id: 'com.example.chat', name: 'Chat' } }));
+  pick('checkbox', 'Ring a phone');
+  fireEvent.press(await screen.findByRole('checkbox', { name: 'phone' }));
+  expect(screen.queryByRole('checkbox', { name: 'desk' })).toBeNull();
+  expect(screen.getByText('When a message of Chat comes, ring phone')).toBeOnTheScreen();
+  pick('radio', 'Any app');
+  press('Turn on');
+  expect(await screen.findByText('Enter a word.')).toBeOnTheScreen();
+  fireEvent.changeText(screen.getByLabelText('With these words'), ' urgent ');
+  press('Turn on');
+  await waitFor(() =>
+    expect(bodies('POST')).toEqual([
+      {
+        name: 'When a message with “urgent” comes, ring phone',
+        trigger: { kind: 'message', words: 'urgent' },
+        actions: [{ kind: 'ring', deviceId: 'phone' }],
         mostPerHour: 6,
         enabled: true,
       },

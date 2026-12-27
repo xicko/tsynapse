@@ -1,5 +1,5 @@
 import type { Notification } from '@tsynapse/api';
-import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
+import { Ban, Copy, Filter, Info, ListChecks, Trash2, Workflow } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
@@ -33,7 +33,7 @@ export function notificationMenu({
   onAway,
 }: NotificationMenu): readonly MenuItem[] {
   const { appId } = notification;
-  const onlyThisApp = () => onOnly({ id: appId, name: appNameOf(notification) });
+  const app = { id: appId, name: appNameOf(notification) };
   return [
     { name: 'open', label: 'Details', icon: Info, run: onOpen },
     {
@@ -43,7 +43,13 @@ export function notificationMenu({
       run: () => void copyText(textOf(notification), 'Text'),
     },
     { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
-    { name: 'only', label: 'Only this app', icon: Filter, run: onlyThisApp },
+    { name: 'only', label: 'Only this app', icon: Filter, run: () => onOnly(app) },
+    {
+      name: 'rule',
+      label: 'Make a rule',
+      icon: Workflow,
+      run: () => void openSheet('rule-sheet', { app }),
+    },
     { name: 'block', label: 'Block this app', icon: Ban, run: () => void blockApp(appId) },
     {
       name: 'delete',

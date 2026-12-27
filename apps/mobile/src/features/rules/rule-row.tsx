@@ -1,5 +1,5 @@
 import type { Rule } from '@tsynapse/api';
-import { House, LogOut, Power, PowerOff, Workflow } from '@tamagui/lucide-icons';
+import { Bell, House, LogOut, Power, PowerOff, Workflow } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
@@ -19,6 +19,7 @@ const icons: Readonly<Record<string, typeof House>> = {
   away: LogOut,
   'device-on': Power,
   'device-off': PowerOff,
+  message: Bell,
 } satisfies Record<TriggerKind, typeof House>;
 
 type RuleRowProps = {

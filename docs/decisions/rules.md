@@ -13,3 +13,7 @@ When this happens, do that.
 | The hub forgets within the rules what it woke when it restarts | It counts only for the 4 minutes in which the computer starts, and the limit still holds |
 | Rules are a tab of the Schedules page | Both say what the hub does by itself, one by the clock and one by what happens. The bar has no room for another place |
 | The button of a new rule says Turn on | One press by the owner is what allows a rule to act. A second switch on the next page would be forgotten |
+| A message needs words, an app or both | A rule for every message would run all day |
+| Words count from the start of a word | "ring" must not ring a phone for "during", and "urgent" should find "urgently" |
+| A message without a sound counts, too | A chat that is muted is where a word that matters gets lost |
+| An app is chosen from one of its messages | A list of all apps would be the longest part of the form |

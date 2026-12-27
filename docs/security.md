@@ -277,8 +277,9 @@ A computer accepts files only with `files`, which is off at first.
 
 ## Rules
 
-- **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work. It takes no text from outside.
+- **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work. No text from outside goes into what it does.
 - **It acts with the rights of who made it,** checked again at each run. One about home works only for the owner of the phone.
+- **A message can start a rule, so a stranger can.** The rule does only what its owner chose, at most as often as it may, and stores nothing of the text.
 - **Only that person sees it,** never a device with a tag. The audit log has an entry for each run, with the id of the rule.
 
 ## What is stored
