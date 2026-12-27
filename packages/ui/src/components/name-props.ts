@@ -1,7 +1,6 @@
-import type { ComponentProps } from 'react';
-import type { Text } from 'tamagui';
+import type { TextProps } from './text';
 
 export type NameProps = Pick<
-  ComponentProps<typeof Text>,
+  TextProps,
   'color' | 'fontSize' | 'fontWeight' | 'letterSpacing' | 'lineHeight' | 'role' | 'text'
 > & { readonly children: string; readonly lines?: number | undefined };
