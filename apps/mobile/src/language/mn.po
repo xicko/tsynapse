@@ -20102,9 +20102,11 @@ msgstr "Юуг блоклох вэ"
 msgid "What to show"
 msgstr "Юуг харуулах"
 
-#: apps/mobile/src/features/hub-status/hub-screen.tsx
-msgid "What uses the space"
-msgstr "Юу зай эзэлж байна"
+#: apps/mobile/src/features/share/share-receiver.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "What was shared could not be opened"
+msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
 
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."

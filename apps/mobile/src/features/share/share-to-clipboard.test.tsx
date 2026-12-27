@@ -132,6 +132,15 @@ test('one shared picture goes into the clipboard, and its copy on the phone is l
   expect(app.getPathname()).toBe('/devices');
 });
 
+test('a shared picture that its app took back is not sent, and says so', async () => {
+  await startApp();
+  const picture = await fileWith('back.png', 'image/png');
+  share({ files: [{ ...picture, uri: `${picture.uri}.gone` }] });
+  await press(/^Clipboard/);
+  expect(await screen.findByText('What was shared could not be opened')).toBeOnTheScreen();
+  expect(sent()).toEqual([]);
+});
+
 test.each([
   ['two pictures', () => [fileWith('1.png', 'image/png'), fileWith('2.png', 'image/png')]],
   ['another file', () => [fileWith('song.mp3', 'audio/mpeg')]],

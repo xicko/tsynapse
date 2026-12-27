@@ -134,6 +134,9 @@ function useCopyForOthers(given: Given): () => Promise<boolean> {
     if (!picture) return share(given.words);
     try {
       return await sharePicture(await contentOf(picture.uri));
+    } catch {
+      showToast({ title: t`What was shared could not be opened`, tone: 'error' });
+      return false;
     } finally {
       discardGiven(given);
     }
