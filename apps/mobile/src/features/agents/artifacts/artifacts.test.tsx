@@ -73,7 +73,7 @@ test('the tab lists what the agent made, and an opened page is reviewed', async 
     artifact(801, { kind: 'document', contentId: pageId }),
     artifact(802, { kind: 'file', title: 'report.pdf', recipient: 'phone', reviewed: true }),
   );
-  expect(await tab('Chat')).toBeSelected();
+  expect(await tab('Conversation')).toBeSelected();
   fireEvent.press(await tab('Artifacts, 1'));
   expect(await button(/^report\.pdf, File for phone · /)).toBeOnTheScreen();
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ view: 'artifacts' }));
@@ -115,14 +115,14 @@ test('everything can be marked at once, only up to what was seen', async () => {
   expect(reviews()).toEqual([{ sessionId: session.id, through: idOf(804) }]);
 });
 
-test('a row leads to its place in the chat', async () => {
+test('a row leads to its place in the conversation', async () => {
   const app = await openWith(artifact(805, {}));
   fireEvent.press(await tab('Artifacts, 1'));
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ view: 'artifacts' }));
   await press('More for The plan');
   await press('Show in the conversation');
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ at: '2' }));
-  expect(await tab('Chat')).toBeSelected();
+  expect(await tab('Conversation')).toBeSelected();
   expect(reviews()).toEqual([]);
 });
 
@@ -137,7 +137,7 @@ test('without anything there are no tabs, until the first one comes', async () =
   expect(screen.getByText('Last')).toBeOnTheScreen();
 });
 
-test('a picture that stood on the screen in the chat is reviewed', async () => {
+test('a picture that stood on the screen in the conversation is reviewed', async () => {
   const picture = idOf(901);
   agents.write(session, {
     kind: 'picture',
@@ -227,7 +227,7 @@ test('the list over all sessions is marked at once and says when nothing is left
   expect(reviews()).toEqual([{ through: idOf(814) }]);
 });
 
-test('a row of the list over all sessions leads to its place in the chat', async () => {
+test('a row of the list over all sessions leads to its place in the conversation', async () => {
   left = [artifact(815, {})];
   const app = await agents.open('/agents?tab=artifacts');
   await press('More for The plan');

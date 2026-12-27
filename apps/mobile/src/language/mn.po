@@ -13961,6 +13961,10 @@ msgstr "{phone}-г унтрааж асаах эсвэл унтраах уу?"
 msgid "Restart the web server"
 msgstr "Вэб серверийг унтрааж асаах"
 
+#: apps/mobile/src/features/services/root/root-texts.ts
+msgid "Restarted Tailscale, and the hub was online again"
+msgstr "Tailscale-г дахин эхлүүлж, хабтай холбогдлоо"
+
 #: apps/mobile/src/features/devices/device-actions.tsx
 msgid "Restarting {name}"
 msgstr "{name} унтраад асаж байна"
@@ -16013,6 +16017,10 @@ msgstr "Tailscale унтраалттай"
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "Tailscale keys"
 msgstr "Tailscale түлхүүр"
+
+#: apps/mobile/src/features/services/connection-section.tsx
+msgid "Tailscale restarted, {helpedAt}"
+msgstr "Tailscale дахин эхэлсэн, {helpedAt}"
 
 #: apps/mobile/src/features/devices/lost-line-note.tsx
 msgid "Tailscale there lost the connection to its server. Restart it if this does not end."
@@ -20369,6 +20377,10 @@ msgstr "Magisk байвал таныг утасны түгжээг тайлах�
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 msgid "With root"
 msgstr "Root-тэй"
+
+#: apps/mobile/src/explained/facts.ts
+msgid "With root it restarts Tailscale when it hangs, at most twice an hour."
+msgstr "Root-тэй бол гацсан Tailscale-г зогсоогоод дахин эхлүүлнэ. Нэг цагт хамгийн ихдээ хоёр удаа."
 
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "With the app lock on, a job for an agent asks for the lock first."

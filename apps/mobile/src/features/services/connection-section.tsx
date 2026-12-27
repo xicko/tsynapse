@@ -14,8 +14,9 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
   return (
     <Group>
       <SwitchRow
-        label="Keep this phone connected"
-        hint={helped ? `Tailscale started again, ${clockTime(helped.at, now)}` : undefined}
+        label={t`Stay connected`}
+        icon="connect"
+        hint={helpedAt ? t`Tailscale restarted, ${helpedAt}` : undefined}
         value={connectionService}
         onInfo={explains('connection')}
         onChange={(on) => {

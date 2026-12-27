@@ -14,22 +14,22 @@ const steps: Readonly<Record<RootStep, string>> = {
 
 export const nameOf = (step: RootStep): string => steps[step];
 
-const deeds: Readonly<Record<RootDeed['deed'], string>> = {
-  access: 'Allowed itself to read notifications',
-  messages: 'Allowed itself to show notifications',
-  battery: 'Allowed itself to work while the phone sleeps',
-  'background-data': 'Allowed itself data in the background',
-  codes: 'Allowed itself to read one-time codes',
-  updates: 'Allowed itself to install updates',
-  unused: 'Keeps its permissions while it is unused',
-  tailscale: 'Allowed Tailscale to work while the phone sleeps',
-  'bubbles-allowed': 'Allowed the bubbles of agent sessions',
-  'tailscale-started': 'Started Tailscale again, and the hub was back',
-  'listener-bound': 'Got the notifications back that Android had stopped',
-  'app-installed': 'Installed version',
-  'adb-opened': 'Opened ADB on port',
-  'adb-closed': 'Closed ADB on port',
-  'module-installed': 'Installed its module for ADB after a restart',
+type Deed = RootDeed['deed'];
+type DeedWithNumber = 'app-installed' | 'adb-opened' | 'adb-closed';
+
+const deeds: Readonly<Record<Exclude<Deed, DeedWithNumber>, string>> = {
+  access: t`Allowed itself to read notifications`,
+  messages: t`Allowed itself to show notifications`,
+  battery: t`Allowed itself to work while the phone sleeps`,
+  'background-data': t`Allowed itself data in the background`,
+  codes: t`Allowed itself to read one-time codes`,
+  updates: t`Allowed itself to install updates`,
+  unused: t`Keeps its permissions while it is unused`,
+  tailscale: t`Allowed Tailscale to work while the phone sleeps`,
+  'bubbles-allowed': t`Allowed the bubbles of agent sessions`,
+  'tailscale-started': t`Restarted Tailscale, and the hub was online again`,
+  'listener-bound': t`Got the notifications back that Android had stopped`,
+  'module-installed': t`Installed its module for ADB after a restart`,
 };
 
 const deedsWithNumber: Readonly<Record<DeedWithNumber, (detail: string) => string>> = {

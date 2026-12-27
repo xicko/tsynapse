@@ -163,7 +163,7 @@ test('says when Tailscale was last started again', async () => {
   phone.state = { ...phone.state, root };
   open();
   expect(
-    await screen.findByText(`Tailscale started again, ${clockTime(at, Date.now())}`),
+    await screen.findByText(`Tailscale restarted, ${clockTime(at, Date.now())}`),
   ).toBeOnTheScreen();
 });
 

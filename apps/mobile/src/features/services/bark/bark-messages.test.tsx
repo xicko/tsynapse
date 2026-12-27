@@ -45,7 +45,9 @@ test('one press connects and sends a test', async () => {
   open();
   await paste(` ${address} `);
   expect(await screen.findByText(/The Bark server took the message/)).toBeOnTheScreen();
-  expect(await screen.findByText(/bark\.example\.com\. The last message got/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText(/bark\.example\.com\. The last message arrived/),
+  ).toBeOnTheScreen();
   expect(screen.queryByLabelText('Address from Bark')).toBeNull();
   expect(hub.requests.find(({ method }) => method === 'PUT')).toMatchObject({
     path: '/devices/n8/bark',

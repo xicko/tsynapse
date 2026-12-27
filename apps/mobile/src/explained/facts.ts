@@ -10,10 +10,10 @@ export const explained = {
     t`What you turn off in the settings of Android stays off.`,
   ],
   connection: [
-    'The phone looks for the hub about every 15 minutes, and sooner when its network changes.',
-    'With the Tailscale app it also turns Tailscale on when the hub is not there.',
-    'With root it ends a Tailscale that hangs and starts it again, at most twice an hour.',
-    'After you press Disconnect in tsynapse, Tailscale stays off until you press Connect.',
+    t`The phone looks for the hub about every 15 minutes, and sooner when its network changes.`,
+    t`With the Tailscale app it also turns Tailscale on when the hub is not there.`,
+    t`With root it restarts Tailscale when it hangs, at most twice an hour.`,
+    t`After you press Disconnect in tsynapse, Tailscale stays off until you press Connect.`,
   ],
   files: [
     t`Your other devices can choose this phone when they send a file.`,
