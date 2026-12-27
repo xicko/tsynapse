@@ -53,3 +53,9 @@ SELECT id FROM file_store;
 
 -- name: MeasureDatabaseNamed :one
 SELECT pg_database_size(sqlc.arg('name')::text::name)::bigint;
+
+-- name: ListLooseIndexes :many
+SELECT pg_catalog.pg_get_indexdef(index.indexrelid)::text
+FROM pg_catalog.pg_index index
+WHERE index.indexrelid = to_regclass(sqlc.arg('name')::text)
+    AND NOT EXISTS (SELECT FROM pg_catalog.pg_constraint rule WHERE rule.conindid = index.indexrelid AND rule.contype IN ('p', 'u', 'x'));

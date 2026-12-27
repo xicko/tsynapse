@@ -176,6 +176,33 @@ func (q *Queries) ListContents(ctx context.Context) ([]ListContentsRow, error) {
 	return items, nil
 }
 
+const listLooseIndexes = `-- name: ListLooseIndexes :many
+SELECT pg_catalog.pg_get_indexdef(index.indexrelid)::text
+FROM pg_catalog.pg_index index
+WHERE index.indexrelid = to_regclass($1::text)
+    AND NOT EXISTS (SELECT FROM pg_catalog.pg_constraint rule WHERE rule.conindid = index.indexrelid AND rule.contype IN ('p', 'u', 'x'))
+`
+
+func (q *Queries) ListLooseIndexes(ctx context.Context, name string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listLooseIndexes, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var column_1 string
+		if err := rows.Scan(&column_1); err != nil {
+			return nil, err
+		}
+		items = append(items, column_1)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNames = `-- name: ListNames :many
 SELECT name FROM files WHERE id = ANY($1::uuid[]) ORDER BY name
 `

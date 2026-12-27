@@ -165,17 +165,11 @@ func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, co
 	if !strings.HasPrefix(name, databasePart) || index < 0 {
 		return stray(name)
 	}
-	if l.described.isPacked() {
-		var err error
-		if content, err = unpacked(content); err != nil {
-			return err
-		}
-	}
-	tag, err := transaction.Conn().PgConn().CopyFrom(ctx, content, "COPY "+l.described.Tables[index].identifier()+" FROM STDIN")
+	rows, err := l.fillTable(ctx, transaction, l.described.Tables[index], content)
 	if err != nil {
 		return fmt.Errorf("restore the table %s: %w", tableName, cmp.Or(ctx.Err(), err))
 	}
-	l.summary.Rows += tag.RowsAffected()
+	l.summary.Rows += rows
 	return nil
 }
 
