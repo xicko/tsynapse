@@ -75,6 +75,63 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 	}
 }
 
+func (d *desktop) agents(sessions ...string) {
+	var items []string
+	for _, session := range sessions {
+		id, state, _ := strings.Cut(session, " ")
+		state, ago, _ := strings.Cut(state, " ")
+		away, _ := time.ParseDuration(ago)
+		items = append(items, fmt.Sprintf(`{"id":%q,"nodeId":"phone","title":"Task %s","state":%q,"updatedAt":%q}`, id, id, state, time.Now().Add(-away).Format(time.RFC3339)))
+	}
+	d.hub.answers["/agent-sessions"] = `{"items":[` + strings.Join(items, ",") + `]}`
+}
+
+func (d *desktop) check(healthy bool) {
+	d.hub.answers["/jobs"] = fmt.Sprintf(`{"items":[{"id":"shop","name":"Shop","kind":"health_check","healthy":%t}]}`, healthy)
+}
+
+func TestAComputerThatWasOffSaysWhichAgentsEnded(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "news.json")
+	d := newDesktop(t)
+	d.agents("2 running", "3 idle", "4 running")
+	d.check(true)
+	d.reads()
+
+	d.agents("1 idle", "2 idle", "3 idle", "4 failed 200h", "5 failed", "6 running")
+	d.check(false)
+	d.restart(path)
+	d.reads(
+		Message{Title: "Shop", Body: "Not healthy"},
+		Message{Title: "Task 2", Body: "Finished on My phone"},
+		Message{Title: "Task 5", Body: "Failed on My phone"},
+	)
+	d.reads()
+	d.restart(path)
+	d.reads()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(content), "Task") || strings.Contains(string(content), "Shop") {
+		t.Fatalf("the file holds more than ids and states: %s", content)
+	}
+}
+
+func TestManyAgentsThatEndedMeanwhileAreOneMessage(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "news.json")
+	d := newDesktop(t)
+	d.agents("1 running")
+	d.reads()
+	d.agents("1 idle", "2 idle", "3 idle", "4 failed")
+	d.restart(path)
+	pieces, _ := d.reader.read(t.Context(), topics)
+	if messages := digest(pieces); len(messages) != 1 || messages[0].Title != "Your agents" || messages[0].Body != "4 new messages" {
+		t.Fatalf("told %+v", messages)
+	}
+}
+
 func TestTheFirstStartShowsNothing(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)

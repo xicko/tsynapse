@@ -97,5 +97,6 @@ func (r *reader) health() source {
 				return piece{Message: Message{Title: item.Name, Body: text, About: aboutJob(item)}, mark: item.mark(), urgent: true}
 			}), nil
 		},
+		usefulFor: aWeek,
 	}
 }

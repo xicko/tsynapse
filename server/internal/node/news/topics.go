@@ -301,6 +301,8 @@ func (r *reader) sessions() source {
 				}
 			}), nil
 		},
+		usefulFor: aWeek,
+		missedBy:  "Your agents",
 	}
 }
 

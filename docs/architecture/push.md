@@ -57,6 +57,8 @@ The [settings](../settings.md) name what each service needs. Without any of them
 
 A computer has no push service. `tsyn news` reads the lists of the hub instead: notes, files, notifications, jobs, agents and their requests. **What no list has is announced:** the feature marks such a message with `OnlyPushed`, and the hub keeps it in `GET /announcements` until its end. So a computer that was off for a day does not hear of a device that was away for an hour. A test finds a message without a way to a computer. Computers show every message without a sound.
 
+**After a break** a computer goes on where it stopped. It keeps the last id of each list and the last state of each agent and health check, no text. What came in the last week is told, and many from one source become one message. An agent that ended in the meantime counts too, also one that began while the computer was off.
+
 ## Taking messages back
 
 What was read, answered or deleted on one device leaves the others.
