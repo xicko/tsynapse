@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/applines"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -64,7 +65,7 @@ func (r *reading) refuses(reason error) {
 
 func (r *reading) hears(t *testing.T, lines ...string) {
 	t.Helper()
-	listen(strings.NewReader(strings.Join(lines, "\n")+"\n"), r.logger, func(line said) { r.hear(t.Context(), line) })
+	applines.Hear(strings.NewReader(strings.Join(lines, "\n")+"\n"), r.logger, func(line said) { r.hear(t.Context(), line) })
 	synctest.Wait()
 }
 
@@ -150,7 +151,7 @@ func TestTheAppIsReadToTheEnd(t *testing.T) {
 		ended := make(chan struct{})
 		go func() {
 			defer close(ended)
-			listen(reading, r.logger, func(line said) { r.hear(t.Context(), line) })
+			applines.Hear(reading, r.logger, func(line said) { r.hear(t.Context(), line) })
 		}()
 		if _, err := io.WriteString(writing, strings.Repeat("x", 1<<20)+"\n"); err != nil {
 			t.Fatal(err)

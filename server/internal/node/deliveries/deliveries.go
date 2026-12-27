@@ -2,13 +2,13 @@ package deliveries
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
+	"github.com/xicko/tsynapse/server/internal/node/applines"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 )
 
@@ -24,7 +24,8 @@ type sender interface {
 
 type desk struct {
 	sender sender
-	spoken *spoken
+	app    *applines.Speaker
+	giveUp context.CancelFunc
 	logger *slog.Logger
 
 	mutex    sync.Mutex
@@ -38,13 +39,14 @@ func Run(ctx context.Context, sender sender, input io.Reader, output io.Writer, 
 	defer stop()
 	d := &desk{
 		sender: sender,
-		spoken: &spoken{encoder: json.NewEncoder(output), broken: stop},
+		app:    applines.NewSpeaker(output),
+		giveUp: stop,
 		logger: logger,
 		stops:  map[string]context.CancelFunc{},
 	}
 	go func() {
 		defer stop()
-		listen(input, logger, func(line said) { d.hear(ctx, line) })
+		applines.Hear(input, logger, func(line said) { d.hear(ctx, line) })
 	}()
 	<-ctx.Done()
 	d.close()
@@ -68,7 +70,7 @@ func (d *desk) hear(ctx context.Context, line said) {
 	}
 	wish := *line.Begin
 	if _, isOpen := d.stops[wish.ID]; isOpen {
-		d.spoken.say(endLine{ID: wish.ID, Ended: ending{Problem: running}})
+		d.say(endLine{ID: wish.ID, Ended: ending{Problem: running}})
 		return
 	}
 	ctx, stop := context.WithCancel(ctx)
@@ -79,12 +81,18 @@ func (d *desk) hear(ctx context.Context, line said) {
 		d.mutex.Lock()
 		delete(d.stops, wish.ID)
 		d.mutex.Unlock()
-		d.spoken.say(endLine{ID: wish.ID, Ended: ended})
+		d.say(endLine{ID: wish.ID, Ended: ended})
 	})
 }
 
+func (d *desk) say(line any) {
+	if err := d.app.Say(line); err != nil {
+		d.giveUp()
+	}
+}
+
 func (d *desk) deliver(ctx context.Context, wish wish) ending {
-	teller := &teller{say: func(now progress) { d.spoken.say(progressLine{ID: wish.ID, Progress: now}) }}
+	teller := &teller{say: func(now progress) { d.say(progressLine{ID: wish.ID, Progress: now}) }}
 	way, err := d.sender.SendTelling(ctx, wish.parcel(), teller.tell)
 	if ctx.Err() != nil {
 		return ending{Problem: stopped}

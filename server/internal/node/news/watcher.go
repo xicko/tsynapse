@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/applines"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -66,7 +67,7 @@ type Waiting struct {
 type Watcher struct {
 	hub      *node.HubClient
 	tailnet  node.Network
-	spoken   *spoken
+	app      *applines.Speaker
 	desk     *desk
 	presence *presence
 	readings *readings
@@ -83,11 +84,11 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	if err != nil {
 		return nil, err
 	}
-	spoken := newSpoken(output)
-	show := func(message Message) error { return spoken.say(message) }
-	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), spoken: spoken, presence: newPresence(hub, logger), logger: logger, isSilent: settings.NewsSilent}
+	app := applines.NewSpeaker(output)
+	show := func(message Message) error { return app.Say(message) }
+	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), app: app, presence: newPresence(hub, logger), logger: logger, isSilent: settings.NewsSilent}
 	reader := newReader(hub, logger, func(requests int) {
-		if err := spoken.say(Waiting{Requests: requests}); err != nil {
+		if err := app.Say(Waiting{Requests: requests}); err != nil {
 			watcher.desk.broken = fmt.Errorf("pass on how many requests wait: %w", err)
 		}
 	})
@@ -95,7 +96,7 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	watcher.names = reader.names
 	takeAway := func(names []string) {
 		for lot := range slices.Chunk(names, namesInLine) {
-			if err := spoken.say(Withdrawal{Names: lot}); err != nil {
+			if err := app.Say(Withdrawal{Names: lot}); err != nil {
 				watcher.desk.broken = fmt.Errorf("pass on what was withdrawn: %w", err)
 			}
 		}
@@ -129,13 +130,13 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 		if err != nil {
 			return nil, err
 		}
-		watcher.copying = newCopying(shared, hub, language, spoken.say, logger)
+		watcher.copying = newCopying(shared, hub, language, app.Say, logger)
 	}
 	return watcher, nil
 }
 
 func (w *Watcher) Listen(ctx context.Context, input io.Reader) {
-	listen(input, w.logger, func(line said) {
+	applines.Hear(input, w.logger, func(line said) {
 		w.readings.hear(ctx, line)
 		if w.copying != nil {
 			w.copying.hear(line)
@@ -157,7 +158,7 @@ func (w *Watcher) Run(ctx context.Context) error {
 }
 
 func (w *Watcher) broken() error {
-	return cmp.Or(w.desk.broken, w.spoken.failure())
+	return cmp.Or(w.desk.broken, w.app.Failure())
 }
 
 func (w *Watcher) follow(ctx context.Context) error {
