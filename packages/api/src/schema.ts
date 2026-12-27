@@ -3765,8 +3765,11 @@ export interface components {
        * @description Only for run-job: the job that runs now
        */
       readonly jobId?: string;
-      /** @enum {string} */
-      readonly kind: 'wake' | 'run-job' | 'message' | 'ring';
+      /**
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on
+       * @enum {string}
+       */
+      readonly kind: 'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents';
       /** @description Only for message: what the devices of the owner show */
       readonly text?: string;
     };
@@ -7980,8 +7983,11 @@ export interface components {
        * @description Only for run-job: the job that runs now
        */
       readonly jobId?: string;
-      /** @enum {string} */
-      readonly kind: 'wake' | 'run-job' | 'message' | 'ring';
+      /**
+       * @description pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on
+       * @enum {string}
+       */
+      readonly kind: 'wake' | 'run-job' | 'message' | 'ring' | 'pause-agents' | 'resume-agents';
       /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
       readonly targetName?: string;
       /** @description Only for message: what the devices of the owner show */

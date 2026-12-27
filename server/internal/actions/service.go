@@ -15,19 +15,25 @@ import (
 const (
 	messageCategory  = "rules"
 	messageUsefulFor = 12 * time.Hour
+	allAgents        = "all agents"
 )
+
+type Hands struct {
+	Waker  core.Waker
+	Jobs   core.JobStarter
+	Ringer core.Ringer
+	Pauser core.AgentPauser
+}
 
 type Service struct {
 	devices core.Devices
 	push    core.Push
-	waker   core.Waker
-	jobs    core.JobStarter
-	ringer  core.Ringer
+	hands   Hands
 	now     func() time.Time
 }
 
-func New(dependencies core.Dependencies, waker core.Waker, jobs core.JobStarter, ringer core.Ringer) *Service {
-	return &Service{devices: dependencies.Devices, push: dependencies.Push, waker: waker, jobs: jobs, ringer: ringer, now: dependencies.Now}
+func New(dependencies core.Dependencies, hands Hands) *Service {
+	return &Service{devices: dependencies.Devices, push: dependencies.Push, hands: hands, now: dependencies.Now}
 }
 
 func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTarget, error) {
@@ -46,7 +52,9 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		if err != nil {
 			return core.ActionTarget{}, fmt.Errorf("read the id of a job: %w", err)
 		}
-		return s.jobs.Startable(ctx, jobID)
+		return s.hands.Jobs.Startable(ctx, jobID)
+	case core.ActionPauseAgents, core.ActionResumeAgents:
+		return core.ActionTarget{Name: allAgents}, nil
 	default:
 		return core.ActionTarget{Name: action.Text}, nil
 	}
@@ -70,6 +78,10 @@ func misfit(action core.Action) string {
 		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text}) {
 			return "a message needs a text that is not blank and nothing else"
 		}
+	case core.ActionPauseAgents, core.ActionResumeAgents:
+		if action != (core.Action{Kind: action.Kind}) {
+			return "all agents are paused or go on together, so this needs nothing else"
+		}
 	default:
 		return fmt.Sprintf("this hub does not know the action %q", action.Kind)
 	}
@@ -83,11 +95,15 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 	}
 	switch action.Kind {
 	case core.ActionWake:
-		return "Wakes " + target.Name, s.waker.Wakeable(ctx, action.DeviceID)
+		return "Wakes " + target.Name, s.hands.Waker.Wakeable(ctx, action.DeviceID)
 	case core.ActionRunJob:
 		return "Runs " + target.Name, nil
 	case core.ActionRing:
-		return "Rings " + target.Name, s.ringer.Ringable(ctx, action.DeviceID)
+		return "Rings " + target.Name, s.hands.Ringer.Ringable(ctx, action.DeviceID)
+	case core.ActionPauseAgents:
+		return "Pauses " + target.Name, nil
+	case core.ActionResumeAgents:
+		return "Lets " + target.Name + " go on", nil
 	default:
 		return "Sends “" + target.Name + "”", nil
 	}
@@ -100,11 +116,15 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	}
 	switch action.Kind {
 	case core.ActionWake:
-		return "Waking " + target.Name, s.waker.Wake(ctx, action.DeviceID)
+		return "Waking " + target.Name, s.hands.Waker.Wake(ctx, action.DeviceID)
 	case core.ActionRunJob:
-		return "Started " + target.Name, s.jobs.Start(ctx, uuid.MustParse(action.JobID))
+		return "Started " + target.Name, s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID))
 	case core.ActionRing:
-		return "Rang " + target.Name, s.ringer.Ring(ctx, action.DeviceID, source.Name)
+		return "Rang " + target.Name, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
+	case core.ActionPauseAgents:
+		return "Paused " + target.Name, s.hands.Pauser.PauseAgents(ctx)
+	case core.ActionResumeAgents:
+		return "Let " + target.Name + " go on", s.hands.Pauser.ResumeAgents(ctx)
 	default:
 		return "Sent a message", s.push.Send(ctx, core.Message{
 			Title:     source.Name,

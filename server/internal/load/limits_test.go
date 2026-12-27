@@ -187,6 +187,21 @@ func TestAllAgentsArePausedAndGoOnWithTheirFormerLimits(t *testing.T) {
 	}
 }
 
+func TestARuleHearsWhichComputersDidNotPause(t *testing.T) {
+	t.Parallel()
+	b := newLimitBench(t, workshop, attic)
+	if err := b.service.PauseAgents(t.Context()); err != nil || *b.wanted(attic).Percent != 0 {
+		t.Fatalf("PauseAgents() = %v", err)
+	}
+	if err := b.service.ResumeAgents(t.Context()); err != nil || b.wanted(attic).Percent != nil {
+		t.Fatalf("ResumeAgents() = %v", err)
+	}
+	b.answer = func() (any, error) { return nil, nil }
+	if err := b.service.PauseAgents(t.Context()); err == nil || err.Error() != "2 of 2 computers did not do it" {
+		t.Fatalf("PauseAgents() = %v", err)
+	}
+}
+
 func TestAPauseReachesAComputerThatIsAway(t *testing.T) {
 	t.Parallel()
 	b := newLimitBench(t, workshop)

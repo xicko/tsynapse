@@ -51,13 +51,23 @@ func (d *doer) Ring(_ context.Context, deviceID, title string) error {
 	return d.err
 }
 
+func (d *doer) PauseAgents(context.Context) error {
+	d.did = append(d.did, "pause")
+	return d.err
+}
+
+func (d *doer) ResumeAgents(context.Context) error {
+	d.did = append(d.did, "resume")
+	return d.err
+}
+
 var source = core.ActionSource{Key: "tag:1", Name: "Door"}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}
 	hands := &doer{}
-	return New(fixture.Dependencies, hands, hands, hands), hands, fixture
+	return New(fixture.Dependencies, Hands{Waker: hands, Jobs: hands, Ringer: hands, Pauser: hands}), hands, fixture
 }
 
 func TestActionsAreDone(t *testing.T) {
@@ -72,6 +82,8 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
+		{core.Action{Kind: core.ActionPauseAgents}, core.ActionTarget{Name: "all agents"}, "Pauses all agents", "Paused all agents", "pause"},
+		{core.Action{Kind: core.ActionResumeAgents}, core.ActionTarget{Name: "all agents"}, "Lets all agents go on", "Let all agents go on", "resume"},
 	} {
 		service, hands, _ := newService()
 		if target, err := service.Target(t.Context(), test.action); err != nil || target != test.target {
@@ -106,6 +118,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionRunJob, JobID: reportID, DeviceID: "n1"},
 		{Kind: core.ActionRing},
 		{Kind: core.ActionRing, DeviceID: "n1", Text: "Hello"},
+		{Kind: core.ActionPauseAgents, DeviceID: "n1"},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
 	} {

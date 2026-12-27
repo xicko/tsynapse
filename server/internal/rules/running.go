@@ -23,7 +23,7 @@ const (
 	stateSkipped = "skipped"
 
 	runAction    = "rule.run"
-	runTimeout   = 20 * time.Second
+	runTimeout   = 30 * time.Second
 	storeTimeout = 5 * time.Second
 	keptRuns     = 20
 	keptHomeRuns = 1

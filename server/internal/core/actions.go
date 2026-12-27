@@ -12,14 +12,16 @@ const WakePatience = 3 * time.Minute
 type ActionKind string
 
 const (
-	ActionWake    ActionKind = "wake"
-	ActionRunJob  ActionKind = "run-job"
-	ActionMessage ActionKind = "message"
-	ActionRing    ActionKind = "ring"
+	ActionWake         ActionKind = "wake"
+	ActionRunJob       ActionKind = "run-job"
+	ActionMessage      ActionKind = "message"
+	ActionRing         ActionKind = "ring"
+	ActionPauseAgents  ActionKind = "pause-agents"
+	ActionResumeAgents ActionKind = "resume-agents"
 )
 
 type Action struct {
-	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring"`
+	Kind     ActionKind `json:"kind" enum:"wake,run-job,message,ring,pause-agents,resume-agents" doc:"pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on"`
 	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"For wake: the computer that is woken. For ring: the phone that rings"`
 	JobID    string     `json:"jobId,omitempty" format:"uuid" doc:"Only for run-job: the job that runs now"`
 	Text     string     `json:"text,omitempty" maxLength:"500" doc:"Only for message: what the devices of the owner show"`
@@ -49,6 +51,11 @@ type Waker interface {
 type JobStarter interface {
 	Startable(ctx context.Context, jobID uuid.UUID) (ActionTarget, error)
 	Start(ctx context.Context, jobID uuid.UUID) error
+}
+
+type AgentPauser interface {
+	PauseAgents(ctx context.Context) error
+	ResumeAgents(ctx context.Context) error
 }
 
 type Ringer interface {

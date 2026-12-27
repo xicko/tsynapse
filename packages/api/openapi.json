@@ -165,11 +165,14 @@
             "type": "string"
           },
           "kind": {
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on",
             "enum": [
               "wake",
               "run-job",
               "message",
-              "ring"
+              "ring",
+              "pause-agents",
+              "resume-agents"
             ],
             "type": "string"
           },
@@ -10455,11 +10458,14 @@
             "type": "string"
           },
           "kind": {
+            "description": "pause-agents: every agent on every computer rests and nothing is ended. resume-agents: those that were paused together go on",
             "enum": [
               "wake",
               "run-job",
               "message",
-              "ring"
+              "ring",
+              "pause-agents",
+              "resume-agents"
             ],
             "type": "string"
           },
