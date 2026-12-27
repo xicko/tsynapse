@@ -1,7 +1,10 @@
 import type { Rule, RuleTrial } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { useDraftStore } from '@/drafts/draft-store';
+import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
 import { JobsScreen } from '@/features/jobs/jobs-screen';
+import { openPage as goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -12,6 +15,11 @@ import { createRule, createRuleRun } from '@/testing/rule-fixture';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { RulePage } from './rule-screen';
+
+jest.mock('@/navigation/places', () => ({
+  ...jest.requireActual<object>('@/navigation/places'),
+  openPage: jest.fn(),
+}));
 
 const hub = installFakeHub();
 let rules: Rule[] = [];
@@ -131,6 +139,21 @@ test('a new rule is made with a few presses and is on', async () => {
     ]),
   );
   await sheetToClose('New rule');
+});
+
+test('a rule can be said in a sentence to an agent', async () => {
+  rules = [];
+  await openRules();
+  press('New rule');
+  press('Say it in a sentence');
+  await waitFor(() => expect(goTo).toHaveBeenCalledWith('/agents'));
+  const written = () => Object.values(useDraftStore.getState().texts);
+  expect(written()).toEqual(['Make a rule: when ']);
+  await sheetToClose('New rule');
+  press('New rule');
+  press('Say it in a sentence');
+  await waitFor(() => expect(useAskBoxStore.getState().times).toBe(2));
+  expect(written()).toEqual(['Make a rule: when ']);
 });
 
 test('a message of one app rings a phone', async () => {

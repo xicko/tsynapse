@@ -24,6 +24,7 @@ import { ActionFields, TriggerFields } from './rule-fields';
 import { useRuleTargets, wordsOf } from './rule-targets';
 import { asName, inOneSentence, longestName } from './rule-words';
 import { useChangeRule, useCreateRule } from './rules-queries';
+import { SayRuleButton } from './say-rule-button';
 
 const sheetId = 'rule-sheet';
 
@@ -71,6 +72,7 @@ function RuleForm({ rule, app }: RuleFormProps) {
   return (
     <BottomSheet id={sheetId} inWideWindow="wide" title={rule ? 'Edit rule' : 'New rule'}>
       <SheetScroll>
+        {rule || app ? null : <SayRuleButton />}
         <TriggerFields {...fields} />
         <ActionFields {...fields} />
         <NumberField
