@@ -3,6 +3,7 @@ import { useMemo, useState, type ContextType } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, View, YStack } from 'tamagui';
 
+import { HeightsAtOnce } from '../components/reveal';
 import { ListInside } from './list-inside';
 import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetFrameProps } from './sheet-frame-props';
@@ -26,44 +27,48 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
     </YStack>
   );
   return (
-    <TrueSheet
-      {...useNativeSheet()}
-      testID={id}
-      detents={detents}
-      initialDetentIndex={0}
-      maxContentHeight={height * shareOfScreen}
-      maxContentWidth={640}
-      cornerRadius={24}
-      backgroundColor={theme.raised.val}
-      dimOpacity={0.3}
-      grabberOptions={{ width: 40, height: 4, topMargin: 5, color: theme.borderStrong.val }}
-      accessibilityOptions={{ paneTitle: title }}
-      scrollableRef={scrollableRef}
-      style={styles.content}
-      header={
-        <View px="$4" pt="$3">
-          {header}
-        </View>
-      }
-      footerOptions={{ position: 'absolute' }}
-      footer={
-        <YStack {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3', bg: '$raised' } : {})}>
-          {footer}
-        </YStack>
-      }
-    >
-      <FooterPlace value={place}>
-        <ListInside value={setList}>
-          {scrolls ? (
-            <ScrollView ref={setList} keyboardShouldPersistTaps="handled">
-              {body}
-            </ScrollView>
-          ) : (
-            body
-          )}
-        </ListInside>
-      </FooterPlace>
-    </TrueSheet>
+    <HeightsAtOnce value>
+      <TrueSheet
+        {...useNativeSheet()}
+        testID={id}
+        detents={detents}
+        initialDetentIndex={0}
+        maxContentHeight={height * shareOfScreen}
+        maxContentWidth={640}
+        cornerRadius={24}
+        backgroundColor={theme.raised.val}
+        dimOpacity={0.3}
+        grabberOptions={{ width: 40, height: 4, topMargin: 5, color: theme.borderStrong.val }}
+        accessibilityOptions={{ paneTitle: title }}
+        scrollableRef={scrollableRef}
+        style={styles.content}
+        header={
+          <View px="$4" pt="$3">
+            {header}
+          </View>
+        }
+        footerOptions={{ position: 'absolute' }}
+        footer={
+          <YStack
+            {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3', bg: '$raised' } : {})}
+          >
+            {footer}
+          </YStack>
+        }
+      >
+        <FooterPlace value={place}>
+          <ListInside value={setList}>
+            {scrolls ? (
+              <ScrollView ref={setList} keyboardShouldPersistTaps="handled">
+                {body}
+              </ScrollView>
+            ) : (
+              body
+            )}
+          </ListInside>
+        </FooterPlace>
+      </TrueSheet>
+    </HeightsAtOnce>
   );
 }
 

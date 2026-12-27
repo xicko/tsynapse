@@ -12,10 +12,10 @@ import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
-import { scale } from '../theme/scale';
-import { useUnseen } from '../motion/unseen';
-import { settleCurve } from '../theme/curves';
-import { motion } from '../theme/motion';
+import { motion, settle } from '../theme/motion';
+
+const curve = cubicBezier(...settle);
+const fadeIn = { from: { opacity: 0 } };
 
 type RevealProps = {
   readonly open: boolean;
@@ -197,9 +197,34 @@ function Fold({
   );
 }
 
-export function Reveal(props: RevealProps) {
+type AppearingProps = Pick<RevealProps, 'open' | 'appears' | 'children'>;
+
+function Appearing({ open, appears = false, children }: AppearingProps) {
   const isCalm = useReducedMotion();
-  const duration = useUnseen() || isCalm ? 0 : motion.standard;
+  const [openAtFirst, setOpenAtFirst] = useState(open && !appears);
+  if (!open) {
+    if (openAtFirst) setOpenAtFirst(false);
+    return null;
+  }
+  const fades = !openAtFirst && !isCalm;
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={
+        fades && {
+          animationName: fadeIn,
+          animationDuration: motion.standard,
+          animationTimingFunction: curve,
+        }
+      }
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function Folding(props: RevealProps) {
+  const duration = useReducedMotion() ? 0 : motion.standard;
   const shown = useLastShown(props.open, props.children, duration && duration + twoFrames);
   const [openAtFirst, setOpenAtFirst] = useState(props.open && !props.appears);
   if (!props.open && shown === null) {
@@ -211,6 +236,12 @@ export function Reveal(props: RevealProps) {
       {shown}
     </Fold>
   );
+}
+
+export const HeightsAtOnce = createContext(false);
+
+export function Reveal(props: RevealProps) {
+  return use(HeightsAtOnce) ? <Appearing {...props} /> : <Folding {...props} />;
 }
 
 export function SmoothHeight({ keeps = 'top', children }: Pick<RevealProps, 'keeps' | 'children'>) {
