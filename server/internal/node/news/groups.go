@@ -3,11 +3,11 @@ package news
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const missingAfter = 10 * time.Minute
@@ -41,19 +41,19 @@ func (g fileGroup) isSettled(now time.Time) bool {
 func (g fileGroup) asFile() file {
 	told := file{sender: g.sender, ID: g.ID, Name: g.Name, RecipientID: g.RecipientID, count: g.Arrived, groupID: g.ID, title: amountOf(g.Arrived, g.Count)}
 	if g.Arrived < g.Count {
-		told.ID += " with " + told.title
+		told.ID += " with " + told.title.String()
 	}
 	return told
 }
 
-func amountOf(arrived, count int) string {
+func amountOf(arrived, count int) wording.Text {
 	switch {
 	case arrived < count:
-		return fmt.Sprintf("%d of %d files", arrived, count)
+		return wording.Say("%d of %d files", arrived, count)
 	case arrived == 1:
-		return "New file"
+		return wording.Say("New file")
 	default:
-		return fmt.Sprintf("%d new files", arrived)
+		return wording.Say("%d new files", arrived)
 	}
 }
 

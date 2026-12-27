@@ -10,7 +10,7 @@ import (
 func chats(source string, count int) []piece {
 	made := make([]piece, 0, count)
 	for number := range count {
-		made = append(made, piece{Message: Message{Title: source, Body: fmt.Sprint(number)}, source: source, noun: "messages"})
+		made = append(made, piece{Message: Message{Title: source, Body: fmt.Sprint(number)}, source: source})
 	}
 	return made
 }
@@ -23,7 +23,7 @@ func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	t.Parallel()
 	ask := piece{Message: Message{Title: "An agent needs your approval", Body: "It wants to use Bash"}, urgent: true}
 	note := piece{Message: Message{Title: "phone", Body: "Buy milk"}}
-	got := shown(digest(slices.Concat([]piece{ask, note}, chats("phone: WhatsApp", 6))))
+	got := shown(digest(t.Context(), slices.Concat([]piece{ask, note}, chats("phone: WhatsApp", 6))))
 	want := []Message{ask.Message, note.Message, {Title: "phone: WhatsApp", Body: "6 new messages"}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("shown %v, want %v", got, want)
@@ -36,7 +36,7 @@ func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	for range mostAlone + 5 {
 		requests = append(requests, ask)
 	}
-	got = shown(digest(requests))
+	got = shown(digest(t.Context(), requests))
 	asked := 0
 	for _, message := range got {
 		if message == ask.Message {
@@ -58,7 +58,7 @@ func TestWhatIsTooMuchLeadsToItsChat(t *testing.T) {
 		pieces = append(pieces, of("", fmt.Sprint(number)))
 	}
 	pieces = append(pieces, of("phone", "a"), of("", "b"), of("phone", "c"), of("", "d"))
-	all := digest(pieces)
+	all := digest(t.Context(), pieces)
 	want := []Message{
 		{Name: "with note:a", Title: "2 more messages in Chat", Body: "phone: a · phone: c", About: About{Category: "note", ChatWith: "phone"}},
 		{Name: "with note:b", Title: "2 more messages in Chat", Body: "phone: b · phone: d", About: About{Category: "note"}},
@@ -89,7 +89,7 @@ func TestWhatIsTooMuchIsQuotedAndLeadsToItsPage(t *testing.T) {
 	for number := range mostQuoted {
 		pieces = append(pieces, about("note", "tablet", fmt.Sprint(number)))
 	}
-	got := digest(pieces)[mostAlone:]
+	got := digest(t.Context(), pieces)[mostAlone:]
 	want := []Message{
 		{
 			Name: "with note:Buy milk", Title: "7 more messages in Chat", About: About{Category: "note"},
@@ -117,7 +117,7 @@ func TestMirroredNotificationsAreJoinedWithTheirSource(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if got := shown(digest(test.pieces)); !slices.Equal(got, test.want) {
+			if got := shown(digest(t.Context(), test.pieces)); !slices.Equal(got, test.want) {
 				t.Fatalf("shown %v, want %v", got, test.want)
 			}
 		})

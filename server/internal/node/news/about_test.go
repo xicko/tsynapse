@@ -51,11 +51,11 @@ func TestACountOpensThePageOnlyWhenAllAreFromIt(t *testing.T) {
 		}
 		return pieces
 	}
-	if got := digest(of("files", "phone", 5)); len(got) != 1 || got[0].About != (About{Category: "files"}) {
+	if got := digest(t.Context(), of("files", "phone", 5)); len(got) != 1 || got[0].About != (About{Category: "files"}) {
 		t.Errorf("five files are about %+v", got)
 	}
 	mixed := slices.Concat(of("files", "a", 9), of("files", "b", 8), of("files", "c", 1), of("notification", "d", 1))
-	if got := digest(mixed); got[len(got)-1].About != (About{}) {
+	if got := digest(t.Context(), mixed); got[len(got)-1].About != (About{}) {
 		t.Errorf("files and notifications together are about %+v", got)
 	}
 }

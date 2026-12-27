@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"slices"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type standing struct {
@@ -27,7 +29,7 @@ type states[Item any] struct {
 	standingOf func(item Item) standing
 	describe   func(ctx context.Context, changed []Item) ([]piece, error)
 	usefulFor  time.Duration
-	missedBy   string
+	missedBy   wording.Text
 	last       look
 	awayFrom   time.Time
 }
@@ -64,7 +66,7 @@ func (s *states[Item]) read(ctx context.Context) ([]piece, error) {
 		}
 	}
 	if s.wasAway() {
-		pieces = s.whatWasMissed(pieces)
+		pieces = s.whatWasMissed(ctx, pieces)
 	}
 	s.last, s.awayFrom = next, time.Time{}
 	return pieces, nil
@@ -87,10 +89,10 @@ func (s *states[Item]) isNews(id string, now standing) bool {
 	return before.State != now.State || now.Through > before.Through
 }
 
-func (s *states[Item]) whatWasMissed(pieces []piece) []piece {
+func (s *states[Item]) whatWasMissed(ctx context.Context, pieces []piece) []piece {
 	pieces = slices.DeleteFunc(pieces, func(one piece) bool { return !one.at.IsZero() && one.at.Before(s.awayFrom) })
 	for index := range pieces {
-		pieces[index].missedBy = s.missedBy
+		pieces[index].missedBy = say(ctx, s.missedBy)
 	}
 	return pieces
 }

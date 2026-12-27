@@ -4,6 +4,8 @@ import (
 	"context"
 	"strconv"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const halfADay = 12 * time.Hour
@@ -85,11 +87,11 @@ func (r *reader) health() source {
 			}
 			return standing{State: strconv.FormatBool(*item.Healthy)}
 		},
-		describe: func(_ context.Context, changed []job) ([]piece, error) {
+		describe: func(ctx context.Context, changed []job) ([]piece, error) {
 			return each(changed, func(item job) piece {
-				text := "Not healthy"
+				text := say(ctx, wording.Say("Not healthy"))
 				if *item.Healthy {
-					text = "Healthy again"
+					text = say(ctx, wording.Say("Healthy again"))
 				}
 				if item.LastRun != nil {
 					text = join(": ", text, item.LastRun.Message)

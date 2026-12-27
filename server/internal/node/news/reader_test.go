@@ -444,7 +444,7 @@ func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
 	}
 	d.hub.answers["/files"] = `{"items":[` + strings.Join(items, ",") + `]}`
 	pieces, _ := d.reader.read(t.Context(), topics)
-	if got := shown(digest(pieces)); !slices.Equal(got, []Message{{Name: "with file:12", Title: "My phone", Body: "12 new files", About: About{Category: "files"}}}) {
+	if got := shown(digest(t.Context(), pieces)); !slices.Equal(got, []Message{{Name: "with file:12", Title: "My phone", Body: "12 new files", About: About{Category: "files"}}}) {
 		t.Fatalf("shown %v", got)
 	}
 }

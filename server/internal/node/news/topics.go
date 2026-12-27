@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -26,7 +26,10 @@ const (
 	goesOnAfterLimit   = "limit"
 )
 
-var outcomes = map[string]string{"idle": "Finished", "failed": "Failed"}
+const (
+	stateIdle   = "idle"
+	stateFailed = "failed"
+)
 
 type sender struct {
 	DeviceID string `json:"deviceId"`
@@ -73,7 +76,7 @@ type file struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	RecipientID string `json:"recipientId"`
-	title       string
+	title       wording.Text
 	count       int
 	groupID     string
 }
@@ -109,7 +112,7 @@ type session struct {
 }
 
 func (s session) standing() standing {
-	if outcomes[s.State] == "" {
+	if !s.isOver() {
 		return standing{State: s.State}
 	}
 	return standing{
@@ -121,14 +124,30 @@ func (s session) standing() standing {
 	}
 }
 
-func (s session) outcome(device string) string {
-	if s.Continues == goesOnAfterLimit {
-		return join(" on ", "Waits", device) + ", because the usage limit is reached. It goes on by itself"
+func (s session) isOver() bool {
+	return s.State == stateIdle || s.State == stateFailed
+}
+
+func (s session) outcome(device string) wording.Text {
+	isKnown := device != ""
+	switch {
+	case s.Continues == goesOnAfterLimit && isKnown:
+		return wording.Say("Waits on %s, because the usage limit is reached. It goes on by itself", device)
+	case s.Continues == goesOnAfterLimit:
+		return wording.Say("Waits, because the usage limit is reached. It goes on by itself")
+	case s.State == stateIdle && s.Unanswered != "" && isKnown:
+		return wording.Say("Stopped on %s, because nobody answered: %s", device, s.Unanswered)
+	case s.State == stateIdle && s.Unanswered != "":
+		return wording.Say("Stopped, because nobody answered: %s", s.Unanswered)
+	case s.State == stateIdle && isKnown:
+		return wording.Say("Finished on %s", device)
+	case s.State == stateIdle:
+		return wording.Say("Finished")
+	case isKnown:
+		return wording.Say("Failed on %s", device)
+	default:
+		return wording.Say("Failed")
 	}
-	if s.State == "idle" && s.Unanswered != "" {
-		return join(" on ", "Stopped", device) + ", because nobody answered: " + s.Unanswered
-	}
-	return join(" on ", outcomes[s.State], device)
 }
 
 type approval struct {
@@ -138,17 +157,22 @@ type approval struct {
 	Kind      string `json:"kind"`
 }
 
-func (a approval) waitsFor(computer string) string {
-	switch a.Kind {
-	case nodelink.AgentAsksQuestion:
-		return cmp.Or(computer, "It") + " asks you something"
-	case nodelink.AgentAsksPlan:
-		return cmp.Or(computer, "It") + " has a plan for you to read"
+func (a approval) waitsFor(computer string) wording.Text {
+	isKnown := computer != ""
+	switch {
+	case a.Kind == nodelink.AgentAsksQuestion && isKnown:
+		return wording.Say("%s asks you something", computer)
+	case a.Kind == nodelink.AgentAsksQuestion:
+		return wording.Say("It asks you something")
+	case a.Kind == nodelink.AgentAsksPlan && isKnown:
+		return wording.Say("%s has a plan for you to read", computer)
+	case a.Kind == nodelink.AgentAsksPlan:
+		return wording.Say("It has a plan for you to read")
+	case isKnown:
+		return wording.Say("%s waits for your answer: %s", computer, a.Tool)
+	default:
+		return wording.Say("It wants to use %s", a.Tool)
 	}
-	if computer == "" {
-		return "It wants to use " + a.Tool
-	}
-	return computer + " waits for your answer: " + a.Tool
 }
 
 type device struct {
@@ -187,7 +211,7 @@ func (r *reader) notifications() source {
 				source := join(": ", names[item.DeviceID], app)
 				return piece{Message: Message{
 					Title: source, Body: join(" · ", item.Title, item.Body), About: About{Category: "notification", NotificationID: item.ID},
-				}, mark: mark{name: notificationMark + item.ID}, source: source, noun: "messages"}
+				}, mark: mark{name: notificationMark + item.ID}, source: source}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -206,7 +230,7 @@ func (r *reader) notes() source {
 			names := r.deviceNamesIfKnown(ctx)
 			return each(foreign, func(item note) piece {
 				return piece{Message: Message{
-					Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body, About: About{Category: "note", NoteID: item.ID},
+					Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName), say(ctx, wording.Say("Unknown device"))), Body: item.Body, About: About{Category: "note", NoteID: item.ID},
 				}, mark: mark{name: noteMark + item.ID}}
 			}), nil
 		},
@@ -234,13 +258,13 @@ func (r *reader) files() source {
 				}
 			}
 			return each(foreign, func(item file) piece {
-				source := cmp.Or(names[item.DeviceID], "New files")
+				source := cmp.Or(names[item.DeviceID], say(ctx, wording.Say("New files")))
 				about := About{Category: "files"}
 				if item.count == 0 {
 					about.FileID = item.ID
 				}
-				message := Message{Title: cmp.Or(item.title, "New file"), Body: item.Name, About: about}
-				return piece{Message: message, mark: item.mark(), source: source, noun: "files", count: item.count}
+				message := Message{Title: cmp.Or(say(ctx, item.title), say(ctx, wording.Say("New file"))), Body: item.Name, About: about}
+				return piece{Message: message, mark: item.mark(), source: source, isFile: true, count: item.count}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -272,13 +296,17 @@ func (r *reader) arrivals() source {
 			}
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item arrival) piece {
-				sender, count, body := names[item.SenderID], 0, "It is on this computer now"
+				sender, count, body := names[item.SenderID], 0, wording.Say("It is on this computer now")
 				if item.Group != nil && item.Group.Count > 1 {
 					count = item.Group.Count
-					body = fmt.Sprintf("%d files are on this computer now", count)
+					body = wording.Say("%d files are on this computer now", count)
 				}
-				message := Message{Title: join(" from ", item.Name, sender), Body: body, About: About{Category: "received"}}
-				return piece{Message: message, mark: mark{name: arrivalMark + item.ID}, source: cmp.Or(sender, "New files"), noun: "files", count: count}
+				title := item.Name
+				if sender != "" {
+					title = say(ctx, wording.Say("%s from %s", item.Name, sender))
+				}
+				message := Message{Title: title, Body: say(ctx, body), About: About{Category: "received"}}
+				return piece{Message: message, mark: mark{name: arrivalMark + item.ID}, source: cmp.Or(sender, say(ctx, wording.Say("New files"))), isFile: true, count: count}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -307,7 +335,7 @@ func (r *reader) sessions() source {
 		idOf:       func(item session) string { return item.ID },
 		standingOf: session.standing,
 		describe: func(ctx context.Context, changed []session) ([]piece, error) {
-			changed = slices.DeleteFunc(changed, func(item session) bool { return outcomes[item.State] == "" })
+			changed = slices.DeleteFunc(changed, func(item session) bool { return !item.isOver() })
 			if len(changed) == 0 {
 				return nil, nil
 			}
@@ -317,7 +345,7 @@ func (r *reader) sessions() source {
 				return nil, err
 			}
 			return each(changed, func(item session) piece {
-				text := item.outcome(names[item.NodeID])
+				text := say(ctx, item.outcome(names[item.NodeID]))
 				return piece{
 					Message: Message{Title: item.Title, Body: text, About: About{Category: "agents", SessionID: item.ID}},
 					mark:    mark{name: "session:" + item.ID, at: item.UpdatedAt},
@@ -325,7 +353,7 @@ func (r *reader) sessions() source {
 			}), nil
 		},
 		usefulFor: aWeek,
-		missedBy:  "Your agents",
+		missedBy:  wording.Say("Your agents"),
 	}
 }
 
@@ -333,7 +361,7 @@ func failedFirst(one, other session) int {
 	switch one.State {
 	case other.State:
 		return 0
-	case "failed":
+	case stateFailed:
 		return -1
 	default:
 		return 1
@@ -372,8 +400,8 @@ func (r *reader) approvals() source {
 			return each(items, func(item approval) piece {
 				from := asking[item.SessionID]
 				return piece{urgent: true, mark: mark{name: approvalMark + item.ID}, Message: Message{
-					Title: cmp.Or(from.Title, "An agent needs your approval"),
-					Body:  item.waitsFor(names[from.NodeID]),
+					Title: cmp.Or(from.Title, say(ctx, wording.Say("An agent needs your approval"))),
+					Body:  say(ctx, item.waitsFor(names[from.NodeID])),
 					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},
 				}}
 			}), nil
@@ -447,8 +475,5 @@ func join(separator string, parts ...string) string {
 
 func firstLabel(deviceName string) string {
 	label, _, _ := strings.Cut(deviceName, ".")
-	if label == "" {
-		return "Unknown device"
-	}
 	return label
 }

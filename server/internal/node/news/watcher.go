@@ -111,6 +111,8 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	}
 	reader.goOnAfter(shownBefore.saved, time.Now())
 	watcher.desk = newDesk(reader.read, show)
+	language := newTongue(hub, logger).spoken
+	watcher.desk.language = language
 	watcher.readings = newReadings(watcher.desk.board, hub, idle.Time, logger)
 	watcher.received = newReceived(hub, logger)
 	watcher.desk.passedOn = func(message told) { watcher.received.add(message.received()...) }
@@ -124,7 +126,7 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 		if err != nil {
 			return nil, err
 		}
-		watcher.copying = newCopying(shared, hub, spoken.say, logger)
+		watcher.copying = newCopying(shared, hub, language, spoken.say, logger)
 	}
 	return watcher, nil
 }

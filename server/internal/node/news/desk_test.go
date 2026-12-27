@@ -78,7 +78,7 @@ func (o *office) answersWith(answer answer) {
 
 func (o *office) store(title string) {
 	o.mutex.Lock()
-	o.stored = append(o.stored, piece{Message: Message{Title: title, Body: "text"}, source: "phone: Chat", noun: "messages"})
+	o.stored = append(o.stored, piece{Message: Message{Title: title, Body: "text"}, source: "phone: Chat"})
 	o.mutex.Unlock()
 	o.desk.receive(events.NoteCreated)
 }

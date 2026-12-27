@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -76,6 +77,7 @@ type copying struct {
 	hub      shared
 	isShared func(ctx context.Context) (Sharing, error)
 	ownID    func(ctx context.Context) (string, error)
+	language func(ctx context.Context) wording.Language
 	say      func(line any) error
 	logger   *slog.Logger
 
@@ -91,7 +93,7 @@ type copying struct {
 	broken      error
 }
 
-func newCopying(shared shared, hub hub, say func(line any) error, logger *slog.Logger) *copying {
+func newCopying(shared shared, hub hub, language func(context.Context) wording.Language, say func(line any) error, logger *slog.Logger) *copying {
 	isShared := func(ctx context.Context) (Sharing, error) {
 		var settings struct {
 			ClipboardShared               bool `json:"clipboardShared"`
@@ -102,7 +104,7 @@ func newCopying(shared shared, hub hub, say func(line any) error, logger *slog.L
 		pictures := settings.ClipboardPictures && settings.ClipboardPicturesByThemselves
 		return Sharing{IsOn: settings.ClipboardShared, Pictures: settings.ClipboardShared && pictures}, err
 	}
-	return &copying{hub: shared, isShared: isShared, ownID: whoAmI(hub), say: say, logger: logger, wake: make(chan struct{}, 1)}
+	return &copying{hub: shared, isShared: isShared, ownID: whoAmI(hub), language: language, say: say, logger: logger, wake: make(chan struct{}, 1)}
 }
 
 func (c *copying) receive(event events.Type) {
@@ -256,7 +258,7 @@ func (c *copying) send(ctx context.Context) error {
 		if errors.Is(err, clipboard.ErrAway) {
 			return err
 		}
-		c.done(one, err)
+		c.done(ctx, one, err)
 	}
 	return nil
 }
@@ -268,14 +270,17 @@ func (c *copying) share(ctx context.Context, one *copied) error {
 	return c.hub.Share(ctx, one.text, one.isSensitive)
 }
 
-func (c *copying) done(one *copied, err error) {
+func (c *copying) done(ctx context.Context, one *copied, err error) {
+	held, isHeld := errors.AsType[clipboard.HeldError](err)
+	if isHeld {
+		ctx = wording.ForReader(ctx, c.language(ctx))
+	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.unsent = slices.DeleteFunc(c.unsent, func(other *copied) bool { return other == one })
-	held, isHeld := errors.AsType[clipboard.HeldError](err)
 	switch {
 	case isHeld:
-		c.hold(one, held.Kind)
+		c.hold(ctx, one, held.Kind)
 	case errors.Is(err, clipboard.ErrOff):
 		c.turn(Sharing{})
 	case err != nil:
@@ -283,27 +288,27 @@ func (c *copying) done(one *copied, err error) {
 	}
 }
 
-func (c *copying) hold(one *copied, kind secrecy.Kind) {
+func (c *copying) hold(ctx context.Context, one *copied, kind secrecy.Kind) {
 	c.held, c.heldAs = one, kept{ID: uuid.NewString(), Kind: kind}
 	c.tell(Held{Kept: c.heldAs})
 	c.tell(Message{
 		Name:  keptName,
-		Title: "Kept on this computer",
-		Body:  "What you copied looks like " + nameOf(kind) + ", so your other devices did not get it. Open this to send it anyway.",
+		Title: say(ctx, wording.Say("Kept on this computer")),
+		Body:  say(ctx, whyKept(kind)),
 		About: About{Category: aboutCopying},
 	})
 	id := c.heldAs.ID
 	time.AfterFunc(freshFor, func() { c.forget(id) })
 }
 
-func nameOf(kind secrecy.Kind) string {
+func whyKept(kind secrecy.Kind) wording.Text {
 	switch kind {
 	case secrecy.Code:
-		return "a one-time code"
+		return wording.Say("What you copied looks like a one-time code, so your other devices did not get it. Open this to send it anyway.")
 	case secrecy.Key:
-		return "a key"
+		return wording.Say("What you copied looks like a key, so your other devices did not get it. Open this to send it anyway.")
 	default:
-		return "a password"
+		return wording.Say("What you copied looks like a password, so your other devices did not get it. Open this to send it anyway.")
 	}
 }
 

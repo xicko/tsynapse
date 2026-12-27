@@ -103,7 +103,7 @@ func (d *desktop) checks(healthy map[string]bool) {
 func (d *desktop) tells(want ...Message) {
 	d.t.Helper()
 	pieces, failed := d.reader.read(d.t.Context(), topics)
-	told := each(digest(pieces), func(one told) Message { return Message{Title: one.Title, Body: one.Body} })
+	told := each(digest(d.t.Context(), pieces), func(one told) Message { return Message{Title: one.Title, Body: one.Body} })
 	if len(failed) != 0 || !slices.Equal(told, want) {
 		d.t.Fatalf("told %+v and failed %v, want %+v", told, failed, want)
 	}

@@ -48,7 +48,7 @@ func (f *feed[Item]) read(ctx context.Context) ([]piece, error) {
 			return nil, err
 		}
 		if listed.NextCursor != "" && len(fresh) == len(listed.Items) {
-			pieces = uncounted(pieces)
+			pieces = uncounted(ctx, pieces)
 		}
 	}
 	f.known = next

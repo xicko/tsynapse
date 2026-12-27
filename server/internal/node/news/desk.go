@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -27,6 +28,7 @@ type desk struct {
 	show     func(message Message) error
 	passedOn func(message told)
 	remember func()
+	language func(ctx context.Context) wording.Language
 	board    *board
 	broken   error
 
@@ -37,7 +39,7 @@ type desk struct {
 }
 
 func newDesk(read func(context.Context, []topic) ([]piece, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, passedOn: func(told) {}, remember: func() {}, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
+	return &desk{read: read, show: show, passedOn: func(told) {}, remember: func() {}, language: func(context.Context) wording.Language { return wording.English }, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
@@ -105,11 +107,12 @@ func (d *desk) run(ctx context.Context) error {
 		if len(asked) == 0 {
 			continue
 		}
-		pieces, failed := d.read(ctx, asked)
+		spoken := wording.ForReader(ctx, d.language(ctx))
+		pieces, failed := d.read(spoken, asked)
 		if d.broken != nil {
 			return d.broken
 		}
-		if err := d.tell(digest(d.board.stillNew(pieces))); err != nil {
+		if err := d.tell(digest(spoken, d.board.stillNew(pieces))); err != nil {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken
 		}

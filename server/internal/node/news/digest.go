@@ -2,9 +2,11 @@ package news
 
 import (
 	"cmp"
-	"fmt"
+	"context"
 	"slices"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -14,15 +16,22 @@ const (
 	mostQuoted   = 5
 	longestQuote = 60
 	ownTitle     = "tsynapse"
-	manyMessages = "%d more messages from your devices"
 	bundlePrefix = "with "
 )
 
-var nouns = map[string]string{
-	"note":    "messages in Chat",
-	"jobs":    "messages from your jobs",
-	"agents":  "messages from your agents",
-	"devices": "messages about your devices",
+func moreAbout(category string, count int) wording.Text {
+	switch category {
+	case "note":
+		return wording.Say("%d more messages in Chat", count)
+	case "jobs":
+		return wording.Say("%d more messages from your jobs", count)
+	case "agents":
+		return wording.Say("%d more messages from your agents", count)
+	case "devices":
+		return wording.Say("%d more messages about your devices", count)
+	default:
+		return wording.Say("%d more messages", count)
+	}
 }
 
 type piece struct {
@@ -30,7 +39,7 @@ type piece struct {
 	mark
 	urgent bool
 	source string
-	noun   string
+	isFile bool
 	count  int
 
 	missedBy string
@@ -46,7 +55,7 @@ type bundle struct {
 	pieces []piece
 }
 
-func digest(pieces []piece) []told {
+func digest(ctx context.Context, pieces []piece) []told {
 	var alone, missed, joined []piece
 	for _, one := range pieces {
 		switch {
@@ -58,14 +67,14 @@ func digest(pieces []piece) []told {
 			joined = append(joined, one)
 		}
 	}
-	return slices.Concat(oneByOne(alone), inOne(missed), bySource(joined))
+	return slices.Concat(oneByOne(ctx, alone), inOne(ctx, missed), bySource(ctx, joined))
 }
 
-func inOne(missed []piece) []told {
+func inOne(ctx context.Context, missed []piece) []told {
 	if len(missed) <= mostSingly {
 		return each(missed, piece.alone)
 	}
-	return []told{together(missed, Message{Title: missed[0].missedBy, Body: quoted(missed)})}
+	return []told{together(missed, Message{Title: missed[0].missedBy, Body: quoted(ctx, missed)})}
 }
 
 func (p piece) alone() told {
@@ -81,7 +90,7 @@ func together(pieces []piece, message Message) told {
 	return told{Message: message, marks: each(pieces, func(one piece) mark { return one.mark })}
 }
 
-func oneByOne(pieces []piece) []told {
+func oneByOne(ctx context.Context, pieces []piece) []told {
 	var messages []told
 	var left []piece
 	for _, one := range pieces {
@@ -91,23 +100,23 @@ func oneByOne(pieces []piece) []told {
 			left = append(left, one)
 		}
 	}
-	return append(messages, byPage(left)...)
+	return append(messages, byPage(ctx, left)...)
 }
 
-func byPage(pieces []piece) []told {
+func byPage(ctx context.Context, pieces []piece) []told {
 	var messages []told
 	for _, page := range grouped(pieces, func(one piece) string { return join(" ", one.About.Category, one.About.ChatWith) }) {
 		if len(page.pieces) == 1 {
 			messages = append(messages, page.pieces[0].alone())
 			continue
 		}
-		noun := cmp.Or(nouns[page.pieces[0].About.Category], "messages")
-		messages = append(messages, together(page.pieces, Message{Title: fmt.Sprintf("%d more %s", len(page.pieces), noun), Body: quoted(page.pieces)}))
+		title := say(ctx, moreAbout(page.pieces[0].About.Category, len(page.pieces)))
+		messages = append(messages, together(page.pieces, Message{Title: title, Body: quoted(ctx, page.pieces)}))
 	}
 	return messages
 }
 
-func quoted(pieces []piece) string {
+func quoted(ctx context.Context, pieces []piece) string {
 	named := each(pieces[:min(len(pieces), mostQuoted)], func(one piece) string {
 		quote := shorten(join(": ", one.Title, one.Body), longestQuote)
 		if quote != join(": ", one.Title, one.Body) {
@@ -117,12 +126,12 @@ func quoted(pieces []piece) string {
 	})
 	text := strings.Join(named, " · ")
 	if more := len(pieces) - len(named); more > 0 {
-		text += fmt.Sprintf(" and %d more", more)
+		text = say(ctx, wording.Say("%s and %d more", text, more))
 	}
 	return text
 }
 
-func bySource(pieces []piece) []told {
+func bySource(ctx context.Context, pieces []piece) []told {
 	if len(pieces) <= mostSingly {
 		return each(pieces, piece.alone)
 	}
@@ -135,9 +144,9 @@ func bySource(pieces []piece) []told {
 		}
 		bundles = bundles[:mostSources-1]
 	}
-	messages := each(bundles, bundle.message)
+	messages := each(bundles, func(one bundle) told { return one.message(ctx) })
 	if len(others) > 0 {
-		messages = append(messages, together(others, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(others))}))
+		messages = append(messages, together(others, Message{Title: ownTitle, Body: say(ctx, wording.Say("%d more messages from your devices", len(others)))}))
 	}
 	return messages
 }
@@ -156,7 +165,7 @@ func grouped(pieces []piece, sourceOf func(piece) string) []bundle {
 	return bundles
 }
 
-func (b bundle) message() told {
+func (b bundle) message(ctx context.Context) told {
 	if len(b.pieces) == 1 {
 		return b.pieces[0].alone()
 	}
@@ -164,19 +173,27 @@ func (b bundle) message() told {
 	for _, one := range b.pieces {
 		total += max(1, one.count)
 	}
-	return together(b.pieces, Message{Title: b.source, Body: fmt.Sprintf("%d new %s", total, b.pieces[0].noun)})
+	body := wording.Say("%d new messages", total)
+	if b.pieces[0].isFile {
+		body = wording.Say("%d new files", total)
+	}
+	return together(b.pieces, Message{Title: b.source, Body: say(ctx, body)})
 }
 
-func uncounted(pieces []piece) []piece {
+func uncounted(ctx context.Context, pieces []piece) []piece {
 	alone := slices.DeleteFunc(slices.Clone(pieces), func(one piece) bool { return one.source != "" })
 	joined := len(pieces) - len(alone)
 	if joined == 0 {
 		return alone
 	}
 	example := pieces[slices.IndexFunc(pieces, func(one piece) bool { return one.source != "" })]
+	body := wording.Say("More than %d new messages from your devices", joined)
+	if example.isFile {
+		body = wording.Say("More than %d new files from your devices", joined)
+	}
 	return append(alone, piece{Message: Message{
 		Title: ownTitle,
-		Body:  fmt.Sprintf("More than %d new %s from your devices", joined, example.noun),
+		Body:  say(ctx, body),
 		About: About{Category: example.About.Category},
 	}})
 }

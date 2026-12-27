@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const secret = "Summer2026!"
@@ -29,6 +30,7 @@ type sharedText struct {
 }
 
 type copyingTest struct {
+	language wording.Language
 	*copying
 	t        *testing.T
 	isOff    bool
@@ -85,6 +87,7 @@ func newCopyingTest(t *testing.T) *copyingTest {
 		hub:      c,
 		isShared: func(context.Context) (Sharing, error) { return Sharing{IsOn: !c.isOff, Pictures: c.pictures}, nil },
 		ownID:    func(context.Context) (string, error) { return "desk", nil },
+		language: func(context.Context) wording.Language { return c.language },
 		say:      func(line any) error { c.lines = append(c.lines, line); return nil },
 		logger:   slog.New(slog.NewJSONHandler(&c.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		wake:     make(chan struct{}, 1),
