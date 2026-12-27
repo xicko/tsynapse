@@ -1,7 +1,9 @@
+import { plural, t } from '@lingui/core/macro';
 import type { TmuxSession, TmuxWindow } from '@tsynapse/api';
 
 import { providerName } from '@/features/agents/names';
 import { revealHidden } from '@/features/agents/text/plain-text';
+import { firstInAList } from '@/language/in-a-list';
 import { timeAgo } from '@/time/format-time';
 
 const shells = new Set([
@@ -38,25 +40,14 @@ function programsIn(windows: readonly TmuxWindow[]): readonly string[] {
   return [...new Set(running)].map(revealHidden);
 }
 
-function inWords(names: readonly string[]): string {
-  const named = names.slice(0, mostNamed);
-  const more = names.length - named.length;
-  const all = more > 0 ? [...named, `${more} more`] : named;
-  const last = all.at(-1) ?? '';
-  return all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${last}` : last;
-}
-
-const countOf = (windows: readonly TmuxWindow[]) =>
-  windows.length === 1 ? '1 window' : `${windows.length} windows`;
-
 export function sessionDetails(session: TmuxSession, now: number): string {
   const { windows, activeAt, attached, terminalIds } = session;
   return [
-    inWords(programsIn(windows)),
-    countOf(windows),
+    firstInAList(programsIn(windows), mostNamed),
+    plural({ count: windows.length }, { one: '# window', other: '# windows' }),
     timeAgo(activeAt, now),
-    terminalIds.length > 0 ? 'open in a terminal' : '',
-    attached > 0 ? 'open on another screen' : '',
+    terminalIds.length > 0 ? t`open in a terminal` : '',
+    attached > 0 ? t`open on another screen` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -64,6 +55,13 @@ export function sessionDetails(session: TmuxSession, now: number): string {
 
 export function whatEnds(session: TmuxSession | undefined, computer: string): string {
   const programs = programsIn(session?.windows ?? []);
-  if (programs.length === 0) return `Everything that still runs in it on ${computer} is ended.`;
-  return `${inWords(programs)} ${programs.length === 1 ? 'runs' : 'run'} in it on ${computer} and ${programs.length === 1 ? 'is' : 'are'} ended.`;
+  if (programs.length === 0) return t`Everything that still runs in it on ${computer} is ended.`;
+  const names = firstInAList(programs, mostNamed);
+  return plural(
+    { count: programs.length },
+    {
+      one: `${names} runs in it on ${computer} and is ended.`,
+      other: `${names} run in it on ${computer} and are ended.`,
+    },
+  );
 }

@@ -1,11 +1,11 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import type { BadgeTone } from '@tsynapse/ui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { sentence } from '@/features/nodes/capabilities';
+import { inAList } from '@/language/in-a-list';
 import { sinceTime } from '@/time/format-time';
-
-import { countOf, namesOf } from './folder-text';
 
 export type ComputerState = { readonly tone: BadgeTone; readonly words: string };
 
@@ -27,8 +27,8 @@ const obstacles: Readonly<Record<NonNullable<FolderState['reason']>, string>> = 
 const turnedOn: ComputerState = { tone: 'neutral', words: 'Turned on' };
 
 function namesIn(nodes: readonly Node[], ids: readonly string[] = []): string {
-  return namesOf(
-    ids.map((id) => nodes.find((node) => node.id === id)?.displayName ?? 'another computer'),
+  return inAList(
+    ids.map((id) => nodes.find((node) => node.id === id)?.displayName ?? t`another computer`),
   );
 }
 
@@ -54,11 +54,25 @@ function inSync({ others = [] }: FolderState, { folder, nodes }: Seen): Computer
 
 function stuck({ files = 0, leftovers = 0 }: FolderState): string {
   const failed = files - leftovers;
-  const [were, them] = leftovers === 1 ? ['was', 'it'] : ['were', 'them'];
-  const left = `${countOf(leftovers, 'folder')} ${were} deleted elsewhere, but files that stay on this computer are still in ${them}. Take out what you need and delete ${them} here, too.`;
+  const deleted = plural(leftovers, {
+    one: '# folder was deleted elsewhere, but files that stay on this computer are still in it.',
+    other:
+      '# folders were deleted elsewhere, but files that stay on this computer are still in them.',
+  });
+  const advice = plural(leftovers, {
+    one: 'Take out what you need and delete it here, too.',
+    other: 'Take out what you need and delete them here, too.',
+  });
+  const left = `${deleted} ${advice}`;
   if (leftovers > 0 && failed === 0) return left;
-  const what = failed > 0 ? `${countOf(failed, 'file')} cannot be written` : 'Syncthing stopped';
-  const words = `${what} here. Look at the free room and at the rights of the folder.`;
+  const words =
+    failed > 0
+      ? plural(failed, {
+          one: '# file cannot be written here. Look at the free room and at the rights of the folder.',
+          other:
+            '# files cannot be written here. Look at the free room and at the rights of the folder.',
+        })
+      : t`Syncthing stopped here. Look at the free room and at the rights of the folder.`;
   return leftovers > 0 ? `${words} ${left}` : words;
 }
 
@@ -70,8 +84,12 @@ function known(state: FolderState, seen: Seen): ComputerState {
     case 'ahead':
       return { tone: 'neutral', words: 'Everything is here. Another computer is not done yet.' };
     case 'behind': {
-      const size = bytes > 0 ? `, ${formatBytes(bytes)}` : '';
-      return { tone: 'info', words: `${countOf(files, 'change')} left${size}` };
+      const size = formatBytes(bytes);
+      const words =
+        bytes > 0
+          ? plural(files, { one: `# change left, ${size}`, other: `# changes left, ${size}` })
+          : plural(files, { one: '# change left', other: '# changes left' });
+      return { tone: 'info', words };
     }
     case 'working':
       return { tone: 'info', words: 'Comparing the files…' };

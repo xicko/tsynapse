@@ -1,7 +1,9 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Folder, FolderCheck, FolderComputer, Node } from '@tsynapse/api';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
+import { inAList } from '@/language/in-a-list';
 
 const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;
@@ -26,14 +28,6 @@ export function helpersOf(nodes: readonly Node[]): readonly Helper[] {
     });
 }
 
-export const countOf = (count: number, one: string) =>
-  `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
-
-export function namesOf(names: readonly string[]): string {
-  if (names.length < 2) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
 export function canBeAddedAgain(
   { computers }: Folder,
   { problem }: FolderComputer,
@@ -48,20 +42,34 @@ export const isLarge = ({ files, bytes, more }: FolderCheck) =>
   more === true || files > mostFiles || bytes > mostBytes;
 
 export function contentsOf(check: FolderCheck): string {
-  if (check.away) return 'Off now. It looks at the place when it is on again.';
-  if (!hasFiles(check)) return 'No files there yet';
-  const files = countOf(check.files, 'file');
-  return `${check.more ? 'More than ' : ''}${files} there already (${formatBytes(check.bytes)})`;
+  if (check.away) return t`Off now. It looks at the place when it is on again.`;
+  if (!hasFiles(check)) return t`No files there yet`;
+  const { files, more } = check;
+  const size = formatBytes(check.bytes);
+  return more
+    ? plural(files, {
+        one: `More than # file there already (${size})`,
+        other: `More than # files there already (${size})`,
+      })
+    : plural(files, {
+        one: `# file there already (${size})`,
+        other: `# files there already (${size})`,
+      });
 }
 
 type Overview = { readonly detail?: string; readonly problem?: string };
 
 export function overviewOf(folders: readonly Folder[], nodes: readonly Node[]): Overview {
-  if (folders.length === 0) return { detail: 'The same files on several computers' };
+  if (folders.length === 0) return { detail: t`The same files on several computers` };
   const troubled = folders.filter(({ computers }) =>
     computers.some(({ nodeId, problem }) => problem && nodes.some(({ id }) => id === nodeId)),
   );
-  if (troubled.length === 0) return { detail: namesOf(folders.map(({ name }) => name)) };
-  const verb = troubled.length === 1 ? 'needs' : 'need';
-  return { problem: `${namesOf(troubled.map(({ name }) => name))} ${verb} a look` };
+  if (troubled.length === 0) return { detail: inAList(folders.map(({ name }) => name)) };
+  const names = inAList(troubled.map(({ name }) => name));
+  return {
+    problem: plural(
+      { count: troubled.length },
+      { one: `${names} needs a look`, other: `${names} need a look` },
+    ),
+  };
 }

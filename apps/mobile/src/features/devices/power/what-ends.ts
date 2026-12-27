@@ -1,8 +1,10 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Api, Device } from '@tsynapse/api';
 
 import { isRunning, type Transfer } from '@/features/files/transfers/transfer';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
+import { inAList } from '@/language/in-a-list';
 
 import type { PowerAction } from './power-words';
 
@@ -16,25 +18,19 @@ export type Ends = {
   readonly transfers: number;
 };
 
-function counted(count: number, one: string, many: string): readonly string[] {
-  return count === 0 ? [] : [`${count} ${count === 1 ? one : many}`];
-}
-
-function listed(parts: readonly string[]): string {
-  if (parts.length < 2) return parts.join('');
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-}
-
 export function sentenceAbout(action: PowerAction, ends: Ends | undefined): string {
-  if (!ends) return 'What runs there could not be checked.';
+  if (!ends) return t`What runs there could not be checked.`;
+  const { agents, terminals, transfers } = ends;
   const parts = [
-    ...counted(ends.agents, 'running agent', 'running agents'),
-    ...counted(ends.terminals, 'open terminal', 'open terminals'),
-    ...counted(ends.transfers, 'transfer', 'transfers'),
-  ];
-  if (parts.length === 0) return 'No agent, terminal or transfer runs there.';
-  const loss = action === 'sleep' ? 'This stands still until it wakes' : 'This ends there';
-  return `${loss}: ${listed(parts)}.`;
+    plural(agents, { 0: '', one: '# running agent', other: '# running agents' }),
+    plural(terminals, { 0: '', one: '# open terminal', other: '# open terminals' }),
+    plural(transfers, { 0: '', one: '# transfer', other: '# transfers' }),
+  ].filter(Boolean);
+  if (parts.length === 0) return t`No agent, terminal or transfer runs there.`;
+  const all = inAList(parts);
+  return action === 'sleep'
+    ? t`This stands still until it wakes: ${all}.`
+    : t`This ends there: ${all}.`;
 }
 
 async function agentsOn(api: Api, deviceId: Device['id']): Promise<number> {

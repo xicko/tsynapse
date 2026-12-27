@@ -1,7 +1,9 @@
 import type { AgentSession, AgentWorktreeRemoval } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { joined, namedFirst } from '../text/named-first';
+import { inAList } from '@/language/in-a-list';
+
+import { namedFirst } from '../text/named-first';
 
 import { useRemoveWorktree } from './worktree-queries';
 
@@ -25,7 +27,7 @@ export function whatIsLost(left: AgentWorktreeRemoval): string {
     ),
     countOf(commits, 'commit that is on no branch', 'commits that are on no branch'),
   ].filter((part) => part !== undefined);
-  const holds = parts.length > 0 ? `It holds ${joined(parts)}.` : undefined;
+  const holds = parts.length > 0 ? `It holds ${inAList(parts)}.` : undefined;
   return [holds, ignoredText(left), 'This cannot be undone.'].filter(Boolean).join(' ');
 }
 

@@ -94,7 +94,7 @@ test('says what waits and why, and lets the owner open the folder again', async 
   open({ reason: 'computer-refuses', waiting: 2, detail: 'it has no room for this file' });
   expect(
     await screen.findByText(
-      'mini does not take them. It says: it has no room for this file. 2 wait on this phone and go by themselves later.',
+      'mini does not take them. It says: it has no room for this file. 2 screenshots wait on this phone and go by themselves later.',
     ),
   ).toBeOnTheScreen();
   phone.screenshots &&= {
@@ -112,7 +112,9 @@ test('says what waits and why, and lets the owner open the folder again', async 
 test('a computer that is gone can still be left', async () => {
   hub.answer('get', '/nodes', { items: [computer('laptop')] });
   open({ reason: 'computer-gone', waiting: 1, detail: null });
-  expect(await screen.findByText(/^mini does not take files any more\. 1 waits/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText(/^mini does not take files any more\. 1 screenshot waits/),
+  ).toBeOnTheScreen();
   fireEvent.press(await screen.findByRole('radio', { name: 'laptop' }));
   await waitFor(() => expect(phone.calls).toEqual(['screenshots to laptop']));
 });

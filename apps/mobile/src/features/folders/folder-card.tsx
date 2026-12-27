@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, scale, StatusDot, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
@@ -11,7 +12,7 @@ import { useNow } from '@/time/use-now';
 import { AddAgain } from './add-again';
 import { useRemoveFolder } from './folder-queries';
 import { stateOf, type ComputerState } from './folder-state';
-import { canBeAddedAgain, countOf } from './folder-text';
+import { canBeAddedAgain } from './folder-text';
 
 type ComputerProps = {
   readonly computer: FolderComputer;
@@ -81,7 +82,7 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           {name}
         </PlainText>
         <Text fontSize="$2" color="$textMuted">
-          {`On ${countOf(computers.length, 'computer')}`}
+          {plural({ count: computers.length }, { one: 'On # computer', other: 'On # computers' })}
         </Text>
       </YStack>
       {computers.map((computer) => {

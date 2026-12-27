@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { Folder, FolderCheck, Node } from '@tsynapse/api';
 
 import {
@@ -17,6 +18,7 @@ import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { inAList } from '@/language/in-a-list';
 
 import { FolderComputers, FolderPlaces } from './folder-computers';
 import {
@@ -29,7 +31,7 @@ import {
   type FolderDraft,
 } from './folder-draft';
 import { useFolderChecks, useFolders, useSaveFolder } from './folder-queries';
-import { helpersOf, isLarge, namesOf } from './folder-text';
+import { helpersOf, isLarge } from './folder-text';
 
 const sheetId = 'folder-sheet';
 
@@ -49,11 +51,29 @@ const placesOf = (checks: readonly FolderCheck[]) =>
   checks.map(({ nodeId, path }) => `${nodeId} ${path}`).join('\n');
 
 function whatHappens(names: readonly string[], isHeld: boolean): string {
-  const there = `${namesOf(names)} ${names.length === 1 ? 'has' : 'have'} files there already.`;
+  const computers = inAList(names);
+  const there = plural(
+    { count: names.length },
+    {
+      one: `${computers} has files there already.`,
+      other: `${computers} have files there already.`,
+    },
+  );
   const after = isHeld
-    ? 'They go to the other computers, too.'
-    : 'Afterwards every computer has all of them.';
-  return `${there} ${after} Two different files with the same name both stay.`;
+    ? t`They go to the other computers, too.`
+    : t`Afterwards every computer has all of them.`;
+  return [there, after, t`Two different files with the same name both stay.`].join(' ');
+}
+
+function howLarge(names: readonly string[]): string {
+  const computers = inAList(names);
+  return plural(
+    { count: names.length },
+    {
+      one: `${computers} has more than 1 GB or 10,000 files there. The first time takes long.`,
+      other: `${computers} have more than 1 GB or 10,000 files there. The first time takes long.`,
+    },
+  );
 }
 
 function FolderForm({ folder, folders, nodes }: FormProps) {
@@ -131,7 +151,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       <Reveal open={large.length > 0} inGap="$4">
         <Notice
           title="That is a lot of files"
-          message={`${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long.`}
+          message={howLarge(large.map(({ nodeId }) => nameOf(nodeId)))}
         />
       </Reveal>
       <Reveal open={together.length > 0} inGap="$4">

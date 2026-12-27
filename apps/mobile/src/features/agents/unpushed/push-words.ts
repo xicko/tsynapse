@@ -1,8 +1,10 @@
 import type { UnfinishedCodePush } from '@tsynapse/api';
 
+import { inAList } from '@/language/in-a-list';
+
 import { filesText } from '../changes/counts';
 import { counted } from '../publish/branch-words';
-import { joined, namedFirst } from '../text/named-first';
+import { namedFirst } from '../text/named-first';
 import { revealHidden } from '../text/plain-text';
 
 const reasons = {
@@ -14,7 +16,7 @@ const reasons = {
 
 export function pushQuestion(push: UnfinishedCodePush): string {
   const { address, branch, commits, files, fileCount, omitted, omittedCount } = push;
-  const sent = joined([
+  const sent = inAList([
     ...(fileCount > 0 ? [filesText(fileCount)] : []),
     ...(commits > 0 ? [counted(commits, 'commit', 'commits')] : []),
   ]);
