@@ -30,6 +30,9 @@ export function waitingRows(waiting: readonly WaitingNote[]): readonly WaitingNo
     .reverse();
 }
 
+const onlyNewerArrived = (newer: Note, older: Note) =>
+  older.recipientId !== undefined && !older.deliveredAt && newer.deliveredAt !== undefined;
+
 const nothingSent: ReadonlyMap<string, string> = new Map();
 
 export function noteRows(
@@ -43,6 +46,7 @@ export function noteRows(
     older !== undefined &&
     newer.deviceId === older.deviceId &&
     dayOf(newer) === dayOf(older) &&
+    !onlyNewerArrived(newer, older) &&
     Date.parse(newer.createdAt) - Date.parse(older.createdAt) <= longestPause;
 
   return notes.flatMap((note, index): NoteListRow[] => {

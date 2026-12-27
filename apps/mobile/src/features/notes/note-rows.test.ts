@@ -33,6 +33,21 @@ test('each day has its name above its oldest note', () => {
   ).toEqual(['[3]', 'Today', '2]', '[1', 'Yesterday']);
 });
 
+test('a message that did not arrive ends its run before a newer one that did', () => {
+  const sent = (id: string, minutesAgo: number, arrived: boolean): Note => ({
+    ...note(id, 'phone', minutesAgo),
+    recipientId: 'desk',
+    ...(arrived ? { deliveredAt: new Date(now).toISOString() } : {}),
+  });
+  expect(summary([sent('3', 1, true), sent('2', 2, true), sent('1', 3, false)])).toEqual([
+    '3]',
+    '[2',
+    '[1]',
+    'Today',
+  ]);
+  expect(summary([sent('2', 1, false), sent('1', 2, true)])).toEqual(['2]', '[1', 'Today']);
+});
+
 test('no notes, no rows', () => {
   expect(noteRows([], now)).toEqual([]);
 });

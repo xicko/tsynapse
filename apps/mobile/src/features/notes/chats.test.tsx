@@ -77,6 +77,17 @@ test('a message goes to the chosen device alone, and says that it waits for it',
   await waitFor(() => expect(screen.queryByText(/^Waiting for/)).not.toBeOnTheScreen());
 });
 
+test('a message that got lost still waits when a newer one has arrived', async () => {
+  const toDesk = { recipientId: 'desk' };
+  direct = [
+    written(9, 'phone', { ...toDesk, deliveredAt: '2026-01-02T03:09:30Z' }),
+    written(8, 'phone', toDesk),
+  ];
+  await openApp(hub, '/message?show=desk');
+  await screen.findByText('Words 9');
+  expect(screen.getAllByText(/^Waiting for Dr\. Desk/)).toHaveLength(1);
+});
+
 test('each chat keeps its own draft', async () => {
   await openApp(hub, '/message');
   await screen.findByText('Words 1');
