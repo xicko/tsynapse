@@ -26,6 +26,26 @@ func NewWriter(ctx context.Context, response huma.Context, idle time.Duration) (
 	return made, WhenDone(ctx, func() { _ = made.limit(Past) })
 }
 
+type patientResponse struct {
+	http.ResponseWriter
+
+	limit func(time.Time) error
+	idle  time.Duration
+}
+
+func NewResponse(response http.ResponseWriter, idle time.Duration) http.ResponseWriter {
+	return patientResponse{ResponseWriter: response, limit: http.NewResponseController(response).SetWriteDeadline, idle: idle}
+}
+
+func (r patientResponse) Write(piece []byte) (int, error) {
+	_ = r.limit(time.Now().Add(r.idle))
+	return r.ResponseWriter.Write(piece)
+}
+
+func (r patientResponse) Unwrap() http.ResponseWriter {
+	return r.ResponseWriter
+}
+
 func (w *patientWriter) Write(piece []byte) (int, error) {
 	_ = w.limit(time.Now().Add(w.idle))
 	if w.ctx.Err() != nil {

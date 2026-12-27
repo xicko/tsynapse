@@ -1,11 +1,16 @@
 package web
 
 import (
+	"crypto/rand"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"testing/synctest"
+	"time"
 )
 
 func TestHandler(t *testing.T) {
@@ -47,4 +52,50 @@ func TestHandlerRefusesToLeaveItsFolder(t *testing.T) {
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
 	}
+}
+
+type visit struct {
+	net.Conn
+
+	head http.Header
+}
+
+func (v *visit) Header() http.Header { return v.head }
+
+func (*visit) WriteHeader(int) {}
+
+func fetchThrough(t *testing.T, connection net.Conn, content []byte) {
+	t.Helper()
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/assets/large.bin", nil)
+	Handler(fstest.MapFS{"assets/large.bin": {Data: content}}).ServeHTTP(&visit{Conn: connection, head: http.Header{}}, request)
+	_ = connection.Close()
+}
+
+func TestADeviceThatStopsReadingIsLeft(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		here, there := net.Pipe()
+		defer func() { _ = there.Close() }()
+		began := time.Now()
+		fetchThrough(t, here, make([]byte, 1<<20))
+		if waited := time.Since(began); waited != patience {
+			t.Fatalf("the file stayed open for %s, want %s", waited, patience)
+		}
+	})
+}
+
+func TestASlowDeviceGetsTheWholeFile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		here, there := net.Pipe()
+		content := make([]byte, 256<<10)
+		_, _ = rand.Read(content)
+		go fetchThrough(t, here, content)
+		var got strings.Builder
+		for err := error(nil); err == nil; {
+			<-time.After(patience - time.Second)
+			_, err = io.CopyN(&got, there, 32<<10)
+		}
+		if got.String() != string(content) {
+			t.Fatalf("%d bytes arrived, want %d", got.Len(), len(content))
+		}
+	})
 }

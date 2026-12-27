@@ -6,7 +6,9 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/xicko/tsynapse/server/internal/deadline"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 )
 
@@ -15,6 +17,7 @@ const (
 	keepForAge = "public, max-age=31536000, immutable"
 	askAgain   = "no-cache"
 	keepNever  = "no-store"
+	patience   = 30 * time.Second
 )
 
 var foldersNamedByContent = []string{"_expo/static/", "assets/"}
@@ -47,8 +50,8 @@ func Handler(root fs.FS) http.Handler {
 		default:
 			name = entryPage
 		}
-		if err := files.serve(response, request, name, cache); err != nil {
-			httperror.WriteFor(response, request, http.StatusInternalServerError, "the file could not be read")
+		if err := files.serve(deadline.NewResponse(response, patience), request, name, cache); err != nil {
+			httperror.Write(response, http.StatusInternalServerError, "the file could not be read")
 		}
 	})
 }

@@ -34,7 +34,7 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 - **The login must be in `TSYN_ALLOWED_LOGINS`,** and a tagged machine in `TSYN_ALLOWED_TAGS`.
 - **What a device says about itself** (battery, notifications, push tokens, its files) is accepted only from that device. The hub takes it from Tailscale, never from the request.
 - **A device of somebody else is left alone.** The hub tries no port there and looks for no address.
-- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace.
+- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace. A download ends when nothing of it was taken for 30 seconds.
 - **A link can only suggest a hub.** `tsynapse://connect` carries an address, and the app changes nothing before a press.
 
 ### Browsers
