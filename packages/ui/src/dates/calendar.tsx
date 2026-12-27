@@ -1,6 +1,7 @@
 import {
   CalendarDate,
   GregorianCalendar,
+  isSameDay,
   parseDate,
   toCalendarDate,
 } from '@internationalized/date';
@@ -8,7 +9,6 @@ import { useState } from 'react';
 import { useCalendarState } from 'react-stately/useCalendarState';
 import { YStack } from 'tamagui';
 
-import { SmoothHeight } from '../components/reveal';
 import { Swap } from '../components/swap';
 import { ChoiceGrid } from './parts/choice-grid';
 import { monthInWords, shortMonths } from './parts/day-text';
@@ -43,13 +43,15 @@ export function Calendar({
   onChange,
 }: CalendarProps) {
   const today = dayNow();
+  const chosen = dateOf(value);
   const [showsMonths, setShowsMonths] = useState(false);
+  const [roomOfDays, setRoomOfDays] = useState(0);
   const state = useCalendarState({
     locale,
     createCalendar,
     firstDayOfWeek: 'mon',
-    value: dateOf(value),
-    defaultFocusedValue: dateOf(value) ?? today,
+    value: chosen,
+    defaultFocusedValue: chosen ?? today,
     minValue: dateOf(earliest),
     maxValue: dateOf(latest),
     isDisabled: disabled,
@@ -59,7 +61,7 @@ export function Calendar({
   const [lastValue, setLastValue] = useState(value);
   if (lastValue !== value) {
     setLastValue(value);
-    if (value) state.setFocusedDate(parseDate(value));
+    if (chosen) state.setFocusedDate(chosen);
   }
 
   const { start, end } = state.visibleRange;
@@ -88,7 +90,12 @@ export function Calendar({
         onTitle={() => setShowsMonths((shows) => !shows)}
       />
       <YStack {...keys}>
-        <SmoothHeight>
+        <YStack
+          minH={showsMonths ? roomOfDays : undefined}
+          onLayout={({ nativeEvent }) => {
+            if (!showsMonths) setRoomOfDays(nativeEvent.layout.height);
+          }}
+        >
           <Swap quick at={showsMonths ? `months of ${start.year}` : start.toString()}>
             {showsMonths ? (
               <ChoiceGrid
@@ -115,11 +122,12 @@ export function Calendar({
                 label={`${label}, ${title}`}
                 state={state}
                 today={today}
+                isChosen={(day) => chosen !== null && isSameDay(day, chosen)}
                 onChoose={(day) => state.selectDate(day)}
               />
             )}
           </Swap>
-        </SmoothHeight>
+        </YStack>
       </YStack>
     </YStack>
   );

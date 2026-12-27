@@ -110,6 +110,7 @@ export function TypedValue({
       value={text}
       disabled={disabled}
       maxLength={40}
+      selectTextOnFocus
       autoCorrect={false}
       autoCapitalize="none"
       returnKeyType="done"
