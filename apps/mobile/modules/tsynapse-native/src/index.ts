@@ -20,6 +20,7 @@ export const tsynapseNative: TsynapseNative = {
   bubbles: null,
   tags: null,
   tiles: null,
+  commandTile: null,
   clipboard: null,
   updates: null,
 };

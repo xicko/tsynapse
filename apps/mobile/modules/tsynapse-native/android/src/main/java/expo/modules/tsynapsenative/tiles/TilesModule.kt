@@ -7,6 +7,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.commands.CommandTile
+import expo.modules.tsynapsenative.commands.Presser
 
 class TilesModule : Module() {
   private val context: Context
@@ -15,8 +17,18 @@ class TilesModule : Module() {
   private val waker: Waker
     get() = Services.of(context).waker
 
+  private val presser: Presser
+    get() = Services.of(context).presser
+
   override fun definition() = ModuleDefinition {
     Name("TsynapseTiles")
+
+    Function("chosenCommand") { presser.chosen?.id }
+
+    AsyncFunction("chooseCommand") Coroutine { id: String, name: String ->
+      presser.choose(Chosen(id, name))
+      offerTile(appContext.currentActivity, CommandTile::class.java, R.string.tsynapse_tile_command, R.drawable.tsynapse_tile_command)
+    }
 
     Function("chosen") { waker.chosen?.id }
 

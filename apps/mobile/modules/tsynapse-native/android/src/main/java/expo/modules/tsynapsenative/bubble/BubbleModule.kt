@@ -38,6 +38,9 @@ class BubbleModule : Module() {
       SystemScreens(context).openBubbleSettings()
     }
 
-    Function("useLock") { minutes: Int? -> services.appLock.use(minutes) }
+    Function("useLock") { minutes: Int? ->
+      services.appLock.use(minutes)
+      services.widgets.paint()
+    }
   }
 }

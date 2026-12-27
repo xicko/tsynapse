@@ -36,9 +36,12 @@ internal class DevicesWidget : HubWidget()
 
 internal class RequestsWidget : HubWidget()
 
+internal class CommandsWidget : HubWidget()
+
 internal fun providerOf(source: Source): Class<out HubWidget> = when (source) {
   Source.DEVICES -> DevicesWidget::class.java
   Source.REQUESTS -> RequestsWidget::class.java
+  Source.COMMANDS -> CommandsWidget::class.java
 }
 
 internal fun refreshIntent(context: Context, source: Source): PendingIntent {

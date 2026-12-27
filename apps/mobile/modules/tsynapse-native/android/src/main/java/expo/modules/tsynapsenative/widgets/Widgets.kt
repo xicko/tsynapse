@@ -4,17 +4,23 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+private const val WHILE_IT_BEGINS = 15_000L
+private const val BEGINNING = 120_000L
 
 internal class Widgets(
   private val context: Context,
   private val settings: ServiceSettings,
   private val hub: HubLink,
+  opensTheApp: () -> Boolean,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   private val manager: AppWidgetManager? = AppWidgetManager.getInstance(context)
+  private val painter = WidgetPainter(context, opensTheApp, now)
   private val refreshing = Mutex()
 
   val areUsed: Boolean
@@ -44,10 +50,25 @@ internal class Widgets(
     }
   }
 
-  fun untilNextChange(): Long? {
+  fun showRunning(commandId: String) {
+    val hubUrl = settings.hubUrl ?: return
+    val listing = saved(Source.COMMANDS)?.withRunning(commandId, timestamp(now())) ?: return
+    settings.rememberListing(hubUrl, Source.COMMANDS.setting, listing.toJson())
+    paint()
+  }
+
+  fun untilNextChange(): Long? = listOfNotNull(untilARequestExpires(), untilACommandMayHaveEnded()).minOrNull()
+
+  private fun untilARequestExpires(): Long? {
     if (!isUsed(Source.REQUESTS)) return null
     val firstToExpire = saved(Source.REQUESTS)?.requests(now())?.firstOrNull() ?: return null
     return firstToExpire.expiresAt - now() + 1_000
+  }
+
+  private fun untilACommandMayHaveEnded(): Long? {
+    if (!isUsed(Source.COMMANDS)) return null
+    val hasJustBegun = saved(Source.COMMANDS)?.commands().orEmpty().any { it.isRunning && now() - (it.ranAt ?: 0) < BEGINNING }
+    return WHILE_IT_BEGINS.takeIf { hasJustBegun }
   }
 
   private suspend fun fetch(hubUrl: String, source: Source): Boolean {
@@ -64,8 +85,9 @@ internal class Widgets(
     val manager = manager ?: return
     val views = manager.getAppWidgetOptions(id).paintedFor { height ->
       when (source) {
-        Source.DEVICES -> devices(state, height)
-        Source.REQUESTS -> requests(state, height)
+        Source.DEVICES -> painter.devices(state, height)
+        Source.REQUESTS -> painter.requests(state, height)
+        Source.COMMANDS -> painter.commands(state, height)
       }
     }
     manager.updateAppWidget(id, views)

@@ -108,6 +108,7 @@ export const phone = {
   sticker: [] as StickerResult[],
   stickerCalls: [] as string[],
   tile: null as string | null,
+  commandTile: null as string | null,
   tileOutcome: 'there' as TileOutcome,
   offersSending: undefined as boolean | undefined,
   hasSendTile: false,
@@ -153,6 +154,7 @@ export function resetPhone() {
   phone.sticker = [];
   phone.stickerCalls = [];
   phone.tile = null;
+  phone.commandTile = null;
   phone.tileOutcome = 'there';
   phone.offersSending = undefined;
   phone.hasSendTile = false;
@@ -350,6 +352,14 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => open('bubble settings'),
     useLock: (minutes) => {
       phone.bubbleLock = minutes;
+    },
+  },
+  commandTile: {
+    chosen: () => phone.commandTile,
+    choose: (jobId, name) => {
+      phone.commandTile = jobId;
+      phone.calls.push(`tile for ${name}`);
+      return Promise.resolve(phone.tileOutcome);
     },
   },
   tiles: {

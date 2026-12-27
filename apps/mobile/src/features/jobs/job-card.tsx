@@ -1,7 +1,9 @@
 import type { Job, JobCommand } from '@tsynapse/api';
-import { Button, Card, Text } from '@tsynapse/ui';
-import { View, XStack, YStack } from 'tamagui';
+import { Button, Card, Group } from '@tsynapse/ui';
+import { Text, View, XStack, YStack } from 'tamagui';
+import { tsynapseNative } from 'tsynapse-native';
 
+import { TileChoice } from '@/components/tile-choice';
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 
 import { PlainText } from '../agents/text/plain-text-view';
@@ -79,6 +81,7 @@ function CommandSubject({ command: { folder, line }, computer }: SubjectProps) {
 export function JobCard({ job, now, onDelete }: JobCardProps) {
   const { askAndDelete, deleting, run, running } = useJobActions(job);
   const { command } = job.parameters;
+  const { commandTile } = tsynapseNative;
   const computer = useComputers().nameOf(command?.nodeId ?? '');
   const when = [nextRun(job, now), limitText(job)].filter(Boolean).join(' · ');
 
@@ -105,6 +108,18 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
       ) : null}
       <LastRun job={job} now={now} />
       {job.waitsForYes ? <CommandYes job={job} computer={computer} /> : null}
+      {command && commandTile && !job.waitsForYes ? (
+        <Group>
+          <TileChoice
+            tiles={commandTile}
+            tileName="Run a command"
+            id={job.id}
+            name={job.name}
+            does="It runs this command"
+            offers="Run it from there"
+          />
+        </Group>
+      ) : null}
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
         <Button
           look="outline"

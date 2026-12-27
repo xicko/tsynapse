@@ -8,6 +8,7 @@ import expo.modules.tsynapsenative.storage.SettingName.ANSWERS_FROM_ELSEWHERE
 import expo.modules.tsynapsenative.storage.SettingName.APP_LOCK
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLES
 import expo.modules.tsynapsenative.storage.SettingName.BUBBLE_ANSWERS
+import expo.modules.tsynapsenative.storage.SettingName.COMMAND_TILE
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
 import expo.modules.tsynapsenative.storage.SettingName.DECLINED_FILES
@@ -41,6 +42,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
+import expo.modules.tsynapsenative.storage.SettingName.WIDGET_COMMANDS
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
 import expo.modules.tsynapsenative.storage.SettingName.WORK_PUT_AWAY
@@ -66,12 +68,14 @@ private val perHub = listOf(
   FACTS_SENT,
   NEIGHBOURS_LOOKED,
   WAKE_TILE,
+  COMMAND_TILE,
   LAST_ARRIVAL,
   TOLD_ARRIVALS,
   ANSWERS_FROM_ELSEWHERE,
   TELLS_USE,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
+  WIDGET_COMMANDS,
   SHARE_TARGETS,
   TRUSTED_APPS,
   BUBBLES,

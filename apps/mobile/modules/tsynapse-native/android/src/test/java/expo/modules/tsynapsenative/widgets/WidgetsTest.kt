@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.commands.jobAnswer
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.schedule.WidgetWorker
 import expo.modules.tsynapsenative.testing.ReceivedRequest
@@ -30,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowNetwork
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.HOURS
@@ -43,6 +45,7 @@ class WidgetsTest {
   private val now = System.currentTimeMillis()
   private var devices = emptyList<JSONObject>()
   private var requests = emptyList<JSONObject>()
+  private var jobs = emptyList<JSONObject>()
 
   init {
     test.hub.respond = ::answer
@@ -54,6 +57,8 @@ class WidgetsTest {
   private fun answer(request: ReceivedRequest): MockResponse? = when (request.path.substringBefore('?')) {
     "/api/v1/devices" -> list(devices)
     "/api/v1/agent-approvals" -> list(requests)
+    "/api/v1/jobs" -> list(jobs)
+    "/api/v1/jobs/web/runs" -> MockResponse().setResponseCode(202)
     else -> null
   }
 
@@ -312,4 +317,54 @@ class WidgetsTest {
   }
 
   private fun asked() = test.hub.requests.map { it.path }.filter { it.endsWith("/devices") || "approvals" in it }
+
+  private val runs: Int
+    get() = test.hub.requests.count { it.method == "POST" && it.path.endsWith("/web/runs") }
+
+  private fun press(id: Int, row: Int) {
+    val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    rows.getChildAt(row).performClick()
+    ShadowLooper.idleMainLooper()
+  }
+
+  @Test
+  fun `a press on a command runs it, and the widget keeps nothing of what it does`() {
+    services.appLock.use(null)
+    jobs = listOf(jobAnswer("web", "Restart"), jobAnswer("c", "Stand up", kind = "reminder"), jobAnswer("all", "Clean", asksFirst = true))
+    services.useHub(test.hub.url)
+    val id = add(Source.COMMANDS, height = 400f)
+    refresh()
+    assertEquals(listOf(listOf("Clean"), listOf("Restart")), rows(id))
+    assertFalse(services.settings.listing(Source.COMMANDS.setting).orEmpty().contains("nobody may read"))
+
+    jobs = listOf(jobAnswer("web", "Restart", status = "running", startedAt = timestamp(now)))
+    press(id, row = 1)
+    waitUntil("the widget shows it") { rows(id) == listOf(listOf("Restart", "Running")) }
+    assertEquals(1, runs)
+    assertEquals(15_000L, services.widgets.untilNextChange())
+    jobs = listOf(jobAnswer("web", "Restart", status = "running", startedAt = timestamp(now - HOURS.toMillis(2))))
+    refresh()
+    assertEquals(null, services.widgets.untilNextChange())
+
+    jobs = listOf(jobAnswer("web", "Restart", status = "succeeded"))
+    refresh()
+    assertTrue(rows(id)[0][1].startsWith("Done "))
+  }
+
+  @Test
+  fun `one that asks first, and every one behind a lock, opens the app instead`() {
+    services.appLock.use(null)
+    jobs = listOf(jobAnswer("web", "Restart", asksFirst = true))
+    services.useHub(test.hub.url)
+    val id = add(Source.COMMANDS, height = 400f)
+    refresh()
+    press(id, row = 0)
+    services.appLock.use(5)
+    jobs = listOf(jobAnswer("web", "Restart"))
+    refresh()
+    press(id, row = 0)
+    runBlocking { services.pressCommand("web") }
+    waitForWork()
+    assertEquals(0, runs)
+  }
 }

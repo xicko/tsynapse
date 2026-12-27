@@ -166,6 +166,14 @@
   <string name="tsynapse_widget_devices">Devices</string>
   <string name="tsynapse_tile_send">Send what I copied</string>
   <string name="tsynapse_tile_wake">Wake a computer</string>
+  <string name="tsynapse_tile_command">Run a command</string>
+  <string name="tsynapse_command_ready">Press to run</string>
+  <string name="tsynapse_command_running">Running</string>
+  <string name="tsynapse_command_done">Done</string>
+  <string name="tsynapse_command_failed">Failed</string>
+  <string name="tsynapse_command_asks_first">Asks in the app</string>
+  <string name="tsynapse_command_waits">Waits for your yes</string>
+  <string name="tsynapse_command_refused">Did not run</string>
   <string name="tsynapse_tile_no_hub">Open tsynapse</string>
   <string name="tsynapse_tile_choose">Choose one</string>
   <string name="tsynapse_tile_asking">Asking the hub</string>
@@ -184,6 +192,14 @@
   <string name="tsynapse_widget_requests_description">Agents that wait for your answer</string>
   <string name="tsynapse_widget_waiting">%1$d waiting</string>
   <string name="tsynapse_widget_no_requests">No agent waits for an answer</string>
+  <string name="tsynapse_widget_commands">Commands</string>
+  <string name="tsynapse_widget_commands_label">Commands</string>
+  <string name="tsynapse_widget_commands_description">Run a command on a computer with one press</string>
+  <string name="tsynapse_widget_no_commands">Save a command on the page of a computer</string>
+  <string name="tsynapse_widget_command_done">Done %1$s</string>
+  <string name="tsynapse_widget_command_failed">Failed %1$s</string>
+  <string name="tsynapse_widget_run_command">Run %1$s. %2$s</string>
+  <string name="tsynapse_widget_open_command">Open %1$s. %2$s</string>
   <string name="tsynapse_widget_more">%1$d more</string>
   <string name="tsynapse_widget_no_hub">Open tsynapse to connect to your hub</string>
   <string name="tsynapse_widget_loading">Waiting for the hub</string>
@@ -210,6 +226,8 @@
   <string name="tsynapse_widget_sample_low" formatted="false">24%</string>
   <string name="tsynapse_widget_sample_seen">Seen 08:15</string>
   <string name="tsynapse_widget_sample_wants">Wants to use Bash</string>
+  <string name="tsynapse_widget_sample_restart">Restart the web server</string>
+  <string name="tsynapse_widget_sample_done">Done 09:12</string>
   <string name="tsynapse_widget_sample_until">until 09:46</string>
   <string name="tsynapse_bubble_session">Agent session</string>
   <string name="tsynapse_bubble_you">You</string>

@@ -369,7 +369,7 @@ export type NativeTransfers = {
   readonly cancel: (ids: readonly string[]) => Promise<void>;
 };
 
-export type WidgetKind = 'devices' | 'requests';
+export type WidgetKind = 'devices' | 'requests' | 'commands';
 
 export type HomeWidgets = {
   readonly canAdd: () => boolean;
@@ -401,6 +401,11 @@ export type TileOutcome = 'there' | 'not-added' | 'by-hand';
 export type WakeTiles = {
   readonly chosen: () => string | null;
   readonly choose: (computerId: string, computerName: string) => Promise<TileOutcome>;
+};
+
+export type CommandTile = {
+  readonly chosen: () => string | null;
+  readonly choose: (jobId: string, name: string) => Promise<TileOutcome>;
 };
 
 export type TrustedApp = { readonly packageName: string; readonly name: string };
@@ -475,6 +480,7 @@ export type TsynapseNative = {
   readonly bubbles: SessionBubbles | null;
   readonly tags: NfcTags | null;
   readonly tiles: WakeTiles | null;
+  readonly commandTile: CommandTile | null;
   readonly clipboard: PhoneClipboard | null;
   readonly updates: AppUpdates | null;
 };

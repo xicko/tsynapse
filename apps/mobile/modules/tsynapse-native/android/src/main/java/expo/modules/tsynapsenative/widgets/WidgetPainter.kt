@@ -6,7 +6,8 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.animals.Animals
+import expo.modules.tsynapsenative.commands.pageOf
+import expo.modules.tsynapsenative.commands.pressIntent
 import expo.modules.tsynapsenative.push.openAppIntent
 
 private const val HEADER_HEIGHT = 56f
@@ -19,9 +20,11 @@ internal sealed interface WidgetState {
   data class Known(val listing: Listing?) : WidgetState
 }
 
-internal class WidgetPainter(private val context: Context, private val now: () -> Long) {
-  private val animals = Animals(context)
-
+internal class WidgetPainter(
+  private val context: Context,
+  private val opensTheApp: () -> Boolean,
+  private val now: () -> Long,
+) {
   fun devices(state: WidgetState, height: Float): RemoteViews {
     val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
     val frame = frame(Source.DEVICES, state, R.string.tsynapse_widget_devices)
@@ -39,6 +42,12 @@ internal class WidgetPainter(private val context: Context, private val now: () -
       frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_waiting, requests.size))
     }
     return frame.fill(requests.map(::row), state, height, R.string.tsynapse_widget_no_requests)
+  }
+
+  fun commands(state: WidgetState, height: Float): RemoteViews {
+    val commands = (state as? WidgetState.Known)?.listing?.commands().orEmpty()
+    val frame = frame(Source.COMMANDS, state, R.string.tsynapse_widget_commands)
+    return frame.fill(commands.map(::row), state, height, R.string.tsynapse_widget_no_commands)
   }
 
   private fun frame(source: Source, state: WidgetState, @StringRes title: Int): RemoteViews {
@@ -128,6 +137,27 @@ internal class WidgetPainter(private val context: Context, private val now: () -
     setOnClickPendingIntent(R.id.tsynapse_widget_row, open("request", request.id, target))
   }
 
+  private fun row(command: CommandLine): RemoteViews = layout(R.layout.tsynapse_widget_request).apply {
+    val state = stateOf(command)
+    setTextViewText(R.id.tsynapse_widget_question, command.name)
+    setTextViewText(R.id.tsynapse_widget_until, state)
+    val opensPage = command.asksFirst || command.isRunning || opensTheApp()
+    val action = if (opensPage) R.string.tsynapse_widget_open_command else R.string.tsynapse_widget_run_command
+    setContentDescription(R.id.tsynapse_widget_row, text(action, command.name, state))
+    val press = if (opensPage) open("command", command.id, pageOf(command.id)) else pressIntent(context, command.id)
+    setOnClickPendingIntent(R.id.tsynapse_widget_row, press)
+  }
+
+  private fun stateOf(command: CommandLine): String {
+    val ranAt = command.ranAt?.let(::clock).orEmpty()
+    return when (command.status) {
+      RUNNING -> text(R.string.tsynapse_command_running)
+      "succeeded" -> text(R.string.tsynapse_widget_command_done, ranAt)
+      "failed" -> text(R.string.tsynapse_widget_command_failed, ranAt)
+      else -> ""
+    }
+  }
+
   private fun wishOf(request: RequestLine): String = when (request.kind) {
     "question" -> text(R.string.tsynapse_widget_asks)
     "plan" -> text(R.string.tsynapse_widget_plans)
@@ -140,6 +170,7 @@ internal class WidgetPainter(private val context: Context, private val now: () -
   private fun pageOf(source: Source): Map<String, String> = when (source) {
     Source.DEVICES -> mapOf("category" to "devices")
     Source.REQUESTS -> mapOf("category" to "agents")
+    Source.COMMANDS -> pageOf(commandId = null)
   }
 
   private fun RemoteViews.show(id: Int, text: String? = null) {

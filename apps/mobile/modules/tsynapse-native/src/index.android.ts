@@ -1,6 +1,7 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
 import type {
+  CommandTile,
   AppUpdates,
   AppUpdateState,
   Documents,
@@ -133,6 +134,8 @@ declare class TagsModule extends NativeModule {
 declare class TilesModule extends NativeModule {
   chosen: WakeTiles['chosen'];
   choose: WakeTiles['choose'];
+  chosenCommand: CommandTile['chosen'];
+  chooseCommand: CommandTile['choose'];
 }
 
 declare class ClipboardModule extends NativeModule {
@@ -301,6 +304,10 @@ export const tsynapseNative: TsynapseNative = {
   tiles: {
     chosen: () => tiles.chosen(),
     choose: (computerId, computerName) => tiles.choose(computerId, computerName),
+  },
+  commandTile: {
+    chosen: () => tiles.chosenCommand(),
+    choose: (jobId, name) => tiles.chooseCommand(jobId, name),
   },
   clipboard: {
     offer: (isShared) => clipboard.offer(isShared),

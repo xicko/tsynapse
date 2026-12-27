@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 private const val LOW_LEVEL = 30
+internal const val RUNNING = "running"
 private val freshFor = TimeUnit.HOURS.toMillis(6)
 
 internal data class Charge(val level: Int, val charging: Boolean, val holding: Boolean, val measuredAt: Long) {
@@ -32,6 +33,27 @@ internal data class RequestLine(
   val expiresAt: Long,
 )
 
+internal data class CommandLine(
+  val id: String,
+  val name: String,
+  val asksFirst: Boolean,
+  val status: String,
+  val ranAt: Long?,
+) {
+  val isRunning: Boolean
+    get() = status == RUNNING
+}
+
+internal fun Listing.commands(): List<CommandLine> = items
+  .mapNotNull { orNull { readCommand(it) } }
+  .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+internal fun Listing.withRunning(id: String, since: String): Listing = copy(
+  items = items.map {
+    if (it.optString("id") == id) JSONObject(it.toString()).put(STATUS, RUNNING).put(RAN_AT, since) else it
+  },
+)
+
 internal fun Listing.devices(): List<DeviceLine> = items
   .filterNot { it.optBoolean("current") }
   .mapNotNull { orNull { readDevice(it) } }
@@ -46,6 +68,14 @@ internal fun Listing.requests(now: Long): List<RequestLine> = items
   .mapNotNull { orNull { readRequest(it) } }
   .filter { it.expiresAt > now }
   .sortedBy { it.expiresAt }
+
+private fun readCommand(command: JSONObject) = CommandLine(
+  id = command.getString("id"),
+  name = command.getString("name"),
+  asksFirst = command.optBoolean(ASKS_FIRST),
+  status = command.optString(STATUS),
+  ranAt = readTimestamp(command.optString(RAN_AT)),
+)
 
 private fun readDevice(device: JSONObject) = DeviceLine(
   id = device.getString("id"),

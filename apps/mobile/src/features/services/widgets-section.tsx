@@ -1,22 +1,13 @@
-import { Bot, MonitorSmartphone } from '@tamagui/lucide-icons';
+import { Bot, MonitorSmartphone, SquareTerminal } from '@tamagui/lucide-icons';
 import { Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { HomeWidgets, WidgetKind } from 'tsynapse-native';
 
 import { Hint } from './service-rows';
 
 const kinds = [
-  {
-    kind: 'devices',
-    title: 'Devices',
-    label: 'Add the devices widget',
-    icon: MonitorSmartphone,
-  },
-  {
-    kind: 'requests',
-    title: 'Agents that wait',
-    label: 'Add the widget for agents that wait',
-    icon: Bot,
-  },
+  { kind: 'devices', title: 'Add the devices widget', icon: MonitorSmartphone },
+  { kind: 'commands', title: 'Add the widget for commands', icon: SquareTerminal },
+  { kind: 'requests', title: 'Add the widget for agents that wait', icon: Bot },
 ] as const;
 
 const byHand = 'Hold the home screen and choose Widgets.';

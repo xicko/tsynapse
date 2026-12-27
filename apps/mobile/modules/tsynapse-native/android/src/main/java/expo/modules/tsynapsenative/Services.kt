@@ -16,6 +16,8 @@ import expo.modules.tsynapsenative.clipboard.Arrivals
 import expo.modules.tsynapsenative.clipboard.ClipApi
 import expo.modules.tsynapsenative.clipboard.TrustedApps
 import expo.modules.tsynapsenative.clipboard.WaysToSend
+import expo.modules.tsynapsenative.commands.CommandApi
+import expo.modules.tsynapsenative.commands.Presser
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -87,6 +89,7 @@ import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.storage.SettingName
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.tags.TagApi
 import expo.modules.tsynapsenative.tiles.TileMemory
@@ -254,8 +257,8 @@ internal class Services(
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen, receivesCopies = settings.takesCopies) }
   val shareTargets = ShareTargets(context, settings)
-  val widgets = Widgets(context, settings, hub)
   val appLock = AppLock(settings)
+  val widgets = Widgets(context, settings, hub, opensTheApp = appLock::isOn)
   val sessions = SessionApi(tailnetGuard, settings::hubUrl)
   val answers = Answers(settings, sessions, scope)
   val bubbles = Bubbles(
@@ -287,7 +290,15 @@ internal class Services(
     shown = MirrorListener::shownNow,
   )
   val trustedApps = TrustedApps(settings)
-  val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
+  val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
+  private val commands = CommandApi(quickCalls)
+  val presser = Presser(
+    memory = TileMemory(database, SettingName.COMMAND_TILE),
+    api = commands,
+    hasHub = { settings.hubUrl != null },
+    isLocked = { !appLock.isOpen },
+    scope = scope,
+  )
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
     context = context,
@@ -504,6 +515,14 @@ internal class Services(
 
   fun refreshWidgets() {
     if (widgets.areUsed) schedule.refreshWidgets()
+  }
+
+  suspend fun pressCommand(id: String) {
+    if (!appLock.isOn) {
+      widgets.showRunning(id)
+      commands.run(id)
+    }
+    refreshWidgets()
   }
 
   suspend fun updateWidgets(): Boolean {

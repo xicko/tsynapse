@@ -172,6 +172,17 @@
       </intent-filter>
     </service>
 
+    <service
+      android:name=".commands.CommandTile"
+      android:exported="true"
+      android:icon="@drawable/tsynapse_tile_command"
+      android:label="@string/tsynapse_tile_command"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+
     <receiver
       android:name=".update.InstallAnswer"
       android:exported="false" />
@@ -235,6 +246,22 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/tsynapse_requests_widget" />
     </receiver>
+
+    <receiver
+      android:name=".widgets.CommandsWidget"
+      android:exported="false"
+      android:label="@string/tsynapse_widget_commands_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/tsynapse_commands_widget" />
+    </receiver>
+
+    <receiver
+      android:name=".commands.PressCommand"
+      android:exported="false" />
 
     <meta-data
       android:name="com.google.firebase.messaging.default_notification_channel_id"

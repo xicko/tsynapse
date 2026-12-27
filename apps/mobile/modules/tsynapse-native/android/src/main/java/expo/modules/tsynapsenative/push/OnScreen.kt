@@ -10,6 +10,7 @@ internal object OnScreen {
     if (approvalId != null) return path == "/agents" || path == "/agents/approvals/$approvalId"
     val category = message.data["category"]
     if (category == "computers") return path == "/devices/${message.data["deviceId"]}"
+    if (category == "jobs" && path == "/jobs/${message.data["jobId"]}") return true
     val page = pageOf(category) ?: return false
     return path == page || path.startsWith("$page/")
   }
