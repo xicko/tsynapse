@@ -120,7 +120,17 @@ func sendGroup(ctx context.Context, sender *send.Sender, bundle send.Bundle, out
 		return err
 	}
 	_, err = fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient))
+	if bundle.LeftOut > 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "tsyn: %s in %s stayed here. A link goes only when it is named itself\n", linksIn(bundle.LeftOut), bundle.Name)
+	}
 	return err
+}
+
+func linksIn(count int) string {
+	if count == 1 {
+		return "1 link or special file"
+	}
+	return fmt.Sprintf("%d links or special files", count)
 }
 
 func filesIn(count int) string {

@@ -70,6 +70,24 @@ func TestAFolderGoesTogether(t *testing.T) {
 	}
 }
 
+func TestALinkToAFolderIsFollowedAndLinksInItAreCounted(t *testing.T) {
+	t.Parallel()
+	folder := fill(t, "map.txt", "day 1/a.txt")
+	link := filepath.Join(t.TempDir(), "Latest")
+	for name, target := range map[string]string{link: folder, filepath.Join(folder, "day 1", "again"): "a.txt", filepath.Join(folder, "up"): ".."} {
+		if err := os.Symlink(target, name); err != nil {
+			t.Skip("this computer makes no links", err)
+		}
+	}
+	bundle := packOne(t, Parcel{}, link)
+	if bundle.Name != "Latest" || len(bundle.Parcels) != 2 || bundle.LeftOut != 2 {
+		t.Fatalf("the link makes %+v", bundle)
+	}
+	if _, err := newSender(t, newStorage(t)).SendBundle(t.Context(), bundle, func(int) {}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMoreThanThreeFilesGoTogether(t *testing.T) {
 	t.Parallel()
 	folder := fill(t, "a", "b", "c", "d")

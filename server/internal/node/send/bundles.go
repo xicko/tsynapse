@@ -35,6 +35,7 @@ type Group struct {
 type Bundle struct {
 	Name    string
 	Parcels []Parcel
+	LeftOut int
 }
 
 func (b Bundle) IsGroup() bool {
@@ -93,10 +94,18 @@ func packFolder(path string, common Parcel) (Bundle, error) {
 	if name == "" {
 		name = filepath.Base(place)
 	}
+	if place, err = filepath.EvalSymlinks(place); err != nil {
+		return Bundle{}, fmt.Errorf("look into %s: %w", path, err)
+	}
 	var parcels []Parcel
+	leftOut := 0
 	err = filepath.WalkDir(place, func(found string, entry fs.DirEntry, err error) error {
-		if err != nil || !entry.Type().IsRegular() || slices.Contains(leftBySystems, entry.Name()) {
+		if err != nil || entry.IsDir() || slices.Contains(leftBySystems, entry.Name()) {
 			return err
+		}
+		if !entry.Type().IsRegular() {
+			leftOut++
+			return nil
 		}
 		inside, err := filepath.Rel(place, filepath.Dir(found))
 		if err != nil {
@@ -116,7 +125,9 @@ func packFolder(path string, common Parcel) (Bundle, error) {
 	if len(parcels) == 0 {
 		return Bundle{}, fmt.Errorf("there is no file in %s", path)
 	}
-	return group(name, parcels, common)
+	together, err := group(name, parcels, common)
+	together.LeftOut = leftOut
+	return together, err
 }
 
 func group(name string, parcels []Parcel, common Parcel) (Bundle, error) {
@@ -164,7 +175,7 @@ func (p Parcel) membership() *membership {
 }
 
 func (b Bundle) To(recipient Recipient) Bundle {
-	addressed := Bundle{Name: b.Name, Parcels: slices.Clone(b.Parcels)}
+	addressed := Bundle{Name: b.Name, Parcels: slices.Clone(b.Parcels), LeftOut: b.LeftOut}
 	var together *Group
 	if b.IsGroup() {
 		sum := sha256.Sum256([]byte(b.Parcels[0].Group.Key + "\x00" + recipient.ID))
