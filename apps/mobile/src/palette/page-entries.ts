@@ -2,6 +2,7 @@ import {
   Bot,
   FileSearch,
   FolderSync,
+  GitBranch,
   Keyboard,
   ListTodo,
   MessageCircleQuestion,
@@ -18,7 +19,7 @@ import {
 import { router, usePathname } from 'expo-router';
 
 import { addToDraft } from '@/drafts/use-draft';
-import { startHref, todosHref } from '@/features/agents/agent-routes';
+import { startHref, todosHref, unpushedPlace } from '@/features/agents/agent-routes';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
@@ -26,7 +27,7 @@ import { openFolders } from '@/features/folders/open-folders';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
-import { goTo, ownPages } from '@/navigation/places';
+import { goTo, openOnTab, ownPages } from '@/navigation/places';
 import { tabs } from '@/navigation/tabs';
 import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
@@ -111,6 +112,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'todo questions answer try open agents',
       icon: ListTodo,
       run: () => router.push(todosHref),
+    },
+    {
+      id: 'not pushed',
+      kind: 'Action',
+      label: 'Show code that was never pushed',
+      words: 'git commit uncommitted branch lost only here unfinished',
+      icon: GitBranch,
+      run: () => openOnTab(unpushedPlace),
     },
     {
       id: 'add computer',

@@ -1,4 +1,4 @@
-import { Archive, Bot, Cpu, Gauge, ListTodo, Plus } from '@tamagui/lucide-icons';
+import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus } from '@tamagui/lucide-icons';
 import { Button, PageTabs } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -26,12 +26,13 @@ import { ProjectPage } from '../projects/project-screen';
 import { SessionPage } from '../sessions/session-screen';
 import { useOpenTodos } from '../todos/todo-queries';
 import { TodosScreen } from '../todos/todos-screen';
+import { UnpushedScreen } from '../unpushed/unpushed-screen';
 
 import { AgentsTab } from './agents-tab';
 import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
 
-type AgentsTabName = 'agents' | 'left' | 'load' | 'limits' | 'archive';
+type AgentsTabName = 'agents' | 'left' | 'unpushed' | 'load' | 'limits' | 'archive';
 
 const start = {
   label: 'Start an agent',
@@ -66,6 +67,7 @@ function useAgentsTabs() {
   return [
     { name: 'agents', label: 'Agents', icon: Bot },
     { name: 'left', label: 'Left for you', icon: ListTodo, count: todos?.length },
+    { name: 'unpushed', label: 'Not pushed', icon: GitBranch },
     { name: 'load', label: 'Load', icon: Cpu },
     { name: 'limits', label: 'Limits', icon: Gauge },
     { name: 'archive', label: 'Archive', icon: Archive },
@@ -140,7 +142,7 @@ export function AgentsScreen() {
   const wasArchive = textIn(address, 'archive') === 'yes';
   const tabs = useAgentsTabs();
   const [tab, setTab] = useTabInAddress<AgentsTabName>(
-    ['agents', 'left', 'load', 'limits', 'archive'],
+    ['agents', 'left', 'unpushed', 'load', 'limits', 'archive'],
     (before) =>
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
@@ -155,6 +157,7 @@ export function AgentsScreen() {
     <View flex={1} bg="$background">
       <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'left' ? <TodosScreen /> : null}
+        {tab === 'unpushed' ? <UnpushedScreen /> : null}
         {tab === 'load' ? <LoadScreen /> : null}
         {tab === 'limits' ? <AccountsScreen /> : null}
         {tab === 'archive' ? (

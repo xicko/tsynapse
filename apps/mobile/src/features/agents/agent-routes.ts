@@ -56,6 +56,7 @@ export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';
 export const loadHref: Href = '/agents/load';
 export const todosHref: Href = '/agents/left';
+export const unpushedPlace = { pathname: '/agents', params: { tab: 'unpushed' } } as const;
 
 export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;

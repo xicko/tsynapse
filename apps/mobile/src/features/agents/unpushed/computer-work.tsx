@@ -1,0 +1,142 @@
+import type { Node, UnfinishedCode } from '@tsynapse/api';
+import { Folder, GitBranch } from '@tamagui/lucide-icons';
+import {
+  Button,
+  FadeIn,
+  Group,
+  PlatformIcon,
+  Row,
+  showMenu,
+  SmoothHeight,
+  type MenuItem,
+} from '@tsynapse/ui';
+import { useState } from 'react';
+import { Spinner, Text, XStack, YStack } from 'tamagui';
+
+import { sentence } from '@/features/nodes/capabilities';
+import { computerTooOld } from '@/hub/needs-update';
+import { useProblem } from '@/queries/use-problem';
+import { useNow } from '@/time/use-now';
+
+import { whoIsOlder } from '../changes/change-queries';
+import { revealHidden } from '../text/plain-text';
+
+import { useUnpushed } from './unpushed-queries';
+import {
+  byRepository,
+  keyOf,
+  lastPart,
+  nameOf,
+  shortAnswer,
+  whatIsMissing,
+  workText,
+  type RepositoryWork,
+} from './unpushed-words';
+import { useWorkMenu } from './use-work-menu';
+
+const shownAtFirst = 5;
+
+type WorkRowProps = { readonly work: UnfinishedCode; readonly actions: readonly MenuItem[] };
+
+function WorkRow({ work, actions }: WorkRowProps) {
+  const name = nameOf(work);
+  return (
+    <Row
+      icon={work.folder ? Folder : GitBranch}
+      title={name}
+      titleLines={2}
+      detail={workText(work, useNow())}
+      actions={actions}
+      onPress={(event) => showMenu(name, actions, event)}
+    />
+  );
+}
+
+type RepositoryProps = RepositoryWork & {
+  readonly computer: string;
+  readonly menuOf: (work: UnfinishedCode) => readonly MenuItem[];
+};
+
+function Repository({ path, work, computer, menuOf }: RepositoryProps) {
+  const [all, setAll] = useState(false);
+  const name = revealHidden(lastPart(path));
+  const shown = all ? work : work.slice(0, shownAtFirst);
+  return (
+    <YStack gap="$2" role="group" aria-label={`${name} on ${computer}`}>
+      <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
+        {name}
+      </Text>
+      <Group>
+        {shown.map((one) => (
+          <WorkRow key={keyOf(one)} work={one} actions={menuOf(one)} />
+        ))}
+      </Group>
+      {shown.length < work.length ? (
+        <Button
+          look="outline"
+          self="flex-start"
+          aria-label={`Show all ${work.length} of ${name} on ${computer}`}
+          onPress={() => setAll(true)}
+        >
+          {`Show all ${work.length}`}
+        </Button>
+      ) : null}
+    </YStack>
+  );
+}
+
+export function ComputerWork({ node }: { readonly node: Node }) {
+  const { data, error, isFetching, refetch } = useUnpushed(node.id);
+  const problem = useProblem(error);
+  const menuOf = useWorkMenu(node);
+  const isTooOld = whoIsOlder(error) === 'computer';
+  const said = isTooOld
+    ? computerTooOld
+    : problem
+      ? sentence(problem)
+      : data && whatIsMissing(data);
+  const answer = isFetching ? 'Looking…' : problem ? 'No answer' : data && shortAnswer(data);
+  return (
+    <YStack gap="$2" role="group" aria-label={node.displayName}>
+      <XStack items="center" gap="$2" px="$1" minH="$6">
+        <PlatformIcon platform={node.os} />
+        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
+          {node.displayName}
+        </Text>
+        {isFetching ? <Spinner size="small" color="$textMuted" /> : null}
+        <Text role="status" fontSize="$2" color="$textMuted">
+          {answer}
+        </Text>
+      </XStack>
+      <SmoothHeight>
+        <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
+          <YStack gap="$4">
+            {byRepository(data?.items ?? []).map((repository) => (
+              <Repository
+                key={repository.path}
+                {...repository}
+                computer={node.displayName}
+                menuOf={menuOf}
+              />
+            ))}
+            {said ? (
+              <Text px="$1" fontSize="$2" color="$textMuted">
+                {said}
+              </Text>
+            ) : null}
+            {problem && !isTooOld && !isFetching ? (
+              <Button
+                look="outline"
+                self="flex-start"
+                aria-label={`Ask ${node.displayName} again`}
+                onPress={() => void refetch()}
+              >
+                Ask again
+              </Button>
+            ) : null}
+          </YStack>
+        </FadeIn>
+      </SmoothHeight>
+    </YStack>
+  );
+}

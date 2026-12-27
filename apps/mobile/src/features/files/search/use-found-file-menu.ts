@@ -1,11 +1,11 @@
-import type { AgentProvider, FoundFile, Node } from '@tsynapse/api';
+import type { FoundFile, Node } from '@tsynapse/api';
 import { Bot, Copy, Download, SquareTerminal } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
 import { copyText } from '@/components/copy-text';
 import { startInHref } from '@/features/agents/agent-routes';
-import { isWithin } from '@/features/agents/start/find-folders';
+import { agentObstacle } from '@/features/agents/start/agent-obstacle';
 import { useProviders } from '@/features/agents/use-providers';
 import { useThisDevice } from '@/features/settings/use-this-device';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
@@ -14,14 +14,6 @@ import { folderOf } from './search-words';
 import { useGetHere } from './use-get-here';
 
 const agentsLastFor = 5 * 60_000;
-
-function agentObstacle(agents: readonly Pick<AgentProvider, 'directories'>[], folder: string) {
-  if (agents.length === 0) return 'No agent runs on this computer';
-  const isAllowed = agents.some(({ directories }) =>
-    directories.some((root) => isWithin(root, folder)),
-  );
-  return isAllowed ? undefined : 'Agents may not work in this folder';
-}
 
 export function useFoundFileMenu(node: Pick<Node, 'id' | 'displayName'>) {
   const { openOn } = useNewTerminal();

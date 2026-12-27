@@ -17,10 +17,10 @@ const reviews = {
   required: 'waits for a review',
 } as const;
 
-const counted = (count: number, one: string, many: string) =>
+export const counted = (count: number, one: string, many: string) =>
   `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
-function sentenceOf(parts: readonly string[]): string {
+export function sentenceOf(parts: readonly string[]): string {
   const text = parts.join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

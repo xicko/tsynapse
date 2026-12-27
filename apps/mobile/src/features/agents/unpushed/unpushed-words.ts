@@ -1,0 +1,70 @@
+import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
+
+import { timeAgo } from '@/time/format-time';
+
+import { filesText } from '../changes/counts';
+import { counted, sentenceOf } from '../publish/branch-words';
+import { revealHidden } from '../text/plain-text';
+
+export type RepositoryWork = {
+  readonly path: string;
+  readonly work: readonly UnfinishedCode[];
+};
+
+export const lastPart = (path: string) => path.split(/[\\/]/).findLast(Boolean) ?? path;
+
+export const nameOf = ({ branch }: UnfinishedCode) =>
+  branch ? revealHidden(branch) : 'On no branch';
+
+export const keyOf = ({ repository, folder = '', branch = '' }: UnfinishedCode) =>
+  [repository, folder, branch].join('\n');
+
+export function byRepository(items: readonly UnfinishedCode[]): readonly RepositoryWork[] {
+  const paths = [...new Set(items.map(({ repository }) => repository))];
+  return paths.map((path) => ({
+    path,
+    work: items.filter(({ repository }) => repository === path),
+  }));
+}
+
+export function workText(work: UnfinishedCode, now: number): string {
+  const { folder, files, commits, hasRemote, wasPushed, changedAt } = work;
+  const isUncounted = folder && hasRemote && files === undefined && commits === undefined;
+  const text = sentenceOf([
+    ...(hasRemote ? [] : ['only on this computer']),
+    ...(files ? [`${filesText(files)} not committed`] : []),
+    ...(isUncounted ? ['not counted in time'] : []),
+    ...(folder && files === undefined && !isUncounted ? ['files not counted'] : []),
+    ...(commits ? [`${counted(commits, 'commit', 'commits')} not pushed`] : []),
+    ...(hasRemote && commits === undefined && !isUncounted ? ['commits not counted'] : []),
+    ...(folder ? [] : ['in no folder']),
+    ...(wasPushed ? ['deleted on the remote'] : []),
+  ]);
+  return `${text} · ${timeAgo(changedAt, now)}`;
+}
+
+const obstacles = {
+  no_git: 'Git is not installed there.',
+  unreadable: 'Git did not answer there.',
+} as const;
+
+export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
+  const { obstacle, unread, moreBranches, complete } = found;
+  if (obstacle) return obstacles[obstacle];
+  const notes = [
+    ...(unread.length > 0
+      ? [`Could not read ${unread.map((path) => revealHidden(lastPart(path))).join(', ')}.`]
+      : []),
+    ...(moreBranches > 0
+      ? [`${counted(moreBranches, 'older branch is', 'older branches are')} not shown.`]
+      : []),
+    ...(!complete && unread.length === 0 ? ['There was no time to look at everything.'] : []),
+  ];
+  return notes.length > 0 ? notes.join(' ') : undefined;
+}
+
+export function shortAnswer({ items, obstacle, complete }: UnfinishedCodeList): string {
+  if (obstacle) return 'Not looked at';
+  if (items.length > 0) return `${items.length} not pushed`;
+  return complete ? 'Everything is pushed' : 'Not all looked at';
+}

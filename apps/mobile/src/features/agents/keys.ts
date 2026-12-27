@@ -83,6 +83,8 @@ export const agentKeys = {
   providers: ['agents', 'providers'],
   accounts: ['agents', 'accounts'],
   accountCheck: ['agents', 'account-check'],
+  unpushed: ['agents', 'unpushed'],
+  unpushedOn: (nodeId: string) => ['agents', 'unpushed', nodeId],
   load: ['agents', 'load'],
   loadLimits: ['agents', 'load-limits'],
   setLoadLimit: (nodeId: string) => ['agents', 'set-load-limit', nodeId],
