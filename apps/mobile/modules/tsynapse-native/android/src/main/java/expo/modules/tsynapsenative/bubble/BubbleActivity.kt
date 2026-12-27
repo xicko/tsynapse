@@ -14,6 +14,7 @@ import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.logInfo
+import expo.modules.tsynapsenative.look.AppColor
 import expo.modules.tsynapsenative.push.openedAt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,7 @@ internal class BubbleActivity : Activity(), PageActions {
   private lateinit var reader: SessionReader
   private val services by lazy { Services.of(this) }
   private val somethingIsNew = Channel<Unit>(Channel.CONFLATED)
+  private var color = AppColor.INDIGO
   private var visible: CoroutineScope? = null
   private var saving: Job? = null
   private var asking: CancellationSignal? = null
@@ -52,6 +54,17 @@ internal class BubbleActivity : Activity(), PageActions {
     val sessionId = sessionIdOf(intent) ?: return finish()
     place = AnswerPlace(sessionId)
     reader = SessionReader(services.sessions, sessionId)
+    showPage()
+  }
+
+  override fun onRestart() {
+    super.onRestart()
+    if (color != AppColor.of(this)) showPage()
+  }
+
+  private fun showPage() {
+    color = AppColor.of(this)
+    theme.applyStyle(color.style, true)
     setContentView(R.layout.tsynapse_bubble)
     page = BubblePage(this, this)
   }

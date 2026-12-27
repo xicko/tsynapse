@@ -7,6 +7,8 @@ jest.mock('expo', () => {
   const android = {
     getHubUrl: jest.fn(() => 'http://hub.test:7420'),
     setHubUrl: jest.fn(),
+    setColor: jest.fn(),
+    fadeOutPicture: jest.fn(() => Promise.resolve()),
     askForNotifications: jest.fn(),
     openNotificationSettings: jest.fn(() => true),
     takeOpenedMessage: jest.fn(() => ({ category: 'files' })),
@@ -79,6 +81,13 @@ test('passes the hub address on', () => {
   expect(tsynapseNative.hubAddress?.get()).toBe('http://hub.test:7420');
   tsynapseNative.hubAddress?.set('http://other.test:7420');
   expect(called('setHubUrl')).toHaveBeenCalledWith('http://other.test:7420');
+});
+
+test('tells the phone the color and lets a picture of the page fade', async () => {
+  tsynapseNative.look?.setColor('green');
+  await tsynapseNative.look?.fadeOutPicture();
+  expect(called('setColor')?.mock.calls).toEqual([['green']]);
+  expect(called('fadeOutPicture')).toHaveBeenCalledTimes(1);
 });
 
 test.each([

@@ -1,0 +1,62 @@
+<resources>
+  <attr name="tsynapseOnAccent" format="color" />
+
+  <color name="tsynapse_accent_indigo">#4A58DE</color>
+  <color name="tsynapse_on_indigo">#FFFFFF</color>
+  <color name="tsynapse_accent_blue">#1563DD</color>
+  <color name="tsynapse_on_blue">#FFFFFF</color>
+  <color name="tsynapse_accent_teal">#007773</color>
+  <color name="tsynapse_on_teal">#FFFFFF</color>
+  <color name="tsynapse_accent_green">#5D7E00</color>
+  <color name="tsynapse_on_green">#FFFFFF</color>
+  <color name="tsynapse_accent_orange">#C45000</color>
+  <color name="tsynapse_on_orange">#FFFFFF</color>
+  <color name="tsynapse_accent_pink">#C32776</color>
+  <color name="tsynapse_on_pink">#FFFFFF</color>
+  <color name="tsynapse_accent_violet">#8F42D1</color>
+  <color name="tsynapse_on_violet">#FFFFFF</color>
+  <color name="tsynapse_accent_graphite">#3D3F49</color>
+  <color name="tsynapse_on_graphite">#FFFFFF</color>
+
+  <style name="TsynapseColor" />
+
+  <style name="TsynapseColor.Indigo">
+    <item name="android:colorAccent">@color/tsynapse_accent_indigo</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_indigo</item>
+  </style>
+
+  <style name="TsynapseColor.Blue">
+    <item name="android:colorAccent">@color/tsynapse_accent_blue</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_blue</item>
+  </style>
+
+  <style name="TsynapseColor.Teal">
+    <item name="android:colorAccent">@color/tsynapse_accent_teal</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_teal</item>
+  </style>
+
+  <style name="TsynapseColor.Green">
+    <item name="android:colorAccent">@color/tsynapse_accent_green</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_green</item>
+  </style>
+
+  <style name="TsynapseColor.Orange">
+    <item name="android:colorAccent">@color/tsynapse_accent_orange</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_orange</item>
+  </style>
+
+  <style name="TsynapseColor.Pink">
+    <item name="android:colorAccent">@color/tsynapse_accent_pink</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_pink</item>
+  </style>
+
+  <style name="TsynapseColor.Violet">
+    <item name="android:colorAccent">@color/tsynapse_accent_violet</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_violet</item>
+  </style>
+
+  <style name="TsynapseColor.Graphite">
+    <item name="android:colorAccent">@color/tsynapse_accent_graphite</item>
+    <item name="tsynapseOnAccent">@color/tsynapse_on_graphite</item>
+  </style>
+</resources>

@@ -1,4 +1,4 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:state_enabled="false" android:color="@color/tsynapse_bubble_muted" />
-  <item android:color="@color/tsynapse_bubble_on_accent" />
+  <item android:color="?attr/tsynapseOnAccent" />
 </selector>

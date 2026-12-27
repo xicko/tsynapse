@@ -13,14 +13,15 @@ function bubbleColors(folder) {
   return Object.fromEntries([...colors].map(([, name, color]) => [name, color.toLowerCase()]));
 }
 
-for (const [theme, folder] of [
+const folders = [
   ['light', 'values'],
   ['dark', 'values-night'],
-]) {
+];
+
+for (const [theme, folder] of folders) {
   test(`a bubble has the ${theme} colors of the app`, () => {
     const neutral = neutrals[theme];
     const { danger } = tones[theme];
-    const { solid, on } = accents[theme].indigo;
     assert.deepEqual(bubbleColors(folder), {
       surface: neutral.surface,
       raised: neutral.surfaceHover,
@@ -30,12 +31,25 @@ for (const [theme, folder] of [
       line: neutral.line,
       text: neutral.text,
       muted: neutral.textMuted,
-      accent: solid[0],
       danger: danger.text,
       danger_surface: danger.surface,
       danger_line: danger.border,
-      on_accent: on,
     });
+  });
+}
+
+for (const [theme, folder] of folders) {
+  test(`Android has each ${theme} color of the app`, () => {
+    const file = read(`${resources}/${folder}/accents.xml`);
+    const colors = file.matchAll(/<color name="tsynapse_(\w+)">(#\w+)<\/color>/g);
+    const expected = Object.entries(accents[theme]).flatMap(([name, { solid, on }]) => [
+      [`accent_${name}`, solid[0]],
+      [`on_${name}`, on],
+    ]);
+    assert.deepEqual(
+      [...colors].map(([, name, color]) => [name, color.toLowerCase()]),
+      expected,
+    );
   });
 }
 

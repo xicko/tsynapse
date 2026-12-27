@@ -1,5 +1,6 @@
 import { showColor, usualColor, type ColorName, type ThemeName } from '@tsynapse/ui';
 import { Appearance } from 'react-native';
+import { tsynapseNative } from 'tsynapse-native';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
@@ -40,6 +41,11 @@ const savedColor = (): ColorName =>
   colorChoices.find(({ value }) => value === storage.getString(storageKeys.color))?.value ??
   usualColor;
 
+function wear(color: ColorName) {
+  showColor(color);
+  tsynapseNative.look?.setColor(color);
+}
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   choice: savedChoice(),
   theme: themeOf(savedChoice()),
@@ -52,13 +58,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     if (color === get().color) return;
     storage.set(storageKeys.color, color);
     fadeOver(() => {
-      showColor(color);
+      wear(color);
       set({ color });
     });
   },
 }));
 
-if (useThemeStore.getState().color !== usualColor) showColor(useThemeStore.getState().color);
+if (useThemeStore.getState().color !== usualColor) wear(useThemeStore.getState().color);
 
 Appearance.addChangeListener(() =>
   useThemeStore.setState(({ choice }) => ({ theme: themeOf(choice) })),

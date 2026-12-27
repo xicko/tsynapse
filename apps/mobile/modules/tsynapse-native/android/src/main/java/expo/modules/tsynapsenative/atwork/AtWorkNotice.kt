@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -71,8 +72,7 @@ internal class AtWorkNotice(
     val text = AtWorkText(context.resources, work)
     val since = work.request?.askedAt ?: work.begun.takeUnless { work.goesOn }
     val until = now() + work.holdsFor
-    return NotificationCompat.Builder(context, Channels.AT_WORK)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    return noticeOn(context, Channels.AT_WORK)
       .setContentTitle(text.title)
       .setContentText(text.text)
       .setSubText(text.others)

@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.mayNotify
 import expo.modules.tsynapsenative.push.openAppIntent
@@ -94,8 +95,7 @@ internal class OutcomeNotice(private val context: Context) {
     val last = news.last()
     val count = told.values.sumOf { it.count }
     val title = if (told.size == 1) last.name else context.resources.getQuantityString(kind.several, count, count)
-    val notice = NotificationCompat.Builder(context, channelOf(kind, told.values))
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    val notice = noticeOn(context, channelOf(kind, told.values))
       .setContentTitle(title)
       .setContentText(if (told.size == 1) last.text else last.name)
       .setContentIntent(pageOf(kind, told.values) ?: openAppIntent(context, TAG, storagePage))

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -39,8 +40,7 @@ internal class ConnectionNotice(private val context: Context) : Notice {
   fun hide() = notifications.cancel(TAG, ID)
 
   private fun post(channel: String, title: Int, text: Int) = postNotice(context, TAG, ID) {
-    NotificationCompat.Builder(context, channel)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    noticeOn(context, channel)
       .setContentTitle(context.getString(title))
       .setContentText(context.getString(text))
       .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(text)))

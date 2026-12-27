@@ -10,6 +10,7 @@ import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.animals.Animals
 import expo.modules.tsynapsenative.animals.enlarged
 import expo.modules.tsynapsenative.bubble.answerAction
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.ring.Way
 import expo.modules.tsynapsenative.ring.ring
 import expo.modules.tsynapsenative.ring.ringing
@@ -57,8 +58,7 @@ internal class MessageShade(
 
   fun follow(key: String, text: String, again: NotificationCompat.Action?) {
     val shown = shown(key) ?: return
-    val builder = NotificationCompat.Builder(context, NotificationCompat.getChannelId(shown) ?: Channels.DEFAULT)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    val builder = noticeOn(context, NotificationCompat.getChannelId(shown) ?: Channels.DEFAULT)
       .setContentTitle(shown.extras.getCharSequence(Notification.EXTRA_TITLE))
       .setContentText(text)
       .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -128,8 +128,7 @@ internal class MessageShade(
     get() = extras.getLong(SENT_AT)
 
   private fun draw(message: PushedMessage, repeated: Boolean, silent: Boolean): Notification {
-    val builder = NotificationCompat.Builder(context, message.channel)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    val builder = noticeOn(context, message.channel)
       .setContentTitle(message.title)
       .setContentText(message.body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(message.body))

@@ -1,0 +1,18 @@
+<resources>
+  <color name="tsynapse_accent_indigo">#5865EA</color>
+  <color name="tsynapse_on_indigo">#FFFFFF</color>
+  <color name="tsynapse_accent_blue">#206CE7</color>
+  <color name="tsynapse_on_blue">#FFFFFF</color>
+  <color name="tsynapse_accent_teal">#00807B</color>
+  <color name="tsynapse_on_teal">#FFFFFF</color>
+  <color name="tsynapse_accent_green">#5D7E00</color>
+  <color name="tsynapse_on_green">#FFFFFF</color>
+  <color name="tsynapse_accent_orange">#C45000</color>
+  <color name="tsynapse_on_orange">#FFFFFF</color>
+  <color name="tsynapse_accent_pink">#CD337E</color>
+  <color name="tsynapse_on_pink">#FFFFFF</color>
+  <color name="tsynapse_accent_violet">#974CDA</color>
+  <color name="tsynapse_on_violet">#FFFFFF</color>
+  <color name="tsynapse_accent_graphite">#D4D7E4</color>
+  <color name="tsynapse_on_graphite">#14151B</color>
+</resources>

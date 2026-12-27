@@ -7,6 +7,7 @@ import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.chat.CHAT_WITH
 import expo.modules.tsynapsenative.chat.chat
+import expo.modules.tsynapsenative.look.noticeOn
 
 internal const val BUNDLE = 1_000
 private const val FEWEST = 2
@@ -30,8 +31,7 @@ internal class Bundles(private val context: Context) {
   private fun cover(name: String, channel: String, message: PushedMessage) {
     val data = message.data.filterKeys { it in whereItLeads }
     postNotice(context, name, BUNDLE) {
-      NotificationCompat.Builder(context, channel)
-        .setSmallIcon(R.drawable.tsynapse_notification)
+      noticeOn(context, channel)
         .setContentTitle(titleOf(message))
         .setPriority(Channels.priorityOf(channel))
         .setContentIntent(openAppIntent(context, name, data, message.messageId?.let { "bundle $it" }) { whenBundleRead(name) })

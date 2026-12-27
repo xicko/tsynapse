@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -66,8 +67,7 @@ internal class UpdateNotice(private val context: Context) {
     more: NotificationCompat.Builder.() -> Unit = {},
   ): Boolean = postNotice(context, TAG, ID) {
     val said = context.getString(text, release)
-    NotificationCompat.Builder(context, Channels.PROBLEMS)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    noticeOn(context, Channels.PROBLEMS)
       .setContentTitle(context.getString(title))
       .setContentText(said)
       .setStyle(NotificationCompat.BigTextStyle().bigText(said))

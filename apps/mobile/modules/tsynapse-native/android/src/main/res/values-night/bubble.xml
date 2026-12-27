@@ -7,15 +7,12 @@
   <color name="tsynapse_bubble_line">#2A2D37</color>
   <color name="tsynapse_bubble_text">#F2F3F8</color>
   <color name="tsynapse_bubble_muted">#B0B4C4</color>
-  <color name="tsynapse_bubble_accent">#5865EA</color>
   <color name="tsynapse_bubble_danger">#FF9F94</color>
   <color name="tsynapse_bubble_danger_surface">#3A1B17</color>
   <color name="tsynapse_bubble_danger_line">#743329</color>
-  <color name="tsynapse_bubble_on_accent">#FFFFFF</color>
 
   <style name="TsynapseBubble" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/tsynapse_bubble_surface</item>
-    <item name="android:colorAccent">@color/tsynapse_bubble_accent</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowSoftInputMode">adjustResize</item>

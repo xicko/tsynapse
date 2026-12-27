@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.AppColor
 import expo.modules.tsynapsenative.testing.BubblyNotifications
 import expo.modules.tsynapsenative.testing.FakeSessions
 import expo.modules.tsynapsenative.testing.LongLivedShortcuts
@@ -108,6 +109,19 @@ class BubbleActivityTest {
 
   private val BubbleActivity.field: EditText
     get() = findViewById(R.id.tsynapse_bubble_message)
+
+  @Test
+  @Config(qualifiers = "night")
+  fun `wears the color of the app, also one that was chosen while it was closed`() {
+    val wordsOnButton = { current?.get()?.findViewById<Button>(R.id.tsynapse_bubble_unlock)?.currentTextColor }
+    AppColor.keep(context, "graphite")
+    expand()
+    assertEquals(context.getColor(R.color.tsynapse_on_graphite), wordsOnButton())
+    current?.pause()?.stop()
+    AppColor.keep(context, "green")
+    current?.restart()?.start()?.resume()
+    assertEquals(context.getColor(R.color.tsynapse_on_green), wordsOnButton())
+  }
 
   @Test
   fun `shows the newest messages and says that they were seen`() {

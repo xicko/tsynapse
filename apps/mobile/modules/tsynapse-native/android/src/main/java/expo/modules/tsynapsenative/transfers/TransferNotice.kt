@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -94,8 +95,7 @@ internal class TransferNotice(
   }
 
   private fun draw(content: Content): Notification {
-    val builder = NotificationCompat.Builder(context, Channels.TRANSFERS)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    val builder = noticeOn(context, Channels.TRANSFERS)
       .setContentTitle(content.title)
       .setContentText(content.text)
       .setSubText(content.about)

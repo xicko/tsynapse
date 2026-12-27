@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.postNotice
 
@@ -20,8 +21,7 @@ internal class WaitingLine(private val context: Context) {
     Channels.create(context)
     postNotice(context, TAG, ID) {
       val line = context.getString(R.string.tsynapse_before_unlock)
-      NotificationCompat.Builder(context, Channels.BEFORE_UNLOCK)
-        .setSmallIcon(R.drawable.tsynapse_notification)
+      noticeOn(context, Channels.BEFORE_UNLOCK)
         .setContentText(line)
         .setStyle(NotificationCompat.BigTextStyle().bigText(line))
         .setPriority(Channels.priorityOf(Channels.BEFORE_UNLOCK))

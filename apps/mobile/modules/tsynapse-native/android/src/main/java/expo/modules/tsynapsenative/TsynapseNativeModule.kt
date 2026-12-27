@@ -14,6 +14,8 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.tsynapsenative.look.AppColor
+import expo.modules.tsynapsenative.look.fadeOutPictureOf
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.OnScreen
@@ -70,6 +72,8 @@ class TsynapseNativeModule : Module() {
       recentApps.hidesContent = hidden
       appContext.currentActivity?.let(recentApps::cameToFront)
     }
+    Function("setColor") { color: String -> AppColor.keep(context, color) }
+    AsyncFunction("fadeOutPicture") Coroutine { -> appContext.currentActivity?.let { fadeOutPictureOf(it) } }
     Function("timeSinceStart") { SystemClock.elapsedRealtime().toDouble() }
 
     Function("getHubUrl") { services.settings.hubUrl }

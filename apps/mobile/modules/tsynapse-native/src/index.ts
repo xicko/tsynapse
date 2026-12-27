@@ -7,6 +7,7 @@ export const tsynapseNative: TsynapseNative = {
   services: null,
   use: null,
   tailscale: null,
+  look: null,
   privacy: null,
   push: null,
   root: null,

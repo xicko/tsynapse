@@ -54,6 +54,8 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   connectTailscaleIfOff(): void;
   getTailnet(): TailnetState;
   disconnectTailscale(): void;
+  setColor(color: string): void;
+  fadeOutPicture(): Promise<void>;
   hideContentInRecentApps(hidden: boolean): void;
   timeSinceStart(): number;
   processStartedAt(): number;
@@ -215,6 +217,10 @@ export const tsynapseNative: TsynapseNative = {
     open: () => android.openTailscale(),
     connect: () => android.connectTailscale(),
     disconnect: () => android.disconnectTailscale(),
+  },
+  look: {
+    setColor: (color) => android.setColor(color),
+    fadeOutPicture: () => android.fadeOutPicture(),
   },
   privacy: {
     hideContentInRecentApps: (hidden) => android.hideContentInRecentApps(hidden),

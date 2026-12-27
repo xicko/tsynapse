@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -90,8 +91,7 @@ internal class PairingNotice(
   private fun about(id: Int): String = context.getString(id, computer)
 
   private fun build(title: String, text: String, more: NotificationCompat.Builder.() -> Unit): Notification =
-    NotificationCompat.Builder(context, Channels.DEVICES)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    noticeOn(context, Channels.DEVICES)
       .setContentTitle(title)
       .setContentText(text)
       .setStyle(NotificationCompat.BigTextStyle().bigText(text))

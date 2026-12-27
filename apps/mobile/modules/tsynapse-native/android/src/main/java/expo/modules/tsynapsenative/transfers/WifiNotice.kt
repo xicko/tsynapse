@@ -1,9 +1,9 @@
 package expo.modules.tsynapsenative.transfers
 
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -40,8 +40,7 @@ internal class WifiNotice(private val context: Context, private val settings: Se
     val title = only?.let { it.group?.name ?: it.name }
       ?: context.resources.getQuantityString(R.plurals.tsynapse_transfers_wait_for_wifi, waiting.size, waiting.size)
     val goOn = TransferAction.USE_MOBILE_DATA.intent(context, entries)
-    NotificationCompat.Builder(context, Channels.TRANSFERS)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    noticeOn(context, Channels.TRANSFERS)
       .setContentTitle(title)
       .setContentText(context.getString(R.string.tsynapse_transfer_waits_for_wifi, done, size))
       .setContentIntent(openAppIntent(context, TAG, storagePage))

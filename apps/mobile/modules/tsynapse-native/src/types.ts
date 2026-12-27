@@ -117,6 +117,11 @@ export type Tailscale = {
   readonly disconnect: () => void;
 };
 
+export type AppLook = {
+  readonly setColor: (color: string) => void;
+  readonly fadeOutPicture: () => Promise<void>;
+};
+
 export type AppPrivacy = {
   readonly hideContentInRecentApps: (hidden: boolean) => void;
   readonly timeSinceStart: () => number;
@@ -481,6 +486,7 @@ export type TsynapseNative = {
   readonly services: BackgroundServices | null;
   readonly use: PhoneUse | null;
   readonly tailscale: Tailscale | null;
+  readonly look: AppLook | null;
   readonly privacy: AppPrivacy | null;
   readonly push: PushMessages | null;
   readonly root: PhoneRoot | null;

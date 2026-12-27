@@ -12,6 +12,7 @@ import androidx.core.app.Person
 import androidx.core.content.LocusIdCompat
 import androidx.core.graphics.drawable.IconCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.look.noticeOn
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
@@ -74,8 +75,7 @@ internal class BubbleNotice(private val context: Context) {
     val newest = unread.lastOrNull()
     val message = newest?.asMessage(session, channel)
     val data = dataOf(session.id, newest?.approvalId)
-    val builder = NotificationCompat.Builder(context, channel)
-      .setSmallIcon(R.drawable.tsynapse_notification)
+    val builder = noticeOn(context, channel)
       .setContentTitle(session.title)
       .setContentText(newest?.text ?: context.getString(R.string.tsynapse_bubble_is_open))
       .setStyle(conversation(session, icon, unread))

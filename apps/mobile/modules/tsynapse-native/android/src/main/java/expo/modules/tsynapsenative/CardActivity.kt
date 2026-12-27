@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
 import android.widget.Toast
+import expo.modules.tsynapsenative.look.AppColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +43,7 @@ internal abstract class CardActivity : Activity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    theme.applyStyle(AppColor.of(this).style, true)
     setContentView(R.layout.tsynapse_card)
     findViewById<View>(R.id.tsynapse_card).setOnClickListener { finish() }
   }

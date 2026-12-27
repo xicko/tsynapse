@@ -282,6 +282,10 @@ export const tsynapseNative: TsynapseNative = {
     connect: () => phone.calls.push('connect'),
     disconnect: () => phone.calls.push('disconnect'),
   },
+  look: {
+    setColor: (color) => phone.calls.push(`color ${color}`),
+    fadeOutPicture: () => Promise.resolve(),
+  },
   privacy: {
     hideContentInRecentApps: (hidden) =>
       phone.calls.push(`recent apps ${hidden ? 'hidden' : 'shown'}`),

@@ -7,7 +7,10 @@ import type * as ThemeStore from './theme-store';
 
 const mockShowColor = jest.fn();
 
+const mockLook = { setColor: jest.fn(), fadeOutPicture: jest.fn() };
+
 jest.mock('@tsynapse/ui', () => ({ usualColor: 'indigo', showColor: mockShowColor }));
+jest.mock('tsynapse-native', () => ({ tsynapseNative: { look: mockLook } }));
 
 type Listener = Parameters<typeof ReactNative.Appearance.addChangeListener>[0];
 type Scheme = 'light' | 'dark';
@@ -76,4 +79,19 @@ test.each([
   mockShowColor.mockClear();
   expect(load(undefined, saved).getState().color).toBe(color);
   expect(mockShowColor.mock.calls).toEqual(color === 'indigo' ? [] : [[color]]);
+});
+
+test.each([
+  ['fades out', () => Promise.resolve()],
+  ['cannot be taken', () => Promise.reject(new Error('no picture'))],
+])('a phone changes the color once a picture of the page %s', async (_, fadeOutPicture) => {
+  jest.clearAllMocks();
+  mockLook.fadeOutPicture.mockImplementation(fadeOutPicture);
+  const store = load();
+  store.getState().chooseColor('green');
+  expect(store.getState().color).toBe('indigo');
+  await act(() => Promise.resolve());
+  expect(store.getState().color).toBe('green');
+  expect(mockShowColor.mock.calls).toEqual([['green']]);
+  expect(mockLook.setColor.mock.calls).toEqual([['green']]);
 });
