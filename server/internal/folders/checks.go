@@ -2,15 +2,14 @@ package folders
 
 import (
 	"context"
-	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/folders/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -34,7 +33,7 @@ type seldom struct {
 }
 
 func (s *Service) Checks() []core.Check {
-	return []core.Check{{Kind: apartKind, Label: "Computers with a synced folder do not reach each other", Look: s.lookAtContacts}}
+	return []core.Check{{Kind: apartKind, Label: wording.Say("Computers with a synced folder do not reach each other"), Look: s.lookAtContacts}}
 }
 
 func (s *Service) lookAtContacts(ctx context.Context) ([]core.Finding, error) {
@@ -69,7 +68,7 @@ func (s seldom) next(contacts []contact, now time.Time) seldom {
 
 func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) core.Finding {
 	name := s.nameOf(ctx, one.nodeID)
-	finding := core.Finding{DeviceID: one.nodeID, Over: fmt.Sprintf("%s reaches the other computers of its synced folders again.", name)}
+	finding := core.Finding{DeviceID: one.nodeID, Over: wording.Say("%s reaches the other computers of its synced folders again.", name)}
 	if one.reached {
 		return finding
 	}
@@ -77,14 +76,14 @@ func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) 
 	if len(one.apart) == 0 || now.Sub(one.since) < apartFor || now.Sub(s.seldom.apartAt[one.nodeID]) < apartWhileOn {
 		return finding
 	}
-	others := make([]string, 0, len(one.apart))
+	others := make([]wording.Text, 0, len(one.apart))
 	for _, other := range one.apart {
-		others = append(others, s.nameOf(ctx, other))
+		others = append(others, wording.AsIs(s.nameOf(ctx, other)))
 	}
 	finding.Level = 1
-	finding.Title = fmt.Sprintf("%s is not in sync with %s", name, strings.Join(others, " and "))
-	finding.Detail = "They have not reached each other for a day, although they are on. What changed in a synced folder since then is only on one side."
-	finding.Action = "Often a firewall blocks port 22000 of Syncthing. Files > Synced folders says what is in the way."
+	finding.Title = wording.Say("%s is not in sync with %s", name, wording.Listed(others))
+	finding.Detail = wording.Say("They have not reached each other for a day, although they are on. What changed in a synced folder since then is only on one side.")
+	finding.Action = wording.Say("Often a firewall blocks port 22000 of Syncthing. Files > Synced folders says what is in the way.")
 	return finding
 }
 

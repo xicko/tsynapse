@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -40,8 +41,8 @@ type warmth struct {
 
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
-		{Kind: heatKind, Label: "A computer is too hot", Once: true, Look: s.lookAtHeat},
-		{Kind: notBackKind, Label: "Something did not come back after a restart", Once: true, Look: s.lookWhatIsMissing},
+		{Kind: heatKind, Label: wording.Say("A computer is too hot"), Once: true, Look: s.lookAtHeat},
+		{Kind: notBackKind, Label: wording.Say("Something did not come back after a restart"), Once: true, Look: s.lookWhatIsMissing},
 	}
 }
 
@@ -109,7 +110,7 @@ func aboutHeat(device core.Device, felt warmth) core.Finding {
 		}
 	}
 	name := device.DisplayName()
-	finding := core.Finding{DeviceID: device.ID, Over: name + " has cooled down."}
+	finding := core.Finding{DeviceID: device.ID, Over: wording.Say("%s has cooled down.", name)}
 	if felt.moments < enoughMoments || felt.isAbove(felt.limit-cooledBy) {
 		finding.Keeps = 1
 	}
@@ -117,11 +118,11 @@ func aboutHeat(device core.Device, felt warmth) core.Finding {
 		return finding
 	}
 	finding.Level = 1
-	finding.Title = fmt.Sprintf("%s is too hot: %.0f °C", name, felt.celsius)
-	finding.Detail = "Its processor has been that hot for 10 minutes. It works more slowly then, and it can switch itself off."
+	finding.Title = wording.Say("%s is too hot: %.0f °C", name, felt.celsius)
+	finding.Detail = wording.Say("Its processor has been that hot for 10 minutes. It works more slowly then, and it can switch itself off.")
 	if felt.celsius < felt.limit {
-		finding.Detail = "Its processor has been that hot for 10 minutes although it had little to do."
+		finding.Detail = wording.Say("Its processor has been that hot for 10 minutes although it had little to do.")
 	}
-	finding.Action = "Look if its fans turn and are free of dust, and if air can reach it."
+	finding.Action = wording.Say("Look if its fans turn and are free of dust, and if air can reach it.")
 	return finding
 }

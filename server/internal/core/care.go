@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"errors"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 var ErrTooEarly = errors.New("it is too early to say")
@@ -14,15 +16,22 @@ type Finding struct {
 	Keeps    int32
 	Sure     bool
 	Urgent   bool
-	Title    string
-	Detail   string
-	Action   string
-	Over     string
+	Title    wording.Text
+	Detail   wording.Text
+	Action   wording.Text
+	Over     wording.Text
+}
+
+type ProblemTexts struct {
+	Title  wording.Text `json:"title"`
+	Detail wording.Text `json:"detail"`
+	Action wording.Text `json:"action"`
+	Over   wording.Text `json:"over"`
 }
 
 type Check struct {
 	Kind  string
-	Label string
+	Label wording.Text
 	Once  bool
 	Look  func(ctx context.Context) ([]Finding, error)
 }

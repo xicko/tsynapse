@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -59,7 +60,7 @@ func (c counts) weigh(kind string, known map[string]store.Problem, findings []co
 		at := place{kind: kind, subject: subject}
 		delete(c.seen, at)
 		if before.SolvedAt == nil && c.isGone(at) {
-			changed = append(changed, closed(before, "", now))
+			changed = append(changed, closed(before, wording.Text{}, now))
 		}
 	}
 	slices.SortFunc(changed, func(a, b store.Problem) int { return cmp.Compare(a.Subject, b.Subject) })
@@ -116,16 +117,16 @@ func worded(problem store.Problem, finding core.Finding) store.Problem {
 	problem.DeviceID = finding.DeviceID
 	problem.Level = finding.Level
 	problem.Urgent = finding.Urgent
-	problem.Title = finding.Title
-	problem.Detail = finding.Detail
-	problem.Action = finding.Action
+	problem.Title, problem.Texts.Title = finding.Title.String(), finding.Title
+	problem.Detail, problem.Texts.Detail = finding.Detail.String(), finding.Detail
+	problem.Action, problem.Texts.Action = finding.Action.String(), finding.Action
 	return problem
 }
 
-func closed(before store.Problem, over string, now time.Time) store.Problem {
+func closed(before store.Problem, over wording.Text, now time.Time) store.Problem {
 	after := before
 	after.SolvedAt = &now
-	after.Over = over
-	after.AwaitsEnd = before.AwaitsEnd && over != ""
+	after.Over, after.Texts.Over = over.String(), over
+	after.AwaitsEnd = before.AwaitsEnd && !over.IsEmpty()
 	return after
 }

@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -80,7 +80,7 @@ func (s *Service) stillUnknown(nodeID, provider string, told *nodelink.AgentUnkn
 
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
-		{Kind: unknownKind, Label: "An agent sends messages that tsynapse does not know", Once: true, Look: s.lookAtUnknown},
+		{Kind: unknownKind, Label: wording.Say("An agent sends messages that tsynapse does not know"), Once: true, Look: s.lookAtUnknown},
 	}
 }
 
@@ -91,35 +91,34 @@ func (s *Service) lookAtUnknown(ctx context.Context) ([]core.Finding, error) {
 	}
 	var findings []core.Finding
 	for _, ofProvider := range grouped(rows, func(row store.AgentUnknownMessage) string { return row.Provider }) {
-		var computers []string
+		var computers []wording.Text
 		for _, ofComputer := range grouped(ofProvider, func(row store.AgentUnknownMessage) string { return row.NodeID }) {
-			computers = append(computers, s.computer(ctx, ofComputer[0].NodeID)+aboutUnknown(ofComputer))
+			computers = append(computers, aboutUnknown(s.computerInWords(ctx, ofComputer[0].NodeID), ofComputer))
 		}
 		findings = append(findings, core.Finding{
 			Subject: ofProvider[0].Provider, Level: 1, Sure: true,
-			Title:  nameOf(ofProvider[0].Provider) + " sends messages tsynapse cannot read",
-			Detail: "Steps, limits or the end of a turn may be missing in its sessions. " + strings.Join(computers, ". ") + ". Report these names to the project if tsynapse is the newest version already.",
-			Action: "Update tsynapse on the hub and on the computers. The agents go on working.",
+			Title:  wording.Say("%s sends messages tsynapse cannot read", nameOf(ofProvider[0].Provider)),
+			Detail: wording.Say("Steps, limits or the end of a turn may be missing in its sessions. %s. Report these names to the project if tsynapse is the newest version already.", wording.Join(computers, ". ")),
+			Action: wording.Say("Update tsynapse on the hub and on the computers. The agents go on working."),
 		})
 	}
 	return findings, nil
 }
 
-func aboutUnknown(rows []store.AgentUnknownMessage) string {
+func aboutUnknown(computer wording.Text, rows []store.AgentUnknownMessage) wording.Text {
 	newest := slices.MaxFunc(rows, func(one, other store.AgentUnknownMessage) int { return one.LastAt.Compare(other.LastAt) })
 	slices.SortStableFunc(rows, func(one, other store.AgentUnknownMessage) int { return cmp.Compare(other.Count, one.Count) })
-	named := make([]string, 0, unknownKindsNamed+1)
+	named := make([]wording.Text, 0, unknownKindsNamed+1)
 	for _, row := range rows[:min(len(rows), unknownKindsNamed)] {
-		named = append(named, fmt.Sprintf("%s (%d)", row.Kind, row.Count))
+		named = append(named, wording.AsIs(fmt.Sprintf("%s (%d)", row.Kind, row.Count)))
 	}
 	if left := len(rows) - len(named); left > 0 {
-		named = append(named, fmt.Sprintf("%d more", left))
+		named = append(named, wording.Say("%d more", left))
 	}
-	version := ""
 	if newest.Version != "" {
-		version = ", version " + newest.Version
+		return wording.Say("%s, version %s: %s", computer, newest.Version, wording.Join(named, ", "))
 	}
-	return version + ": " + strings.Join(named, ", ")
+	return wording.Say("%s: %s", computer, wording.Join(named, ", "))
 }
 
 func grouped(rows []store.AgentUnknownMessage, by func(row store.AgentUnknownMessage) string) [][]store.AgentUnknownMessage {

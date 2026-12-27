@@ -63,7 +63,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[Problem
 	}
 	listed := ProblemList{Items: []Problem{}, Kinds: []ProblemKind{}}
 	for _, check := range s.checks {
-		listed.Kinds = append(listed.Kinds, ProblemKind{Kind: check.Kind, Label: check.Label, Muted: slices.Contains(muted, check.Kind)})
+		listed.Kinds = append(listed.Kinds, ProblemKind{Kind: check.Kind, Label: check.Label.String(), Muted: slices.Contains(muted, check.Kind)})
 	}
 	for _, problem := range open {
 		if _, isKnown := s.find(problem.Kind); isKnown {
@@ -106,5 +106,5 @@ func (s *Service) update(ctx context.Context, input *UpdateProblemKindInput) (*c
 		s.dependencies.Logger.Error("record a change of what is muted", "error", err)
 	}
 	s.publish()
-	return &core.Output[ProblemKind]{Body: ProblemKind{Kind: check.Kind, Label: check.Label, Muted: input.Body.Muted}}, nil
+	return &core.Output[ProblemKind]{Body: ProblemKind{Kind: check.Kind, Label: check.Label.String(), Muted: input.Body.Muted}}, nil
 }

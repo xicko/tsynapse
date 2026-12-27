@@ -58,7 +58,7 @@ func TestAKeyIsAnnouncedInSteps(t *testing.T) {
 			bench.sync(expiring(phone(), bench.clock.read().Add(test.left)), server())
 			found := bench.look(keyKind)
 			finding := found[phoneID]
-			if finding.Level != test.level || finding.Urgent || (test.level > 0 && finding.Title != test.title) {
+			if finding.Level != test.level || finding.Urgent || (test.level > 0 && finding.Title.String() != test.title) {
 				t.Fatalf("found %+v, want level %d and %q", finding, test.level, test.title)
 			}
 			if never, isNamed := found[serverID]; !isNamed || never.Level != 0 {
@@ -76,10 +76,10 @@ func TestTheKeyOfTheHubIsUrgent(t *testing.T) {
 	bench := newBench(t)
 	bench.sync(expiring(laptop(), bench.clock.read().Add(3*day)), phone())
 	finding := bench.look(keyKind)[laptopID]
-	if !finding.Urgent || finding.Level != 2 || finding.Title != "The hub stops in 3 days, its key expires" {
+	if !finding.Urgent || finding.Level != 2 || finding.Title.String() != "The hub stops in 3 days, its key expires" {
 		t.Fatalf("found %+v", finding)
 	}
-	if !strings.Contains(finding.Action, "on laptop, or turn off key expiry") {
+	if !strings.Contains(finding.Action.String(), "on laptop, or turn off key expiry") {
 		t.Errorf("action = %q", finding.Action)
 	}
 }

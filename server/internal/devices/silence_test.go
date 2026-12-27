@@ -26,7 +26,7 @@ func TestAPhoneThatStoppedReportingIsFound(t *testing.T) {
 	}
 	b.clock.advance(2 * time.Minute)
 	finding := b.look(silenceKind)[phoneID]
-	if finding.Level != 1 || finding.Title != "The app no longer runs on phone" {
+	if finding.Level != 1 || finding.Title.String() != "The app no longer runs on phone" {
 		t.Fatalf("found %+v", finding)
 	}
 	b.service.Heard(phoneID)

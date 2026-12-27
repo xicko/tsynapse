@@ -91,7 +91,7 @@ func whyNotSent(err error) error {
 		return huma.Error409Conflict("The app and the key of the hub belong to different Firebase projects. Use a key of the project that the app was built with.")
 	}
 	if _, meaning := saidAboutTheWay(err); meaning == saysItIsRefused {
-		return huma.Error409Conflict("Firebase refuses the key of the hub. " + newKeyAction)
+		return huma.Error409Conflict("Firebase refuses the key of the hub. " + newKeyAction.String())
 	}
 	if failed.status == http.StatusTooManyRequests {
 		return huma.Error503ServiceUnavailable("Firebase has too much to do. Try again in a minute.")

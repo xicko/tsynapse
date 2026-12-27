@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 type bench struct {
@@ -41,8 +42,8 @@ func newBench(t *testing.T) *bench {
 
 func (b *bench) start() {
 	b.service = New(b.Dependencies, []core.Check{
-		{Kind: "disk", Label: "The disk is full", Look: b.answer("disk")},
-		{Kind: "key", Label: "A key expires", Once: true, Look: b.answer("key")},
+		{Kind: "disk", Label: wording.AsIs("The disk is full"), Look: b.answer("disk")},
+		{Kind: "key", Label: wording.AsIs("A key expires"), Once: true, Look: b.answer("key")},
 	})
 	b.api = coretest.Serve(b.t, b.service, coretest.Caller)
 }
@@ -107,15 +108,15 @@ func problemOf(subject string, level int32) core.Finding {
 		Subject: subject,
 		Level:   level,
 		Keeps:   level,
-		Title:   subject + " is wrong",
-		Detail:  "It broke.",
-		Action:  "Mend it.",
-		Over:    subject + " works again.",
+		Title:   wording.AsIs(subject + " is wrong"),
+		Detail:  wording.AsIs("It broke."),
+		Action:  wording.AsIs("Mend it."),
+		Over:    wording.AsIs(subject + " works again."),
 	}
 }
 
 func fine(subject string) core.Finding {
-	return core.Finding{Subject: subject, Over: subject + " works again."}
+	return core.Finding{Subject: subject, Over: wording.AsIs(subject + " works again.")}
 }
 
 var errAway = errors.New("the check does not work")

@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -130,9 +130,9 @@ func (s *Service) lookAtOutages(ctx context.Context) ([]core.Finding, error) {
 	var findings []core.Finding
 	for placeID, there := range crews {
 		name := there.placeName()
-		finding := core.Finding{Subject: placeID.String(), Over: name + " is online again."}
+		finding := core.Finding{Subject: placeID.String(), Over: wording.Say("%s is online again.", name)}
 		if stillOff := there.stillOff(held, goneAfter, now); len(stillOff) > 0 {
-			finding.Over += " Still off: " + joinNames(stillOff.names()) + "."
+			finding.Over = wording.Say("%s is online again. Still off: %s.", name, joinNames(stillOff.names()))
 		}
 		if !there.isOnline() || len(there.stillOff(held, outageDoubt, now)) > 0 {
 			finding.Keeps = 1
@@ -167,15 +167,15 @@ func (c crew) ids() []string {
 	return ids
 }
 
-func (c crew) placeName() string {
+func (c crew) placeName() wording.Text {
 	first := c[0]
 	switch {
 	case first.PlaceName != nil:
-		return *first.PlaceName
+		return wording.AsIs(*first.PlaceName)
 	case first.PlaceIsHome:
-		return "Home"
+		return wording.Say("Home")
 	}
-	return "The network of " + c.names()[0]
+	return wording.Say("The network of %s", c.names()[0])
 }
 
 func (c crew) names() []string {
@@ -186,36 +186,37 @@ func (c crew) names() []string {
 	return names
 }
 
-func aboutOutage(finding core.Finding, name, since string, devices []string) core.Finding {
+func aboutOutage(finding core.Finding, name, since wording.Text, devices []string) core.Finding {
 	finding.Level, finding.Sure, finding.Urgent = 1, true, true
-	finding.Title = fmt.Sprintf("%s: offline since %s", name, since)
-	finding.Detail = "Its devices went offline within a few minutes, and no other one is online there."
-	finding.Action = joinNames(devices) + " are gone. Look if the router there has power and internet."
+	finding.Title = wording.Say("%s: offline since %s", name, since)
+	finding.Detail = wording.Say("Its devices went offline within a few minutes, and no other one is online there.")
+	finding.Action = wording.Say("%s are gone. Look if the router there has power and internet.", joinNames(devices))
 	return finding
 }
 
-func sayWhen(at, now time.Time, timeZone string) (string, error) {
+func sayWhen(at, now time.Time, timeZone string) (wording.Text, error) {
 	zone, err := time.LoadLocation(timeZone)
 	if err != nil {
-		return "", fmt.Errorf("load the time zone of the owner: %w", err)
+		return wording.Text{}, fmt.Errorf("load the time zone of the owner: %w", err)
 	}
 	at, now = at.In(zone), now.In(zone)
-	layout := "15:04"
-	if at.Format(time.DateOnly) != now.Format(time.DateOnly) {
-		layout = "2 Jan 15:04"
-	}
+	clock := "15:04"
 	if timeZone == "" {
-		layout += " UTC"
+		clock += " UTC"
 	}
-	return at.Format(layout), nil
+	if at.Format(time.DateOnly) == now.Format(time.DateOnly) {
+		return wording.AsIs(at.Format(clock)), nil
+	}
+	return wording.OnDay(at, clock), nil
 }
 
-func joinNames(names []string) string {
-	if further := len(names) - namedInOutage; further > 0 {
-		return fmt.Sprintf("%s and %d more", strings.Join(names[:namedInOutage], ", "), further)
+func joinNames(names []string) wording.Text {
+	named := make([]wording.Text, 0, namedInOutage)
+	for _, name := range names[:min(len(names), namedInOutage)] {
+		named = append(named, wording.AsIs(name))
 	}
-	if last := len(names) - 1; last > 0 {
-		return strings.Join(names[:last], ", ") + " and " + names[last]
+	if further := len(names) - len(named); further > 0 {
+		return wording.Say("%s and %d more", wording.Join(named, ", "), further)
 	}
-	return strings.Join(names, "")
+	return wording.Listed(named)
 }

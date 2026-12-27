@@ -140,21 +140,22 @@ func messageAbout(problems ...store.Problem) core.Message {
 		return core.Message{}
 	case 1:
 		only := problems[0]
+		texts := textsOf(only)
 		return core.Message{
-			Title:  wording.AsIs(only.Title),
-			Body:   wording.AsIs(cmp.Or(only.Action, only.Detail)),
+			Title:  texts.Title,
+			Body:   cmp.Or(texts.Action, texts.Detail),
 			Key:    keyOf(only),
 			Urgent: only.Urgent,
 			Data:   dataOf(only),
 		}
 	}
-	var titles []string
+	var titles []wording.Text
 	for _, problem := range problems {
-		titles = append(titles, problem.Title)
+		titles = append(titles, textsOf(problem).Title)
 	}
 	return core.Message{
 		Title: wording.Say("%d things need attention", len(problems)),
-		Body:  wording.AsIs(strings.Join(titles, "\n")),
+		Body:  wording.Join(titles, "\n"),
 		Key:   category,
 	}
 }
@@ -163,11 +164,11 @@ func messageAfter(problems ...store.Problem) core.Message {
 	if len(problems) == 0 {
 		return core.Message{}
 	}
-	var lines []string
+	var lines []wording.Text
 	for _, problem := range problems {
-		lines = append(lines, problem.Over)
+		lines = append(lines, textsOf(problem).Over)
 	}
-	message := core.Message{Title: wording.Say("Solved"), Body: wording.AsIs(strings.Join(lines, "\n")), Key: category + ":over"}
+	message := core.Message{Title: wording.Say("Solved"), Body: wording.Join(lines, "\n"), Key: category + ":over"}
 	if len(problems) == 1 {
 		message.Key, message.Data = keyOf(problems[0]), dataOf(problems[0])
 	}

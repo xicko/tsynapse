@@ -27,7 +27,7 @@ func TestWhatIsTooHot(t *testing.T) {
 		"hot, but only for a few minutes": {felt: warmth{moments: 7, celsius: 101, limit: 100, processor: 90}, keeps: 1},
 	} {
 		finding := aboutHeat(test.device, test.felt)
-		if finding.Level != test.level || finding.Keeps != test.keeps || (finding.Title != "") != (test.level > 0) {
+		if finding.Level != test.level || finding.Keeps != test.keeps || (finding.Title.String() != "") != (test.level > 0) {
 			t.Errorf("%s: %+v", name, finding)
 		}
 	}
@@ -56,11 +56,11 @@ func TestAHotComputerIsFoundAfterTenMinutes(t *testing.T) {
 	if _, err := b.service.lookAtHeat(t.Context()); !errors.Is(err, core.ErrTooEarly) {
 		t.Fatalf("right after the start it says %v", err)
 	}
-	if hot := minutes(10); hot.Level != 1 || hot.Title != "desk is too hot: 101 °C" {
+	if hot := minutes(10); hot.Level != 1 || hot.Title.String() != "desk is too hot: 101 °C" {
 		t.Fatalf("after 10 minutes it finds %+v", hot)
 	}
 	celsius = 50
-	if cooler := minutes(10); cooler.Level != 0 || cooler.Keeps != 0 || cooler.Over == "" {
+	if cooler := minutes(10); cooler.Level != 0 || cooler.Keeps != 0 || cooler.Over.IsEmpty() {
 		t.Fatalf("after it cooled down it finds %+v", cooler)
 	}
 	b.fixture.Nodes.Linked = nil

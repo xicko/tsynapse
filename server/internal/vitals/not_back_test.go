@@ -38,7 +38,7 @@ func TestWhatDidNotComeBackIsAProblemUntilItRuns(t *testing.T) {
 			t.Fatal(err)
 		}
 		findings, err := b.service.lookWhatIsMissing(t.Context())
-		if err != nil || len(findings) != 1 || findings[0].Title != step.title || (findings[0].Level > 0) != (step.title != "") {
+		if err != nil || len(findings) != 1 || findings[0].Title.String() != step.title || (findings[0].Level > 0) != (step.title != "") {
 			t.Errorf("%s gives %+v, %v", step.told, findings, err)
 		}
 	}

@@ -88,6 +88,7 @@ For whoever writes a check:
 - **Name every subject you looked at,** also when all is well. One that is no longer named ends without a word.
 - **`Keeps` is the distance from the limit.** A known problem stays up to this level, so a disk at the limit does not come and go.
 - **`core.ErrTooEarly`** and any other error change nothing.
+- **Say whole sentences** with `wording.Say`, see [push messages](push.md). A title has room for 50 letters and an action for 140, in every language. A test measures them.
 
 What `care` does with it:
 

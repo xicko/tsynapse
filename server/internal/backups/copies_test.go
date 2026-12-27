@@ -177,7 +177,7 @@ func TestTheOwnerHearsOnceWhenThereWasNoCopyFor7Days(t *testing.T) {
 	}
 	live(10)
 	found := hub.copiesFinding(t)
-	if found.Level != 1 || !found.Sure || !strings.Contains(found.Action, "name of "+keeperID) || !hub.state(t).Copies.Late {
+	if found.Level != 1 || !found.Sure || !strings.Contains(found.Action.String(), "name of "+keeperID) || !hub.state(t).Copies.Late {
 		t.Fatalf("found %+v", found)
 	}
 	if err := hub.report(t, keeperID, backuplink.Copied{Name: hub.newest(t).Name}); err != nil {

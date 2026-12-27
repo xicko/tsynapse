@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -40,7 +41,7 @@ func (s *Service) lookAtSilence(ctx context.Context) ([]core.Finding, error) {
 
 func (s *Service) aboutSilence(device core.Device, online time.Duration, now time.Time) core.Finding {
 	name := device.DisplayName()
-	finding := core.Finding{DeviceID: device.ID, Over: name + " reports to the hub again."}
+	finding := core.Finding{DeviceID: device.ID, Over: wording.Say("%s reports to the hub again.", name)}
 	heardAt := s.heard.from(device.ID)
 	hasReported := !heardAt.IsZero()
 	if !hasReported {
@@ -56,24 +57,24 @@ func (s *Service) aboutSilence(device core.Device, online time.Duration, now tim
 		return finding
 	}
 	finding.Level = 1
-	finding.Title = fmt.Sprintf("The app no longer runs on %s", name)
-	finding.Detail = fmt.Sprintf("The phone is online, but it has not reported for %d hours. Its battery and its notifications do not arrive.", int(silent.Hours()))
-	finding.Action = "Open tsynapse there, and look under Settings > Background services. If the app was removed, turn off battery sync for this device."
+	finding.Title = wording.Say("The app no longer runs on %s", name)
+	finding.Detail = wording.Say("The phone is online, but it has not reported for %d hours. Its battery and its notifications do not arrive.", int(silent.Hours()))
+	finding.Action = wording.Say("Open tsynapse there, and look under Settings > Background services. If the app was removed, turn off battery sync for this device.")
 	return finding
 }
 
 func (s *Service) lookAtTailnet(context.Context) ([]core.Finding, error) {
 	last := s.lastSync()
-	finding := core.Finding{Subject: tailnetSubject, Over: "The hub sees your tailnet again."}
+	finding := core.Finding{Subject: tailnetSubject, Over: wording.Say("The hub sees your tailnet again.")}
 	if last.IsZero() {
 		finding.Keeps = 1
 		last = s.startedAt
 	}
 	if s.dependencies.Now().Sub(last) >= unseenAfter {
 		finding.Level = 1
-		finding.Title = "The hub does not see your tailnet"
-		finding.Detail = "Tailscale on the hub does not answer or is not connected to its control server. Which devices are online is not known."
-		finding.Action = "Run tailscale status on the computer of the hub. The log of the hub has the reason."
+		finding.Title = wording.Say("The hub does not see your tailnet")
+		finding.Detail = wording.Say("Tailscale on the hub does not answer or is not connected to its control server. Which devices are online is not known.")
+		finding.Action = wording.Say("Run tailscale status on the computer of the hub. The log of the hub has the reason.")
 	}
 	return []core.Finding{finding}, nil
 }

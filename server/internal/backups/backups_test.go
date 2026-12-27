@@ -89,7 +89,7 @@ func TestTheOwnerHearsWhenThereWasNoGoodBackupFor36Hours(t *testing.T) {
 	hub.passes(18 * time.Hour)
 	hub.look(t)
 	found := hub.backupFinding(t)
-	if found.Level != 1 || !found.Sure || found.Title != "The hub has made no backup for 37 hours" || !strings.Contains(found.Detail, "mounted") || found.Action == "" {
+	if found.Level != 1 || !found.Sure || found.Title.String() != "The hub has made no backup for 37 hours" || !strings.Contains(found.Detail.String(), "mounted") || found.Action.IsEmpty() {
 		t.Fatalf("found %+v after 37 hours", found)
 	}
 
@@ -99,7 +99,7 @@ func TestTheOwnerHearsWhenThereWasNoGoodBackupFor36Hours(t *testing.T) {
 	if state := hub.state(t); state.Problem != nil || state.Last.Name == good {
 		t.Fatalf("after it works again %+v", state)
 	}
-	if found := hub.backupFinding(t); found.Level != 0 || found.Over == "" {
+	if found := hub.backupFinding(t); found.Level != 0 || found.Over.IsEmpty() {
 		t.Fatalf("found %+v after it works again", found)
 	}
 }
@@ -110,7 +110,7 @@ func TestABackupThatCannotBeRestoredIsToldAtOnce(t *testing.T) {
 	hub.look(t)
 	hub.run(t, "UPDATE backup_runs SET problem = 'the trial found a broken table'")
 	found := hub.backupFinding(t)
-	if found.Level != 1 || !found.Sure || !strings.Contains(found.Title, "cannot be restored") || found.Detail != "the trial found a broken table" {
+	if found.Level != 1 || !found.Sure || !strings.Contains(found.Title.String(), "cannot be restored") || found.Detail.String() != "the trial found a broken table" {
 		t.Fatalf("found %+v", found)
 	}
 }

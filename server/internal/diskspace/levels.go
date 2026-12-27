@@ -3,6 +3,8 @@ package diskspace
 import (
 	"fmt"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -70,22 +72,22 @@ func (o Outlook) FillsUp() bool {
 	return level == 0 && o.FullIn > 0
 }
 
-func (o Outlook) Soon() string {
+func (o Outlook) Soon() wording.Text {
 	switch hours := int(o.FullIn.Round(time.Hour) / time.Hour); hours {
 	case 0:
-		return "in less than an hour"
+		return wording.Say("in less than an hour")
 	case 1:
-		return "in about an hour"
+		return wording.Say("in about an hour")
 	default:
-		return fmt.Sprintf("in about %d hours", hours)
+		return wording.Say("in about %d hours", hours)
 	}
 }
 
-func (o Outlook) Pace() string {
+func (o Outlook) Pace() wording.Text {
 	if o.FullIn <= 0 {
-		return ""
+		return wording.Text{}
 	}
-	return fmt.Sprintf("It loses about %s an hour, and %s are left.", InGigabytes(int64(float64(o.Free)/o.FullIn.Hours())), InGigabytes(o.Free))
+	return wording.Say("It loses about %s an hour, and %s are left.", InGigabytes(int64(float64(o.Free)/o.FullIn.Hours())), InGigabytes(o.Free))
 }
 
 func InGigabytes(bytes int64) string {

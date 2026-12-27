@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/xicko/tsynapse/server/internal/core"
 )
 
 type HubStart struct {
@@ -33,4 +34,5 @@ type Problem struct {
 	ToldAt    *time.Time
 	ToldLevel int32
 	AwaitsEnd bool
+	Texts     core.ProblemTexts
 }

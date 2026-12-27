@@ -10,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/version"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -64,7 +65,7 @@ func brief(text string) string {
 }
 
 func (s *Service) restartCheck() core.Check {
-	return core.Check{Kind: restartKind, Label: "The hub stops by itself", Look: s.lookAtRestarts}
+	return core.Check{Kind: restartKind, Label: wording.Say("The hub stops by itself"), Look: s.lookAtRestarts}
 }
 
 func (s *Service) lookAtRestarts(ctx context.Context) ([]core.Finding, error) {
@@ -76,7 +77,7 @@ func (s *Service) lookAtRestarts(ctx context.Context) ([]core.Finding, error) {
 }
 
 func aboutRestarts(starts []store.HubStart, now time.Time) core.Finding {
-	finding := core.Finding{Subject: restartSubject, Sure: true, Urgent: true, Over: "The hub has been running for an hour again."}
+	finding := core.Finding{Subject: restartSubject, Sure: true, Urgent: true, Over: wording.Say("The hub has been running for an hour again.")}
 	recent := 0
 	lastReason := ""
 	for index := range len(starts) - 1 {
@@ -98,11 +99,11 @@ func aboutRestarts(starts []store.HubStart, now time.Time) core.Finding {
 		return finding
 	}
 	finding.Level = 1
-	finding.Title = "The hub stops again and again"
-	finding.Detail = fmt.Sprintf("It started %d times in 10 minutes.", recent)
-	finding.Action = "Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back."
+	finding.Title = wording.Say("The hub stops again and again")
+	finding.Detail = wording.Say("It started %d times in 10 minutes.", recent)
+	finding.Action = wording.Say("Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back.")
 	if lastReason != "" {
-		finding.Action = "The last reason: " + lastReason + ". " + finding.Action
+		finding.Action = wording.Say("The last reason: %s. %s", lastReason, finding.Action)
 	}
 	return finding
 }

@@ -9,7 +9,7 @@ func (s *Service) TellMoments(tell core.TellMoment) {
 func (s *Service) Labels() map[string]string {
 	labels := make(map[string]string, len(s.checks))
 	for _, check := range s.checks {
-		labels[check.Kind] = check.Label
+		labels[check.Kind] = check.Label.String()
 	}
 	return labels
 }

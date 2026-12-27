@@ -48,7 +48,7 @@ func TestAComputerThatIsOnWithoutItsNodeIsFound(t *testing.T) {
 		t.Fatalf("just after the end it gives %+v", finding)
 	}
 	now = now.Add(unlinkedAfter)
-	if finding := h.looked()[laptop.DeviceID]; finding.Level != 1 || finding.Title != "laptop is on, but tsynapse does not run there" {
+	if finding := h.looked()[laptop.DeviceID]; finding.Level != 1 || finding.Title.String() != "laptop is on, but tsynapse does not run there" {
 		t.Fatalf("after a while it gives %+v", finding)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -21,10 +22,12 @@ const (
 	longestRole       = 32
 	currentDisksFor   = 3 * time.Hour
 	remembersDisksFor = 3 * 24 * time.Hour
+)
 
-	stopsThere  = "When nothing is left, agents, downloads and updates stop there."
-	stopsLinux  = "It holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows room."
-	roomInLinux = "Deleting in Linux makes no room before its disk file is made smaller."
+var (
+	stopsThere  = wording.Say("When nothing is left, agents, downloads and updates stop there.")
+	stopsLinux  = wording.Say("It holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows room.")
+	roomInLinux = wording.Say("Deleting in Linux makes no room before its disk file is made smaller.")
 )
 
 var driveName = regexp.MustCompile(`^([A-Z]:)?$`)
@@ -136,27 +139,31 @@ func aboutDisk(finding core.Finding, computer string, disk nodelink.Disk) core.F
 		Space:  diskspace.Space{Free: disk.FreeBytes, Total: disk.TotalBytes},
 		FullIn: time.Duration(disk.FullInSeconds) * time.Second,
 	}
-	free, place, drive := diskspace.InGigabytes(outlook.Free), computer, "The disk of "+computer
+	free, place, drive := diskspace.InGigabytes(outlook.Free), wording.AsIs(computer), wording.Say("The disk of %s", computer)
 	if disk.Name != "" {
-		place = disk.Name + " of " + computer
+		place = wording.Say("%s of %s", disk.Name, computer)
 		drive = place
 	}
 	finding.Level, finding.Keeps = outlook.Levels()
-	finding.Title = fmt.Sprintf("Only %s free on %s", free, place)
-	finding.Detail = fmt.Sprintf("The disk has %s.", diskspace.InGigabytes(outlook.Total))
-	finding.Action = "Empty the bin there, and delete what you do not need any more."
-	finding.Over = fmt.Sprintf("%s has room again, %s are free.", place, free)
+	finding.Title = wording.Say("Only %s free on %s", free, place)
+	finding.Detail = wording.Say("The disk has %s.", diskspace.InGigabytes(outlook.Total))
+	finding.Action = wording.Say("Empty the bin there, and delete what you do not need any more.")
+	finding.Over = wording.Say("%s has room again, %s are free.", place, free)
 	if outlook.FillsUp() {
-		finding.Title = fmt.Sprintf("%s fills up %s", drive, outlook.Soon())
+		finding.Title = wording.Say("%s fills up %s", drive, outlook.Soon())
 		finding.Detail = outlook.Pace()
-		finding.Action = "Look for what grows, such as a log or the cache of builds."
-		finding.Over = fmt.Sprintf("%s no longer fills up, %s are free.", drive, free)
+		finding.Action = wording.Say("Look for what grows, such as a log or the cache of builds.")
+		finding.Over = wording.Say("%s no longer fills up, %s are free.", drive, free)
 	}
 	if disk.Role == nodelink.DiskHost {
-		finding.Detail += " " + stopsLinux
-		finding.Action += " " + roomInLinux
+		finding.Detail = sentences(finding.Detail, stopsLinux)
+		finding.Action = sentences(finding.Action, roomInLinux)
 	} else {
-		finding.Detail += " " + stopsThere
+		finding.Detail = sentences(finding.Detail, stopsThere)
 	}
 	return finding
+}
+
+func sentences(texts ...wording.Text) wording.Text {
+	return wording.Join(texts, " ")
 }

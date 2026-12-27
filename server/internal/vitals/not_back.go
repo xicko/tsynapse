@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -52,17 +53,17 @@ func (s *Service) lookWhatIsMissing(ctx context.Context) ([]core.Finding, error)
 
 func aboutMissing(device core.Device, told nodelink.NotBack) core.Finding {
 	name := device.DisplayName()
-	finding := core.Finding{DeviceID: device.ID, Over: "Everything on " + name + " runs again."}
+	finding := core.Finding{DeviceID: device.ID, Over: wording.Say("Everything on %s runs again.", name)}
 	if told.Count == 0 {
 		return finding
 	}
 	finding.Level, finding.Keeps, finding.Sure = 1, 1, true
-	finding.Title = fmt.Sprintf("%d things did not come back on %s", told.Count, name)
-	finding.Detail = "They ran before its restart: services, tmux sessions or programs with a port."
+	finding.Title = wording.Say("%d things did not come back on %s", told.Count, name)
+	finding.Detail = wording.Say("They ran before its restart: services, tmux sessions or programs with a port.")
 	if told.Count == 1 {
-		finding.Title = "One thing did not come back on " + name
-		finding.Detail = "It ran before its restart: a service, a tmux session or a program with a port."
+		finding.Title = wording.Say("One thing did not come back on %s", name)
+		finding.Detail = wording.Say("It ran before its restart: a service, a tmux session or a program with a port.")
 	}
-	finding.Action = "Open its page to see what is missing."
+	finding.Action = wording.Say("Open its page to see what is missing.")
 	return finding
 }

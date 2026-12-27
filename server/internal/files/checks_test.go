@@ -28,7 +28,7 @@ func TestAFullDiskIsUrgentAndSaysHowMuchIsLeft(t *testing.T) {
 	h := newHarness(t)
 	h.setFree(1_200_000_000)
 	finding := h.looked(diskKind)
-	if finding.Level != diskspace.AlmostOut || !finding.Urgent || finding.Title != "Only 1.2 GB free on the hub" {
+	if finding.Level != diskspace.AlmostOut || !finding.Urgent || finding.Title.String() != "Only 1.2 GB free on the hub" {
 		t.Fatalf("found %+v", finding)
 	}
 }

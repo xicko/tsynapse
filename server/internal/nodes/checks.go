@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -17,8 +18,8 @@ const (
 
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
-		{Kind: unlinkedKind, Label: "tsynapse does not run on a computer", Look: s.lookAtLinks},
-		{Kind: diskKind, Label: "The disk of a computer is full", Look: s.lookAtDisks},
+		{Kind: unlinkedKind, Label: wording.Say("tsynapse does not run on a computer"), Look: s.lookAtLinks},
+		{Kind: diskKind, Label: wording.Say("The disk of a computer is full"), Look: s.lookAtDisks},
 	}
 }
 
@@ -69,7 +70,7 @@ func (s *Service) lookAtLinks(ctx context.Context) ([]core.Finding, error) {
 }
 
 func aboutLink(nodeID, name string, isLinked bool, unlinked time.Duration) core.Finding {
-	finding := core.Finding{DeviceID: nodeID, Over: fmt.Sprintf("tsynapse runs on %s again.", name)}
+	finding := core.Finding{DeviceID: nodeID, Over: wording.Say("tsynapse runs on %s again.", name)}
 	if isLinked {
 		return finding
 	}
@@ -78,8 +79,8 @@ func aboutLink(nodeID, name string, isLinked bool, unlinked time.Duration) core.
 		return finding
 	}
 	finding.Level = 1
-	finding.Title = fmt.Sprintf("%s is on, but tsynapse does not run there", name)
-	finding.Detail = "Its terminal, agents, files and notifications do not work, and it cannot wake others."
-	finding.Action = "Open tsynapse there, or run the command for adding a computer again. If it should not be connected any more, remove it."
+	finding.Title = wording.Say("%s is on, but tsynapse does not run there", name)
+	finding.Detail = wording.Say("Its terminal, agents, files and notifications do not work, and it cannot wake others.")
+	finding.Action = wording.Say("Open tsynapse there, or run the command for adding a computer again. If it should not be connected any more, remove it.")
 	return finding
 }

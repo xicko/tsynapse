@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -52,22 +53,22 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 		DeviceID: device.ID,
 		Level:    keyLevel(device, now),
 		Urgent:   isHub,
-		Title:    fmt.Sprintf("%s: Tailscale key has expired", name),
-		Detail:   "It is no longer on the tailnet, so the hub and your devices do not reach it.",
-		Action:   "Sign in to Tailscale there again.",
-		Over:     fmt.Sprintf("The Tailscale key of %s is in order again.", name),
+		Title:    wording.Say("%s: Tailscale key has expired", name),
+		Detail:   wording.Say("It is no longer on the tailnet, so the hub and your devices do not reach it."),
+		Action:   wording.Say("Sign in to Tailscale there again."),
+		Over:     wording.Say("The Tailscale key of %s is in order again.", name),
 	}
 	if finding.Level == 0 || finding.Level == expiredLevel {
 		return finding
 	}
 	left := inDays(device.KeyExpiresAt.Sub(now))
-	finding.Title = fmt.Sprintf("%s: Tailscale key expires in %s", name, left)
-	finding.Detail = "Then it leaves the tailnet, and the hub and your devices no longer reach it."
-	finding.Action = "Sign in to Tailscale there again, or turn off key expiry for it on " + machinesPage + "."
+	finding.Title = wording.Say("%s: Tailscale key expires in %s", name, left)
+	finding.Detail = wording.Say("Then it leaves the tailnet, and the hub and your devices no longer reach it.")
+	finding.Action = wording.Say("Sign in to Tailscale there again, or turn off key expiry for it on %s.", machinesPage)
 	if isHub {
-		finding.Title = fmt.Sprintf("The hub stops in %s, its key expires", left)
-		finding.Detail = "Then no phone and no computer reaches the hub, and it cannot send a message about it."
-		finding.Action = fmt.Sprintf("Sign in to Tailscale again on %s, or turn off key expiry for it on %s.", name, machinesPage)
+		finding.Title = wording.Say("The hub stops in %s, its key expires", left)
+		finding.Detail = wording.Say("Then no phone and no computer reaches the hub, and it cannot send a message about it.")
+		finding.Action = wording.Say("Sign in to Tailscale again on %s, or turn off key expiry for it on %s.", name, machinesPage)
 	}
 	return finding
 }
@@ -88,10 +89,10 @@ func keyLevel(device store.Device, now time.Time) int32 {
 	return level
 }
 
-func inDays(left time.Duration) string {
+func inDays(left time.Duration) wording.Text {
 	days := int(math.Ceil(left.Hours() / 24))
 	if days <= 1 {
-		return "less than a day"
+		return wording.Say("less than a day")
 	}
-	return fmt.Sprintf("%d days", days)
+	return wording.Say("%d days", days)
 }

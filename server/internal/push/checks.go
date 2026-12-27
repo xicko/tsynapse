@@ -2,12 +2,12 @@ package push
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -16,12 +16,13 @@ const (
 	failingFor       = 30 * time.Minute
 	signInKnownFor   = 6 * time.Hour
 	signInAgainAfter = 15 * time.Minute
-	newKeyAction     = "Make a new key in the Firebase console, put it into the credentials folder of the hub instead of the old one, and start the hub again."
 )
+
+var newKeyAction = wording.Say("Make a new key in the Firebase console, put it into the credentials folder of the hub instead of the old one, and start the hub again.")
 
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
-		{Kind: deliveryKind, Label: "Push messages do not get through", Look: s.lookAtDelivery},
+		{Kind: deliveryKind, Label: wording.Say("Push messages do not get through"), Look: s.lookAtDelivery},
 	}
 }
 
@@ -33,15 +34,15 @@ func (s *Service) lookAtDelivery(ctx context.Context) ([]core.Finding, error) {
 			Subject: providerFCM,
 			Level:   1,
 			Sure:    true,
-			Title:   "The hub does not know which Firebase key to use",
-			Detail:  "Its credentials folder cannot be read or holds several keys, so phones get no push messages over Firebase.",
-			Action:  "Leave only one key file there, or name it in TSYN_FCM_CREDENTIALS_FILE, and start the hub again.",
+			Title:   wording.Say("The hub does not know which Firebase key to use"),
+			Detail:  wording.Say("Its credentials folder cannot be read or holds several keys, so phones get no push messages over Firebase."),
+			Action:  wording.Say("Leave only one key file there, or name it in TSYN_FCM_CREDENTIALS_FILE, and start the hub again."),
 		})
 	}
 	if settings.FCMCredentialsFile != "" {
 		s.trySignIn(ctx)
 		finding := aboutWay(providerFCM, "Firebase", s.outcomes.of(providerFCM), s.dependencies.Now())
-		finding.Action = "Look whether the hub reaches the internet."
+		finding.Action = wording.Say("Look whether the hub reaches the internet.")
 		if s.outcomes.of(providerFCM).refused {
 			finding.Action = newKeyAction
 		}
@@ -49,9 +50,9 @@ func (s *Service) lookAtDelivery(ctx context.Context) ([]core.Finding, error) {
 	}
 	if settings.NtfyURL != "" && settings.NtfyTopic != "" {
 		finding := aboutWay(providerNtfy, "ntfy", s.outcomes.of(providerNtfy), s.dependencies.Now())
-		finding.Action = "Look whether the hub reaches the ntfy server, and whether TSYN_NTFY_URL is right."
+		finding.Action = wording.Say("Look whether the hub reaches the ntfy server, and whether TSYN_NTFY_URL is right.")
 		if s.outcomes.of(providerNtfy).refused {
-			finding.Action = "Look at TSYN_NTFY_TOKEN and whether it may write to the topic."
+			finding.Action = wording.Say("Look at TSYN_NTFY_TOKEN and whether it may write to the topic.")
 		}
 		findings = append(findings, finding)
 	}
@@ -67,24 +68,24 @@ func (s *Service) lookAtBark(ctx context.Context, connected []store.ListPushToke
 		return nil
 	}
 	way := aboutWay(providerBark, "Bark", s.outcomes.of(providerBark), s.dependencies.Now())
-	way.Action = "Look whether the Bark server runs, and whether the hub reaches it."
+	way.Action = wording.Say("Look whether the Bark server runs, and whether the hub reaches it.")
 	if s.outcomes.of(providerBark).refused {
-		way.Detail = "The Bark server refuses the hub."
-		way.Action = "Look whether the Bark server asks for a password. The hub cannot give one."
+		way.Detail = wording.Say("The Bark server refuses the hub.")
+		way.Action = wording.Say("Look whether the Bark server asks for a password. The hub cannot give one.")
 	}
 	findings := []core.Finding{way}
 	for _, row := range connected {
 		name := core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.DeviceID, DeviceName: "The iPhone"})
 		known := s.outcomes.of(barkOn(row.DeviceID))
-		finding := core.Finding{Subject: barkOn(row.DeviceID), DeviceID: row.DeviceID, Sure: true, Over: name + " gets push messages again."}
+		finding := core.Finding{Subject: barkOn(row.DeviceID), DeviceID: row.DeviceID, Sure: true, Over: wording.Say("%s gets push messages again.", name)}
 		if known.at.IsZero() {
 			finding.Keeps = 1
 		}
 		if known.unknown {
 			finding.Level, finding.Keeps = 1, 1
-			finding.Title = name + " gets no push messages"
-			finding.Detail = "The Bark server does not know it any more, for example because Bark was installed again."
-			finding.Action = "Copy the address in Bark again, and paste it in the settings of tsynapse on that device."
+			finding.Title = wording.Say("%s gets no push messages", name)
+			finding.Detail = wording.Say("The Bark server does not know it any more, for example because Bark was installed again.")
+			finding.Action = wording.Say("Copy the address in Bark again, and paste it in the settings of tsynapse on that device.")
 		}
 		findings = append(findings, finding)
 	}
@@ -109,7 +110,7 @@ func (s *Service) trySignIn(ctx context.Context) {
 }
 
 func aboutWay(provider, name string, known outcome, now time.Time) core.Finding {
-	finding := core.Finding{Subject: provider, Over: fmt.Sprintf("Push messages get through %s again.", name)}
+	finding := core.Finding{Subject: provider, Over: wording.Say("Push messages get through %s again.", name)}
 	if known.at.IsZero() {
 		finding.Keeps = 1
 		return finding
@@ -118,16 +119,16 @@ func aboutWay(provider, name string, known outcome, now time.Time) core.Finding 
 		return finding
 	}
 	finding.Keeps = 1
-	finding.Title = fmt.Sprintf("Push messages do not get through %s", name)
+	finding.Title = wording.Say("Push messages do not get through %s", name)
 	if known.refused {
 		finding.Level = 1
-		finding.Detail = fmt.Sprintf("%s refuses the key of the hub.", name)
+		finding.Detail = wording.Say("%s refuses the key of the hub.", name)
 		return finding
 	}
 	failing := now.Sub(known.failingSince)
 	if known.failures >= manyFailures && failing >= failingFor {
 		finding.Level = 1
-		finding.Detail = fmt.Sprintf("The hub has tried for more than %d minutes. Messages wait there for a day.", int(failingFor.Minutes()))
+		finding.Detail = wording.Say("The hub has tried for more than %d minutes. Messages wait there for a day.", int(failingFor.Minutes()))
 	}
 	return finding
 }

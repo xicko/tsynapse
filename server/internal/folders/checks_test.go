@@ -73,7 +73,7 @@ func TestComputersThatDoNotReachEachOtherForADayAreToldOnce(t *testing.T) {
 	}
 	now = start.Add(14 * time.Hour)
 	told := want("a day", 1, 1)
-	if !strings.HasPrefix(told.Title, strings.ToLower(attic)+" is not in sync with "+strings.ToLower(tower)) || strings.Contains(told.Title+told.Detail+told.Action+told.Over, "Secret") {
+	if !strings.HasPrefix(told.Title.String(), strings.ToLower(attic)+" is not in sync with "+strings.ToLower(tower)) || strings.Contains(told.Title.String()+told.Detail.String()+told.Action.String()+told.Over.String(), "Secret") {
 		t.Fatalf("the owner reads %+v", told)
 	}
 	now = now.Add(lookSeldom)

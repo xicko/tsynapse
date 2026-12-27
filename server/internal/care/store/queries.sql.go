@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/xicko/tsynapse/server/internal/core"
 )
 
 const addStart = `-- name: AddStart :exec
@@ -77,7 +78,7 @@ func (q *Queries) ListMutedKinds(ctx context.Context) ([]string, error) {
 }
 
 const listOpenProblems = `-- name: ListOpenProblems :many
-SELECT kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end FROM problems WHERE solved_at IS NULL ORDER BY urgent DESC, since, kind, subject
+SELECT kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end, texts FROM problems WHERE solved_at IS NULL ORDER BY urgent DESC, since, kind, subject
 `
 
 func (q *Queries) ListOpenProblems(ctx context.Context) ([]Problem, error) {
@@ -104,6 +105,7 @@ func (q *Queries) ListOpenProblems(ctx context.Context) ([]Problem, error) {
 			&i.ToldAt,
 			&i.ToldLevel,
 			&i.AwaitsEnd,
+			&i.Texts,
 		); err != nil {
 			return nil, err
 		}
@@ -116,7 +118,7 @@ func (q *Queries) ListOpenProblems(ctx context.Context) ([]Problem, error) {
 }
 
 const listProblems = `-- name: ListProblems :many
-SELECT kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end FROM problems ORDER BY kind, subject
+SELECT kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end, texts FROM problems ORDER BY kind, subject
 `
 
 func (q *Queries) ListProblems(ctx context.Context) ([]Problem, error) {
@@ -143,6 +145,7 @@ func (q *Queries) ListProblems(ctx context.Context) ([]Problem, error) {
 			&i.ToldAt,
 			&i.ToldLevel,
 			&i.AwaitsEnd,
+			&i.Texts,
 		); err != nil {
 			return nil, err
 		}
@@ -199,8 +202,8 @@ func (q *Queries) MuteKind(ctx context.Context, arg MuteKindParams) error {
 }
 
 const storeProblem = `-- name: StoreProblem :exec
-INSERT INTO problems (kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+INSERT INTO problems (kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end, texts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 ON CONFLICT (kind, subject) DO UPDATE
 SET device_id = excluded.device_id,
     level = excluded.level,
@@ -213,7 +216,8 @@ SET device_id = excluded.device_id,
     solved_at = excluded.solved_at,
     told_at = excluded.told_at,
     told_level = excluded.told_level,
-    awaits_end = excluded.awaits_end
+    awaits_end = excluded.awaits_end,
+    texts = excluded.texts
 `
 
 type StoreProblemParams struct {
@@ -231,6 +235,7 @@ type StoreProblemParams struct {
 	ToldAt    *time.Time
 	ToldLevel int32
 	AwaitsEnd bool
+	Texts     core.ProblemTexts
 }
 
 func (q *Queries) StoreProblem(ctx context.Context, arg StoreProblemParams) error {
@@ -249,6 +254,7 @@ func (q *Queries) StoreProblem(ctx context.Context, arg StoreProblemParams) erro
 		arg.ToldAt,
 		arg.ToldLevel,
 		arg.AwaitsEnd,
+		arg.Texts,
 	)
 	return err
 }

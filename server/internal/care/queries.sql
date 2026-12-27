@@ -5,8 +5,8 @@ SELECT * FROM problems ORDER BY kind, subject;
 SELECT * FROM problems WHERE solved_at IS NULL ORDER BY urgent DESC, since, kind, subject;
 
 -- name: StoreProblem :exec
-INSERT INTO problems (kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end)
-VALUES (@kind, @subject, @device_id, @level, @urgent, @title, @detail, @action, @over, @since, @solved_at, @told_at, @told_level, @awaits_end)
+INSERT INTO problems (kind, subject, device_id, level, urgent, title, detail, action, over, since, solved_at, told_at, told_level, awaits_end, texts)
+VALUES (@kind, @subject, @device_id, @level, @urgent, @title, @detail, @action, @over, @since, @solved_at, @told_at, @told_level, @awaits_end, @texts)
 ON CONFLICT (kind, subject) DO UPDATE
 SET device_id = excluded.device_id,
     level = excluded.level,
@@ -19,7 +19,8 @@ SET device_id = excluded.device_id,
     solved_at = excluded.solved_at,
     told_at = excluded.told_at,
     told_level = excluded.told_level,
-    awaits_end = excluded.awaits_end;
+    awaits_end = excluded.awaits_end,
+    texts = excluded.texts;
 
 -- name: ListMutedKinds :many
 SELECT kind FROM muted_problem_kinds;

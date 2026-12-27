@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backups/store"
 	"github.com/xicko/tsynapse/server/internal/version"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -167,10 +168,10 @@ func brief(text string) string {
 	return string(letters[:longestProblem-1]) + "…"
 }
 
-func inWords(duration time.Duration) string {
+func inWords(duration time.Duration) wording.Text {
 	hours := int(duration.Hours())
 	if hours < hoursInWords {
-		return fmt.Sprintf("%d hours", hours)
+		return wording.Say("%d hours", hours)
 	}
-	return fmt.Sprintf("%d days", hours/24)
+	return wording.Say("%d days", hours/24)
 }

@@ -10,18 +10,18 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const exampleName = "studio-mac"
 
-var verb = regexp.MustCompile(`%[.0-9]*[a-z]`)
+var verb = regexp.MustCompile(`%[.0-9]*([a-z])`)
 
 type written struct {
-	constants map[string]string
-	files     []*ast.File
+	named map[string]wording.Text
+	files []*ast.File
 }
 
 func TestEveryProblemFitsALockScreen(t *testing.T) {
@@ -38,7 +38,7 @@ func TestEveryProblemFitsALockScreen(t *testing.T) {
 		}
 		folder := filepath.Dir(path)
 		if folders[folder] == nil {
-			folders[folder] = &written{constants: map[string]string{}}
+			folders[folder] = &written{named: map[string]wording.Text{}}
 		}
 		folders[folder].read(file)
 		return nil
@@ -51,7 +51,9 @@ func TestEveryProblemFitsALockScreen(t *testing.T) {
 		for _, file := range folder.files {
 			for _, said := range folder.saidIn(file) {
 				checked++
-				coretest.WantOnALockScreen(t, files.Position(said.at).String(), said.title, said.body)
+				for _, spoken := range wording.Languages {
+					coretest.WantOnALockScreen(t, files.Position(said.at).String(), said.title.In(spoken), said.body.In(spoken))
+				}
 			}
 		}
 	}
@@ -62,7 +64,7 @@ func TestEveryProblemFitsALockScreen(t *testing.T) {
 
 type said struct {
 	at          token.Pos
-	title, body string
+	title, body wording.Text
 }
 
 func (w *written) read(file *ast.File) {
@@ -71,8 +73,8 @@ func (w *written) read(file *ast.File) {
 		switch known := node.(type) {
 		case *ast.ValueSpec:
 			for index, value := range known.Values {
-				if text, isText := textIn(value); isText {
-					w.constants[known.Names[index].Name] = text
+				if text, isSaid := saidBy(value); isSaid {
+					w.named[known.Names[index].Name] = text
 				}
 			}
 		case *ast.CompositeLit:
@@ -88,16 +90,13 @@ func (w *written) read(file *ast.File) {
 
 func (w *written) saidIn(file *ast.File) []said {
 	var found []said
-	action := ""
-	note := func(at token.Pos, field string, value ast.Expr, isMore bool) {
+	var action wording.Text
+	note := func(at token.Pos, field string, value ast.Expr) {
 		switch field {
 		case "Title":
-			found = append(found, said{at: at, title: w.words(value)})
+			found = append(found, said{at: at, title: w.words(value, action)})
 		case "Action":
-			if !isMore {
-				action = ""
-			}
-			action += w.words(value)
+			action = w.words(value, action)
 			found = append(found, said{at: at, body: action})
 		}
 	}
@@ -105,11 +104,11 @@ func (w *written) saidIn(file *ast.File) []said {
 		switch known := node.(type) {
 		case *ast.KeyValueExpr:
 			if field, isName := known.Key.(*ast.Ident); isName {
-				note(known.Pos(), field.Name, known.Value, false)
+				note(known.Pos(), field.Name, known.Value)
 			}
 		case *ast.AssignStmt:
 			if field, isField := known.Lhs[0].(*ast.SelectorExpr); isField && len(known.Lhs) == len(known.Rhs) {
-				note(known.Pos(), field.Sel.Name, known.Rhs[0], known.Tok == token.ADD_ASSIGN)
+				note(known.Pos(), field.Sel.Name, known.Rhs[0])
 			}
 		}
 		return true
@@ -117,32 +116,48 @@ func (w *written) saidIn(file *ast.File) []said {
 	return found
 }
 
-func (w *written) words(value ast.Expr) string {
-	if text, isText := textIn(value); isText {
+func (w *written) words(value ast.Expr, action wording.Text) wording.Text {
+	if text, isSaid := saidBy(value); isSaid {
 		return text
 	}
 	switch known := value.(type) {
-	case *ast.BinaryExpr:
-		return w.words(known.X) + w.words(known.Y)
 	case *ast.Ident:
-		if text, isConstant := w.constants[known.Name]; isConstant {
+		if text, isNamed := w.named[known.Name]; isNamed {
 			return text
 		}
+	case *ast.SelectorExpr:
+		if known.Sel.Name == "Action" {
+			return action
+		}
 	case *ast.CallExpr:
-		if len(known.Args) > 0 {
-			if format, isText := textIn(known.Args[0]); isText {
-				return verb.ReplaceAllString(format, exampleName)
+		if joins, isName := known.Fun.(*ast.Ident); isName && joins.Name == "sentences" {
+			var texts []wording.Text
+			for _, part := range known.Args {
+				texts = append(texts, w.words(part, action))
 			}
+			return wording.Join(texts, " ")
 		}
 	}
-	return exampleName
+	return wording.AsIs(exampleName)
 }
 
-func textIn(value ast.Expr) (string, bool) {
-	literal, isLiteral := value.(*ast.BasicLit)
-	if !isLiteral || literal.Kind != token.STRING {
-		return "", false
+func saidBy(value ast.Expr) (wording.Text, bool) {
+	call, isCall := value.(*ast.CallExpr)
+	if !isCall || len(call.Args) == 0 {
+		return wording.Text{}, false
 	}
-	text, err := strconv.Unquote(literal.Value)
-	return text, err == nil && utf8.ValidString(text)
+	said, isSelected := call.Fun.(*ast.SelectorExpr)
+	literal, isLiteral := call.Args[0].(*ast.BasicLit)
+	if !isSelected || said.Sel.Name != "Say" || !isLiteral {
+		return wording.Text{}, false
+	}
+	english, err := strconv.Unquote(literal.Value)
+	if err != nil {
+		return wording.Text{}, false
+	}
+	var values []any
+	for _, found := range verb.FindAllStringSubmatch(english, -1) {
+		values = append(values, map[string]any{"d": 10, "f": 100.0, "s": exampleName}[found[1]])
+	}
+	return wording.Say(english, values...), true
 }
