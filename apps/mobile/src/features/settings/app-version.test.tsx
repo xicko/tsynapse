@@ -75,12 +75,10 @@ test('the switch is off until it is pressed again', async () => {
 
 test('the permission of Android is asked for only when it is missing', async () => {
   await open({ mayInstall: false });
-  fireEvent.press(screen.getByText('Allow this app to install its updates'));
+  fireEvent.press(screen.getByText('Allow to install updates'));
   expect(phone.calls).toEqual(['install permission']);
   act(() => changeUpdate({ mayInstall: true }));
-  await waitFor(() =>
-    expect(screen.queryByText('Allow this app to install its updates')).not.toBeOnTheScreen(),
-  );
+  await waitFor(() => expect(screen.queryByText('Allow to install updates')).not.toBeOnTheScreen());
 });
 
 test.each(['test-build', 'other-key'] as const)('%s says how to move once', async (step) => {

@@ -11,7 +11,7 @@ import { installFakeAgents } from '../testing/fake-agents';
 const agents = installFakeAgents();
 const { hub } = agents;
 
-const label = 'If Claude Code reaches its limit, go on with Codex';
+const label = 'Codex goes on';
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const radio = (name: string) => screen.getByRole('radio', { name });
 
@@ -61,7 +61,7 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
   expect(toggle).not.toBeChecked();
   expect(
     screen.getByText(
-      /^Codex then reads the prompts, the attachments and the last answers of the session, so they go to OpenAI\./,
+      /^When Claude Code reaches its limit\. Codex then reads the prompts, the attachments and the last answers of the session, so they go to OpenAI\./,
     ),
   ).toBeOnTheScreen();
   fireEvent.press(toggle);
@@ -85,7 +85,7 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
 test('nothing is offered where only one agent is installed', async () => {
   install('claude');
   await agents.open('/settings/agents');
-  await screen.findByRole('switch', { name: 'Agents go on after a restart or a limit' });
+  await screen.findByRole('switch', { name: 'Agents go on' });
   await waitFor(() => expect(hub.countOf('get', '/agent-hand-overs')).toBe(1));
   await act(() => Promise.resolve());
   expect(screen.queryByRole('switch', { name: label })).not.toBeOnTheScreen();

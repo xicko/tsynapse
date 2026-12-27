@@ -18,9 +18,9 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
   return (
     <Group>
       <SwitchRow
-        label={`If ${providerName(rule.provider)} reaches its limit, go on with ${target}`}
+        label={`${target} goes on`}
         icon="handOver"
-        hint={readsWords(rule.target)}
+        hint={`When ${providerName(rule.provider)} reaches its limit. ${readsWords(rule.target)}`}
         value={enabled}
         saving={isPending}
         onChange={(wanted) =>

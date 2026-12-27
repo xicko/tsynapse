@@ -25,7 +25,7 @@ type Package = PackageList['packages'][number];
 
 const notOffered: Obstacle = {
   title: 'Does not offer a shell',
-  help: 'Turn on "Shell on this computer" in the app there.',
+  help: 'Turn on "Shell" in the app there.',
 };
 
 const noProgram: Obstacle = {

@@ -16,8 +16,9 @@ function Drawn() {
   return found && state ? <PanelShortcut shell={found} state={state} /> : null;
 }
 
-const row = (name = 'copied texts') =>
-  document.querySelector<HTMLElement>(`[aria-label^="Keys for the ${name}"]`);
+const titles = { panel: 'Open the panel', copied: 'Copied texts' } as const;
+const row = (part: keyof typeof titles = 'copied') =>
+  document.querySelector<HTMLElement>(`[aria-label^="${titles[part]}"]`);
 const press = (init: KeyboardEventInit) =>
   doing(() => window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init })));
 
@@ -58,7 +59,7 @@ test('Esc keeps the keys, and Backspace takes none', async () => {
 });
 
 test('the panel itself has keys of its own, and only one row listens at a time', async () => {
-  expect(row('panel')?.getAttribute('aria-label')).toBe('Keys for the panel, None');
+  expect(row('panel')?.getAttribute('aria-label')).toBe('Open the panel, None');
   expect(row('panel')?.textContent).not.toContain('Another program uses these keys.');
   await doing(() => row()?.click());
   await doing(() => row('panel')?.click());
@@ -67,6 +68,6 @@ test('the panel itself has keys of its own, and only one row listens at a time',
   expect(shell.calls.setPanelShortcut).toHaveBeenCalledTimes(1);
   expect(shell.calls.setPanelShortcut).toHaveBeenLastCalledWith('now', 'Ctrl+Shift+P');
   await shell.show({ panel: { nowShortcut: 'Ctrl+Shift+P', shortcut: null } });
-  expect(row('panel')?.getAttribute('aria-label')).toBe('Keys for the panel, Ctrl+Shift+P');
-  expect(row()?.getAttribute('aria-label')).toBe('Keys for the copied texts, None');
+  expect(row('panel')?.getAttribute('aria-label')).toBe('Open the panel, Ctrl+Shift+P');
+  expect(row()?.getAttribute('aria-label')).toBe('Copied texts, None');
 });

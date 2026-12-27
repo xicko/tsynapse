@@ -1,6 +1,5 @@
 import {
   Activity,
-  AlarmClock,
   ArrowRight,
   ArrowRightLeft,
   Bell,
@@ -12,6 +11,7 @@ import {
   ClipboardCopy,
   ClipboardList,
   ClipboardPaste,
+  Clock,
   Coffee,
   Copy,
   Cpu,
@@ -113,7 +113,7 @@ export const pictures = {
   hub: HeartPulse,
   join: Merge,
   keys: Keyboard,
-  later: AlarmClock,
+  later: Clock,
   licenses: FileBadge,
   limits: Gauge,
   load: Cpu,

@@ -51,11 +51,7 @@ export function NewAgents({ settings, waits, onChange }: NewAgentsProps) {
               onPress={() => openComputerPolicy(nodeId)}
             />
           ))}
-          <Row
-            title="Another choice for one computer"
-            icon="add"
-            onPress={() => openComputerPolicy()}
-          />
+          <Row title="Choose for a computer" icon="add" onPress={() => openComputerPolicy()} />
         </Group>
       </YStack>
     </Section>

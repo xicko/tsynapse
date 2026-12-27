@@ -19,7 +19,7 @@ const settings: Settings = {
 };
 let saved = settings;
 
-const alerts = () => screen.getByRole('switch', { name: 'Tell me when devices come or go' });
+const alerts = () => screen.getByRole('switch', { name: 'Devices come and go' });
 const wake = () => screen.getByRole('switch', { name: 'Wake on LAN' });
 
 function store({ body }: FakeRequest) {
@@ -114,11 +114,11 @@ test('a hub that stops answering gets the changes in their order when it is back
 });
 
 test('phones ring again at a computer, and an older hub has no such switch', async () => {
-  const quiet = () => screen.queryByRole('switch', { name: 'Quiet while a computer is in use' });
+  const quiet = () => screen.queryByRole('switch', { name: 'Quiet at a computer' });
   await open();
   await hub.connect();
   expect(quiet()).toBeChecked();
-  fireEvent.press(screen.getByRole('switch', { name: 'Quiet while a computer is in use' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Quiet at a computer' }));
   await waitFor(() => expect(saved.quietWhileInUse).toBe(false));
   await waitFor(() => expect(quiet()).not.toBeChecked());
   saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: settings.updatedAt };
@@ -126,13 +126,13 @@ test('phones ring again at a computer, and an older hub has no such switch', asy
   await waitFor(() => expect(quiet()).not.toBeOnTheScreen());
 });
 
-const oneRings = () => screen.queryByRole('switch', { name: 'Ring only on the phone in use' });
+const oneRings = () => screen.queryByRole('switch', { name: 'Ring where I am' });
 
 test('one phone rings alone only after a choice', async () => {
   saved = { ...settings, ringsOnPhoneInUse: false };
   await open();
   expect(oneRings()).not.toBeChecked();
-  fireEvent.press(screen.getByRole('switch', { name: 'Ring only on the phone in use' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Ring where I am' }));
   await waitFor(() => expect(saved.ringsOnPhoneInUse).toBe(true));
   await waitFor(() => expect(oneRings()).toBeChecked());
 });

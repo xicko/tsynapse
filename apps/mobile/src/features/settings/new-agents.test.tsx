@@ -59,7 +59,7 @@ test('Auto takes one press for each agent, and the other one keeps its own', asy
 
 test('one computer gets an exception, and loses it again', async () => {
   await open();
-  fireEvent.press(screen.getByRole('button', { name: 'Another choice for one computer' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Choose for a computer' }));
   await screen.findByTestId('computer-policy-sheet');
   expect(sheet().queryByRole('radio', { name: 'media' })).toBeNull();
   fireEvent.press(sheet().getByRole('radio', { name: 'laptop' }));

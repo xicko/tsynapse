@@ -19,7 +19,7 @@ export function HubSettings() {
       <SavedDataNotes query={query} inGap="$5" />
       <Group>
         <SwitchRow
-          label="Tell me when devices come or go"
+          label="Devices come and go"
           icon="devices"
           value={settings?.alertsEnabled}
           {...switchState(unsaved.alertsEnabled !== undefined, waits)}
@@ -34,7 +34,7 @@ export function HubSettings() {
         />
         {settings && settings.quietWhileInUse === undefined ? null : (
           <SwitchRow
-            label="Quiet while a computer is in use"
+            label="Quiet at a computer"
             icon="quiet"
             value={settings?.quietWhileInUse}
             {...switchState(unsaved.quietWhileInUse !== undefined, waits)}
@@ -43,7 +43,7 @@ export function HubSettings() {
         )}
         {settings && settings.ringsOnPhoneInUse === undefined ? null : (
           <SwitchRow
-            label="Ring only on the phone in use"
+            label="Ring where I am"
             icon="ring"
             onInfo={explains('ringing')}
             value={settings?.ringsOnPhoneInUse}

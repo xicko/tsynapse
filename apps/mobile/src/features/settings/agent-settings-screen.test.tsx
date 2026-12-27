@@ -84,21 +84,20 @@ test('the time that an agent waits is chosen here', async () => {
 });
 
 test('whether agents go on by themselves is chosen here', async () => {
-  const goOn = () =>
-    screen.queryByRole('switch', { name: 'Agents go on after a restart or a limit' });
+  const goOn = () => screen.queryByRole('switch', { name: 'Agents go on' });
   saved = { ...saved, agentsGoOn: true };
   await open();
   await waitFor(() => expect(goOn()).toBeChecked());
-  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on after a restart or a limit' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on' }));
   await waitFor(() => expect(saved.agentsGoOn).toBe(false));
 });
 
 test('whether finished worktrees go by themselves is chosen here', async () => {
-  const goes = () => screen.queryByRole('switch', { name: 'Remove finished worktrees' });
+  const goes = () => screen.queryByRole('switch', { name: 'Tidy worktrees' });
   saved = { ...saved, removeDoneWorktrees: true };
   await open();
   await waitFor(() => expect(goes()).toBeChecked());
-  fireEvent.press(screen.getByRole('switch', { name: 'Remove finished worktrees' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Tidy worktrees' }));
   await waitFor(() => expect(changes()).toEqual([{ removeDoneWorktrees: false }]));
 });
 

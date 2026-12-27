@@ -9,7 +9,7 @@ type MirrorNotificationsProps = {
   readonly state: DesktopState;
 };
 
-const label = "Send this computer's notifications";
+const label = 'Send notifications';
 const nothingToChange = () => undefined;
 
 export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) {

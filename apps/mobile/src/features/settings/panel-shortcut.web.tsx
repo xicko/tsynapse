@@ -12,13 +12,13 @@ const how = 'Press the new keys, with Ctrl, Alt or Cmd. Backspace takes none, Es
 const parts = [
   {
     part: 'now',
-    title: 'Keys for the panel',
+    title: 'Open the panel',
     icon: 'keys',
     keysIn: ({ nowShortcut }: PanelChoices) => nowShortcut,
   },
   {
     part: 'copied',
-    title: 'Keys for the copied texts',
+    title: 'Copied texts',
     icon: 'copiedTexts',
     keysIn: ({ shortcut }: PanelChoices) => shortcut,
   },

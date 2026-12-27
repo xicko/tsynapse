@@ -10,6 +10,7 @@ import {
   Moon,
   PanelLeftClose,
   Plus,
+  Settings,
   Shapes,
   Smartphone,
   Sun,
@@ -28,12 +29,18 @@ import { openFolders } from '@/features/folders/open-folders';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
-import { goTo, openOnTab, ownPages } from '@/navigation/places';
+import { goTo, openOnTab, ownPages, type PlaceName } from '@/navigation/places';
 import { tabs } from '@/navigation/tabs';
 import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
+import { wordsOfAgentSettings, wordsOfSettings } from './words-of-settings';
+
+const searchedAs: Partial<Record<PlaceName, string>> = {
+  devices: 'devices computers',
+  settings: `settings ${wordsOfSettings}`,
+};
 
 export function usePageEntries(): readonly Entry[] {
   const pathname = usePathname();
@@ -41,7 +48,7 @@ export function usePageEntries(): readonly Entry[] {
     id: `page ${name}`,
     kind: 'Page',
     label: title,
-    words: name === 'devices' ? 'devices computers' : name,
+    words: searchedAs[name] ?? name,
     keys: pageKeyLabel(name),
     icon,
     run: () => goTo(name, pathname),
@@ -106,6 +113,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'new claude codex session',
       icon: Bot,
       run: () => router.push(startHref()),
+    },
+    {
+      id: 'agent settings',
+      kind: 'Action',
+      label: 'Settings for agents',
+      words: wordsOfAgentSettings,
+      icon: Settings,
+      run: () => router.push('/settings/agents'),
     },
     {
       id: 'left for you',

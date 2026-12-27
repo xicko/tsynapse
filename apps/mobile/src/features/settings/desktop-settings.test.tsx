@@ -61,8 +61,8 @@ test('nothing of the desktop app shows in a browser', () => {
 
 test('a shell and agents are off, and one line says what they allow', async () => {
   await open();
-  expect(button('Shell on this computer')).not.toBeChecked();
-  expect(button('Agents on this computer')).not.toBeChecked();
+  expect(button('Shell')).not.toBeChecked();
+  expect(button('Agents')).not.toBeChecked();
   expect(screen.getByText('Anyone on this hub can run any command')).toBeOnTheScreen();
   expect(screen.getByText('Agents work as you in the folders below')).toBeOnTheScreen();
 });
@@ -70,16 +70,16 @@ test('a shell and agents are off, and one line says what they allow', async () =
 test('a shell stays off when the question of the system is answered with no', async () => {
   await open();
   shell.calls.setTerminal.mockImplementation(() => Promise.resolve());
-  fireEvent.press(button('Shell on this computer'));
+  fireEvent.press(button('Shell'));
   await waitFor(() => expect(shell.calls.setTerminal).toHaveBeenCalledWith(true));
-  await waitFor(() => expect(button('Shell on this computer')).not.toBeBusy());
-  expect(button('Shell on this computer')).not.toBeChecked();
+  await waitFor(() => expect(button('Shell')).not.toBeBusy());
+  expect(button('Shell')).not.toBeChecked();
 });
 
 test.each([
-  ['Shell on this computer', 'setTerminal', 'Turn off the shell on this computer?'],
-  ['Agents on this computer', 'setAgent', 'Turn off agents on this computer?'],
-  ['Connect this computer to the hub', 'setNode', 'Disconnect this computer?'],
+  ['Shell', 'setTerminal', 'Turn off the shell on this computer?'],
+  ['Agents', 'setAgent', 'Turn off agents on this computer?'],
+  ['Connect to the hub', 'setNode', 'Disconnect this computer?'],
 ] as const)('"%s" ends running work only after a yes', async (label, call, title) => {
   await open({ node: true, terminal: true, agent: true });
   sure.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
@@ -101,21 +101,10 @@ test('folders are synced only when that is on, and the switch says what a deleti
 test('a desktop app that cannot sync folders shows no switch for it', async () => {
   await open({ folders: undefined });
   expect(screen.queryByRole('switch', { name: 'Sync folders' })).not.toBeOnTheScreen();
-  expect(button('Stay awake while working')).toBeOnTheScreen();
+  expect(button('Awake while working')).toBeOnTheScreen();
 });
 
-const paste = 'Paste a chosen text at once';
-
-test('the panel pastes only after a yes, and there is no switch where it cannot', async () => {
-  await open();
-  expect(button(paste)).not.toBeChecked();
-  fireEvent.press(button(paste));
-  await waitFor(() => expect(shell.calls.setPaste).toHaveBeenCalledWith(true));
-  await shell.show({ canPaste: false });
-  expect(screen.queryByRole('switch', { name: paste })).not.toBeOnTheScreen();
-});
-
-const mirror = "Send this computer's notifications";
+const mirror = 'Send notifications';
 
 test.each(['windows', 'linux'])(
   'notifications of a %s computer are off until asked',
@@ -149,7 +138,7 @@ test('a Mac cannot send its notifications, and says so', async () => {
   await open({ system: 'macos' });
   expect(screen.getByText('Not possible on a Mac')).toBeOnTheScreen();
   expect(button(mirror)).toBeDisabled();
-  expect(button('Show notifications on this computer')).toBeEnabled();
+  expect(button('Show notifications')).toBeEnabled();
 });
 
 test('no switch for notifications shows while the computer is not connected to a hub', async () => {
@@ -194,7 +183,7 @@ test('a switch cannot be pressed twice while it changes', async () => {
 test('what the system refuses is said', async () => {
   shell.refuse('setAgent', 'choose a folder for agents first');
   await open();
-  fireEvent.press(button('Agents on this computer'));
+  fireEvent.press(button('Agents'));
   expect(await screen.findByText('choose a folder for agents first')).toBeOnTheScreen();
 });
 
@@ -209,18 +198,18 @@ test('folders for agents are added and removed', async () => {
 
 test('files are received once a folder is chosen, and the folder can change', async () => {
   await open();
-  expect(button('Receive files on this computer')).not.toBeChecked();
+  expect(button('Receive files')).not.toBeChecked();
   expect(screen.queryByText('Choose another folder')).toBeNull();
-  fireEvent.press(button('Receive files on this computer'));
+  fireEvent.press(button('Receive files'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledWith(true));
   await shell.show({ receiveFolder: '/work/received' });
-  expect(button('Receive files on this computer')).toBeChecked();
+  expect(button('Receive files')).toBeChecked();
   expect(screen.getByText('/work/received')).toBeOnTheScreen();
   fireEvent.press(screen.getByText('Choose another folder'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledTimes(2));
   expect(shell.calls.setReceive).toHaveBeenLastCalledWith(true);
-  await waitFor(() => expect(button('Receive files on this computer')).not.toBeBusy());
-  fireEvent.press(button('Receive files on this computer'));
+  await waitFor(() => expect(button('Receive files')).not.toBeBusy());
+  fireEvent.press(button('Receive files'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenLastCalledWith(false));
 });
 
@@ -238,13 +227,13 @@ test('the folder for files opens, and what the system refuses is said', async ()
 test('receiving stays off when no folder is chosen', async () => {
   await open();
   shell.calls.setReceive.mockImplementation(() => Promise.resolve());
-  fireEvent.press(button('Receive files on this computer'));
+  fireEvent.press(button('Receive files'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledWith(true));
-  await waitFor(() => expect(button('Receive files on this computer')).not.toBeBusy());
-  expect(button('Receive files on this computer')).not.toBeChecked();
+  await waitFor(() => expect(button('Receive files')).not.toBeBusy());
+  expect(button('Receive files')).not.toBeChecked();
 });
 
-const turnsOff = 'Sleep and shut down from other devices';
+const turnsOff = 'Sleep and shut down';
 
 test('other devices may turn this computer off until its owner says no', async () => {
   await open();
@@ -258,7 +247,7 @@ test('other devices may turn this computer off until its owner says no', async (
 test('a desktop app that is older than the hub has no switch for turning it off', async () => {
   await open({ power: undefined });
   expect(screen.queryByRole('switch', { name: turnsOff })).toBeNull();
-  expect(button('Shell on this computer')).toBeOnTheScreen();
+  expect(button('Shell')).toBeOnTheScreen();
 });
 
 test.each([
@@ -278,7 +267,7 @@ test.each([
 
 test('a computer stays awake while it works, until its owner says no', async () => {
   await open();
-  const stayAwake = button('Stay awake while working');
+  const stayAwake = button('Awake while working');
   expect(stayAwake).toBeChecked();
   fireEvent.press(stayAwake);
   await waitFor(() => expect(shell.calls.setStayAwake).toHaveBeenCalledWith(false));
@@ -298,7 +287,7 @@ test('the state of the node is told in words', async () => {
   });
   expect(screen.getByText('Stopped, starts again in 4 s. no luck')).toBeOnTheScreen();
   await shell.show({ node: false, nodeReport: { status: { state: 'off' }, missing: [] } });
-  expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Shell' })).toBeNull();
 });
 
 test('notifications say when they cannot reach the hub, and stay silent otherwise', async () => {
@@ -338,13 +327,13 @@ test('the node that was installed here has the link, so its switches are not sho
     screen.getByText(/connected by tsynapse from the install command, to http:\/\/hub.test/),
   ).toBeOnTheScreen();
   expect(screen.getByText(/Run it again with --capabilities/)).toBeOnTheScreen();
-  expect(button('Connect this computer to the hub')).toBeChecked();
-  for (const name of ['Shell on this computer', 'Agents on this computer', mirror]) {
+  expect(button('Connect to the hub')).toBeChecked();
+  for (const name of ['Shell', 'Agents', mirror]) {
     expect(screen.queryByRole('switch', { name })).toBeNull();
   }
 
   await shell.show({ system: 'linux', nodeReport: { status: { state: 'starting' }, missing: [] } });
-  expect(button('Shell on this computer')).toBeOnTheScreen();
+  expect(button('Shell')).toBeOnTheScreen();
 });
 
 test('Windows shows its notifications only to the app, so that switch stays beside an installed node', async () => {
@@ -358,7 +347,7 @@ test('Windows shows its notifications only to the app, so that switch stays besi
   expect(
     screen.getByText(/switches for files, the shell and agents are not shown/),
   ).toBeOnTheScreen();
-  expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Shell' })).toBeNull();
   expect(button(mirror)).not.toBeChecked();
   fireEvent.press(button(mirror));
   await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(true));

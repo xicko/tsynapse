@@ -45,7 +45,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
   return (
     <>
       <DesktopSwitch
-        label="Receive files on this computer"
+        label="Receive files"
         icon="receive"
         value={state.receiveFolder !== null}
         change={shell.setReceive}
@@ -72,7 +72,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       )}
       {state.power === undefined ? null : (
         <DesktopSwitch
-          label="Sleep and shut down from other devices"
+          label="Sleep and shut down"
           icon="power"
           hint="Also while somebody works here"
           value={state.power}
@@ -80,7 +80,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
         />
       )}
       <DesktopSwitch
-        label="Shell on this computer"
+        label="Shell"
         icon="shell"
         hint="Anyone on this hub can run any command"
         value={state.terminal}
@@ -88,7 +88,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
         offQuestion={terminalOff}
       />
       <DesktopSwitch
-        label="Agents on this computer"
+        label="Agents"
         icon="agents"
         hint="Agents work as you in the folders below"
         value={state.agent}
@@ -109,7 +109,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
         />
       )}
       <DesktopSwitch
-        label="Stay awake while working"
+        label="Awake while working"
         icon="stayAwake"
         value={state.stayAwake}
         change={shell.setStayAwake}
@@ -136,7 +136,7 @@ function Connection({ shell, state }: DesktopProps) {
   return (
     <Group>
       <DesktopSwitch
-        label="Connect this computer to the hub"
+        label="Connect to the hub"
         icon="connect"
         value={state.node}
         change={shell.setNode}
@@ -156,7 +156,7 @@ function ThisApp({ shell, state }: DesktopProps) {
   return (
     <Group>
       <DesktopSwitch
-        label="Show notifications on this computer"
+        label="Show notifications"
         icon="notifications"
         value={state.notifications}
         change={shell.setNotifications}
@@ -167,7 +167,7 @@ function ThisApp({ shell, state }: DesktopProps) {
         </BelowRow>
       ) : null}
       <DesktopSwitch
-        label="Share the clipboard of this computer"
+        label="Share clipboard"
         icon="clipboard"
         hint="A password of plain words goes along"
         value={state.clipboard}

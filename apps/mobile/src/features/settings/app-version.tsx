@@ -60,7 +60,7 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
         ) : null}
         {follows && !state.mayInstall ? (
           <Row
-            title="Allow this app to install its updates"
+            title="Allow to install updates"
             icon="permission"
             onPress={() => openScreen(() => updates.openInstallPermission())}
           />

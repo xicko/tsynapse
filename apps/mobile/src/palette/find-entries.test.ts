@@ -2,6 +2,7 @@ import { X } from '@tamagui/lucide-icons';
 
 import type { Entry } from './entry';
 import { findEntries } from './find-entries';
+import { wordsOfAgentSettings, wordsOfSettings } from './words-of-settings';
 
 const entry = (label: string, part: Partial<Entry> = {}): Entry => ({
   id: label,
@@ -39,4 +40,22 @@ test.each([
 test('shows at most 30', () => {
   const many = Array.from({ length: 40 }, (_, index) => entry(`phone ${index}`));
   expect(findEntries(many, 'phone')).toHaveLength(30);
+});
+
+test.each([
+  ['Tell me when devices come or go', 'Settings'],
+  ['Quiet while a computer is in use', 'Settings'],
+  ['Ring only on the phone in use', 'Settings'],
+  ['Let agents read notifications', 'Settings'],
+  ['Shell on this computer', 'Settings'],
+  ['Stay awake while working', 'Settings'],
+  ['Agents go on after a restart or a limit', 'Settings for agents'],
+  ['Remove finished worktrees', 'Settings for agents'],
+  ['Another choice for one computer', 'Settings for agents'],
+])('the title a setting had before, "%s", finds %s', (typed, page) => {
+  const places = [
+    entry('Settings', { words: wordsOfSettings }),
+    entry('Settings for agents', { words: wordsOfAgentSettings }),
+  ];
+  expect(findEntries(places, typed).map(({ label }) => label)).toEqual([page]);
 });

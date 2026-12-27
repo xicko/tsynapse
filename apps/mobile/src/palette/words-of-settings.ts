@@ -1,0 +1,19 @@
+export const wordsOfSettings = [
+  'theme light dark bottom bar order security noted hub address wake on lan',
+  'tell me when devices come and go or online offline alerts',
+  'quiet while at a computer is in use ring only where i am on the phone in use',
+  'sum up late notifications ones let agents read them apps',
+  'backups last copy elsewhere restore',
+  'connect this computer to the hub receive files folder',
+  'sleep and shut down from other devices shell on this computer agents sync folders',
+  'stay awake while working send show notifications share the clipboard',
+  'keys for the open the panel copied texts shortcut start at login tray icon',
+  'update by itself allow this app to install its updates version biometric lock licenses',
+].join(' ');
+
+export const wordsOfAgentSettings = [
+  'accounts limits what agents take load skills rights permissions policy',
+  'another choice choose for one a computer without an answer stop morning history output',
+  'agents go on after a restart or a limit remove finished old tidy worktrees',
+  'if reaches its limit go on with claude code codex hand over',
+].join(' ');

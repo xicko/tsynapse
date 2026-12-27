@@ -63,8 +63,9 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsGoOn === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Agents go on after a restart or a limit"
+            label="Agents go on"
             icon="goOn"
+            hint="After a restart or a limit"
             value={settings.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}
@@ -74,8 +75,9 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.removeDoneWorktrees === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Remove finished worktrees"
+            label="Tidy worktrees"
             icon="worktrees"
+            hint="Removes finished ones"
             onInfo={explains('worktrees')}
             value={settings.removeDoneWorktrees}
             {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}

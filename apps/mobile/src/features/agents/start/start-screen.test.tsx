@@ -323,7 +323,7 @@ describe('what is missing or wrong', () => {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
     expect(screen.getAllByText('Does not offer agents')).toHaveLength(2);
-    expect(screen.getAllByText(/^Turn on "Agents on this computer" in the app/)).toHaveLength(1);
+    expect(screen.getAllByText(/^Turn on "Agents" in the app/)).toHaveLength(1);
     const usable = screen
       .getAllByRole('checkbox')
       .map(({ props }) => props['aria-label'] as string);

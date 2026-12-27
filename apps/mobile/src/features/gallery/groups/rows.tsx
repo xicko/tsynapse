@@ -74,12 +74,7 @@ function WithPictures({ data }: ShownProps) {
                   Stop
                 </Button>
               </InfoRow>
-              <SwitchRow
-                value
-                label="Quiet while a computer is in use"
-                icon="quiet"
-                onChange={nothingHappens}
-              />
+              <SwitchRow value label="Quiet at a computer" icon="quiet" onChange={nothingHappens} />
               <BelowRow>
                 <Text>{data.line}</Text>
               </BelowRow>

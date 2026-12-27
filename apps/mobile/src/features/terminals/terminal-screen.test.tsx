@@ -77,7 +77,7 @@ describe('without a terminal', () => {
     expect(screen.getByText('desk')).toHaveStyle({ flexGrow: 1 });
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
     expect(screen.getAllByText('Does not offer terminals')).toHaveLength(2);
-    expect(screen.getAllByText(/^Turn on "Shell on this computer" in the app/)).toHaveLength(1);
+    expect(screen.getAllByText(/^Turn on "Shell" in the app/)).toHaveLength(1);
     const names = screen.getAllByText(/^(off|plain|bare|lacks|strange|desk)$/);
     expect(names.map(({ props }) => props.children as string)).toEqual([
       'desk',
