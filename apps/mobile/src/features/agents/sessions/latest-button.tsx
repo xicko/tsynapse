@@ -12,7 +12,6 @@ export function LatestButton({ children, onPress }: LatestButtonProps) {
       position="absolute"
       b="$3"
       self="center"
-      rounded="$7"
       look="primary"
       icon={ArrowDown}
       onPress={onPress}

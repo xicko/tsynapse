@@ -137,12 +137,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
       >
         {waiting > 0 ? (
           <FadeIn>
-            <Button
-              look="primary"
-              rounded="$7"
-              icon={upwards ? ArrowDown : ArrowUp}
-              onPress={feed.showNewest}
-            >
+            <Button look="primary" icon={upwards ? ArrowDown : ArrowUp} onPress={feed.showNewest}>
               {countNew(waiting, late)}
             </Button>
           </FadeIn>

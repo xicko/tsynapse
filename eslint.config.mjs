@@ -73,7 +73,7 @@ const looks = [
   },
   {
     selector:
-      "JSXOpeningElement:matches([name.name=/(Button|Tab|Choice|Segment|Chip)$/], [name.property.name=/(Button|Tab|Choice|Segment|Chip)$/]) > JSXAttribute[name.name='rounded'][value.value='$round']",
+      "JSXOpeningElement:matches([name.name=/(Button|Tab|Choice|Segment|Chip)$/], [name.property.name=/(Button|Tab|Choice|Segment|Chip)$/]) > JSXAttribute[name.name='rounded'][value.value=/^\\$([6-9]|\\d\\d|round)$/]",
     message: "Buttons, tabs and choices have small corners. Use rounded='$4'.",
   },
   {
