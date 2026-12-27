@@ -9,59 +9,25 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
 
-const (
-	noMode    = "000000"
-	gitlink   = "160000"
-	isMissing = " missing"
-)
+const isMissing = " missing"
 
 var (
 	ErrChangedSince = errors.New("the folder has changed in the meantime")
 	ErrStateGone    = errors.New("an old state of the folder is no longer complete")
 )
 
-type Reason int
-
-const (
-	StaysLarge Reason = iota
-	StaysNested
-	StaysChangedLater
-	StaysInTheWay
-)
-
-type Staying struct {
-	Path   string
-	Reason Reason
-}
-
 type Return struct {
 	Now    Snapshot
 	Wanted Snapshot
-	Stays  []Staying
+	Stays  []Omitted
 }
 
 func (r Return) IsNothing() bool {
 	return r.Now.Tree == r.Wanted.Tree
-}
-
-type entry struct {
-	mode    string
-	content string
-}
-
-func (e entry) isThere() bool {
-	return e.mode != noMode
-}
-
-type step struct {
-	path string
-	was  entry
-	is   entry
 }
 
 func (p Program) PlanReturn(ctx context.Context, directory string, baseline Baseline, from Snapshot, to *Snapshot) (Return, error) {
@@ -71,16 +37,16 @@ func (p Program) PlanReturn(ctx context.Context, directory string, baseline Base
 	}
 	inside := p.following(directory, baseline).fromTop()
 	reached := cmp.Or(to, &now)
-	turned, err := inside.steps(ctx, from.Tree, reached.Tree)
+	turned, err := inside.between(ctx, from.Tree, reached.Tree)
 	if err != nil {
 		return Return{}, asGone(err)
 	}
-	later, err := inside.steps(ctx, reached.Tree, now.Tree)
+	later, err := inside.between(ctx, reached.Tree, now.Tree)
 	if err != nil {
 		return Return{}, asGone(err)
 	}
 	plan := Return{Now: now, Stays: largeOnes(from.Large, reached.Large, now.Large)}
-	back := slices.DeleteFunc(backwards(turned, later), func(one step) bool {
+	back := slices.DeleteFunc(backwards(turned, later), func(one entry) bool {
 		reason, stays := reasonToStay(one, baseline.Prefix, later, from.Large, reached.Large, now.Large)
 		if stays {
 			plan.stay(strings.TrimPrefix(one.path, baseline.Prefix), reason)
@@ -88,14 +54,14 @@ func (p Program) PlanReturn(ctx context.Context, directory string, baseline Base
 		return stays
 	})
 	ground := newGround(baseline.Top, back)
-	back = slices.DeleteFunc(back, func(one step) bool {
-		isTaken := one.is.isThere() && !one.was.isThere() && ground.isTaken(one.path)
+	back = slices.DeleteFunc(back, func(one entry) bool {
+		isTaken := one.isNew() && !one.isGone() && ground.isTaken(one.path)
 		if isTaken {
-			plan.stay(strings.TrimPrefix(one.path, baseline.Prefix), StaysInTheWay)
+			plan.stay(strings.TrimPrefix(one.path, baseline.Prefix), InTheWay)
 		}
 		return isTaken
 	})
-	slices.SortFunc(plan.Stays, func(one, other Staying) int { return strings.Compare(one.Path, other.Path) })
+	slices.SortFunc(plan.Stays, byPath)
 	plan.Wanted = Snapshot{Tree: now.Tree, Taken: time.Now().UTC(), Large: now.Large, Nested: now.Nested}
 	if len(back) == 0 {
 		return plan, nil
@@ -113,81 +79,59 @@ func asGone(err error) error {
 }
 
 func (r *Return) stay(path string, reason Reason) {
-	if !slices.ContainsFunc(r.Stays, func(known Staying) bool { return known.Path == path }) {
-		r.Stays = append(r.Stays, Staying{Path: path, Reason: reason})
+	if !slices.ContainsFunc(r.Stays, func(known Omitted) bool { return known.Path == path }) {
+		r.Stays = append(r.Stays, Omitted{Path: path, Why: reason})
 	}
 }
 
-func largeOnes(before, after, now map[string]Mark) []Staying {
-	var stays []Staying
+func largeOnes(before, after, now map[string]Mark) []Omitted {
+	var stays []Omitted
 	for _, file := range withLarge(nil, before, after) {
 		was, wasLarge := before[file.Path]
 		is, isLarge := now[file.Path]
 		if wasLarge != isLarge || !was.isSame(is) {
-			stays = append(stays, Staying{Path: file.Path, Reason: StaysLarge})
+			stays = append(stays, Omitted{Path: file.Path, Why: TooLarge})
 		}
 	}
 	return stays
 }
 
-func backwards(turned, later []step) []step {
-	since := map[string]entry{}
+func backwards(turned, later []entry) []entry {
+	since := map[string]version{}
 	for _, one := range later {
 		since[one.path] = one.is
 	}
-	var back []step
+	var back []entry
 	for _, one := range turned {
 		now, isLater := since[one.path]
 		if !isLater {
 			now = one.is
 		}
 		if now != one.was {
-			back = append(back, step{path: one.path, was: now, is: one.was})
+			back = append(back, entry{path: one.path, was: now, is: one.was})
 		}
 	}
 	return back
 }
 
-func reasonToStay(one step, prefix string, later []step, large ...map[string]Mark) (Reason, bool) {
+func reasonToStay(one entry, prefix string, later []entry, large ...map[string]Mark) (Reason, bool) {
 	path := strings.TrimPrefix(one.path, prefix)
 	switch {
 	case slices.ContainsFunc(large, func(marks map[string]Mark) bool { _, isLarge := marks[path]; return isLarge }):
-		return StaysLarge, true
-	case one.was.mode == gitlink || one.is.mode == gitlink:
-		return StaysNested, true
-	case slices.ContainsFunc(later, func(other step) bool { return other.path == one.path }):
-		return StaysChangedLater, true
+		return TooLarge, true
+	case one.was.isModule() || one.is.isModule():
+		return OwnRepository, true
+	case slices.ContainsFunc(later, func(other entry) bool { return other.path == one.path }):
+		return ChangedLater, true
 	default:
 		return 0, false
 	}
 }
 
-func (p private) steps(ctx context.Context, from, to string) ([]step, error) {
-	if from == to {
-		return nil, nil
-	}
-	output, err := p.run(ctx, nil, "diff-tree", "-r", "-z", "--raw", "--no-renames", "--no-abbrev", from, to)
-	if err != nil {
-		return nil, fmt.Errorf("compare two states of a folder: %w", err)
-	}
-	fields := records(output)
-	var found []step
-	for index := 0; index+1 < len(fields); index += 2 {
-		parts := strings.Fields(strings.TrimPrefix(fields[index], ":"))
-		if len(parts) != 5 {
-			return nil, errors.New("git listed changes in an unknown way")
-		}
-		found = append(found, step{
-			path: fields[index+1], was: entry{mode: parts[0], content: parts[2]}, is: entry{mode: parts[1], content: parts[3]},
-		})
-	}
-	return found, nil
-}
-
-func (p private) has(ctx context.Context, back []step) error {
+func (p private) has(ctx context.Context, back []entry) error {
 	var wanted strings.Builder
 	for _, one := range back {
-		if one.is.isThere() {
+		if !one.isGone() {
 			wanted.WriteString(one.is.content + "\n")
 		}
 	}
@@ -201,24 +145,15 @@ func (p private) has(ctx context.Context, back []step) error {
 	return nil
 }
 
-func (p private) treeWith(ctx context.Context, tree string, steps []step) (string, error) {
+func (p private) treeWith(ctx context.Context, tree string, back []entry) (string, error) {
 	draft := p.viewing()
 	draft.leave()
 	defer draft.leave()
 	if _, err := draft.run(ctx, nil, "read-tree", tree); err != nil {
 		return "", fmt.Errorf("read a state of a folder: %w", err)
 	}
-	var gone, there []string
-	for _, one := range steps {
-		line := one.is.mode + " " + one.is.content + "\t" + one.path
-		if one.is.isThere() {
-			there = append(there, line)
-		} else {
-			gone = append(gone, "0"+strings.TrimPrefix(line, noMode))
-		}
-	}
-	if _, err := draft.run(ctx, joined(slices.Concat(gone, there)), "update-index", "-z", "--index-info"); err != nil {
-		return "", fmt.Errorf("put a state of a folder together: %w", err)
+	if err := draft.enter(ctx, back); err != nil {
+		return "", err
 	}
 	return draft.writeTree(ctx)
 }
@@ -241,10 +176,10 @@ type ground struct {
 	leaving map[string]bool
 }
 
-func newGround(top string, back []step) ground {
+func newGround(top string, back []entry) ground {
 	leaving := map[string]bool{}
 	for _, one := range back {
-		if one.was.isThere() && !one.is.isThere() {
+		if one.isGone() && !one.isNew() {
 			leaving[one.path] = true
 		}
 	}
@@ -307,19 +242,11 @@ func (p Program) CommitsSince(ctx context.Context, baseline Baseline, from Snaps
 	if from.Commit == "" {
 		return Commits{}, nil
 	}
-	made, err := p.countAfter(ctx, baseline.Folder, from.Commit)
+	sinceThen := []string{"--first-parent", "HEAD", "--not", from.Commit}
+	made, err := p.countCommits(ctx, baseline.Folder, sinceThen...)
 	if err != nil || made == 0 {
 		return Commits{}, err
 	}
-	loose, err := p.countAfter(ctx, baseline.Folder, from.Commit, "--remotes")
+	loose, err := p.countCommits(ctx, baseline.Folder, append(sinceThen, "--remotes")...)
 	return Commits{Made: made, Pushed: made - loose}, err
-}
-
-func (p Program) countAfter(ctx context.Context, folder, commit string, excluding ...string) (int64, error) {
-	arguments := append([]string{"rev-list", "--count", "--first-parent", "HEAD", "--not", commit}, excluding...)
-	output, err := p.read(ctx, call{folder: folder, arguments: arguments})
-	if err != nil {
-		return 0, fmt.Errorf("count the commits of a turn: %w", err)
-	}
-	return strconv.ParseInt(strings.TrimSpace(string(output)), 10, 64)
 }

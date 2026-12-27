@@ -109,7 +109,7 @@ func (p Program) LookForUncommitted(ctx context.Context, directory, folder strin
 	if err != nil {
 		return Uncommitted{}, err
 	}
-	commit, _, err := p.current(ctx, folder)
+	commit, err := p.commitIn(ctx, folder)
 	if err != nil {
 		return Uncommitted{}, err
 	}

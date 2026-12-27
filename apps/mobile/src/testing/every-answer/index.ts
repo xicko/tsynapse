@@ -8,6 +8,8 @@ import { hubAnswers } from './hub.ts';
 import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
 import { oneAgentAnswers } from './one-agent.ts';
+import { pullAnswers } from './pulls.ts';
+import { ruleAnswers } from './rules.ts';
 import { takeBackAnswers } from './take-back.ts';
 
 export { ids, now } from './basics.ts';
@@ -23,5 +25,7 @@ export const everyAnswer: EveryAnswer = {
   ...messageAnswers,
   ...newestAnswers,
   ...oneAgentAnswers,
+  ...pullAnswers,
+  ...ruleAnswers,
   ...takeBackAnswers,
 };

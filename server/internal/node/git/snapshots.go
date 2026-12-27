@@ -64,14 +64,6 @@ func (p Program) Snapshot(ctx context.Context, directory string, baseline Baseli
 	}, nil
 }
 
-func (p Program) commitIn(ctx context.Context, folder string) (string, error) {
-	commit, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-	if err != nil {
-		return "", fmt.Errorf("find the commit of a folder: %w", err)
-	}
-	return commit, nil
-}
-
 func (p private) follow(ctx context.Context, beginning string) error {
 	if err := copyIndex(beginning, p.indexPath()); err != nil {
 		return err

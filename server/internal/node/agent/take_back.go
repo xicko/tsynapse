@@ -24,10 +24,10 @@ var (
 	errHalfReturned = nodelink.Errorf(nodelink.CodeInternal, "Git put back only a part of the files. The changes show what is different")
 
 	stayReasons = map[git.Reason]string{
-		git.StaysLarge:        nodelink.StaysLarge,
-		git.StaysNested:       nodelink.StaysNested,
-		git.StaysChangedLater: nodelink.StaysChangedLater,
-		git.StaysInTheWay:     nodelink.StaysInTheWay,
+		git.TooLarge:      nodelink.StaysLarge,
+		git.OwnRepository: nodelink.StaysNested,
+		git.ChangedLater:  nodelink.StaysChangedLater,
+		git.InTheWay:      nodelink.StaysInTheWay,
 	}
 )
 
@@ -111,7 +111,7 @@ func (n *notes) takeBack(ctx context.Context, state string) (nodelink.AgentTakeB
 		Changes: listed(found, last.Began), Commits: commits.Made, Pushed: commits.Pushed,
 	}
 	for _, staying := range plan.Stays[:min(len(plan.Stays), staysListed)] {
-		answer.Stays = append(answer.Stays, nodelink.AgentStaying{Path: staying.Path, Reason: stayReasons[staying.Reason]})
+		answer.Stays = append(answer.Stays, nodelink.AgentStaying{Path: staying.Path, Reason: stayReasons[staying.Why]})
 	}
 	answer.StaysUnlisted = int64(len(plan.Stays) - len(answer.Stays))
 	if plan.IsNothing() {

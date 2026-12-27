@@ -23,18 +23,14 @@ type State struct {
 }
 
 func (p Program) State(ctx context.Context, place Place) (State, error) {
-	commit, err := p.commitIn(ctx, place.Folder)
+	commit, branch, err := p.current(ctx, place.Folder)
 	if err != nil {
 		return State{}, err
 	}
 	if commit == "" {
 		return State{}, ErrNoCommit
 	}
-	head, err := p.answers(ctx, place.Folder, "symbolic-ref", "--quiet", "HEAD")
-	if err != nil {
-		return State{}, fmt.Errorf("find the branch of a folder: %w", err)
-	}
-	state := State{Branch: strings.TrimPrefix(head, localBranches), commit: commit}
+	state := State{Branch: branch, commit: commit}
 	remotes, err := p.remotes(ctx, place.Folder)
 	if err != nil || len(remotes) == 0 {
 		return state, err
@@ -48,15 +44,22 @@ func (p Program) State(ctx context.Context, place Place) (State, error) {
 }
 
 func (p Program) current(ctx context.Context, folder string) (commit, branch string, err error) {
-	commit, err = p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-	if err != nil {
-		return "", "", fmt.Errorf("find the commit of a folder: %w", err)
+	if commit, err = p.commitIn(ctx, folder); err != nil {
+		return "", "", err
 	}
 	head, err := p.answers(ctx, folder, "symbolic-ref", "--quiet", "HEAD")
 	if err != nil {
 		return "", "", fmt.Errorf("find the branch of a folder: %w", err)
 	}
 	return commit, strings.TrimPrefix(head, localBranches), nil
+}
+
+func (p Program) commitIn(ctx context.Context, folder string) (string, error) {
+	commit, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("find the commit of a folder: %w", err)
+	}
+	return commit, nil
 }
 
 func (p Program) CountUncommitted(ctx context.Context, directory string, place Place, state State) (int64, error) {
@@ -99,9 +102,13 @@ func (p Program) pushRemoteOf(ctx context.Context, folder, branch string) (strin
 }
 
 func (p Program) CountUnpushed(ctx context.Context, folder, commit string) (int64, error) {
-	output, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-list", "--count", commit, "--not", "--remotes"}})
+	return p.countCommits(ctx, folder, commit, "--not", "--remotes")
+}
+
+func (p Program) countCommits(ctx context.Context, folder string, which ...string) (int64, error) {
+	output, err := p.read(ctx, call{folder: folder, arguments: append([]string{"rev-list", "--count"}, which...)})
 	if err != nil {
-		return 0, fmt.Errorf("count the commits that are not pushed: %w", err)
+		return 0, fmt.Errorf("count commits: %w", err)
 	}
 	return strconv.ParseInt(strings.TrimSpace(string(output)), 10, 64)
 }

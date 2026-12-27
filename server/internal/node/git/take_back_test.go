@@ -25,10 +25,10 @@ func (b *bench) plan(baseline Baseline, from Snapshot, to *Snapshot) Return {
 func (b *bench) takeBack(baseline Baseline, from, to Snapshot, wantedStays ...string) Snapshot {
 	b.t.Helper()
 	plan := b.plan(baseline, from, &to)
-	names := map[Reason]string{StaysLarge: "large", StaysNested: "nested", StaysChangedLater: "later", StaysInTheWay: "in the way"}
+	names := map[Reason]string{TooLarge: "large", OwnRepository: "nested", ChangedLater: "later", InTheWay: "in the way"}
 	var stays []string
 	for _, staying := range plan.Stays {
-		stays = append(stays, fmt.Sprintf("%s %s", staying.Path, names[staying.Reason]))
+		stays = append(stays, fmt.Sprintf("%s %s", staying.Path, names[staying.Why]))
 	}
 	if !slices.Equal(stays, wantedStays) {
 		b.t.Fatalf("%q stay instead of %q", stays, wantedStays)
@@ -208,7 +208,7 @@ func TestAStateThatIsNotCompleteIsNotPutBack(t *testing.T) {
 	b.write("a.txt", "two\n")
 	to := b.snapshot(baseline)
 	inside := b.program.following(b.directory, baseline)
-	steps, err := inside.steps(t.Context(), from.Tree, to.Tree)
+	steps, err := inside.between(t.Context(), from.Tree, to.Tree)
 	if err != nil || len(steps) != 1 {
 		t.Fatalf("the turn changed %v, %v", steps, err)
 	}

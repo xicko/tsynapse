@@ -123,7 +123,7 @@ func (p Program) fill(ctx context.Context, directory, path, commit string) error
 }
 
 func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree Worktree) (Left, error) {
-	unique, err := p.countCommits(ctx, worktree.Repository, localBranches+worktree.Branch, "--exclude="+worktree.Branch)
+	unique, err := p.countLoose(ctx, worktree.Repository, localBranches+worktree.Branch, "--exclude="+worktree.Branch)
 	if err != nil {
 		return Left{}, err
 	}
@@ -138,7 +138,7 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	if err != nil {
 		return Left{}, err
 	}
-	loose, err := p.countCommits(ctx, worktree.Path, commit)
+	loose, err := p.countLoose(ctx, worktree.Path, commit)
 	if err != nil {
 		return Left{}, err
 	}
@@ -165,7 +165,7 @@ func (p Program) headOf(ctx context.Context, folder string) (string, error) {
 	return strings.TrimSpace(string(head)), nil
 }
 
-func (p Program) countCommits(ctx context.Context, folder, from string, excluding ...string) (int64, error) {
+func (p Program) countLoose(ctx context.Context, folder, from string, excluding ...string) (int64, error) {
 	known, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-parse", "--verify", "--quiet", from + "^{commit}"}})
 	var failed *failure
 	if errors.As(err, &failed) && failed.code == 1 {
@@ -174,12 +174,7 @@ func (p Program) countCommits(ctx context.Context, folder, from string, excludin
 	if err != nil {
 		return 0, fmt.Errorf("find a commit: %w", err)
 	}
-	arguments := slices.Concat([]string{"rev-list", "--count", strings.TrimSpace(string(known)), "--not"}, excluding, []string{"--branches", "--remotes", "--tags"})
-	output, err := p.read(ctx, call{folder: folder, arguments: arguments})
-	if err != nil {
-		return 0, fmt.Errorf("count the commits of a worktree: %w", err)
-	}
-	return strconv.ParseInt(strings.TrimSpace(string(output)), 10, 64)
+	return p.countCommits(ctx, folder, slices.Concat([]string{strings.TrimSpace(string(known)), "--not"}, excluding, []string{"--branches", "--remotes", "--tags"})...)
 }
 
 func (p private) changedFiles(ctx context.Context, place Place, commit string) ([]string, error) {

@@ -16,49 +16,16 @@ import (
 	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
-type Reason int
-
 const (
-	TooLarge Reason = iota
-	LooksSecret
-	NeedsFilter
-	OwnRepository
+	unset   = "unset"
+	unknown = "unspecified"
 )
-
-const (
-	noMode     = "000000"
-	moduleKind = "160000"
-	partsOfRaw = 5
-	unset      = "unset"
-	unknown    = "unspecified"
-)
-
-var errListing = errors.New("git listed files in an unknown way")
-
-type Omitted struct {
-	Path string
-	Why  Reason
-}
 
 type gathered struct {
 	tree    string
 	files   []string
 	omitted []Omitted
 }
-
-type entry struct {
-	path     string
-	mode     string
-	content  string
-	oldMode  string
-	previous string
-}
-
-func (e entry) isGone() bool { return e.mode == noMode }
-
-func (e entry) isNew() bool { return e.oldMode == noMode }
-
-func (e entry) isModule() bool { return e.mode == moduleKind }
 
 func (p private) gather(ctx context.Context, place Place, commit string) (gathered, error) {
 	if err := copyIndex(place.index, p.indexPath()); err != nil {
@@ -102,7 +69,7 @@ func (p private) gather(ctx context.Context, place Place, commit string) (gather
 			found.files = append(found.files, one.path)
 		}
 	}
-	slices.SortFunc(found.omitted, func(one, other Omitted) int { return strings.Compare(one.Path, other.Path) })
+	slices.SortFunc(found.omitted, byPath)
 	return found, nil
 }
 
@@ -111,19 +78,7 @@ func (p private) different(ctx context.Context, place Place, commit string) ([]e
 	if err != nil {
 		return nil, err
 	}
-	output, err := p.run(ctx, nil, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff", cmp.Or(commit, place.nothing()), tree, "--")
-	if err != nil {
-		return nil, fmt.Errorf("compare a folder with its commit: %w", err)
-	}
-	var entries []entry
-	for pair := range slices.Chunk(records(output), 2) {
-		details := strings.Fields(strings.TrimPrefix(pair[0], ":"))
-		if len(pair) != 2 || len(details) != partsOfRaw {
-			return nil, errListing
-		}
-		entries = append(entries, entry{path: pair[1], oldMode: details[0], mode: details[1], previous: details[2], content: details[3]})
-	}
-	return entries, nil
+	return p.between(ctx, cmp.Or(commit, place.nothing()), tree)
 }
 
 func (p private) keptBack(ctx context.Context, entries []entry) (map[string]Reason, error) {
@@ -134,13 +89,13 @@ func (p private) keptBack(ctx context.Context, entries []entry) (map[string]Reas
 	var unsure []string
 	for _, one := range entries {
 		switch _, isKept := why[one.path]; {
-		case isKept, one.isGone(), one.isModule():
+		case isKept, one.isGone(), one.is.isModule():
 		case one.isNew() && secrecy.IsSecretFile(one.path):
 			why[one.path] = LooksSecret
 		default:
-			unsure = append(unsure, one.content)
+			unsure = append(unsure, one.is.content)
 			if !one.isNew() {
-				unsure = append(unsure, one.previous)
+				unsure = append(unsure, one.was.content)
 			}
 		}
 	}
@@ -154,7 +109,7 @@ func (p private) keptBack(ctx context.Context, entries []entry) (map[string]Reas
 		return nil, err
 	}
 	for _, one := range entries {
-		if withKey[one.content] && !withKey[one.previous] && !one.isGone() {
+		if withKey[one.is.content] && !withKey[one.was.content] && !one.isGone() {
 			why[one.path] = LooksSecret
 		}
 	}
@@ -164,7 +119,7 @@ func (p private) keptBack(ctx context.Context, entries []entry) (map[string]Reas
 func (p private) findFiltered(ctx context.Context, entries []entry, why map[string]Reason) error {
 	var paths []string
 	for _, one := range entries {
-		if !one.isGone() && !one.isModule() {
+		if !one.isGone() && !one.is.isModule() {
 			paths = append(paths, one.path)
 		}
 	}
@@ -187,19 +142,13 @@ func (p private) findFiltered(ctx context.Context, entries []entry, why map[stri
 }
 
 func (p private) undo(ctx context.Context, entries []entry, why map[string]Reason) error {
-	var lines []string
+	var kept []entry
 	for _, one := range entries {
 		if _, isKept := why[one.path]; isKept {
-			lines = append(lines, one.oldMode+" "+one.previous+"\t"+one.path)
+			kept = append(kept, one.reversed())
 		}
 	}
-	if len(lines) == 0 {
-		return nil
-	}
-	if _, err := p.run(ctx, joined(lines), "update-index", "-z", "--add", "--replace", "--index-info"); err != nil {
-		return fmt.Errorf("leave files out: %w", err)
-	}
-	return nil
+	return p.enter(ctx, kept)
 }
 
 func (p private) eachContent(ctx context.Context, ids []string, look func(id string, content []byte)) error {
