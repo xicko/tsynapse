@@ -35,6 +35,7 @@ type CellProps = {
   readonly role: 'button' | 'radio';
   readonly chosen: boolean;
   readonly marked?: boolean;
+  readonly inSpan?: boolean;
   readonly disabled?: boolean;
   readonly inTabOrder: boolean;
   readonly onReach?: (() => void) | undefined;
@@ -55,6 +56,7 @@ export function Cell({
   role,
   chosen,
   marked = false,
+  inSpan = false,
   disabled = false,
   inTabOrder,
   onReach,
@@ -78,7 +80,7 @@ export function Cell({
       <Text
         fontSize="$3"
         fontWeight={chosen || marked ? '600' : '400'}
-        color={chosen ? '$onSolid' : '$color'}
+        color={chosen ? '$onSolid' : inSpan ? '$accentText' : '$color'}
         numberOfLines={1}
       >
         {text}

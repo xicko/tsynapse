@@ -39,7 +39,7 @@ export function DateSpanField({
       closesAtOnce={false}
       value={value && dateSpanText(value)}
       inWords={(span) => span.split('/').map(dayInWords).join(' to ')}
-      noteOf={howManyDays}
+      noteOf={(span) => (span ? howManyDays(span) : 'Choose the first day, then the last one')}
       loadChoosing={loadChoosing}
       earliest={earliest}
       latest={latest}

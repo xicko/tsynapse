@@ -60,7 +60,7 @@ function PickerBody({ request, Choosing }: Opened) {
               if (closesAtOnce && next) close({ value: next });
             }}
           />
-          <FieldNote hint={value && noteOf?.(value)} error={problem} />
+          <FieldNote hint={noteOf?.(value)} error={problem} />
         </YStack>
       </ScrollView>
       <SheetButtons>

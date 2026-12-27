@@ -25,7 +25,7 @@ export function TimeSpanField({ value, onChange, ...field }: FieldOf<TimeSpan | 
       closesAtOnce={false}
       value={value && timeSpanText(value)}
       inWords={(span) => asTimeSpan.shown(span).replace(' – ', ' to ')}
-      noteOf={howLong}
+      noteOf={(span) => (span ? howLong(span) : 'Choose both times')}
       loadChoosing={loadChoosing}
       problemOf={problemInTimes}
       onChange={(span) => onChange(timeSpanOf(span))}

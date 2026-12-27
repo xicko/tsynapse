@@ -22,7 +22,7 @@ export function DaysField({
       closesAtOnce={false}
       value={value.length > 0 ? value.join(',') : undefined}
       inWords={(days) => `${countOfDays(days)}: ${asDays.shown(days)}`}
-      noteOf={countOfDays}
+      noteOf={(days) => (days ? countOfDays(days) : 'Choose one day or more')}
       loadChoosing={loadChoosing}
       onChange={(days) => onChange(days?.split(',') ?? [])}
     />

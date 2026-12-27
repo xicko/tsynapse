@@ -71,6 +71,7 @@ test('a span reaches into the next month and stays there', async () => {
     />
   ));
   press('button', 'Friday, 26 December 2031');
+  expect(screen.getByText('Choose the first day, then the last one')).toBeOnTheScreen();
   press('button', 'The month after');
   fireEvent.press(await screen.findByRole('button', { name: 'Saturday, 3 January 2032' }));
   expect(

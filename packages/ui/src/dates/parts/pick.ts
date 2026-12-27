@@ -13,7 +13,7 @@ export type PickRequest = DayLimits & {
   readonly canBeEmpty: boolean;
   readonly closesAtOnce: boolean;
   readonly problemOf?: (value: string) => string | undefined;
-  readonly noteOf?: (value: string) => string | undefined;
+  readonly noteOf?: (value: string | undefined) => string;
 };
 
 export type ChoosingProps = {

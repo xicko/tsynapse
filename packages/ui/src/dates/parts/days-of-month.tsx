@@ -49,8 +49,7 @@ function Band({ span, children }: BandProps) {
   const right = span === (isMirrored ? 'first' : 'last') ? '$4' : 0;
   return (
     <View
-      theme="selected"
-      bg="$background"
+      bg="$accentSurface"
       borderTopLeftRadius={left}
       borderBottomLeftRadius={left}
       borderTopRightRadius={right}
@@ -109,6 +108,7 @@ export function DaysOfMonth({ label, state, today, lookOf, onReach, onChoose }: 
                     said={words.filter(Boolean).join(', ')}
                     chosen={chosen}
                     marked={isToday}
+                    inSpan={span === 'between'}
                     disabled={isOff}
                     inTabOrder={isSameDay(day, focusedDate)}
                     onReach={onReach && (() => onReach(day))}
