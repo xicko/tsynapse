@@ -8,7 +8,13 @@ import { markRelease } from '../../scripts/last-release.mjs';
 import { withLicenses } from '../../scripts/licenses/go.mjs';
 import { forgetOldReleases } from './archives.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
-import { archiveOptions, packPrograms, writeChecksums, writeManifest } from './contents.mjs';
+import {
+  archiveOptions,
+  nameWebPage,
+  packPrograms,
+  writeChecksums,
+  writeManifest,
+} from './contents.mjs';
 import { releaseSigner } from './keys.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
 import {
@@ -66,6 +72,7 @@ async function build({ version, signer, plan, onlyMacos, isPublished }) {
   if (!onlyMacos) {
     run('pnpm', ['turbo', 'run', 'build', '--filter=@tsynapse/mobile']);
     await cp(join(root, 'apps', 'mobile', 'dist'), join(folder, 'web'), { recursive: true });
+    await nameWebPage(join(folder, 'web'), version);
     await buildPrograms(given, version, builtAt);
   }
   const apps = await buildApps(plan, { version, builtAt, folder: given });

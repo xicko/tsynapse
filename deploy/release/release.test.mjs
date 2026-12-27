@@ -16,7 +16,13 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
-import { archiveOptions, packPrograms, writeChecksums, writeManifest } from './contents.mjs';
+import {
+  archiveOptions,
+  nameWebPage,
+  packPrograms,
+  writeChecksums,
+  writeManifest,
+} from './contents.mjs';
 import { minimumMacOSOf } from './macos.mjs';
 import { checkVersion, goBuild, goVersionOf, programs } from './programs.mjs';
 
@@ -113,6 +119,20 @@ test('a program for macOS 12 that needs a newer one stops the release', async (t
       },
     ],
   });
+});
+
+test('the web page carries the name of its release', async (t) => {
+  const folder = folderFor(t);
+  const page = join(folder, 'index.html');
+  writeFileSync(page, '<head><title>app</title></head><body></body>');
+  await nameWebPage(folder, '2026-12-22-0123456789ab');
+  assert.equal(
+    readFileSync(page, 'utf8'),
+    '<head><title>app</title><meta name="release" content="2026-12-22-0123456789ab">\n</head><body></body>',
+  );
+  await assert.rejects(nameWebPage(folder, '"><script>'), /cannot be a version/);
+  writeFileSync(page, 'no page');
+  await assert.rejects(nameWebPage(folder, '1'), /no head/);
 });
 
 test('the checksums cover every file and notice a change', async (t) => {

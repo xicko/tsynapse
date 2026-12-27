@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 
 import { minimumMacOSOf } from './macos.mjs';
+import { checkVersion } from './programs.mjs';
 import { signRelease } from './signing.mjs';
 
 export const checksumsName = 'SHA256SUMS';
@@ -47,6 +48,14 @@ export async function writeManifest({ folder, version, builtAt, programs, apps =
   const keys = signer?.lists?.length > 0 ? signer.lists : undefined;
   const manifest = JSON.stringify({ ...release, ...signed, keys }, null, 2);
   await writeFile(join(folder, 'programs.json'), `${manifest}\n`);
+}
+
+export async function nameWebPage(folder, version) {
+  const page = join(folder, 'index.html');
+  const html = await readFile(page, 'utf8');
+  if (!html.includes('</head>')) throw new Error('index.html has no head');
+  const name = `<meta name="release" content="${checkVersion(version)}">\n</head>`;
+  await writeFile(page, html.replace('</head>', name));
 }
 
 export async function packPrograms(folder) {
