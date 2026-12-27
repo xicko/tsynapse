@@ -87,7 +87,7 @@ test('a row leads to its place in the chat', async () => {
   const app = await openWith(artifact(805, {}));
   fireEvent.press(await tab('Artifacts, 1'));
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ view: 'artifacts' }));
-  fireEvent(await button(/^The plan, /), 'longPress', { nativeEvent: {} });
+  await press('More for The plan');
   await press('Show in the chat');
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ at: '2' }));
   expect(await tab('Chat')).toBeSelected();

@@ -1,10 +1,20 @@
-import type { AgentArtifact } from '@tsynapse/api';
-import { ChevronRight, Check, MessageSquareText } from '@tamagui/lucide-icons';
-import { Button, Reveal, Row, StatusDot, Text, type MenuItem } from '@tsynapse/ui';
+import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
+import { Check, Ellipsis, MessageSquareText } from '@tamagui/lucide-icons';
+import {
+  Button,
+  IconButton,
+  Reveal,
+  Row,
+  showMenu,
+  StatusDot,
+  Text,
+  type MenuItem,
+} from '@tsynapse/ui';
 import { useState } from 'react';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { PictureViewer } from '@/features/files/view/picture-viewer';
+import { showFailure } from '@/hub/show-failure';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { openPage } from '@/navigation/places';
 import { GroupedList } from '@/queries/grouped-list';
@@ -47,21 +57,29 @@ function ArtifactRow({ artifact, now, onOpen, onShowInChat, onReviewed }: Artifa
       : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
   ];
   return (
-    <Row
-      icon={iconOf(artifact)}
-      title={title}
-      titleLines={2}
-      detail={detail}
-      label={[title, detail, reviewed ? undefined : 'to review'].filter(Boolean).join(', ')}
-      trailing={
-        <XStack items="center" gap="$2">
-          {reviewed ? null : <StatusDot tone="accent" />}
-          <ChevronRight size="$icon.standard" color="$textFaint" />
-        </XStack>
-      }
-      actions={actions}
-      onPress={onOpen}
-    />
+    <XStack items="center">
+      <View flex={1} minW={0}>
+        <Row
+          icon={iconOf(artifact)}
+          title={title}
+          titleLines={2}
+          detail={detail}
+          label={[title, detail, reviewed ? undefined : 'to review'].filter(Boolean).join(', ')}
+          trailing={reviewed ? null : <StatusDot tone="accent" />}
+          actions={actions}
+          onPress={onOpen}
+        />
+      </View>
+      {actions.length > 0 ? (
+        <View pr="$2">
+          <IconButton
+            label={`More for ${title}`}
+            icon={Ellipsis}
+            onPress={(pressed) => showMenu(title, actions, pressed)}
+          />
+        </View>
+      ) : null}
+    </XStack>
   );
 }
 
@@ -97,6 +115,8 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
   const [picture, setPicture] = useState<AgentArtifact>();
   const newest = query.data?.[0]?.id;
 
+  const mark = (body: ReviewArtifactsInputBody) =>
+    review(body, { onError: (error) => showFailure('Not marked', error) });
   const open = (artifact: AgentArtifact) => {
     const { id, kind, contentId, address, reviewed } = artifact;
     if (!reviewed) review({ ids: [id] });
@@ -118,7 +138,7 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
         header={
           <ReviewAll
             toReview={newest ? toReview : 0}
-            onPress={() => newest && review({ sessionId, through: newest })}
+            onPress={() => newest && mark({ sessionId, through: newest })}
           />
         }
         groupsOf={(artifacts) => byDay(artifacts, now)}
@@ -129,7 +149,7 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
             now={now}
             onOpen={() => open(artifact)}
             onShowInChat={() => onShowInChat(artifact.sequence)}
-            onReviewed={() => review({ ids: [artifact.id] })}
+            onReviewed={() => mark({ ids: [artifact.id] })}
           />
         )}
       />
