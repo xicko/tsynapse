@@ -6,7 +6,8 @@ import type { DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { useHubStore } from '@/hub/hub-store';
 import desktopState from '@/testing/desktop-state.json';
-import { installFakeHub } from '@/testing/fake-hub';
+import { installFakeHub, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 
 const hub = installFakeHub();
@@ -62,6 +63,22 @@ test('a hub that does not say how it is doing still leads to its backups', async
   expect(await screen.findByText('the database is away')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^Backups/ }));
   await waitFor(() => expect(app.getPathname()).toBe('/hub/backups'));
+});
+
+test('Wake on LAN stands in its place while the settings load, and says when they fail', async () => {
+  const slow = createGate();
+  hub.respond('get', '/settings', async () => {
+    await slow.pass();
+    return problem(500, { detail: 'the database is away' });
+  });
+  await openApp(hub, '/hub');
+  const wake = () => screen.getByRole('switch', { name: 'Wake on LAN' });
+  await waitFor(() => expect(wake()).toBeBusy());
+  expect(wake()).toBeDisabled();
+  slow.open();
+  expect(await screen.findByText(/^Did not load: .*the settings/)).toBeOnTheScreen();
+  expect(wake()).not.toBeBusy();
+  expect(wake()).toBeDisabled();
 });
 
 test('the page says what takes the room, and an older hub leaves that out', async () => {

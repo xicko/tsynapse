@@ -9,13 +9,15 @@ export function WakeSwitch() {
   const { query, settings, unsaved, waits } = useSettings();
   useTellMissing(query, t`the settings`);
   const { mutate } = useChangeSettings();
-  if (!settings) return null;
+  const state = query.isLoading
+    ? { saving: true }
+    : switchState(unsaved.wakeEnabled !== undefined, waits);
   return (
     <SwitchRow
       label={t`Wake on LAN`}
       icon="power"
-      value={settings.wakeEnabled}
-      {...switchState(unsaved.wakeEnabled !== undefined, waits)}
+      value={settings?.wakeEnabled}
+      {...state}
       onChange={(wakeEnabled) => mutate({ wakeEnabled })}
     />
   );
