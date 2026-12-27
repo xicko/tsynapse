@@ -3,6 +3,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
+import { AnswerArea } from './answer-area';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
 import { blockApp } from './notification-menu';
@@ -44,6 +45,7 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
             <SheetScroll>
               <NotificationText notification={loaded} />
             </SheetScroll>
+            <AnswerArea notification={loaded} />
             <NotificationActions
               notification={loaded}
               onOnly={(app) => void SheetManager.hide(sheetId, { payload: app })}

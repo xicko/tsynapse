@@ -3,6 +3,7 @@ import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 
+import { AnswerArea } from './answer-area';
 import { AppIcon } from './app-icon';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
@@ -41,6 +42,7 @@ export function NotificationPage({ notificationId, onOnly, onDelete }: Notificat
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
             <Heading notification={notification} />
             <NotificationText notification={notification} />
+            <AnswerArea notification={notification} />
             <NotificationActions
               notification={notification}
               onOnly={onOnly}

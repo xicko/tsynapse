@@ -1,4 +1,4 @@
-import type { Notification } from '@tsynapse/api';
+import type { Notification, NotificationButton } from '@tsynapse/api';
 
 type Shown = Pick<Notification, 'id' | 'deviceId' | 'appId' | 'dismissedAt' | 'alsoOn'>;
 
@@ -16,6 +16,27 @@ export const appIdsOf = (shown: Shown) => [
 
 export const dismissedAtOf = (shown: Shown) =>
   everyPlaceOf(shown).find(({ dismissedAt }) => dismissedAt)?.dismissedAt;
+
+export type Offer = {
+  readonly notificationId: string;
+  readonly deviceId: string;
+  readonly answerable: boolean;
+  readonly buttons: readonly NotificationButton[];
+};
+
+export function offerOf(notification: Notification): Offer | undefined {
+  const offers = [notification, ...(notification.alsoOn ?? [])]
+    .filter(({ dismissedAt }) => !dismissedAt)
+    .map(({ id, deviceId, answerable = false, buttons = [] }) => ({
+      notificationId: id,
+      deviceId,
+      answerable,
+      buttons,
+    }));
+  return (
+    offers.find(({ answerable }) => answerable) ?? offers.find(({ buttons }) => buttons.length > 0)
+  );
+}
 
 export function firstPlaceOf(shown: Shown): string {
   const [first] = everyPlaceOf(shown)
