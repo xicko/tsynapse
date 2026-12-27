@@ -39,9 +39,10 @@ export function MessageSettings() {
             onPress={() => router.push('/settings/noted')}
           />
         </Group>
-        {settings?.morningAt === undefined ? null : (
+        {settings && settings.morningAt === undefined ? null : (
           <MorningTime
-            at={settings.morningAt}
+            at={settings?.morningAt}
+            loading={query.isLoading}
             waits={unsaved.morningAt !== undefined && waits}
             onChange={(morningAt) => save({ morningAt })}
           />

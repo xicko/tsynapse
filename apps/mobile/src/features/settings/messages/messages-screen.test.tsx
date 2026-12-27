@@ -43,6 +43,7 @@ test('switches cannot be used before the settings are known', async () => {
   renderWithHub(hub, <MessagesScreen />);
   expect(alerts()).toBeDisabled();
   expect(alerts()).toBeBusy();
+  expect(screen.getByRole('button', { name: /^In the morning.*Loading…$/ })).toBeDisabled();
   expect(screen.queryByText('No data')).not.toBeOnTheScreen();
   await act(() => Promise.resolve());
 });
@@ -54,7 +55,7 @@ test.each([
   hub.fail('get', '/settings', status, { detail });
   renderWithHub(hub, <MessageSettings />);
   expect(await screen.findByText(said)).toBeOnTheScreen();
-  expect(screen.getAllByText('No data')).toHaveLength(3);
+  expect(screen.getAllByText('No data')).toHaveLength(4);
   expect(alerts()).not.toBeBusy();
   expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(retries);
 });

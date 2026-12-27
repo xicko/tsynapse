@@ -11862,6 +11862,7 @@ msgid "Loading your computers…"
 msgstr "Компьютеруудыг тань ачаалж байна…"
 
 #: apps/mobile/src/features/panel/panel-row.web.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #: packages/ui/src/components/when-loaded.tsx
 #, fuzzy
 msgid "Loading…"
@@ -13258,6 +13259,7 @@ msgid "No copy yet. Not connected now"
 msgstr "Одоогоор хуулбар алга. Одоо холболтгүй"
 
 #: apps/mobile/src/features/settings/backups/backups-row.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #: packages/ui/src/components/list.tsx
 #, fuzzy
 msgid "No data"
