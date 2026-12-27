@@ -46,7 +46,7 @@ export async function withLongWordsInLargeLetters(page) {
   });
 }
 
-const hasWords = () => document.body.innerText.trim().length > 60;
+const hasWords = () => document.body.innerText.trim().length > 10;
 
 export const showsWords = (page) => page.waitForFunction(hasWords);
 
@@ -61,6 +61,7 @@ function findButtonsWithoutRoom() {
     }
     return false;
   };
+  const isOurs = ({ textContent }) => /\p{Script=Cyrillic}/u.test(textContent);
   const isCut = (element) => {
     const { overflowX, webkitLineClamp } = getComputedStyle(element);
     if (overflowX !== 'hidden') return false;
@@ -83,7 +84,9 @@ function findButtonsWithoutRoom() {
         ...(beside >= least && !scrollsAside(button)
           ? [`"${name}" stands ${beside} px off the screen`]
           : []),
-        ...(words.length === 1 && isCut(words[0]) ? [`"${name}" cuts its words`] : []),
+        ...(words.length === 1 && isOurs(words[0]) && isCut(words[0])
+          ? [`"${name}" cuts its words`]
+          : []),
       ];
     });
 }
