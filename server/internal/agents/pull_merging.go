@@ -20,6 +20,7 @@ const (
 
 	notMerged        = "Not merged: "
 	noLongerByItself = "No longer merged by itself: "
+	stillAtGitHub    = ". GitHub may still merge it"
 )
 
 var (
@@ -28,6 +29,7 @@ var (
 	notByNow = []string{waitsForFailed, waitsForLateChecks, waitsForChange, waitsForDiscussions}
 
 	errGitHubSilent = errors.New("GitHub did not answer the computer")
+	errKeptByGitHub = errors.New("GitHub does not turn off its automatic merge")
 )
 
 type mergeLook struct {
@@ -119,7 +121,7 @@ func leftAtGitHub(row store.AgentPullMerge) string {
 	if !row.ToldGithub {
 		return ""
 	}
-	return ". GitHub may still merge it"
+	return stillAtGitHub
 }
 
 func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest, repair repairStanding) mergeLook {
@@ -147,8 +149,16 @@ func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, f
 }
 
 func (s *Service) holdMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest) mergeLook {
-	isLeft := found.Merge.Later && s.takeFromGitHub(ctx, row) != nil
-	return mergeLook{again: looksSoon, atGitHub: isLeft}
+	if found.Merge.Later || row.ToldGithub {
+		err := s.takeFromGitHub(ctx, row)
+		if errors.Is(err, errKeptByGitHub) {
+			return mergeLook{ended: noLongerByItself + "it has to wait, but " + errKeptByGitHub.Error() + stillAtGitHub, outcome: core.Refused}
+		}
+		if err != nil {
+			s.logger.Warn("a merge was not taken back from GitHub", "pullRequest", row.Number, "error", err)
+		}
+	}
+	return mergeLook{again: looksSoon}
 }
 
 func (s *Service) readFirst(ctx context.Context, row store.AgentPullMerge) mergeLook {
@@ -225,7 +235,11 @@ func isHeldByRule(found *nodelink.AgentWholePullRequest) bool {
 
 func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, because string) mergeLook {
 	if row.ToldGithub {
-		if err := s.takeFromGitHub(ctx, row); err != nil {
+		err := s.takeFromGitHub(ctx, row)
+		if errors.Is(err, errKeptByGitHub) {
+			return mergeLook{ended: noLongerByItself + because + stillAtGitHub, outcome: core.Refused}
+		}
+		if err != nil {
 			return mergeLook{again: looksSoon}
 		}
 	}
@@ -234,13 +248,24 @@ func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, bec
 
 func (s *Service) takeFromGitHub(ctx context.Context, row store.AgentPullMerge) error {
 	done, err := s.tellGitHub(ctx, row, nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestAsk{Directory: row.Directory, Number: row.Number})
-	if err == nil && done.Hindrance != "" {
-		return errGitHubSilent
-	}
-	if err != nil && !nodelink.HasCode(err, nodelink.CodeNotFound) {
+	switch {
+	case err == nil && done.Hindrance != "":
+		return s.keptByGitHub(ctx, row, done.Said)
+	case err != nil && !nodelink.HasCode(err, nodelink.CodeNotFound):
 		return err
 	}
 	return s.noteToldGitHub(ctx, row, false)
+}
+
+func (s *Service) keptByGitHub(ctx context.Context, row store.AgentPullMerge, said string) error {
+	times, err := s.queries.CountAgentPullKeptByGitHub(context.WithoutCancel(ctx), store.CountAgentPullKeptByGitHubParams{ProjectID: row.ProjectID, Number: row.Number})
+	if err != nil {
+		return fmt.Errorf("count how often GitHub kept a merge: %w", err)
+	}
+	if times < mostRefusals {
+		return fmt.Errorf("GitHub refused %d times to turn off its automatic merge: %s", times, said)
+	}
+	return errKeptByGitHub
 }
 
 func (s *Service) tellGitHub(ctx context.Context, row store.AgentPullMerge, method string, ask any) (done nodelink.AgentPullRequestDone, err error) {

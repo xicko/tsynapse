@@ -214,25 +214,26 @@ type AgentProjectKey struct {
 }
 
 type AgentPullMerge struct {
-	ProjectID  uuid.UUID
-	Number     int64
-	Title      string
-	NodeID     string
-	Directory  string
-	Head       string
-	Base       string
-	Method     string
-	Login      string
-	DeviceID   string
-	TurnedOnBy string
-	TurnedOnAt time.Time
-	Checks     int64
-	FewerSince *time.Time
-	AtGithub   bool
-	ToldGithub bool
-	Refusals   int32
-	LookAt     time.Time
-	SeenAt     time.Time
+	ProjectID    uuid.UUID
+	Number       int64
+	Title        string
+	NodeID       string
+	Directory    string
+	Head         string
+	Base         string
+	Method       string
+	Login        string
+	DeviceID     string
+	TurnedOnBy   string
+	TurnedOnAt   time.Time
+	Checks       int64
+	FewerSince   *time.Time
+	AtGithub     bool
+	ToldGithub   bool
+	Refusals     int32
+	LookAt       time.Time
+	SeenAt       time.Time
+	KeptByGithub int32
 }
 
 type AgentPullRepair struct {

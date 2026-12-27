@@ -463,6 +463,22 @@ func (q *Queries) CountAgentProjectSessions(ctx context.Context, ids []uuid.UUID
 	return items, nil
 }
 
+const countAgentPullKeptByGitHub = `-- name: CountAgentPullKeptByGitHub :one
+UPDATE agent_pull_merges SET kept_by_github = kept_by_github + 1 WHERE project_id = $1 AND number = $2 RETURNING kept_by_github
+`
+
+type CountAgentPullKeptByGitHubParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) CountAgentPullKeptByGitHub(ctx context.Context, arg CountAgentPullKeptByGitHubParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countAgentPullKeptByGitHub, arg.ProjectID, arg.Number)
+	var kept_by_github int32
+	err := row.Scan(&kept_by_github)
+	return kept_by_github, err
+}
+
 const countOpenAgentTodos = `-- name: CountOpenAgentTodos :many
 SELECT session.project_id::uuid AS project_id, count(*) AS open
 FROM agent_todos AS todo
@@ -2103,7 +2119,7 @@ func (q *Queries) GetAgentProjectFolder(ctx context.Context, arg GetAgentProject
 }
 
 const getAgentPullMerge = `-- name: GetAgentPullMerge :one
-SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, fewer_since, at_github, told_github, refusals, look_at, seen_at FROM agent_pull_merges WHERE project_id = $1 AND number = $2
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, fewer_since, at_github, told_github, refusals, look_at, seen_at, kept_by_github FROM agent_pull_merges WHERE project_id = $1 AND number = $2
 `
 
 type GetAgentPullMergeParams struct {
@@ -2134,6 +2150,7 @@ func (q *Queries) GetAgentPullMerge(ctx context.Context, arg GetAgentPullMergePa
 		&i.Refusals,
 		&i.LookAt,
 		&i.SeenAt,
+		&i.KeptByGithub,
 	)
 	return i, err
 }
@@ -4206,7 +4223,7 @@ func (q *Queries) ListAgentProjects(ctx context.Context, arg ListAgentProjectsPa
 }
 
 const listAgentPullMerges = `-- name: ListAgentPullMerges :many
-SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, fewer_since, at_github, told_github, refusals, look_at, seen_at FROM agent_pull_merges ORDER BY look_at
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, checks, fewer_since, at_github, told_github, refusals, look_at, seen_at, kept_by_github FROM agent_pull_merges ORDER BY look_at
 `
 
 func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, error) {
@@ -4238,6 +4255,7 @@ func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, er
 			&i.Refusals,
 			&i.LookAt,
 			&i.SeenAt,
+			&i.KeptByGithub,
 		); err != nil {
 			return nil, err
 		}
@@ -7142,7 +7160,7 @@ INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, he
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $13)
 ON CONFLICT (project_id, number) DO UPDATE
 SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method, checks = excluded.checks, fewer_since = NULL,
-    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0, kept_by_github = 0
 `
 
 type MergeAgentPullWhenReadyParams struct {
@@ -7311,7 +7329,7 @@ func (q *Queries) NoteAgentHeirAtWork(ctx context.Context, arg NoteAgentHeirAtWo
 }
 
 const noteAgentPullToldGitHub = `-- name: NoteAgentPullToldGitHub :exec
-UPDATE agent_pull_merges SET told_github = $3 WHERE project_id = $1 AND number = $2
+UPDATE agent_pull_merges SET told_github = $3, kept_by_github = 0 WHERE project_id = $1 AND number = $2
 `
 
 type NoteAgentPullToldGitHubParams struct {

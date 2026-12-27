@@ -343,6 +343,25 @@ func TestAMergeAtGitHubIsTakenBackBeforeTheRepairGivesUp(t *testing.T) {
 	}
 }
 
+func TestARepairGivesUpAlsoWhenGitHubKeepsTheMerge(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	r.repairByItself()
+	r.looks(time.Second)
+	r.pull.Merge.Hindrance, r.pull.Merge.MayLater = "blocked", true
+	r.turnOn()
+	r.after(time.Second)
+	r.pull.Merge.Later = true
+	r.wishes.Folder, r.wishes.From = "", ""
+	r.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{Hindrance: "refused"}, nil)
+	r.says("Do not merge this")
+	for range mostRefusals - 1 {
+		r.looks(looksLater)
+		r.after(looksLater)
+	}
+	r.wantRepairEnds("No longer repaired or merged by itself: neither its branch nor main is on the computer. GitHub may still merge it")
+}
+
 func TestACheckThatPassesTheSecondTimeIsRepaired(t *testing.T) {
 	t.Parallel()
 	r := newRepairing(t)

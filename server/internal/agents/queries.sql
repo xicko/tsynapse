@@ -894,7 +894,7 @@ INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, he
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg('now'), sqlc.arg('now'), sqlc.arg('now'))
 ON CONFLICT (project_id, number) DO UPDATE
 SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method, checks = excluded.checks, fewer_since = NULL,
-    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0;
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0, kept_by_github = 0;
 
 -- name: GetAgentPullMerge :one
 SELECT * FROM agent_pull_merges WHERE project_id = $1 AND number = $2;
@@ -908,7 +908,10 @@ SET look_at = $3, at_github = $4, told_github = told_github OR $4, refusals = $5
 WHERE project_id = $1 AND number = $2;
 
 -- name: NoteAgentPullToldGitHub :exec
-UPDATE agent_pull_merges SET told_github = $3 WHERE project_id = $1 AND number = $2;
+UPDATE agent_pull_merges SET told_github = $3, kept_by_github = 0 WHERE project_id = $1 AND number = $2;
+
+-- name: CountAgentPullKeptByGitHub :one
+UPDATE agent_pull_merges SET kept_by_github = kept_by_github + 1 WHERE project_id = $1 AND number = $2 RETURNING kept_by_github;
 
 -- name: LookAtAgentPullMergesOf :exec
 UPDATE agent_pull_merges SET look_at = sqlc.arg('now') WHERE node_id = sqlc.arg('node_id');

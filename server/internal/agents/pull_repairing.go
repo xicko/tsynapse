@@ -100,7 +100,7 @@ func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair,
 	}
 	if merge.ToldGithub {
 		err := s.takeFromGitHub(ctx, merge)
-		if err != nil && s.now().Sub(row.SeenAt) < waitsAtMost {
+		if err != nil && !errors.Is(err, errKeptByGitHub) && s.now().Sub(row.SeenAt) < waitsAtMost {
 			s.logger.Warn("a merge was not taken back after the last repair", "pullRequest", row.Number, "error", err)
 			return false, nil
 		}

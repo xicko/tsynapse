@@ -316,6 +316,34 @@ func TestAMergeAtGitHubIsTakenBackBeforeTheSwitchIsOff(t *testing.T) {
 	coretest.WantStatus(t, m.phone.Delete(m.path+"/merge-when-ready").Code, http.StatusNoContent)
 }
 
+func TestAMergeThatGitHubKeepsIsTold(t *testing.T) {
+	t.Parallel()
+	for told, change := range map[string]func(pull *nodelink.AgentWholePullRequest){
+		"it would go into another branch now, release": func(pull *nodelink.AgentWholePullRequest) { pull.Base = "release" },
+		"it has to wait, but GitHub does not turn off its automatic merge": func(pull *nodelink.AgentWholePullRequest) {
+			pull.Failed, pull.Running = 1, 0
+		},
+	} {
+		t.Run(told, func(t *testing.T) {
+			t.Parallel()
+			m := newMerging(t)
+			m.pull.Merge.Hindrance, m.pull.Merge.MayLater = "blocked", true
+			m.turnOn()
+			m.after(time.Second)
+			m.pull.Merge.Later = true
+			m.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{Hindrance: "refused"}, nil)
+			change(m.pull)
+			for range mostRefusals - 1 {
+				m.after(looksLater)
+			}
+			if told := m.told(); len(told) > 0 || !m.shown().On {
+				t.Fatalf("GitHub refused only twice, and the owner hears %q", told)
+			}
+			m.wantEnd("No longer merged by itself: " + told + ". GitHub may still merge it")
+		})
+	}
+}
+
 func TestAMergeByItselfStopsAndSaysWhy(t *testing.T) {
 	t.Parallel()
 	for name, one := range map[string]struct {
