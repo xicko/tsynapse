@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/licenses"
+	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node/deliveries"
 	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
@@ -190,5 +191,5 @@ func printDocument(output io.Writer) error {
 }
 
 func newLogger(level slog.Level, output io.Writer) *slog.Logger {
-	return slog.New(slog.NewJSONHandler(output, &slog.HandlerOptions{Level: level}))
+	return slog.New(logfile.NewHandler(output, level))
 }

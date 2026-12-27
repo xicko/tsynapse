@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -228,7 +229,7 @@ func (o *offer) turnOff(reason error) {
 	if o.obstacle != nil && o.obstacle.Error() == reason.Error() {
 		return
 	}
-	o.logger.Warn("a capability is off", "capability", o.capability(), "reason", brief(reason))
+	o.logger.Warn("a capability is off", "capability", o.capability(), "reason", shorten(logfile.Say(reason)))
 	o.works, o.obstacle = false, reason
 	o.changed()
 }

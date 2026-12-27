@@ -62,7 +62,7 @@ func (s nodeStart) linkWith(ctx context.Context, values map[string]string) error
 	if err == nil || s.isTrial {
 		return err
 	}
-	loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err.Error())
+	loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err)
 	return fmt.Errorf("the node stopped. %s says why", path)
 }
 

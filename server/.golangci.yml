@@ -68,6 +68,10 @@ linters:
         - pattern: ^synctest\.Sleep$
           msg: >-
             The Go for macOS 12 does not have it. Take until.StillAfter.
+        - pattern: ^slog\.New(JSON|Text)Handler$
+          msg: >-
+            A log never has the name of a file or a folder, and an error of the system carries it.
+            Take logfile.NewHandler, which leaves it out.
         - pattern: ^http\.(DefaultClient|Get|Head|Post|PostForm)$
           msg: >-
             This client waits for an answer without end. Take one with a limit, such as
@@ -104,6 +108,10 @@ linters:
         linters:
           - forbidigo
         text: until\.True
+      - path: (_test\.go|^internal/logfile/handler\.go)$
+        linters:
+          - forbidigo
+        text: logfile\.NewHandler
       - path: internal/(clock/clocktest|database/databasetest)/
         linters:
           - gosec

@@ -102,7 +102,11 @@ func ReportLinked(logger *slog.Logger, device string, capabilities []nodelink.Ca
 }
 
 func brief(reason error) string {
-	text := []rune(fmt.Sprint(reason))
+	return shorten(fmt.Sprint(reason))
+}
+
+func shorten(said string) string {
+	text := []rune(said)
 	if len(text) <= longestReason {
 		return string(text)
 	}

@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"slices"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/logfile"
 )
 
 const (
@@ -32,7 +34,7 @@ type progressHandler struct {
 
 func NewProgressHandler(output io.Writer, level slog.Level) slog.Handler {
 	lowest := min(level, slog.LevelInfo)
-	return progressHandler{Handler: slog.NewJSONHandler(output, &slog.HandlerOptions{Level: lowest}), level: level}
+	return progressHandler{Handler: logfile.NewHandler(output, lowest), level: level}
 }
 
 func (h progressHandler) Handle(ctx context.Context, record slog.Record) error {
