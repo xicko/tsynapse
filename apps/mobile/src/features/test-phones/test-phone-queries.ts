@@ -8,6 +8,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { testPhoneKeys } from './keys';
@@ -17,11 +18,13 @@ const listInterval = 15_000;
 export function useTestPhones() {
   const { api } = useHub();
   const interval = usePollingWithoutEvents(listInterval);
-  return useQuery({
+  const query = useQuery({
     queryKey: testPhoneKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/test-phones', { signal })),
-    refetchInterval: (query) => (isMissing(query.state.error) ? false : interval),
+    refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
+  useTellMissing(query, 'phones for tests');
+  return query;
 }
 
 export function useTestPhone(deviceId: string): TestPhone | undefined {

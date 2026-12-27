@@ -5,6 +5,8 @@ import { useEffect, useRef } from 'react';
 
 import { openDevice } from '@/features/devices/open-device';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { openOnTab } from '@/navigation/places';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { useAdbConnections, useConnectAdb } from './adb-connections';
@@ -26,7 +28,9 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const queryClient = useQueryClient();
   const now = useNow();
   const { data: connections, error: unread } = useAdbConnections(focused ? device.id : undefined);
-  const { data: nodes } = useNodes();
+  const known = useNodes();
+  useTellMissing(known, 'computers');
+  const nodes = known.data;
   const { connect, connecting, answer, refusal, forgetAttempt } = useConnectAdb(device.id);
   const tried = useRef(false);
   const readyAt = useRef(0);

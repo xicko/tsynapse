@@ -1,8 +1,8 @@
 import { EyeOff } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 
-import { useAwaited } from '@/queries/awaited-parts';
 import { LatePart } from '@/queries/late-part';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
@@ -11,8 +11,9 @@ import { useHiddenProjects } from './project-queries';
 import { countOf } from './project-words';
 
 export function HiddenProjects() {
-  const { data: projects = [], isLoading } = useHiddenProjects(true);
-  useAwaited(isLoading);
+  const query = useHiddenProjects(true);
+  useTellMissing(query, 'hidden projects');
+  const projects = query.data ?? [];
   return (
     <LatePart
       isHere={projects.length > 0}

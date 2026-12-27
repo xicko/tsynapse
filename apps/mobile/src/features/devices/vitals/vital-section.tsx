@@ -4,10 +4,10 @@ import { Text } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
-import { computerTooOld } from '@/hub/needs-update';
-import { useAwaited } from '@/queries/awaited-parts';
 import { LatePart } from '@/queries/late-part';
+import { useTellMissing } from '@/queries/missing-parts';
 
+import { isComputer } from '../device-facts';
 import { useDevices } from '../devices-queries';
 import { FactSection } from '../fact-section';
 import type { VitalPart } from './vital-line';
@@ -75,7 +75,7 @@ function Vitals({ device: { id } }: DeviceProps) {
 
 export function VitalSection({ device }: DeviceProps) {
   const nodes = useNodes();
-  useAwaited(nodes.isLoading);
+  useTellMissing(nodes, 'measurements and programs', isComputer(device));
   const node = nodes.data?.find(({ id }) => id === device.id);
   const own = useDevices().data?.find(({ current }) => current)?.ownerLogin;
   const isOfSomebodyElse = Boolean(own && device.ownerLogin && device.ownerLogin !== own);

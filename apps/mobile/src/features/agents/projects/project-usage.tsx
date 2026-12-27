@@ -2,6 +2,7 @@ import type { AgentProject } from '@tsynapse/api';
 import { Reveal } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { listLookInterval, useAgentLoad } from '../load/load-queries';
@@ -15,7 +16,8 @@ type UsageLines = { readonly inShort: readonly string[]; readonly inFull: readon
 const isTold = (line: string): boolean => line !== '';
 
 export function useProjectUsage({ id, computers }: AgentProject): UsageLines {
-  const { data } = useAgentLoad({ every: listLookInterval });
+  const { data, error, refetch } = useAgentLoad({ every: listLookInterval });
+  useTellMissing({ data, error, refetch, isLoading: false }, 'what agents take');
   const { nameOf } = useComputers();
   const used = useTokenUse(id);
   const now = useNow();

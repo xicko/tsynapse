@@ -6,6 +6,7 @@ import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { deviceKeys } from '../keys';
 
@@ -60,11 +61,13 @@ export function useProgramsNow(deviceId: Device['id']) {
 
 export function useRememberedComputers() {
   const { api } = useHub();
-  return useQuery({
+  const query = useQuery({
     queryKey: deviceKeys.remembered,
     queryFn: ({ signal }) => unwrap(api.GET('/package-lists', { signal })),
     select: ({ items }) => items,
   });
+  useTellMissing(query, 'programs of other computers');
+  return query;
 }
 
 export function useForgetPrograms() {

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
@@ -13,11 +14,13 @@ const listInterval = 15_000;
 export function useLoadLimits() {
   const { api } = useHub();
   const interval = usePollingWithoutEvents(listInterval);
-  return useQuery({
+  const query = useQuery({
     queryKey: agentKeys.loadLimits,
     queryFn: ({ signal }) => unwrap(api.GET('/agent-load-limits', { signal })),
-    refetchInterval: (query) => (isMissing(query.state.error) ? false : interval),
+    refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
+  useTellMissing(query, 'limits for agents');
+  return query;
 }
 
 export function withChanged(

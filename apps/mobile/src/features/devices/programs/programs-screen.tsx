@@ -137,7 +137,9 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
 type ComputerNameProps = { readonly deviceId: string; readonly summary: string | undefined };
 
 function ComputerName({ deviceId, summary }: ComputerNameProps) {
-  const { data: device } = useDevice(deviceId);
+  const query = useDevice(deviceId);
+  useTellMissing(query, 'name of the computer');
+  const device = query.data;
   return (
     <XStack items="center" gap="$3" minH={44}>
       <PlatformIcon platform={device?.os ?? ''} />

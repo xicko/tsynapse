@@ -18,7 +18,6 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { PanelHead } from '@/navigation/side-panel/panel-head';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
-import { useAwaited } from '@/queries/awaited-parts';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -234,7 +233,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const [range, setRange] = useState(everything);
   const query = useFolderChanges(session, range);
   const known = useTurns(session);
-  useAwaited(known.isLoading);
+  useTellMissing(known, 'changes of each turn');
   const branch = useSessionBranch(session);
   const turns = known.data?.items ?? noTurns;
   const lastLook = useLastLook(session.id, known.data);

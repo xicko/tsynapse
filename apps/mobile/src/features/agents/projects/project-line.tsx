@@ -4,6 +4,7 @@ import { Button, Reveal } from '@tsynapse/ui';
 import { Text, View, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { openProject } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
@@ -60,7 +61,9 @@ function Line({ project, role }: LineProps) {
 
 export function ProjectLine({ session }: { readonly session: AgentSession }) {
   const { projectId, role } = session;
-  const { data: project } = useProject(projectId);
+  const query = useProject(projectId);
+  useTellMissing(query, 'project');
+  const project = query.data;
   const isWorthIt =
     project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));
   return (

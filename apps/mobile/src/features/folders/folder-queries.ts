@@ -15,6 +15,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 import { useNow } from '@/time/use-now';
 
@@ -37,7 +38,7 @@ export function useFolderStates(isWanted: boolean): readonly FolderState[] {
   const { api } = useHub();
   const isShown = useIsFocused();
   const now = useNow(lookEvery);
-  const { data, dataUpdatedAt, isError } = useQuery({
+  const { data, dataUpdatedAt, error, refetch, isError, isLoading } = useQuery({
     queryKey: folderKeys.states,
     queryFn: ({ signal }) => unwrap(api.GET('/folder-states', { signal })),
     select: ({ items }) => items,
@@ -46,6 +47,7 @@ export function useFolderStates(isWanted: boolean): readonly FolderState[] {
     staleTime: 0,
     gcTime: 0,
   });
+  useTellMissing({ data, error, refetch, isLoading }, 'what is in sync');
   const isOld = now - dataUpdatedAt > believedFor;
   return isError || isOld ? nothingKnown : (data ?? nothingKnown);
 }
