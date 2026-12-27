@@ -94,7 +94,7 @@ export function PullCommits({
   return (
     <Section label={commitsInAll === 1 ? 'One commit' : `${commitsInAll} commits, newest first`}>
       <FirstRows
-        items={commits.toReversed()}
+        items={[...commits].reverse()}
         few={fewCommits}
         more={(hidden) => `Show ${hidden} older ones`}
       >
