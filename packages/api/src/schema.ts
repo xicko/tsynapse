@@ -191,8 +191,8 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List what agents left and nobody has opened yet, over all sessions that are not archived, newest first */
-    readonly get: operations['list-agent-artifacts-to-review'];
+    /** List what agents left, over all sessions, newest first */
+    readonly get: operations['list-all-agent-artifacts'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -216,6 +216,23 @@ export interface paths {
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-artifacts/{artifactId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Give something that an agent left a star, or take it away */
+    readonly patch: operations['change-agent-artifact'];
     readonly trace?: never;
   };
   readonly '/agent-attachments': {
@@ -4517,11 +4534,18 @@ export interface components {
       readonly sessionId: string;
       /** @description Only in the list over all sessions */
       readonly sessionTitle?: string;
+      /** @description The hub keeps it when the output of its session goes */
+      readonly starred?: boolean;
       readonly title: string;
     };
     readonly AgentArtifactCount: {
       /** Format: int64 */
       readonly count: number;
+      /**
+       * Format: int64
+       * @description How many of them have a star
+       */
+      readonly starred?: number;
       /**
        * Format: int64
        * @description How many of them nobody has opened yet
@@ -6558,8 +6582,9 @@ export interface components {
       readonly effort?: string;
       readonly model?: string;
     };
-    readonly ChangeAgentWatchInputBody: {
-      readonly on: boolean;
+    readonly ChangeArtifactInputBody: {
+      /** @description Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it */
+      readonly starred: boolean;
     };
     readonly ChangeHandOverRuleInputBody: {
       /** @enum {string} */
@@ -10154,7 +10179,7 @@ export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
-export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
+export type ChangeArtifactInputBody = components['schemas']['ChangeArtifactInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
 export type ChangeLookoutInputBody = components['schemas']['ChangeLookoutInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
@@ -10758,44 +10783,21 @@ export interface operations {
       };
     };
   };
-  readonly 'take-back-agent-answer': {
-    readonly parameters: {
-      readonly query?: never;
-      readonly header?: never;
-      readonly path: {
-        readonly approvalId: string;
-      };
-      readonly cookie?: never;
-    };
-    readonly requestBody?: never;
-    readonly responses: {
-      /** @description OK */
-      readonly 200: {
-        headers: {
-          readonly [name: string]: unknown;
-        };
-        content: {
-          readonly 'application/json': components['schemas']['AgentApproval'];
-        };
-      };
-      /** @description Error */
-      readonly default: {
-        headers: {
-          readonly [name: string]: unknown;
-        };
-        content: {
-          readonly 'application/problem+json': components['schemas']['ErrorModel'];
-        };
-      };
-    };
-  };
-  readonly 'list-agent-artifacts-to-review': {
+  readonly 'list-all-agent-artifacts': {
     readonly parameters: {
       readonly query?: {
         /** @description How many items to return */
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
+        /** @description What nobody has opened yet, over all sessions that are not archived. Or everything, or what has a star, the archive included */
+        readonly show?: 'review' | 'all' | 'starred';
+        /** @description Only what has this text in its title or in the name of its file */
+        readonly search?: string;
+        /** @description Only what the sessions of this project left */
+        readonly projectId?: string;
+        /** @description Only this kind */
+        readonly kind?: 'page' | 'document' | 'picture' | 'file';
       };
       readonly header?: never;
       readonly path?: never;
@@ -10842,6 +10844,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-artifact': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly artifactId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeArtifactInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentArtifact'];
+        };
       };
       /** @description Error */
       readonly default: {

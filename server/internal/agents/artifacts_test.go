@@ -29,8 +29,11 @@ func (b *bench) left(sessionID string) []AgentArtifact {
 func (b *bench) wantLeft(sessionID string, want ...string) []AgentArtifact {
 	b.t.Helper()
 	left := b.left(sessionID)
-	got, toReview := make([]string, 0, len(left)), int64(0)
+	got, toReview, starred := make([]string, 0, len(left)), int64(0), int64(0)
 	for _, one := range left {
+		if one.Starred {
+			starred++
+		}
 		mark := ""
 		if !one.Reviewed {
 			mark, toReview = " new", toReview+1
@@ -40,7 +43,7 @@ func (b *bench) wantLeft(sessionID string, want ...string) []AgentArtifact {
 	if !slices.Equal(got, want) {
 		b.t.Fatalf("the agent left %q, want %q", got, want)
 	}
-	counted := AgentArtifactCount{Count: int64(len(want)), ToReview: toReview}
+	counted := AgentArtifactCount{Count: int64(len(want)), ToReview: toReview, Starred: starred}
 	if shown := b.session(sessionID).Artifacts; (shown == nil) != (len(want) == 0) || shown != nil && *shown != counted {
 		b.t.Fatalf("the session counts %+v, want %+v", shown, counted)
 	}

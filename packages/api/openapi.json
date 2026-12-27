@@ -774,6 +774,10 @@
             "description": "Only in the list over all sessions",
             "type": "string"
           },
+          "starred": {
+            "description": "The hub keeps it when the output of its session goes",
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
           }
@@ -793,6 +797,11 @@
         "additionalProperties": false,
         "properties": {
           "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "starred": {
+            "description": "How many of them have a star",
             "format": "int64",
             "type": "integer"
           },
@@ -5378,15 +5387,16 @@
         },
         "type": "object"
       },
-      "ChangeAgentWatchInputBody": {
+      "ChangeArtifactInputBody": {
         "additionalProperties": false,
         "properties": {
-          "on": {
+          "starred": {
+            "description": "Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it",
             "type": "boolean"
           }
         },
         "required": [
-          "on"
+          "starred"
         ],
         "type": "object"
       },
@@ -14672,7 +14682,7 @@
     },
     "/agent-artifacts": {
       "get": {
-        "operationId": "list-agent-artifacts-to-review",
+        "operationId": "list-all-agent-artifacts",
         "parameters": [
           {
             "description": "How many items to return",
@@ -14696,6 +14706,60 @@
             "schema": {
               "description": "The nextCursor of the previous page",
               "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "What nobody has opened yet, over all sessions that are not archived. Or everything, or what has a star, the archive included",
+            "explode": false,
+            "in": "query",
+            "name": "show",
+            "schema": {
+              "default": "review",
+              "description": "What nobody has opened yet, over all sessions that are not archived. Or everything, or what has a star, the archive included",
+              "enum": [
+                "review",
+                "all",
+                "starred"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what has this text in its title or in the name of its file",
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "description": "Only what has this text in its title or in the name of its file",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what the sessions of this project left",
+            "explode": false,
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "description": "Only what the sessions of this project left",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this kind",
+            "explode": false,
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "description": "Only this kind",
+              "enum": [
+                "page",
+                "document",
+                "picture",
+                "file"
+              ],
               "type": "string"
             }
           }
@@ -14722,7 +14786,7 @@
             "description": "Error"
           }
         },
-        "summary": "List what agents left and nobody has opened yet, over all sessions that are not archived, newest first",
+        "summary": "List what agents left, over all sessions, newest first",
         "tags": [
           "agents"
         ]
@@ -14757,6 +14821,58 @@
           }
         },
         "summary": "Mark what agents left as reviewed, for all devices",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-artifacts/{artifactId}": {
+      "patch": {
+        "operationId": "change-agent-artifact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifactId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeArtifactInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentArtifact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give something that an agent left a star, or take it away",
         "tags": [
           "agents"
         ]

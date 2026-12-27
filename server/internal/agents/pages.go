@@ -154,20 +154,21 @@ func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionI
 }
 
 func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, address string) (page keptPage, isOlder bool, err error) {
+	left, err := s.artifactAt(ctx, session.ID, address)
+	if err != nil {
+		return page, false, err
+	}
+	isStarred := left.StarredAt != nil
 	isNamed, err := s.queries.IsAddressInAnswer(ctx, store.IsAddressInAnswerParams{SessionID: session.ID, Address: address, Unescaped: unescaped(address)})
 	if err != nil {
 		return page, false, fmt.Errorf("look for the address of a page: %w", err)
 	}
-	if !isNamed {
+	if !isNamed && !isStarred {
 		return page, false, errNotNamed
 	}
-	kept, err := findPage(ctx, s.queries, session.ID, address)
+	kept, err := s.keptAt(ctx, session.ID, address, left)
 	isKept := err == nil
 	if err != nil && !errors.Is(err, errUnknownPage) {
-		return page, false, err
-	}
-	left, err := s.artifactAt(ctx, session.ID, address)
-	if err != nil {
 		return page, false, err
 	}
 	wanted := nodelink.AgentPageWanted{
@@ -177,10 +178,10 @@ func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, add
 	var found nodelink.AgentPageFound
 	err = s.call(ctx, pageTimeout, session.NodeID, nodelink.MethodAgentPage, wanted, &found)
 	switch {
+	case isKept && err != nil && (isStarred || isAway(err)):
+		return kept, true, nil
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return page, false, errCannotShowPages
-	case isKept && isAway(err):
-		return kept, true, nil
 	case papers.IsMarkdown(withoutPart(address)) && nodelink.HasCode(err, nodelink.CodeInvalid):
 		return page, false, errCannotShowDocuments
 	case err != nil:
@@ -240,11 +241,23 @@ func findPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, 
 	return keptPage{AgentPage: row.AgentPage, content: row.AgentAttachment}, nil
 }
 
+func (s *Service) keptAt(ctx context.Context, sessionID uuid.UUID, address string, left store.AgentArtifact) (keptPage, error) {
+	kept, err := findPage(ctx, s.queries, sessionID, address)
+	if errors.Is(err, errUnknownPage) && left.ContentID != nil {
+		return s.readPage(ctx, *left.ContentID)
+	}
+	return kept, err
+}
+
 func (s *Service) pageWith(ctx context.Context, input *PagePathInput) (keptPage, error) {
 	id, err := uuid.Parse(input.PageID)
 	if err != nil {
 		return keptPage{}, errUnknownPage
 	}
+	return s.readPage(ctx, id)
+}
+
+func (s *Service) readPage(ctx context.Context, id uuid.UUID) (keptPage, error) {
 	row, err := s.queries.GetAgentPage(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return keptPage{}, errUnknownPage

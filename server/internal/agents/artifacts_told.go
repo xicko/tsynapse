@@ -11,7 +11,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/events"
 )
 
 const (
@@ -22,6 +21,7 @@ const (
 	namedInReminder = 3
 	showsArtifacts  = "artifacts"
 	showsReview     = "review"
+	showsStarred    = "starred"
 )
 
 func toReviewWords(kinds []string) string {
@@ -97,8 +97,7 @@ func (s *Service) wereReviewed(ctx context.Context, sessionIDs []uuid.UUID) erro
 	}
 	slices.SortFunc(sessionIDs, func(one, other uuid.UUID) int { return strings.Compare(one.String(), other.String()) })
 	for _, sessionID := range slices.Compact(sessionIDs) {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
-		s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID.String()})
+		s.tellArtifacts(sessionID)
 	}
 	isAny, err := s.queries.IsAnyAgentArtifactToReview(ctx)
 	if err != nil {

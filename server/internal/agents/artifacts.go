@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/papers"
 )
@@ -30,6 +31,8 @@ const (
 	spellingsLimit = 20
 	hexadecimalOf  = 64
 )
+
+var errUnknownArtifact = errors.New("this is no longer on the hub, or there is a newer version of it")
 
 type artifact struct {
 	kind      string
@@ -101,8 +104,9 @@ func (c *change) leave(ctx context.Context, left artifact) error {
 	row := store.LeaveAgentArtifactParams{
 		SessionID: c.session.ID, Identity: identity, Kind: left.kind, Title: left.title, Sequence: c.session.LastSequence, LeftAt: c.now,
 		Sha256: left.sha256, Address: left.address, Spellings: spellings, Path: left.path, Seal: seal, Recipient: left.recipient,
+		StarredAt: known.StarredAt,
 	}
-	if left.content != nil {
+	if left.content != nil || known.StarredAt != nil {
 		row.ContentID = contentID
 	}
 	if left.isWork {
@@ -167,6 +171,52 @@ func (s *Service) fillArtifact(ctx context.Context, sessionID uuid.UUID, address
 	return nil
 }
 
+func (s *Service) star(ctx context.Context, id uuid.UUID, isStarred bool) (store.AgentArtifact, error) {
+	wanted := store.StarAgentArtifactParams{ID: id}
+	if isStarred {
+		now := s.now()
+		wanted.StarredAt = &now
+	}
+	changed, err := s.queries.StarAgentArtifact(ctx, wanted)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return changed, errUnknownArtifact
+	}
+	if err != nil {
+		return changed, fmt.Errorf("give something that an agent left a star: %w", err)
+	}
+	if isStarred && changed.ContentID == nil && changed.Address != "" {
+		if changed, err = s.fetchStarred(context.WithoutCancel(ctx), changed); err != nil {
+			return changed, err
+		}
+	}
+	s.tellArtifacts(changed.SessionID)
+	return changed, nil
+}
+
+func (s *Service) fetchStarred(ctx context.Context, starred store.AgentArtifact) (store.AgentArtifact, error) {
+	session, err := s.find(ctx, starred.SessionID)
+	if err != nil {
+		return starred, err
+	}
+	if _, _, err := s.fetchPage(ctx, session, starred.Address); err != nil {
+		s.logger.Info("a page with a star did not come to the hub", "session", session.ID, "error", err)
+		return starred, nil
+	}
+	filled, err := s.queries.GetAgentArtifact(ctx, starred.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return starred, nil
+	}
+	if err != nil {
+		return starred, fmt.Errorf("read what has a star: %w", err)
+	}
+	return filled, nil
+}
+
+func (s *Service) tellArtifacts(sessionID uuid.UUID) {
+	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	s.events.Publish(events.AgentArtifactsUpdated, events.AgentArtifactsData{SessionID: sessionID.String()})
+}
+
 func (s *Service) artifactsOf(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]AgentArtifactCount, error) {
 	ids := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
@@ -178,7 +228,7 @@ func (s *Service) artifactsOf(ctx context.Context, rows []store.AgentSession) (m
 	}
 	counts := make(map[uuid.UUID]AgentArtifactCount, len(counted))
 	for _, row := range counted {
-		counts[row.SessionID] = AgentArtifactCount{Count: row.AllOfThem, ToReview: row.ToReview}
+		counts[row.SessionID] = AgentArtifactCount{Count: row.AllOfThem, ToReview: row.ToReview, Starred: row.Starred}
 	}
 	return counts, nil
 }

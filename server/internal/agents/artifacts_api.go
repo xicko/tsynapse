@@ -18,6 +18,7 @@ import (
 type AgentArtifactCount struct {
 	Count    int64 `json:"count"`
 	ToReview int64 `json:"toReview,omitempty" doc:"How many of them nobody has opened yet"`
+	Starred  int64 `json:"starred,omitempty" doc:"How many of them have a star"`
 }
 
 type AgentArtifact struct {
@@ -29,6 +30,7 @@ type AgentArtifact struct {
 	Sequence  int64     `json:"sequence" doc:"Its place in the chat: the event with it, or the last one before it. 0 when the place is not known"`
 	At        time.Time `json:"at"`
 	Reviewed  bool      `json:"reviewed" doc:"True after somebody opened it on any device, or marked it"`
+	Starred   bool      `json:"starred,omitempty" doc:"The hub keeps it when the output of its session goes"`
 	ContentID string    `json:"contentId,omitempty" format:"uuid" doc:"The page, document or picture on the hub. Missing until something that an answer only names was opened"`
 	Address   string    `json:"address,omitempty" doc:"What to open it with when an answer names it"`
 	Recipient string    `json:"recipient,omitempty" doc:"The device that a file was sent to"`
@@ -39,6 +41,25 @@ type AgentArtifact struct {
 type ListArtifactsInput struct {
 	PathInput
 	core.PageInput
+}
+
+type ListAllArtifactsInput struct {
+	core.PageInput
+	Show      string `query:"show" enum:"review,all,starred" default:"review" doc:"What nobody has opened yet, over all sessions that are not archived. Or everything, or what has a star, the archive included"`
+	Search    string `query:"search" maxLength:"200" doc:"Only what has this text in its title or in the name of its file"`
+	ProjectID string `query:"projectId" format:"uuid" doc:"Only what the sessions of this project left"`
+	Kind      string `query:"kind" enum:"page,document,picture,file" doc:"Only this kind"`
+}
+
+type ArtifactPathInput struct {
+	ArtifactID string `path:"artifactId" format:"uuid"`
+}
+
+type ChangeArtifactInput struct {
+	ArtifactPathInput
+	Body struct {
+		Starred bool `json:"starred" doc:"Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it"`
+	}
 }
 
 type ReviewArtifactsInput struct {
@@ -52,7 +73,8 @@ type ReviewArtifactsInput struct {
 
 func (s *Service) registerArtifacts(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-artifacts", http.MethodGet, "/agent-sessions/{sessionId}/artifacts", tag, "List the pages, documents, pictures and files that an agent left for the owner, newest first", http.StatusOK), s.listArtifacts)
-	huma.Register(api, core.Operation("list-agent-artifacts-to-review", http.MethodGet, "/agent-artifacts", tag, "List what agents left and nobody has opened yet, over all sessions that are not archived, newest first", http.StatusOK), s.listToReview)
+	huma.Register(api, core.Operation("list-all-agent-artifacts", http.MethodGet, "/agent-artifacts", tag, "List what agents left, over all sessions, newest first", http.StatusOK), s.listAllArtifacts)
+	huma.Register(api, core.Operation("change-agent-artifact", http.MethodPatch, "/agent-artifacts/{artifactId}", tag, "Give something that an agent left a star, or take it away", http.StatusOK), s.changeArtifact)
 	huma.Register(api, core.Operation("review-agent-artifacts", http.MethodPut, "/agent-artifacts/reviewed", tag, "Mark what agents left as reviewed, for all devices", http.StatusNoContent), s.reviewArtifacts)
 }
 
@@ -115,27 +137,49 @@ func (s *Service) reviewEverything(ctx context.Context, through string) ([]uuid.
 	return s.queries.ReviewAllAgentArtifacts(ctx, store.ReviewAllAgentArtifactsParams{ReviewedAt: &now, Through: newest[0]})
 }
 
-func (s *Service) listToReview(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[AgentArtifact]], error) {
+func (s *Service) listAllArtifacts(ctx context.Context, input *ListAllArtifactsInput) (*core.Output[core.Page[AgentArtifact]], error) {
 	before, err := core.DecodeCursor(input.Cursor)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queries.ListAgentArtifactsToReview(ctx, store.ListAgentArtifactsToReviewParams{Before: before, RowLimit: int64(input.Limit) + 1})
-	if err != nil {
-		return nil, fmt.Errorf("list what is to review: %w", err)
+	wanted := store.ListAllAgentArtifactsParams{
+		Before: before, ToReview: input.Show == showsReview, Starred: input.Show == showsStarred, Kind: input.Kind, Search: storable(strings.TrimSpace(input.Search)), RowLimit: int64(input.Limit) + 1,
 	}
-	shown := func(row store.ListAgentArtifactsToReviewRow) AgentArtifact {
+	if input.ProjectID != "" {
+		projectID, err := projectIDFrom(input.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		wanted.ProjectID = &projectID
+	}
+	rows, err := s.queries.ListAllAgentArtifacts(ctx, wanted)
+	if err != nil {
+		return nil, fmt.Errorf("list what all agents left: %w", err)
+	}
+	shown := func(row store.ListAllAgentArtifactsRow) AgentArtifact {
 		artifact := toArtifact(row.AgentArtifact)
 		artifact.SessionTitle = row.SessionTitle
 		return artifact
 	}
-	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, shown, func(row store.ListAgentArtifactsToReviewRow) uuid.UUID { return row.AgentArtifact.ID })}, nil
+	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, shown, func(row store.ListAllAgentArtifactsRow) uuid.UUID { return row.AgentArtifact.ID })}, nil
+}
+
+func (s *Service) changeArtifact(ctx context.Context, input *ChangeArtifactInput) (*core.Output[AgentArtifact], error) {
+	id, err := uuid.Parse(input.ArtifactID)
+	if err != nil {
+		return nil, problem(errUnknownArtifact)
+	}
+	changed, err := s.star(ctx, id, input.Body.Starred)
+	if err != nil {
+		return nil, problem(err)
+	}
+	return &core.Output[AgentArtifact]{Body: toArtifact(changed)}, nil
 }
 
 func toArtifact(row store.AgentArtifact) AgentArtifact {
 	shown := AgentArtifact{
 		ID: row.ID.String(), SessionID: row.SessionID.String(), Kind: row.Kind, Title: row.Title, Sequence: row.Sequence, At: row.LeftAt,
-		Reviewed: row.ReviewedAt != nil, Address: row.Address, Recipient: row.Recipient,
+		Reviewed: row.ReviewedAt != nil, Starred: row.StarredAt != nil, Address: row.Address, Recipient: row.Recipient,
 	}
 	if row.Path != "" {
 		shown.FileName = path.Base(strings.ReplaceAll(row.Path, `\`, "/"))

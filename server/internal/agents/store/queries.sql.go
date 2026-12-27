@@ -226,7 +226,11 @@ func (q *Queries) CountAgentApprovalRules(ctx context.Context) (int64, error) {
 }
 
 const countAgentArtifacts = `-- name: CountAgentArtifacts :many
-SELECT session_id, count(*) AS all_of_them, count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review
+SELECT
+    session_id,
+    count(*) AS all_of_them,
+    count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review,
+    count(*) FILTER (WHERE starred_at IS NOT NULL) AS starred
 FROM agent_artifacts
 WHERE session_id = ANY($1::uuid[])
 GROUP BY session_id
@@ -236,6 +240,7 @@ type CountAgentArtifactsRow struct {
 	SessionID uuid.UUID
 	AllOfThem int64
 	ToReview  int64
+	Starred   int64
 }
 
 func (q *Queries) CountAgentArtifacts(ctx context.Context, sessionIds []uuid.UUID) ([]CountAgentArtifactsRow, error) {
@@ -247,7 +252,12 @@ func (q *Queries) CountAgentArtifacts(ctx context.Context, sessionIds []uuid.UUI
 	items := []CountAgentArtifactsRow{}
 	for rows.Next() {
 		var i CountAgentArtifactsRow
-		if err := rows.Scan(&i.SessionID, &i.AllOfThem, &i.ToReview); err != nil {
+		if err := rows.Scan(
+			&i.SessionID,
+			&i.AllOfThem,
+			&i.ToReview,
+			&i.Starred,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1280,7 +1290,7 @@ func (q *Queries) FillAgentArtifact(ctx context.Context, arg FillAgentArtifactPa
 }
 
 const findAgentArtifact = `-- name: FindAgentArtifact :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
 WHERE session_id = $1
     AND (identity = $2 OR $3::text <> '' AND identity = 'address:' || $3::text)
 ORDER BY identity = $2 DESC
@@ -1314,12 +1324,13 @@ func (q *Queries) FindAgentArtifact(ctx context.Context, arg FindAgentArtifactPa
 		&i.Recipient,
 		&i.ToldAt,
 		&i.RemindedAt,
+		&i.StarredAt,
 	)
 	return i, err
 }
 
 const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
 WHERE session_id = $1 AND $2::text = ANY(spellings)
 ORDER BY id DESC
 LIMIT 1
@@ -1351,6 +1362,7 @@ func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifact
 		&i.Recipient,
 		&i.ToldAt,
 		&i.RemindedAt,
+		&i.StarredAt,
 	)
 	return i, err
 }
@@ -1872,6 +1884,36 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 		&i.KeptAnswer,
 		&i.Command,
 		&i.RuleID,
+	)
+	return i, err
+}
+
+const getAgentArtifact = `-- name: GetAgentArtifact :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts WHERE id = $1
+`
+
+func (q *Queries) GetAgentArtifact(ctx context.Context, id uuid.UUID) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, getAgentArtifact, id)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Spellings,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+		&i.ToldAt,
+		&i.RemindedAt,
+		&i.StarredAt,
 	)
 	return i, err
 }
@@ -2748,8 +2790,8 @@ func (q *Queries) KnownAgentAttachmentIDs(ctx context.Context, ids []uuid.UUID) 
 }
 
 const leaveAgentArtifact = `-- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 `
 
 type LeaveAgentArtifactParams struct {
@@ -2767,6 +2809,7 @@ type LeaveAgentArtifactParams struct {
 	Path       string
 	Seal       string
 	Recipient  string
+	StarredAt  *time.Time
 }
 
 func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifactParams) error {
@@ -2785,6 +2828,7 @@ func (q *Queries) LeaveAgentArtifact(ctx context.Context, arg LeaveAgentArtifact
 		arg.Path,
 		arg.Seal,
 		arg.Recipient,
+		arg.StarredAt,
 	)
 	return err
 }
@@ -3017,7 +3061,7 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 }
 
 const listAgentArtifacts = `-- name: ListAgentArtifacts :many
-SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at FROM agent_artifacts
 WHERE session_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -3056,64 +3100,7 @@ func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifacts
 			&i.Recipient,
 			&i.ToldAt,
 			&i.RemindedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listAgentArtifactsToReview = `-- name: ListAgentArtifactsToReview :many
-SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, session.title AS session_title
-FROM agent_artifacts AS artifact
-JOIN agent_sessions AS session ON session.id = artifact.session_id
-WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.id < $1
-ORDER BY artifact.id DESC
-LIMIT $2::bigint
-`
-
-type ListAgentArtifactsToReviewParams struct {
-	Before   uuid.UUID
-	RowLimit int64
-}
-
-type ListAgentArtifactsToReviewRow struct {
-	AgentArtifact AgentArtifact
-	SessionTitle  string
-}
-
-func (q *Queries) ListAgentArtifactsToReview(ctx context.Context, arg ListAgentArtifactsToReviewParams) ([]ListAgentArtifactsToReviewRow, error) {
-	rows, err := q.db.Query(ctx, listAgentArtifactsToReview, arg.Before, arg.RowLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAgentArtifactsToReviewRow{}
-	for rows.Next() {
-		var i ListAgentArtifactsToReviewRow
-		if err := rows.Scan(
-			&i.AgentArtifact.ID,
-			&i.AgentArtifact.SessionID,
-			&i.AgentArtifact.Identity,
-			&i.AgentArtifact.Kind,
-			&i.AgentArtifact.Title,
-			&i.AgentArtifact.Sequence,
-			&i.AgentArtifact.LeftAt,
-			&i.AgentArtifact.ReviewedAt,
-			&i.AgentArtifact.ContentID,
-			&i.AgentArtifact.Sha256,
-			&i.AgentArtifact.Address,
-			&i.AgentArtifact.Spellings,
-			&i.AgentArtifact.Path,
-			&i.AgentArtifact.Seal,
-			&i.AgentArtifact.Recipient,
-			&i.AgentArtifact.ToldAt,
-			&i.AgentArtifact.RemindedAt,
-			&i.SessionTitle,
+			&i.StarredAt,
 		); err != nil {
 			return nil, err
 		}
@@ -4877,7 +4864,14 @@ WHERE agent_sessions.updated_at < $1
     AND agent_sessions.state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
         OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
-        OR EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.session_id = agent_sessions.id))
+        OR EXISTS (SELECT 1 FROM agent_artifacts WHERE agent_artifacts.session_id = agent_sessions.id AND agent_artifacts.starred_at IS NULL)
+        OR EXISTS (
+            SELECT 1 FROM agent_session_attachments AS link
+            WHERE link.session_id = agent_sessions.id AND NOT EXISTS (
+                SELECT 1 FROM agent_artifacts AS artifact
+                WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+            )
+        ))
 ORDER BY agent_sessions.updated_at
 `
 
@@ -5261,6 +5255,86 @@ func (q *Queries) ListAgentWorkplaces(ctx context.Context, nodeID string) ([]Lis
 	return items, nil
 }
 
+const listAllAgentArtifacts = `-- name: ListAllAgentArtifacts :many
+SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.spellings, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, artifact.starred_at, session.title AS session_title
+FROM agent_artifacts AS artifact
+JOIN agent_sessions AS session ON session.id = artifact.session_id
+WHERE artifact.id < $1
+    AND (NOT $2::boolean OR artifact.reviewed_at IS NULL AND NOT session.archived)
+    AND (NOT $3::boolean OR artifact.starred_at IS NOT NULL)
+    AND ($4::text = '' OR artifact.kind = $4::text)
+    AND ($5::uuid IS NULL OR session.project_id = $5::uuid)
+    AND strpos(
+        lower(normalize(concat_ws(E'\n', artifact.title, substring(artifact.path FROM '[^/\\]*$')), NFC) COLLATE "pg_c_utf8"),
+        lower(normalize($6::text, NFC) COLLATE "pg_c_utf8")
+    ) > 0
+ORDER BY artifact.id DESC
+LIMIT $7::bigint
+`
+
+type ListAllAgentArtifactsParams struct {
+	Before    uuid.UUID
+	ToReview  bool
+	Starred   bool
+	Kind      string
+	ProjectID *uuid.UUID
+	Search    string
+	RowLimit  int64
+}
+
+type ListAllAgentArtifactsRow struct {
+	AgentArtifact AgentArtifact
+	SessionTitle  string
+}
+
+func (q *Queries) ListAllAgentArtifacts(ctx context.Context, arg ListAllAgentArtifactsParams) ([]ListAllAgentArtifactsRow, error) {
+	rows, err := q.db.Query(ctx, listAllAgentArtifacts,
+		arg.Before,
+		arg.ToReview,
+		arg.Starred,
+		arg.Kind,
+		arg.ProjectID,
+		arg.Search,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllAgentArtifactsRow{}
+	for rows.Next() {
+		var i ListAllAgentArtifactsRow
+		if err := rows.Scan(
+			&i.AgentArtifact.ID,
+			&i.AgentArtifact.SessionID,
+			&i.AgentArtifact.Identity,
+			&i.AgentArtifact.Kind,
+			&i.AgentArtifact.Title,
+			&i.AgentArtifact.Sequence,
+			&i.AgentArtifact.LeftAt,
+			&i.AgentArtifact.ReviewedAt,
+			&i.AgentArtifact.ContentID,
+			&i.AgentArtifact.Sha256,
+			&i.AgentArtifact.Address,
+			&i.AgentArtifact.Spellings,
+			&i.AgentArtifact.Path,
+			&i.AgentArtifact.Seal,
+			&i.AgentArtifact.Recipient,
+			&i.AgentArtifact.ToldAt,
+			&i.AgentArtifact.RemindedAt,
+			&i.AgentArtifact.StarredAt,
+			&i.SessionTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBusyAgentSessions = `-- name: ListBusyAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = $1 AND state IN ('starting', 'working', 'waiting')
@@ -5376,6 +5450,7 @@ SELECT agent_sessions.id FROM agent_sessions
 WHERE agent_sessions.updated_at < $1
     AND NOT agent_sessions.pinned
     AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND NOT EXISTS (SELECT 1 FROM agent_artifacts WHERE agent_artifacts.session_id = agent_sessions.id AND agent_artifacts.starred_at IS NOT NULL)
     AND agent_sessions.state IN ('idle', 'stopped', 'failed')
 ORDER BY agent_sessions.updated_at
 `
@@ -7648,7 +7723,7 @@ func (q *Queries) RemoveAgentApprovals(ctx context.Context, sessionID uuid.UUID)
 }
 
 const removeAgentArtifacts = `-- name: RemoveAgentArtifacts :exec
-DELETE FROM agent_artifacts WHERE session_id = $1
+DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL
 `
 
 func (q *Queries) RemoveAgentArtifacts(ctx context.Context, sessionID uuid.UUID) error {
@@ -8602,6 +8677,42 @@ func (q *Queries) ShowAgentProject(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const starAgentArtifact = `-- name: StarAgentArtifact :one
+UPDATE agent_artifacts SET starred_at = $1 WHERE id = $2
+RETURNING id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, told_at, reminded_at, starred_at
+`
+
+type StarAgentArtifactParams struct {
+	StarredAt *time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) StarAgentArtifact(ctx context.Context, arg StarAgentArtifactParams) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, starAgentArtifact, arg.StarredAt, arg.ID)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Spellings,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+		&i.ToldAt,
+		&i.RemindedAt,
+		&i.StarredAt,
+	)
+	return i, err
+}
+
 const succeedAgentManager = `-- name: SucceedAgentManager :exec
 UPDATE agent_projects AS project SET manager_id = $2::uuid, manager_chosen = false
 WHERE project.id = $1 AND NOT EXISTS (
@@ -8827,6 +8938,15 @@ func (q *Queries) TakeAgentSessionFromArchive(ctx context.Context, id uuid.UUID)
 	return err
 }
 
+const takeStarredAgentArtifactsOutOfChat = `-- name: TakeStarredAgentArtifactsOutOfChat :exec
+UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1
+`
+
+func (q *Queries) TakeStarredAgentArtifactsOutOfChat(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, takeStarredAgentArtifactsOutOfChat, sessionID)
+	return err
+}
+
 const tellAgentArtifacts = `-- name: TellAgentArtifacts :many
 UPDATE agent_artifacts SET told_at = $1
 WHERE session_id = $2 AND reviewed_at IS NULL AND told_at IS NULL
@@ -8895,6 +9015,10 @@ WHERE link.session_id = $1
         SELECT 1 FROM agent_messages AS message
         WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
     )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS artifact
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+    )
 RETURNING link.attachment_id
 `
 
@@ -8945,6 +9069,10 @@ WHERE link.created_at < $1
     AND NOT EXISTS (
         SELECT 1 FROM agent_pages AS page
         WHERE page.session_id = link.session_id AND page.id = link.attachment_id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS artifact
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
     )
 `
 

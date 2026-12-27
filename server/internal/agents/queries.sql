@@ -212,7 +212,14 @@ WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
     AND agent_sessions.state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
         OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
-        OR EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.session_id = agent_sessions.id))
+        OR EXISTS (SELECT 1 FROM agent_artifacts WHERE agent_artifacts.session_id = agent_sessions.id AND agent_artifacts.starred_at IS NULL)
+        OR EXISTS (
+            SELECT 1 FROM agent_session_attachments AS link
+            WHERE link.session_id = agent_sessions.id AND NOT EXISTS (
+                SELECT 1 FROM agent_artifacts AS artifact
+                WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+            )
+        ))
 ORDER BY agent_sessions.updated_at;
 
 -- name: ListForgottenAgentSessions :many
@@ -220,6 +227,7 @@ SELECT agent_sessions.id FROM agent_sessions
 WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
     AND NOT agent_sessions.pinned
     AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND NOT EXISTS (SELECT 1 FROM agent_artifacts WHERE agent_artifacts.session_id = agent_sessions.id AND agent_artifacts.starred_at IS NOT NULL)
     AND agent_sessions.state IN ('idle', 'stopped', 'failed')
 ORDER BY agent_sessions.updated_at;
 
@@ -604,6 +612,10 @@ WHERE link.session_id = $1
         SELECT 1 FROM agent_messages AS message
         WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
     )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS artifact
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
+    )
 RETURNING link.attachment_id;
 
 -- name: UnlinkUnusedAgentAttachments :execrows
@@ -624,6 +636,10 @@ WHERE link.created_at < sqlc.arg('linked_before')
     AND NOT EXISTS (
         SELECT 1 FROM agent_pages AS page
         WHERE page.session_id = link.session_id AND page.id = link.attachment_id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_artifacts AS artifact
+        WHERE artifact.session_id = link.session_id AND artifact.content_id = link.attachment_id AND artifact.starred_at IS NOT NULL
     );
 
 -- name: ListLooseAgentAttachments :many
@@ -1505,8 +1521,8 @@ WHERE id = $1;
 DELETE FROM agent_artifacts WHERE id = $1;
 
 -- name: LeaveAgentArtifact :exec
-INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+INSERT INTO agent_artifacts (session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, spellings, path, seal, recipient, starred_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
 
 -- name: FindAgentArtifactAt :one
 SELECT * FROM agent_artifacts
@@ -1521,7 +1537,11 @@ ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: CountAgentArtifacts :many
-SELECT session_id, count(*) AS all_of_them, count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review
+SELECT
+    session_id,
+    count(*) AS all_of_them,
+    count(*) FILTER (WHERE reviewed_at IS NULL) AS to_review,
+    count(*) FILTER (WHERE starred_at IS NOT NULL) AS starred
 FROM agent_artifacts
 WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[])
 GROUP BY session_id;
@@ -1540,15 +1560,33 @@ WHERE session_id = sqlc.arg('session_id')
     AND (address <> '' OR sha256 = sqlc.arg('sha256'));
 
 -- name: RemoveAgentArtifacts :exec
-DELETE FROM agent_artifacts WHERE session_id = $1;
+DELETE FROM agent_artifacts WHERE session_id = $1 AND starred_at IS NULL;
 
--- name: ListAgentArtifactsToReview :many
+-- name: TakeStarredAgentArtifactsOutOfChat :exec
+UPDATE agent_artifacts SET sequence = 0 WHERE session_id = $1;
+
+-- name: ListAllAgentArtifacts :many
 SELECT sqlc.embed(artifact), session.title AS session_title
 FROM agent_artifacts AS artifact
 JOIN agent_sessions AS session ON session.id = artifact.session_id
-WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.id < sqlc.arg('before')
+WHERE artifact.id < sqlc.arg('before')
+    AND (NOT sqlc.arg('to_review')::boolean OR artifact.reviewed_at IS NULL AND NOT session.archived)
+    AND (NOT sqlc.arg('starred')::boolean OR artifact.starred_at IS NOT NULL)
+    AND (sqlc.arg('kind')::text = '' OR artifact.kind = sqlc.arg('kind')::text)
+    AND (sqlc.narg('project_id')::uuid IS NULL OR session.project_id = sqlc.narg('project_id')::uuid)
+    AND strpos(
+        lower(normalize(concat_ws(E'\n', artifact.title, substring(artifact.path FROM '[^/\\]*$')), NFC) COLLATE "pg_c_utf8"),
+        lower(normalize(sqlc.arg('search')::text, NFC) COLLATE "pg_c_utf8")
+    ) > 0
 ORDER BY artifact.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: GetAgentArtifact :one
+SELECT * FROM agent_artifacts WHERE id = $1;
+
+-- name: StarAgentArtifact :one
+UPDATE agent_artifacts SET starred_at = sqlc.narg('starred_at') WHERE id = sqlc.arg('id')
+RETURNING *;
 
 -- name: ReviewAllAgentArtifacts :many
 UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at')
