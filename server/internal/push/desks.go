@@ -10,7 +10,8 @@ import (
 func (s *Service) isSeenAtADesk(ctx context.Context, outgoing core.Message, isAnnounced bool) bool {
 	isOnComputers := canWaitAtADesk(outgoing) && (isAnnounced || !outgoing.OnlyPushed)
 	shows := func(deviceID string) bool {
-		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || isOnComputers && deviceID != outgoing.ExcludeDeviceID
+		isMeant := deviceID != outgoing.ExcludeDeviceID && (outgoing.OnlyDeviceID == "" || outgoing.OnlyDeviceID == deviceID)
+		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || isOnComputers && isMeant
 	}
 	if !slices.ContainsFunc(s.dependencies.Devices.QuietingPhones(), shows) {
 		return false

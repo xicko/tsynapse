@@ -37,6 +37,8 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 		}
 	}
 	wantRings(false, "that computer shows an announcement that can wait", announced(false, core.CategoryAgents))
+	wantRings(true, "it is for one phone alone", func(message *core.Message) { message.OnlyDeviceID = "phone" })
+	wantRings(false, "it is for that computer alone", func(message *core.Message) { message.OnlyDeviceID = desk })
 	wantRings(true, "an alert cannot wait", announced(true, core.CategoryDevices))
 	wantRings(true, "it comes from that computer", func(message *core.Message) { message.ExcludeDeviceID = desk })
 	wantRings(false, "that computer shows it itself", func(message *core.Message) {
