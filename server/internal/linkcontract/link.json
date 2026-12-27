@@ -1774,6 +1774,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "seenThrough": {
+            "format": "int64",
+            "type": "integer"
+          },
           "sessionId": {
             "type": "string"
           }
@@ -12591,6 +12595,7 @@
                   "tap",
                   "terminal",
                   "try",
+                  "turn_over",
                   "type_text",
                   "unavailable",
                   "unfit",
