@@ -29,7 +29,7 @@ export function useSilentComputers(nodeIds: readonly Node['id'][]): readonly Nod
   const watches = useQueries({ queries: nodeIds.map((nodeId) => watchOptions(api, nodeId)) });
   return nodeIds.filter((_, index) => {
     const watch = watches[index]?.data;
-    return watch?.available && !watch.on && !watch.unreadable;
+    return watch?.available && (!watch.on || watch.silent?.length) && !watch.unreadable;
   });
 }
 

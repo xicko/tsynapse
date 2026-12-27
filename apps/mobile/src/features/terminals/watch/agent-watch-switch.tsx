@@ -1,13 +1,17 @@
 import type { AgentWatch, Device } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
+import { providerName } from '@/features/agents/names';
 import { useNode } from '@/features/nodes/nodes-queries';
 
 import { useAgentWatch, useChangeAgentWatch } from './agent-watch-queries';
 
-function hintOf({ on, unreadable, asksFirst }: AgentWatch): string | undefined {
+function hintOf({ on, unreadable, asksFirst, silent = [] }: AgentWatch): string | undefined {
   if (unreadable) return 'The settings of an agent there hold a mistake';
-  return on && asksFirst ? 'Codex asks for a yes at its next start' : undefined;
+  if (!on) return undefined;
+  const [later] = silent;
+  if (later) return `${providerName(later)} came later. Turn this off and on for it`;
+  return asksFirst ? 'Codex asks for a yes at its next start' : undefined;
 }
 
 export function AgentWatchSwitch({ device }: { readonly device: Device }) {

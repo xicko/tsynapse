@@ -4491,6 +4491,17 @@
           "on": {
             "type": "boolean"
           },
+          "silent": {
+            "description": "The agents that are installed there and tell nothing yet",
+            "items": {
+              "enum": [
+                "claude",
+                "codex"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "unreadable": {
             "description": "The settings of an agent hold a mistake, so nothing can be changed",
             "type": "boolean"

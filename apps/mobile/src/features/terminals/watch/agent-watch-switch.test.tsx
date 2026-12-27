@@ -43,6 +43,12 @@ test('Codex wants a yes of its own, and the switch says so', async () => {
   expect(await screen.findByText('Codex asks for a yes at its next start')).toBeOnTheScreen();
 });
 
+test('an agent that was installed later is named', async () => {
+  await show({ available: true, on: true, silent: ['codex'] });
+  expect(await screen.findByRole('switch', { name })).toBeChecked();
+  expect(screen.getByText('Codex came later. Turn this off and on for it')).toBeOnTheScreen();
+});
+
 test('settings with a mistake are said and not changed', async () => {
   await show({ available: true, on: false, unreadable: true });
   expect(await screen.findByText(/hold a mistake/)).toBeOnTheScreen();

@@ -6944,6 +6944,15 @@
           "on": {
             "type": "boolean"
           },
+          "silent": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "unreadable": {
             "type": "boolean"
           }

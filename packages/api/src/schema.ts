@@ -6158,6 +6158,8 @@ export interface components {
       /** @description False when no agent that can tell of itself is installed there, or the computer is too old for it */
       readonly available: boolean;
       readonly on: boolean;
+      /** @description The agents that are installed there and tell nothing yet */
+      readonly silent?: readonly ('claude' | 'codex')[];
       /** @description The settings of an agent hold a mistake, so nothing can be changed */
       readonly unreadable?: boolean;
     };

@@ -94,6 +94,8 @@ Codex says both at once, also to somebody who sits there. So `tsyn` waits itself
 - **A session of Claude Code that already runs** takes the hooks at once.
 - **Codex takes them at its next start,** and asks then: "Hooks need review". Without that yes it tells nothing. The node sees in the settings of Codex whether the yes is there, and the switch in the app says when it is missing. Another version of `tsyn` at the same place needs no new yes.
 - **Not told:** that Codex failed, because it has no hook for it, and Codex on Windows.
+- **An agent that was installed after the yes** tells nothing until another one. The switch and the offer in the app say so.
+- **Which window Codex runs in** the node finds itself, because all sessions of Codex share one service with one environment: the only window with Codex in the folder of the session. With two of them the message names no window.
 - **A press on the message opens the window of `tmux`** in a terminal of the app. An agent in another terminal has no such way, so there the page Agents opens.
 - **Hooks that call a program that is gone are repaired** by the node when it links, for example after the desktop app moved.
 - **The hub remembers it only in memory,** at most 100 agents of one computer, for a day.
