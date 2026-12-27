@@ -314,7 +314,7 @@ func TestBreakingTheWindowEndsTheTerminal(t *testing.T) {
 		opened := link.script(t, "stty raw -echo; echo busy=$$; echo busy=done; exec sleep 600")
 		processes := opened.processes("busy", 1)
 		for range 2*nodelink.TerminalWindow + 2 {
-			_ = opened.stream.Send(t.Context(), nodelink.TerminalInput{Data: make([]byte, 8<<10)})
+			_ = opened.stream.Send(t.Context(), nodelink.TerminalInput{Data: make([]byte, 2<<10)})
 		}
 		if _, err := opened.finish(); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Fatalf("error = %v, want invalid", err)
