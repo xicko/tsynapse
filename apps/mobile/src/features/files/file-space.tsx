@@ -1,7 +1,6 @@
-import { faded, focusRingOutside, ProgressBar, scale, Text } from '@tsynapse/ui';
+import { faded, focusRingOutside, ProgressBar, reachable, scale, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { useProblem } from '@/queries/use-problem';
 
 import { formatBytes, percentOf } from './file-facts';

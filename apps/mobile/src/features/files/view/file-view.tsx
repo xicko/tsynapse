@@ -1,11 +1,10 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { BookOpen, ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
-import { Button, faded, focusRingOutside } from '@tsynapse/ui';
+import { Button, faded, focusRingOutside, reachable } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { openAddress } from '@/features/notes/open-address';
 

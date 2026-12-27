@@ -1,10 +1,9 @@
-import { motion, scale, settleCurve, Text } from '@tsynapse/ui';
+import { motion, reachable, scale, settleCurve, Text } from '@tsynapse/ui';
 import { ScrollView } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
-import { reachable } from '@/components/reachable';
 
 import { useBelowBar } from '../bottom-bar';
 import { PlainText } from '../text/plain-text-view';

@@ -1,8 +1,7 @@
 import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
-import { focusRing, Reveal, scale, Text } from '@tsynapse/ui';
+import { focusRing, reachable, Reveal, scale, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { useTellMissing } from '@/queries/missing-parts';
@@ -16,7 +15,7 @@ import { useLookedAtStore } from './looked-at-store';
 import { useNewRequests } from './new-requests';
 
 const pressable = {
-  ...(Platform.OS === 'web' ? {} : { accessible: true }),
+  ...reachable,
   tag: 'button',
   role: 'button',
   minH: scale.size[8],

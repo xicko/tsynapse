@@ -2,6 +2,7 @@ import {
   faded,
   motion,
   ProgressBar,
+  readAsOne,
   Reveal,
   RollingText,
   settleCurve,
@@ -16,7 +17,6 @@ import { View, XStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
-import { reachable } from '@/components/reachable';
 
 import { revealHidden } from '../text/plain-text';
 
@@ -37,7 +37,7 @@ function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
   const { sign, word } = looks[state];
   const shown = revealHidden(text);
   return (
-    <XStack {...reachable} role="listitem" aria-label={`${word}: ${shown}`} gap="$2.5" py="$1.5">
+    <XStack {...readAsOne} role="listitem" aria-label={`${word}: ${shown}`} gap="$2.5" py="$1.5">
       <View pt="$0.5">
         <StateRing state={sign} rests={rests} />
       </View>

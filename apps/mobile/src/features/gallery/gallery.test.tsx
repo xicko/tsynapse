@@ -145,12 +145,19 @@ test('the bar keeps its choice for the next category, and changes neither the ap
   expect(new Set(hub.requests.map(({ path }) => path))).toEqual(asked);
 });
 
-test.each([
-  ['dropdown', 'SelectField', 'choices'],
-  ['modal', 'BottomSheet', 'sheets'],
-  ['toast', 'showToast', 'messages'],
-  ['text field', 'TextField', 'fields'],
-])('a search for %s finds %s and opens %s', async (typed, name, category) => {
+test('the keys of a keyboard reach on a phone whatever can be pressed', async () => {
+  await openApp(hub, '/settings/components');
+  await screen.findByTestId('specimen-Button-all');
+  const parts = (['button', 'tab', 'switch', 'checkbox', 'radio'] as const).flatMap((role) =>
+    screen.getAllByRole(role),
+  );
+  expect(parts.length).toBeGreaterThan(100);
+  const isDeaf = ({ props }: (typeof parts)[number]) => props['focusable'] !== true;
+  expect(parts.filter(isDeaf).map(({ props }) => props['aria-label'] as unknown)).toEqual([]);
+});
+
+test('the bar changes the data, the theme and the direction of this page only, without the hub', async () => {
+  const before = useThemeStore.getState();
   const app = await openApp(hub, '/settings/components');
   fireEvent.changeText(await screen.findByRole('searchbox'), typed);
   const [first] = await screen.findAllByRole('button', { name: new RegExp(`^${name}`) });

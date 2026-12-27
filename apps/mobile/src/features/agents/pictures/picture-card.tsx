@@ -1,11 +1,10 @@
 import { FileImage } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
-import { scale, Text } from '@tsynapse/ui';
+import { reachable, scale, Text } from '@tsynapse/ui';
 import { useRef, useState, type ComponentRef } from 'react';
 import { View as Frame } from 'react-native';
 import { View, YStack } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { Picture } from '@/features/files/view/picture';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { useHubAddress } from '@/hub/use-hub-address';

@@ -1,8 +1,6 @@
-import { focusRingOutside, scale, Text } from '@tsynapse/ui';
+import { focusRingOutside, reachable, scale, Text } from '@tsynapse/ui';
 import { ArrowUpDown, ChevronRight, Inbox, Pause, TriangleAlert } from '@tamagui/lucide-icons';
 import { XStack } from 'tamagui';
-
-import { reachable } from '@/components/reachable';
 
 import type { News } from './transfers/transfer-news';
 

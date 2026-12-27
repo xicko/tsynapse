@@ -1,7 +1,7 @@
-import { focusRing, fullTarget, motion } from '@tsynapse/ui';
+import { focusRing, fullTarget, motion, reachable } from '@tsynapse/ui';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { ConnectionLine, useConnectionText } from '@/events/connection-line';
@@ -13,8 +13,6 @@ import { useHasSidebar } from './layout-store';
 
 const besideTheTitle = 128;
 const leavesWithin = 2 * motion.standard;
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
-
 function ShowWhatToDo() {
   const text = useConnectionText();
   return (

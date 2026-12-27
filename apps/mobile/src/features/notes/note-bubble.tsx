@@ -1,5 +1,14 @@
 import type { Device } from '@tsynapse/api';
-import { faded, fullTarget, type MenuItem, menuTrigger, Reveal, scale, Text } from '@tsynapse/ui';
+import {
+  faded,
+  fullTarget,
+  type MenuItem,
+  menuTrigger,
+  reachable,
+  Reveal,
+  scale,
+  Text,
+} from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -34,7 +43,7 @@ type NoteBubbleProps = {
 function pressable(label: string, body: string): object {
   if (onWeb) return {};
   return {
-    accessible: true,
+    ...reachable,
     ...fullTarget,
     role: 'button',
     'aria-label': label,

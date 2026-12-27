@@ -4,7 +4,7 @@ import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
-import { reachable } from '../../components/pressable';
+import { readAsOne } from '../../components/pressable';
 import { stepTo } from '../shown/step-to';
 
 import type { DotsProps } from './dots-props';
@@ -21,7 +21,7 @@ export function Dots({ label, said, index, count, isMirrored, onChoose, children
   return (
     <GestureDetector gesture={tap}>
       <View
-        {...reachable}
+        {...readAsOne}
         role="slider"
         aria-label={label}
         aria-valuemin={1}

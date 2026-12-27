@@ -1,6 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { faded, Text } from '@tsynapse/ui';
-import { Platform } from 'react-native';
+import { faded, reachable, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { DeviceFace } from '@/features/devices/device-face';
@@ -8,7 +7,6 @@ import { openDevice } from '@/features/devices/open-device';
 
 import { besideGap } from './room-beside';
 
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const beyondTheName = { top: 12, bottom: 4, left: 8, right: 16 } as const;
 
 type SenderNameProps = { readonly name: string; readonly device: Device | undefined };

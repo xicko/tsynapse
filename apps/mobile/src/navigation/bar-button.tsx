@@ -1,5 +1,4 @@
-import { faded, focusRing } from '@tsynapse/ui';
-import { Platform } from 'react-native';
+import { faded, focusRing, reachable } from '@tsynapse/ui';
 import { styled, YStack, type YStackProps } from 'tamagui';
 
 const Frame = styled(YStack, {
@@ -18,8 +17,6 @@ const Frame = styled(YStack, {
   pressStyle: { opacity: faded.pressed },
   focusVisibleStyle: focusRing,
 });
-
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
 export function BarButton(props: YStackProps) {
   return <Frame {...reachable} {...props} />;

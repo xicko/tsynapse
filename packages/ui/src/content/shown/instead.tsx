@@ -3,7 +3,7 @@ import { Spinner, View, YStack } from 'tamagui';
 
 import { Button } from '../../components/button';
 import { FadeIn } from '../../components/fade-in';
-import { reachable } from '../../components/pressable';
+import { readAsOne } from '../../components/pressable';
 import { Problem } from '../../components/problem';
 import { Text } from '../../components/text';
 
@@ -40,7 +40,7 @@ export function InsteadOfRows({ busy, problem, empty, onRetry }: InsteadOfRowsPr
   if (busy) {
     return (
       <Beside>
-        <View {...reachable} role="status" aria-label="Loading">
+        <View {...readAsOne} role="status" aria-label="Loading">
           <FadeIn after={shortWait}>
             <Spinner aria-hidden size="small" color="$textMuted" />
           </FadeIn>

@@ -7,6 +7,7 @@ import {
   motion,
   Problem,
   ProgressBar,
+  reachable,
   Reveal,
   scale,
   settleEasing,
@@ -16,7 +17,6 @@ import { ScrollView, type ScrollViewInstance } from 'react-native';
 import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { useHubAddress } from '@/hub/use-hub-address';
 
 import { attachmentAddress } from './attachment';

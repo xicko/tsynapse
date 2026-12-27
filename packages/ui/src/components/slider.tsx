@@ -7,12 +7,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
 import { FieldFrame, useFieldWords } from './field-frame';
+import { readAsOne } from './pressable';
 import { SliderThumb, SliderTrack, type SliderProps } from './slider-look';
 import { between, shareAt, shareOf, target, valueAt } from './slider-scale';
 import { useSettledShare } from './use-settled-share';
 import { useSlideGesture } from './use-slide-gesture';
 
-const reachable = { accessible: true };
 const steps = [{ name: 'increment' }, { name: 'decrement' }];
 
 export function Slider({
@@ -82,7 +82,7 @@ export function Slider({
     >
       <GestureDetector gesture={gesture}>
         <View
-          {...reachable}
+          {...readAsOne}
           {...said}
           role="slider"
           aria-valuemin={least}

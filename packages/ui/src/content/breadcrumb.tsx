@@ -5,7 +5,7 @@ import { styled, View, XStack } from 'tamagui';
 
 import { IconButton } from '../components/icon-button';
 import { Name } from '../components/name';
-import { reachable } from '../components/pressable';
+import { readAsOne, reachable } from '../components/pressable';
 import { showMenu } from '../menu/show-menu';
 import { focusRing } from '../theme/focus-ring';
 
@@ -107,7 +107,7 @@ export function Breadcrumb({ label = 'Where this page is', steps, here }: Breadc
           </Part>
         ))}
         <Part first={!first}>
-          <View {...reachable} {...isCurrentPage} shrink={1} justify="center" minH="$8" px="$2">
+          <View {...readAsOne} {...isCurrentPage} shrink={1} justify="center" minH="$8" px="$2">
             <Name fontSize="$3" fontWeight="600" color="$color" lines={1}>
               {here}
             </Name>

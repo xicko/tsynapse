@@ -1,11 +1,9 @@
 import type { AgentChange } from '@tsynapse/api';
-import { faded, Text } from '@tsynapse/ui';
+import { faded, reachable, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
-
-import { reachable } from '@/components/reachable';
 
 import { PlainText } from '../../text/plain-text-view';
 import { useShare } from '../../text/use-share';

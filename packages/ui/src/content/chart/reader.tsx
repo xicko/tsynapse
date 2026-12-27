@@ -4,7 +4,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
-import { reachable } from '../../components/pressable';
+import { readAsOne } from '../../components/pressable';
 import { stepTo } from '../shown/step-to';
 
 import { nearest } from './points';
@@ -52,7 +52,7 @@ export function Reader({ label, said, places, index, height, onRead, children }:
   return (
     <GestureDetector gesture={useExclusiveGestures(sideways, held)}>
       <View
-        {...reachable}
+        {...readAsOne}
         role="slider"
         aria-label={label}
         aria-valuemin={0}

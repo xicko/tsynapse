@@ -2,7 +2,9 @@ import { Platform } from 'react-native';
 
 import { faded } from '../theme/faded';
 
-export const reachable = Platform.OS === 'web' ? {} : { accessible: true };
+export const readAsOne = Platform.OS === 'web' ? {} : { accessible: true };
+
+export const reachable = Platform.OS === 'web' ? {} : { accessible: true, focusable: true };
 
 export const fullTarget = Platform.OS === 'web' ? {} : { hitSlop: 2 };
 

@@ -1,9 +1,8 @@
 import { File, FileImage } from '@tamagui/lucide-icons';
-import { Text } from '@tsynapse/ui';
+import { reachable, readAsOne, Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { formatBytes } from '@/features/files/file-facts';
 import { kindOf } from '@/features/files/file-kind';
 import { Picture } from '@/features/files/view/picture';
@@ -61,7 +60,7 @@ export function AttachmentTile({
         cursor: 'pointer' as const,
         onPress: look,
       }
-    : { ...reachable, 'aria-label': name };
+    : { ...readAsOne, 'aria-label': name };
   return (
     <View
       height={isPicture ? side : Math.min(side, tallestFile)}

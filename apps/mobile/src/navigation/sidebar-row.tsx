@@ -1,5 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
-import { focusRing, motion, scale, Text } from '@tsynapse/ui';
+import { focusRing, motion, reachable, scale, Text } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -27,8 +27,6 @@ const Frame = styled(XStack, {
     current: { true: { bg: '$control', hoverStyle: { bg: '$control' } } },
   } as const,
 });
-
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
 type SidebarRowProps = {
   readonly title: string;

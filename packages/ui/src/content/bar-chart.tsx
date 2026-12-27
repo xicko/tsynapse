@@ -1,7 +1,7 @@
 import { View, XStack, YStack } from 'tamagui';
 
 import { Name } from '../components/name';
-import { reachable } from '../components/pressable';
+import { readAsOne } from '../components/pressable';
 import { Reveal, SmoothHeight } from '../components/reveal';
 import { Text } from '../components/text';
 import { faded } from '../theme/faded';
@@ -27,7 +27,7 @@ type BarRowProps = { readonly name: string; readonly shown: string; readonly sha
 
 function BarRow({ name, shown, share }: BarRowProps) {
   return (
-    <YStack {...reachable} role="listitem" aria-label={`${name}: ${shown}`} gap="$1">
+    <YStack {...readAsOne} role="listitem" aria-label={`${name}: ${shown}`} gap="$1">
       <XStack items="flex-end" gap="$3">
         <View flex={1} minW="$0">
           <Name fontSize="$3" color="$color" lines={2}>

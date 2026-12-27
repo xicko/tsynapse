@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
-import { reachable } from '../components/pressable';
+import { readAsOne } from '../components/pressable';
 import { SliderThumb, SliderTrack, ThumbLook } from '../components/slider-look';
 import {
   shareAt,
@@ -80,7 +80,7 @@ function End({
   return (
     <SliderThumb at={at} width={width}>
       <View
-        {...reachable}
+        {...readAsOne}
         {...said}
         {...(Platform.OS === 'web' ? keys : actions)}
         {...around}
