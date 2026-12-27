@@ -1,11 +1,14 @@
 package expo.modules.tsynapsenative.screenshots
 
+import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.documents.FolderPickerContract
 import expo.modules.tsynapsenative.documents.PickRequest
@@ -14,8 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class ScreenshotsModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
+
   private val screenshots: Screenshots
-    get() = Services.of(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()).screenshots
+    get() = Services.of(context).screenshots
 
   private lateinit var folderPicker: AppContextActivityResultLauncher<PickRequest, Uri?>
 
@@ -30,7 +36,7 @@ class ScreenshotsModule : Module() {
 
     AsyncFunction("turnOn") Coroutine { computerId: String, computerName: String ->
       val known = withContext(Dispatchers.IO) { screenshots.readableFolder }
-      val chosen = known ?: folderPicker.launch(PickRequest(multiple = false, startIn = screenshots.usualPlace.toString()))
+      val chosen = known ?: askForTheFolder()
       when {
         chosen == null -> "cancelled"
         screenshots.turnOn(chosen, Recipient(computerId, computerName)) -> "on"
@@ -39,5 +45,12 @@ class ScreenshotsModule : Module() {
     }
 
     AsyncFunction("turnOff") Coroutine { -> screenshots.turnOff() }
+  }
+
+  private suspend fun askForTheFolder(): Uri? {
+    withContext(Dispatchers.Main) {
+      Toast.makeText(context, R.string.tsynapse_use_this_folder, Toast.LENGTH_LONG).show()
+    }
+    return folderPicker.launch(PickRequest(multiple = false, startIn = screenshots.usualPlace.toString()))
   }
 }

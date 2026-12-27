@@ -1,10 +1,5 @@
 import type { ScreenshotObstacle } from 'tsynapse-native';
 
-import { hubTooOld } from '@/hub/needs-update';
-
-export const beforeTurningOn =
-  'Android asks once for the folder: press "Use this folder", then "Allow".';
-
 export const noComputer =
   'To send screenshots, turn on "Receive files on this computer" on one of your computers.';
 

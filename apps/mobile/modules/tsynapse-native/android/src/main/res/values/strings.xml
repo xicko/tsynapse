@@ -126,6 +126,9 @@
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
   <string name="tsynapse_pair_looking_title">Pair %1$s</string>
   <string name="tsynapse_pair_looking_text">Turn on Wireless debugging, open it, and press \"Pair device with pairing code\". Then type the code here.</string>
+  <string name="tsynapse_pair_build_number">Press Build number 7 times, then press here. Turn on Wireless debugging, open it, and press \"Pair device with pairing code\". Then type the code here.</string>
+  <string name="tsynapse_build_number">Press Build number 7 times.</string>
+  <string name="tsynapse_use_this_folder">Press \"Use this folder\", then \"Allow\".</string>
   <string name="tsynapse_pair_asking_title">Type the 6 digits to pair %1$s</string>
   <string name="tsynapse_pair_asking_text">Leave the window with the code open, and pull this notification down.</string>
   <string name="tsynapse_pair_problem_title">Not paired yet</string>

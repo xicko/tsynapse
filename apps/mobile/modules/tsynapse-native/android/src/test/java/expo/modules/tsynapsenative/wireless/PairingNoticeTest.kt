@@ -8,7 +8,9 @@ import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.wirelessDebuggingSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class PairingNoticeTest {
-  private val notice = PairingNotice(context, "Desk")
+  private val notice = PairingNotice(context, "Desk", hasDeveloperOptions = true)
 
   private val Notification.title: String?
     get() = extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString()
@@ -59,6 +61,14 @@ class PairingNoticeTest {
     assertEquals("Pair Desk", notice.of(PairingStep.Looking).title)
     assertEquals("Type the 6 digits to pair Desk", notice.of(PairingStep.Asking(1)).title)
     assertEquals("Desk is paired", notice.of(PairingStep.Paired).title)
+  }
+
+  @Test
+  fun `says how to get the developer options only while they are off`() {
+    val without = PairingNotice(context, "Desk", hasDeveloperOptions = false).of(PairingStep.Looking)
+    assertTrue(checkNotNull(without.said).startsWith("Press Build number 7 times, then press here."))
+    assertEquals(wirelessDebuggingSettings().action, shadowOf(without.contentIntent).savedIntent.action)
+    assertFalse(checkNotNull(notice.of(PairingStep.Looking).said).contains("Build number"))
   }
 
   @Test

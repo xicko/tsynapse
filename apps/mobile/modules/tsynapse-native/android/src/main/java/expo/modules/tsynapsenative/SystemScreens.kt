@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import expo.modules.tsynapsenative.mirror.MirrorListener
 
 private const val SHOWN_SETTING = ":settings:fragment_args_key"
@@ -50,13 +52,21 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
   )
 
-  fun openDeveloperOptions(): Boolean = openFirst(
-    Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-    Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
-  )
+  val hasDeveloperOptions: Boolean
+    get() = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
 
-  fun openWirelessDebugging(): Boolean =
-    openFirst(wirelessDebuggingSettings(), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+  fun openDeveloperOptions(): Boolean {
+    val leadsToBuildNumber = !hasDeveloperOptions
+    val isOpen = openForDevelopers(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+    if (isOpen && leadsToBuildNumber) sayWhereTheyAre()
+    return isOpen
+  }
+
+  private fun sayWhereTheyAre() = ContextCompat.getMainExecutor(context).execute {
+    Toast.makeText(context, R.string.tsynapse_build_number, Toast.LENGTH_LONG).show()
+  }
+
+  fun openWirelessDebugging(): Boolean = openForDevelopers(wirelessDebuggingSettings())
 
   fun openInstallPermission(): Boolean =
     openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
@@ -65,6 +75,11 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
   private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
+
+  private fun openForDevelopers(page: Intent): Boolean {
+    val aboutThePhone = Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
+    return if (hasDeveloperOptions) openFirst(page, aboutThePhone) else openFirst(aboutThePhone, page)
+  }
 
   private fun openFirst(vararg screens: Intent): Boolean = screens.any { screen ->
     try {

@@ -4,7 +4,7 @@ import { Text, YStack } from 'tamagui';
 import type { Screenshots, ScreenshotState } from 'tsynapse-native';
 
 import { Hint } from '../service-rows';
-import { beforeTurningOn, noComputer, obstacleText } from './screenshot-texts';
+import { noComputer, obstacleText } from './screenshot-texts';
 import { useComputersForFiles, type Computer } from './use-computers';
 import { useScreenshots } from './use-screenshots';
 
@@ -78,12 +78,10 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
             onChange={change}
           />
         </Group>
-      ) : null}
-      {state ? (
-        <Sending state={state} computers={computers ?? []} onChoose={sendTo} />
       ) : (
-        <Hint>{first ? beforeTurningOn : noComputer}</Hint>
+        <Hint>{noComputer}</Hint>
       )}
+      {state ? <Sending state={state} computers={computers ?? []} onChoose={sendTo} /> : null}
     </YStack>
   );
 }

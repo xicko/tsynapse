@@ -22,9 +22,13 @@ internal const val RUNNING_PAIRING = 7_201
 internal fun typedCode(intent: Intent): String? =
   RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString()
 
-internal class PairingNotice(private val context: Context, private val computer: String) {
+internal class PairingNotice(
+  private val context: Context,
+  private val computer: String,
+  private val hasDeveloperOptions: Boolean,
+) {
   fun of(step: PairingStep): Notification = when (step) {
-    PairingStep.Looking -> build(about(R.string.tsynapse_pair_looking_title), text(R.string.tsynapse_pair_looking_text)) {
+    PairingStep.Looking -> build(about(R.string.tsynapse_pair_looking_title), whereTheCodeIs()) {
       setContentIntent(settings())
       setSilent(true)
       untilItEnds()
@@ -66,6 +70,10 @@ internal class PairingNotice(private val context: Context, private val computer:
       setContentIntent(settings())
     }
   }
+
+  private fun whereTheCodeIs(): String = text(
+    if (hasDeveloperOptions) R.string.tsynapse_pair_looking_text else R.string.tsynapse_pair_build_number
+  )
 
   private fun titleOf(step: PairingStep.Asking): String =
     if (step.problem == null) about(R.string.tsynapse_pair_asking_title) else text(R.string.tsynapse_pair_problem_title)

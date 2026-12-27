@@ -4,16 +4,19 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Looper
 import android.provider.Settings
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.testing.context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class SystemScreensTest {
@@ -62,9 +65,25 @@ class SystemScreensTest {
     )
   }
 
+  private fun setDeveloperOptions(value: Int) =
+    Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, value)
+
   @Test
   fun `opens the screen where USB debugging is turned on`() {
+    setDeveloperOptions(1)
     assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openDeveloperOptions)
+    assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openWirelessDebugging)
+    assertNull(ShadowToast.getTextOfLatestToast())
+  }
+
+  @Test
+  fun `without developer options it opens the page with the build number, because Android closes the other one`() {
+    setDeveloperOptions(0)
+    assertOpens(Settings.ACTION_DEVICE_INFO_SETTINGS, screens::openWirelessDebugging)
+    assertNull(ShadowToast.getTextOfLatestToast())
+    assertOpens(Settings.ACTION_DEVICE_INFO_SETTINGS, screens::openDeveloperOptions)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertEquals("Press Build number 7 times.", ShadowToast.getTextOfLatestToast())
   }
 
   @Test

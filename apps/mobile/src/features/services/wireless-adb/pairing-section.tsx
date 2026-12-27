@@ -11,7 +11,6 @@ import type {
 import { PairingComputer, usePairingChoice } from '@/features/remote/pairing-computer';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
-import { Hint } from '../service-rows';
 import { useWirelessAdbState } from './wireless-adb-state';
 
 const problems: Readonly<Partial<Record<PairingStart, { title: string; message: string }>>> = {
@@ -55,8 +54,6 @@ function PairingForm({ deviceId, pairing, services }: PairingFormProps) {
       >
         Pair a computer
       </Button>
-      <Hint>Android shows a code, and you type it into a notification.</Hint>
-      <Hint>If Android opens the page about the phone, press Build number 7 times first.</Hint>
     </Section>
   );
 }
