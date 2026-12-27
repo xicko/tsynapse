@@ -11,13 +11,14 @@ internal class HubLink(
   private val api: HubApi,
   private val settings: ServiceSettings,
   private val wasSentAway: () -> Unit = {},
+  private val foundAgain: () -> Unit = {},
 ) {
   suspend fun identify(hubUrl: String): HubAnswer {
     val answer = api.me(hubUrl)
     if (answer is HubAnswer.Refused && answer.isAboutThisDevice && settings.hubUrl == hubUrl) wasSentAway()
     if (answer !is HubAnswer.Accepted) return answer
     val deviceId = answer.deviceId ?: return HubAnswer.Unreachable
-    settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)
+    if (settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)) foundAgain()
     return answer
   }
 

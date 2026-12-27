@@ -209,6 +209,7 @@ internal class ServiceSettings(
   fun useHub(hubUrl: String): Boolean = database.writableDatabase.transaction {
     val previous = readSetting(HUB_URL)
     if (previous != hubUrl) {
+      setWorkAside(previous)
       setQueueAside(now())
       perHub.forEach { forgetSetting(it) }
       forgetKeptMessages()
@@ -218,13 +219,13 @@ internal class ServiceSettings(
     previous != hubUrl
   }
 
-  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null) =
+  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null): Boolean =
     ifStillUsing(hubUrl) {
       saveSetting(DEVICE_ID, deviceId)
       if (hubId != null) saveSetting(HUB_ID, hubId)
       if (onTailnet) saveSetting(ON_TAILNET, true.toString())
-      giveQueueTo(hubId, now())
-    }
+      giveWorkTo(hubId, hubUrl).also { giveQueueTo(hubId, now()) }
+    } == true
 
   fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String, during: LongRange): Boolean =
     wasSent(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint), during)
@@ -298,8 +299,8 @@ internal class ServiceSettings(
 
   private fun write(name: String, value: String) = database.writableDatabase.saveSetting(name, value)
 
-  private fun ifStillUsing(hubUrl: String, change: SQLiteDatabase.() -> Unit) =
+  private fun <T> ifStillUsing(hubUrl: String, change: SQLiteDatabase.() -> T): T? =
     database.writableDatabase.transaction {
-      if (readSetting(HUB_URL) == hubUrl) change()
+      if (readSetting(HUB_URL) == hubUrl) change() else null
     }
 }

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.work.testing.TestListenableWorkerBuilder
+import expo.modules.tsynapsenative.bubble.AnswerPlace
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.schedule.ConnectionWorker
@@ -128,6 +129,19 @@ class ServicesTest {
     services.start()
     assertTrue(services.deliver())
     assertEquals(2, hub.requests.count { it.path.endsWith("/push-tokens/fcm") })
+  }
+
+  @Test
+  fun `an answer that is not sent comes back when the same hub answers at a new address`() = runBlocking {
+    val place = AnswerPlace("session-1")
+    services.useHub(hub.url)
+    assertTrue(services.deliver())
+    services.answers.write(place, "run it again")
+    services.answers.saved()
+    services.useHub(hub.url.replace("localhost", "127.0.0.1"))
+    assertEquals("", services.answers.draft(place))
+    assertTrue(services.deliver())
+    assertEquals("run it again", services.answers.draft(place))
   }
 
   @Test
