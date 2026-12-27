@@ -1,6 +1,6 @@
 <resources>
   <string name="tsynapse_mirror_label">tsynapse-ийн мэдэгдэл дамжуулагч</string>
-  <string name="tsynapse_channels_messages">Хабын мессежүүд</string>
+  <string name="tsynapse_channels_messages">Хабын мэдэгдэл</string>
   <string name="tsynapse_channels_this_phone">Энэ утас</string>
   <string name="tsynapse_channel_approvals">Таны зөвшөөрлийг хүлээж байгаа агентууд</string>
   <string name="tsynapse_channel_agents">Дууссан эсвэл зогссон агентууд</string>
@@ -72,7 +72,7 @@
   <string name="tsynapse_transfer_gone">Зогссон: хабад энэ файл байхгүй болсон</string>
   <string name="tsynapse_transfer_sender_gone">Зогссон: илгээж буй төхөөрөмж холбогдоогүй байна</string>
   <string name="tsynapse_transfer_unreadable">Зогссон: файлыг одоо унших боломжгүй</string>
-  <string name="tsynapse_transfer_refused">Зогссон: шалтгааныг харахын тулд tsynapse-ийг нээнэ үү</string>
+  <string name="tsynapse_transfer_refused">Зогссон: шалтгааныг харахын тулд tsynapse-г нээнэ үү</string>
   <string name="tsynapse_group_part">%2$s, %1$d нь дууссан</string>
   <string name="tsynapse_group_sent">%1$s хабад байршууллаа</string>
   <string name="tsynapse_group_arrived">%1$s компьютерт очлоо</string>
@@ -118,17 +118,17 @@
   <string name="tsynapse_connection_refused_title">Хаб энэ утаснаас татгалзаж байна</string>
   <string name="tsynapse_connection_refused_text">Хаб аль бүртгэлийг зөвшөөрдгийг шалгана уу.</string>
   <string name="tsynapse_lost_messages_title">Зарим мессеж энэ утсанд хүрсэнгүй</string>
-  <string name="tsynapse_lost_messages_text">Хэт олон мессеж хүлээж байсан, эсвэл утас хэт удаан холболтгүй байсан. Бүгдийг харахын тулд tsynapse-ийг нээнэ үү.</string>
-  <string name="tsynapse_update_ask_title">tsynapse-ийг шинэчлэх үү?</string>
+  <string name="tsynapse_lost_messages_text">Хэт олон мессеж хүлээж байсан, эсвэл утас хэт удаан холболтгүй байсан. Бүгдийг харахын тулд tsynapse-г нээнэ үү.</string>
+  <string name="tsynapse_update_ask_title">tsynapse-г шинэчлэх үү?</string>
   <string name="tsynapse_update_repair_title">tsynapse ажиллахаа больсон. Шинэчлэх үү?</string>
   <string name="tsynapse_update_ask_text">%1$s хувилбар таны хаб дээр байна.</string>
-  <string name="tsynapse_update_ask_text_by_itself">%1$s хувилбар бэлэн. Хариу өгөхгүй бол tsynapse-ийг ашиглаагүй үед тань суулгана.</string>
-  <string name="tsynapse_update_unfinished_title">Гэсэн ч tsynapse-ийг шинэчлэх үү?</string>
+  <string name="tsynapse_update_ask_text_by_itself">%1$s хувилбар бэлэн. Хариу өгөхгүй бол tsynapse-г ашиглаагүй үед тань суулгана.</string>
+  <string name="tsynapse_update_unfinished_title">Гэсэн ч tsynapse-г шинэчлэх үү?</string>
   <string name="tsynapse_update_unfinished_text">Апп дээр дуусаагүй зүйл байна. Шинэчилбэл алдагдана.</string>
   <string name="tsynapse_update_anyway">Хүчээр шинэчлэх</string>
   <string name="tsynapse_update_now">Одоо шинэчлэх</string>
   <string name="tsynapse_update_later">Дараа</string>
-  <string name="tsynapse_update_runs_title">tsynapse-ийг шинэчилж байна</string>
+  <string name="tsynapse_update_runs_title">tsynapse-г шинэчилж байна</string>
   <string name="tsynapse_update_runs_text">%1$s хувилбар. Google Play Protect шалгахад 1–2 мин хүлээгдэж болно.</string>
   <string name="tsynapse_update_failed_title">tsynapse шинэчлэгдсэнгүй</string>
   <string name="tsynapse_update_failed_text">Шалтгааныг харахын тулд энд дарна уу.</string>
@@ -137,7 +137,7 @@
   <string name="tsynapse_update_done_title">tsynapse шинэчлэгдлээ</string>
   <string name="tsynapse_update_done_text">%1$s хувилбарыг суулгалаа. Нээхийн тулд энд дарна уу.</string>
   <string name="tsynapse_adb_open_title">ADB бүх сүлжээнд нээлттэй байна</string>
-  <string name="tsynapse_adb_open_text">%1$d порт зөвхөн таны tailnet-ээр хязгаарлагдахаа больсон. Дахин хязгаарлах эсвэл хаахын тулд tsynapse-ийг нээнэ үү.</string>
+  <string name="tsynapse_adb_open_text">%1$d порт зөвхөн таны tailnet-ээр хязгаарлагдахаа больсон. Дахин хязгаарлах эсвэл хаахын тулд tsynapse-г нээнэ үү.</string>
   <string name="tsynapse_setting_pair_with_code">Хослуулах кодоор төхөөрөмжийг хослуулна уу</string>
   <string name="tsynapse_setting_paired_devices">Хослуулсан төхөөрөмжүүд</string>
   <string name="tsynapse_setting_build_number">Хийцийн дугаар</string>
@@ -193,7 +193,7 @@
   <string name="tsynapse_command_asks_first">Аппад асууна</string>
   <string name="tsynapse_command_waits">Зөвшөөрлийг тань хүлээж байна</string>
   <string name="tsynapse_command_refused">Ажиллаагүй</string>
-  <string name="tsynapse_tile_no_hub">tsynapse-ийг нээх</string>
+  <string name="tsynapse_tile_no_hub">tsynapse-г нээх</string>
   <string name="tsynapse_tile_choose">Нэгийг сонгох</string>
   <string name="tsynapse_tile_asking">Хабаас асууж байна</string>
   <string name="tsynapse_tile_on">Асаалттай</string>
@@ -220,7 +220,7 @@
   <string name="tsynapse_widget_run_command">Ажиллуулах: %1$s. %2$s</string>
   <string name="tsynapse_widget_open_command">Нээх: %1$s. %2$s</string>
   <string name="tsynapse_widget_more">өөр %1$d</string>
-  <string name="tsynapse_widget_no_hub">Хабдаа холбогдохын тулд tsynapse-ийг нээнэ үү</string>
+  <string name="tsynapse_widget_no_hub">Хабдаа холбогдохын тулд tsynapse-г нээнэ үү</string>
   <string name="tsynapse_widget_loading">Хабыг хүлээж байна</string>
   <string name="tsynapse_widget_hub_away">Хабад холбогдож чадахгүй байна</string>
   <string name="tsynapse_widget_refresh">Сэргээх</string>

@@ -119,7 +119,7 @@ func TestRecognisesAPushInTheLanguageOfThePhone(t *testing.T) {
 	t.Parallel()
 	guard := newEchoes("", time.Now)
 	guard.remember(core.Message{Title: wording.AsIs("laptop"), Body: wording.Say("Messages of the hub reach this device.")})
-	for _, body := range []string{"Messages of the hub reach this device.", "Хабын мессеж энэ төхөөрөмжид хүрч байна."} {
+	for _, body := range []string{"Messages of the hub reach this device.", "Хабын мэдэгдэл энэ төхөөрөмжид хүрч байна."} {
 		if !guard.contains(NotificationContent{Title: "laptop", Body: body}) {
 			t.Errorf("%q came back as something new", body)
 		}

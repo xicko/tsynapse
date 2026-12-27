@@ -4537,7 +4537,7 @@ msgstr "Ажиллуулахын өмнө асуух"
 #: apps/mobile/src/features/services/phone-troubles.ts
 #, fuzzy
 msgid "Ask for root again"
-msgstr "Root-ийг дахин хүсэх"
+msgstr "Root-г дахин хүсэх"
 
 #: apps/mobile/src/features/agents/names.ts
 #: apps/mobile/src/features/devices/agent-use.ts
@@ -7868,7 +7868,7 @@ msgstr "Bark-ийг салгах уу?"
 #: apps/mobile/src/features/services/tailscale-section.tsx
 #, fuzzy
 msgid "Disconnect Tailscale?"
-msgstr "Tailscale-ийг салгах уу?"
+msgstr "Tailscale-г салгах уу?"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Disconnect this computer?"
