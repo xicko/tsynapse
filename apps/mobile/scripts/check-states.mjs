@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
+import { inTurns } from './all-pages/in-turns.mjs';
 import { isShown, openPage } from './all-pages/open-page.mjs';
 import { pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
@@ -69,16 +70,6 @@ async function withoutOne(browser, origin, { one, operation, lines }) {
     ...(tries > mostTries ? [`${name} asks ${tries} times`] : []),
     ...problems.map((message) => `${name} breaks: ${message}`),
   ];
-}
-
-async function inTurns(tasks, atOnce) {
-  const left = [...tasks];
-  const found = [];
-  const work = async () => {
-    for (let task = left.shift(); task; task = left.shift()) found.push(...(await task()));
-  };
-  await Promise.all(Array.from({ length: atOnce }, work));
-  return found;
 }
 
 const { origin, close } = await serveExport(root);

@@ -226,7 +226,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
       {busy ? (
         <View {...(children ? { position: 'absolute' } : {})}>
           <FadeIn>
-            <Spinner size="small" color="$textMuted" />
+            <Spinner aria-hidden size="small" color="$textMuted" />
           </FadeIn>
         </View>
       ) : null}

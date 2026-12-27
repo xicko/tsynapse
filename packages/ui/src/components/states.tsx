@@ -62,7 +62,7 @@ export function LoadingState({ message, note }: LoadingStateProps) {
   return (
     <View flex={1} justify="center" items="center" aria-busy role="status">
       <FadeIn after={shortWait}>
-        <Spinner size="large" color="$color" />
+        <Spinner aria-hidden size="large" color="$color" />
         <Text mt="$3" px="$5" text="center" color="$textMuted">
           {message}
         </Text>

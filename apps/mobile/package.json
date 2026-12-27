@@ -7,6 +7,7 @@
   "scripts": {
     "android": "expo run:android",
     "build": "pnpm export:web && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs && node scripts/first-bundle.mjs",
+    "check:accessibility": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-accessibility.mjs",
     "check:expo": "expo-doctor",
     "check:scrolling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "check:states": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-states.mjs",

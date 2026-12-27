@@ -75,6 +75,11 @@ export function plan({ base, platform }) {
         ],
       },
       { name: 'scrolling', commands: ['pnpm --filter @tsynapse/mobile check:scrolling'] },
+      {
+        name: 'accessibility',
+        commands: ['pnpm --filter @tsynapse/mobile check:accessibility'],
+        cost: 2,
+      },
     ],
     [
       {
