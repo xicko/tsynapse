@@ -15,10 +15,13 @@ internal data class PhoneFacts(
   val appVersion: String,
   val receivesFiles: Boolean = false,
   val receivesCopies: Boolean = false,
+  val receivesChats: Boolean = false,
 ) {
-  fun toJson(): String = withFiles().put("receivesCopies", receivesCopies).toString()
+  fun toJson(): String = withCopies().put("receivesChats", receivesChats).toString()
 
-  fun toJsonForOldHubs(): List<String> = listOf(withFiles().toString(), basics().toString())
+  fun toJsonForOldHubs(): List<String> = listOf(withCopies(), withFiles(), basics()).map(JSONObject::toString)
+
+  private fun withCopies() = withFiles().put("receivesCopies", receivesCopies)
 
   private fun withFiles() = basics().put("receivesFiles", receivesFiles)
 
@@ -38,6 +41,7 @@ internal data class PhoneFacts(
       appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
       receivesFiles = receivesFiles,
       receivesCopies = receivesCopies,
+      receivesChats = true,
     )
 
     fun modelOf(maker: String, product: String): String {

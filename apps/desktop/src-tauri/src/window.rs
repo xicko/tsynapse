@@ -23,6 +23,7 @@ use crate::{
 pub const LABEL: &str = "main";
 pub const REST: Duration = Duration::from_mins(10);
 pub const HIDDEN: &str = "--hidden";
+const SHOWN_BESIDE: &str = "show";
 
 pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Result<WebviewWindow> {
     let mut config = config(app, LABEL)?;
@@ -114,7 +115,15 @@ pub fn path_in_front(app: &AppHandle) -> Option<String> {
     let in_front =
         window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default();
     let address = window.url().ok().filter(|_| in_front)?;
-    Some(address.path().to_owned())
+    Some(page_at(&address))
+}
+
+fn page_at(address: &Url) -> String {
+    let page = address.path();
+    address
+        .query_pairs()
+        .find(|(name, _)| name == SHOWN_BESIDE)
+        .map_or_else(|| page.to_owned(), |(_, item)| format!("{page}/{item}"))
 }
 
 pub fn starts_hidden(arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {
@@ -252,5 +261,13 @@ mod tests {
         assert!(starts_hidden(["tsynapse", "--hidden"]));
         assert!(!starts_hidden(["tsynapse"]));
         assert!(!starts_hidden(["tsynapse", "--hidden=no"]));
+    }
+
+    #[test]
+    fn what_is_open_beside_its_list_counts_as_its_own_page() {
+        let page = |address: &str| page_at(&Url::parse(address).unwrap());
+        assert_eq!(page("tauri://localhost/message"), "/message");
+        assert_eq!(page("tauri://localhost/message?show=desk"), "/message/desk");
+        assert_eq!(page("tauri://localhost/agents/s1?tab=now"), "/agents/s1");
     }
 }

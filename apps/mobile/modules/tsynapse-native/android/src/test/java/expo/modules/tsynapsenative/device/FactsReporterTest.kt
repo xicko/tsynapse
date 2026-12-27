@@ -37,7 +37,8 @@ class FactsReporterTest {
     assertEquals("Android 16", request.json.getString("system"))
     assertFalse(request.json.getBoolean("receivesFiles"))
     assertFalse(request.json.getBoolean("receivesCopies"))
-    assertEquals(7, request.json.length())
+    assertFalse(request.json.getBoolean("receivesChats"))
+    assertEquals(8, request.json.length())
     assertTrue(report())
     assertEquals(1, received().size)
   }
@@ -72,7 +73,7 @@ class FactsReporterTest {
     facts = facts.copy(receivesFiles = true)
     assertTrue(report())
     assertTrue(report())
-    assertEquals(listOf(7, 6, 5), received().map { it.json.length() })
+    assertEquals(listOf(8, 7, 6, 5), received().map { it.json.length() })
     assertEquals("Acme Phone 6", received().last().json.getString("model"))
   }
 
@@ -83,9 +84,24 @@ class FactsReporterTest {
     }
     facts = facts.copy(receivesFiles = true, receivesCopies = true)
     assertTrue(report())
-    assertEquals(listOf(7, 6), received().map { it.json.length() })
+    assertEquals(listOf(8, 7, 6), received().map { it.json.length() })
     assertTrue(received().last().json.getBoolean("receivesFiles"))
   }
+
+  @Test
+  fun `a hub that does not know chats still hears that this phone takes copies`() {
+    fixture.hub.respond = {
+      if (it.path.endsWith("/facts") && it.json.has("receivesChats")) TestHub.problem(422) else null
+    }
+    facts = facts.copy(receivesCopies = true, receivesChats = true)
+    assertTrue(report())
+    assertEquals(listOf(8, 7), received().map { it.json.length() })
+    assertTrue(received().first().json.getBoolean("receivesChats"))
+    assertTrue(received().last().json.getBoolean("receivesCopies"))
+  }
+
+  @Test
+  fun `this app takes chats`() = assertTrue(PhoneFacts.read(context, receivesFiles = false, receivesCopies = false).receivesChats)
 
   @Test
   fun `says that it takes files as soon as that changes`() {
