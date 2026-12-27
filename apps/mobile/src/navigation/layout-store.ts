@@ -11,14 +11,16 @@ export const railWidth = 64;
 export const sidebarWidth = 232;
 
 export type ChosenWidth = 'listWidth' | 'panelWidth';
+type Chosen = ChosenWidth | 'leftShare';
 
 type LayoutState = {
   readonly collapsed: boolean;
   readonly toggleSidebar: () => void;
   readonly listWidth: number | undefined;
   readonly panelWidth: number | undefined;
-  readonly setWidth: (of: ChosenWidth, width: number | undefined) => void;
-  readonly keepWidth: (of: ChosenWidth) => void;
+  readonly leftShare: number | undefined;
+  readonly setWidth: (of: Chosen, width: number | undefined) => void;
+  readonly keepWidth: (of: Chosen) => void;
 };
 
 export const useLayoutStore = create<LayoutState>((set, get) => ({
@@ -30,6 +32,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
   },
   listWidth: storage.getNumber(storageKeys.listWidth),
   panelWidth: storage.getNumber(storageKeys.panelWidth),
+  leftShare: storage.getNumber(storageKeys.leftShare),
   setWidth: (of, width) => set({ [of]: width }),
   keepWidth: (of) => {
     const width = get()[of];
@@ -58,9 +61,23 @@ export function useSidebar() {
 
 export const PaneWidth = createContext<number | undefined>(undefined);
 
+function pageWidthIn(window: number, collapsed: boolean): number {
+  if (window < sidebarFrom) return window;
+  return window - (window < namesFrom || collapsed ? railWidth : sidebarWidth);
+}
+
+export const pageWidth = () =>
+  pageWidthIn(Dimensions.get('window').width, useLayoutStore.getState().collapsed);
+
+export function usePageWidth(): number {
+  const { width } = useWindowDimensions();
+  return pageWidthIn(
+    width,
+    useLayoutStore((state) => state.collapsed),
+  );
+}
+
 export function useContentSize(): { readonly width: number; readonly height: number } {
-  const { width, height } = useWindowDimensions();
-  const sidebar = useSidebar();
-  const page = useHasSidebar() ? width - sidebar.width : width;
-  return { width: use(PaneWidth) ?? page, height };
+  const page = usePageWidth();
+  return { width: use(PaneWidth) ?? page, height: useWindowDimensions().height };
 }

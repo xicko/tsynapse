@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
+import { HasKeyboard } from '@/navigation/details/side';
 
 import { useUnfoldedStore } from '../text/unfolded-store';
 
@@ -40,14 +42,11 @@ export function useFollowEnd(opensAtEnd = true) {
     setFollowing(next);
   };
 
-  useEffect(
-    () =>
-      useUnfoldedStore.subscribe(() => {
-        known.current.following = false;
-        setFollowing(false);
-      }),
-    [],
-  );
+  const hasKeyboard = use(HasKeyboard);
+  const standStill = useEffectEvent(() => {
+    if (hasKeyboard) follow(false);
+  });
+  useEffect(() => useUnfoldedStore.subscribe(() => standStill()), []);
 
   const goOn = () => {
     const { following: isFollowing, isHeld } = known.current;

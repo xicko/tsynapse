@@ -21,6 +21,7 @@ export type Line = {
 export type Arrow = 'left' | 'right' | 'up' | 'down';
 
 export const mostShown = 4;
+export const titleHeight = 36;
 const half = 50;
 const whole: Area = { left: 0, top: 0, width: 100, height: 100 };
 const letters = { right: 'r', down: 'd' } as const;

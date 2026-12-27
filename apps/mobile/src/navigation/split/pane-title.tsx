@@ -2,26 +2,30 @@ import { X } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
-import { titleHeight } from './use-split';
+import { pageEdge } from '@/components/page-column';
+
+import { titleHeight } from './layout';
 
 type PaneTitleProps = {
   readonly name: string;
+  readonly hides: (name: string) => string;
   readonly active: boolean;
   readonly onLeave: () => void;
 };
 
-export function PaneTitle({ name, active, onLeave }: PaneTitleProps) {
+export function PaneTitle({ name, hides, active, onLeave }: PaneTitleProps) {
   return (
     <XStack
       height={titleHeight}
       items="center"
-      pl="$3"
+      pl={pageEdge}
       gap="$2"
       borderBottomWidth="$line.hairline"
       borderColor="$borderColor"
       bg={active ? '$surface' : '$background'}
     >
       <Text
+        role="heading"
         flex={1}
         minW={0}
         numberOfLines={1}
@@ -37,7 +41,7 @@ export function PaneTitle({ name, active, onLeave }: PaneTitleProps) {
         height={titleHeight}
         p={0}
         icon={X}
-        aria-label={`Hide ${name}. It runs on`}
+        aria-label={hides(name)}
         onPress={onLeave}
       />
     </XStack>

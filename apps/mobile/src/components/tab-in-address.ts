@@ -1,5 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+
+import { useAddressHere } from '@/navigation/details/side';
 
 import { textIn, useKeepInAddress } from './keep-in-address';
 
@@ -8,7 +9,7 @@ export function useTabInAddress<Name extends string>(
   whenUnnamed: (before: string | undefined) => Name | undefined = () => undefined,
   part = 'tab',
 ) {
-  const asked = textIn(useLocalSearchParams(), part);
+  const asked = textIn(useAddressHere(), part);
   const [state, setState] = useState(() => ({ asked, wanted: asked ?? whenUnnamed(undefined) }));
   if (state.asked !== asked) setState({ asked, wanted: asked ?? whenUnnamed(state.wanted) });
   const [first] = names;

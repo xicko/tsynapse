@@ -2,10 +2,7 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
-
-import { useTerminalStore } from '../terminal-store';
-
-import { canDivide } from './can-divide';
+import { canDivide } from '@/navigation/split/can-divide';
 import {
   addressOf,
   divided,
@@ -18,19 +15,21 @@ import {
   moved,
   neighbourOf,
   replaced,
+  titleHeight,
   without,
   type Arrow,
   type Direction,
   type Layout,
   type Line,
   type Size,
-} from './layout';
+} from '@/navigation/split/layout';
+
+import { useTerminalStore } from '../terminal-store';
 
 const leastColumns = 40;
 const leastRows = 10;
 const besideText = 24;
 const headerHeight = 64;
-export const titleHeight = 36;
 const aroundIt = ['left', 'up', 'right', 'down'] as const;
 
 type TerminalRoute = {

@@ -1,13 +1,14 @@
 import { Paperclip } from '@tamagui/lucide-icons';
 import { FadeIn, scale, showToast, Text } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
 import { StyleSheet } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { carriesFiles, readDrop } from '@/features/files/on-device/dropped-files';
 import { readPaste } from '@/features/files/on-device/pasted-files';
 import { isCovered, isTyping } from '@/keyboard/free-keys';
+import { HasKeyboard } from '@/navigation/details/side';
 
 import type { AttachAreaProps } from './attach-area';
 import { pickedFrom } from './on-device/pick.web';
@@ -77,12 +78,13 @@ export function AttachArea({
   const own = useRef<HTMLDivElement>(null);
   const place = usePlace(draftName, initial);
   const isFocused = useIsFocused();
+  const hasKeyboard = use(HasKeyboard);
   const [over, setOver] = useState(false);
 
   const paste = useEffectEvent((event: ClipboardEvent) => {
     if (closed || event.defaultPrevented || !isFocused || isCovered()) return;
     const area = areaOf(event.target);
-    if (area ? area !== own.current : onlyInside) return;
+    if (area ? area !== own.current : onlyInside || !hasKeyboard) return;
     const files = readPaste(event.clipboardData, isTyping(event.target), new Date());
     if (files.length === 0) return;
     event.preventDefault();

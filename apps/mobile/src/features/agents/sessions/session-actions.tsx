@@ -4,13 +4,13 @@ import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { XStack, YStack } from 'tamagui';
 
-import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 
 import { bubbleItems } from '../bubbles/open-bubble';
 import { useOrganizing } from '../organize/use-organizing';
 import { isOpinion } from '../overview/arrange-sessions';
 import { useSendLater } from '../queue/use-send-later';
+import { leaveSession } from '../sides/shown-sides';
 
 import { archiveWords, pinWords, projectItems } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
@@ -20,8 +20,8 @@ const placeTexts = {
   archived: 'Archived: not in the list. It comes back with the next message.',
 } as const;
 
-function leavePage(): () => void {
-  return hasDetails() ? leaveShown() : () => router.dismissTo('/agents');
+function leavePage(sessionId: string): () => void {
+  return hasDetails() ? leaveSession(sessionId) : () => router.dismissTo('/agents');
 }
 
 function Place({ children }: { readonly children: string | undefined }) {
@@ -90,7 +90,7 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
           icon={Trash2}
           busy={removing}
           disabled={blocked !== undefined}
-          onPress={() => void askAndRemove(leavePage())}
+          onPress={() => void askAndRemove(leavePage(session.id))}
         >
           Delete
         </Button>

@@ -11,24 +11,21 @@ import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
 import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
-import { useShownItem } from '@/navigation/details/shown-item';
+import { useFitsTwo } from '@/navigation/details/use-list-width';
 import { useHasSidebar } from '@/navigation/layout-store';
+import { canDivide } from '@/navigation/split/can-divide';
 
 import { AccountsScreen } from '../accounts/accounts-screen';
-import { sequenceOf, startHref } from '../agent-routes';
-import { ApprovalPage } from '../approvals/approval-screen';
+import { startHref } from '../agent-routes';
 import { useToReview } from '../artifacts/artifact-queries';
 import { ArtifactsScreen } from '../artifacts/artifacts-screen';
-import { AgentBeside } from '../beside/agent-beside';
-import { ConversationPage } from '../conversations/conversation-screen';
-import { HelperPage } from '../helpers/helper-screen';
 import { LoadScreen } from '../load/load-screen';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { HiddenProjects } from '../projects/hidden-projects';
-import { ProjectPage } from '../projects/project-screen';
-import { PullPage } from '../pulls/pull-screen';
-import { PullsPage } from '../pulls/pulls-screen';
-import { SessionPage } from '../sessions/session-screen';
+import { AgentSides } from '../sides/agent-sides';
+import { leaveActiveSide, useTellAddress } from '../sides/shown-sides';
+import { sidesIn } from '../sides/sides';
+import { useShownWhenNarrow } from '../sides/use-shown-when-narrow';
 import { useOpenTodos } from '../todos/todo-queries';
 import { TodosScreen } from '../todos/todos-screen';
 import { UnpushedScreen } from '../unpushed/unpushed-screen';
@@ -36,6 +33,7 @@ import { UnpushedScreen } from '../unpushed/unpushed-screen';
 import { AgentsTab } from './agents-tab';
 import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
+import { useShownAgents, type ShownAgents } from './use-shown-agents';
 
 type AgentsTabName = 'agents' | 'left' | 'artifacts' | 'unpushed' | 'load' | 'limits' | 'archive';
 
@@ -92,27 +90,6 @@ function useAgentsTabs() {
   ] as const;
 }
 
-function useShownAgents() {
-  const requests = useShownItem('request');
-  const changes = useShownItem('changes');
-  const helper = useShownItem('helper').shown;
-  const projects = useShownItem('project');
-  const conversations = useShownItem('conversation');
-  const pull = useShownItem('pull').shown;
-  const pulls = useShownItem('pulls').shown;
-  const chosen = useShownItem();
-  const sessions = changes.shown ? changes : chosen;
-  const projectKey = projects.shown && `project ${projects.shown}`;
-  const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
-  const conversation = conversations.shown && `conversation ${conversations.shown}`;
-  const pullKey = pull ? `pull ${pull.replace('/', ' ')}` : pulls && `pulls ${pulls}`;
-  const details =
-    requests.shown ?? projectKey ?? pullKey ?? helperKey ?? conversation ?? sessions.shown;
-  return { requests, sessions, projects, conversations, details };
-}
-
-type ShownAgents = ReturnType<typeof useShownAgents>;
-
 type Part = AgentsTabName | 'search';
 
 function pageOf(part: Part, { requests, projects, sessions }: ShownAgents): string {
@@ -129,36 +106,18 @@ type WithDetailsProps = {
   readonly children: ReactNode;
 };
 
-function WithDetails({
-  shown: { requests, details },
-  nothing = noAgent,
-  children,
-}: WithDetailsProps) {
-  const at = sequenceOf(useLocalSearchParams()['at']);
+function WithDetails({ shown, nothing = noAgent, children }: WithDetailsProps) {
+  const hasOther = sidesIn(useLocalSearchParams()).other !== undefined;
+  const isDivided = useFitsTwo() && canDivide && hasOther;
+  useShownWhenNarrow();
   return (
     <ListAndDetails
-      shown={details}
+      shown={shown.details}
       nothing={nothing}
-      details={(id) => {
-        if (id === requests.shown) return <ApprovalPage approvalId={id} />;
-        const [kind, sessionId = '', helperId = ''] = id.split(' ');
-        if (kind === 'pull') return <PullPage projectId={sessionId} number={Number(helperId)} />;
-        if (kind === 'project') return <ProjectPage projectId={sessionId} />;
-        if (kind === 'conversation') {
-          return <ConversationPage nodeId={sessionId} conversationId={helperId} at={at} />;
-        }
-        if (kind === 'pulls') return <PullsPage projectId={sessionId} />;
-        const isHelper = kind === 'helper';
-        return (
-          <AgentBeside sessionId={isHelper ? sessionId : id}>
-            {isHelper ? (
-              <HelperPage sessionId={sessionId} helperId={helperId} />
-            ) : (
-              <SessionPage sessionId={id} />
-            )}
-          </AgentBeside>
-        );
-      }}
+      details={() => <AgentSides />}
+      sides={isDivided ? 2 : 1}
+      stays
+      onLeave={leaveActiveSide}
     >
       {children}
     </ListAndDetails>
@@ -174,6 +133,7 @@ export function AgentsScreen() {
   if (asked === '' && typed !== '') setTyped('');
   const search = useSettled(typed.trim());
   const shown = useShownAgents();
+  useTellAddress();
   const wasArchive = textIn(address, 'archive') === 'yes';
   const tabs = useAgentsTabs();
   const [tab, setTab] = useTabInAddress<AgentsTabName>(

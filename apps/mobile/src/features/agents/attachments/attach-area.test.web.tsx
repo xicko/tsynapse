@@ -3,6 +3,7 @@ import { MenuHost } from '@tsynapse/ui';
 import { useState } from 'react';
 
 import { createHubRoute } from '@/hub/hub-route';
+import { HasKeyboard } from '@/navigation/details/side';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { installBrowserUploads, uploads } from '../testing/fake-browser-upload';
@@ -159,6 +160,19 @@ test('a screenshot is pasted into the field and goes to the hub', async () => {
   await answer(0);
   expect(isReady()).toBe(true);
   expect(document.querySelector('[role=progressbar]')).toBeNull();
+});
+
+test('what is pasted beside every field goes to the side with the keyboard', async () => {
+  const file = picture('image.png', 'image/png', small);
+  await remove();
+  remove = await drawInBrowser(
+    <HasKeyboard value={false}>
+      <Page />
+    </HasKeyboard>,
+  );
+  expect((await paste(document.body, [file])).defaultPrevented).toBe(false);
+  expect((await paste(byId('field'), [file])).defaultPrevented).toBe(true);
+  expect(removable()).toHaveLength(1);
 });
 
 test('text that is pasted stays text, also when a picture comes with it', async () => {

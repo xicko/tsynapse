@@ -91,6 +91,17 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
         ]
       : []),
     {
+      title: 'Two agents side by side',
+      actions: [
+        {
+          action: 'Open one beside the other',
+          ways: [[onApple ? '⌘' : 'Ctrl']],
+          then: 'and a click',
+        },
+        { action: 'Go to the one beside', ways: onApple ? [['⌘', '⌥', '→']] : [['Alt', '→']] },
+      ],
+    },
+    {
       title: 'In a text',
       actions: [
         { action: 'Send a message', ways: held('↵') },

@@ -132,8 +132,8 @@ function KnownPage({ sessionId, pageId }: PageOfSession) {
   );
 }
 
-function FoundPage({ pageId }: Pick<PageOfSession, 'pageId'>) {
-  useEffect(() => keepPageInAddress(pageId), [pageId]);
+function FoundPage({ sessionId, pageId }: PageOfSession) {
+  useEffect(() => keepPageInAddress(sessionId, pageId), [sessionId, pageId]);
   return <LoadingState message={loading} />;
 }
 
@@ -144,7 +144,7 @@ function WantedPage({ sessionId, address }: WantedPageProps) {
     <>
       <Head sessionId={sessionId} />
       <QueryView query={usePageAt(sessionId, address)} loading={loading} failed={failed}>
-        {({ id }) => <FoundPage pageId={id} />}
+        {({ id }) => <FoundPage sessionId={sessionId} pageId={id} />}
       </QueryView>
     </>
   );

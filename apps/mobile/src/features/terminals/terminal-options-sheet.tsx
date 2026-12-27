@@ -6,10 +6,10 @@ import { XStack, YStack } from 'tamagui';
 
 import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
+import { canDivide } from '@/navigation/split/can-divide';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { canDetectScreenReader } from './pane/use-screen-reader';
-import { canDivide } from './split/can-divide';
 import { confirmClose } from './terminal-row';
 import { largestText, smallestText, useTerminalStore } from './terminal-store';
 import { useCloseTerminal, useTerminals } from './terminals-queries';

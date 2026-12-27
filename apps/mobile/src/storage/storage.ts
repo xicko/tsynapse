@@ -28,6 +28,7 @@ export const storageKeys = {
   sidebarCollapsed: 'sidebar-collapsed',
   listWidth: 'list-width',
   panelWidth: 'panel-width',
+  leftShare: 'left-share',
   hiddenTroubles: 'hidden-troubles',
   phoneSetUp: 'phone-set-up',
   remoteMemory: 'remote-memory',

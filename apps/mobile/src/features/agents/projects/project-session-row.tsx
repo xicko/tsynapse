@@ -7,7 +7,7 @@ import { useNow } from '@/time/use-now';
 import { shortTime } from '@/time/format-time';
 
 import { providerName } from '../names';
-import { openSession } from '../open-agent';
+import { openPressed } from '../open-agent';
 import { hasNews, useSeenStore } from '../overview/seen-store';
 import { isRunning } from '../overview/arrange-sessions';
 import { SessionState, stateLabel } from '../session-state';
@@ -53,7 +53,7 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
       label={label.filter(Boolean).join(', ')}
       shown={shown}
       actions={actions}
-      onPress={() => openSession(session.id)}
+      onPress={(event) => openPressed(event, session.id)}
     >
       <YStack flex={1} minW={0} gap="$1">
         <XStack items="center" gap="$3">

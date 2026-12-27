@@ -17,3 +17,13 @@ How the app shows a session and takes messages. The other side is in [agents.md]
 ## The panel beside the chat
 
 In a wide window the changes of a session, a terminal in its folder or a page of the agent stand beside the chat, one at a time. On a phone each is a page of its own. The message field of the chat takes the comments on changes along.
+
+## Two chats side by side
+
+A second session opens beside the shown one, from its menu, or with a click or Enter while Ctrl is held (⌘ on a Mac). Alt with an arrow goes to the other side (⌘⌥ on a Mac). This is for the web and the desktop app. The code is in `features/agents/sides`, and the terminals divide their page with the same view, `navigation/split`.
+
+- **The address says all of it.** `show` and its neighbours are the side with the keyboard, as with one session. The other side stands in `left` or `right`, written the same way. So a link, the list and a narrow window need to know nothing of a second side.
+- **Each side reads its own address** with `useShownItem`, so its panel, its place in the chat and its draft are its own. What comes late, such as a terminal that starts, opens in the side of its session.
+- **The side that is touched gets the keyboard.** Its name is bold, the list changes this side, and what is pasted beside every field goes there.
+- **A hidden side stays and rests.** Two need 400 pixels each, and the list gives way down to 300. Without that room only the side with the keyboard is seen. The other one counts as a page that is not in front: it has no live connection and asks for nothing. It comes back as it was.
+- **Below 1080 pixels** the session with the keyboard opens as a page of its own, and both sides are there again when the window grows.

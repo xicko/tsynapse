@@ -11,14 +11,15 @@ const removed = jest.fn();
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocus.here,
-  router: { setParams: (params: unknown) => mockShowNothing(params) as unknown },
 }));
 
 type ListProps = { readonly names: readonly string[]; readonly withText?: boolean };
 
+const leave = () => void mockShowNothing();
+
 function List({ names, withText = false }: ListProps) {
   const [shown, setShown] = useState<string>();
-  const panes = useListKeys(true, shown);
+  const panes = useListKeys(true, shown, leave);
   return (
     <>
       <View {...panes.list}>
@@ -132,6 +133,18 @@ test('Enter goes to the text of what is shown, but a button keeps its own Enter'
   expect(document.activeElement).toBe(document.body);
   await press('Enter');
   expect(document.activeElement?.tagName).toBe('TEXTAREA');
+  await remove();
+});
+
+test('Enter with Control presses the row and says that the key was held', async () => {
+  const remove = await drawInBrowser(<List names={['one', 'two']} />);
+  const row = [...document.querySelectorAll('[aria-current]')].at(1) ?? document.body;
+  const held: boolean[] = [];
+  row.addEventListener('click', (event) => held.push((event as MouseEvent).ctrlKey));
+  await press('Enter', { ctrlKey: true }, row);
+  await press('Enter', { ctrlKey: true, shiftKey: true }, row);
+  await press('Enter', { ctrlKey: true });
+  expect(held).toEqual([true]);
   await remove();
 });
 

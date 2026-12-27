@@ -10,6 +10,7 @@ import { PlannedPrompts } from '@/features/later/planned-prompts';
 import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
+import { useAddressHere } from '@/navigation/details/side';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
@@ -28,6 +29,7 @@ import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
 import { hasEnded } from '../overview/arrange-sessions';
 import { QueuedMessages } from '../queue/queued-messages';
+import { addressWith } from '../sides/shown-sides';
 import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionTasks } from '../tasks/session-tasks';
@@ -144,7 +146,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
 }
 
 export function SessionPage({ sessionId }: { readonly sessionId: string }) {
-  const from = sequenceOf(useLocalSearchParams()['at']);
+  const from = sequenceOf(useAddressHere()['at']);
   useWaitingMessages(sessionId);
   return (
     <View key={sessionId} flex={1} bg="$background">
@@ -166,7 +168,7 @@ export function SessionPage({ sessionId }: { readonly sessionId: string }) {
 export function SessionScreen() {
   const { sessionId, view } = useLocalSearchParams<{ sessionId: string; view?: string }>();
   return (
-    <BesideList list="/agents" itemId={sessionId} view={view}>
+    <BesideList list="/agents" itemId={sessionId} alsoShown={(id) => addressWith(id, view)}>
       <SessionPage sessionId={sessionId} />
     </BesideList>
   );

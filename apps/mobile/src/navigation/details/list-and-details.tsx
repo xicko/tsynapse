@@ -8,6 +8,8 @@ import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
 import { useMoving } from '../use-moving';
 import { useListKeys } from './list-keys';
 import { PaneDivider } from './pane-divider';
+import { RestsHidden } from './rests-hidden';
+import { showNothing } from './shown-item';
 import { TellEmpty } from './tell-empty';
 import { useListWidth } from './use-list-width';
 
@@ -44,17 +46,32 @@ type ListAndDetailsProps = {
   readonly shown: string | undefined;
   readonly nothing: { readonly title: string; readonly message: string };
   readonly details: (itemId: string) => ReactNode;
+  readonly sides?: 1 | 2 | undefined;
+  readonly stays?: boolean;
+  readonly onLeave?: () => void;
   readonly children: ReactNode;
 };
 
-export function ListAndDetails({ shown, nothing, details, children }: ListAndDetailsProps) {
+export function ListAndDetails({
+  shown,
+  nothing,
+  details,
+  sides = 1,
+  stays = false,
+  onLeave = showNothing,
+  children,
+}: ListAndDetailsProps) {
   const hasDetails = useHasDetails();
   const content = useContentSize();
-  const panes = useListKeys(hasDetails, shown);
+  const panes = useListKeys(hasDetails, shown, onLeave);
   const drawn = useDeferredValue(shown);
-  const pane = useListWidth();
+  const pane = useListWidth(sides);
   const [isEmpty, setIsEmpty] = useState(false);
   const isQuiet = isEmpty && !shown;
+  const [kept, setKept] = useState<string>();
+  const itemId = shown && (drawn ?? kept);
+  if (stays && hasDetails && kept !== itemId) setKept(itemId);
+  const inPane = hasDetails ? itemId : kept;
   return (
     <XStack flex={1} bg="$background">
       <ListPane beside={hasDetails} width={pane.width}>
@@ -65,22 +82,29 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
         </View>
       </ListPane>
       {hasDetails ? <PaneDivider {...pane} /> : null}
-      {hasDetails ? (
-        <View
-          {...panes.details}
-          flex={1}
-          minW={0}
-          borderLeftWidth="$line.hairline"
-          borderColor="$borderColor"
-        >
-          <Swap quick at={shown && drawn ? drawn : isQuiet ? 'quiet' : ''} style={{ flex: 1 }}>
-            {shown && drawn ? (
-              <PaneWidth value={content.width - pane.width}>{details(drawn)}</PaneWidth>
-            ) : isQuiet ? null : (
-              <EmptyState title={nothing.title} message={nothing.message} />
-            )}
-          </Swap>
-        </View>
+      {hasDetails || kept ? (
+        <RestsHidden hidden={!hasDetails}>
+          <View
+            {...panes.details}
+            flex={1}
+            display={hasDetails ? 'flex' : 'none'}
+            minW={0}
+            borderLeftWidth="$line.hairline"
+            borderColor="$borderColor"
+          >
+            <Swap
+              quick
+              at={inPane ? (stays ? 'shown' : inPane) : isQuiet ? 'quiet' : ''}
+              style={{ flex: 1 }}
+            >
+              {inPane ? (
+                <PaneWidth value={content.width - pane.width}>{details(inPane)}</PaneWidth>
+              ) : isQuiet ? null : (
+                <EmptyState title={nothing.title} message={nothing.message} />
+              )}
+            </Swap>
+          </View>
+        </RestsHidden>
       ) : null}
     </XStack>
   );

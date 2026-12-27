@@ -8,7 +8,7 @@ import { shortTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
 import { providerName, workplaceName } from '../names';
-import { openSession } from '../open-agent';
+import { openPressed } from '../open-agent';
 import { modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
@@ -58,7 +58,7 @@ export function SessionCard({
         .join(', ')}
       shown={shown}
       menu={{ title: revealHidden(title), items }}
-      onPress={() => openSession(session.id, excerpt?.sequence)}
+      onPress={(event) => openPressed(event, session.id, excerpt?.sequence)}
     >
       <XStack items="center" gap="$3">
         <ComputerMark id={session.nodeId} isAtWork={isAtWork(session)} moves={isAtWork(session)} />

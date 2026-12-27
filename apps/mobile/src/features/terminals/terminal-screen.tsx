@@ -8,6 +8,8 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { showFailure } from '@/hub/show-failure';
 import { titleWithConnection } from '@/navigation/connection-title';
 import { useContentSize } from '@/navigation/layout-store';
+import type { Direction } from '@/navigation/split/layout';
+import { SplitView } from '@/navigation/split/split-view';
 import { useTitleInPage } from '@/navigation/use-window-title';
 import { QueryView } from '@/queries/query-view';
 
@@ -23,9 +25,6 @@ import {
   type Pane,
 } from './panes';
 import { usePlaceName } from './places';
-import { showInPage } from './shown-terminals';
-import type { Direction } from './split/layout';
-import { SplitView } from './split/split-view';
 import { useSplit } from './split/use-split';
 import { shownTabs } from './tabs/shown-tabs';
 import { tabAfter, tabBeside } from './tabs/tabs';
@@ -52,7 +51,8 @@ import {
 } from './terminals-queries';
 import { TerminalsShape } from './terminals-shape';
 
-type NamedPane = Pick<Pane, 'terminal' | 'title'>;
+const nameOfLine = (direction: Direction) =>
+  direction === 'right' ? 'Width of the left terminals' : 'Height of the upper terminals';
 
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
@@ -272,22 +272,14 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
           onEnd={() => markEnded(id)}
         />
       ))}
-      {hasHiddenTab ? (
-        <TerminalTabs
-          tabs={shownTabs(tabs.ids, { terminals, panes: next, nameOfPlace })}
-          activeId={activeId}
-          onShow={(id) => {
-            place(id);
-            returnToTerminal();
-          }}
-          onClose={(id) => {
-            leave(id);
-            returnToTerminal();
-          }}
-          onNew={() => void openNext()}
-        />
-      ) : null}
-      <SplitView split={split} panes={viewed} nameOf={nameBeside}>
+      <SplitView
+        split={split}
+        panes={viewed}
+        idOf={({ terminal }) => terminal.id}
+        nameOf={nameBeside}
+        nameOfLine={nameOfLine}
+        hides={(name) => `Hide ${name}. It runs on`}
+      >
         {(pane) => {
           const { id } = pane.terminal;
           const again = placeAgain(pane.terminal);

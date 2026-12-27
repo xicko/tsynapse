@@ -232,9 +232,8 @@ const code = [...casts, ...stores, ...keysOfQueries];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
-  'apps/mobile/src/features/terminals/split/split-view.tsx',
   'apps/mobile/src/navigation/{sidebar.tsx,use-title-place.ts}',
-  'apps/mobile/src/navigation/{details/list-and-details,side-panel/side-panel}.tsx',
+  'apps/mobile/src/navigation/{details/list-and-details,side-panel/side-panel,split/split-view}.tsx',
   'packages/ui/src/components/reveal.tsx',
 ];
 const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];

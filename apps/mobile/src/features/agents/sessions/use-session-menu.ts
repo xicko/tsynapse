@@ -13,11 +13,11 @@ import {
 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 
-import { leaveShown } from '@/navigation/details/leave-shown';
-
 import { bubbleItems } from '../bubbles/open-bubble';
 import { useOrganizing } from '../organize/use-organizing';
 import { useSendLater } from '../queue/use-send-later';
+import { leaveSession } from '../sides/shown-sides';
+import { useBesideItem } from '../sides/use-beside-item';
 
 import { useSessionRemoval } from './use-session-removal';
 
@@ -51,8 +51,10 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const organizing = useOrganizing(session);
   const { pinned, archived, knowsArchive, archiveBlocked } = organizing;
   const sendLater = useSendLater(session);
-  if (!possible) return [];
+  const beside = useBesideItem(session.id, shown);
+  if (!possible) return beside;
   return [
+    ...beside,
     { name: 'later', label: 'Send later', icon: CalendarClock, run: sendLater },
     ...bubbleItems(session),
     { name: 'pin', ...pinWords(pinned), run: organizing.togglePinned },
@@ -74,7 +76,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
       icon: Trash2,
       danger: true,
       blocked,
-      run: () => void askAndRemove(shown ? leaveShown() : undefined),
+      run: () => void askAndRemove(leaveSession(session.id)),
     },
   ];
 }

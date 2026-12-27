@@ -10,7 +10,7 @@ type BesideListProps = {
   readonly as?: ShownAs;
   readonly within?: string;
   readonly tab?: string | undefined;
-  readonly view?: string | undefined;
+  readonly alsoShown?: (itemId: string) => Readonly<Record<string, string>>;
   readonly children: ReactElement;
 };
 
@@ -20,7 +20,7 @@ export function MoveBesideList({
   as = 'show',
   within,
   tab,
-  view,
+  alsoShown,
 }: Omit<BesideListProps, 'children'>) {
   const router = useRouter();
   useEffect(
@@ -30,11 +30,11 @@ export function MoveBesideList({
         params: {
           ...(within ? { show: within } : {}),
           ...(tab ? { tab } : {}),
-          ...(view ? { view } : {}),
           [as]: itemId,
+          ...alsoShown?.(itemId),
         },
       }),
-    [router, list, itemId, as, within, tab, view],
+    [router, list, itemId, as, within, tab, alsoShown],
   );
   return null;
 }

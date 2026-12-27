@@ -1,6 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 
 import { useHasDetails } from '../layout-store';
+
+import { useAddressHere, useIsInSide } from './side';
 
 export type ShownAs =
   | 'show'
@@ -38,8 +40,9 @@ export const showNothing = () =>
   });
 
 export function useShownItem(as: ShownAs = 'show'): ShownItem {
-  const itemId = useLocalSearchParams()[as];
-  const hasDetails = useHasDetails();
+  const itemId = useAddressHere()[as];
+  const isWide = useHasDetails();
+  const hasDetails = useIsInSide() || isWide;
   const shown = hasDetails && typeof itemId === 'string' && itemId ? itemId : undefined;
   return { shown, isShown: (other) => (hasDetails ? other === shown : undefined) };
 }

@@ -1,4 +1,9 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { createElement, type PropsWithChildren } from 'react';
+
+import { HasKeyboard } from '@/navigation/details/side';
+
+import { useUnfoldedStore } from '../text/unfolded-store';
 
 import { useFollowEnd } from './use-follow-end';
 
@@ -20,6 +25,16 @@ test('what grows at the end is followed until the reader goes up', () => {
   end.current.resized();
   expect(stayAtEnd).toHaveBeenCalledTimes(1);
   expect(end.current.following).toBe(false);
+});
+
+test('a text that unfolds holds the list where it is, and not the one beside it', () => {
+  const withoutKeyboard = ({ children }: PropsWithChildren) =>
+    createElement(HasKeyboard, { value: false }, children);
+  const here = renderHook(() => useFollowEnd()).result;
+  const beside = renderHook(() => useFollowEnd(), { wrapper: withoutKeyboard }).result;
+  act(() => useUnfoldedStore.getState().toggle('a text'));
+  expect(here.current.following).toBe(false);
+  expect(beside.current.following).toBe(true);
 });
 
 test('a finger on the list is never pulled away', () => {

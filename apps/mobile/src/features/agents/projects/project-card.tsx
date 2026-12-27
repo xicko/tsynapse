@@ -5,8 +5,9 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 
-import { openProject, openSession } from '../open-agent';
+import { openPressed, openProject } from '../open-agent';
 import { isPinned } from '../overview/arrange-sessions';
+import { useBesideItem } from '../sides/use-beside-item';
 import { howFar } from '../tasks/task-words';
 import { revealHidden } from '../text/plain-text';
 import { leftWords } from '../todos/todo-words';
@@ -37,7 +38,8 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
   const { manager, waiting = 0, todos = 0 } = project;
   const name = revealHidden(project.name);
   const computers = namedComputers(project.computers, useComputers());
-  const menu = useProjectMenu(project);
+  const beside = useBesideItem(manager?.id, shown === 'manager');
+  const menu = [...beside, ...useProjectMenu(project)];
   const pinned = manager !== undefined && isPinned(manager);
   const progress = manager?.tasks && howFar(manager.tasks);
   const when = shortTime(project.updatedAt, now);
@@ -64,7 +66,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         label={label.filter(Boolean).join(', ')}
         shown={isShown('manager')}
         actions={menu}
-        onPress={() => (manager ? openSession(manager.id) : openProject(project.id))}
+        onPress={(event) => (manager ? openPressed(event, manager.id) : openProject(project.id))}
       >
         <YStack flex={1} minW={0} gap="$2" py="$1">
           <XStack justify="space-between" items="center" gap="$3">

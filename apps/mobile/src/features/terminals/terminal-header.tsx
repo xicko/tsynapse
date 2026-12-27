@@ -14,8 +14,8 @@ import { View, XStack, YStack, type TamaguiElement } from 'tamagui';
 
 import { ConnectionLine } from '@/events/connection-line';
 import { useArrowShortcut, useShortcut } from '@/keyboard/use-shortcut';
+import type { Direction } from '@/navigation/split/layout';
 
-import type { Direction } from './split/layout';
 import type { Split } from './split/use-split';
 
 const mostOffered = 8;

@@ -1,12 +1,16 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { TamaguiElement } from 'tamagui';
 
 import { isCovered, isTyping } from '@/keyboard/free-keys';
 
-import { showNothing } from './shown-item';
+import { activeSideMark } from './side';
 
-type Panes = { readonly list: HTMLElement; readonly details: HTMLElement | undefined };
+type Panes = {
+  readonly list: HTMLElement;
+  readonly details: HTMLElement | undefined;
+  readonly leave: () => void;
+};
 
 const usesArrows = '[role=radiogroup]';
 const usesEnter = 'button, a[href], [role=button], [role=switch], [role=checkbox]';
@@ -31,12 +35,13 @@ function move(list: HTMLElement, step: 1 | -1): void {
 }
 
 function goInto(details: HTMLElement): void {
-  (details.querySelector<HTMLElement>('textarea') ?? details).focus();
+  const side = details.querySelector<HTMLElement>(`[${activeSideMark}]`) ?? details;
+  (side.querySelector<HTMLElement>('textarea') ?? details).focus();
 }
 
-function goBack({ details }: Panes, row: HTMLElement): void {
+function goBack({ details, leave }: Panes, row: HTMLElement): void {
   if (details?.contains(document.activeElement)) row.focus();
-  else showNothing();
+  else leave();
 }
 
 function passOn({ key }: KeyboardEvent, row: HTMLElement): void {
@@ -63,10 +68,21 @@ function actionOf(event: KeyboardEvent, panes: Panes): (() => void) | undefined 
   return undefined;
 }
 
+function pressHeld(event: KeyboardEvent, { list }: Panes): void {
+  const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event;
+  if (key !== 'Enter' || altKey || shiftKey || !(target instanceof Element)) return;
+  const row = target.closest('[aria-current]');
+  if (!row || !list.contains(row)) return;
+  event.preventDefault();
+  const held = { ctrlKey, metaKey, bubbles: true, cancelable: true };
+  row.dispatchEvent(new MouseEvent('click', held));
+}
+
 function follow(event: KeyboardEvent): void {
   const { altKey, ctrlKey, metaKey, shiftKey, defaultPrevented, target } = event;
-  if (!inFront || altKey || ctrlKey || metaKey || shiftKey || defaultPrevented) return;
-  if (isTyping(target) || isCovered()) return;
+  if (!inFront || defaultPrevented || isTyping(target) || isCovered()) return;
+  if (ctrlKey || metaKey) pressHeld(event, inFront);
+  if (altKey || ctrlKey || metaKey || shiftKey) return;
   const action = actionOf(event, inFront);
   if (!action) return;
   event.preventDefault();
@@ -86,15 +102,16 @@ export function rememberNeighbor(): () => boolean {
 const elementIn = (current: TamaguiElement | null) =>
   current instanceof HTMLElement ? current : undefined;
 
-export function useListKeys(enabled: boolean, shown: string | undefined) {
+export function useListKeys(enabled: boolean, shown: string | undefined, onLeave: () => void) {
   const listRef = useRef<TamaguiElement>(null);
   const detailsRef = useRef<TamaguiElement>(null);
   const listens = useIsFocused() && enabled;
+  const leave = useEffectEvent(onLeave);
 
   useEffect(() => {
     const list = elementIn(listRef.current);
     if (!listens || !list) return undefined;
-    const panes = { list, details: elementIn(detailsRef.current) };
+    const panes = { list, details: elementIn(detailsRef.current), leave: () => leave() };
     inFront = panes;
     window.addEventListener('keydown', follow);
     return () => {
