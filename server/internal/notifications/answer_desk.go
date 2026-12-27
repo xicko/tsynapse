@@ -14,7 +14,7 @@ const (
 	outcomeUnknown     = "unknown"
 
 	mostWaitingAnswers  = 20
-	rememberOutcomesFor = 10 * time.Minute
+	rememberOutcomesFor = 24 * time.Hour
 )
 
 var (

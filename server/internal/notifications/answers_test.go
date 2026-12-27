@@ -260,6 +260,9 @@ func TestADeskHoldsOnlySoManyForOnePhone(t *testing.T) {
 		t.Fatalf("the key of another text: %v", err)
 	}
 	desk.endAll(at)
+	if _, isNew, err := desk.put("phone1", "n", WaitingAnswer{ID: "k"}, at.Add(20*time.Hour)); isNew || err != nil {
+		t.Fatalf("the same answer in the evening: %v %v", isNew, err)
+	}
 	if _, _, err := desk.put("phone1", "n", WaitingAnswer{ID: "more"}, at.Add(rememberOutcomesFor+time.Second)); err != nil || len(desk.held) != 1 {
 		t.Fatalf("after a while: %v with %d", err, len(desk.held))
 	}
