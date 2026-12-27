@@ -137,6 +137,36 @@ test('a hub of the release before shows the room alone, as before', async () => 
   expect(screen.queryByText(/Could not load/)).toBeNull();
 });
 
+test('says again that a message is here when the hub did not take it', async () => {
+  let isAway = true;
+  direct = [fromDesk(7)];
+  hub.respond('put', '/chats/{deviceId}/received', () => {
+    const status = isAway ? 503 : 204;
+    isAway = false;
+    return new Response(null, { status });
+  });
+  await openApp(hub, '/message?show=desk');
+  await screen.findByText('Words 7');
+  await waitFor(
+    () =>
+      expect(bodies('PUT', '/chats/desk/received')).toEqual([
+        { noteIds: ['7'] },
+        { noteIds: ['7'] },
+      ]),
+    { timeout: 3_000 },
+  );
+});
+
+test('says of more than a hundred messages that they are here, one hundred at a time', async () => {
+  direct = Array.from({ length: 130 }, (_, index) => fromDesk(200 - index));
+  await openApp(hub, '/message?show=desk');
+  await screen.findByText('Words 200');
+  await waitFor(() => expect(bodies('PUT', '/chats/desk/received')).toHaveLength(2));
+  const told = bodies('PUT', '/chats/desk/received') as { noteIds: string[] }[];
+  expect(told.map(({ noteIds }) => noteIds.length)).toEqual([100, 30]);
+  expect(new Set(told.flatMap(({ noteIds }) => noteIds)).size).toBe(130);
+});
+
 test('what waits for one device stays in its chat', async () => {
   hub.fail('post', '/notes', 409, { detail: 'this device cannot show messages' });
   await openApp(hub, '/message?show=desk');

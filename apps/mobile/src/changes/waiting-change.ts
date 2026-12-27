@@ -6,6 +6,12 @@ import type { HubSession } from '@/hub/hub-session';
 
 const longestPause = 10_000;
 
+export const untilHubAnswers = ({ hubUrl, isOver }: Pick<HubSession, 'hubUrl' | 'isOver'>) => ({
+  networkMode: isLoopback(hubUrl) ? ('always' as const) : ('online' as const),
+  retry: (_: number, error: Error) => !isOver() && isWorthRetrying(error),
+  retryDelay: (failures: number) => Math.min(1_000 * 2 ** failures, longestPause),
+});
+
 type Keyed = { readonly mutationKey: MutationKey };
 
 type ChangeOptions<Data, Variables> = Omit<
@@ -15,15 +21,13 @@ type ChangeOptions<Data, Variables> = Omit<
   Keyed;
 
 export function waitForHub<Data, Variables>(
-  { hubUrl, isOver }: HubSession,
+  session: HubSession,
   options: ChangeOptions<Data, Variables>,
 ): MutationOptions<Data, Error, Variables> & Keyed {
   return {
     ...options,
     meta: { waitsForHub: true },
-    networkMode: isLoopback(hubUrl) ? 'always' : 'online',
-    retry: (_, error) => !isOver() && isWorthRetrying(error),
-    retryDelay: (failures) => Math.min(1_000 * 2 ** failures, longestPause),
-    onError: (...failure) => (isOver() ? undefined : options.onError?.(...failure)),
+    ...untilHubAnswers(session),
+    onError: (...failure) => (session.isOver() ? undefined : options.onError?.(...failure)),
   };
 }
