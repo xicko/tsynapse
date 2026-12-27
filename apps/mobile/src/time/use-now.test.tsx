@@ -10,7 +10,13 @@ const minute = 60_000;
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-const pass = (time: number) => act(() => jest.advanceTimersByTime(time));
+const step = 30_000;
+
+function pass(time: number) {
+  for (let passed = 0; passed < time; passed += step) {
+    act(() => jest.advanceTimersByTime(Math.min(step, time - passed)));
+  }
+}
 
 function Reads({ hear }: { readonly hear: (now: number) => void }) {
   hear(useNow());
