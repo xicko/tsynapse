@@ -12,22 +12,18 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-const (
-	oneRepairTimeout = 2 * time.Minute
-
-	noLongerRepaired = "No longer repaired by itself: "
-	noLongerCaredFor = "No longer repaired or merged by itself: "
-)
+const oneRepairTimeout = 2 * time.Minute
 
 type repairLook struct {
 	again   time.Duration
 	isOver  bool
-	because string
+	because wording.Text
 }
 
-func repairEnds(because string) repairLook {
+func repairEnds(because wording.Text) repairLook {
 	return repairLook{isOver: true, because: because}
 }
 
@@ -75,8 +71,8 @@ func (s *Service) careForRepair(ctx context.Context, listed store.AgentPullRepai
 	return nil
 }
 
-func (s *Service) endRepair(ctx context.Context, row *store.AgentPullRepair, because string) (isEnded bool, err error) {
-	if because != "" {
+func (s *Service) endRepair(ctx context.Context, row *store.AgentPullRepair, because wording.Text) (isEnded bool, err error) {
+	if !because.IsEmpty() {
 		if isEnded, err := s.tellRepairEnd(ctx, row, because); err != nil || !isEnded {
 			return false, err
 		}
@@ -88,7 +84,7 @@ func (s *Service) endRepair(ctx context.Context, row *store.AgentPullRepair, bec
 	return true, nil
 }
 
-func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair, because string) (isTold bool, err error) {
+func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair, because wording.Text) (isTold bool, err error) {
 	target := pullTarget(row.NodeID, row.ProjectID, row.Number)
 	merge, isMerging, err := s.findMerge(ctx, row.ProjectID, row.Number)
 	if err != nil {
@@ -96,7 +92,7 @@ func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair,
 	}
 	if !isMerging {
 		s.record(ctx, repairByItselfAction, target, core.Refused)
-		return true, s.pushPull(ctx, repairKept(row), noLongerRepaired+because)
+		return true, s.pushPull(ctx, repairKept(row), wording.Say("No longer repaired by itself: %s", because))
 	}
 	if merge.ToldGithub {
 		err := s.takeFromGitHub(ctx, merge)
@@ -107,11 +103,11 @@ func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair,
 		merge.ToldGithub = err != nil
 	}
 	s.record(ctx, repairByItselfAction, target, core.Refused)
-	return true, s.endMerge(context.WithoutCancel(ctx), merge, mergeLook{ended: noLongerCaredFor + because + leftAtGitHub(merge), outcome: core.Refused})
+	return true, s.endMerge(context.WithoutCancel(ctx), merge, mergeLook{ended: leftAtGitHub(merge, wording.Say("No longer repaired or merged by itself: %s", because)), outcome: core.Refused})
 }
 
 func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair, maker identity.Caller) (repairLook, error) {
-	if because := s.whyLeft(ctx, repairKept(row)); because != "" {
+	if because := s.whyLeft(ctx, repairKept(row)); !because.IsEmpty() {
 		return repairEnds(because), nil
 	}
 	if row.RunID != nil {
@@ -123,7 +119,7 @@ func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair,
 	read, err := s.lookAtPull(ctx, row.NodeID, row.Directory, row.Number)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeNotFound):
-		return repairEnds("it is gone"), nil
+		return repairEnds(wording.Say("it is gone")), nil
 	case err != nil:
 		s.logger.Warn("a pull request was not looked at", "node", row.NodeID, "pullRequest", row.Number, "error", err)
 		return repairLook{again: looksLater}, nil
@@ -135,16 +131,16 @@ func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair,
 	case read.PullRequest.State != nodelink.PullRequestOpen:
 		return repairLook{isOver: true}, nil
 	case read.PullRequest.Merge.Hindrance == mayNotWrite:
-		return repairEnds("the login of the GitHub CLI may no longer write to the repository"), nil
+		return repairEnds(wording.Say("the login of the GitHub CLI may no longer write to the repository")), nil
 	case s.isStill(read.PullRequest, repairKept(row)):
-		return repairEnds(nothingMoved + daysText(waitsAtMost)), nil
+		return repairEnds(nothingMoved()), nil
 	}
 	return s.repairIfNeeded(ctx, row, read.PullRequest)
 }
 
 func (s *Service) followRepair(ctx context.Context, row *store.AgentPullRepair, maker identity.Caller) (repairLook, error) {
 	if row.SessionID == nil && !row.RunBegun && row.RunFrom == "" {
-		return repairEnds(sessionGone), nil
+		return repairEnds(wording.Say("the session was deleted")), nil
 	}
 	progress, err := s.DeliverPrompt(ctx, core.ScheduledPrompt{
 		RunID: *row.RunID, Maker: maker, Text: row.RunText, Title: oneLine(fmt.Sprintf("#%d %s", row.Number, row.Title), questionTitleLimit),
@@ -167,9 +163,9 @@ func (s *Service) followRepair(ctx context.Context, row *store.AgentPullRepair, 
 		row.RunID, row.RunText, row.RunFrom, row.RunBegun = nil, "", "", false
 	case core.PromptWaits, core.PromptWorks:
 	case core.PromptFailed:
-		return repairEnds(progress.Reason), nil
+		return repairEnds(wording.AsIs(progress.Reason)), nil
 	case core.PromptDropped:
-		return repairEnds("what was sent to the agent was taken back"), nil
+		return repairEnds(wording.Say("what was sent to the agent was taken back")), nil
 	}
 	return repairLook{again: looksSoon}, nil
 }
@@ -185,9 +181,9 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 	case found.Running > 0 && (isRepaired || isAnswered):
 		return calm, nil
 	case isFailing && isRepaired:
-		return repairEnds("the agent ended its turn, and the checks still fail"), nil
+		return repairEnds(wording.Say("the agent ended its turn, and the checks still fail")), nil
 	case isAnswered:
-		return repairEnds("the agent ended its turn without a push, so read what it says"), nil
+		return repairEnds(wording.Say("the agent ended its turn without a push, so read what it says")), nil
 	}
 	row.RepairedHead, row.AnsweredHead = "", ""
 	switch {
@@ -198,7 +194,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 	}
 	wishes, err := s.wishesOf(ctx, row.NodeID, row.Directory, found, row.ReadThrough)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return repairEnds("tsynapse on the computer is too old for it"), nil
+		return repairEnds(wording.Say("tsynapse on the computer is too old for it")), nil
 	}
 	if err != nil {
 		s.logger.Warn("the comments of a pull request were not read", "node", row.NodeID, "pullRequest", row.Number, "error", err)
@@ -212,7 +208,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 		return calm, nil
 	}
 	if row.Repairs >= mostRepairs {
-		return repairEnds(fmt.Sprintf("it still needs a repair after %d of them. Look at it before you turn it on again", mostRepairs)), nil
+		return repairEnds(wording.Say("it still needs a repair after %d of them. Look at it before you turn it on again", mostRepairs)), nil
 	}
 	session, isBusy, err := s.whoRepairs(ctx, row, wishes.Folder)
 	switch {
@@ -221,7 +217,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 	case isBusy:
 		return calm, nil
 	case session == nil && wishes.From == "":
-		return repairEnds("neither its branch nor " + oneLine(found.Base, branchLimit) + " is on the computer"), nil
+		return repairEnds(wording.Say("neither its branch nor %s is on the computer", oneLine(found.Base, branchLimit))), nil
 	}
 	return repairLook{}, s.planRepair(row, found, wishes, session, isFailing)
 }

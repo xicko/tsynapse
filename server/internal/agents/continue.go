@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -203,7 +204,7 @@ func (s *Service) continueNever(ctx context.Context, sessionID uuid.UUID, reason
 		}
 		switch {
 		case made.session.Continues == continuesLimit:
-			made.outcome = outcome{text: stoppedOutcome, then: ", it did not go on by itself"}
+			made.outcome = outcome{text: stoppedOutcome, then: wording.Say("it did not go on by itself")}
 		case !made.session.ContinueTold:
 			made.outcome = outcome{text: failedOutcome}
 		}
@@ -221,7 +222,7 @@ func (s *Service) tellInterrupted(ctx context.Context, sessionID uuid.UUID) erro
 		}
 		since, told := made.session.UpdatedAt, outcome{text: interruptedOutcome, then: goesOnLater}
 		if made.session.Continues == continuesLimit {
-			since, told = dueAt(made.session), outcome{text: "Still waits", then: goesOnLater}
+			since, told = dueAt(made.session), outcome{text: stillWaitsOutcome, then: goesOnLater}
 		}
 		if made.now.Sub(since) < failureHeldBack {
 			return nil

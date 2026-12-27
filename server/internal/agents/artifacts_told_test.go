@@ -40,7 +40,7 @@ func TestWhatIsLeftIsCountedInWords(t *testing.T) {
 		"2 documents to review": {artifactDocument, artifactDocument},
 		"3 things to review":    {artifactPage, artifactPicture, artifactPage},
 	} {
-		if words := toReviewWords(kinds); words != want {
+		if words := toReviewWords(kinds).String(); words != want {
 			t.Errorf("%q is told as %q, want %q", kinds, words, want)
 		}
 	}

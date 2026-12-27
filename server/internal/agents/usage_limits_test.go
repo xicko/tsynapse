@@ -142,7 +142,7 @@ func TestAnAgentOnAnAbsentComputerGoesOnLater(t *testing.T) {
 	b.clock.advance(4 * time.Hour)
 	b.goOn()
 	b.goOn()
-	b.wantPushed(waitsFor3Hours, "Still waits on workshop"+goesOnLater)
+	b.wantPushed(waitsFor3Hours, "Still waits on workshop, "+goesOnLater.String())
 	b.linked(workshop)
 	b.goOn()
 	if len(b.sends()) != 1 {
@@ -198,7 +198,7 @@ func TestAWaitIsNamedRoughly(t *testing.T) {
 	for wait, want := range map[time.Duration]string{
 		-time.Hour: "1 minute", 40 * time.Second: "1 minute", 89 * time.Minute: "89 minutes", 160 * time.Minute: "3 hours", 5 * 24 * time.Hour: "5 days",
 	} {
-		if got := roughly(wait); got != want {
+		if got := roughly(wait).String(); got != want {
 			t.Errorf("%s is named %q, want %q", wait, got, want)
 		}
 	}

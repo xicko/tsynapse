@@ -196,7 +196,7 @@ func (s *Service) troubleOf(provider nodelink.AgentProvider) string {
 			return " (its usage limit is reached)"
 		}
 		if wait := limit.ResetsAt.Sub(s.now()); wait > 0 {
-			return " (its usage limit is reached, for about " + roughly(wait) + ")"
+			return " (its usage limit is reached, for about " + roughly(wait).String() + ")"
 		}
 	}
 	return ""

@@ -313,9 +313,9 @@ func TestPushMessagesNameTheSessionButNothingPrivate(t *testing.T) {
 	}
 	want := []core.Message{
 		{Title: wording.AsIs("claude in app"), Body: wording.Say("%s waits for your answer: %s", "workshop", "Bash"), Category: pushCategory, Key: "approval:" + asked.id, Urgent: true, EndsAt: ends, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
-		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Finished on workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
-		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Failed on workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
-		{Title: wording.AsIs("claude in app"), Body: wording.AsIs("Stopped on workshop"), Category: pushCategory, Key: "session:" + stopped, OnComputers: true, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
+		{Title: wording.AsIs("claude in app"), Body: wording.Say("Finished on %s", "workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: wording.AsIs("claude in app"), Body: wording.Say("Failed on %s", "workshop"), Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: wording.AsIs("claude in app"), Body: wording.Say("Stopped on %s", "workshop"), Category: pushCategory, Key: "session:" + stopped, OnComputers: true, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
 	}
 	got, err := json.Marshal(sent)
 	if err != nil {

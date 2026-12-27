@@ -11,16 +11,13 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
 	oneLookTimeout = time.Minute
 	mostRefusals   = 3
 	checksGivenUp  = 30 * time.Minute
-
-	notMerged        = "Not merged: "
-	noLongerByItself = "No longer merged by itself: "
-	stillAtGitHub    = ". GitHub may still merge it"
 )
 
 var (
@@ -36,7 +33,7 @@ type mergeLook struct {
 	again    time.Duration
 	atGitHub bool
 	refusals int32
-	ended    string
+	ended    wording.Text
 	outcome  core.Outcome
 }
 
@@ -77,7 +74,7 @@ func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge)
 		}
 		look, row.SeenAt = s.decideOnMerge(ctx, row, found, repair), s.now()
 	}
-	if look.ended != "" {
+	if !look.ended.IsEmpty() {
 		return s.endMerge(context.WithoutCancel(ctx), row, look)
 	}
 	if found != nil {
@@ -91,26 +88,26 @@ func (s *Service) careForMerge(ctx context.Context, listed store.AgentPullMerge)
 }
 
 func (s *Service) lookForMerge(ctx context.Context, row store.AgentPullMerge) (look mergeLook, found *nodelink.AgentWholePullRequest, err error) {
-	switch because := s.whyLeft(ctx, mergeKept(row)); because {
-	case "":
-	case loginGone:
+	switch because := s.whyLeft(ctx, mergeKept(row)); {
+	case because.IsEmpty():
+	case because == loginGone:
 		return s.stopMerging(ctx, row, because), nil, nil
 	default:
-		return mergeLook{ended: noLongerByItself + because + leftAtGitHub(row), outcome: core.Refused}, nil, nil
+		return mergeLook{ended: leftAtGitHub(row, noLongerMerged(because)), outcome: core.Refused}, nil, nil
 	}
 	isAllowed, err := s.queries.MayChangeGitHub(ctx, row.NodeID)
 	if err != nil {
 		return mergeLook{}, nil, fmt.Errorf("find out if a computer may write to GitHub: %w", err)
 	}
 	if !isAllowed {
-		return s.stopMerging(ctx, row, "changes on GitHub through "+s.computer(ctx, row.NodeID)+" were turned off"), nil, nil
+		return s.stopMerging(ctx, row, wording.Say("changes on GitHub through %s were turned off", s.computerInWords(ctx, row.NodeID))), nil, nil
 	}
 	if !s.isLinked(row.NodeID) {
 		return mergeLook{again: looksSoon, atGitHub: row.AtGithub}, nil, nil
 	}
 	read, err := s.lookAtPull(ctx, row.NodeID, row.Directory, row.Number)
 	if nodelink.HasCode(err, nodelink.CodeNotFound) {
-		return mergeLook{ended: noLongerByItself + "it is gone", outcome: core.Refused}, nil, nil
+		return mergeLook{ended: noLongerMerged(wording.Say("it is gone")), outcome: core.Refused}, nil, nil
 	}
 	if err != nil {
 		s.logger.Warn("a pull request was not looked at", "node", row.NodeID, "pullRequest", row.Number, "error", err)
@@ -118,32 +115,40 @@ func (s *Service) lookForMerge(ctx context.Context, row store.AgentPullMerge) (l
 	return mergeLook{again: looksLater, atGitHub: row.AtGithub}, read.PullRequest, nil
 }
 
-func leftAtGitHub(row store.AgentPullMerge) string {
+func noLongerMerged(because wording.Text) wording.Text {
+	return wording.Say("No longer merged by itself: %s", because)
+}
+
+func leftAtGitHub(row store.AgentPullMerge, ended wording.Text) wording.Text {
 	if !row.ToldGithub {
-		return ""
+		return ended
 	}
-	return stillAtGitHub
+	return stillAtGitHub(ended)
+}
+
+func stillAtGitHub(ended wording.Text) wording.Text {
+	return wording.Say("%s. GitHub may still merge it", ended)
 }
 
 func (s *Service) decideOnMerge(ctx context.Context, row store.AgentPullMerge, found *nodelink.AgentWholePullRequest, repair repairStanding) mergeLook {
 	missing := waitsFor(found, row.Checks, s.now())
 	switch {
 	case found.State == nodelink.PullRequestMerged:
-		return mergeLook{ended: "Merged into " + found.Base}
+		return mergeLook{ended: wording.Say("Merged into %s", found.Base)}
 	case found.State != nodelink.PullRequestOpen:
-		return mergeLook{ended: "Closed without a merge"}
+		return mergeLook{ended: wording.Say("Closed without a merge")}
 	case found.Fork && found.Head != row.Head:
-		return s.stopMerging(ctx, row, "something was pushed to it from another repository, so look at it again")
+		return s.stopMerging(ctx, row, wording.Say("something was pushed to it from another repository, so look at it again"))
 	case found.Base != row.Base:
-		return s.stopMerging(ctx, row, "it would go into another branch now, "+found.Base)
+		return s.stopMerging(ctx, row, wording.Say("it would go into another branch now, %s", found.Base))
 	case !mayMergeByItself(found):
-		return s.stopMerging(ctx, row, "the project or the repository merges in another way now")
+		return s.stopMerging(ctx, row, wording.Say("the project or the repository merges in another way now"))
 	case row.AtGithub && !found.Merge.Later:
-		return mergeLook{ended: noLongerByItself + "that was turned off on GitHub"}
+		return mergeLook{ended: noLongerMerged(wording.Say("that was turned off on GitHub"))}
 	case s.isStill(found, mergeKept(row)):
-		return s.stopMerging(ctx, row, nothingMoved+daysText(waitsAtMost))
+		return s.stopMerging(ctx, row, nothingMoved())
 	case row.FewerSince != nil && s.now().Sub(*row.FewerSince) >= checksGivenUp:
-		return s.stopMerging(ctx, row, fmt.Sprintf("only %d of %d checks began within %d minutes", checksOf(found), row.Checks, int(checksGivenUp.Minutes())))
+		return s.stopMerging(ctx, row, wording.Say("only %d of %d checks began within %d minutes", checksOf(found), row.Checks, int(checksGivenUp.Minutes())))
 	case repair == repairRuns, found.Merge.Later && slices.Contains(notByNow, missing):
 		return s.holdMerge(ctx, row, found)
 	case found.Merge.Later && repair == notReadYet:
@@ -168,7 +173,7 @@ func (s *Service) holdMerge(ctx context.Context, row store.AgentPullMerge, found
 	if found.Merge.Later || row.ToldGithub {
 		err := s.takeFromGitHub(ctx, row)
 		if errors.Is(err, errKeptByGitHub) {
-			return mergeLook{ended: noLongerByItself + "it has to wait, but " + errKeptByGitHub.Error() + stillAtGitHub, outcome: core.Refused}
+			return mergeLook{ended: stillAtGitHub(noLongerMerged(wording.Say("it has to wait, but GitHub does not turn off its automatic merge"))), outcome: core.Refused}
 		}
 		if err != nil {
 			s.logger.Warn("a merge was not taken back from GitHub", "pullRequest", row.Number, "error", err)
@@ -206,12 +211,12 @@ func (s *Service) mergeIfReady(ctx context.Context, row store.AgentPullMerge, fo
 		s.logger.Warn("a merge is not confirmed", "node", row.NodeID, "pullRequest", row.Number, "error", err)
 		return mergeLook{again: looksSoon}
 	case done.Hindrance == "":
-		return mergeLook{ended: "Merged into " + found.Base, outcome: core.Succeeded}
+		return mergeLook{ended: wording.Say("Merged into %s", found.Base), outcome: core.Succeeded}
 	case known(done.Hindrance, mergeHindrances, gitHubRefused) == gitHubRefused:
 		if refusals := row.Refusals + 1; refusals < mostRefusals {
 			return mergeLook{again: looksSoon, refusals: refusals}
 		}
-		return mergeLook{ended: notMerged + "GitHub refused it. " + done.Said, outcome: core.Refused}
+		return mergeLook{ended: wording.Say("Not merged: GitHub refused it. %s", done.Said), outcome: core.Refused}
 	default:
 		return mergeLook{again: looksSoon}
 	}
@@ -249,17 +254,17 @@ func isHeldByRule(found *nodelink.AgentWholePullRequest) bool {
 	return found.Merge.Hindrance == nodelink.MergeBlocked || found.Merge.Hindrance == nodelink.MergeBehind
 }
 
-func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, because string) mergeLook {
+func (s *Service) stopMerging(ctx context.Context, row store.AgentPullMerge, because wording.Text) mergeLook {
 	if row.ToldGithub {
 		err := s.takeFromGitHub(ctx, row)
 		if errors.Is(err, errKeptByGitHub) {
-			return mergeLook{ended: noLongerByItself + because + stillAtGitHub, outcome: core.Refused}
+			return mergeLook{ended: stillAtGitHub(noLongerMerged(because)), outcome: core.Refused}
 		}
 		if err != nil {
 			return mergeLook{again: looksSoon}
 		}
 	}
-	return mergeLook{ended: noLongerByItself + because, outcome: core.Refused}
+	return mergeLook{ended: noLongerMerged(because), outcome: core.Refused}
 }
 
 func (s *Service) takeFromGitHub(ctx context.Context, row store.AgentPullMerge) error {

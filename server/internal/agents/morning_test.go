@@ -3,13 +3,13 @@ package agents
 import (
 	"net/http"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const phoneZone = "Asia/Tokyo"
@@ -71,7 +71,7 @@ func TestTheMorningTellsOnceWhatRanByItself(t *testing.T) {
 	}
 	b.until(7, 30)
 	told := b.morning()
-	if len(told) != 1 || told[0].Title.String() != "While you were away" || told[0].Body.String() != "1 agent finished, 1 failed" || told[0].Category != "morning" {
+	if len(told) != 1 || told[0].Title.String() != "While you were away" || told[0].Body.String() != "Agents: 1 finished, 1 failed" || told[0].Category != "morning" {
 		t.Fatalf("the morning told %+v", told)
 	}
 	b.serve()
@@ -136,7 +136,7 @@ func TestTheMorningCountsATaskOnce(t *testing.T) {
 	b.turnEnds(second, state(0, 1, stateIdle))
 	b.goOn()
 	b.until(7, 30)
-	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "1 agent finished" {
+	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "Agents: 1 finished" {
 		t.Fatalf("the morning told %+v", told)
 	}
 	if past := b.away(); len(past.Items) != 2 {
@@ -153,7 +153,7 @@ func TestTheMorningKnowsWhoWentOnAfterAReset(t *testing.T) {
 	b.clock.advance(4 * time.Hour)
 	b.deliver(id, state(5, 1, stateWorking), state(6, 1, stateIdle))
 	b.until(7, 30)
-	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "1 agent finished" {
+	if told := b.morning(); len(told) != 1 || told[0].Body.String() != "Agents: 1 finished" {
 		t.Fatalf("the morning told %+v", told)
 	}
 }
@@ -161,10 +161,13 @@ func TestTheMorningKnowsWhoWentOnAfterAReset(t *testing.T) {
 func TestTheWordsOfTheMorning(t *testing.T) {
 	t.Parallel()
 	past := night{finished: 3, failed: 2, waiting: 1, working: 2}
-	if got := past.words(); got != "3 agents finished, 2 failed, 1 waits for your answer, 2 still work" {
+	if got := past.words().String(); got != "Agents: 3 finished, 2 failed, 1 waiting for your answer, 2 still working" {
 		t.Fatalf("the words are %q", got)
 	}
-	if got := (&night{waiting: 1}).words(); !strings.HasPrefix(got, "1 agent ") {
-		t.Fatalf("the words do not say what they count: %q", got)
+	if got := past.words().In(wording.Mongolian); got != "Агентууд: 3 дууссан, 2 алдаатай, 1 таны хариуг хүлээж байна, 2 ажиллаж байна" {
+		t.Fatalf("the Mongolian words are %q", got)
+	}
+	if got := (&night{}).words(); !got.IsEmpty() {
+		t.Fatalf("a night without agents is told as %q", got)
 	}
 }

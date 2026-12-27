@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,7 +16,6 @@ import (
 )
 
 const (
-	morningTitle    = "While you were away"
 	morningKey      = "morning"
 	morningCategory = "morning"
 	morningInterval = 30 * time.Second
@@ -148,30 +146,25 @@ func endingOf(session store.AgentSession) ending {
 	}
 }
 
-func (n *night) words() string {
-	var parts []string
+func (n *night) words() wording.Text {
+	var parts []wording.Text
 	for _, part := range []struct {
-		count     int64
-		one, many string
+		count int64
+		text  wording.Text
 	}{
-		{n.finished, "finished", "finished"},
-		{n.failed, "failed", "failed"},
-		{n.waiting, "waits for your answer", "wait for your answer"},
-		{n.working, "still works", "still work"},
+		{n.finished, wording.Say("%d finished", n.finished)},
+		{n.failed, wording.Say("%d failed", n.failed)},
+		{n.waiting, wording.Say("%d waiting for your answer", n.waiting)},
+		{n.working, wording.Say("%d still working", n.working)},
 	} {
-		if part.count == 0 {
-			continue
+		if part.count > 0 {
+			parts = append(parts, part.text)
 		}
-		verb, noun := part.many, ""
-		if len(parts) == 0 {
-			noun = "agents "
-		}
-		if part.count == 1 {
-			verb, noun = part.one, strings.Replace(noun, "agents", "agent", 1)
-		}
-		parts = append(parts, fmt.Sprintf("%d %s%s", part.count, noun, verb))
 	}
-	return strings.Join(parts, ", ")
+	if len(parts) == 0 {
+		return wording.Text{}
+	}
+	return wording.Say("Agents: %s", wording.Join(parts, ", "))
 }
 
 func (s *Service) watchMornings(ctx context.Context) {
@@ -215,9 +208,9 @@ func (s *Service) tellMorning(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if body := past.words(); past.hasNews && body != "" {
+	if body := past.words(); past.hasNews && !body.IsEmpty() {
 		err = s.push.Send(ctx, core.Message{
-			Title: wording.AsIs(morningTitle), Body: wording.AsIs(body), Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
+			Title: wording.Say("While you were away"), Body: body, Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
 		})
 	}
 	if err != nil {

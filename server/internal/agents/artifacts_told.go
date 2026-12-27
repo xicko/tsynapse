@@ -25,26 +25,34 @@ const (
 	showsStarred    = "starred"
 )
 
-func toReviewWords(kinds []string) string {
-	what := "thing"
+func toReviewWords(kinds []string) wording.Text {
+	count, only := len(kinds), ""
 	if distinct := slices.Compact(slices.Sorted(slices.Values(kinds))); len(distinct) == 1 {
-		what = distinct[0]
+		only = distinct[0]
 	}
-	if len(kinds) != 1 {
-		what += "s"
+	switch only {
+	case artifactPage:
+		return wording.Counted(count, wording.Say("1 page to review"), wording.Say("%d pages to review", count))
+	case artifactDocument:
+		return wording.Counted(count, wording.Say("1 document to review"), wording.Say("%d documents to review", count))
+	case artifactPicture:
+		return wording.Counted(count, wording.Say("1 picture to review"), wording.Say("%d pictures to review", count))
+	case artifactFile:
+		return wording.Counted(count, wording.Say("1 file to review"), wording.Say("%d files to review", count))
+	default:
+		return wording.Say("%d things to review", count)
 	}
-	return fmt.Sprintf("%d %s to review", len(kinds), what)
 }
 
-func (s *Service) leftWords(ctx context.Context, session store.AgentSession) string {
+func (s *Service) leftWords(ctx context.Context, session store.AgentSession) wording.Text {
 	now := s.now()
 	kinds, err := s.queries.TellAgentArtifacts(ctx, store.TellAgentArtifactsParams{SessionID: session.ID, Now: &now})
 	if err != nil {
 		s.logger.Error("note that the owner hears of what an agent left", "session", session.ID, "error", err)
-		return ""
+		return wording.Text{}
 	}
 	if len(kinds) == 0 {
-		return ""
+		return wording.Text{}
 	}
 	return toReviewWords(kinds)
 }
@@ -69,18 +77,18 @@ func (s *Service) remindOfArtifacts(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("find what nobody has opened: %w", err)
 	}
-	ids, kinds, titles := make([]uuid.UUID, 0, len(waiting)), make([]string, 0, len(waiting)), make([]string, 0, namedInReminder+1)
+	ids, kinds, titles := make([]uuid.UUID, 0, len(waiting)), make([]string, 0, len(waiting)), make([]wording.Text, 0, namedInReminder+1)
 	for index, one := range waiting {
 		ids, kinds = append(ids, one.ID), append(kinds, one.Kind)
 		if index < namedInReminder {
-			titles = append(titles, one.Title)
+			titles = append(titles, wording.AsIs(one.Title))
 		}
 	}
 	if more := len(waiting) - namedInReminder; more > 0 {
-		titles = append(titles, fmt.Sprintf("%d more", more))
+		titles = append(titles, wording.Say("%d more", more))
 	}
 	err = s.push.Send(ctx, core.Message{
-		Title: wording.AsIs(toReviewWords(kinds)), Body: wording.AsIs(shortened(strings.Join(titles, ", "), pushLimit)), Category: pushCategory, Key: reviewKey,
+		Title: toReviewWords(kinds), Body: inOneMessage(wording.Join(titles, ", ")), Category: pushCategory, Key: reviewKey,
 		Data: map[string]string{"shows": showsReview}, OnlyPushed: true, Quiet: true,
 	})
 	if err != nil {

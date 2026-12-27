@@ -99,12 +99,12 @@ func (s *Service) named(worker store.AgentSession, computer string) string {
 }
 
 func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string {
-	since := roughly(s.now().Sub(worker.UpdatedAt))
+	since := roughly(s.now().Sub(worker.UpdatedAt)).String()
 	switch {
 	case isUnlaunched(worker):
 		return "waits until its computer is ready"
 	case worker.Continues == continuesLimit && worker.ContinueAt != nil:
-		return "waits for its usage limit, and goes on by itself in about " + roughly(worker.ContinueAt.Sub(s.now()))
+		return "waits for its usage limit, and goes on by itself in about " + roughly(worker.ContinueAt.Sub(s.now())).String()
 	case worker.Continues == continuesRestart:
 		return "was interrupted by a restart of its computer, and goes on by itself"
 	case worker.State == stateStarting:

@@ -250,7 +250,7 @@ func TestAnInterruptionIsPushedOnceAndLate(t *testing.T) {
 		b.clock.advance(failureHeldBack)
 		b.goOn()
 	}
-	body := "Interrupted on workshop" + goesOnLater
+	body := "Interrupted on workshop, " + goesOnLater.String()
 	b.wantPushed(body)
 	b.linked(workshop)
 	b.goOn()

@@ -17,24 +17,57 @@ const (
 	failedOutcome      = "Failed"
 	interruptedOutcome = "Interrupted"
 	lostWorkOutcome    = "Background work ended"
+	waitsOutcome       = "Waits"
+	stillWaitsOutcome  = "Still waits"
+	handedOverOutcome  = "Handed over"
+)
 
-	goesOnLater      = ", it goes on by itself when the computer is ready"
-	waitsForComputer = ", the next message waits until it is back"
+var (
+	goesOnLater      = wording.Say("it goes on by itself when the computer is ready")
+	waitsForComputer = wording.Say("the next message waits until it is back")
 )
 
 type outcome struct {
 	text       string
-	then       string
+	then       wording.Text
 	unanswered string
 	deviceID   string
 }
 
-func (o outcome) on(computer string) string {
-	body := o.text + " on " + computer
+func (o outcome) on(computer wording.Text) wording.Text {
+	body := endedOn(o.text, computer)
 	if o.unanswered != "" {
-		body += ", because nobody answered: " + o.unanswered
+		body = wording.Say("%s, because nobody answered: %s", body, o.unanswered)
 	}
-	return body + o.then
+	return andThen(body, o.then)
+}
+
+func endedOn(how string, computer wording.Text) wording.Text {
+	switch how {
+	case finishedOutcome:
+		return wording.Say("Finished on %s", computer)
+	case failedOutcome:
+		return wording.Say("Failed on %s", computer)
+	case interruptedOutcome:
+		return wording.Say("Interrupted on %s", computer)
+	case lostWorkOutcome:
+		return wording.Say("Background work ended on %s", computer)
+	case waitsOutcome:
+		return wording.Say("Waits on %s", computer)
+	case stillWaitsOutcome:
+		return wording.Say("Still waits on %s", computer)
+	case handedOverOutcome:
+		return wording.Say("Handed over on %s", computer)
+	default:
+		return wording.Say("Stopped on %s", computer)
+	}
+}
+
+func andThen(body, then wording.Text) wording.Text {
+	if then.IsEmpty() {
+		return body
+	}
+	return wording.Join([]wording.Text{body, then}, ", ")
 }
 
 func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
@@ -148,12 +181,12 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	}
 	s.tellDone(ctx, session, ended)
 	data, left := map[string]string{"sessionId": session.ID.String()}, s.leftWords(ctx, session)
-	if left != "" {
-		data["shows"], left = showsArtifacts, ", "+left
+	if !left.IsEmpty() {
+		data["shows"] = showsArtifacts
 	}
 	s.sendPush(ctx, session, func(computer wording.Text) core.Message {
 		return core.Message{
-			Body:            wording.AsIs(ended.on(computer.String()) + left),
+			Body:            andThen(ended.on(computer), left),
 			Key:             sessionKey(session),
 			Data:            data,
 			OnComputers:     true,
@@ -203,6 +236,10 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
 	}
+}
+
+func inOneMessage(text wording.Text) wording.Text {
+	return text.Changed(func(_ wording.Language, told string) string { return oneLine(told, pushLimit) })
 }
 
 func (s *Service) computer(ctx context.Context, nodeID string) string {

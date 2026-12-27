@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -242,7 +243,7 @@ func (c *change) restHandedOver(name string) {
 	c.session.AgentIdle, c.session.Background = true, 0
 	c.session.QueueHeld = heldLimit
 	c.note(stateIdle, "", "handed over to "+name)
-	c.outcome = outcome{text: "Handed over", then: ", because " + limitNote + ". " + name + " goes on with the task"}
+	c.outcome = outcome{text: handedOverOutcome, then: wording.Say("because the usage limit is reached. %s goes on with the task", name)}
 }
 
 func (s *Service) standDown(ctx context.Context, next store.AgentSession) (isFree bool, err error) {

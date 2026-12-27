@@ -20,10 +20,9 @@ const (
 	looksLater  = 5 * time.Minute
 	settlesFor  = time.Minute
 	waitsAtMost = 14 * 24 * time.Hour
-
-	loginGone    = "the login that turned it on may no longer use this hub"
-	nothingMoved = "nothing happened for "
 )
+
+var loginGone = wording.Say("the login that turned it on may no longer use this hub")
 
 type pullKept struct {
 	projectID uuid.UUID
@@ -84,14 +83,14 @@ func careForDue[Row any](ctx context.Context, now func() time.Time, list func(ct
 	return dueAt(rows[0]).Sub(now()), true, nil
 }
 
-func (s *Service) whyLeft(ctx context.Context, kept pullKept) string {
+func (s *Service) whyLeft(ctx context.Context, kept pullKept) wording.Text {
 	switch {
 	case s.now().Sub(kept.seenAt) >= waitsAtMost:
-		return s.computer(ctx, kept.nodeID) + " could not look at it for " + daysText(waitsAtMost)
+		return wording.Say("%s could not look at it for %d days", s.computerInWords(ctx, kept.nodeID), daysOf(waitsAtMost))
 	case !s.mayUse(identity.Caller{Login: kept.login}):
 		return loginGone
 	default:
-		return ""
+		return wording.Text{}
 	}
 }
 
@@ -99,8 +98,12 @@ func (s *Service) isStill(found *nodelink.AgentWholePullRequest, kept pullKept) 
 	return s.now().Sub(latest(found.ChangedAt, kept.movedAt)) >= waitsAtMost
 }
 
-func daysText(span time.Duration) string {
-	return fmt.Sprintf("%d days", int(span.Hours()/24))
+func nothingMoved() wording.Text {
+	return wording.Say("nothing happened for %d days", daysOf(waitsAtMost))
+}
+
+func daysOf(span time.Duration) int {
+	return int(span.Hours() / 24)
 }
 
 func latest(one, other time.Time) time.Time {
@@ -110,7 +113,7 @@ func latest(one, other time.Time) time.Time {
 	return other
 }
 
-func (s *Service) pushPull(ctx context.Context, kept pullKept, body string) error {
+func (s *Service) pushPull(ctx context.Context, kept pullKept, body wording.Text) error {
 	project, err := s.queries.GetAgentProject(ctx, kept.projectID)
 	if err != nil {
 		return fmt.Errorf("read the project of a pull request: %w", err)
@@ -118,7 +121,7 @@ func (s *Service) pushPull(ctx context.Context, kept pullKept, body string) erro
 	number := strconv.FormatInt(kept.number, 10)
 	err = s.push.Send(ctx, core.Message{
 		Title:       wording.AsIs(oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit)),
-		Body:        wording.AsIs(oneLine(body, pushLimit)),
+		Body:        inOneMessage(body),
 		Category:    pushCategory,
 		Key:         "pull:" + kept.projectID.String() + "#" + number,
 		OnComputers: true,

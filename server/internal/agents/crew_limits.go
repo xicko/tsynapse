@@ -106,7 +106,7 @@ func (s *Service) crewHasRoom(ctx context.Context, project store.AgentProject, m
 	case err != nil:
 		return err
 	case count.Messages >= mostCrewMessages:
-		s.tellCrewLimit(ctx, project, managerID, "wrote each other 60 messages within an hour, so they stop now")
+		s.tellCrewLimit(ctx, project, managerID)
 		return errCrewMessages
 	case startsTurn && count.AtWork >= mostWorkersAtWork:
 		return errCrewFull
@@ -115,7 +115,7 @@ func (s *Service) crewHasRoom(ctx context.Context, project store.AgentProject, m
 	}
 }
 
-func (s *Service) tellCrewLimit(ctx context.Context, project store.AgentProject, managerID uuid.UUID, what string) {
+func (s *Service) tellCrewLimit(ctx context.Context, project store.AgentProject, managerID uuid.UUID) {
 	if !s.crew.isFirstTime(project.ID, s.now()) {
 		return
 	}
@@ -127,7 +127,7 @@ func (s *Service) tellCrewLimit(ctx context.Context, project store.AgentProject,
 	}
 	s.sendPush(ctx, manager, func(wording.Text) core.Message {
 		return core.Message{
-			Body:       wording.AsIs("The agents of " + projectName(project) + " " + what + ". Write to the manager to let them go on"),
+			Body:       wording.Say("The agents of %s wrote each other 60 messages within an hour, so they stop now. Write to the manager to let them go on", projectName(project)),
 			Key:        sessionKey(manager),
 			Data:       map[string]string{"sessionId": manager.ID.String()},
 			OnlyPushed: true,

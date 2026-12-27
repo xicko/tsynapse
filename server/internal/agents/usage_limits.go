@@ -2,7 +2,6 @@ package agents
 
 import (
 	"encoding/binary"
-	"fmt"
 	"sync"
 	"time"
 
@@ -10,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -79,20 +79,21 @@ func limitMessageID(session store.AgentSession) string {
 }
 
 func limitOutcome(resets, now time.Time) outcome {
-	return outcome{text: "Waits", then: ", because " + limitNote + ". It goes on by itself in about " + roughly(resets.Sub(now))}
+	return outcome{text: waitsOutcome, then: wording.Say("because the usage limit is reached. It goes on by itself in about %s", roughly(resets.Sub(now)))}
 }
 
-func roughly(wait time.Duration) string {
-	unit, name := time.Minute, "minute"
+func roughly(wait time.Duration) wording.Text {
 	switch {
 	case wait >= 36*time.Hour:
-		unit, name = 24*time.Hour, "day"
+		return wording.Say("%d days", countOf(wait, 24*time.Hour))
 	case wait >= 90*time.Minute:
-		unit, name = time.Hour, "hour"
+		return wording.Say("%d hours", countOf(wait, time.Hour))
+	default:
+		minutes := countOf(wait, time.Minute)
+		return wording.Counted(minutes, wording.Say("1 minute"), wording.Say("%d minutes", minutes))
 	}
-	count := max(1, int64(wait.Round(unit)/unit))
-	if count > 1 {
-		name += "s"
-	}
-	return fmt.Sprintf("%d %s", count, name)
+}
+
+func countOf(wait, unit time.Duration) int64 {
+	return max(1, int64(wait.Round(unit)/unit))
 }
