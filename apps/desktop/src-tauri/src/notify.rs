@@ -73,7 +73,7 @@ fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
 
 fn is_on_screen(path: &str, about: &About) -> bool {
     has_a_line_on_every_page(about)
-        || page_of(about).is_some_and(|page| {
+        || pages_of(about).iter().any(|page| {
             path.strip_prefix(page)
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
         })
@@ -83,16 +83,17 @@ fn has_a_line_on_every_page(about: &About) -> bool {
     about.names("approvalId")
 }
 
-fn page_of(about: &About) -> Option<&'static str> {
+fn pages_of(about: &About) -> &'static [&'static str] {
     match about.category.as_str() {
-        "agents" => Some("/agents"),
-        "clipboard" => Some("/copied"),
-        "devices" => Some("/devices"),
-        "files" => Some("/storage"),
-        "jobs" => Some("/crons"),
-        "note" => Some("/message"),
-        "notification" => Some("/notifications"),
-        _ => None,
+        "agents" => &["/agents"],
+        "clipboard" => &["/copied"],
+        "devices" => &["/devices"],
+        "files" => &["/storage"],
+        "jobs" => &["/crons"],
+        "note" => &["/message"],
+        "notification" => &["/notifications"],
+        "rules" => &["/rules", "/crons"],
+        _ => &[],
     }
 }
 
@@ -153,6 +154,10 @@ mod tests {
         let request = about(r#"{"category":"agents","approvalId":"q1"}"#);
         assert!(is_on_screen("/message", &request));
         assert!(!is_on_screen("/", &about(r#"{"category":"received"}"#)));
+
+        let rule = about(r#"{"category":"rules","ruleId":"r1"}"#);
+        assert!(is_on_screen("/rules/r1", &rule) && is_on_screen("/crons", &rule));
+        assert!(!is_on_screen("/devices", &rule));
     }
 
     #[test]
