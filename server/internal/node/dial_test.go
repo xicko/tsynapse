@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/coder/websocket"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
@@ -117,6 +119,26 @@ func TestTheHubCannotSendTheNodeElsewhere(t *testing.T) {
 	}
 	if elsewhere.Load() != 0 {
 		t.Fatal("the node followed the redirect")
+	}
+}
+
+func TestTheReasonForALostLinkIsNotACallThatItTookAlong(t *testing.T) {
+	t.Parallel()
+	hub := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		connection, err := websocket.Accept(response, request, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_, _, _ = connection.Read(request.Context())
+		_ = connection.CloseNow()
+	}))
+	defer hub.Close()
+	node := newNode(t, config.Node{HubURL: hub.URL}, &bytes.Buffer{})
+	for range 20 {
+		if err := node.connect(t.Context()); err == nil || !strings.HasPrefix(err.Error(), "read from the link: ") {
+			t.Fatalf("connect() = %v, want the end of the link", err)
+		}
 	}
 }
 

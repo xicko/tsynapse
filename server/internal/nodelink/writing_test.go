@@ -41,7 +41,7 @@ func TestAStalledLinkEnds(t *testing.T) {
 	withoutBuffers(t, nil, func(t *testing.T, client *client) {
 		client.request(1, "no.such", nil)
 		started := time.Now()
-		client.wantEnd(nil)
+		client.wantEnd(errStuck)
 		if waited := time.Since(started); waited > writeTimeout {
 			t.Fatalf("the link ended after %v, want %v", waited, writeTimeout)
 		}
@@ -70,7 +70,7 @@ func TestASideThatSendsAndNeverReadsLosesTheLink(t *testing.T) {
 		for client.write(frame{Kind: kindCancel, ID: "n1"}) == nil {
 			until.StillAfter(time.Second)
 		}
-		client.wantEnd(nil)
+		client.wantEnd(errStuck)
 		if waited := time.Since(started); waited < longestWrite || waited > longestWrite+time.Second {
 			t.Fatalf("the link ended after %v, want %v", waited, longestWrite)
 		}
@@ -146,6 +146,6 @@ func TestALargeFrameThatStopsMovingEndsTheLink(t *testing.T) {
 		if waited := time.Since(started); waited > writeTimeout {
 			t.Fatalf("the link ended after %v", waited)
 		}
-		client.wantEnd(nil)
+		client.wantEnd(errStuck)
 	})
 }

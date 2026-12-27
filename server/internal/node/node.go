@@ -225,7 +225,11 @@ func (n *Node) connect(ctx context.Context) error {
 	away := &awayReports{hub: reached, lookout: n.lookout, greeted: make(chan struct{})}
 	missing := &missingReports{hub: reached, keeper: n.before, greeted: make(chan struct{}), logger: n.logger}
 
-	group.Go(func() error { return reached.peer.Run(ctx) })
+	var ended error
+	group.Go(func() error {
+		ended = reached.peer.Run(ctx)
+		return ended
+	})
 	group.Go(func() error {
 		n.remember(ctx, hub, device)
 		return nil
@@ -240,7 +244,10 @@ func (n *Node) connect(ctx context.Context) error {
 	group.Go(func() error { return away.keep(ctx) })
 	group.Go(func() error { return missing.keep(ctx) })
 	defer reports.end()
-	return group.Wait()
+	if err := group.Wait(); !errors.Is(err, nodelink.ErrDisconnected) {
+		return err
+	}
+	return ended
 }
 
 func (n *Node) meet(device string, unlink context.CancelCauseFunc) bool {

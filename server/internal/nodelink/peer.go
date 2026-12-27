@@ -26,6 +26,8 @@ var (
 	ErrStreamEnded = errors.New("the stream ended")
 
 	errLongName = errors.New("a link frame has an id or a method that is too long")
+	errSilent   = errors.New("the other side was silent and did not answer a test")
+	errStuck    = errors.New("the other side took nothing for too long")
 )
 
 type Handler func(ctx context.Context, body json.RawMessage, stream *Stream) (any, error)
@@ -47,6 +49,7 @@ type Peer struct {
 
 	mutex   sync.Mutex
 	closed  bool
+	broken  error
 	calls   map[string]*Stream
 	serving map[string]*serving
 	group   sync.WaitGroup
@@ -79,12 +82,12 @@ func (p *Peer) Run(ctx context.Context) error {
 	defer p.shutdown()
 	defer cancel()
 
-	p.group.Go(func() { p.keepAlive(ctx, cancel) })
+	p.group.Go(func() { p.keepAlive(ctx) })
 	p.group.Go(func() { p.sendRefusals(ctx) })
 	for {
 		message, err := p.listen(ctx)
 		if err != nil {
-			return fmt.Errorf("read from the link: %w", err)
+			return p.whyBroken(fmt.Errorf("read from the link: %w", err))
 		}
 		var received frame
 		if err := json.Unmarshal(message, &received); err != nil {
@@ -220,6 +223,20 @@ func (p *Peer) shutdown() {
 	_ = p.connection.CloseNow()
 }
 
+func (p *Peer) breakOff(reason error) {
+	_ = p.whyBroken(reason)
+	_ = p.connection.CloseNow()
+}
+
+func (p *Peer) whyBroken(reason error) error {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	if p.broken == nil {
+		p.broken = reason
+	}
+	return p.broken
+}
+
 func (p *Peer) tell(message frame) bool {
 	err := p.write(context.Background(), message)
 	if err != nil {
@@ -247,6 +264,7 @@ func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 	began.Store(int64(p.age()))
 	stuck := time.AfterFunc(writeTimeout, func() {
 		if !p.movesOn(ctx, &began) {
+			_ = p.whyBroken(errStuck)
 			cancel()
 		}
 	})
@@ -256,8 +274,9 @@ func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 		stuck.Reset(writeTimeout)
 	}
 	if err := p.writePieces(ctx, encoded, moved); err != nil {
-		_ = p.connection.CloseNow()
-		return fmt.Errorf("%w: write to the link: %w", ErrDisconnected, err)
+		err = fmt.Errorf("write to the link: %w", err)
+		p.breakOff(err)
+		return fmt.Errorf("%w: %w", ErrDisconnected, err)
 	}
 	return nil
 }

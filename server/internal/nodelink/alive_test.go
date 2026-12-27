@@ -98,7 +98,7 @@ func TestASilentLinkEnds(t *testing.T) {
 		until.StillAfter(testInterval / 2)
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		started := time.Now()
-		client.wantEnd(nil)
+		client.wantEnd(errSilent)
 		if waited := time.Since(started); waited < testInterval || waited > 2*testInterval+testTimeout {
 			t.Fatalf("the link ended after %v of silence", waited)
 		}
@@ -124,7 +124,7 @@ func TestALinkThatDiedDuringSleepEndsAtOnce(t *testing.T) {
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		clock.sleep(time.Hour)
 		started := time.Now()
-		client.wantEnd(nil)
+		client.wantEnd(errSilent)
 		if waited := time.Since(started); waited > lookInterval+wokenTimeout {
 			t.Fatalf("the link ended %v after the computer woke up", waited)
 		}

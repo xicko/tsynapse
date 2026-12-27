@@ -46,7 +46,7 @@ func (p *Peer) heardWithin(limit time.Duration) bool {
 	return p.age()-time.Duration(p.lastHeard.Load()) <= limit
 }
 
-func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {
+func (p *Peer) keepAlive(ctx context.Context) {
 	ticker := time.NewTicker(lookInterval)
 	defer ticker.Stop()
 	naps := WatchNaps(p.clock)
@@ -64,7 +64,7 @@ func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {
 				patience = wokenTimeout
 			}
 			if !p.test(ctx, patience) {
-				stop()
+				p.breakOff(errSilent)
 				return
 			}
 			naps.After(0)
