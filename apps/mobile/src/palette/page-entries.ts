@@ -41,6 +41,7 @@ import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-sto
 import type { Entry } from './entry';
 import { sizeEntries } from './size-entries';
 import {
+  wordsOfAgents,
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
@@ -48,6 +49,7 @@ import {
 } from './words-of-settings';
 
 const searchedAs: Partial<Record<PlaceName, string>> = {
+  agents: wordsOfAgents,
   copied: `copied ${wordsOfCopied}`,
   devices: 'devices computers',
   settings: `settings ${wordsOfSettings}`,

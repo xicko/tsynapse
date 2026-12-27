@@ -18,7 +18,7 @@ export type StartOption = {
 
 export const notOffered: Obstacle = {
   title: t`Does not offer agents`,
-  help: t`Turn on "Agents" in the app there, or install again with agent in --capabilities and folders after --agent-roots.`,
+  help: t`Turn on "Agents" in the app there, or install again and add agent to its --capabilities and folders to --agent-roots.`,
 };
 
 const notInstalled: Obstacle = {

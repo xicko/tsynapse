@@ -16,7 +16,7 @@ export type Host = {
 
 export const notOffered: Obstacle = {
   title: t`Does not offer terminals`,
-  help: t`Turn on "Shell" in the app there, or install again with terminal in --capabilities.`,
+  help: t`Turn on "Shell" in the app there, or install again and add terminal to its --capabilities.`,
 };
 
 const never = () => false;

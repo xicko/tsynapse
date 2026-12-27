@@ -52,7 +52,7 @@ export function ConnectScreen() {
             <Text role="heading" aria-level={1} fontSize="$7" fontWeight="700" letterSpacing="$7">
               {t`Connect to your hub`}
             </Text>
-            <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Connect Another Device.`}</Text>
+            <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Hub, Connect another device.`}</Text>
           </YStack>
           <FoundHubs onConnected={saveHubUrl} />
           <HubAddressForm submitLabel={t`Connect`} onConnected={saveHubUrl} />

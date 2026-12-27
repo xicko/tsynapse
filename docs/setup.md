@@ -459,7 +459,7 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 | `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server) without its data, or with a backup from an older version. Run the command from step 3 again. If you did not move it, somebody else uses its address |
 | `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there says why, for example that its disk is full |
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
-| Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status`, which also says how much room Docker takes for the hub |
+| Something is slow, silent or full | **Settings > Hub** in the app, or `~/tsynapse/hub.sh status`, which also says how much room Docker takes for the hub |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | Something went wrong before the last update of the hub | `~/tsynapse/logs` keeps the logs of the last two hubs before this one. Read them with `zcat` or `zgrep` |
 | No device finds the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |

@@ -10,7 +10,7 @@ const mostFiles = 10_000;
 
 export const notOffered: Obstacle = {
   title: t`Not turned on there`,
-  help: t`Turn on "Sync folders" in the app there, or install again with folders in --capabilities.`,
+  help: t`Turn on "Sync folders" in the app there, or install again and add folders to its --capabilities.`,
 };
 
 export type Helper = { readonly node: Node; readonly obstacle?: Obstacle };

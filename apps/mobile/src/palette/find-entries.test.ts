@@ -3,6 +3,7 @@ import { X } from '@tamagui/lucide-icons';
 import type { Entry } from './entry';
 import { findEntries } from './find-entries';
 import {
+  wordsOfAgents,
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
@@ -61,12 +62,15 @@ test.each([
   ['Remove finished worktrees', 'Settings for agents'],
   ['Another choice for one computer', 'Settings for agents'],
   ['Suggest the next message', 'Settings for agents'],
+  ['Accounts and limits', 'Agents'],
+  ['What agents take', 'Agents'],
   ['Share what I copy', 'Copied'],
   ['Change hub address', 'Hub'],
   ['Backups', 'Hub'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [
     entry('Settings', { words: wordsOfSettings }),
+    entry('Agents', { words: wordsOfAgents }),
     entry('Settings for agents', { words: wordsOfAgentSettings }),
     entry('Copied', { words: wordsOfCopied }),
     entry('Hub', { words: wordsOfHub }),

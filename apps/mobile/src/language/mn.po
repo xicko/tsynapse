@@ -15731,6 +15731,7 @@ msgstr "Хуудас дээш"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-choice.ts
 #: apps/mobile/src/navigation/sidebar.tsx
+#: apps/mobile/src/navigation/tab-bar.tsx
 #: apps/mobile/src/palette/use-entries.ts
 #: packages/ui/src/content/pagination.tsx
 #, fuzzy
@@ -22667,7 +22668,7 @@ msgstr "tsynapse асуулт бүрт дахин шалгана."
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy
-msgid "tsynapse may not look there. Install again with wake in --capabilities."
+msgid "tsynapse may not look there. Install again and add wake to its --capabilities."
 msgstr "tsynapse тэнд шалгах эрхгүй. --capabilities дотор wake нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/agents/attachments/on-device/camera-refused-error.ts
@@ -22812,7 +22813,7 @@ msgstr "Асаах"
 
 #: apps/mobile/src/features/agents/start/start-options.ts
 #, fuzzy
-msgid "Turn on \"Agents\" in the app there, or install again with agent in --capabilities and folders after --agent-roots."
+msgid "Turn on \"Agents\" in the app there, or install again and add agent to its --capabilities and folders to --agent-roots."
 msgstr "Тэндхийн апп дотор “Агент”-ыг асаана уу. Аппгүй бол --capabilities дотор agent, --agent-roots дотор фолдеруудаа нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
@@ -22822,7 +22823,7 @@ msgstr "{port} портод “Таны tailnet-д нээлттэй”-г аса
 
 #: apps/mobile/src/features/terminals/hosts.ts
 #, fuzzy
-msgid "Turn on \"Shell\" in the app there, or install again with terminal in --capabilities."
+msgid "Turn on \"Shell\" in the app there, or install again and add terminal to its --capabilities."
 msgstr "Тэндхийн апп дотор “Shell”-ийг асаана уу. Аппгүй бол --capabilities дотор terminal нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/devices/programs/programs-words.ts
@@ -22842,7 +22843,7 @@ msgstr "{displayName} дээрх аппаас “Унтуулах ба унтр�
 
 #: apps/mobile/src/features/folders/folder-text.ts
 #, fuzzy
-msgid "Turn on \"Sync folders\" in the app there, or install again with folders in --capabilities."
+msgid "Turn on \"Sync folders\" in the app there, or install again and add folders to its --capabilities."
 msgstr "Тэндхийн апп дотор “Фолдер синк хийх”-г асаана уу. Аппгүй бол --capabilities дотор folders нэмээд дахин суулгана уу."
 
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
@@ -22852,8 +22853,8 @@ msgstr "{name}-г асаана уу."
 
 #: apps/mobile/src/features/connect/connect-screen.tsx
 #, fuzzy
-msgid "Turn on Tailscale here first. A connected device shows a code under Settings, Connect another device."
-msgstr "Эхлээд энд Tailscale-г асаана уу. Холбогдсон төхөөрөмж дээр Тохиргоо, “Өөр төхөөрөмж холбох” дотор код байгаа."
+msgid "Turn on Tailscale here first. A connected device shows a code under Settings, Hub, Connect another device."
+msgstr "Эхлээд энд Tailscale-г асаана уу. Холбогдсон төхөөрөмж дээр Тохиргоо, Хаб, “Өөр төхөөрөмж холбох” дотор код байгаа."
 
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
 #, fuzzy

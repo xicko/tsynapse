@@ -16,8 +16,10 @@ export const wordsOfHub = [
   'backups last copy elsewhere restore version disk',
 ].join(' ');
 
+export const wordsOfAgents = 'agents accounts and limits what agents take load';
+
 export const wordsOfAgentSettings = [
-  'accounts limits what agents take load skills allowed commands rights permissions policy',
+  'skills allowed commands rights permissions policy',
   'another choice choose for one a computer without an answer stop morning history output',
   'suggest the next message',
   'agents go on after a restart or a limit remove finished old tidy worktrees',

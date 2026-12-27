@@ -119,7 +119,7 @@ export function whyUnread(node: Node | undefined): string {
   const lack = lackOf(node, 'wake');
   return lack
     ? sentence(lack.reason)
-    : t`tsynapse may not look there. Install again with wake in --capabilities.`;
+    : t`tsynapse may not look there. Install again and add wake to its --capabilities.`;
 }
 
 export function doubtAbout(device: Pick<Device, 'os' | 'wakeReadiness'>): string | undefined {
