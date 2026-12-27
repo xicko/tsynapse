@@ -41,6 +41,7 @@ func TestATextIsCopiedAndPastedInATerminal(t *testing.T) {
 		{"", []string{"paste"}, "two\nlines\n", ""},
 		{"482913\n", []string{"copy"}, "", "this looks like a one-time code. It was not sent. --secret sends it"},
 		{"", []string{"copy"}, "", "there is no text to share"},
+		{"caf\xe9 au lait", []string{"copy"}, "", errOtherLetters.Error()},
 		{strings.Repeat("a word ", 20000), []string{"copy"}, "", "only a text of up to 100 KB can be shared. \"tsyn send\" takes files of any size"},
 		{"", []string{"paste"}, "two\nlines\n", ""},
 		{"482913\n", []string{"copy", "--secret"}, "", ""},

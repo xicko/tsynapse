@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 )
@@ -36,6 +37,8 @@ Prints the text that was copied last on any of your devices.
 	hubOption = "the `address` of the hub (default: the one of the node on this computer)"
 )
 
+var errOtherLetters = errors.New("only a text in UTF-8 can be shared, and this one would lose letters. \"tsyn send\" takes files of every kind")
+
 func runCopy(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	options := newOptions("copy", output)
 	hub := options.String("hub", "", hubOption)
@@ -54,6 +57,9 @@ func runCopy(ctx context.Context, arguments []string, input io.Reader, output io
 			return fmt.Errorf("read the standard input: %w", err)
 		}
 		text = string(read)
+	}
+	if len(text) <= clipboard.LongestText && !utf8.ValidString(text) {
+		return errOtherLetters
 	}
 	shared, err := sharedClipboard(*hub)
 	if err != nil {
