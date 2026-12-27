@@ -47,6 +47,16 @@ export function companyName(provider: string): string {
   return companyNames[provider] ?? 'its maker';
 }
 
+export function warningOf(policy: ApprovalPolicy | undefined): string | undefined {
+  return policy === 'auto'
+    ? policies.find(({ value }) => value === policy)?.explanation
+    : undefined;
+}
+
+export function policyAsChoice({ value, title }: (typeof policies)[number]) {
+  return { value, label: title, explanation: warningOf(value) };
+}
+
 export function policyInShort(policy: ApprovalPolicy): string {
   return policies.find(({ value }) => value === policy)?.short ?? policy;
 }

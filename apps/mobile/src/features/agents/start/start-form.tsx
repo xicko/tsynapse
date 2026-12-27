@@ -9,6 +9,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { Notice } from '@/components/notice';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
+import { explains } from '@/explained/explained-sheet';
 import { WakingNote } from '@/features/devices/waking/waking-note';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -314,6 +315,7 @@ export function StartForm({
               canDiffer={standing.policies.length > 1}
               folded
               problem={cannotBeAuto(policy, standing, options, choices)}
+              onInfo={explains('rights')}
             >
               <Reveal open={policy !== undefined && isKeptByHub(standing)} inGap="$2">
                 {policy ? (

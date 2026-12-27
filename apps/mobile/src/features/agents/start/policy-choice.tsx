@@ -1,23 +1,12 @@
-import { FieldNote, Reveal, Section } from '@tsynapse/ui';
+import { FieldNote, Reveal, Section, type OnInfo } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { useState, type ReactNode } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { policies, type ApprovalPolicy } from '../names';
+import { policies, policyAsChoice, warningOf, type ApprovalPolicy } from '../names';
 
-const differs = {
-  title: 'As set for each computer and agent',
-  explanation: 'The settings differ for the ones you picked, and each session follows its own.',
-} as const;
-
-type Offered = {
-  readonly value: ApprovalPolicy | undefined;
-  readonly title: string;
-  readonly explanation: string;
-};
-
-const asChoice = ({ value, title, explanation }: Offered) => ({ value, label: title, explanation });
+const differs = 'As set for each computer and agent';
 
 type ChosenProps = {
   readonly policy: ApprovalPolicy | undefined;
@@ -25,19 +14,22 @@ type ChosenProps = {
 };
 
 function Chosen({ policy, onPress }: ChosenProps) {
-  const { title, explanation } = policies.find(({ value }) => value === policy) ?? differs;
+  const title = policies.find(({ value }) => value === policy)?.title ?? differs;
+  const warning = warningOf(policy);
   return (
     <FoldHead
       open={false}
-      name={`What it may do: ${title}. ${explanation} Choose another`}
+      name={[`What it may do: ${title}.`, warning, 'Choose another'].filter(Boolean).join(' ')}
       onToggle={onPress}
     >
       <Text fontSize="$4" color="$color">
         {title}
       </Text>
-      <Text fontSize="$2" color="$textMuted">
-        {explanation}
-      </Text>
+      {warning ? (
+        <Text fontSize="$2" color="$textMuted">
+          {warning}
+        </Text>
+      ) : null}
     </FoldHead>
   );
 }
@@ -49,6 +41,7 @@ type PolicyChoiceProps = {
   readonly canDiffer?: boolean;
   readonly folded?: boolean;
   readonly problem?: string | undefined;
+  readonly onInfo?: OnInfo;
   readonly children?: ReactNode;
 };
 
@@ -59,11 +52,12 @@ export function PolicyChoice({
   canDiffer = false,
   folded = false,
   problem,
+  onInfo,
   children,
 }: PolicyChoiceProps) {
   const [open, setOpen] = useState(!folded);
   return (
-    <Section label="What it may do">
+    <Section label="What it may do" onInfo={onInfo}>
       <YStack>
         <Reveal open={!open}>
           <Chosen policy={policy} onPress={() => setOpen(true)} />
@@ -72,8 +66,8 @@ export function PolicyChoice({
           <ChoiceList
             label="What it may do"
             choices={[
-              { ...asChoice({ ...differs, value: undefined }), gone: !canDiffer },
-              ...offered.map(asChoice),
+              { value: undefined, label: differs, gone: !canDiffer },
+              ...offered.map(policyAsChoice),
             ]}
             selected={policy}
             onSelect={onChange}

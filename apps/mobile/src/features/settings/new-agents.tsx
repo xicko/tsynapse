@@ -4,7 +4,7 @@ import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';
-import { policies, providerName, type ApprovalPolicy } from '@/features/agents/names';
+import { policies, providerName, warningOf, type ApprovalPolicy } from '@/features/agents/names';
 import { useComputers } from '@/features/agents/use-computers';
 
 import { openComputerPolicy } from './computer-policy-sheet';
@@ -14,8 +14,6 @@ const agents = ['claude', 'codex'] as const;
 const choices = policies.map(({ value, title }) => ({ value, label: title }));
 
 const policyOf = (wanted: ApprovalPolicy) => policies.find(({ value }) => value === wanted);
-const warningOf = (policy: ApprovalPolicy) =>
-  policy === 'auto' ? policyOf(policy)?.explanation : undefined;
 
 type NewAgentsProps = {
   readonly settings: Pick<Settings, 'agentPolicies' | 'agentPolicyExceptions'>;

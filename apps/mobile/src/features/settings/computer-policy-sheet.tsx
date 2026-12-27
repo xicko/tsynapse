@@ -7,7 +7,7 @@ import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
-import { policies, type ApprovalPolicy } from '@/features/agents/names';
+import { policies, policyAsChoice, type ApprovalPolicy } from '@/features/agents/names';
 import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { openSheet } from '@/sheets/open-sheet';
@@ -28,11 +28,7 @@ export function openComputerPolicy(nodeId?: string) {
   void openSheet(sheetId, nodeId === undefined ? {} : { nodeId });
 }
 
-const likeAllOthers = {
-  value: 'default',
-  title: 'Like all others',
-  explanation: 'Takes the exception for this computer back.',
-} as const;
+const likeAllOthers = { value: 'default', label: 'Like all others' } as const;
 
 function useComputersWithAgents() {
   const { data = [] } = useNodes();
@@ -87,9 +83,7 @@ function PolicyForm({ nodeId }: PolicyRequest) {
           <Section label={`New agent sessions on ${nameOf(computer)}`}>
             <ChoiceList
               label="What new sessions may do"
-              choices={[...policies, ...(before ? [likeAllOthers] : [])].map(
-                ({ value, title, explanation }) => ({ value, label: title, explanation }),
-              )}
+              choices={[...policies.map(policyAsChoice), ...(before ? [likeAllOthers] : [])]}
               selected={policy}
               onSelect={setPolicy}
             />

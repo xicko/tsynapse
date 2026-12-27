@@ -63,7 +63,7 @@ test('one computer gets an exception, and loses it again', async () => {
   await screen.findByTestId('computer-policy-sheet');
   expect(sheet().queryByRole('radio', { name: 'media' })).toBeNull();
   fireEvent.press(sheet().getByRole('radio', { name: 'laptop' }));
-  fireEvent.press(sheet().getByRole('radio', { name: /^Only read/ }));
+  fireEvent.press(sheet().getByRole('radio', { name: 'Only read' }));
   fireEvent.press(sheet().getByRole('button', { name: 'Save' }));
   await sheetToClose('New sessions on one computer');
   expect(sent()).toEqual([{ agentPolicyExceptions: { laptop: 'read_only' } }]);
@@ -71,7 +71,7 @@ test('one computer gets an exception, and loses it again', async () => {
   fireEvent.press(await screen.findByRole('button', { name: /^laptop/ }));
   await screen.findByTestId('computer-policy-sheet');
   expect(sheet().getByRole('radio', { name: /^Only read/ })).toBeChecked();
-  fireEvent.press(sheet().getByRole('radio', { name: /^Like all others/ }));
+  fireEvent.press(sheet().getByRole('radio', { name: 'Like all others' }));
   fireEvent.press(sheet().getByRole('button', { name: 'Save' }));
   await sheetToClose('New sessions on one computer');
   expect(saved.agentPolicyExceptions).toEqual({});

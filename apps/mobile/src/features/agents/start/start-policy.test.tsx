@@ -66,6 +66,17 @@ async function start(app: Awaited<ReturnType<typeof openStart>>, count = 1) {
   useLastStartStore.setState({ byHub: savedStarts() });
 }
 
+test('only Auto warns in the list, and the info icon explains all of them', async () => {
+  await openStart();
+  showAll();
+  expect(radio('Ask me first')).toBeOnTheScreen();
+  expect(radio('Change files on its own')).toBeOnTheScreen();
+  expect(radio('Only read')).toBeOnTheScreen();
+  expect(radio(/^Auto.* Its safety check can be wrong\.$/)).toBeOnTheScreen();
+  press('About What it may do');
+  expect(await screen.findByText(/^Only read: it changes nothing/)).toBeOnTheScreen();
+});
+
 test('Auto takes one press, says what checks it, and comes back the next time', async () => {
   const first = await openStart();
   pick(/^desk/);
