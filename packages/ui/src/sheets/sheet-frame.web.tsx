@@ -19,6 +19,7 @@ import { SheetAround, useSheetAround } from './shown-sheets';
 import { useFocusInside } from './use-focus-inside';
 import { useLeaving } from './use-leaving';
 import { usePullAway } from './use-pull-away';
+import { useReachedByKeys } from './use-reached-by-keys';
 import { scrollingBody } from './scrolling-body-of-sheet';
 import { useWrongFields, WrongFieldsInside } from './wrong-fields';
 
@@ -75,19 +76,20 @@ function useMovement(slides: boolean) {
   return { dim: fade, card: slides ? slide : fade };
 }
 
-type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow' | 'fillsPhone'> & {
+type SheetWindowProps = Omit<SheetFrameProps, 'inWideWindow' | 'fillsPhone'> & {
   readonly form: SheetForm | 'edge' | 'whole';
   readonly isOnTop: boolean;
   readonly leave: () => Promise<boolean>;
 };
 
 function SheetWindow(props: SheetWindowProps) {
-  const { id, form, isOnTop, scrolls, header, children, onClose, leave } = props;
+  const { id, title, form, isOnTop, scrolls, header, children, onClose, leave } = props;
   const atTheEdge = form === 'edge';
   const isWhole = form === 'whole';
   const onPhone = atTheEdge || isWhole;
   const { top, bottom } = useSafeAreaInsets();
   const { body, placeCard, placeBody, placeButtons } = useFocusInside(isOnTop);
+  const { measure, stop } = useReachedByKeys(body, title);
   const typedField = useTypedField(body);
   const wrongFields = useWrongFields({ view: body, scroller: scrollingBody });
   const pullAway = usePullAway(atTheEdge, leave);
@@ -134,8 +136,22 @@ function SheetWindow(props: SheetWindowProps) {
           </GestureDetector>
           <FooterPlace value={place}>
             <WrongFieldsInside value={wrongFields}>
-              <Body ref={placeBody} grow={isWhole ? 1 : 0} shrink={1} minH={0}>
-                <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
+              <Body
+                ref={placeBody}
+                grow={isWhole ? 1 : 0}
+                shrink={1}
+                minH={0}
+                onLayout={measure}
+                {...stop}
+              >
+                <YStack
+                  shrink={1}
+                  minH={0}
+                  gap="$4"
+                  {...sides}
+                  pb={hasFooter ? '$2' : pb}
+                  onLayout={measure}
+                >
                   {children}
                 </YStack>
               </Body>
@@ -170,7 +186,7 @@ export function SheetFrame({ title, inWideWindow, fillsPhone, ...frame }: SheetF
       onRequestClose={() => void leave()}
     >
       <TypedInside value={note}>
-        <SheetWindow {...frame} form={form} isOnTop={isOnTop} leave={leave} />
+        <SheetWindow {...frame} title={title} form={form} isOnTop={isOnTop} leave={leave} />
       </TypedInside>
       <ToastHost coversButtons={!isWide && !isLeaving} />
     </Modal>
