@@ -201,6 +201,7 @@ const catalog = [
       { name: 'StaleNotice', words: 'old data banner' },
       { name: 'LoadingState', words: 'spinner loader' },
       { name: 'Waiting', words: 'spinner loader activity indicator' },
+      { name: 'SendingLine', words: 'progress pending message' },
       {
         name: 'Skeleton',
         also: ['SkeletonText', 'LoadingShape'],

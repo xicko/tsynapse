@@ -20,6 +20,7 @@ import { EmptyPage } from '@/components/empty-page';
 import { Failure } from '@/components/failure';
 import { NeedsUpdate } from '@/components/needs-update';
 import { Notice } from '@/components/notice';
+import { SendingLine } from '@/components/sending-line';
 
 import type { Examples } from '../catalog';
 import { nothingHappens, type ShownProps } from '../example';
@@ -177,6 +178,7 @@ export const examples: Examples<'messages'> = {
     ),
     states: 'only shows',
   },
+  SendingLine: { Shown: SendingLine, states: 'only shows' },
   Skeleton: {
     Shown: () => (
       <LoadingShape label="Loading a card">
