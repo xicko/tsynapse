@@ -330,10 +330,10 @@ func (r *reader) sessions() source {
 }
 
 func failedFirst(one, other session) int {
-	switch {
-	case one.State == other.State:
+	switch one.State {
+	case other.State:
 		return 0
-	case one.State == "failed":
+	case "failed":
 		return -1
 	default:
 		return 1
