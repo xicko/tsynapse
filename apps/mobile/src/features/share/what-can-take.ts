@@ -42,10 +42,20 @@ export function hasPageComputers({ api, queryClient }: Asked): Promise<boolean> 
   );
 }
 
-const sharesCopies = (settings?: Settings) => settings?.clipboardShared === true;
-
-export async function hasSharedClipboard({ api, queryClient }: Asked): Promise<boolean> {
+async function clipboardTakes(
+  { api, queryClient }: Asked,
+  takes: (settings?: Settings) => boolean,
+): Promise<boolean> {
   const options = settingsOptions(api);
   const known = queryClient.getQueryData(options.queryKey);
-  return sharesCopies(known) || isKnownSoon(queryClient.query(options).then(sharesCopies));
+  return takes(known) || isKnownSoon(queryClient.query(options).then(takes));
 }
+
+export const clipboardTakesTexts = (asked: Asked) =>
+  clipboardTakes(asked, (settings) => settings?.clipboardShared === true);
+
+export const clipboardTakesPictures = (asked: Asked) =>
+  clipboardTakes(
+    asked,
+    (settings) => settings?.clipboardShared === true && settings.clipboardPictures === true,
+  );

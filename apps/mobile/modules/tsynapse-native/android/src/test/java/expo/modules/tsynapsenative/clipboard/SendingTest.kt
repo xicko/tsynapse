@@ -8,6 +8,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.net.Uri
 import android.os.Looper
 import android.os.PersistableBundle
 import android.os.SystemClock
@@ -36,10 +37,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.shadows.ShadowToast
+import java.io.FileNotFoundException
 import java.time.Duration
 
 private const val PATIENCE = 5_000L
 private const val CODE = "482913"
+private const val PICTURES = "/api/v1/clips/pictures"
 private const val DONE = "Copied for your other devices"
 private const val HELD = "This looks like a password, a key or a code. Send it to your other devices?"
 private const val CUT = "Only the beginning of this long text arrived here, so nothing was sent. Send it as a file."
@@ -55,6 +58,8 @@ class SendingTest {
   private var opened: ActivityController<out SendingActivity>? = null
   private val sent: List<ReceivedRequest>
     get() = services.hub.requests.filter { it.path == "/api/v1/clips" }
+  private val sentPictures: List<ReceivedRequest>
+    get() = services.hub.requests.filter { it.path == PICTURES }
 
   @Before
   fun connect() {
@@ -72,7 +77,11 @@ class SendingTest {
     services.close()
   }
 
+  private var answerToPicture = { TestHub.json("""{"id":"1"}""").setResponseCode(201) }
+
   private fun answer(request: ReceivedRequest): MockResponse? = when {
+    request.path == PICTURES -> answerToPicture()
+
     request.path != "/api/v1/clips" -> null
 
     request.json.getString("text") == CODE && !request.json.getBoolean("sensitive") ->
@@ -115,6 +124,14 @@ class SendingTest {
 
   private fun copy(text: String, isSensitive: Boolean = false) {
     val clip = ClipData.newPlainText("", text)
+    if (isSensitive) clip.description.extras = PersistableBundle().apply { putBoolean(IS_SENSITIVE, true) }
+    clipboard.setPrimaryClip(clip)
+  }
+
+  private fun copyPicture(content: ByteArray, isSensitive: Boolean = false) {
+    val address = Uri.parse("content://$OTHER/picture")
+    shadowOf(context.contentResolver).registerInputStreamSupplier(address, content::inputStream)
+    val clip = ClipData("", arrayOf("image/png"), ClipData.Item(address))
     if (isSensitive) clip.description.extras = PersistableBundle().apply { putBoolean(IS_SENSITIVE, true) }
     clipboard.setPrimaryClip(clip)
   }
@@ -196,9 +213,31 @@ class SendingTest {
   }
 
   @Test
+  fun `the tile sends a copied picture, and says what the hub does not take`() {
+    copyPicture("a picture".toByteArray())
+    pressTile().says(DONE)
+    assertEquals("a picture", sentPictures.single().body)
+    assertNotNull(sentPictures.single().idempotencyKey)
+    answerToPicture = { TestHub.problem(409).setBody("""{"status":409,"detail":"Pictures are not shared."}""") }
+    pressTile().says("Pictures are not shared.")
+  }
+
+  @Test
+  fun `a picture that is private, too large or gone does not leave the phone`() {
+    copyPicture("a picture".toByteArray(), isSensitive = true)
+    pressTile().says("The app that copied this picture marked it as private, so it was not sent.")
+    copyPicture(ByteArray((10 shl 20) + 1))
+    pressTile().says("This picture is too large. Up to 10 MB can be sent, or send it as a file.")
+    copyPicture(ByteArray(0))
+    shadowOf(context.contentResolver).registerInputStreamSupplier(Uri.parse("content://$OTHER/picture")) { throw FileNotFoundException() }
+    pressTile().says("There is nothing to send. Copy something first.")
+    assertEquals(emptyList<ReceivedRequest>(), sentPictures)
+  }
+
+  @Test
   fun `a tile with an empty clipboard sends nothing`() {
     clipboard.clearPrimaryClip()
-    pressTile().says("There is no text to send. Copy some first.")
+    pressTile().says("There is nothing to send. Copy something first.")
     assertEquals(emptyList<ReceivedRequest>(), sent)
   }
 

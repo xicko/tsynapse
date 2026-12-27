@@ -12,7 +12,6 @@ import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 private const val FOLDER = "copied"
-private const val LARGEST = 10L shl 20
 private const val BETWEEN_LOOKS = 256 shl 10
 private val keptFor = TimeUnit.HOURS.toMillis(1)
 private val endings = mapOf("image/png" to "png", "image/jpeg" to "jpg")
@@ -28,7 +27,7 @@ internal class CopiedPictures(
 
   suspend fun load(id: String, picture: ClipPicture): HubReply<ClipData>? {
     val ending = endings[picture.mediaType]
-    if (ending == null || picture.sizeBytes > LARGEST || !mayMove()) return null
+    if (ending == null || picture.sizeBytes > LARGEST_PICTURE || !mayMove()) return null
     folder.mkdirs()
     val file = File(folder, "${fingerprint(id)}.$ending")
     return when (val reply = api.picture(id, picture) { save(it, file) }) {
@@ -39,7 +38,7 @@ internal class CopiedPictures(
   }
 
   fun dropAllBut(id: String?) {
-    val kept = id?.let(::fingerprint)
+    val kept = id?.let { fingerprint(it) }
     drop { it.nameWithoutExtension != kept }
   }
 

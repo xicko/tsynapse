@@ -5,6 +5,8 @@ import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.hub.bodyOf
 import expo.modules.tsynapsenative.hub.readObject
 import expo.modules.tsynapsenative.hub.readTimestamp
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
 import java.io.InputStream
@@ -12,6 +14,10 @@ import java.util.UUID
 
 private const val HELD = "urn:tsynapse:clip-held"
 private const val TIME_FOR_A_PICTURE = 60_000L
+
+internal const val LARGEST_PICTURE = 10L shl 20
+
+private val binaryType = "application/octet-stream".toMediaType()
 
 internal data class ClipPicture(val mediaType: String, val sizeBytes: Long)
 
@@ -29,6 +35,11 @@ internal class ClipApi(private val calls: HubCalls) {
     header("Idempotency-Key", UUID.randomUUID().toString())
       .post(bodyOf(JSONObject().put("text", text).put("sensitive", isSensitive)))
   }) {}
+
+  suspend fun sharePicture(content: ByteArray): HubReply<Unit> =
+    calls.within(TIME_FOR_A_PICTURE).ask(listOf("clips", "pictures"), prepare = {
+      header("Idempotency-Key", UUID.randomUUID().toString()).post(content.toRequestBody(binaryType))
+    }) {}
 
   suspend fun latest(): HubReply<Clip> = calls.ask(listOf("clips", "latest"), mapOf("pictures" to "true"), read = ::readClip)
 

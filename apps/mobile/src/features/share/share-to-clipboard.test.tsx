@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { SharedContent } from 'tsynapse-native';
+import { File, Paths } from 'expo-file-system';
+import type { PickedDocument, SharedContent } from 'tsynapse-native';
 
 import { savedDrafts } from '@/drafts/draft-store';
 import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { phone, resetPhone, tsynapseNative } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
@@ -13,20 +14,42 @@ const hub = installFakeHub();
 const readAt = '2026-01-02T03:04:05Z';
 const link = 'https://example.test/page';
 const code = '482913';
+const putDown = jest.fn(() => Promise.resolve());
+let withPictures = true;
+
+const clip = (text: string, more: object) => ({
+  id: '0198c1a2-0000-7000-8000-0000000000c1',
+  text,
+  deviceId: 'phone',
+  deviceName: 'phone',
+  copiedAt: readAt,
+  expiresAt: readAt,
+  ...more,
+});
+
+async function fileWith(name: string, mediaType: string, size?: number): Promise<PickedDocument> {
+  const file = new File(Paths.cache, name);
+  await file.write('pixels');
+  const sizeBytes = size ?? file.size;
+  return { uri: file.uri, name, mediaType, sizeBytes, modifiedAt: null, lasts: false };
+}
 
 const sent = () =>
   hub.requests.filter(({ method }) => method === 'POST').map(({ path, body }) => ({ path, body }));
 
 beforeEach(() => {
   resetPhone();
+  withPictures = true;
   hub.answer('get', '/devices', { items: [] });
   hub.answer('get', '/file-entries', { items: [] });
-  hub.answer('get', '/settings', {
+  hub.answer('get', '/settings', () => ({
     alertsEnabled: true,
     wakeEnabled: true,
     clipboardShared: true,
+    clipboardPictures: withPictures,
     updatedAt: readAt,
-  });
+  }));
+  hub.respond('post', '/clips/pictures', () => json(201, clip('', {})));
   hub.respond('post', '/clips', ({ body }) => {
     const { text, sensitive } = body as { text: string; sensitive: boolean };
     if (text === code && !sensitive) {
@@ -35,9 +58,7 @@ beforeEach(() => {
         errors: [{ location: 'body.text', message: 'code' }],
       });
     }
-    const id = '0198c1a2-0000-7000-8000-0000000000c1';
-    const from = { deviceId: 'phone', deviceName: 'phone', copiedAt: readAt, expiresAt: readAt };
-    return json(201, { id, text, sensitive, ...from });
+    return json(201, clip(text, { sensitive }));
   });
   act(() => useHubStore.getState().saveHubUrl(hub.url));
 });
@@ -96,4 +117,31 @@ test('a text that Android cut is not offered to the clipboard, and says so', asy
   await waitFor(() => expect(savedDrafts()).toEqual({ [`${hub.url}/note`]: 'the beginning' }));
   expect(screen.queryByRole('button', { name: /^Clipboard/ })).toBeNull();
   expect(sent()).toEqual([]);
+});
+
+test('one shared picture goes into the clipboard, and its copy on the phone is let go', async () => {
+  const app = await startApp();
+  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+  const picture = await fileWith('shot.png', 'image/png');
+  Object.assign(tsynapseNative, { documents: { putDown } });
+  share({ files: [picture], text: 'Look at this' });
+  await press(/^Clipboard, For your other devices, no text/);
+  expect(await screen.findByText('Copied for your other devices')).toBeOnTheScreen();
+  expect(sent().map(({ path }) => path)).toEqual(['/clips/pictures']);
+  expect(putDown.mock.calls).toEqual([[picture.uri]]);
+  expect(app.getPathname()).toBe('/devices');
+});
+
+test.each([
+  ['two pictures', () => [fileWith('1.png', 'image/png'), fileWith('2.png', 'image/png')]],
+  ['another file', () => [fileWith('song.mp3', 'audio/mpeg')]],
+  ['a very large picture', () => [fileWith('1.png', 'image/png', 11 * 1024 * 1024)]],
+  ['a picture while only texts are shared', () => [fileWith('1.png', 'image/png')], false],
+])('%s only goes to the files', async (_, files, pictures = true) => {
+  withPictures = pictures;
+  const app = await startApp();
+  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+  share({ files: await Promise.all(files()) });
+  await waitFor(() => expect(app.getPathname()).toBe('/storage'));
+  expect(screen.queryByRole('button', { name: /^Clipboard/ })).toBeNull();
 });

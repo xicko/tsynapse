@@ -63,8 +63,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
   const [text, setText] = useState('');
   const { share, isPending } = useShareText();
   const { share: sharePicture, isPending: isSendingPicture } = useSharePicture();
-  const isSlow = useIsSlow(isPending || isSendingPicture);
-  usePastedPicture(sharePicture, withPictures);
+  usePastedPicture((picture) => void sharePicture(picture), withPictures);
 
   const send = async () => {
     if (await share(text)) setText('');
@@ -94,7 +93,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
           busy={isPending || isSendingPicture}
           withPictures={withPictures}
           onText={(copied) => void share(copied)}
-          onPicture={(address) => sharePicture(pictureAt(address))}
+          onPicture={(address) => void sharePicture(pictureAt(address))}
         />
         {isSlow ? (
           <FadeIn style={{ flexShrink: 1, minWidth: 0 }}>

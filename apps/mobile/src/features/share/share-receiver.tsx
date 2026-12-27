@@ -18,9 +18,14 @@ import { closeSheets } from '@/navigation/close-sheets';
 import { openPage } from '@/navigation/places';
 
 import { DirectTargets, recipientOf } from './direct-targets';
-import { giveToDevices, pageIn, type Given } from './given';
+import { giveToDevices, pageIn, pictureIn, type Given } from './given';
 import { openShareSheet } from './share-sheet';
-import { hasAgents, hasPageComputers, hasSharedClipboard } from './what-can-take';
+import {
+  clipboardTakesPictures,
+  clipboardTakesTexts,
+  hasAgents,
+  hasPageComputers,
+} from './what-can-take';
 
 function tellLeftOut(count: number) {
   showToast({
@@ -88,7 +93,9 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const [withAgents, withComputers, withClipboard] = await Promise.all([
     hasGiven && hasAgents(asked),
     pageIn(given) !== undefined && hasPageComputers(asked),
-    given.words !== '' && !given.isCut && given.files.length === 0 && hasSharedClipboard(asked),
+    given.files.length > 0
+      ? pictureIn(given) !== undefined && clipboardTakesPictures(asked)
+      : given.words !== '' && !given.isCut && clipboardTakesTexts(asked),
   ]);
   await closeSheets();
   if (isSending) openPage({ pathname: '/storage', params: { tab: 'sent' } });

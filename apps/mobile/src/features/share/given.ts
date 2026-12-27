@@ -10,10 +10,12 @@ import { openSession } from '@/features/agents/open-agent';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { sessionDraft } from '@/features/agents/sessions/session-draft';
 import { startDraft } from '@/features/agents/start/start-draft';
+import { isShareable } from '@/features/clipboard/clip-picture';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { chatDraft } from '@/features/notes/chat-draft';
 import { linksOf } from '@/features/notes/note-parts';
+import { largestPicture } from '@/hub/picture-request';
 import { openPage } from '@/navigation/places';
 
 export type Given = {
@@ -39,6 +41,13 @@ function pickedFrom({ uri, name, mediaType, sizeBytes }: PickedDocument): Picked
 
 export function pageIn({ files, text }: Given): string | undefined {
   return files.length > 0 ? undefined : linksOf(text)[0];
+}
+
+export function pictureIn({ files }: Given): PickedDocument | undefined {
+  const [only, ...others] = files;
+  if (!only || others.length > 0) return undefined;
+  const fits = isShareable(only.mediaType ?? '') && only.sizeBytes <= largestPicture;
+  return fits ? only : undefined;
 }
 
 export function discardGiven({ files }: Given): void {

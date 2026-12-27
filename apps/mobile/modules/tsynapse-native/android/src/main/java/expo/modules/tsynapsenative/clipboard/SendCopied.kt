@@ -14,6 +14,8 @@ internal class SendCopied : SendingActivity() {
     super.onWindowFocusChanged(hasFocus)
     if (!hasFocus || hasRead || isFinishing) return
     hasRead = true
-    send(readCopied(this))
+    val text = readCopied(this)
+    val picture = if (text == null) findCopiedPicture(this) else null
+    if (picture == null) send(text) else sendPicture(picture)
   }
 }

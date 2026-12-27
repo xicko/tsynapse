@@ -10,6 +10,7 @@ import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
 import { useComputers } from '@/features/agents/use-computers';
 import { useStandstill } from '@/features/agents/use-standstill';
+import { useSharePicture } from '@/features/clipboard/use-share-picture';
 import { useShareText } from '@/features/clipboard/use-share-text';
 import { usePageOffer } from '@/features/pages/offer-page';
 import { PageComputerRows } from '@/features/pages/page-computer-rows';
@@ -20,7 +21,16 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
-import { askAbout, discardGiven, giveToAgent, giveToDevices, pageIn, type Given } from './given';
+import { contentOf } from './content-of';
+import {
+  askAbout,
+  discardGiven,
+  giveToAgent,
+  giveToDevices,
+  pageIn,
+  pictureIn,
+  type Given,
+} from './given';
 
 const sheetId = 'share-sheet';
 const mostSessions = 8;
@@ -116,18 +126,35 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
   );
 }
 
-function ClipboardChoice({ given, onChoose }: ChoicesProps) {
+function useCopyForOthers(given: Given): () => Promise<boolean> {
   const { share } = useShareText();
+  const { share: sharePicture } = useSharePicture();
+  const picture = pictureIn(given);
+  return async () => {
+    if (!picture) return share(given.words);
+    try {
+      return await sharePicture(await contentOf(picture.uri));
+    } finally {
+      discardGiven(given);
+    }
+  };
+}
+
+function leftOutOf({ words, text, caption }: Given): string {
+  if (caption) return ', no text';
+  return words === text ? '' : ', no title';
+}
+
+function ClipboardChoice({ given, onChoose }: ChoicesProps) {
+  const copyForOthers = useCopyForOthers(given);
   const copy = async () => {
-    if (await share(given.words)) showToast({ title: t`Copied for your other devices` });
+    if (await copyForOthers()) showToast({ title: 'Copied for your other devices' });
   };
   return (
     <Row
-      title={t`Clipboard`}
-      detail={
-        given.words === given.text ? t`For your other devices` : t`For your other devices, no title`
-      }
-      icon="clipboard"
+      title="Clipboard"
+      detail={`For your other devices${leftOutOf(given)}`}
+      icon={ClipboardCopy}
       onPress={() => onChoose(() => void copy())}
     />
   );

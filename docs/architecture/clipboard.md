@@ -35,11 +35,12 @@ Programs mark text that should not be stored, with the markers of [nspasteboard.
 
 ## Sending from Android
 
-- **The entry in the text selection menu and the tile are only available while the clipboard is shared.** The app enables and disables them when the hub reports a change.
-- **The owner is asked once for each app,** because every app can open the window behind the menu with its own text. **Ask again** in the settings revokes this. It is also revoked when that app is reinstalled, or for another hub.
-- **Android only names an app that waits for a result,** as Chrome does and Firefox does not. For an unknown app the question appears every time.
-- **Android truncates selected text at 100,000 characters** without notice. Such text is not sent.
-- **The clipboard of the phone does not change.** Android shows a preview after each write, which would cover the result.
+- **The menu of a marked text and the tile are there only while the clipboard is shared.** The app switches them on and off when it hears from the hub.
+- **Another app is asked about once,** because every app can open the window behind the menu with a text of its own. The yes ends with **Ask again** in the settings, when that app is installed again, and with another hub.
+- **Android names only an app that waits for an answer,** as Chrome does and Firefox does not. One without a name is asked about every time.
+- **Android cuts a marked text at 100,000 characters** and does not say so. Such a text is not sent.
+- **A picture leaves with the tile, or with Clipboard in the share menu** when one PNG or JPEG is shared. One that its app marked as private stays on the phone, because nothing in the list could hide it.
+- **The clipboard of the phone stays as it is.** Android shows a preview at each write, which would cover the answer.
 
 ## Arriving on Android
 
