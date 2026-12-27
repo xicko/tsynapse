@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { Group } from '../components/list';
+import { Group } from '../components/group';
 import { rowDetail, rowGap, rowIcon, rowShape, rowTitle } from '../components/row-shape';
 
 import { LoadingShape, Skeleton, SkeletonText } from './skeleton';

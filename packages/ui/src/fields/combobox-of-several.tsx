@@ -47,9 +47,12 @@ function SeveralFromList<Value extends string>({
         onChoose={change}
       />
       <SheetButtons>
-        <SheetButton onPress={() => void closeCombobox()}>Cancel</SheetButton>
+        <SheetButton icon="dismiss" onPress={() => void closeCombobox()}>
+          Cancel
+        </SheetButton>
         <SheetButton
           look="primary"
+          icon="agree"
           onPress={() => {
             onChange(chosen as readonly Value[]);
             void closeCombobox();

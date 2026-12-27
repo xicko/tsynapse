@@ -1,6 +1,7 @@
 export { DirectionProvider, useDirection } from '@tamagui/use-direction';
 
 export { Badge, StatusDot, type BadgeTone } from './components/badge';
+export { BelowRow } from './components/below-row';
 export { BottomSheet } from './components/bottom-sheet';
 export { Button, type ButtonLook, type ButtonProps } from './components/button';
 export { Card } from './components/card';
@@ -15,7 +16,11 @@ export { Swap } from './components/swap';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { IconButton } from './components/icon-button';
 export { HeaderButton } from './components/header-button';
-export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
+export { Group, GroupPart } from './components/group';
+export { InfoRow } from './components/info-row';
+export { Row, RowButton, SwitchRow } from './components/list';
+export { RoomForPictures } from './components/room-for-pictures';
+export { RowPicture, type RowIcon } from './components/row-picture';
 export { endGoesBelow, textBeforeAnEnd } from './components/row-shape';
 export { Name } from './components/name';
 export { fullnessOf } from './components/fullness';
@@ -69,6 +74,7 @@ export { headerFontFamily } from './theme/font';
 export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';
 export { terminalColors } from './theme/terminal-colors';
+export { pictures, type PictureName } from './theme/pictures';
 export type { ThemeName } from './theme/themes';
 export { showToast, timeToAct } from './toast/current-toast';
 export { ToastHost } from './toast/toast';

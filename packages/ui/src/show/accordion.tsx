@@ -2,7 +2,7 @@ import { useId, useState, type ReactElement } from 'react';
 import { Platform } from 'react-native';
 import { Accordion as Parts, View, YStack } from 'tamagui';
 
-import { Group } from '../components/list';
+import { Group } from '../components/group';
 import { orNoName } from '../components/name-parts';
 import { fromTheStart, offLook, reachable } from '../components/pressable';
 import { Reveal } from '../components/reveal';

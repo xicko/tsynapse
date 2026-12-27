@@ -22,7 +22,9 @@ function Letter() {
   return (
     <BottomSheet id={id} title="A letter">
       <SheetButtons>
-        <SheetButton onPress={() => void SheetManager.hide(id)}>Done</SheetButton>
+        <SheetButton icon="agree" onPress={() => void SheetManager.hide(id)}>
+          Done
+        </SheetButton>
       </SheetButtons>
       <Text>Dear reader</Text>
     </BottomSheet>

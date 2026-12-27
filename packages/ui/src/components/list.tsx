@@ -1,27 +1,19 @@
-import { ChevronRight, type X } from '@tamagui/lucide-icons';
-import { useId, type ReactNode } from 'react';
+import { ChevronRight } from '@tamagui/lucide-icons';
+import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 
-import { oneOff } from '../theme/one-off';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
+import type { PictureName } from '../theme/pictures';
 import { FadeIn } from './fade-in';
-import { Name } from './name';
-import { describedBy, fromTheStart, offLook, reachable, shortWait } from './pressable';
+import { offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
-import {
-  endGoesBelow,
-  insideRow,
-  rowDetail,
-  rowGap,
-  rowIcon,
-  rowShape,
-  rowTitle,
-  textBeforeAnEnd,
-} from './row-shape';
+import { RowPicture, type RowIcon } from './row-picture';
+import { endGoesBelow, insideRow, rowShape } from './row-shape';
+import { RowText, type RowTextProps } from './row-text';
 import { Text } from './text';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
@@ -53,46 +45,7 @@ function stateOf(shown: boolean | undefined, chosen: boolean | undefined) {
     : ({ role: 'button', 'aria-current': shown, shown } as const);
 }
 
-const underTheFrame = oneOff(-1, 'the line of the first row lies under the frame');
 const mostForTheEnd = '50%';
-
-export function Group({ children }: { readonly children: ReactNode }) {
-  return (
-    <YStack
-      bg="$surface"
-      borderWidth="$line.hairline"
-      borderColor="$borderColor"
-      rounded="$5"
-      overflow="hidden"
-    >
-      <YStack mt={underTheFrame}>{children}</YStack>
-    </YStack>
-  );
-}
-
-type GroupPartProps = {
-  readonly first: boolean;
-  readonly last: boolean;
-  readonly children: ReactNode;
-};
-
-export function GroupPart({ first, last, children }: GroupPartProps) {
-  return (
-    <YStack
-      bg="$surface"
-      borderColor="$borderColor"
-      borderWidth="$line.hairline"
-      borderBottomWidth={last ? '$line.hairline' : 0}
-      borderTopLeftRadius={first ? '$5' : 0}
-      borderTopRightRadius={first ? '$5' : 0}
-      borderBottomLeftRadius={last ? '$5' : 0}
-      borderBottomRightRadius={last ? '$5' : 0}
-      overflow="hidden"
-    >
-      <YStack mt={underTheFrame}>{children}</YStack>
-    </YStack>
-  );
-}
 
 type RowButtonProps = {
   readonly title: string;
@@ -160,60 +113,6 @@ export function RowButton({
   );
 }
 
-type RowTextProps = {
-  readonly title: string;
-  readonly titleLines?: number | undefined;
-  readonly detail?: string | undefined;
-  readonly detailId?: string;
-  readonly detailLines?: number | undefined;
-  readonly problem?: string | undefined;
-  readonly danger?: boolean;
-  readonly beforeAnEnd?: boolean;
-  readonly children?: ReactNode;
-};
-
-function RowText({
-  title,
-  titleLines,
-  detail,
-  detailId,
-  detailLines,
-  problem,
-  danger = false,
-  beforeAnEnd = false,
-  children,
-}: RowTextProps) {
-  return (
-    <YStack {...(beforeAnEnd ? textBeforeAnEnd() : { flex: 1, minW: 0 })} gap={rowGap}>
-      <Name
-        {...fromTheStart}
-        {...rowTitle}
-        color={danger ? '$dangerText' : '$color'}
-        lines={titleLines}
-      >
-        {title}
-      </Name>
-      <Reveal open={Boolean(problem)} inGap={rowGap}>
-        <Problem lasts {...fromTheStart} numberOfLines={2}>
-          {problem}
-        </Problem>
-      </Reveal>
-      <Reveal open={Boolean(detail)} inGap={rowGap}>
-        <Text
-          {...(detailId ? { id: detailId } : {})}
-          {...fromTheStart}
-          {...rowDetail}
-          color="$textMuted"
-          {...(detailLines ? { numberOfLines: detailLines } : {})}
-        >
-          {detail}
-        </Text>
-      </Reveal>
-      {children}
-    </YStack>
-  );
-}
-
 function RowEnd({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   if (!busy && !children) return null;
   return (
@@ -234,9 +133,9 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'children' | 'detailId'> & {
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'hasPicture' | 'children'> & {
   readonly label?: string | undefined;
-  readonly icon?: typeof X | undefined;
+  readonly icon?: RowIcon | undefined;
   readonly leading?: ReactNode;
   readonly trailing?: ReactNode;
   readonly busy?: boolean;
@@ -257,7 +156,7 @@ export function Row({
   problem,
   danger = false,
   label,
-  icon: Icon,
+  icon,
   leading,
   trailing = <ChevronRight size="$icon.standard" color="$textFaint" />,
   busy = false,
@@ -286,11 +185,7 @@ export function Row({
       {...(off ? {} : menuTrigger(title, actions))}
       {...(holds ? { onLongPress } : {})}
     >
-      {Icon ? (
-        <View shrink={0}>
-          <Icon size={rowIcon} color={danger || problem ? '$dangerText' : '$textMuted'} />
-        </View>
-      ) : null}
+      <RowPicture icon={icon} isWrong={danger || Boolean(problem)} />
       {leading}
       <RowText
         title={title}
@@ -299,6 +194,7 @@ export function Row({
         detailLines={detailLines}
         problem={problem}
         danger={danger}
+        hasPicture={icon !== undefined}
         beforeAnEnd
       />
       <RowEnd busy={busy}>{trailing}</RowEnd>
@@ -308,6 +204,7 @@ export function Row({
 
 type SwitchRowProps = {
   readonly label: string;
+  readonly icon?: PictureName;
   readonly hint?: string | undefined;
   readonly hintLines?: number;
   readonly value: boolean | undefined;
@@ -319,10 +216,13 @@ type SwitchRowProps = {
   readonly children?: ReactNode;
 };
 
-type TextOfSwitch = Pick<RowTextProps, 'title' | 'detail' | 'detailLines' | 'problem' | 'children'>;
+type TextOfSwitch = Pick<
+  RowTextProps,
+  'title' | 'detail' | 'detailLines' | 'problem' | 'hasPicture' | 'children'
+>;
 
 type OverSwitchProps = TextOfSwitch & {
-  readonly detailId: string;
+  readonly icon: PictureName | undefined;
   readonly onInfo: OnInfo;
   readonly track: ReactNode;
 };
@@ -333,16 +233,19 @@ function OverSwitch({
   detailId,
   detailLines,
   problem,
+  hasPicture,
+  icon,
   onInfo,
   track,
   children,
 }: OverSwitchProps) {
   return (
     <XStack {...insideRow} pointerEvents="box-none">
+      <RowPicture icon={icon} isWrong={Boolean(problem)} />
       <YStack flex={1} minW={0} pointerEvents="box-none">
         <WithInfo label={title} onInfo={onInfo}>
           <View aria-hidden>
-            <RowText title={title} />
+            <RowText title={title} hasPicture={hasPicture} />
           </View>
         </WithInfo>
         <View pointerEvents="none">
@@ -366,6 +269,7 @@ function OverSwitch({
 
 export function SwitchRow({
   label,
+  icon,
   hint,
   hintLines,
   value,
@@ -385,6 +289,7 @@ export function SwitchRow({
     detailId,
     detailLines: hintLines,
     problem,
+    hasPicture: icon !== undefined,
     children,
   };
   const track = <ToggleTrack on={value ?? false} busy={saving} />;
@@ -405,6 +310,7 @@ export function SwitchRow({
   if (!onInfo) {
     return (
       <RowFrame {...button} animation="standard" animateOnly={['opacity']} opacity={opacity}>
+        <RowPicture icon={icon} isWrong={Boolean(problem)} />
         <RowText {...text} />
         {track}
       </RowFrame>
@@ -413,7 +319,7 @@ export function SwitchRow({
   return (
     <View animation="standard" animateOnly={['opacity']} opacity={opacity}>
       <RowFrame {...button} position="absolute" t={0} b={0} />
-      <OverSwitch {...text} onInfo={onInfo} track={track} />
+      <OverSwitch {...text} icon={icon} onInfo={onInfo} track={track} />
     </View>
   );
 }

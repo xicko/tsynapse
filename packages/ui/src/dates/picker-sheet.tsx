@@ -61,11 +61,15 @@ function PickerBody({ request, Choosing }: Opened) {
       <FieldNote hint={noteOf?.(value)} error={problem} />
       <SheetButtons>
         {canBeEmpty && request.value ? (
-          <SheetButton onPress={() => close({ value: undefined })}>Clear</SheetButton>
+          <SheetButton icon="clear" onPress={() => close({ value: undefined })}>
+            Clear
+          </SheetButton>
         ) : (
-          <SheetButton onPress={() => close()}>Cancel</SheetButton>
+          <SheetButton icon="dismiss" onPress={() => close()}>
+            Cancel
+          </SheetButton>
         )}
-        <SheetButton look="primary" disabled={!isReady} onPress={finish}>
+        <SheetButton look="primary" icon="agree" disabled={!isReady} onPress={finish}>
           Done
         </SheetButton>
       </SheetButtons>

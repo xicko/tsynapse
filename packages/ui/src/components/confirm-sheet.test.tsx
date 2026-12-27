@@ -5,7 +5,12 @@ import { renderThemed } from '../testing/render';
 import { WithSheets } from '../testing/sheets';
 import { confirm } from './confirm-sheet';
 
-const request = { title: 'Delete the job?', message: 'Its runs go too.', confirmLabel: 'Delete' };
+const request = {
+  title: 'Delete the job?',
+  message: 'Its runs go too.',
+  confirmLabel: 'Delete',
+  icon: 'delete',
+} as const;
 
 async function ask(asked: Parameters<typeof confirm>[0] = request) {
   renderThemed(<WithSheets />);

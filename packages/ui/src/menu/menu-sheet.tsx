@@ -2,7 +2,8 @@ import { Check } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
 import { BottomSheet } from '../components/bottom-sheet';
-import { Group, Row } from '../components/list';
+import { Group } from '../components/group';
+import { Row } from '../components/list';
 import { SheetManager, type SheetProps } from '../sheets';
 
 import type { MenuItem } from './open-menu';

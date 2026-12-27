@@ -13,9 +13,8 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
-import { appFont } from '../theme/font';
 
-import { ButtonWords, pictureSize, wordWeight } from './button-parts';
+import { ButtonWords, pictureScale, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
 import { ToolbarStop } from './in-toolbar';
 import { fullTarget, withoutPointer } from './pressable';
@@ -58,7 +57,6 @@ export type ButtonProps = Omit<
   readonly children?: ReactNode;
 };
 
-const pictureScale = pictureSize / appFont.size.true;
 export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {

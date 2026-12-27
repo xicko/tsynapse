@@ -1,6 +1,7 @@
 import type { X } from '@tamagui/lucide-icons';
 
 import { SheetManager, type SheetProps } from '../sheets';
+import type { PictureName } from '../theme/pictures';
 import { BottomSheet } from './bottom-sheet';
 import { IconButton } from './icon-button';
 import { SheetButton, SheetButtons } from './sheet-buttons';
@@ -13,6 +14,7 @@ export type ConfirmRequest = {
   readonly title: string;
   readonly message: string;
   readonly confirmLabel: string;
+  readonly icon: PictureName;
   readonly destroys?: boolean;
   readonly instead?: {
     readonly label: string;
@@ -48,8 +50,11 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
             onPress={chooseInstead}
           />
         ) : null}
-        <SheetButton onPress={() => answer()}>Cancel</SheetButton>
+        <SheetButton icon="dismiss" onPress={() => answer()}>
+          Cancel
+        </SheetButton>
         <SheetButton
+          icon={payload?.icon ?? 'agree'}
           look={payload?.destroys ? 'danger' : 'primary'}
           onPress={() => answer(payload)}
         >

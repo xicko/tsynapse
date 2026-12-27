@@ -50,7 +50,9 @@ function OneFromList<Value extends string>({
       />
       {canBeEmpty && value !== undefined ? (
         <SheetButtons>
-          <SheetButton onPress={() => finish(undefined)}>Clear</SheetButton>
+          <SheetButton icon="clear" onPress={() => finish(undefined)}>
+            Clear
+          </SheetButton>
         </SheetButtons>
       ) : null}
     </>

@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 
 import { Button } from '../components/button';
-import { Group } from '../components/list';
+import { Group } from '../components/group';
 import { moreWords } from './show-more';
 
 type FirstRowsProps<Item> = {

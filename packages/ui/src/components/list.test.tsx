@@ -2,7 +2,8 @@ import { screen, userEvent } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { renderThemed } from '../testing/render';
-import { Group, Row, RowButton, SwitchRow } from './list';
+import { Group } from './group';
+import { Row, RowButton, SwitchRow } from './list';
 
 const toggle = () => screen.getByRole('switch', { name: 'Alerts' });
 
