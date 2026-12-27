@@ -130,7 +130,7 @@ test('the line under the title counts what waits, and a deleted note is gone at 
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionTitle>Notes</ConnectionTitle>
+      <ConnectionTitle>Chat</ConnectionTitle>
       <NotesScreen />
     </ConnectionWatch>,
   );
@@ -138,7 +138,7 @@ test('the line under the title counts what waits, and a deleted note is gone at 
   setOnline(false);
   fireEvent(screen.getByRole('button', { name: /bread/ }), 'longPress');
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await screen.findByText('Note deleted');
+  await screen.findByText('Message deleted');
   expect(screen.queryByText('bread')).toBeNull();
   act(() => removeNow());
   expect(await screen.findByRole('button', { name: /1 change waits/ })).toBeOnTheScreen();

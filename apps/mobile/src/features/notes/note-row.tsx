@@ -1,4 +1,4 @@
-import type { Note } from '@tsynapse/api';
+import type { Device, Note } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
 import { IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -9,10 +9,12 @@ import { timeInDay } from '@/time/format-time';
 import { NoteBubble } from './note-bubble';
 import { useNoteMenu } from './note-menu';
 import { useDeleteNote } from './notes-queries';
+import type { RoomBeside } from './room-beside';
 
 type NoteRowProps = {
   readonly note: Note;
-  readonly sender: string | undefined;
+  readonly device: Device | undefined;
+  readonly room: RoomBeside;
   readonly own: boolean;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
@@ -25,7 +27,8 @@ function firstLabel(deviceName: string): string {
 
 export const NoteRow = memo(function NoteRow({
   note,
-  sender,
+  device,
+  room,
   own,
   startsRun,
   endsRun,
@@ -47,15 +50,17 @@ export const NoteRow = memo(function NoteRow({
     <NoteBubble
       body={body}
       own={own}
-      sender={sender ?? firstLabel(deviceName)}
+      sender={device?.displayName ?? firstLabel(deviceName)}
+      device={device}
+      room={own ? undefined : room}
       startsRun={startsRun}
       endsRun={endsRun}
       foot={endsRun ? timeInDay(createdAt, now) : undefined}
       menu={menu}
       tools={
         <>
-          <CopyButton iconOnly label="Copy note" text={body} />
-          <IconButton icon={Trash2} label="Delete note" onPress={remove} />
+          <CopyButton iconOnly label="Copy message" text={body} />
+          <IconButton icon={Trash2} label="Delete message" onPress={remove} />
         </>
       }
     />

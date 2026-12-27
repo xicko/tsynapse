@@ -22,9 +22,9 @@ type NoteComposerProps = {
 
 function problemOf(length: number, full: boolean): string | undefined {
   if (length > longestNote) {
-    return `This note has ${length.toLocaleString('en')} characters. The limit is ${longestNote.toLocaleString('en')}.`;
+    return `This message has ${length.toLocaleString('en')} characters. The limit is ${longestNote.toLocaleString('en')}.`;
   }
-  return full ? `${mostWaiting} notes already wait for the hub.` : undefined;
+  return full ? `${mostWaiting} messages already wait for the hub.` : undefined;
 }
 
 export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps) {
@@ -57,7 +57,7 @@ export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps
               <>
                 {offersVoice ? (
                   <View width="$true" height="$true">
-                    <MicrophoneButton voice={voice} label="Speak a note" />
+                    <MicrophoneButton voice={voice} label="Speak a message" />
                   </View>
                 ) : null}
                 <Button disabled={blocked} onPress={send}>

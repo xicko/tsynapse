@@ -8,7 +8,7 @@ There are no accounts, passwords or tokens in tsynapse. Tailscale says who calls
 
 | Who | Can do |
 | --- | --- |
-| A device with an allowed login | Everything in the app: read notes, files and notifications, turn computers off, and use the shell and agents of the computers that are trusted with them |
+| A device with an allowed login | Everything in the app: read the chat, files and notifications, turn computers off, and use the shell and agents of the computers that are trusted with them |
 | Any other device in the tailnet | Nothing, unless its tag is in `TSYN_ALLOWED_TAGS` |
 | Everybody outside of the tailnet | Nothing. The hub listens only on its Tailscale addresses |
 | The hub, on a computer with `tsyn` | What the computer offers. For ADB, a shell and agents you also have to allow it on another device |
@@ -294,7 +294,7 @@ A computer accepts files only with `files`, which is off at first.
 
 | What | Where | How long | Who can read it |
 | --- | --- | --- | --- |
-| Notes, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
+| The chat, files, prompts and output of agents, mirrored notifications | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | every allowed login |
 | Audit log: action, target, outcome and login | the hub | 180 days | every allowed login |
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
 | [Place](architecture/devices.md#places) of a device: a random id and its private address, only the last one | the hub | 90 days after the device was last online | the owner of a device at that place |
@@ -332,8 +332,7 @@ A computer accepts files only with `files`, which is off at first.
 
 ## What leaves the tailnet
 
-- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A note has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
-- **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. One line is without a seal, because the app cannot read its key before the first unlock: that something waits, in fixed words. The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal.
+- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
 - **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back.
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.
 - **The sound of a spoken message never leaves the phone.** The app uses only the recognizer that Android offers as "on device", from Android 13 on, and never another one. It records only while the page with the recording is in front. The app cannot check what the maker of a phone does there.

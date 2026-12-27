@@ -33,14 +33,14 @@ export function noteRemoval(session: HubSession) {
       await queryClient.cancelQueries({ queryKey: noteKeys.list });
       queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(noteId));
     },
-    onError: (error) => showFailure('Note not deleted', error),
+    onError: (error) => showFailure('Message not deleted', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: noteKeys.list }),
   });
 }
 
 export function useDeleteNote() {
   const remove = useRemoval(noteRemoval(useHub()));
-  return (noteId: string) => remove(noteId, 'Note deleted');
+  return (noteId: string) => remove(noteId, 'Message deleted');
 }
 
 export const useRemovedNotes = () => useRemoved(noteKeys.remove);

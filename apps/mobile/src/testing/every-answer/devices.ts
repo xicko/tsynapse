@@ -22,7 +22,7 @@ const phone = createDevice({
   id: 'phone',
   current: true,
   battery: { level: 80, charging: false, measuredAt: at(-3) },
-  config: { adbPort: 5555 },
+  config: { adbPort: 5555, character: 'corgi' },
   facts: { ...computer, kind: 'phone', model: 'Example Phone 9', system: 'Android 17' },
   lastSeenAt: at(-1),
 });
@@ -30,6 +30,7 @@ const phone = createDevice({
 const laptop = createDevice({
   id: 'laptop',
   os: 'macOS',
+  config: { character: 'calico-cat' },
   battery: { level: 61, charging: true, measuredAt: at(-4) },
   facts: { ...computer, kind: 'laptop', model: 'Example Book', system: 'macOS 26.2' },
   inUseSince: at(-25),
@@ -57,6 +58,7 @@ const devices: readonly Device[] = [
   createDevice({
     id: 'server',
     os: 'linux',
+    config: { character: 'owl' },
     hostsHub: true,
     tags: ['tag:server'],
     facts: { ...computer, kind: 'server', model: 'Example Server', system: 'Ubuntu 24.04' },

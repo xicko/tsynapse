@@ -37,7 +37,7 @@ test('a spoken note goes to the cursor, waits for Send and leaves no sound behin
   await openApp(hub, '/message');
   fireEvent.changeText(composer(), 'Milk before six');
   fireEvent(composer(), 'selectionChange', { nativeEvent: { selection: { start: 4, end: 4 } } });
-  await press('Speak a note');
+  await press('Speak a message');
   await screen.findByRole('button', { name: 'Stop the recording' });
   await wait(3_000);
   expect(recordedFiles()).toHaveLength(1);

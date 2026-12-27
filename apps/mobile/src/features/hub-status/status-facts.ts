@@ -20,7 +20,7 @@ const stores: Readonly<Partial<Record<string, string>>> = {
   notifications: 'Notifications',
   agents: 'Agents',
   jobs: 'Schedules',
-  notes: 'Notes',
+  notes: 'Chat',
   devices: 'Devices',
   audit: 'Audit log',
   changes: 'Change log of the database',

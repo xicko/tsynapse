@@ -295,7 +295,7 @@ An open page of the web app loads itself again. With typed text, an upload or an
 **The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. Then notifications, transfers and the connection go on without the app being opened. **Settings > Version** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
 
 - Press **Allow this app to install its updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
-- **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Notes** first.
+- **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Chat** first.
 
 **The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads and installs a new version while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > Desktop app** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
 
@@ -344,7 +344,7 @@ For one complete file that you can carry to another place yourself:
 
 This writes it to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number of these files, run `~/tsynapse/hub.sh keep 30` once. `hub.sh restore <file>` puts it back, also on a [new server](#a-new-server).
 
-**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. So does a copy on another computer: only your account there can read it, and an encrypted disk protects it when the computer is stolen.
+**A backup is private and not encrypted.** It contains your chat and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. So does a copy on another computer: only your account there can read it, and an encrypted disk protects it when the computer is stolen.
 
 **`hub.env` and `credentials/` are in no backup and in no copy,** because they hold passwords and keys. Copy those two yourself, to a place that is safe for secrets, such as a password manager. A restore names the settings that you have to set again.
 

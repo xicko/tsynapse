@@ -1,4 +1,5 @@
-import { faded, fullTarget, type MenuItem, menuTrigger, Reveal, Text } from '@tsynapse/ui';
+import type { Device } from '@tsynapse/api';
+import { faded, type MenuItem, menuTrigger, Reveal, scale, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -9,6 +10,8 @@ import { usePointedAt } from '@/components/use-pointed-at';
 import { copyNote } from './note-menu';
 import { isLong, shownLines } from './note-text';
 import { NoteTextParts } from './note-text-parts';
+import { besideGap, type RoomBeside } from './room-beside';
+import { SenderFace, SenderName } from './sender-parts';
 
 const corner = '$5';
 const tight = 6;
@@ -18,6 +21,8 @@ type NoteBubbleProps = {
   readonly body: string;
   readonly own: boolean;
   readonly sender: string;
+  readonly device?: Device | undefined;
+  readonly room?: RoomBeside | undefined;
   readonly startsRun: boolean;
   readonly endsRun: boolean;
   readonly foot?: string | undefined;
@@ -33,7 +38,7 @@ function pressable(label: string, body: string): object {
     ...fullTarget,
     role: 'button',
     'aria-label': label,
-    accessibilityHint: 'Copies the note',
+    accessibilityHint: 'Copies the message',
     onPress: () => copyNote(body),
     pressStyle: { opacity: faded.pressed },
   };
@@ -43,6 +48,8 @@ export function NoteBubble({
   body,
   own,
   sender,
+  device,
+  room,
   startsRun,
   endsRun,
   foot,
@@ -55,20 +62,21 @@ export function NoteBubble({
   const long = isLong(body);
   const side = own ? 'flex-end' : 'flex-start';
   const near = own ? 'borderBottomRightRadius' : 'borderBottomLeftRadius';
+  const beside = room ? room.face + besideGap : 0;
   return (
     <YStack px="$3" pt={startsRun ? '$3' : '$1'} items={side} gap="$1" {...watch}>
       {startsRun && !own ? (
-        <Text px="$2" fontSize="$2" fontWeight="600" color="$textMuted" numberOfLines={1}>
-          {sender}
-        </Text>
+        <View pl={beside} maxW="100%">
+          <SenderName name={sender} device={device} />
+        </View>
       ) : null}
       <XStack
-        maxW="88%"
+        maxW={room ? beside + room.widest : '88%'}
         items="center"
-        gap="$1"
         flexDirection={own ? 'row-reverse' : 'row'}
         minH="$true"
       >
+        {room ? <SenderFace device={device} size={room.face} shown={endsRun} /> : null}
         <YStack
           shrink={1}
           minH="$true"
@@ -79,7 +87,7 @@ export function NoteBubble({
           {...(endsRun ? { [near]: tight } : {})}
           bg={own ? '$accentSurface' : '$control'}
           {...pressable(`${own ? 'You' : sender}: ${body}`, body)}
-          {...menuTrigger(own ? 'Your note' : `Note from ${sender}`, menu)}
+          {...menuTrigger(own ? 'Your message' : `Message from ${sender}`, menu)}
         >
           <Text
             fontSize="$3"
@@ -90,18 +98,18 @@ export function NoteBubble({
           </Text>
         </YStack>
         {onWeb && tools ? (
-          <XStack shrink={0} opacity={shown ? 1 : 0}>
+          <XStack shrink={0} mx="$1" opacity={shown ? 1 : 0}>
             {tools}
           </XStack>
         ) : null}
       </XStack>
       {long ? (
-        <XStack>
+        <XStack pl={beside}>
           <ShowMore open={open} onPress={() => setOpen(!open)} />
         </XStack>
       ) : null}
       <Reveal open={foot !== undefined} inGap="$1">
-        <Text px="$2" fontSize="$1" color="$textMuted">
+        <Text pl={beside + scale.space[2]} pr="$2" fontSize="$1" color="$textMuted">
           {foot}
         </Text>
       </Reveal>

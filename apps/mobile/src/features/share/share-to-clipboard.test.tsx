@@ -72,7 +72,7 @@ test('a shared page goes into the clipboard without its title, and the app stays
 test('a shared page that goes into the notes keeps its title', async () => {
   await startApp();
   share({ title: 'A page', text: link });
-  await press(/^Notes/);
+  await press(/^Chat/);
   await waitFor(() => expect(savedDrafts()).toEqual({ [`${hub.url}/note`]: `A page\n${link}` }));
   expect(sent()).toEqual([]);
 });

@@ -33,7 +33,7 @@ test('a search is in the address after a pause, and stays while another page is 
   await settle();
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/storage?q=holiday'));
 
-  fireEvent.press(screen.getByRole('tab', { name: /^Notes/ }));
+  fireEvent.press(screen.getByRole('tab', { name: /^Chat/ }));
   await waitFor(() => expect(app.getPathname()).toBe('/message'));
   fireEvent.press(screen.getByRole('tab', { name: /^Files/ }));
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/storage?q=holiday'));

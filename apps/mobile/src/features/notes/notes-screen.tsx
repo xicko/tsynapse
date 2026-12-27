@@ -1,10 +1,12 @@
 import { Text } from '@tsynapse/ui';
+import { useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
+import { useContentSize } from '@/navigation/layout-store';
 import { FeedList } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useToldAsRead } from '@/reading/use-told-as-read';
@@ -14,6 +16,7 @@ import { NoteComposer } from './note-composer';
 import { NoteRow } from './note-row';
 import { noteRows, waitingRows, type NoteListRow } from './note-rows';
 import { useNotes, useRemovedNotes } from './notes-queries';
+import { roomBeside } from './room-beside';
 import { WaitingRow } from './waiting/waiting-row';
 import { mostWaiting, useWaitingStore } from './waiting/waiting-store';
 
@@ -43,7 +46,7 @@ export function NotesScreen() {
   const { current, devices } = useTailnetDevices();
   const now = useNow();
   useToldAsRead('note', notes.items, current?.id);
-  const nameOf = (deviceId: string) => devices.find(({ id }) => id === deviceId)?.displayName;
+  const room = roomBeside(useContentSize().width, useWindowDimensions().fontScale);
 
   const send = (body: string) => {
     useWaitingStore.getState().add(hubUrl, body);
@@ -61,7 +64,8 @@ export function NotesScreen() {
     return (
       <NoteRow
         note={note}
-        sender={nameOf(note.deviceId)}
+        device={devices.find(({ id }) => id === note.deviceId)}
+        room={room}
         own={note.deviceId === current?.id}
         startsRun={startsRun}
         endsRun={endsRun}
@@ -86,13 +90,13 @@ export function NotesScreen() {
             <FeedList
               feed={waiting.length > 0 ? { ...notes, items: notes.items ?? [] } : notes}
               newestAt="bottom"
-              loading="Loading notes…"
-              failed="Could not load notes"
+              loading="Loading messages…"
+              failed="Could not load messages"
               empty={{
-                title: 'No notes yet',
+                title: 'No messages yet',
                 message: 'What you write here reaches every device on your tailnet.',
               }}
-              countNew={(count) => `${count} new note${count === 1 ? '' : 's'}`}
+              countNew={(count) => `${count} new message${count === 1 ? '' : 's'}`}
               gap={0}
               rowsOf={(items) => [
                 ...waitingRows(waiting),

@@ -65,7 +65,7 @@ func TestWhatIsTooMuchIsQuotedAndLeadsToItsPage(t *testing.T) {
 	got := digest(pieces)[mostAlone:]
 	want := []Message{
 		{
-			Name: "with note:Buy milk", Title: "7 more notes", About: About{Category: "note"},
+			Name: "with note:Buy milk", Title: "7 more messages in Chat", About: About{Category: "note"},
 			Body: "phone: Buy milk · " + long + "… · tablet: 0 · tablet: 1 · tablet: 2 and 2 more",
 		},
 		{Name: "jobs:in 3 days", Title: "Rent", Body: "in 3 days", About: About{Category: "jobs", NoteID: "in 3 days"}},

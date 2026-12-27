@@ -19,7 +19,7 @@ const (
 )
 
 var nouns = map[string]string{
-	"note":    "notes",
+	"note":    "messages in Chat",
 	"jobs":    "messages from your jobs",
 	"agents":  "messages from your agents",
 	"devices": "messages about your devices",

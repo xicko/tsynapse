@@ -5,9 +5,16 @@ import { at, idOf, listOf, words } from './basics.ts';
 
 const fromLaptop = { deviceId: 'laptop', deviceName: 'laptop' };
 
+const writers = ['server', 'server', 'phone', 'laptop', 'laptop', 'laptop', 'desktop', 'gone'];
+
+const writerOf = (index: number) => {
+  const deviceId = writers[index % writers.length] ?? 'laptop';
+  return { deviceId, deviceName: `${deviceId}.example.test` };
+};
+
 const noteOf = (index: number): Note => ({
   id: idOf(499 - index),
-  ...fromLaptop,
+  ...writerOf(index),
   createdAt: at(-25 * (index + 1)),
   body: words.repeat(1 + (index % 4)),
 });

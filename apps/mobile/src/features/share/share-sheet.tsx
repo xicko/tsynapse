@@ -147,7 +147,7 @@ function DeviceChoices({ given, withClipboard, onChoose }: DeviceChoicesProps) {
       {given.files.length > 0 ? (
         <Row title="Files" detail="For your devices" icon={Folder} onPress={toDevices} />
       ) : (
-        <Row title="Notes" detail="In your next note" icon={MessageCircle} onPress={toDevices} />
+        <Row title="Chat" detail="In your next message" icon={MessageCircle} onPress={toDevices} />
       )}
       {withClipboard ? <ClipboardChoice given={given} onChoose={onChoose} /> : null}
     </Group>

@@ -6,7 +6,7 @@ const widthsInFont: Readonly<Record<string, number>> = {
   Devices: 3.81,
   Notifications: 6.1,
   Agents: 3.4,
-  Notes: 2.82,
+  Chat: 2.26,
   Files: 2.22,
   Terminals: 4.66,
   Schedules: 5.01,

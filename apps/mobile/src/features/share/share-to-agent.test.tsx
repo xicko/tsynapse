@@ -112,7 +112,7 @@ test('a picture and its words can be asked about, and nothing is sent before Ask
 test('the notes and the files stay one press away, and get no words that came with a file', async () => {
   const { app } = await openWithAgents();
   share({ text: link });
-  await choose(/^Notes/);
+  await choose(/^Chat/);
   await waitFor(() => expect(app.getPathname()).toBe('/message'));
   expect(screen.getByLabelText('Message')).toHaveDisplayValue(link);
 

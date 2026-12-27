@@ -219,7 +219,7 @@ test('the bar works while the hub does not say what waits', async () => {
 describe('the app starts', () => {
   test('on the page that was open last', async () => {
     const app = await agents.open('/devices');
-    pressTab('Notes');
+    pressTab('Chat');
     await waitFor(() => expect(app.getPathname()).toBe('/message'));
     app.unmount();
     expect((await agents.open('/')).getPathname()).toBe('/message');

@@ -11,7 +11,7 @@ import { openAddress } from './open-address';
 
 const mostLinks = 3;
 
-export const copyNote = (body: string): void => void copyText(body, 'Note');
+export const copyNote = (body: string): void => void copyText(body, 'Message');
 
 function onlyOnPhones(body: string): readonly MenuItem[] {
   if (Platform.OS === 'web') return [];

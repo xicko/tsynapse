@@ -23,7 +23,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
   const discard = () => {
     remove(id);
     showToast({
-      title: 'Note discarded',
+      title: 'Message discarded',
       action: { label: 'Undo', onPress: () => bringBack(note) },
     });
   };
@@ -54,8 +54,8 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       menu={menu}
       tools={
         <>
-          <CopyButton iconOnly label="Copy note" text={body} />
-          <IconButton icon={Trash2} label="Discard note" onPress={discard} />
+          <CopyButton iconOnly label="Copy message" text={body} />
+          <IconButton icon={Trash2} label="Discard message" onPress={discard} />
         </>
       }
     >

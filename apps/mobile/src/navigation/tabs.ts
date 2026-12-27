@@ -13,7 +13,7 @@ export const dailyTabs = [
   { name: 'devices', title: 'Devices', icon: MonitorSmartphone },
   { name: 'notifications', title: 'Notifications', icon: Bell },
   { name: 'agents', title: 'Agents', icon: Bot },
-  { name: 'message', title: 'Notes', icon: MessageCircle },
+  { name: 'message', title: 'Chat', icon: MessageCircle },
   { name: 'storage', title: 'Files', icon: Folder },
 ] as const;
 

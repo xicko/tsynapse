@@ -52,7 +52,7 @@ and let coding agents work there while you are out. one small server of your own
 - **terminals**: a shell on every computer, also from the phone. it stays open when the connection breaks.
 - **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers from anywhere. watch them, answer when they ask, look through the changes, plan work for the night.
 - **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands. nothing needs root.
-- **the small things**: notes to all devices, a shared clipboard, folders that stay equal, reminders and health checks, a message when a long command has ended.
+- **the small things**: a chat between your devices, a shared clipboard, folders that stay equal, reminders and health checks, a message when a long command has ended.
 - **it looks after itself**: a backup every night with a copy on another computer, signed updates, and a list of what needs your attention.
 
 ## what works where

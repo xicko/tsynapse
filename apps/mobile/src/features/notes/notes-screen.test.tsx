@@ -95,7 +95,7 @@ test('shows the newest notes at the bottom and older ones on the way up', async 
 test('invites to write when there are no notes, the right way up', async () => {
   stored = [];
   renderWithHub(hub, <NotesScreen />);
-  expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+  expect(await screen.findByText('No messages yet')).toBeOnTheScreen();
   expect(list()).toHaveProp('inverted', false);
 });
 
@@ -298,7 +298,7 @@ test('a tap copies the whole note, also when it is shown in part', async () => {
   expect(screen.getByText(body)).not.toHaveProp('numberOfLines', 14);
   expect(button('Show less')).toBeExpanded();
   fireEvent.press(bubble('Note long .*end'));
-  expect(await screen.findByText('Note copied')).toBeOnTheScreen();
+  expect(await screen.findByText('Message copied')).toBeOnTheScreen();
   expect(setStringAsync).toHaveBeenCalledWith(body);
 });
 
@@ -329,8 +329,8 @@ test('deletes a note, also when it is already gone', async () => {
   });
   await deleteFirst();
   await untilRemoved();
-  expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
-  expect(screen.queryByText('Note not deleted')).toBeNull();
+  expect(await screen.findByText('No messages yet')).toBeOnTheScreen();
+  expect(screen.queryByText('Message not deleted')).toBeNull();
 });
 
 test('a deleted note can be brought back', async () => {
@@ -357,7 +357,7 @@ async function openOnlyFirst() {
 
 async function deleteFirst() {
   await chooseFor('Note 1', 'Delete');
-  await screen.findByText('Note deleted');
+  await screen.findByText('Message deleted');
 }
 
 async function openOnly(text: string) {

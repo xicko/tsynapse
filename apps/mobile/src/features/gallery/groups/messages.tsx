@@ -12,9 +12,12 @@ import { SessionTasks } from '@/features/agents/tasks/session-tasks';
 import { AnswerText } from '@/features/agents/text/answer-text';
 import { FoldableText } from '@/features/agents/text/foldable-text';
 import { NoteBubble } from '@/features/notes/note-bubble';
+import { roomBeside } from '@/features/notes/room-beside';
+import { useContentSize } from '@/navigation/layout-store';
 
 import {
   changeFrom,
+  deviceWith,
   eventWith,
   letterFrom,
   markdownFrom,
@@ -140,10 +143,20 @@ function Cards({ data }: ShownProps) {
 }
 
 function Notes({ data }: ShownProps) {
-  const shared = { sender: data.items[0]?.title ?? '', menu: [], startsRun: true, endsRun: true };
+  const sender = data.items[0]?.title ?? '';
+  const device = deviceWith(sender, 'linux');
+  const shared = { sender, menu: [], startsRun: true, endsRun: true };
+  const room = roomBeside(useContentSize().width, 1);
   return (
     <YStack>
-      <NoteBubble {...shared} own={false} body={data.line} foot="5 min" />
+      <NoteBubble
+        {...shared}
+        own={false}
+        device={{ ...device, config: { ...device.config, character: 'owl' } }}
+        room={room}
+        body={data.line}
+        foot="5 min"
+      />
       <NoteBubble {...shared} own body={data.text} foot="5 min" />
       <State name="only a link">
         <NoteBubble {...shared} own body="https://example.com/guides/a-long-read?from=phone" />
@@ -153,7 +166,7 @@ function Notes({ data }: ShownProps) {
 }
 
 export const messages: SpecimenGroup = {
-  title: 'Messages of agents, and notes',
+  title: 'Messages of agents, and chat',
   specimens: [
     { name: 'AnswerText', of: 'agents', Shown: Answers },
     { name: 'FoldableText', of: 'agents', Shown: Foldable },

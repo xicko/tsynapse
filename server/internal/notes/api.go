@@ -64,7 +64,7 @@ func (s *Service) create(ctx context.Context, input *CreateNoteInput) (*core.Cre
 	}
 	body := storable(input.Body.Body)
 	if strings.TrimSpace(body) == "" {
-		return nil, huma.Error422UnprocessableEntity("the note is blank",
+		return nil, huma.Error422UnprocessableEntity("the message is blank",
 			&huma.ErrorDetail{Location: "body.body", Message: "expected text that is not blank"})
 	}
 	note, err := s.send(ctx, caller, body, input.IdempotencyKey)
@@ -77,14 +77,14 @@ func (s *Service) create(ctx context.Context, input *CreateNoteInput) (*core.Cre
 func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, error) {
 	id, err := uuid.Parse(input.NoteID)
 	if err != nil {
-		return nil, huma.Error404NotFound("the note does not exist")
+		return nil, huma.Error404NotFound("the message does not exist")
 	}
 	deleted, err := s.remove(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if !deleted {
-		return nil, huma.Error404NotFound("the note does not exist")
+		return nil, huma.Error404NotFound("the message does not exist")
 	}
 	return nil, nil
 }

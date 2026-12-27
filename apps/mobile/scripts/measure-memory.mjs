@@ -7,7 +7,7 @@ import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const only = process.argv[3];
-const tabs = ['Notifications', 'Agents', 'Notes', 'Files', 'Terminals', 'Schedules', 'Devices'];
+const tabs = ['Notifications', 'Agents', 'Chat', 'Files', 'Terminals', 'Schedules', 'Devices'];
 const step = 400;
 const pause = 40;
 const mostSteps = 4_000;
@@ -109,7 +109,7 @@ const lists = {
     await leave(app, 'notifications');
   },
   async notes(app) {
-    await app.showTab('Notes');
+    await app.showTab('Chat');
     await readAll(app, 'feed-list', -1);
     report('2,000 notes read', await app.size(), { peak: mostAtPeak });
     await leave(app, 'notes');
