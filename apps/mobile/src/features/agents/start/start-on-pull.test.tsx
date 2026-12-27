@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 
-import { savedStarts } from './last-start-store';
+import { savedStarts, useLastStartStore } from './last-start-store';
 import { branchForPull, pullTask } from './pull-task';
 
 const agents = installFakeAgents();
@@ -37,36 +37,50 @@ const branches = ['main', `origin/${pull.branch}`].map((name) => ({
   changedAt: pull.changedAt,
 }));
 
-function shop() {
+function shop(fields: Partial<AgentWholePullRequest> = {}) {
   agents.known.nodes = [computer('desk', { capabilities: ['agent', 'terminal'] })];
   hub.answer('get', '/agent-branches', { items: branches });
   hub.answer('get', '/agent-projects/{projectId}/pull-requests/{number}', {
     nodeId: 'desk',
     directory: folder,
-    pullRequest: pull,
+    pullRequest: { ...pull, ...fields },
   });
   return agents.project(agents.session({ title: 'Release', state: 'idle' }), [], {
     repository: 'github.com/someone/shop',
   });
 }
 
-test('an agent goes on with a pull request in a worktree from its branch', async () => {
+async function startOn(fields: Partial<AgentWholePullRequest> = {}) {
   hub.answer('post', '/agent-sessions', () => ({ items: [agents.session({ title: 'Cart' })] }));
-  const app = await agents.open(`/agents/pulls/${shop().id}/12`);
+  const app = await agents.open(`/agents/pulls/${shop(fields).id}/12`);
   fireEvent.press(await screen.findByRole('button', { name: 'Work on this' }));
   await waitFor(() => expect(app.getPathname()).toBe('/agents/start'));
   expect(await screen.findByLabelText('What should it do?')).toHaveProp('value', pullTask(pull));
   fireEvent.press(await screen.findByRole('button', { name: 'Start' }));
   await waitFor(() => expect(app.getPathname()).toMatch(/^\/agents\/0197a000/));
-  const started = hub.requests.find(
+  const started = hub.requests.findLast(
     ({ method, path }) => method === 'POST' && path === '/agent-sessions',
   );
-  const { prompt, targets } = started?.body as StartAgentsInputBody;
+  return started?.body as StartAgentsInputBody;
+}
+
+test('an agent goes on with a pull request in a worktree from its branch', async () => {
+  const { prompt, targets } = await startOn();
   expect(prompt).toBe(pullTask(pull));
   expect(targets).toEqual([
     { nodeId: 'desk', provider: 'claude', directory: folder, worktreeFrom: branches[1]?.name },
   ]);
   expect(savedStarts()).toEqual({});
+});
+
+test.each([
+  { fork: true, policy: 'ask' },
+  { fork: false, policy: 'auto' },
+])('with fork $fork the agent begins with $policy after a start with auto', async (one) => {
+  useLastStartStore.getState().remember(hub.url, { policy: 'auto', choices: {} });
+  const { approvalPolicy } = await startOn({ fork: one.fork });
+  expect(approvalPolicy).toBe(one.policy);
+  expect(savedStarts()[hub.url]?.policy).toBe('auto');
 });
 
 test('the task holds nothing that a stranger could have written', () => {

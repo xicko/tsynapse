@@ -106,6 +106,12 @@ function StartNew({ place }: { readonly place?: FolderOn | undefined }) {
   return <Start draftName={startDraft()} settings={useSettingsForNew()} place={place} />;
 }
 
+const askingFirst = ({ planFirst = false, choices }: LastStart): LastStart => ({
+  policy: 'ask',
+  planFirst,
+  choices,
+});
+
 type StartInWorktreeProps = {
   readonly draftName: string;
   readonly pull: AgentWholePullRequest;
@@ -123,7 +129,7 @@ function StartInWorktree({ draftName, pull, place }: StartInWorktreeProps) {
       once
       draftName={draftName}
       prompt={prompt}
-      settings={settings}
+      settings={pull.fork ? askingFirst(settings) : settings}
       place={{ ...place, branch }}
     />
   );
