@@ -7,7 +7,7 @@ import { usePastedPicture } from './use-pasted-picture.web';
 const mockOpened = jest.fn<undefined, unknown[]>();
 
 jest.mock('@/features/files/open-upload-sheet', () => ({
-  openUploadSheet: (...opened: unknown[]) => mockOpened(...opened),
+  offerFiles: (...opened: unknown[]) => mockOpened(...opened),
 }));
 jest.mock('@/features/files/use-recipients', () => ({ useRecipients: () => [] }));
 jest.mock('@/features/devices/devices-queries', () => ({ useDevices: () => ({}) }));

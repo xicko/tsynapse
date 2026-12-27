@@ -88,7 +88,7 @@ func (s *Service) sweepWaits(ctx context.Context, running *sync.WaitGroup) (time
 		}
 		next = min(next, left)
 		if row.AskedAt == nil && slices.Contains(ready, row.NodeID) {
-			running.Go(func() { s.execute(ctx, startRequest{jobID: row.JobID, trigger: triggerReturn}) })
+			running.Go(func() { s.execute(ctx, startRequest{jobID: row.JobID, cause: cause{trigger: triggerReturn}}) })
 		}
 	}
 	return next, nil

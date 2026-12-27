@@ -99,7 +99,7 @@ func (c Computer) shortcuts() []string {
 }
 
 func opensDesktopApp(shortcut string) bool {
-	content, err := os.ReadFile(shortcut)
+	content, err := os.ReadFile(filepath.Clean(shortcut))
 	letters := bytes.ReplaceAll(content, []byte{0}, nil)
 	return err == nil && bytes.Contains(letters, []byte(sendsWithDesktopApp))
 }
