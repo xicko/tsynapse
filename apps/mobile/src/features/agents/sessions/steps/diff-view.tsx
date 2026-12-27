@@ -1,9 +1,9 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentChange } from '@tsynapse/api';
 import { faded, reachable, Text } from '@tsynapse/ui';
+import { Sideways } from '@tsynapse/ui/content/sideways';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useMemo } from 'react';
-import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
 import { showLines } from '../../text/more-words';
@@ -14,7 +14,6 @@ import { diffRuns, firstRuns, type DiffRun, type DiffRunKind } from './diff-runs
 import { numberedLines, type NumberedLine } from './numbered-lines';
 
 const linesAtOnce = 80;
-const inside = { flexGrow: 1 } as const;
 
 const looks = {
   added: { bg: '$infoSurface', color: '$infoText' },
@@ -163,7 +162,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
           borderColor="$borderColor"
           overflow="hidden"
         >
-          <ScrollView horizontal contentContainerStyle={inside}>
+          <Sideways label={path}>
             <YStack grow={1} pb="$1.5">
               {shown.map((run, index) =>
                 picking && 'content' in run ? (
@@ -173,7 +172,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
                 ),
               )}
             </YStack>
-          </ScrollView>
+          </Sideways>
         </YStack>
       ) : null}
       {left > 0 ? (

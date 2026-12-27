@@ -19473,6 +19473,11 @@ msgstr "Т-рекс"
 msgid "Tabby"
 msgstr "Эрээн муур"
 
+#: apps/mobile/src/features/agents/text/answer/table-block.tsx
+#, fuzzy
+msgid "Table"
+msgstr "Хүснэгт"
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "Tag"

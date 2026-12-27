@@ -33,7 +33,13 @@ function ShownCategory({ category, component, choice }: ShownCategoryProps) {
     <Theme name={choice.theme === 'system' ? system : choice.theme}>
       <YStack flex={1} bg="$background">
         <PageTitle>{title}</PageTitle>
-        <ScrollView scrollEventThrottle={16} {...scroll}>
+        <ScrollView
+          role="group"
+          aria-label={title}
+          tabIndex={0}
+          scrollEventThrottle={16}
+          {...scroll}
+        >
           <PageColumn ref={content} kind="text" pt={pageEdge} pb={spaceBelow}>
             <InDirection direction={choice.direction}>
               <Suspense fallback={<LoadingState message={`Loading ${title.toLowerCase()}…`} />}>

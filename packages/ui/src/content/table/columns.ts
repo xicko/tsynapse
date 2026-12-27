@@ -19,7 +19,7 @@ export type Columns<Row> = readonly Column<Row>[];
 const usualWidth = 160;
 const widthOfNumbers = 112;
 
-export function widthOf<Row>({ width, numeric }: Column<Row>): number {
+function widthOf<Row>({ width, numeric }: Column<Row>): number {
   return width ?? (numeric ? widthOfNumbers : usualWidth);
 }
 

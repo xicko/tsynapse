@@ -12,7 +12,7 @@ const alsoWanted = [
   'presentation-role-conflict',
   'tabindex',
 ];
-const leftOut = new Set(['label-content-name-mismatch', 'scrollable-region-focusable']);
+const leftOut = new Set(['label-content-name-mismatch']);
 
 const short = (html) => html.replace(/ (class|style)="[^"]*"/g, '').slice(0, 160);
 

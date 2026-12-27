@@ -1,5 +1,6 @@
-import { showToast } from '@tsynapse/ui';
+import { showToast, Text } from '@tsynapse/ui';
 import { type Column, DataTable } from '@tsynapse/ui/content/data-table';
+import { Sideways } from '@tsynapse/ui/content/sideways';
 import { YStack } from 'tamagui';
 
 import type { SomeExamples } from '../../catalog';
@@ -85,6 +86,12 @@ function TablesWithProblem({ data }: ShownProps) {
 
 const EmptyTable = () => <DataTable {...usual} label="Nothing yet" rows={[]} />;
 
+const WideLine = ({ data }: ShownProps) => (
+  <Sideways label="Command">
+    <Text whiteSpace="nowrap">{`${data.text} ${data.text}`}</Text>
+  </Sideways>
+);
+
 export const tables = {
   DataTable: {
     Shown: Tables,
@@ -95,4 +102,5 @@ export const tables = {
       empty: EmptyTable,
     },
   },
+  Sideways: { Shown: WideLine, states: 'only shows' },
 } satisfies SomeExamples<'charts'>;

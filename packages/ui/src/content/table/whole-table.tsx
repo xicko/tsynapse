@@ -6,10 +6,10 @@ import { Reveal, SmoothHeight } from '../../components/reveal';
 import { faded } from '../../theme/faded';
 import { Pagination } from '../pagination';
 import { InsteadOfRows, ProblemWithRetry } from '../shown/instead';
+import { Sideways } from '../sideways';
 
-import { widthOf, type Column } from './columns';
+import type { Column } from './columns';
 import { HeaderRow } from './header-row';
-import { Sideways } from './sideways';
 import { TableRow } from './table-row';
 import { useSortedPages, type SortedBy } from './use-sorted-pages';
 
@@ -49,7 +49,6 @@ export function WholeTable<Row extends object>({
     sortedBy,
     pageSize,
   });
-  const needs = columns.reduce((sum, column) => sum + widthOf(column), 0);
   const first = (page - 1) * (pageSize ?? 0) + 2;
   const isEmpty = rows.length === 0;
   return (
@@ -65,7 +64,7 @@ export function WholeTable<Row extends object>({
           <ProblemWithRetry problem={problem} onRetry={onRetry} />
         </Reveal>
         <SmoothHeight>
-          <Sideways label={label} needs={needs}>
+          <Sideways label={label}>
             <YStack
               role="table"
               grow={1}

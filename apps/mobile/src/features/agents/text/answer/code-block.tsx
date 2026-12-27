@@ -1,8 +1,8 @@
 import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { IconButton, scale, Text } from '@tsynapse/ui';
+import { Sideways } from '@tsynapse/ui/content/sideways';
 import { memo } from 'react';
-import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -13,7 +13,6 @@ import { PlainText } from '../plain-text-view';
 const linesPerPiece = 40;
 const longestLine = 1_000;
 const inside = {
-  flexGrow: 1,
   paddingHorizontal: scale.space[3],
   paddingBottom: scale.space[3],
 } as const;
@@ -39,6 +38,7 @@ type CodeBlockProps = { readonly language: string; readonly children: string };
 export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlockProps) {
   const lines = children.split('\n');
   const pieces = piecesOf(lines).map((piece, index) => <CodePiece key={index}>{piece}</CodePiece>);
+  const title = languageName(language) ?? t`Code`;
   const isWrapped = lines.some((line) => line.length > longestLine);
   return (
     <YStack
@@ -50,7 +50,7 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
     >
       <XStack height="$true" shrink={0} items="center" justify="space-between" pl="$3">
         <Text fontSize="$1" color="$textMuted" select="none">
-          {languageName(language) ?? t`Code`}
+          {title}
         </Text>
         <IconButton
           label={t`Copy code`}
@@ -63,9 +63,9 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
           {pieces}
         </YStack>
       ) : (
-        <ScrollView horizontal contentContainerStyle={inside}>
+        <Sideways label={title} inside={inside}>
           <YStack>{pieces}</YStack>
-        </ScrollView>
+        </Sideways>
       )}
     </YStack>
   );

@@ -174,6 +174,7 @@ const catalog = [
     icon: ChartColumn,
     components: [
       { name: 'DataTable', words: 'grid columns sort' },
+      { name: 'Sideways', words: 'horizontal scroll overflow wide' },
       { name: 'LineChart', words: 'graph plot' },
       { name: 'BarChart', words: 'graph histogram' },
       { name: 'ThinLine', words: 'sparkline graph' },
