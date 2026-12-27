@@ -27,6 +27,7 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
     <Button
       look="outline"
       self="flex-start"
+      mt="$2"
       icon={Bell}
       busy={isPending}
       onPress={() => void turnOn()}
