@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import {
   Button,
+  endGoesBelow,
   faded,
   FadeIn,
   fullTarget,
@@ -12,6 +13,7 @@ import {
   Reveal,
   scale,
   settleEasing,
+  textBeforeAnEnd,
 } from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
@@ -85,8 +87,10 @@ type FailureLineProps = { readonly item: Shown; readonly onTryAgain: () => void 
 function FailureLine({ item: { name, progress }, onTryAgain }: FailureLineProps) {
   if (progress?.name !== 'failed') return null;
   return (
-    <XStack items="center" gap="$2" minH="$true">
-      <Problem flex={1}>{t`${name} was not uploaded. ${{ reason: progress.problem }}`}</Problem>
+    <XStack {...endGoesBelow} items="center" columnGap="$2" minH="$true">
+      <Problem
+        {...textBeforeAnEnd()}
+      >{t`${name} was not uploaded. ${{ reason: progress.problem }}`}</Problem>
       {progress.again ? (
         <Button aria-label={t`Upload ${name} again`} onPress={onTryAgain}>
           {t`Try again`}

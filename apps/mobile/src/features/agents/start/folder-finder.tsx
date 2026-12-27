@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { Button, Text, TextField } from '@tsynapse/ui';
+import { Button, endGoesBelow, Text, textBeforeAnEnd, TextField } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -39,8 +39,8 @@ export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps
   const submit = () => add(isFullPath(typed) ? typed.trim() : found[0]);
   return (
     <YStack gap="$1">
-      <XStack gap="$2" items="flex-end">
-        <YStack flex={1} minW={0}>
+      <XStack {...endGoesBelow} columnGap="$2" items="flex-end">
+        <YStack {...textBeforeAnEnd()}>
           <TextField
             label={t`Find another folder`}
             placeholder={

@@ -1,6 +1,15 @@
 import { t } from '@lingui/core/macro';
 import { Power } from '@tamagui/lucide-icons';
-import { Button, Card, Name, PlatformIcon, Reveal, Section } from '@tsynapse/ui';
+import {
+  Button,
+  Card,
+  endGoesBelow,
+  Name,
+  PlatformIcon,
+  Reveal,
+  Section,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
@@ -40,9 +49,9 @@ function OffComputer({ host, outlook, awaited, here }: OffComputerProps) {
   const said = !isOff && obstacle ? whyNot(obstacle, outlook) : inSentences([t`Off`, outlook]);
   return (
     <Card p="$3">
-      <XStack gap="$3" items="center">
+      <XStack {...endGoesBelow} columnGap="$3" items="center">
         <PlatformIcon platform={node.os} />
-        <YStack flex={1} minW={0}>
+        <YStack {...textBeforeAnEnd()}>
           <Name fontWeight="600" lines={1}>
             {node.displayName}
           </Name>

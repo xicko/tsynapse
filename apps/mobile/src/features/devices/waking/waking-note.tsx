@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, Reveal, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Reveal, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import type { Waking } from './use-wake-then';
@@ -16,9 +16,9 @@ export function WakingNote({ waking, inGap = '$2' }: WakingNoteProps) {
   return (
     <Reveal open={note !== undefined} appears follows inGap={inGap}>
       {note ? (
-        <XStack items="center" gap="$2" minH="$true">
+        <XStack {...endGoesBelow} items="center" columnGap="$2" minH="$true">
           <Text
-            flex={1}
+            {...textBeforeAnEnd()}
             fontSize="$2"
             color={colors[note.tone]}
             role={note.tone === 'problem' ? 'alert' : 'status'}

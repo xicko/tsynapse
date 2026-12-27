@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
-import { Button, Problem, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Problem, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
@@ -104,8 +104,8 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
         {outputOf(step)}
       </Part>
       {isCut ? (
-        <XStack items="center" gap="$2">
-          <Problem flex={1}>{t`Could not load the rest.`}</Problem>
+        <XStack {...endGoesBelow} items="center" columnGap="$2">
+          <Problem {...textBeforeAnEnd()}>{t`Could not load the rest.`}</Problem>
           <Button look="outline" onPress={retry}>
             {t`Try again`}
           </Button>

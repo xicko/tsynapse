@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { CirclePause, EyeOff, Lock, type X } from '@tamagui/lucide-icons';
-import { Button, Reveal, scale, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Reveal, scale, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { styled, View, XStack, YStack } from 'tamagui';
 
@@ -9,8 +9,9 @@ import { nameOfSecret } from '@/features/clipboard/secret-names';
 import { useDesktopAction } from '@/features/settings/use-desktop-action';
 
 const Strip = styled(XStack, {
+  ...endGoesBelow,
   items: 'center',
-  gap: '$3',
+  columnGap: '$3',
   minH: '$8',
   px: '$4',
   py: '$1',
@@ -35,7 +36,7 @@ function Line({ icon: Icon, text, children }: LineProps) {
       <View shrink={0}>
         <Icon size={scale.icon.standard} color="$textMuted" />
       </View>
-      <Text role="status" flex={1} minW={0} fontSize="$3">
+      <Text {...textBeforeAnEnd()} fontSize="$3" numberOfLines={2}>
         {text}
       </Text>
       {children}

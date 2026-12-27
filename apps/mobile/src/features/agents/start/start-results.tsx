@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
-import { Button, Card, Text } from '@tsynapse/ui';
+import { Button, Card, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
@@ -21,11 +21,11 @@ function Result({ session, computer }: { session: AgentSession; computer: string
   const failed = session.state === 'failed';
   return (
     <Card>
-      <XStack gap="$3" items="center">
+      <XStack {...endGoesBelow} columnGap="$3" items="center">
         <View shrink={0}>
           {failed ? <XCircle color="$dangerText" /> : <CheckCircle2 color="$successText" />}
         </View>
-        <YStack flex={1} minW={0}>
+        <YStack {...textBeforeAnEnd()}>
           <Text fontWeight="600">{computer}</Text>
           <Text fontSize="$2" color="$textMuted">
             {`${folderName(session.directory)} · ${providerName(session.provider)}`}

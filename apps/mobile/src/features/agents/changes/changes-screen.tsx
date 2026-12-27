@@ -6,7 +6,16 @@ import type {
   AgentSessionBranch,
   AgentTurn,
 } from '@tsynapse/api';
-import { Button, EmptyState, oneLineOrTwo, Reveal, Swap, Text } from '@tsynapse/ui';
+import {
+  Button,
+  EmptyState,
+  endGoesBelow,
+  oneLineOrTwo,
+  Reveal,
+  Swap,
+  Text,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
@@ -297,8 +306,8 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
 
   const comment =
     picked && isFull ? (
-      <XStack items="center" gap="$2">
-        <Text flex={1} fontSize="$2" color="$textMuted">
+      <XStack {...endGoesBelow} items="center" columnGap="$2">
+        <Text {...textBeforeAnEnd()} fontSize="$2" color="$textMuted">
           {t`${mostComments} comments are the most for one message. Send them first.`}
         </Text>
         <Button look="outline" onPress={close}>

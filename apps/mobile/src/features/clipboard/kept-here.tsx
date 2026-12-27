@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, Group, Reveal, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { Button, Group, InfoRow, Reveal } from '@tsynapse/ui';
 
 import type { DesktopShell, KeptText } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
@@ -21,19 +20,17 @@ function KeptRow({ shell, kept, now }: KeptRowProps) {
   const since = timeAgo(new Date(kept.since * 1000).toISOString(), now);
   return (
     <Group>
-      <XStack items="center" gap="$3" px="$4" py="$2.5">
-        <YStack flex={1} minW={0} gap="$1">
-          <Text fontSize="$3">{t`Not sent, because it looks like ${{ secret: nameOfSecret(kept.kind) }}`}</Text>
-          <Text fontSize="$2" color="$textMuted">
-            {t`This computer · ${since}`}
-          </Text>
-        </YStack>
+      <InfoRow
+        icon="lock"
+        title={t`Not sent, because it looks like ${{ secret: nameOfSecret(kept.kind) }}`}
+        detail={t`This computer · ${since}`}
+      >
         <Button
           look="outline"
           busy={busy}
           onPress={() => run(() => shell.sendKept(kept.id))}
         >{t`Send this one`}</Button>
-      </XStack>
+      </InfoRow>
     </Group>
   );
 }

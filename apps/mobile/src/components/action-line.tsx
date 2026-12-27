@@ -13,7 +13,7 @@ type ActionLineProps = {
 export function ActionLine({ title, detail, children }: ActionLineProps) {
   return (
     <XStack items="center" flexWrap="wrap" columnGap="$3" rowGap="$2">
-      <Spoken role="status" grow={1} shrink={1} flexBasis={roomForText} minW={0}>
+      <Spoken role="status" grow={1} shrink={0} flexBasis={roomForText} minW={0} maxW="100%">
         <Text fontSize="$2" fontWeight="600" numberOfLines={2}>
           {title}
         </Text>

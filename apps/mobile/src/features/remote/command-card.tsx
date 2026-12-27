@@ -1,5 +1,15 @@
 import { t } from '@lingui/core/macro';
-import { Button, codeFont, IconButton, Problem, SmoothHeight, Swap, Text } from '@tsynapse/ui';
+import {
+  Button,
+  codeFont,
+  endGoesBelow,
+  IconButton,
+  Problem,
+  SmoothHeight,
+  Swap,
+  Text,
+  textBeforeAnEnd,
+} from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
@@ -55,8 +65,8 @@ type CommandCardProps = {
 
 function Running({ controller }: Pick<CommandRun, 'controller'>) {
   return (
-    <XStack items="center" gap="$3">
-      <View flex={1}>
+    <XStack {...endGoesBelow} items="center" columnGap="$3">
+      <View {...textBeforeAnEnd()}>
         <Waiting atOnce label={t`Running. You can leave this screen meanwhile.`} />
       </View>
       <Button aria-label={t`Stop command`} icon={Square} onPress={() => controller.abort()}>

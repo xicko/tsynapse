@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Button, Group, Name, Text } from '@tsynapse/ui';
+import { BottomSheet, Button, Group, InfoRow, Text, withoutPicture } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
-import { XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
 import { openSheet } from '@/sheets/open-sheet';
@@ -27,29 +26,18 @@ function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
       {apps.length > 0 ? (
         <Group>
           {apps.map(({ packageName, name }) => (
-            <XStack
+            <InfoRow
               key={packageName}
-              items="center"
-              gap="$3"
-              px="$4"
-              py="$2.5"
-              borderTopWidth="$line.hairline"
-              borderColor="$borderColor"
+              icon={withoutPicture('a list of apps, all the same')}
+              title={name}
+              detail={packageName}
             >
-              <YStack flex={1} minW={0} gap="$1">
-                <Name fontSize="$3" lines={2}>
-                  {name}
-                </Name>
-                <Text fontSize="$2" color="$textMuted">
-                  {packageName}
-                </Text>
-              </YStack>
               <Button
                 look="outline"
                 aria-label={t`Ask again for ${name}`}
                 onPress={() => forget(packageName)}
               >{t`Ask again`}</Button>
-            </XStack>
+            </InfoRow>
           ))}
         </Group>
       ) : (

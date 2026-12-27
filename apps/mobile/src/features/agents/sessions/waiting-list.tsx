@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AgentAttachment } from '@tsynapse/api';
-import { Button, Text } from '@tsynapse/ui';
+import { Button, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -18,8 +18,8 @@ type WaitingRowProps = {
 export function WaitingRow({ text, attachments, busy = false, onTakeBack }: WaitingRowProps) {
   const attached = describeAttachments(attachments);
   return (
-    <XStack items="center" gap="$2">
-      <YStack flex={1} minW={0}>
+    <XStack {...endGoesBelow} items="center" columnGap="$2">
+      <YStack {...textBeforeAnEnd()}>
         {text ? (
           <PlainText fontSize="$2" color="$color" numberOfLines={2}>
             {text}

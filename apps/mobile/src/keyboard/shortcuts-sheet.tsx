@@ -128,7 +128,7 @@ export function ShortcutsSheet() {
           <Section key={title} label={title}>
             {actions.map(({ action, ...keys }) => (
               <XStack key={action} items="center" flexWrap="wrap" columnGap="$4" rowGap="$1">
-                <Text grow={1} shrink={1} flexBasis="50%">
+                <Text grow={1} shrink={0} flexBasis="50%" maxW="100%">
                   {action}
                 </Text>
                 <Keys {...keys} />

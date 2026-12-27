@@ -7,6 +7,7 @@ import typescript from 'typescript-eslint';
 
 import { markedTexts } from './scripts/lint/marked-texts.mjs';
 import { saidByTheHub } from './scripts/lint/english-answers.mjs';
+import { linesWithAnEnd } from './scripts/lint/lines-with-an-end.mjs';
 import {
   lessMotion,
   movement,
@@ -23,6 +24,7 @@ const values = new URL('packages/ui/src/theme/values.json', import.meta.url);
 const designRules = {
   ...noBareValues(JSON.parse(readFileSync(values, 'utf8'))),
   ...picturesInRows,
+  ...linesWithAnEnd,
 };
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];
