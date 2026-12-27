@@ -5,14 +5,14 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "app": "tauri build",
-    "app:debug": "tauri build --debug",
-    "dev": "tauri dev",
+    "app": "node ../../scripts/need.mjs go cargo && tauri build",
+    "app:debug": "node ../../scripts/need.mjs go cargo && tauri build --debug",
+    "dev": "node ../../scripts/need.mjs go cargo && tauri dev",
     "licenses:add": "node scripts/add-licenses.mjs",
     "lint": "eslint --max-warnings 0 scripts",
     "minimum:check": "node scripts/check-minimum.mjs",
     "node:build": "node scripts/build-node.mjs",
-    "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
+    "rust:check": "node ../../scripts/need.mjs cargo && cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "tauri": "tauri",
     "test": "node --test scripts/*.test.mjs"
   },

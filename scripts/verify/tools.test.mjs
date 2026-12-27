@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -112,4 +112,39 @@ test('Postgres has to answer', async (t) => {
   const server = createServer().listen(port, '127.0.0.1');
   t.after(() => server.close());
   assert.deepEqual(await findMissing(['postgres'], environment), []);
+});
+
+test('the hub for development and the tests have a database of their own', async (t) => {
+  const [port] = await freePorts(1);
+  const address = `postgres://me:secret@127.0.0.1:${port}/x`;
+  const [problem] = await findMissing(['database'], { PATH: '', TSYN_DATABASE_URL: address });
+  assert.match(problem, new RegExp(`127\\.0\\.0\\.1:${port}, start it with pnpm server:db`));
+  const server = createServer().listen(port, '127.0.0.1');
+  t.after(() => server.close());
+  for (const other of [address, 'postgres://me@/x?host=/run/postgresql', 'host=/run/postgresql']) {
+    assert.deepEqual(await findMissing(['database'], { PATH: '', TSYN_DATABASE_URL: other }), []);
+  }
+});
+
+test('the C compiler is the one that Go calls', async (t) => {
+  const folder = newFolder(t);
+  assert.match(
+    (await findMissing(['compiler'], { PATH: folder }))[0],
+    /^the C compiler \w+ is not/,
+  );
+  program(folder, 'own-cc');
+  assert.deepEqual(await findMissing(['compiler'], { PATH: folder, CC: 'own-cc -m64' }), []);
+});
+
+test('a command says in one line what it needs, and does not start', () => {
+  const needs = (...names) =>
+    spawnSync(process.execPath, [join(root, 'scripts/need.mjs'), ...names], {
+      encoding: 'utf8',
+      env: { PATH: dirname(process.execPath) },
+    });
+  const { status, stdout, stderr } = needs('node', 'no-such-tool');
+  assert.equal(status, 1);
+  assert.equal(stdout, '');
+  assert.equal(stderr, 'did not run: no-such-tool is not installed, or not on the PATH\n');
+  assert.equal(needs('node').status, 0);
 });

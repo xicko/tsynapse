@@ -71,7 +71,7 @@ export function plan({ base, platform }) {
       {
         name: 'server-test',
         commands: ['make -C server test'],
-        needs: ['make', 'go', 'postgres'],
+        needs: ['make', 'go', 'compiler', 'postgres'],
         chance: ['server/bin/failed-by-chance.txt'],
         again: true,
       },
@@ -80,7 +80,7 @@ export function plan({ base, platform }) {
       {
         name: 'server-monterey',
         commands: ['make -C server monterey'],
-        needs: ['make', 'go', 'postgres'],
+        needs: ['make', 'go', 'compiler', 'postgres'],
         chance: [
           'server/bin/monterey/failed-by-chance.txt',
           'server/bin/monterey/failed-by-chance-intel.txt',
@@ -92,6 +92,7 @@ export function plan({ base, platform }) {
       {
         name: 'scrolling',
         commands: ['pnpm --filter @tsynapse/mobile check:scrolling'],
+        needs: ['chrome'],
         again: true,
       },
     ],
@@ -99,6 +100,7 @@ export function plan({ base, platform }) {
       {
         name: 'accessibility',
         commands: ['pnpm --filter @tsynapse/mobile check:accessibility'],
+        needs: ['chrome'],
         again: true,
       },
     ],
@@ -106,6 +108,7 @@ export function plan({ base, platform }) {
       {
         name: 'states',
         commands: ['pnpm --filter @tsynapse/mobile check:states'],
+        needs: ['chrome'],
         again: true,
       },
     ],

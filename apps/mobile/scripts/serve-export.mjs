@@ -6,6 +6,12 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const nothing = { items: [], kinds: [], alertsEnabled: true, wakeEnabled: true };
 
 export async function serveExport(root, answers = {}) {
+  if (!existsSync(join(root, 'index.html'))) {
+    console.error(
+      `did not run: there is no web export in ${root}, make it with pnpm --filter @tsynapse/mobile build`,
+    );
+    process.exit(1);
+  }
   const server = createServer(({ url }, response) => {
     const { pathname, searchParams } = new URL(url, 'http://hub.test');
     if (pathname.startsWith('/api/')) {

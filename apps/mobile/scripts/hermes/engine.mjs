@@ -43,6 +43,11 @@ async function findBuilder(sdk) {
 }
 
 async function build(folder, { cmake, options }) {
+  if (spawnSync(cmake, ['--version']).error) {
+    throw new Error(
+      'cmake is not installed. On Debian and Ubuntu: sudo apt install build-essential cmake libicu-dev',
+    );
+  }
   const engine = join(folder, 'engine');
   await mkdir(engine);
   run('git', ['init', '--quiet'], engine);

@@ -5,13 +5,21 @@ import { delimiter, join } from 'node:path';
 
 import { findJava } from '../java.mjs';
 
-const database = 'postgres://127.0.0.1:54821';
+const databases = {
+  postgres: { setting: 'TSYN_TEST_DATABASE_URL', usual: 'postgres://127.0.0.1:54821' },
+  database: { setting: 'TSYN_DATABASE_URL', usual: 'postgres://127.0.0.1:54820' },
+};
+const chrome = {
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  linux: '/opt/google/chrome/chrome',
+};
+const endings = process.platform === 'win32' ? ['.exe', '.cmd'] : [''];
 const patience = 5_000;
 
 const dropped = /^(TSYN_|TURBO_|FORCE_COLOR$)/;
 const repository =
   /^GIT_(ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|DIR|INDEX_FILE|NAMESPACE|OBJECT_DIRECTORY|PREFIX|WORK_TREE)$/;
-const kept = 'TSYN_TEST_DATABASE_URL';
+const kept = databases.postgres.setting;
 const settings = {
   CI: 'true',
   EXPO_NO_DOTENV: '1',
@@ -60,7 +68,7 @@ function isProgram(path) {
 function findProgram(name, environment) {
   return environment.PATH.split(delimiter)
     .filter(Boolean)
-    .map((folder) => join(folder, name))
+    .flatMap((folder) => endings.map((ending) => join(folder, `${name}${ending}`)))
     .find(isProgram);
 }
 
@@ -73,8 +81,17 @@ function missingAndroid({ ANDROID_HOME: sdk }) {
   return existsSync(sdk) ? undefined : `ANDROID_HOME is ${sdk}, which does not exist`;
 }
 
-function missingPostgres(environment) {
-  const { hostname, port } = new URL(environment[kept] || database);
+function missingCompiler(environment) {
+  const usual = process.platform === 'darwin' ? 'clang' : 'gcc';
+  const [compiler] = (environment.CC || usual).split(' ');
+  if (findProgram(compiler, environment)) return undefined;
+  return `the C compiler ${compiler} is not installed, or not on the PATH`;
+}
+
+function missingDatabase({ setting, usual }, environment) {
+  const address = environment[setting] || usual;
+  const { hostname, port } = URL.canParse(address) ? new URL(address) : {};
+  if (!hostname) return undefined;
   return new Promise((resolve) => {
     const socket = connect({ host: hostname, port: Number(port || 5432) });
     const finish = (problem) => {
@@ -88,7 +105,20 @@ function missingPostgres(environment) {
   });
 }
 
-const special = { android: missingAndroid, java: missingJava, postgres: missingPostgres };
+function missingChrome() {
+  const program = chrome[process.platform];
+  if (!program || existsSync(program)) return undefined;
+  return 'Google Chrome is not installed, see https://www.google.com/chrome';
+}
+
+const special = {
+  android: missingAndroid,
+  chrome: missingChrome,
+  compiler: missingCompiler,
+  database: (environment) => missingDatabase(databases.database, environment),
+  java: missingJava,
+  postgres: (environment) => missingDatabase(databases.postgres, environment),
+};
 
 export async function findMissing(needs, environment) {
   const answers = await Promise.all(
