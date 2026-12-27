@@ -31,6 +31,7 @@ const found = (
 const asked = () =>
   hub.requests.filter(({ path }) => path === '/agent-conversations').map(({ query }) => query);
 const on = (name: string) => within(screen.getByLabelText(name));
+const answerOf = async (name: string) => within(await screen.findByLabelText(name));
 
 type Answers = Readonly<Record<string, () => unknown>>;
 
@@ -71,9 +72,9 @@ test('each computer with agents is asked, below what the hub found', async () =>
   ).toBeOnTheScreen();
   expect(on('desk').getByText('1 found')).toBeOnTheScreen();
   expect(on('desk').getByText(/^2 conversations in folders that are not open/)).toBeOnTheScreen();
-  expect(on('attic').getByText('Searching…')).toBeOnTheScreen();
+  expect(screen.getByText('Searching attic…')).toBeOnTheScreen();
   act(() => slow.open());
-  expect(await on('attic').findByText('Not searched')).toBeOnTheScreen();
+  expect((await answerOf('attic')).getByText('Not searched')).toBeOnTheScreen();
   expect(screen.getByText('cellar')).toBeOnTheScreen();
   expect(screen.queryByText('office')).toBeNull();
   expect(asked()).toEqual([
@@ -100,8 +101,10 @@ test('many agents do not hide the computers, and one letter asks none of them', 
   expect(screen.queryByText('On your computers')).toBeNull();
   fireEvent.changeText(screen.getByRole('searchbox', { name: 'Search agents' }), 'cart');
   expect(await screen.findByText('On your computers')).toBeOnTheScreen();
-  expect(await on('desk').findByText('Nothing found')).toBeOnTheScreen();
-  expect(await on('attic').findByRole('button', { name: 'Ask attic again' })).toBeOnTheScreen();
+  expect((await answerOf('desk')).getByText('Nothing found')).toBeOnTheScreen();
+  expect(
+    (await answerOf('attic')).getByRole('button', { name: 'Ask attic again' }),
+  ).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^t8/ })).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Show more agents' }));
   expect(await screen.findByRole('button', { name: /^t8/ })).toBeOnTheScreen();

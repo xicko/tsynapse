@@ -37,6 +37,7 @@ const asked = () =>
   hub.requests.filter(({ path }) => path === '/file-search').map(({ query }) => query);
 const field = () => screen.getByLabelText('Search files on all computers');
 const on = (name: string) => within(screen.getByLabelText(name));
+const answerOf = async (name: string) => within(await screen.findByLabelText(name));
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 function answer(byComputer: Readonly<Record<string, () => FileSearch | Promise<FileSearch>>>) {
@@ -73,9 +74,9 @@ test('each computer that is on is asked once, and a slow one holds nobody up', a
   for (const text of ['p', 'pl', 'plan']) fireEvent.changeText(field(), text);
   expect(await screen.findByRole('button', { name: /^plan\.txt, 1\.2 KB/ })).toBeOnTheScreen();
   expect(on('desk').getByText('1 found')).toBeOnTheScreen();
-  expect(on('attic').getByText('Searching…')).toBeOnTheScreen();
+  expect(screen.getByText('Searching attic…')).toBeOnTheScreen();
   act(() => slow.open());
-  expect(await on('attic').findByText('Nothing found')).toBeOnTheScreen();
+  expect((await answerOf('attic')).getByText('Nothing found')).toBeOnTheScreen();
   expect(on('attic').getByText(/renewed once a day/)).toBeOnTheScreen();
   expect(asked()).toEqual([
     { nodeId: 'desk', query: 'plan' },

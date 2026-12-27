@@ -1,6 +1,5 @@
-import { Reveal } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import type { Host } from '@/features/terminals/hosts';
 
@@ -13,28 +12,16 @@ type SearchedComputersProps = {
   readonly renderAnswer: (node: Host['node']) => ReactElement;
 };
 
-const idOf = ({ node }: Host) => node.id;
-const isAsked = ({ obstacle }: Host) => obstacle === undefined;
-
 export function SearchedComputers({ hosts, words, renderAnswer }: SearchedComputersProps) {
-  const [searchedAtFirst] = useState(() => new Set(hosts.filter(isAsked).map(idOf)));
   return (
     <InOrderOfAnswers
+      looking="Searching"
+      looked="Searched"
       round={words}
       items={hosts}
-      idOf={idOf}
-      isAsked={isAsked}
-      renderItem={(host) => (
-        <Reveal
-          key={host.node.id}
-          open={isAsked(host)}
-          appears={!searchedAtFirst.has(host.node.id)}
-          follows
-          inGap="$5"
-        >
-          {renderAnswer(host.node)}
-        </Reveal>
-      )}
+      computerOf={({ node }) => node}
+      isAsked={({ obstacle }) => obstacle === undefined}
+      renderItem={({ node }) => renderAnswer(node)}
       after={<NotSearched hosts={hosts} here={useIsFocused()} />}
     />
   );

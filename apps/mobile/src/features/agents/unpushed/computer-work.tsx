@@ -102,13 +102,13 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
-  useTellAnswer(node.id, data !== undefined || problem !== undefined);
+  const isHeard = useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const pushing = usePush(node);
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
   const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
-  const failed = older ? 'Not looked at' : 'No answer';
-  const answer = isFetching ? 'Looking…' : problem ? failed : data && shortAnswer(data);
+  const answer = isFetching ? 'Looking…' : problem ? 'No answer' : data && shortAnswer(data);
+  if (!isHeard) return null;
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>
       <XStack items="center" gap="$2" px="$1" minH="$6">

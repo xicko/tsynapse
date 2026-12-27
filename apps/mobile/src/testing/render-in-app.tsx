@@ -11,15 +11,18 @@ const screenMetrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
+const inApp = (children: ReactNode) => (
+  <GestureHandlerRootView>
+    <SafeAreaProvider initialMetrics={screenMetrics}>
+      <AppTheme>
+        {children}
+        <ToastHost />
+      </AppTheme>
+    </SafeAreaProvider>
+  </GestureHandlerRootView>
+);
+
 export function renderInApp(children: ReactNode) {
-  return render(
-    <GestureHandlerRootView>
-      <SafeAreaProvider initialMetrics={screenMetrics}>
-        <AppTheme>
-          {children}
-          <ToastHost />
-        </AppTheme>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>,
-  );
+  const { rerender, ...rendered } = render(inApp(children));
+  return { ...rendered, rerender: (next: ReactNode) => rerender(inApp(next)) };
 }

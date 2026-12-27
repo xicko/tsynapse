@@ -37,6 +37,7 @@ const found = (
 
 const open = () => agents.open('/agents?tab=unpushed');
 const on = (name: string) => within(screen.getByLabelText(name));
+const answerOf = async (name: string) => within(await screen.findByLabelText(name));
 const asked = () =>
   hub.requests
     .filter(({ path }) => path === '/unfinished-code')
@@ -79,9 +80,9 @@ test('each computer with agents is asked, and a slow one holds nobody up', async
     }),
   ).toBeOnTheScreen();
   expect(on('desk').getByText('1 not pushed')).toBeOnTheScreen();
-  expect(on('attic').getByText('Looking…')).toBeOnTheScreen();
+  expect(screen.getByText('Looking at attic…')).toBeOnTheScreen();
   slow.open();
-  expect(await on('attic').findByText('Everything is pushed')).toBeOnTheScreen();
+  expect((await answerOf('attic')).getByText('Everything is pushed')).toBeOnTheScreen();
   expect(asked()).toEqual(['desk', 'attic']);
   expect(screen.getByText('cellar')).toBeOnTheScreen();
   expect(screen.getByText('Not connected.')).toBeOnTheScreen();

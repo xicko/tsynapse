@@ -18,7 +18,7 @@ import { ComputerWork } from './computer-work';
 
 const noAgents = { title: 'No agents', help: '' };
 
-const idOf = ({ id }: Node) => id;
+const itself = (node: Node) => node;
 
 const isForAgents = ({ capabilities, withheldCapabilities }: Node) =>
   capabilities.includes('agent') ||
@@ -68,9 +68,11 @@ export function UnpushedScreen() {
                 />
               ) : null}
               <InOrderOfAnswers
+                looking="Looking at"
+                looked="Looked at"
                 items={here}
-                idOf={idOf}
-                renderItem={(node) => <ComputerWork key={node.id} node={node} />}
+                computerOf={itself}
+                renderItem={(node) => <ComputerWork node={node} />}
                 after={
                   <>
                     <LeftOut rows={away} />
