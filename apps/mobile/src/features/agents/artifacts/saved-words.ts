@@ -1,4 +1,4 @@
-import { plural, t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type { SavedArtifact } from '@tsynapse/api';
 import type { showToast } from '@tsynapse/ui';
 
@@ -62,10 +62,15 @@ export function wordsFor({ saved, problems }: SaveOutcome): Words {
     });
     return { title, tone: 'info' };
   }
-  const more = [
-    there > 0 && plural(there, { one: '# was there already.', other: '# were there already.' }),
-    coming > 0 && plural(coming, { one: '# more is on the way.', other: '# more are on the way.' }),
-  ];
+  const wereThere = plural(there, {
+    one: '# was there already.',
+    other: '# were there already.',
+  });
+  const onTheWay = plural(coming, {
+    one: '# more is on the way.',
+    other: '# more are on the way.',
+  });
+  const more = [...(there > 0 ? [wereThere] : []), ...(coming > 0 ? [onTheWay] : [])];
   const title = plural(ready, { one: '# is in Files', other: '# are in Files' });
-  return { title, message: more.filter(Boolean).join(' ') || undefined };
+  return { title, message: more.join(' ') || undefined };
 }
