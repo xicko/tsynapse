@@ -35,6 +35,11 @@ func TestMain(m *testing.M) {
 		}
 		fmt.Println("holds")
 		<-time.After(time.Hour)
+	case "run":
+		streams := running.Streams{Output: os.Stdout, Errors: os.Stderr}
+		if err := In(os.Args[1], 1).Run(context.Background(), Work{SessionID: os.Args[2]}, os.Args[3:], streams); err != nil {
+			os.Exit(1)
+		}
 	}
 }
 

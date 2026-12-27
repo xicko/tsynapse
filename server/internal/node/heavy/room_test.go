@@ -294,6 +294,7 @@ func TestAWaitingCommandReadsWhatRunsAndWhatIsBeforeIt(t *testing.T) {
 		{Line{Running: []Work{test}, Before: []Work{{}}}, "1 runs now: make test (since 10:03). 1 waits before this one."},
 		{Line{Running: []Work{test, build}, Before: []Work{{}, {}, {}}}, "2 run now: make test (since 10:03), pnpm build (since 10:10). 3 wait before this one."},
 		{Line{Before: []Work{{}, {}}}, "2 wait before this one."},
+		{Line{Running: []Work{{Command: "make test", Folder: "shop", Began: began}}}, "1 runs now: make test in shop (since 10:03). This one is next."},
 	} {
 		if words := waitingWords(one.line); words != start+one.wanted {
 			t.Errorf("%+v reads %q", one.line, words)

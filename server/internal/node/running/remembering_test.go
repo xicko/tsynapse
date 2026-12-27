@@ -167,7 +167,7 @@ func TestWhatACommandStartedEndsWithIt(t *testing.T) {
 	reader, writer := io.Pipe()
 	ended := make(chan error, 1)
 	go func() {
-		ended <- Run(ctx, inShell("sleep 600 & echo $!; wait"), nil, Streams{Output: writer, Errors: io.Discard})
+		ended <- Run(ctx, inShell("sleep 600 & echo $!; wait"), nil, Streams{Output: writer, Errors: io.Discard}, nil)
 	}()
 	line, err := bufio.NewReader(reader).ReadString('\n')
 	if err != nil {

@@ -41,9 +41,17 @@ type Work struct {
 	Began     time.Time `json:"began,omitzero"`
 
 	BeganAwake time.Duration `json:"beganAwake,omitempty"`
+
+	Folder  string            `json:"folder,omitempty"`
+	Holder  processes.Process `json:"holder,omitzero"`
+	Program processes.Process `json:"program,omitzero"`
 }
 
 func (w Work) Runs() bool { return !w.Began.IsZero() }
+
+func (w Work) isPausedByHand() bool {
+	return w.SessionID == "" && (w.Holder.IsPaused() || w.Program.IsPaused())
+}
 
 type Line struct {
 	Running []Work
@@ -97,7 +105,7 @@ func (q *Queue) List() ([]Work, error) {
 }
 
 func (q *Queue) Wait(ctx context.Context, work Work, tell func(Line)) (*Turn, error) {
-	work.Queued, work.Began = q.now(), time.Time{}
+	work.Queued, work.Began, work.Holder = q.now(), time.Time{}, processes.Own()
 	turn, err := q.join(ctx, work)
 	if err != nil {
 		return nil, err
@@ -172,7 +180,7 @@ func (q *Queue) begin(ctx context.Context, turn *Turn, work Work, measured *room
 func (q *Queue) lineOf(ctx context.Context, number int, all []ticket) (line Line) {
 	for _, one := range all {
 		switch {
-		case one.number == number:
+		case one.number == number, one.work.isPausedByHand():
 		case !one.work.Runs():
 			if one.number < number {
 				line.Before = append(line.Before, one.work)
@@ -207,6 +215,14 @@ func (q *Queue) mayBegin(ctx context.Context, work Work, line Line, measured *ro
 		return false
 	}
 	return measured.isThere(ctx, line.lastStart)
+}
+
+func (t *Turn) runs(ctx context.Context, program processes.Process) error {
+	return t.queue.change(ctx, func(folder *os.Root) error {
+		work := read(folder, t.number)
+		work.Program = program
+		return write(folder, t.number, work)
+	})
 }
 
 func (t *Turn) End() error {
@@ -256,17 +272,18 @@ func tickets(folder *os.Root) (waiting []ticket, over []int, err error) {
 		if !isTicket || err != nil {
 			continue
 		}
-		if isOver(folder, entry.Name()) {
+		work := read(folder, number)
+		if isFree(folder, entry.Name()) && !work.Program.Runs() {
 			over = append(over, number)
 			continue
 		}
-		waiting = append(waiting, ticket{number: number, work: read(folder, number)})
+		waiting = append(waiting, ticket{number: number, work: work})
 	}
 	slices.SortFunc(waiting, func(a, b ticket) int { return a.number - b.number })
 	return waiting, over, nil
 }
 
-func isOver(folder *os.Root, name string) bool {
+func isFree(folder *os.Root, name string) bool {
 	file, err := folder.OpenFile(name, os.O_RDWR, fileMode)
 	if err != nil {
 		return errors.Is(err, fs.ErrNotExist)

@@ -52,7 +52,7 @@ func runTell(ctx context.Context, arguments []string, input io.Reader, output io
 	began := time.Now()
 	var result error
 	if *isQuiet {
-		result = running.Run(ctx, options.Args(), nil, streams)
+		result = running.Run(ctx, options.Args(), nil, streams, nil)
 	} else {
 		finished.LastLine, result = running.Remembering(ctx, options.Args(), streams, tell.LongestLine)
 	}

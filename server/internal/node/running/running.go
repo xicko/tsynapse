@@ -32,13 +32,19 @@ type Streams struct {
 	Errors io.Writer
 }
 
-func Run(ctx context.Context, arguments, environment []string, streams Streams) error {
+func Run(ctx context.Context, arguments, environment []string, streams Streams, began func(id int)) error {
 	command, err := find(ctx, arguments, environment)
 	if err != nil {
 		return err
 	}
 	command.Stdin, command.Stdout, command.Stderr = streams.Input, streams.Output, streams.Errors
-	return resultOf(command.Run())
+	if err := command.Start(); err != nil {
+		return resultOf(err)
+	}
+	if began != nil {
+		began(command.Process.Pid)
+	}
+	return resultOf(command.Wait())
 }
 
 func find(ctx context.Context, arguments, environment []string) (*exec.Cmd, error) {

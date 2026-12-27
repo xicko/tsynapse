@@ -53,6 +53,8 @@ func belongsTo(handle windows.Handle, owner *windows.SID) bool {
 	return err == nil && user.User.Sid.Equals(owner)
 }
 
+func isStopped(int) bool { return false }
+
 func startOf(id int) (int64, bool) {
 	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(id))
 	if err != nil {

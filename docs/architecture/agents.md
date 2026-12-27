@@ -147,5 +147,6 @@ Two full test suites at once make a computer hard to use, and neither is done so
 - **A second one begins only where there is room,** in memory and processors, which is measured over some seconds. When the limit for agents is half of the processors or less, they never look full, and only the memory decides.
 - **Nobody overtakes.** `--alone` is for a measurement or a check of everything.
 - **A command that never ends** holds the others for 30 minutes at most. The sleep of the computer does not count.
-- **A command that is ended takes everything with it that it started,** by force after 10 seconds, and only then the place is free. After `kill -9` of `tsyn heavy` itself nothing can do that, and the command goes on.
+- **A command that is ended takes everything with it that it started,** by force after 10 seconds, and only then the place is free. After `kill -9` of `tsyn heavy` itself the command goes on, and its place stays taken until it ends.
+- **A command that somebody paused** with Ctrl+Z gives its place away, also while it waits. When it goes on, it runs beside the next one. This holds only for commands of people, because the limit for agents pauses theirs for moments.
 - With the policy that asks, `tsyn heavy -- pnpm test` is asked for once more. A rule that allowed everything behind `tsyn heavy` would allow every command.
