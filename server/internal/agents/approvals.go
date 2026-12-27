@@ -274,6 +274,10 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		if err != nil {
 			return err
 		}
+		kept, err := keptIn(current)
+		if err != nil {
+			return err
+		}
 		switch {
 		case isRepeated:
 			return nil
@@ -287,6 +291,11 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errTooLate
 			approval, err = made.expire(ctx, current)
 			return err
+		case kept != nil:
+			if !kept.isRepeatedBy(given) {
+				refusal = errDecided
+			}
+			return nil
 		case given.allow && !given.keep && !isHeard:
 			refusal = errNotAsking
 			return nil

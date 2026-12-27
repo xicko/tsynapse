@@ -288,6 +288,22 @@ describe('allowing', () => {
     expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
   });
 
+  test('a yes does not replace a no that another device gave meanwhile', async () => {
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    const { approval } = ask();
+    await openApproval(approval);
+    layOut(300);
+    const givenAt = new Date().toISOString();
+    agents.settle(approval, { keptAnswer: { decision: 'deny', givenBy: 'tablet', givenAt } });
+    hub.fail('post', decisionPath, 409, { detail: 'the request already has another answer' });
+    fireEvent.press(button('Allow'));
+    expect(await screen.findByText('Your no goes out when desk is back')).toBeOnTheScreen();
+    expect(screen.getByText('Your answer did not count')).toBeOnTheScreen();
+    fireEvent.press(button('Take it back'));
+    await waitFor(() => expect(button('Allow')).toBeEnabled());
+    expect(screen.queryByText('Your answer did not count')).not.toBeOnTheScreen();
+  });
+
   test('an older hub that keeps no answer says that it needs an update', async () => {
     agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
     await openApproval(ask().approval);

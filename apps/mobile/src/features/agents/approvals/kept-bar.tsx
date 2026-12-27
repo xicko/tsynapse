@@ -13,14 +13,24 @@ import { PlainText } from '../text/plain-text-view';
 import { useTakeBackAnswer, wasAnsweredBefore } from './approval-queries';
 import { keptAnswerName } from './decided';
 
-type KeptBarProps = { readonly approval: AgentApproval; readonly computer: string };
+type KeptBarProps = {
+  readonly approval: AgentApproval;
+  readonly computer: string;
+  readonly tooLate: string | undefined;
+  readonly onTakeBack: () => void;
+};
 
-export function KeptBar({ approval, computer }: KeptBarProps) {
+export function KeptBar({ approval, computer, tooLate, onTakeBack }: KeptBarProps) {
   const now = useNow();
   const { mutate, isPending, error } = useTakeBackAnswer(approval.id);
   const { reason, forSession } = approval.keptAnswer ?? {};
+  const takeBack = () => {
+    onTakeBack();
+    mutate();
+  };
   return (
     <YStack gap="$2">
+      {tooLate ? <Notice title="Your answer did not count" message={tooLate} /> : null}
       {error && !wasAnsweredBefore(error) ? (
         <Notice tone="error" title="It was not taken back" message={failureMessage(error)} />
       ) : null}
@@ -41,7 +51,7 @@ export function KeptBar({ approval, computer }: KeptBarProps) {
         </Text>
       </YStack>
       <XStack>
-        <Button look="outline" icon={Undo2} busy={isPending} onPress={() => mutate()}>
+        <Button look="outline" icon={Undo2} busy={isPending} onPress={takeBack}>
           Take it back
         </Button>
       </XStack>

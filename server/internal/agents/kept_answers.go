@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,6 +52,12 @@ func (k keptAnswer) given() answer {
 		allow: k.Decision == decisionAllow, forSession: k.ForSession, reason: k.Reason, answers: k.Answers,
 		deviceID: k.GivenBy, by: k.Name, sender: identity.Caller{Login: k.Login, Tags: k.Tags},
 	}
+}
+
+func (k keptAnswer) isRepeatedBy(given answer) bool {
+	own := k.given()
+	return own.allow == given.allow && own.forSession == given.forSession && own.reason == given.reason &&
+		slices.EqualFunc(own.answers, given.answers, func(one, other AgentAnswer) bool { return reflect.DeepEqual(one, other) })
 }
 
 func keptIn(approval store.AgentApproval) (*keptAnswer, error) {

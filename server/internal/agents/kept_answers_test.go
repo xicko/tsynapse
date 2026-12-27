@@ -58,7 +58,6 @@ func TestAYesWaitsForTheComputerThatAsked(t *testing.T) {
 	b := newBench(t)
 	id := b.startOne().ID
 	approvalID := b.askThenLeave(id)
-	b.keep(b.laptop, approvalID, "deny")
 	kept := b.keep(b.phone, approvalID, "allow")
 	if kept.Status != statusPending || kept.DecidedBy != "" || kept.KeptAnswer == nil || kept.KeptAnswer.Decision != "allow" || kept.KeptAnswer.GivenBy != phone.DeviceID {
 		t.Fatalf("the hub keeps %+v", kept)
@@ -83,6 +82,32 @@ func TestAYesWaitsForTheComputerThatAsked(t *testing.T) {
 	coretest.WantStatus(t, b.withdrawAnswer(approvalID), http.StatusConflict)
 	if told := b.toldOfDropped(); len(told) > 0 {
 		t.Fatalf("the owner hears %q", told)
+	}
+}
+
+func TestAKeptAnswerIsNotReplacedByAnother(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	approvalID := b.askThenLeave(id)
+	b.keep(b.laptop, approvalID, "deny")
+	for name, other := range map[string]map[string]any{
+		"a yes to keep":             {"decision": "allow", "keep": true},
+		"a yes for now":             {"decision": "allow"},
+		"a no with a reason":        {"decision": "deny", "keep": true, "reason": "other folder"},
+		"a no with a reason, plain": {"decision": "deny", "reason": "other folder"},
+	} {
+		if code := b.phone.Post("/agent-approvals/"+approvalID+"/decision", other).Code; code != http.StatusConflict {
+			t.Errorf("%s gives %d", name, code)
+		}
+	}
+	if kept := b.keep(b.phone, approvalID, "deny"); kept.KeptAnswer == nil || kept.KeptAnswer.Decision != "deny" || kept.KeptAnswer.GivenBy != coretest.Caller.DeviceID {
+		t.Fatalf("the hub keeps %+v", kept)
+	}
+	coretest.WantStatus(t, b.withdrawAnswer(approvalID), http.StatusOK)
+	b.keep(b.phone, approvalID, "allow")
+	if !b.askAgain(id, approvalID).wait(t).Allowed {
+		t.Fatal("the yes that came after the no was taken back did not reach the computer")
 	}
 }
 

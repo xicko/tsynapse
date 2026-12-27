@@ -43,6 +43,7 @@ export function RequestPage({
   const pending = approval.status === 'pending';
   const [wasPending] = useState(pending);
   const pendingBar = approval.keptAnswer ? 'kept' : 'question';
+  const tooLate = wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined;
   return (
     <PageWithBar head={<PageTitle>{title}</PageTitle>}>
       <ScrollView
@@ -68,7 +69,12 @@ export function RequestPage({
         <Swap at={pending ? pendingBar : 'outcome'}>
           {pending ? (
             approval.keptAnswer ? (
-              <KeptBar approval={approval} computer={computer} />
+              <KeptBar
+                approval={approval}
+                computer={computer}
+                tooLate={tooLate}
+                onTakeBack={decide.reset}
+              />
             ) : (
               bar
             )
@@ -77,7 +83,7 @@ export function RequestPage({
               approval={approval}
               session={session}
               isNew={wasPending}
-              tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
+              tooLate={tooLate}
             />
           )}
         </Swap>
