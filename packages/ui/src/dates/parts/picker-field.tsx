@@ -7,7 +7,7 @@ import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 import { useShowsDialogs } from '../../components/dialog-window';
 import { FieldNote } from '../../components/field-note';
 import { IconButton } from '../../components/icon-button';
-import { reachable } from '../../components/pressable';
+import { labels, reachable } from '../../components/pressable';
 import { pressedLook, wrongLook } from '../../components/pressed-look';
 import { Text } from '../../components/text';
 import { faded } from '../../theme/faded';
@@ -71,6 +71,7 @@ export function PickerField({
   noteOf,
 }: PickerFieldProps & KindOfField) {
   const noteId = useId();
+  const fieldId = useId();
   const isMirrored = useDirection() === 'rtl';
   const isTyped = useShowsDialogs() && canBeTyped;
   const [isOpening, setIsOpening] = useState(false);
@@ -107,12 +108,13 @@ export function PickerField({
 
   return (
     <YStack gap="$2" opacity={disabled ? faded.off : 1}>
-      <Text fontSize="$3" color="$textMuted" aria-hidden>
+      <Text {...labels(fieldId)} fontSize="$3" color="$textMuted" aria-hidden>
         {label}
       </Text>
       {isTyped ? (
         <XStack items="center" gap="$2">
           <TypedValue
+            id={fieldId}
             label={label}
             text={typed.text}
             example={writing.example}
@@ -136,6 +138,7 @@ export function PickerField({
         <PressedField
           {...reachable}
           {...opensADialog}
+          id={fieldId}
           role="button"
           aria-label={said}
           aria-disabled={off}

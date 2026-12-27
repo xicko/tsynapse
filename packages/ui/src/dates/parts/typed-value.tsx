@@ -73,6 +73,7 @@ export function useTypedValue({
 }
 
 type TypedValueProps = {
+  readonly id?: string;
   readonly label: string;
   readonly text: string;
   readonly example: string;
@@ -85,6 +86,7 @@ type TypedValueProps = {
 };
 
 export function TypedValue({
+  id,
   label,
   text,
   example,
@@ -95,12 +97,12 @@ export function TypedValue({
   onLeave,
   onSubmit,
 }: TypedValueProps) {
-  const id = useId();
+  const ownId = useId();
   useTypedText(text);
   return (
     <Input
       {...typedLook}
-      id={id}
+      id={id ?? ownId}
       flex={1}
       minW={0}
       height="auto"

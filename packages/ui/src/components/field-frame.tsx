@@ -3,7 +3,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { faded } from '../theme/faded';
 import { FieldNote } from './field-note';
-import { describedBy } from './pressable';
+import { describedBy, labels } from './pressable';
 import { Text } from './text';
 
 export type FieldWords = {
@@ -11,6 +11,8 @@ export type FieldWords = {
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
 };
+
+const fieldOf = (noteId: string) => `${noteId}-field`;
 
 type StateOfField = { readonly wrong?: boolean; readonly disabled: boolean };
 
@@ -20,6 +22,7 @@ export function useFieldWords(
 ) {
   const noteId = useId();
   const said = {
+    id: fieldOf(noteId),
     'aria-label': label,
     'aria-disabled': disabled,
     'aria-invalid': wrong,
@@ -56,7 +59,7 @@ export function FieldFrame({
     >
       {labelShown ? (
         <XStack justify="space-between" items="baseline" gap="$3">
-          <Text shrink={1} fontSize="$3" color="$textMuted">
+          <Text {...labels(fieldOf(noteId))} shrink={1} fontSize="$3" color="$textMuted">
             {label}
           </Text>
           {shown ? (

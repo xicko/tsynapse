@@ -84,6 +84,7 @@ function End({
       <View
         {...readAsOne}
         {...said}
+        id={end === 0 ? said.id : `${said.id}-${end}`}
         {...(Platform.OS === 'web' ? keys : actions)}
         {...around}
         role="slider"

@@ -18,6 +18,9 @@ export function describedBy(id: string, words: string | undefined) {
   return Platform.OS === 'web' ? { 'aria-describedby': id } : { accessibilityHint: words };
 }
 
+export const labels = (fieldId: string): object =>
+  Platform.OS === 'web' ? { tag: 'label', htmlFor: fieldId } : {};
+
 export const shortWait = 150;
 
 export const fromTheStart = { text: Platform.OS === 'web' ? 'start' : 'left' } as const;
