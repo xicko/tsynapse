@@ -117,11 +117,13 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
 
   const mark = (body: ReviewArtifactsInputBody) =>
     review(body, { onError: (error) => showFailure('Not marked', error) });
+  const seen = ({ id, reviewed }: AgentArtifact) => reviewed || review({ ids: [id] });
   const open = (artifact: AgentArtifact) => {
-    const { id, kind, contentId, address, reviewed } = artifact;
-    if (!reviewed) review({ ids: [id] });
-    if (kind === 'file') openPage(sentFiles);
-    else if (kind === 'picture') setPicture(artifact);
+    const { kind, contentId, address } = artifact;
+    if (kind === 'file') {
+      seen(artifact);
+      openPage(sentFiles);
+    } else if (kind === 'picture') setPicture(artifact);
     else if (address) pages?.openAt(address);
     else if (contentId) pages?.open(contentId);
   };
@@ -158,6 +160,7 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
           address={attachmentAddress(hubAddress, picture.contentId)}
           name={revealHidden(picture.title)}
           onClose={() => setPicture(undefined)}
+          onShown={() => seen(picture)}
         />
       ) : null}
     </>

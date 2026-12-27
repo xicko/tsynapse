@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import type { PictureProps } from './picture-props';
 
-export function Picture({ address, label, fit, isShortLived, onFailed }: PictureProps) {
+export function Picture({ address, label, fit, onFailed, onShown }: PictureProps) {
   return (
     <Image
       source={{ uri: address }}
@@ -16,6 +16,7 @@ export function Picture({ address, label, fit, isShortLived, onFailed }: Picture
       cachePolicy={isShortLived ? 'memory' : 'disk'}
       style={StyleSheet.absoluteFill}
       onError={onFailed}
+      onLoad={onShown}
     />
   );
 }

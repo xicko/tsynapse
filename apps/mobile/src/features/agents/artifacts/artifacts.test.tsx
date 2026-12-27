@@ -72,7 +72,31 @@ test('the tab lists what the agent made, and an opened page is reviewed', async 
   await press(/^The plan, Document · .*, to review$/);
   expect(await screen.findByText('Two ways')).toBeOnTheScreen();
   expect(app.getPathname()).toBe(`/agents/pages/${session.id}/${pageId}`);
-  expect(reviews()).toEqual([{ ids: [idOf(801)] }, { contentIds: [pageId] }]);
+  await waitFor(() => expect(reviews()).toEqual([{ contentIds: [pageId] }]));
+});
+
+test('a page counts as opened when it is on the screen, not when it was pressed', async () => {
+  const pageId = idOf(905);
+  const answer = {
+    id: pageId,
+    sessionId: session.id,
+    title: 'The plan',
+    sizeBytes: 20,
+    createdAt: new Date().toISOString(),
+  };
+  hub.fail('post', '/agent-sessions/{sessionId}/pages', 422);
+  hub.answer('get', '/agent-pages/{pageId}', answer);
+  await openWith(artifact(809, { address: '~/plan.html' }), artifact(808, { title: 'Other' }));
+  fireEvent.press(await tab('Artifacts, 2'));
+  await press(/^The plan, Page/);
+  expect(await screen.findByText('Could not get the page')).toBeOnTheScreen();
+  expect(reviews()).toEqual([]);
+  hub.answer('post', '/agent-sessions/{sessionId}/pages', answer);
+  await press('Retry');
+  const view = await screen.findByTestId('web view');
+  expect(reviews()).toEqual([]);
+  act(() => fireEvent(view, 'load'));
+  await waitFor(() => expect(reviews()).toEqual([{ contentIds: [pageId] }]));
 });
 
 test('everything can be marked at once, only up to what was seen', async () => {

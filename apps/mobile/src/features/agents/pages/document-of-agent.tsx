@@ -1,5 +1,6 @@
 import type { AgentPage } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { ScrollView } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
@@ -7,6 +8,7 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import { QueryView } from '@/queries/query-view';
 
+import { useReview } from '../artifacts/artifact-queries';
 import { agentKeys } from '../keys';
 import { AnswerText } from '../text/answer-text';
 
@@ -24,6 +26,11 @@ export function DocumentOfAgent({ page }: { readonly page: AgentPage }) {
       ),
     staleTime: Infinity,
   });
+  const isOpen = query.data !== undefined;
+  const { mutate: review } = useReview();
+  useEffect(() => {
+    if (isOpen) review({ contentIds: [page.id] });
+  }, [isOpen, review, page.id]);
   return (
     <QueryView query={query} loading="Getting the document…" failed="Could not get the document">
       {(text) => (

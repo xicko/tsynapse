@@ -7,7 +7,7 @@ const plain = { margin: 'auto', padding: 0, border: 0, background: 'none' } as c
 const fitted = { display: 'block', maxWidth: '100vw', maxHeight: '100vh' } as const;
 const whole = { display: 'block', maxWidth: 'none' } as const;
 
-export function ZoomPicture({ address, label, onFailed }: ZoomPictureProps) {
+export function ZoomPicture({ address, label, onFailed, onShown }: ZoomPictureProps) {
   const [large, setLarge] = useState(false);
   return (
     <div style={scrolling}>
@@ -23,6 +23,7 @@ export function ZoomPicture({ address, label, onFailed }: ZoomPictureProps) {
           draggable={false}
           style={large ? whole : fitted}
           onError={onFailed}
+          onLoad={onShown}
         />
       </button>
     </div>

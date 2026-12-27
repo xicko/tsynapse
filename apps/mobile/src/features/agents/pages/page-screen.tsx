@@ -55,21 +55,31 @@ type OfferedPageProps = {
   readonly sessionId: string;
   readonly place: PagePlace;
   readonly title: string;
+  readonly onShown?: () => void;
 };
 
-function OfferedPage({ sessionId, place, title }: OfferedPageProps) {
+function OfferedPage({ sessionId, place, title, onShown }: OfferedPageProps) {
   const { hubUrl } = useHub();
   const isBeside = usePanelPlace() === 'beside';
   const take = (offered: string) => {
     addToDraft(hubUrl, sessionDraft(sessionId), messageFrom(title, offered), '\n\n');
     if (!isBeside) closeBeside(sessionId);
   };
-  return <PageContent place={place} title={revealHidden(title)} words={words} onTake={take} />;
+  return (
+    <PageContent
+      place={place}
+      title={revealHidden(title)}
+      words={words}
+      onTake={take}
+      onState={(state) => state === 'shown' && onShown?.()}
+    />
+  );
 }
 
 type ShownPageProps = { readonly sessionId: string; readonly page: AgentPage };
 
 function ShownPage({ sessionId, page }: ShownPageProps) {
+  const { mutate: review } = useReview();
   return (
     <>
       {page.kept ? (
@@ -80,7 +90,12 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
       {page.markdown ? (
         <DocumentOfAgent page={page} />
       ) : (
-        <OfferedPage sessionId={sessionId} place={`/agent-pages/${page.id}`} title={page.title} />
+        <OfferedPage
+          sessionId={sessionId}
+          place={`/agent-pages/${page.id}`}
+          title={page.title}
+          onShown={() => review({ contentIds: [page.id] })}
+        />
       )}
     </>
   );
@@ -107,11 +122,6 @@ function AttachedPage({ sessionId, attachmentId }: AttachedPageProps) {
 
 function KnownPage({ sessionId, pageId }: PageOfSession) {
   const query = usePage(pageId);
-  const isOpen = query.data !== undefined;
-  const { mutate: review } = useReview();
-  useEffect(() => {
-    if (isOpen) review({ contentIds: [pageId] });
-  }, [isOpen, review, pageId]);
   return (
     <>
       <Head sessionId={sessionId} page={query.data} />

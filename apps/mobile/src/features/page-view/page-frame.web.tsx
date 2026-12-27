@@ -9,7 +9,7 @@ import { useOffers } from './use-offers';
 
 const wholeRoom = { display: 'block', width: '100%', height: '100%', border: 0 } as const;
 
-export function PageFrame({ place, title, onOffered }: PageFrameProps) {
+export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) {
   const hubAddress = useHubAddress();
   const frame = useRef<HTMLIFrameElement>(null);
   const { hear, isNoisy, listenAgain } = useOffers(onOffered);
@@ -32,6 +32,7 @@ export function PageFrame({ place, title, onOffered }: PageFrameProps) {
       sandbox="allow-scripts"
       src={framedAddress(hubAddress, place)}
       style={wholeRoom}
+      onLoad={() => onState?.('shown')}
     />
   );
 }

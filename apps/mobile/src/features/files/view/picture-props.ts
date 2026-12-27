@@ -4,4 +4,5 @@ export type PictureProps = {
   readonly fit: 'cover' | 'contain';
   readonly isShortLived?: boolean;
   readonly onFailed: () => void;
+  readonly onShown?: (() => void) | undefined;
 };

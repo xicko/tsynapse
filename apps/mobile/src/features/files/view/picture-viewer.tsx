@@ -11,10 +11,10 @@ type PictureViewerProps = {
   readonly name: string;
   readonly isShortLived?: boolean;
   readonly onClose: () => void;
+  readonly onShown?: () => void;
 };
 
-export function PictureViewer(props: PictureViewerProps) {
-  const { address, name, isShortLived = false, onClose } = props;
+export function PictureViewer({ address, name, onClose, onShown }: PictureViewerProps) {
   const { top } = useSafeAreaInsets();
   return (
     <Modal
@@ -30,8 +30,8 @@ export function PictureViewer(props: PictureViewerProps) {
           <ZoomPicture
             address={address}
             label={name}
-            isShortLived={isShortLived}
             onFailed={onClose}
+            onShown={onShown}
             onLeave={onClose}
           />
           <XStack position="absolute" t={top} l={0} r={0} p="$2" gap="$2" items="center">
