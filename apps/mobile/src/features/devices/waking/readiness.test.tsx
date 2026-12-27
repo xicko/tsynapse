@@ -1,4 +1,4 @@
-import type { WakeCheck } from '@tsynapse/api';
+import type { Node, WakeCheck } from '@tsynapse/api';
 import { screen } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -78,6 +78,29 @@ test('a computer whose node did not read it yet is not known', async () => {
   await openDevice({});
   expect(screen.getByText('Not known whether it can wake')).toBeOnTheScreen();
   expect(screen.getByText(/with tsynapse up to date/)).toBeOnTheScreen();
+});
+
+test('a computer that is on without waking says that, and not to turn it on', async () => {
+  const node: Node = {
+    id: 'desk',
+    name: 'desk',
+    displayName: 'desk',
+    os: 'linux',
+    arch: 'amd64',
+    version: '1',
+    connected: true,
+    connectedAt: '2026-03-02T08:00:00Z',
+    capabilities: ['terminal'],
+    withheldCapabilities: [],
+  };
+  const wakeHelp = { chance: 'no-card' as const, helpers: [] };
+  const device = createDevice({ id: 'desk', os: 'linux', wakeHelp });
+  hub.answer('get', '/devices', { items: [device] });
+  hub.answer('get', '/devices/{deviceId}', device);
+  hub.answer('get', '/nodes', { items: [node] });
+  await openApp(hub, '/devices/desk?tab=facts');
+  expect(await screen.findByText('tsynapse is not set up for waking there.')).toBeOnTheScreen();
+  expect(screen.queryByText(/with tsynapse up to date/)).toBeNull();
 });
 
 test('a MacBook says what holds on battery, and that a shutdown is different', async () => {

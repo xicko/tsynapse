@@ -4,6 +4,7 @@ import { Card, scale, Section } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import { useNode } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';
 
 import { CopyButton } from '../copy-button';
@@ -21,6 +22,7 @@ const firmware =
   'Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there.';
 const afterShutdown = 'A Mac wakes from sleep, but not after it was shut down.';
 const nothingRead = 'Known once the computer was on with tsynapse up to date.';
+const notOffered = 'tsynapse is not set up for waking there.';
 
 type FixRowProps = {
   readonly check: WakeCheck;
@@ -86,8 +88,10 @@ type ReadinessSectionProps = { readonly device: Device; readonly now: number };
 
 export function ReadinessSection({ device, now }: ReadinessSectionProps) {
   const { wakeReadiness: readiness, wakeHelp, hostsHub } = device;
+  const node = useNode(device.id);
   if (!isComputer(device) || hostsHub || !wakeHelp) return null;
   const { icon: Icon, color, title } = looks[readiness?.state ?? 'unknown'];
+  const whyUnread = !node || node.capabilities.includes('wake') ? nothingRead : notOffered;
   const isMac = readiness?.checks.some(({ name }) => name === 'network-access');
   return (
     <Section label="Waking">
@@ -101,7 +105,7 @@ export function ReadinessSection({ device, now }: ReadinessSectionProps) {
               {title}
             </Text>
             <Text fontSize="$2" color="$textMuted">
-              {readiness ? `Read ${timeAgo(readiness.readAt, now)}` : nothingRead}
+              {readiness ? `Read ${timeAgo(readiness.readAt, now)}` : whyUnread}
             </Text>
           </YStack>
         </XStack>
