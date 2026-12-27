@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	unixCommand    = `PATH="$PATH:/Applications/Tailscale.app/Contents/MacOS"; tailscale status >/dev/null && tailscale whois --json {address} | grep -q {device} && curl -fsS --noproxy '*' {hub}/api/v1/install.sh | sh`
-	windowsCommand = "tailscale status > $null; if ($? -and (tailscale whois --json {address} | Select-String {device} -Quiet)) { $web = New-Object Net.WebClient; $web.Proxy = $null; & ([scriptblock]::Create($web.DownloadString('{hub}/api/v1/install.ps1'))) }"
+	unixCommand    = `PATH="$PATH:/Applications/Tailscale.app/Contents/MacOS"; tailscale status >/dev/null && tailscale whois --json {address} | grep -q '"StableID": *"{device}"' && curl -fsS --noproxy '*' {hub}/api/v1/install.sh | sh`
+	windowsCommand = "tailscale status > $null; if ($? -and (tailscale whois --json {address} | Select-String '\"StableID\": *\"{device}\"' -Quiet)) { $web = New-Object Net.WebClient; $web.Proxy = $null; & ([scriptblock]::Create($web.DownloadString('{hub}/api/v1/install.ps1'))) }"
 )
 
 type Commands struct {

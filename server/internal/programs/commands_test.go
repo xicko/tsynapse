@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -42,5 +45,39 @@ func TestThereAreNoCommandsForAnAddressThatOnlyWorksHere(t *testing.T) {
 	}
 	if answer := get(t, serveFrom(t, ""), "hub.example.ts.net:7420", "/install-commands"); answer.Code != http.StatusNotFound {
 		t.Errorf("status = %d without programs, want %d", answer.Code, http.StatusNotFound)
+	}
+}
+
+func TestTheCommandRunsNothingOfAnotherDevice(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("this is the command for a shell")
+	}
+	answer := get(t, serveFrom(t, releaseOf(t, everyProgram())), "hub.example.ts.net:7420", "/install-commands")
+	var commands Commands
+	if err := json.Unmarshal(answer.Body.Bytes(), &commands); err != nil {
+		t.Fatal(err)
+	}
+	for described, runs := range map[string]bool{
+		`"StableID": "` + hubDevice + `"`:                           true,
+		`"StableID":"` + hubDevice + `"`:                            true,
+		`"StableID": "nOTHER", "Name": "` + hubDevice + `.ts.net."`: false,
+		`"StableID": "nOTHER", "DisplayName": "` + hubDevice + `"`:  false,
+		`"StableID": "` + hubDevice + `2"`:                          false,
+	} {
+		tools := t.TempDir()
+		for name, script := range map[string]string{
+			"tailscale": "[ \"$1\" = status ] || cat <<'WHO'\n{ \"Node\": { " + described + " } }\nWHO\n",
+			"curl":      "echo 'echo it runs'\n",
+		} {
+			if err := os.WriteFile(filepath.Join(tools, name), []byte("#!/bin/sh\n"+script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		command := exec.CommandContext(t.Context(), "sh", "-c", commands.Unix)
+		command.Env = append(os.Environ(), "PATH="+tools+":"+os.Getenv("PATH"))
+		said, _ := command.CombinedOutput()
+		if isRun := strings.Contains(string(said), "it runs"); isRun != runs {
+			t.Errorf("a device with %s: runs = %t, want %t\n%s", described, isRun, runs, said)
+		}
 	}
 }
