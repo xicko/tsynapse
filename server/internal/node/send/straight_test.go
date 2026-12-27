@@ -54,6 +54,26 @@ func TestAFileGoesStraightToAComputer(t *testing.T) {
 	}
 }
 
+func TestManyFilesShareOneConnectionToAComputer(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, 3000)
+	callers := map[string]bool{}
+	next := b.computer.server.Config.Handler
+	b.computer.server.Config.Handler = http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		callers[request.RemoteAddr] = true
+		next.ServeHTTP(response, request)
+	})
+	for range 3 {
+		b.uploadID = b.computer.put(3000)
+		if way, err := b.sender.Send(t.Context(), Parcel{Path: write(t, someContent(3000)), Recipient: Recipient{ID: thisComputer}}); way != Direct || err != nil {
+			t.Fatalf("Send() = %q, %v", way, err)
+		}
+	}
+	if len(callers) != 1 {
+		t.Fatalf("three files took %d connections, want 1", len(callers))
+	}
+}
+
 func TestADirectFileSurvivesInterruptions(t *testing.T) {
 	t.Parallel()
 	content := someContent(4500)

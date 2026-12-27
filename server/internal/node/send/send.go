@@ -78,6 +78,12 @@ type Sender struct {
 
 	mutex          sync.Mutex
 	straightPhones map[string]bool
+	computers      map[string]reachedComputer
+}
+
+type reachedComputer struct {
+	address  string
+	requests *node.HubRequests
 }
 
 func New(options Options) (*Sender, error) {
@@ -102,7 +108,24 @@ func New(options Options) (*Sender, error) {
 		toHub:   semaphore.NewWeighted(1),
 
 		straightPhones: map[string]bool{},
+		computers:      map[string]reachedComputer{},
 	}, nil
+}
+
+func (s *Sender) computerAt(address, deviceID string) (*node.HubRequests, error) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if known, found := s.computers[deviceID]; found && known.address == address {
+		return known.requests, nil
+	}
+	settings := s.options.Settings
+	settings.HubURL, settings.HubDevice, settings.StateDir = address, deviceID, ""
+	requests, err := node.NewHubRequests(settings)
+	if err != nil {
+		return nil, fmt.Errorf("the address of the computer: %w", err)
+	}
+	s.computers[deviceID] = reachedComputer{address: address, requests: requests}
+	return requests, nil
 }
 
 func oneAtATime[News any](telling *sync.Mutex, tell func(News)) func(News) {
@@ -313,11 +336,9 @@ func (d delivery) tryStraight(ctx context.Context) (start, reached int64, err er
 	if err != nil {
 		return -1, -1, err
 	}
-	settings := d.sender.options.Settings
-	settings.HubURL, settings.HubDevice, settings.StateDir = introduced.ComputerURL, d.parcel.Recipient.ID, ""
-	requests, err := node.NewHubRequests(settings)
+	requests, err := d.sender.computerAt(introduced.ComputerURL, d.parcel.Recipient.ID)
 	if err != nil {
-		return -1, -1, fmt.Errorf("the address of the computer: %w", err)
+		return -1, -1, err
 	}
 	computer := peer{requests: requests, key: introduced.SenderKey, proof: introduced.ReceiverKey}
 	from, err := computer.upload(ctx, introduced.UploadID)
