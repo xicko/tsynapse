@@ -153,6 +153,12 @@ func TestAProblemAndTheEndOfAJobStartRules(t *testing.T) {
 	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
 	bench.wantRan(wakeDesk)
 
+	bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "heat"})
+	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID, IsNoNews: true})
+	bench.wantRan(runReport, wakeDesk)
+	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
+	bench.wantRan(wakeDesk)
+
 	delete(bench.actions.names, runReport)
 	if trial := bench.try(failed); trial.Problem != "The job that starts it is gone" {
 		t.Errorf("the trial says %+v", trial)

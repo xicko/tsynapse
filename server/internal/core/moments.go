@@ -22,6 +22,7 @@ type Moment struct {
 	Texts    []string
 	Problem  string
 	JobID    string
+	IsNoNews bool
 }
 
 type TellMoment func(moment Moment)

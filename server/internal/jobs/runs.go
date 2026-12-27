@@ -82,13 +82,11 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 	}
 	result := s.perform(ctx, job, run)
 	recorded := s.record(ctx, job, run.ID, result)
-	isNews := recorded && ctx.Err() == nil && result.isNews(job)
+	isNews := ctx.Err() == nil && result.isNews(job)
 	release()
 	if recorded {
 		s.publish(request.jobID)
-	}
-	if isNews {
-		s.tellEnd(job.ID, result.failed)
+		s.tellEnd(job.ID, result.failed, isNews)
 	}
 }
 

@@ -20,6 +20,9 @@ type momentsTold struct {
 func (m *momentsTold) note(moment core.Moment) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
+	if moment.IsNoNews {
+		return
+	}
 	m.told = append(m.told, moment.Kind)
 	m.jobs = append(m.jobs, moment.JobID)
 }

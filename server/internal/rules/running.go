@@ -55,6 +55,9 @@ func (s *Service) Run(ctx context.Context) error {
 
 func (s *Service) react(ctx context.Context, moment core.Moment) {
 	causedBy := s.causes.of(moment, s.dependencies.Now())
+	if moment.IsNoNews {
+		return
+	}
 	rows, err := s.queries.ListRulesFor(ctx, store.ListRulesForParams{Kind: string(moment.Kind), DeviceID: moment.DeviceID})
 	if err != nil {
 		if ctx.Err() == nil {

@@ -11,12 +11,12 @@ func (s *Service) TellMoments(tell core.TellMoment) {
 	s.tell = tell
 }
 
-func (s *Service) tellEnd(jobID uuid.UUID, failed bool) {
+func (s *Service) tellEnd(jobID uuid.UUID, failed, isNews bool) {
 	kind := core.MomentJobDone
 	if failed {
 		kind = core.MomentJobFailed
 	}
-	s.tell(core.Moment{Kind: kind, JobID: jobID.String()})
+	s.tell(core.Moment{Kind: kind, JobID: jobID.String(), IsNoNews: !isNews})
 }
 
 func (o outcome) isNews(job store.Job) bool {

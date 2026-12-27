@@ -405,8 +405,8 @@ func (s *Service) settleRun(ctx context.Context, run store.JobRun, progress core
 		s.tellOver(ctx, ended)
 	}
 	s.publish(run.JobID)
-	if isSettled && progress.State != core.PromptDropped {
-		s.tellEnd(run.JobID, progress.State == core.PromptFailed)
+	if isSettled {
+		s.tellEnd(run.JobID, progress.State == core.PromptFailed, progress.State != core.PromptDropped)
 	}
 	return nil
 }
