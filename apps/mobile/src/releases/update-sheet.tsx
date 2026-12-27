@@ -9,7 +9,6 @@ import {
 } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
-import { YStack } from 'tamagui';
 
 import { useUpdateOfferStore, type OfferPhase, type UpdateOffer } from './update-offer';
 
