@@ -30,7 +30,12 @@ function Alone() {
 const show = (content: ReactElement) =>
   renderWithHub(hub, <ArrivesTogether loading={loading}>{content}</ArrivesTogether>);
 
-const pass = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
+const step = 50;
+const pass = async (time: number) => {
+  for (let passed = 0; passed < time; passed += step) {
+    await act(() => jest.advanceTimersByTimeAsync(step));
+  }
+};
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -59,6 +64,21 @@ test('does not wait longer than a moment, and a late part knows that it is late'
   show(<Above />);
   await pass(450);
   expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+  gate.open();
+  await pass(100);
+  expect(screen.getByText('One line')).toBeOnTheScreen();
+  expect(screen.queryByText(loading)).not.toBeOnTheScreen();
+});
+
+test('takes no part any more in its last moment, so that nothing opens in sight', async () => {
+  const gate = createGate();
+  hub.answer('get', '/nodes', async () => {
+    await gate.pass();
+    return { items: [] };
+  });
+  show(<Above />);
+  await pass(350);
+  expect(screen.getByText(loading)).toBeOnTheScreen();
   gate.open();
   await pass(100);
   expect(screen.getByText('One line')).toBeOnTheScreen();

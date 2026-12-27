@@ -1,37 +1,44 @@
-import { FadeIn, UnseenWhile } from '@tsynapse/ui';
+import { afterTwoFrames, FadeIn, UnseenWhile } from '@tsynapse/ui';
 import { createContext, use, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AwaitedParts, useAwaitedParts } from './awaited-parts';
 import { WaitingState } from './waiting-state';
 
-const patience = 400;
-const drawsWithin = 80;
+const patience = 320;
+const drawsWithin = 50;
 const page = { flex: 1, minHeight: 0 } as const;
 
-const IsShown = createContext(true);
+const TakesNoMore = createContext(true);
 
 function useHold(isHere: boolean, still: boolean) {
   const { parts, count } = useAwaitedParts();
   const [isOver, setOver] = useState(still);
   const [wasHeld, setWasHeld] = useState(false);
+  const [takesNoMore, setTakesNoMore] = useState(false);
   const mayHold = isHere && !isOver;
   if (mayHold && count > 0 && !wasHeld) setWasHeld(true);
-  const isComplete = wasHeld && count === 0;
+  const isComplete = wasHeld && (count === 0 || takesNoMore);
 
   useEffect(() => {
     if (!mayHold) return undefined;
-    const timer = setTimeout(() => setOver(true), wasHeld ? patience : 0);
+    const timer = wasHeld
+      ? setTimeout(() => setTakesNoMore(true), patience)
+      : setTimeout(() => setOver(true), 0);
     return () => clearTimeout(timer);
   }, [mayHold, wasHeld]);
 
   useEffect(() => {
     if (!mayHold || !isComplete) return undefined;
-    const timer = setTimeout(() => setOver(true), drawsWithin);
-    return () => clearTimeout(timer);
+    let cancel = () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      cancel = afterTwoFrames(() => setOver(true));
+    }, drawsWithin);
+    return () => cancel();
   }, [mayHold, isComplete]);
 
-  return { parts, isHeld: mayHold && wasHeld };
+  const isHeld = mayHold && wasHeld;
+  return { parts, isHeld, takesNoMore: takesNoMore || !isHeld };
 }
 
 type ArrivesTogetherProps = {
@@ -43,18 +50,18 @@ type ArrivesTogetherProps = {
 
 export function ArrivesTogether({ loading, shape, still = false, children }: ArrivesTogetherProps) {
   const isHere = children !== undefined;
-  const { parts, isHeld } = useHold(isHere, still);
+  const { parts, isHeld, takesNoMore } = useHold(isHere, still);
   return (
     <View style={page}>
       {isHere ? (
         <AwaitedParts value={parts}>
-          <IsShown value={!isHeld}>
+          <TakesNoMore value={takesNoMore}>
             <UnseenWhile unseen={isHeld}>
               <FadeIn still={still || shape !== undefined} waits={isHeld} style={page}>
                 {children}
               </FadeIn>
             </UnseenWhile>
-          </IsShown>
+          </TakesNoMore>
         </AwaitedParts>
       ) : null}
       {!isHere || isHeld ? (
@@ -69,9 +76,9 @@ export function ArrivesTogether({ loading, shape, still = false, children }: Arr
 export type WhenItComes = 'in time' | 'late';
 
 export function useCameLate(isHere: boolean): boolean {
-  const isShown = use(IsShown);
+  const takesNoMore = use(TakesNoMore);
   const [cameLate, setCameLate] = useState(isHere ? false : undefined);
-  if (isHere && cameLate === undefined) setCameLate(isShown);
+  if (isHere && cameLate === undefined) setCameLate(takesNoMore);
   return cameLate ?? false;
 }
 

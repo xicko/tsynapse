@@ -13,6 +13,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
 import { scale } from '../theme/scale';
+import { afterTwoFrames } from '../motion/after-two-frames';
 import { useUnseen } from '../motion/unseen';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
@@ -48,13 +49,6 @@ function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
 type FoldProps = RevealProps & { readonly openAtFirst: boolean; readonly duration: number };
 
 const InsideMoves = createContext<() => void>(() => undefined);
-
-function afterTwoFrames(then: () => void): () => void {
-  let frame = requestAnimationFrame(() => {
-    frame = requestAnimationFrame(then);
-  });
-  return () => cancelAnimationFrame(frame);
-}
 
 function useOpening(open: boolean, openAtFirst: boolean, duration: number) {
   const wasOpen = useRef(openAtFirst);
