@@ -243,6 +243,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 	made.outcomes = s.outcomes
 	made.follow = s.follow
 	made.devices = s.dependencies.Devices
+	made.settings = s.dependencies.Settings
 	made.bark = openBark(s.isRefused, s.pace.timeout, links)
 	s.bark.Store(made.bark)
 	if settings.FCMCredentialsFile != "" {

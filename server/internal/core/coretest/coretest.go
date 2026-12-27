@@ -299,6 +299,7 @@ type Devices struct {
 	machines  map[string]ReportedMachine
 	batteries []ReportedBattery
 	used      []string
+	phones    []string
 
 	controlled map[string]int
 }
@@ -326,10 +327,22 @@ func (d *Devices) List(context.Context) ([]core.Device, error) {
 	return d.Items, nil
 }
 
+func (d *Devices) PhonesInUse() []string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return slices.Clone(d.phones)
+}
+
 func (d *Devices) QuietingPhones() []string {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	return slices.Clone(d.used)
+}
+
+func (d *Devices) UsePhones(deviceIDs ...string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.phones = deviceIDs
 }
 
 func (d *Devices) Use(deviceIDs ...string) {

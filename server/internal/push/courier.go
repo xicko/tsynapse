@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -41,7 +42,8 @@ type courier struct {
 	outcomes *outcomes
 	follow   follower
 
-	devices core.Devices
+	devices  core.Devices
+	settings core.Settings
 
 	withdrawals  *withdrawals
 	nudges       map[core.NudgeAbout]*nudges
@@ -90,6 +92,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 		}
 		targets = append(targets, target{provider: row.Provider, deviceID: row.DeviceID})
 	}
+	outgoing.QuietOn = slices.Concat(outgoing.QuietOn, c.phonesAtRest(ctx, outgoing, targets))
 	c.begins(ctx, outgoing, targets)
 	for _, to := range targets {
 		c.enqueue(to, outgoing.on(to.deviceID))

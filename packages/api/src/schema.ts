@@ -8283,6 +8283,8 @@ export interface components {
       readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
       readonly quietWhileInUse?: boolean;
+      /** @description While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them */
+      readonly ringsOnPhoneInUse?: boolean;
       /** @description When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that */
       readonly sumUpNotifications?: boolean;
       /** @description The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it */
@@ -8746,6 +8748,7 @@ export interface components {
       readonly clipboardShared?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
+      readonly ringsOnPhoneInUse?: boolean;
       readonly sumUpNotifications?: boolean;
       readonly timeZone?: string;
       readonly wakeEnabled?: boolean;

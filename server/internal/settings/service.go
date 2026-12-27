@@ -60,6 +60,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		SumUpNotifications: row.SumUpNotifications,
 
 		AgentsReadNotifications: row.AgentsReadNotifications,
+		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
 		AgentPolicies:         plainPolicies(byAgent),
 		AgentPolicyExceptions: plainPolicies(byNode),
@@ -85,6 +86,7 @@ func toSettings(row store.Setting) (Settings, error) {
 		SumUpNotifications: row.SumUpNotifications,
 
 		AgentsReadNotifications: row.AgentsReadNotifications,
+		RingsOnPhoneInUse:       row.RingsOnPhoneInUse,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,

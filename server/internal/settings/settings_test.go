@@ -45,6 +45,14 @@ func TestSettings(t *testing.T) {
 		t.Fatalf("Current() = %+v, %v", current, err)
 	}
 
+	if current.RingsOnPhoneInUse {
+		t.Fatal("one phone rings alone although nobody chose it")
+	}
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"ringsOnPhoneInUse": true}).Code, http.StatusOK)
+	if current, err = service.Current(t.Context()); err != nil || !current.RingsOnPhoneInUse {
+		t.Fatalf("Current() = %+v, %v", current, err)
+	}
+
 	response = api.Patch("/settings", map[string]any{"unknown": true})
 	coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
 }

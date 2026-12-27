@@ -11068,6 +11068,10 @@
             "description": "While somebody works at a computer that shows a message too, it reaches the phones without a sound",
             "type": "boolean"
           },
+          "ringsOnPhoneInUse": {
+            "description": "While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them",
+            "type": "boolean"
+          },
           "sumUpNotifications": {
             "description": "When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that",
             "type": "boolean"
@@ -12310,6 +12314,9 @@
             "type": "string"
           },
           "quietWhileInUse": {
+            "type": "boolean"
+          },
+          "ringsOnPhoneInUse": {
             "type": "boolean"
           },
           "sumUpNotifications": {

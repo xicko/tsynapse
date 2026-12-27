@@ -98,16 +98,16 @@ func (u *uses) since(deviceID string, now time.Time) *time.Time {
 	return &last.since
 }
 
-func (u *uses) quietingPhones(now time.Time) []string {
+func (u *uses) which(now time.Time, isWanted func(use) bool) []string {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	var quieting []string
+	var found []string
 	for deviceID, last := range u.byDevice {
-		if now.Before(last.until) && !last.phonesRing {
-			quieting = append(quieting, deviceID)
+		if now.Before(last.until) && isWanted(last) {
+			found = append(found, deviceID)
 		}
 	}
-	return quieting
+	return found
 }
 
 func (u *uses) forgetSilent(now time.Time) []string {
@@ -141,8 +141,12 @@ func (s *Service) putActivity(ctx context.Context, input *ActivityInput) (*core.
 	return nil, nil
 }
 
+func (s *Service) PhonesInUse() []string {
+	return s.uses.which(s.dependencies.Now(), func(one use) bool { return one.phonesRing })
+}
+
 func (s *Service) QuietingPhones() []string {
-	return s.uses.quietingPhones(s.dependencies.Now())
+	return s.uses.which(s.dependencies.Now(), func(one use) bool { return !one.phonesRing })
 }
 
 func (s *Service) Control(deviceID string) (letGo func()) {

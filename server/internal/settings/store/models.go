@@ -24,4 +24,5 @@ type Setting struct {
 	AgentPolicyExceptions   []byte
 	MorningAt               string
 	TimeZone                string
+	RingsOnPhoneInUse       bool
 }

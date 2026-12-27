@@ -134,6 +134,7 @@ type Device struct {
 type Devices interface {
 	Find(ctx context.Context, deviceID string) (Device, error)
 	List(ctx context.Context) ([]Device, error)
+	PhonesInUse() []string
 	QuietingPhones() []string
 	Control(deviceID string) (letGo func())
 	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
@@ -230,6 +231,8 @@ type SettingsValues struct {
 	SumUpNotifications bool
 
 	AgentsReadNotifications bool
+
+	RingsOnPhoneInUse bool
 
 	AgentPolicies         map[string]string
 	AgentPolicyExceptions map[string]string

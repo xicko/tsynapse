@@ -117,6 +117,9 @@ func TestAPhoneInUseHoldsLongerAndLetsPhonesRing(t *testing.T) {
 	if quieting := bench.service.QuietingPhones(); len(quieting) != 0 {
 		t.Fatalf("%q quiet the phones", quieting)
 	}
+	if inUse := bench.service.PhonesInUse(); !slices.Equal(inUse, []string{phoneID}) {
+		t.Fatalf("phones in use = %q", inUse)
+	}
 	bench.clock.advance(10*time.Minute - time.Second)
 	if bench.device(phoneID).InUseSince == nil {
 		t.Fatal("the phone is forgotten too early")

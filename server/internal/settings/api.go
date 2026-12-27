@@ -29,6 +29,8 @@ type Settings struct {
 
 	AgentsReadNotifications bool `json:"agentsReadNotifications" required:"false" doc:"An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any"`
 
+	RingsOnPhoneInUse bool `json:"ringsOnPhoneInUse" required:"false" doc:"While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them"`
+
 	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
 	AgentPolicyExceptions map[string]AgentPolicy `json:"agentPolicyExceptions" required:"false" doc:"The same for all agents of a single computer, by the id of its node. It goes before agentPolicies"`
 }
@@ -47,6 +49,8 @@ type UpdateSettingsInput struct {
 		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
 
 		AgentsReadNotifications *bool `json:"agentsReadNotifications,omitempty" doc:"Only a device that may trust computers can turn this on, usually a phone"`
+
+		RingsOnPhoneInUse *bool `json:"ringsOnPhoneInUse,omitempty"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -98,6 +102,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		SumUpNotifications: input.Body.SumUpNotifications,
 
 		AgentsReadNotifications: input.Body.AgentsReadNotifications,
+		RingsOnPhoneInUse:       input.Body.RingsOnPhoneInUse,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,
