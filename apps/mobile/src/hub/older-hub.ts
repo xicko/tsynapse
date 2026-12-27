@@ -14,7 +14,7 @@ function isUnknownToHub(error: unknown): boolean {
   return (
     hasUnknownProperty(error) ||
     unknownKinds.includes(problem?.type) ||
-    (status === 404 && problem?.detail?.startsWith('no route for ') === true) ||
+    (status === 404 && /^no route for /i.test(problem?.detail ?? '')) ||
     (status === 422 &&
       problem?.errors?.some(({ message }) => message === 'unknown query parameter') === true)
   );

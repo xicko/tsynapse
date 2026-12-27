@@ -23,6 +23,7 @@ test.each<[number, Partial<ErrorModel>]>([
 
 test.each<[number, Partial<ErrorModel>]>([
   [404, { detail: 'no route for GET /api/v1/later' }],
+  [404, { detail: 'No route for GET /api/v1/later' }],
   [422, { errors: [{ message: 'unexpected property' }] }],
   [422, { errors: [{ message: 'unknown query parameter' }] }],
 ])('an older hub is told by its words (%i %o)', (status, problem) => {
