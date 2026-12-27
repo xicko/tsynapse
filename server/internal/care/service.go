@@ -42,7 +42,7 @@ func New(dependencies core.Dependencies, checks []core.Check) *Service {
 
 func (s *Service) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
-		s.report(ctx, "", s.look(ctx))
+		s.report(ctx, "", s.Look(ctx))
 		select {
 		case <-ctx.Done():
 		case <-time.After(lookEvery):
@@ -51,7 +51,7 @@ func (s *Service) Run(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) look(ctx context.Context) error {
+func (s *Service) Look(ctx context.Context) error {
 	stored, err := s.queries.ListProblems(ctx)
 	if err != nil {
 		return fmt.Errorf("read the known problems: %w", err)

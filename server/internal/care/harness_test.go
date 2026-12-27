@@ -58,7 +58,7 @@ func (b *bench) find(kind string, findings ...core.Finding) {
 func (b *bench) look(times int) {
 	b.t.Helper()
 	for range times {
-		if err := b.service.look(b.t.Context()); err != nil {
+		if err := b.service.Look(b.t.Context()); err != nil {
 			b.t.Fatal(err)
 		}
 		b.now = b.now.Add(lookEvery)

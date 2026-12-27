@@ -96,7 +96,7 @@ func (s *Service) sync(ctx context.Context) error {
 	before := s.presence.sightings
 	alerts := s.presence.next(observed, &s.power, s.dependencies.Now())
 	s.tellAll(onAndOff(before, s.presence.sightings, observed))
-	s.sendAlerts(ctx, s.withoutExpected(ctx, alerts))
+	s.sendAlerts(ctx, s.withoutOutages(ctx, s.withoutExpected(ctx, alerts)))
 	return nil
 }
 

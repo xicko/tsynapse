@@ -66,6 +66,9 @@ func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
 		return nil, fmt.Errorf("read which computers are gone: %w", err)
 	}
 	now := s.dependencies.Now()
+	if _, err := s.outagesAmong(ctx, s.crewsWithoutHub(rows, now), now); err != nil {
+		return nil, err
+	}
 	var findings []core.Finding
 	for _, row := range rows {
 		device := row.Device
@@ -83,7 +86,7 @@ func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
 			if err != nil {
 				return nil, err
 			}
-			if isExpected && now.Sub(*device.LastSeenAt) >= goneAfter {
+			if isExpected && now.Sub(*device.LastSeenAt) >= goneAfter && !s.outages.wasLately(placeOf(row), now) {
 				finding = aboutGone(finding, name)
 			}
 		}

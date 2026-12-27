@@ -38,7 +38,14 @@ Two devices are at the same place when they are on the same real network, like t
 
 **Home, away or unknown** (`GET /presence`) says where the phone is that the owner carries. Home counts at once, away only after some minutes. When it looks as if the internet at home failed, or a phone is silent for long, the answer is `unknown`, and whoever uses it has to say what happens then.
 
-**What it cannot tell apart:** two homes of one owner behind one shared public address with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place.
+**A whole place that goes offline is one message,** with the time and the devices in it, and one when it is back. The hub sees no router, so it goes by its devices: all are gone, at least two of them left within 5 minutes, and one is a computer that [should be on](operation.md#problems). Without such a computer nobody knows if they were only turned off.
+
+- **The message comes after 5 minutes,** because a router needs a few to start again.
+- **"Now offline" of a single device waits up to 3 minutes** for others to follow, and only at a place where that can happen. When a node there still answers, the network works, and it is told at once.
+- **Computers get 10 minutes to start** after the place is back, before one is reported as gone.
+- **The place of the hub is left out.** Without internet there the hub reaches nobody.
+
+**What it cannot tell apart:** two homes of one owner behind one shared public address with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place. A computer and a system inside of it, such as Linux in WSL, are two devices, so when nothing else is on there, its failure looks like that of the place.
 
 ## Batteries
 

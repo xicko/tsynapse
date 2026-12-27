@@ -100,6 +100,7 @@ What `care` does with it:
 | `disk`, `computer-disk` | a disk is low or fills up fast, see below |
 | `computer-heat` | the processor of a computer was at its limit on average for 10 minutes: what its sensor calls critical, or else 100 °C, on a Mac 110 °C. With little to do, 15 °C below that is enough, because a fan that stands still shows there first |
 | `computer-gone` | a computer that should be on has been gone for 10 minutes, and nobody turned it off with tsynapse. The hub finds these by itself: on in 95 percent of the 7 days before, of which it knows at least 3. `alwaysOn` in the settings of the device says yes or no instead. It takes the place of "Now offline" for that computer |
+| `place-offline` | all devices at one place, such as the home, [went offline together](devices.md#places) 5 minutes ago. It takes the place of the messages about each of them, and is urgent as they are |
 | `files-folder` | the folder for files cannot be opened, or belongs to another database |
 | `push` | a push service refuses the hub or no longer knows an iPhone, or no message got through for 30 minutes and 5 tries |
 | `node-link` | a computer has been online for 30 minutes and its node is not linked |
