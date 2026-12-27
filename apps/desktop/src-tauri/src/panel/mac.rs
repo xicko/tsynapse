@@ -131,12 +131,17 @@ fn under_the_menu_bar(icon: Option<NSPoint>) -> Option<(f64, Area)> {
     let main_thread = MainThreadMarker::new()?;
     let screens = NSScreen::screens(main_thread);
     let first = screens.firstObject()?.frame();
-    let point = icon.unwrap_or_else(NSEvent::mouseLocation);
+    let frames: Vec<_> = screens.iter().map(|screen| screen.frame()).collect();
+    let point = on_a_screen(icon, &frames).unwrap_or_else(NSEvent::mouseLocation);
     let screen = screens
         .iter()
         .find(|screen| contains(screen.frame(), point))
         .or_else(|| NSScreen::mainScreen(main_thread))?;
     Some((point.x, area_from_the_top(screen.visibleFrame(), first)))
+}
+
+fn on_a_screen(icon: Option<NSPoint>, screens: &[NSRect]) -> Option<NSPoint> {
+    icon.filter(|icon| screens.iter().any(|screen| contains(*screen, *icon)))
 }
 
 fn middle_of(NSRect { origin, size }: NSRect) -> NSPoint {
@@ -179,6 +184,15 @@ mod tests {
         );
         let higher_one = NSRect::new(NSPoint::new(1440.0, 200.0), NSSize::new(1920.0, 1055.0));
         assert_eq!(area_from_the_top(higher_one, FIRST).top, -355.0);
+    }
+
+    #[test]
+    fn an_icon_without_room_in_the_menu_bar_is_on_no_screen() {
+        let in_the_bar = NSPoint::new(1200.0, 888.0);
+        let pushed_out = NSPoint::new(-3896.0, 888.0);
+        assert_eq!(on_a_screen(Some(in_the_bar), &[FIRST]), Some(in_the_bar));
+        assert_eq!(on_a_screen(Some(pushed_out), &[FIRST]), None);
+        assert_eq!(on_a_screen(None, &[FIRST]), None);
     }
 
     #[test]
