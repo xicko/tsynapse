@@ -74,6 +74,7 @@ A web page that the agent read can make it write anything, so the app treats its
 - **The address of a remote** loses its login and token before it leaves the computer.
 - **Limits of an account** are asked from the program. The node reads no file with a login. The name of the account, usually an email address, is in the database of the hub.
 - **Tokens are counted** in the conversation files. Only numbers and times leave the computer.
+- **Conversations are searched and read only for a person with a login,** and only when they began in a folder where agents may work. The node says how many it left out. The text goes through the hub to the app that asked. The hub does not store or log it, and neither what was searched.
 - **The hub finds the type of an attachment in its content.** Only PNG, JPEG, GIF and WebP are pictures, everything else is a download. On the computer they lie outside of the project, for that user only. Text in a picture can try to give orders, and the policy stays the same.
 - **What the node offers an agent on loopback** needs a random token of that run and refuses browsers. The one for requests can only ask.
 - **Never logged and never in a push message:** prompts, output, arguments, questions, answers and names of files. A push names the session, the computer and the tool, the one of the morning only numbers.

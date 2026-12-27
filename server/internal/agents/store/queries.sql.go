@@ -2592,6 +2592,41 @@ func (q *Queries) ListAgentChains(ctx context.Context, chainIds []uuid.UUID) ([]
 	return items, nil
 }
 
+const listAgentConversationsOnNode = `-- name: ListAgentConversationsOnNode :many
+SELECT kept.conversation::text
+FROM (
+    SELECT session.id::text AS conversation FROM agent_sessions AS session WHERE session.node_id = $1
+    UNION
+    SELECT session.resume_token FROM agent_sessions AS session WHERE session.node_id = $1
+    UNION
+    SELECT used.conversation
+    FROM agent_sessions AS session
+    JOIN agent_tokens AS used ON used.session_id = session.id
+    WHERE session.node_id = $1
+) AS kept
+WHERE kept.conversation <> ''
+`
+
+func (q *Queries) ListAgentConversationsOnNode(ctx context.Context, nodeID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAgentConversationsOnNode, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var kept_conversation string
+		if err := rows.Scan(&kept_conversation); err != nil {
+			return nil, err
+		}
+		items = append(items, kept_conversation)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentCrewNews = `-- name: ListAgentCrewNews :many
 SELECT note.id, note.worker_id, note.kind, note.body, note.at, note.told_at, worker.id, worker.group_id, worker.node_id, worker.provider, worker.directory, worker.title, worker.prompt, worker.model, worker.approval_policy, worker.state, worker.resume_token, worker.failure, worker.created_by, worker.created_at, worker.updated_at, worker.ended_at, worker.run, worker.node_instance, worker.node_event, worker.last_sequence, worker.agent_idle, worker.unanswered, worker.last_tool, worker.quiet_since, worker.told_quiet, worker.told_away, worker.request_key, worker.position, worker.pinned, worker.removed_through, worker.continues, worker.continue_at, worker.continue_told, worker.background, worker.is_question, worker.attachments, worker.plan, worker.worktree_from, worker.worktree_directory, worker.worktree_branch, worker.worktree_removed, worker.effort, worker.begun_model, worker.begun_effort, worker.begun_policy, worker.settings_event, worker.room_used, worker.room_size, worker.running_model, worker.running_effort, worker.queue_held, worker.archived, worker.tasks, worker.seen_through, worker.running_policy, worker.without_auto, worker.begun_by, worker.hands_over, worker.handed_from, worker.handed_for, worker.chain_id, worker.helpers, worker.helpers_revision, worker.project_id, worker.project_chosen, worker.is_worker, worker.forked_from, worker.forked_at, worker.tokens_counted_at, worker.asked_login, worker.asked_tags, worker.opinion_of, worker.opinion_at, worker.opinion_on
 FROM agent_crew_notes AS note

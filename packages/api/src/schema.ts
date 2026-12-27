@@ -263,6 +263,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-conversations': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Search one computer for conversations with an agent that were not started here, for example in a terminal */
+    readonly get: operations['search-agent-conversations'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-conversations/{conversationId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a part of a conversation that a computer keeps */
+    readonly get: operations['read-agent-conversation'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-files': {
     readonly parameters: {
       readonly query?: never;
@@ -3842,6 +3876,83 @@ export interface components {
     };
     readonly AgentCommandList: {
       readonly items: readonly components['schemas']['AgentCommand'][];
+    };
+    readonly AgentConversation: {
+      /** Format: date-time */
+      readonly changedAt: string;
+      /** @description The folder in which it began. It may be gone */
+      readonly directory: string;
+      /** @description The id that the agent itself gave to the conversation */
+      readonly id: string;
+      readonly provider: string;
+      /** Format: date-time */
+      readonly startedAt?: string;
+      /** @description The name that a person or the agent gave it, or the beginning of its first prompt */
+      readonly title: string;
+    };
+    readonly AgentConversationExcerpt: {
+      readonly after: string;
+      readonly before: string;
+      /** @enum {string} */
+      readonly kind: 'prompt' | 'message';
+      readonly match: string;
+      /**
+       * Format: int64
+       * @description Where the last message with the words is. Read the conversation from here to see it first
+       */
+      readonly position: number;
+    };
+    readonly AgentConversationHit: {
+      readonly conversation: components['schemas']['AgentConversation'];
+      /** @description Missing when the title and the folder already hold all the words */
+      readonly excerpt?: components['schemas']['AgentConversationExcerpt'];
+    };
+    readonly AgentConversationMessage: {
+      /** Format: date-time */
+      readonly at?: string;
+      /** @description True when the text was longer */
+      readonly cut?: boolean;
+      /**
+       * @description A prompt is from a person, a message from the agent
+       * @enum {string}
+       */
+      readonly kind: 'prompt' | 'message';
+      /** Format: int64 */
+      readonly position: number;
+      /**
+       * Format: int64
+       * @description How many tools the agent used since the message before this one
+       */
+      readonly steps?: number;
+      readonly text: string;
+    };
+    readonly AgentConversationPart: {
+      /**
+       * Format: int64
+       * @description Ask before this position for what was said earlier. Missing at the beginning
+       */
+      readonly before?: number;
+      readonly conversation: components['schemas']['AgentConversation'];
+      /**
+       * Format: int64
+       * @description Ask from this position for what was said later. Missing at the end
+       */
+      readonly from?: number;
+      /** @description The oldest first */
+      readonly items: readonly components['schemas']['AgentConversationMessage'][];
+    };
+    readonly AgentConversationSearch: {
+      /** @description False when there are more, or when the computer did not get through all of them in time */
+      readonly complete: boolean;
+      /**
+       * Format: int64
+       * @description How many conversations of this computer were not looked at, because their folder is not open for agents
+       */
+      readonly elsewhere: number;
+      /** @description The last changed first. Conversations of sessions are not among them, because the search for sessions finds those */
+      readonly items: readonly components['schemas']['AgentConversationHit'][];
+      /** @description True when tsynapse on that computer is too old to look for conversations */
+      readonly outdated?: boolean;
     };
     readonly AgentCount: {
       /**
@@ -8242,6 +8353,12 @@ export type AgentChangedFile = components['schemas']['AgentChangedFile'];
 export type AgentChoice = components['schemas']['AgentChoice'];
 export type AgentCommand = components['schemas']['AgentCommand'];
 export type AgentCommandList = components['schemas']['AgentCommandList'];
+export type AgentConversation = components['schemas']['AgentConversation'];
+export type AgentConversationExcerpt = components['schemas']['AgentConversationExcerpt'];
+export type AgentConversationHit = components['schemas']['AgentConversationHit'];
+export type AgentConversationMessage = components['schemas']['AgentConversationMessage'];
+export type AgentConversationPart = components['schemas']['AgentConversationPart'];
+export type AgentConversationSearch = components['schemas']['AgentConversationSearch'];
 export type AgentCount = components['schemas']['AgentCount'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
@@ -9030,6 +9147,81 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentCommandList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'search-agent-conversations': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer to ask. Ask each computer on its own, so that a slow one holds nobody up */
+        readonly nodeId: string;
+        /** @description Words that the title and the folder, or one message of a conversation hold, all of them, in any case */
+        readonly query: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentConversationSearch'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'read-agent-conversation': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        readonly provider: string;
+        /** @description Read what was said before this position. Without it and without from, the newest messages come */
+        readonly before?: number;
+        /** @description Read on from this position, with the message that is there. 0 is the beginning */
+        readonly from?: number;
+        readonly limit?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly conversationId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentConversationPart'];
         };
       };
       /** @description Error */

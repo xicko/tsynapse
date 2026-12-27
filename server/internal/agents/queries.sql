@@ -1291,37 +1291,16 @@ WHERE id = sqlc.arg('id') AND status = 'open' AND revision = sqlc.arg('revision'
 -- name: ChangeAgentTodo :one
 UPDATE agent_todos SET status = $2, settled_at = $3, later_until = $4 WHERE id = $1 RETURNING *;
 
--- name: ListAgentOpinions :many
-SELECT sqlc.embed(agent_sessions), coalesce(said.kind, '')::text AS said_kind, coalesce(said.body, '')::text AS said
-FROM agent_sessions
-LEFT JOIN LATERAL (
-    SELECT agent_events.kind, agent_events.body FROM agent_events
-    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind IN ('message', 'error')
-    ORDER BY agent_events.sequence DESC
-    LIMIT 1
-) AS said ON true
-WHERE agent_sessions.opinion_of = sqlc.arg('judged')::uuid
-ORDER BY agent_sessions.id DESC
-LIMIT sqlc.arg('row_limit')::bigint;
-
--- name: ListAgentOpinionsToRest :many
-SELECT id FROM agent_sessions
-WHERE opinion_of IS NOT NULL AND state = 'idle' AND background = 0 AND helpers = 0
-    AND NOT EXISTS (SELECT 1 FROM agent_messages WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting')
-ORDER BY id;
-
--- name: AverageTokensOfAgentOpinions :many
-WITH counted AS (
-    SELECT session.id, session.provider,
-        sum(used.input) AS input, sum(used.cache_write) AS cache_write, sum(used.cache_read) AS cache_read, sum(used.output) AS output,
-        row_number() OVER (PARTITION BY session.provider ORDER BY session.id DESC) AS age
+-- name: ListAgentConversationsOnNode :many
+SELECT kept.conversation::text
+FROM (
+    SELECT session.id::text AS conversation FROM agent_sessions AS session WHERE session.node_id = sqlc.arg('node_id')
+    UNION
+    SELECT session.resume_token FROM agent_sessions AS session WHERE session.node_id = sqlc.arg('node_id')
+    UNION
+    SELECT used.conversation
     FROM agent_sessions AS session
     JOIN agent_tokens AS used ON used.session_id = session.id
-    WHERE session.opinion_of IS NOT NULL
-    GROUP BY session.id
-)
-SELECT provider, avg(input)::bigint AS input, avg(cache_write)::bigint AS cache_write, avg(cache_read)::bigint AS cache_read, avg(output)::bigint AS output
-FROM counted
-WHERE age <= sqlc.arg('newest')::bigint
-GROUP BY provider
-ORDER BY provider;
+    WHERE session.node_id = sqlc.arg('node_id')
+) AS kept
+WHERE kept.conversation <> '';

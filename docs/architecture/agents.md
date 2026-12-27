@@ -59,12 +59,14 @@ A helper that an agent starts has a timeline of its own, and the session keeps o
 
 "Ask anything" starts a session in an empty folder of the node, without a project. The hub sorts who can answer by the room in the limits of the accounts, and the app names the one it asks.
 
-### A second opinion
+### Conversations that a computer keeps
 
-Another agent, or a new session of the same one, reads a plan or an answer and says what it thinks. It is an ordinary session with `opinionOf`, so it can be read, stopped and asked further, but no list, project or count has it. Its program ends after the answer, and it goes when the session that it is about is deleted.
+Claude Code and Codex keep every conversation in files, also those from an ordinary terminal. The search on the page Agents asks each computer that is on, and the node reads the files at that moment (`node/agent/conversations`). It keeps no index: 1.3 GB take 1 to 2 seconds, and between searches nothing runs.
 
-- **Only a press starts one,** one at a time for a session. It never waits for a limit, goes on after a restart or is handed over.
-- **Before that the hub says what it takes:** the length of the text, what the last ones took, and what is left of the limit. An account with less than 10 % left is not asked.
+- **The files are only read,** the newest first. After 9 seconds the node answers with what it has and says that there is more.
+- **The hub names the conversations of its own sessions,** so the node leaves those out and each one is found once.
+- **A position is the place of a line in its file.** The files only grow, so it stays right, and a part of a long conversation is read without the rest.
+- **Not found:** what helpers said, the output of tools, and conversations that Codex has compressed, which it does not do by default.
 
 ### Ending an agent
 

@@ -809,6 +809,193 @@
         ],
         "type": "object"
       },
+      "AgentConversation": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "directory": {
+            "description": "The folder in which it began. It may be gone",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id that the agent itself gave to the conversation",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name that a person or the agent gave it, or the beginning of its first prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "title",
+          "directory",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentConversationExcerpt": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prompt",
+              "message"
+            ],
+            "type": "string"
+          },
+          "match": {
+            "type": "string"
+          },
+          "position": {
+            "description": "Where the last message with the words is. Read the conversation from here to see it first",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "kind",
+          "before",
+          "match",
+          "after"
+        ],
+        "type": "object"
+      },
+      "AgentConversationHit": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/AgentConversation"
+          },
+          "excerpt": {
+            "$ref": "#/components/schemas/AgentConversationExcerpt",
+            "description": "Missing when the title and the folder already hold all the words"
+          }
+        },
+        "required": [
+          "conversation"
+        ],
+        "type": "object"
+      },
+      "AgentConversationMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cut": {
+            "description": "True when the text was longer",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "A prompt is from a person, a message from the agent",
+            "enum": [
+              "prompt",
+              "message"
+            ],
+            "type": "string"
+          },
+          "position": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "steps": {
+            "description": "How many tools the agent used since the message before this one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "kind",
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentConversationPart": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "description": "Ask before this position for what was said earlier. Missing at the beginning",
+            "format": "int64",
+            "type": "integer"
+          },
+          "conversation": {
+            "$ref": "#/components/schemas/AgentConversation"
+          },
+          "from": {
+            "description": "Ask from this position for what was said later. Missing at the end",
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "The oldest first",
+            "items": {
+              "$ref": "#/components/schemas/AgentConversationMessage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "conversation",
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentConversationSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when there are more, or when the computer did not get through all of them in time",
+            "type": "boolean"
+          },
+          "elsewhere": {
+            "description": "How many conversations of this computer were not looked at, because their folder is not open for agents",
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "The last changed first. Conversations of sessions are not among them, because the search for sessions finds those",
+            "items": {
+              "$ref": "#/components/schemas/AgentConversationHit"
+            },
+            "type": "array"
+          },
+          "outdated": {
+            "description": "True when tsynapse on that computer is too old to look for conversations",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "complete",
+          "elsewhere"
+        ],
+        "type": "object"
+      },
       "AgentCount": {
         "additionalProperties": false,
         "properties": {
@@ -12359,6 +12546,180 @@
           }
         },
         "summary": "List the commands and skills that an agent offers in a folder of a node, for the first prompt of a session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-conversations": {
+      "get": {
+        "operationId": "search-agent-conversations",
+        "parameters": [
+          {
+            "description": "The computer to ask. Ask each computer on its own, so that a slow one holds nobody up",
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "description": "The computer to ask. Ask each computer on its own, so that a slow one holds nobody up",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words that the title and the folder, or one message of a conversation hold, all of them, in any case",
+            "explode": false,
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "description": "Words that the title and the folder, or one message of a conversation hold, all of them, in any case",
+              "maxLength": 200,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConversationSearch"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Search one computer for conversations with an agent that were not started here, for example in a terminal",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-conversations/{conversationId}": {
+      "get": {
+        "operationId": "read-agent-conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Read what was said before this position. Without it and without from, the newest messages come",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "Read what was said before this position. Without it and without from, the newest messages come",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Read on from this position, with the message that is there. 0 is the beginning",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "default": -1,
+              "description": "Read on from this position, with the message that is there. 0 is the beginning",
+              "format": "int64",
+              "minimum": -1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConversationPart"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a part of a conversation that a computer keeps",
         "tags": [
           "agents"
         ]
