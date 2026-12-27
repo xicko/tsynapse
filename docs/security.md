@@ -176,6 +176,14 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 
 `pnpm release --publish` refuses while the repository is not public, for a commit that is not on `main` at GitHub, and without signatures.
 
+## What goes into a release
+
+The keys make sure that nobody changes a release later. What the build itself takes from outside comes before that.
+
+- **npm, Go and Rust packages have a fixed version and a checksum** in the lock files. No npm package may run a script when it is installed.
+- **The tools of the AppImage have a fixed version and a checksum** in `deploy/release/appimage.mjs`, also the small program with which every AppImage begins. The build gets no other tool.
+- **The computer that builds is the limit.** Its keys lie there without a password, and each package that takes part in a build runs as the same user. Whoever controls one of them can change the release or take the keys.
+
 ## Updates of the nodes
 
 A node installs a new version of itself. **The hub must not get the power to run code of its choice that way.**

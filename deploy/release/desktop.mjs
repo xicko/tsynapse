@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { chmod, copyFile, readdir, readFile, rename } from 'node:fs/promises';
 import { delimiter, join, resolve } from 'node:path';
 
+import { prepareAppImage } from './appimage.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable } from './signing.mjs';
 import { languageOf, searchPath } from './targets.mjs';
@@ -68,6 +69,8 @@ export async function buildDesktop({ target, key, version, builtAt, folder }) {
   );
   console.log(`build the desktop app for ${target.triple}`);
   const bundles = wanted.map(({ bundle }) => bundle).join(',');
+  const [processor] = target.triple.split('-');
+  const ofAppImage = target.os === 'linux' ? await prepareAppImage({ processor }) : {};
   run(
     'pnpm',
     [
@@ -86,6 +89,7 @@ export async function buildDesktop({ target, key, version, builtAt, folder }) {
       environment: {
         ...key.environment,
         ...languageOf(),
+        ...ofAppImage,
         PATH: searchPath().join(delimiter),
         TSYN_RELEASE: version,
         TSYN_BUILT_AT: String(builtAt),
