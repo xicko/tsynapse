@@ -5,7 +5,9 @@ import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 import { useShowsDialogs } from '../../components/dialog-window';
 import { FieldNote } from '../../components/field-note';
 import { IconButton } from '../../components/icon-button';
-import { focusRing, reachable, unavailable } from '../../components/pressable';
+import { reachable } from '../../components/pressable';
+import { faded } from '../../theme/faded';
+import { focusRing } from '../../theme/focus-ring';
 import { pick, type LoadChoosing, type PickRequest } from './pick';
 import { TypedValue, useTypedValue, type WhenItChanges, type Writing } from './typed-value';
 
@@ -95,7 +97,7 @@ export function PickerField({
   );
 
   return (
-    <YStack gap="$2" opacity={disabled ? unavailable : 1}>
+    <YStack gap="$2" opacity={disabled ? faded.off : 1}>
       <Text fontSize="$3" color="$textMuted" aria-hidden>
         {label}
       </Text>

@@ -1,7 +1,9 @@
 import { Platform } from 'react-native';
 import { styled, Text, View } from 'tamagui';
 
-import { focusRing, reachable, unavailable } from '../../components/pressable';
+import { reachable } from '../../components/pressable';
+import { faded } from '../../theme/faded';
+import { focusRing } from '../../theme/focus-ring';
 
 const CellFrame = styled(View, {
   tag: 'button',
@@ -18,7 +20,7 @@ const CellFrame = styled(View, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  focusVisibleStyle: focusRing,
   variants: {
     marked: { true: { borderColor: '$borderStrong' } },
     chosen: {
@@ -66,7 +68,7 @@ export function Cell({
       chosen={chosen}
       marked={marked}
       disabled={disabled}
-      opacity={disabled ? unavailable : 1}
+      opacity={disabled ? faded.off : 1}
       onPress={disabled ? undefined : onPress}
     >
       <Text
