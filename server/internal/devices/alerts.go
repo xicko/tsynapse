@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,7 +25,8 @@ type alert struct {
 
 type toldAlert struct {
 	alert
-	name string
+	name      string
+	character string
 }
 
 const (
@@ -98,10 +100,10 @@ func (s *Service) sendAlerts(ctx context.Context, alerts []alert) {
 	}
 	var told []toldAlert
 	for _, pending := range alerts {
-		device, err := s.Find(ctx, pending.deviceID)
+		row, err := s.find(ctx, pending.deviceID)
 		switch {
-		case err == nil && device.AlertsEnabled:
-			told = append(told, toldAlert{alert: pending, name: device.DisplayName()})
+		case err == nil && row.AlertsEnabled:
+			told = append(told, toldAlert{alert: pending, name: s.toCore(row).DisplayName(), character: row.Character})
 		case err != nil && !errors.Is(err, core.ErrNotFound):
 			s.dependencies.Logger.Error("read the device of an alert", "device", pending.deviceID, "error", err)
 		}
@@ -116,6 +118,14 @@ func (s *Service) sendAlerts(ctx context.Context, alerts []alert) {
 	}
 }
 
+func (told toldAlert) data() map[string]string {
+	data := map[string]string{"deviceId": told.deviceID, "online": strconv.FormatBool(told.body == onlineBody)}
+	if told.character != "" && told.character != noCharacter {
+		data["character"] = told.character
+	}
+	return data
+}
+
 func alertMessage(told []toldAlert) core.Message {
 	if len(told) == 1 {
 		only := told[0]
@@ -125,7 +135,7 @@ func alertMessage(told []toldAlert) core.Message {
 			Category:        alertCategory,
 			Key:             "device:" + only.deviceID,
 			Urgent:          true,
-			Data:            map[string]string{"deviceId": only.deviceID},
+			Data:            only.data(),
 			ExcludeDeviceID: only.deviceID,
 			OnlyPushed:      true,
 		}

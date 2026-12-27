@@ -20,6 +20,7 @@ internal data class DeviceLine(
   val online: Boolean,
   val lastSeenAt: Long?,
   val charge: Charge?,
+  val character: String? = null,
 )
 
 internal data class RequestLine(
@@ -52,6 +53,7 @@ private fun readDevice(device: JSONObject) = DeviceLine(
   online = device.getBoolean("online"),
   lastSeenAt = readTimestamp(device.optString("lastSeenAt")),
   charge = device.optJSONObject("battery")?.let(::readCharge),
+  character = device.optString(CHARACTER).takeIf(String::isNotEmpty),
 )
 
 private fun readCharge(battery: JSONObject): Charge? {

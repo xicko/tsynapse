@@ -9,6 +9,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 )
 
+const noCharacter = "none"
+
 var characters = []string{
 	"chinchilla-cat",
 	"t-rex",

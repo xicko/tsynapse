@@ -16,6 +16,7 @@ import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installAnimals
 import expo.modules.tsynapsenative.testing.waitUntil
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -151,6 +152,22 @@ class WidgetsTest {
     val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
     val marks = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(R.id.tsynapse_widget_level_low).visibility }
     assertEquals(listOf(View.VISIBLE, View.GONE), marks)
+  }
+
+  @Test
+  fun `a device stands beside its animal, and nothing else of its settings is kept`() {
+    installAnimals()
+    val config = JSONObject().put("character", "penguin").put("macAddress", "00:00:5e:00:53:01")
+    devices = listOf(device("a desk", online = true).put("config", config), device("b phone", online = true))
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    val animals = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(R.id.tsynapse_widget_animal).visibility }
+    assertEquals(listOf(View.VISIBLE, View.GONE), animals)
+    val kept = checkNotNull(services.settings.listing(Source.DEVICES.setting))
+    assertTrue(kept.contains("penguin"))
+    assertFalse(kept.contains("00:00:5e:00:53:01"))
   }
 
   @Test

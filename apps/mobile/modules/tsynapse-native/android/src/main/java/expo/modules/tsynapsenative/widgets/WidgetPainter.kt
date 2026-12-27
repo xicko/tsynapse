@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.animals.Animals
 import expo.modules.tsynapsenative.push.openAppIntent
 
 private const val HEADER_HEIGHT = 56f
@@ -19,6 +20,8 @@ internal sealed interface WidgetState {
 }
 
 internal class WidgetPainter(private val context: Context, private val now: () -> Long) {
+  private val animals = Animals(context)
+
   fun devices(state: WidgetState, height: Float): RemoteViews {
     val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
     val frame = frame(Source.DEVICES, state, R.string.tsynapse_widget_devices)
@@ -90,6 +93,10 @@ internal class WidgetPainter(private val context: Context, private val now: () -
     val name = if (device.online) R.id.tsynapse_widget_name_online else R.id.tsynapse_widget_name_offline
     show(name, device.name)
     show(if (device.online) R.id.tsynapse_widget_dot_online else R.id.tsynapse_widget_dot_offline)
+    animals.of(device.character, isAwake = device.online)?.let {
+      setImageViewBitmap(R.id.tsynapse_widget_animal, it)
+      show(R.id.tsynapse_widget_animal)
+    }
     seen?.let { show(R.id.tsynapse_widget_seen, it) }
     charge?.let {
       val level = if (it.isLow(now())) R.id.tsynapse_widget_level_low else R.id.tsynapse_widget_level

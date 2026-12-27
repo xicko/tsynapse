@@ -3,6 +3,7 @@ package devices
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -104,6 +105,35 @@ func TestDevicesThatChangeTogetherGiveOneMessage(t *testing.T) {
 	})
 	if mixed.Title != "3 devices" || mixed.Body != "Now offline: server\nNow online: phone, tablet" {
 		t.Errorf("mixed changes read %q: %q", mixed.Title, mixed.Body)
+	}
+}
+
+func TestAnAlertNamesTheCharacterOfItsDevice(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone(), server())
+	worn := bench.device(phoneID).Config.Character
+	bench.change(serverID, map[string]any{"character": noCharacter})
+	for range 2 {
+		bench.sync(offline(phone()), server())
+	}
+	for range 2 {
+		bench.sync(phone(), offline(server()))
+	}
+	for range 2 {
+		bench.sync(phone(), server())
+	}
+	var got []map[string]string
+	for _, message := range bench.Push.Sent() {
+		if len(message.Data) > 0 {
+			got = append(got, message.Data)
+		}
+	}
+	want := []map[string]string{
+		{"deviceId": phoneID, "online": "false", "character": worn},
+		{"deviceId": serverID, "online": "true"},
+	}
+	if worn == "" || !reflect.DeepEqual(got, want) {
+		t.Fatalf("data = %v, want %v", got, want)
 	}
 }
 

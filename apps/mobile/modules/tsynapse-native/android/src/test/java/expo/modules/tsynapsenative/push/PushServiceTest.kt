@@ -16,6 +16,7 @@ import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installAnimals
 import expo.modules.tsynapsenative.testing.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -71,6 +72,16 @@ class PushServiceTest {
     assertEquals("files", posted.notification.channelId)
     assertEquals("desk", posted.notification.extras.getString(Notification.EXTRA_TITLE))
     assertEquals("sent you a file", posted.notification.extras.getString(Notification.EXTRA_TEXT))
+  }
+
+  @Test
+  fun `a message about a device has its animal as picture`() {
+    installAnimals()
+    val about = arrayOf("title" to "desk", "body" to "Now online", "category" to "devices", "online" to "true")
+    service.onMessageReceived(message("key" to "device:1", "character" to "penguin", *about))
+    service.onMessageReceived(message("key" to "device:2", *about))
+    val pictures = notifications.activeNotifications.associate { it.tag to (it.notification.getLargeIcon() != null) }
+    assertEquals(mapOf("device:1" to true, "device:2" to false), pictures)
   }
 
   @Test

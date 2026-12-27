@@ -15,7 +15,6 @@ internal class Widgets(
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   private val manager: AppWidgetManager? = AppWidgetManager.getInstance(context)
-  private val painter = WidgetPainter(context, now)
   private val refreshing = Mutex()
 
   val areUsed: Boolean
@@ -37,9 +36,12 @@ internal class Widgets(
   }
 
   @Synchronized
-  fun paint() = Source.entries.forEach { source ->
-    val state = if (settings.hubUrl == null) WidgetState.NoHub else WidgetState.Known(saved(source))
-    idsOf(source).forEach { id -> paint(source, state, id) }
+  fun paint() {
+    val painter = WidgetPainter(context, now)
+    Source.entries.forEach { source ->
+      val state = if (settings.hubUrl == null) WidgetState.NoHub else WidgetState.Known(saved(source))
+      idsOf(source).forEach { id -> painter.paint(source, state, id) }
+    }
   }
 
   fun untilNextChange(): Long? {
@@ -58,12 +60,12 @@ internal class Widgets(
 
   private fun saved(source: Source): Listing? = settings.listing(source.setting)?.let(Listing::read)
 
-  private fun paint(source: Source, state: WidgetState, id: Int) {
+  private fun WidgetPainter.paint(source: Source, state: WidgetState, id: Int) {
     val manager = manager ?: return
     val views = manager.getAppWidgetOptions(id).paintedFor { height ->
       when (source) {
-        Source.DEVICES -> painter.devices(state, height)
-        Source.REQUESTS -> painter.requests(state, height)
+        Source.DEVICES -> devices(state, height)
+        Source.REQUESTS -> requests(state, height)
       }
     }
     manager.updateAppWidget(id, views)

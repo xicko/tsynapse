@@ -17,6 +17,13 @@
     android:importantForAccessibility="no"
     android:src="@drawable/tsynapse_widget_offline"
     android:visibility="gone" />
+  <ImageView
+    android:id="@+id/tsynapse_widget_animal"
+    android:layout_width="32dp"
+    android:layout_height="32dp"
+    android:layout_marginStart="8dp"
+    android:importantForAccessibility="no"
+    android:visibility="gone" />
   <TextView
     android:id="@+id/tsynapse_widget_name_online"
     style="@style/TsynapseWidgetText"

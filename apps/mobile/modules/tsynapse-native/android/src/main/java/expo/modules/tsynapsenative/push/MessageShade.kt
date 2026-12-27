@@ -7,6 +7,8 @@ import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.animals.Animals
+import expo.modules.tsynapsenative.animals.enlarged
 import expo.modules.tsynapsenative.bubble.answerAction
 import expo.modules.tsynapsenative.ring.Way
 import expo.modules.tsynapsenative.ring.ring
@@ -16,6 +18,7 @@ import expo.modules.tsynapsenative.ring.untilStopped
 internal const val PUSHED = 0
 internal const val MOST_SHOWN = 40
 private const val GOODBYE = 4_000L
+private const val ANIMAL_SCALE = 2
 private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
 private const val SENT_AT = "tsynapse.sent-at"
@@ -141,6 +144,7 @@ internal class MessageShade(
     message.happenedAt?.let { builder.setWhen(it).setShowWhen(true) }
     message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }
     message.endsIn?.let { builder.setTimeoutAfter(it) }
+    animalOf(message)?.let(builder::setLargeIcon)
     copyAction(context, message)?.let(builder::addAction)
     answerAction(context, message)?.let(builder::addAction)
     builder.extras.putString(ID, message.id)
@@ -150,6 +154,9 @@ internal class MessageShade(
     val ringing = builder.ring(context, message.key, way).build()
     return if (way == Way.SOUND) ringing.untilStopped() else ringing
   }
+
+  private fun animalOf(message: PushedMessage) =
+    Animals(context).of(message.data["character"], isAwake = message.data["online"] == "true")?.enlarged(ANIMAL_SCALE)
 
   private fun periodText(since: Long, until: Long): String {
     val days = if (DateUtils.isToday(since)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL

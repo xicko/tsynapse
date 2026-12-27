@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+internal const val CHARACTER = "character"
+
 internal enum class Source(
   val kind: String,
   val setting: String,
@@ -28,9 +30,13 @@ internal enum class Source(
   ),
   ;
 
+  private fun keep(item: JSONObject): JSONObject = JSONObject(item, fields).apply {
+    item.optJSONObject("config")?.optString(CHARACTER)?.takeIf(String::isNotEmpty)?.let { put(CHARACTER, it) }
+  }
+
   fun take(answer: JSONObject, takenAt: Long): Listing? {
     val items = answer.optJSONArray("items")?.objects() ?: return null
-    return Listing(takenAt, items.map { JSONObject(it, fields) })
+    return Listing(takenAt, items.map(::keep))
   }
 }
 
