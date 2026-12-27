@@ -31,7 +31,7 @@ export function installFakeAppState() {
       }),
     openShade: () =>
       act(() => {
-        for (const listener of whenShaded) listener(AppState.currentState);
+        for (const listener of whenShaded) listener('active');
       }),
   };
 }
