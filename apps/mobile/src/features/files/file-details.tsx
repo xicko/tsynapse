@@ -10,7 +10,7 @@ import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
-import { groupCount, madeBy } from './entry-text';
+import { fileIsGone, groupCount, madeBy } from './entry-text';
 import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
@@ -144,7 +144,7 @@ export function FileDetails({ fileId, ...details }: FileProps) {
       query={useFile(fileId)}
       loading={t`Loading the file…`}
       failed={t`Could not load this file`}
-      gone={{ title: t`This file is gone`, message: t`It was deleted or it expired.` }}
+      gone={fileIsGone}
       fits="content"
     >
       {(file) => <Details file={file} {...details} />}

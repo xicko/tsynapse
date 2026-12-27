@@ -9,6 +9,11 @@ type From = { readonly projectName?: string | undefined };
 export const madeBy = ({ projectName }: From, deviceName: string | undefined) =>
   projectName && deviceName ? t`${projectName}, on ${deviceName}` : (projectName ?? deviceName);
 
+export const fileIsGone = {
+  title: t`This file is gone`,
+  message: t`It was deleted or it expired.`,
+};
+
 export const countOf = (count: number) => plural(count, { one: '# file', other: '# files' });
 
 export const partOf = (part: number, count: number) =>

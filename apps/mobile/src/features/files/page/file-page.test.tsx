@@ -81,3 +81,11 @@ test('a page that was opened by its address leads back to Files', async () => {
   await press('Back');
   await waitFor(() => expect(app.getPathname()).toBe('/storage'));
 });
+
+test('the page of a deleted file says that it is gone and offers no other try', async () => {
+  const { id } = storePage();
+  files.files.delete(id);
+  await openApp(hub, `/storage/pages/${id}`);
+  expect(await screen.findByText('This file is gone')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+});

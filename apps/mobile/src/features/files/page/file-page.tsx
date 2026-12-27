@@ -20,6 +20,7 @@ import { SidePanel, usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
 
+import { fileIsGone } from '../entry-text';
 import { useFile } from '../files-queries';
 import { DocumentPages } from '../view/document/document-pages';
 import { viewKindOf } from '../view/view-kind';
@@ -96,7 +97,12 @@ function FilePage({ fileId }: { readonly fileId: string }) {
         <PageHead title={file?.name ?? t`Page`} back={t`Back to the file`} onClose={closeFilePage}>
           {opensHere ? <Actions file={file} place={place} /> : null}
         </PageHead>
-        <QueryView query={query} loading={t`Getting the page…`} failed={t`Could not get the page`}>
+        <QueryView
+          query={query}
+          loading={t`Getting the page…`}
+          failed={t`Could not get the page`}
+          gone={fileIsGone}
+        >
           {(shown) =>
             shown.isPage ? (
               <PageContent

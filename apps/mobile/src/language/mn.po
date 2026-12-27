@@ -10751,7 +10751,7 @@ msgstr "Зөвхөн цэнэглэгчтэй үед асна"
 msgid "It was closed, its computer started again, or nobody looked at it for long."
 msgstr "Хаагдсан, компьютер нь дахин ассан эсвэл удаан хугацаанд хэн ч хараагүй байна."
 
-#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/entry-text.ts
 #: apps/mobile/src/features/notifications/notification-view.tsx
 #, fuzzy
 msgid "It was deleted or it expired."
@@ -21685,7 +21685,7 @@ msgstr "Энэ файлыг хуудас хэлбэрээр харуулах б�
 msgid "This file changed or is gone since you chose it."
 msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
 
-#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/entry-text.ts
 #, fuzzy
 msgid "This file is gone"
 msgstr "Энэ файл алга болсон"
