@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -10,6 +11,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
+
+const workMillis = 300
 
 func (b *bench) load() nodelink.AgentLoad {
 	b.t.Helper()
@@ -31,15 +34,22 @@ func TestWhatEachAgentTakesIsMeasuredWithEverythingItStarted(t *testing.T) {
 	folder := b.computer.Folder("busy")
 	busy := b.start(b.request(codexName, folder, "children\nrun while :; do :; done"))
 	agenttest.Children(t, folder)
+	var last []nodelink.AgentSessionLoad
+	taken := map[string]float64{}
 	until.True(t, "the busy agent takes the processor", func() bool {
 		told := b.load()
+		if slices.Equal(told.Sessions, last) {
+			return false
+		}
+		last = told.Sessions
 		shares := map[string]nodelink.AgentSessionLoad{}
 		for _, session := range told.Sessions {
 			shares[session.SessionID] = session
+			taken[session.SessionID] += session.Processor / 100 * float64(told.Processors) * float64(told.OverMillis)
 		}
 		working, resting := shares[busy], shares[calm]
-		return len(shares) == 2 && working.Processes >= 5 && working.Processor > 20/float64(told.Processors) &&
-			resting.Processes == 1 && resting.Processor < working.Processor && resting.Memory > 0
+		return len(shares) == 2 && working.Processes >= 5 && resting.Processes == 1 && resting.Memory > 0 &&
+			taken[busy] > workMillis && taken[busy] > 2*taken[calm]
 	})
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: busy, Run: 1}, nil); err != nil {
 		t.Fatal(err)
