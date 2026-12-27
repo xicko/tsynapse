@@ -187,7 +187,8 @@ const stores = [
   },
   { selector: "CallExpression[callee.name='useStore'][arguments.length=1]", message: wholeStore },
   {
-    selector: "VariableDeclarator[init.callee.name='create'][id.name=/^use/][id.name!=/Store$/]",
+    selector:
+      "VariableDeclarator[id.name=/^use/][id.name!=/Store$/]:matches([init.callee.name='create'], [init.callee.callee.name='create'])",
     message: 'End the name of a store with Store. The rule for reading one goes by it.',
   },
 ];

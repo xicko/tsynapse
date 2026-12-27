@@ -12,12 +12,13 @@ const patience = 1_500;
 const mostBytes = 16 << 20;
 const pageEnding = /\.html?$/i;
 
-const useWantedCopy = create<{ readonly fileId?: string | undefined }>(() => ({}));
+const useWantedCopyStore = create<{ readonly fileId?: string | undefined }>(() => ({}));
 
-export const wantCopyIfLost = (fileId: string) => useWantedCopy.setState({ fileId });
+export const wantCopyIfLost = (fileId: string) => useWantedCopyStore.setState({ fileId });
 
 export function forgetWantedCopy(fileId: string): void {
-  if (useWantedCopy.getState().fileId === fileId) useWantedCopy.setState({ fileId: undefined });
+  if (useWantedCopyStore.getState().fileId === fileId)
+    useWantedCopyStore.setState({ fileId: undefined });
 }
 
 export const mayBePage = ({ name, sizeBytes }: Pick<DownloadRecord, 'name' | 'sizeBytes'>) =>
@@ -34,7 +35,7 @@ const isArrived = (transfer: Transfer | undefined): transfer is Arrived =>
 export function useCopyOnPhone(fileId: string, isLost: boolean): (() => void) | undefined {
   const transfer = useDownloadOf(fileId);
   const copy = isArrived(transfer) ? transfer : undefined;
-  const isWanted = useWantedCopy((wanted) => wanted.fileId === fileId);
+  const isWanted = useWantedCopyStore((wanted) => wanted.fileId === fileId);
   const opensByItself = isLost && isWanted && copy !== undefined;
   const open = useEffectEvent(() => {
     forgetWantedCopy(fileId);

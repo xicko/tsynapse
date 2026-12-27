@@ -8,11 +8,11 @@ const untilItHopped = (beatsOfARound + beatsOfMovement) * beat;
 
 type Gladness = { readonly glad: ReadonlySet<string> };
 
-const useGladness = create<Gladness>()(() => ({ glad: new Set() }));
+const useGladnessStore = create<Gladness>()(() => ({ glad: new Set() }));
 const endings = new Map<string, ReturnType<typeof setTimeout>>();
 
 function change(deviceId: string, isGlad: boolean) {
-  useGladness.setState(({ glad }) => {
+  useGladnessStore.setState(({ glad }) => {
     const others = [...glad].filter((id) => id !== deviceId);
     return { glad: new Set(isGlad ? [...others, deviceId] : others) };
   });
@@ -29,7 +29,7 @@ export function hopOn(deviceId: string): void {
 }
 
 export function useIsGlad(deviceId: string): boolean {
-  return useGladness(({ glad }) => glad.has(deviceId));
+  return useGladnessStore(({ glad }) => glad.has(deviceId));
 }
 
 type Told = Pick<AgentSession, 'state' | 'unanswered' | 'continues' | 'background'>;
