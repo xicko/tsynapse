@@ -46,7 +46,7 @@ type Hub interface {
 type Teller struct {
 	Hub    Hub
 	Folder string
-	Here   func(ctx context.Context) (tmux.Place, bool)
+	Here   func(ctx context.Context) (tmux.Spot, bool)
 	Pause  time.Duration
 	Agent  func() (isThere func() bool)
 }

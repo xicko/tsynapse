@@ -63,7 +63,7 @@ func desk(t *testing.T) (*listener, *Teller) {
 	hub := &listener{}
 	teller := NewTeller(hub, t.TempDir())
 	teller.Pause = 5 * time.Millisecond
-	teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, false }
+	teller.Here = func(context.Context) (tmux.Spot, bool) { return tmux.Spot{}, false }
 	return hub, teller
 }
 
@@ -213,7 +213,7 @@ func inTime(t *testing.T, test func(with *talk)) {
 	synctest.Test(t, func(t *testing.T) {
 		with := &talk{t: t, hub: &listener{}, transcript: transcript}
 		with.teller = NewTeller(with.hub, folder)
-		with.teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, false }
+		with.teller.Here = func(context.Context) (tmux.Spot, bool) { return tmux.Spot{}, false }
 		with.teller.Agent = func() func() bool { return func() bool { return true } }
 		test(with)
 		with.helpers.Wait()
@@ -301,8 +301,8 @@ func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)
 	for pane, want := range map[string]string{"✳ Fix the cart": "Fix the cart", "✳ Claude Code": "", "✳ password: Tr0ub4dor&3": "", "claude sell the shop": "", "desk": ""} {
-		teller.Here = func(context.Context) (tmux.Place, bool) {
-			return tmux.Place{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
+		teller.Here = func(context.Context) (tmux.Spot, bool) {
+			return tmux.Spot{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
 		}
 		if err := teller.report(t.Context(), event(t, map[string]string{"hook_event_name": eventPrompt})); err != nil {
 			t.Fatal(err)
