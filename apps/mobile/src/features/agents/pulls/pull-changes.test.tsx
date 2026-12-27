@@ -12,7 +12,11 @@ const commentPath = '/agent-projects/{projectId}/pull-requests/{number}/comments
 const allowPath = '/agent-github-changes/{nodeId}';
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
-const press = async (name: string | RegExp) => fireEvent.press(await button(name));
+const press = async (name: string | RegExp) => {
+  const found = await button(name);
+  await waitFor(() => expect(found).toBeEnabled());
+  fireEvent.press(found);
+};
 const sent = (method: string, end: string) =>
   hub.requests
     .filter((request) => request.method === method && request.path.includes(end))
@@ -33,7 +37,7 @@ async function openPull({ pull = {}, mayChange = true, done = {} }: Beginning = 
     return undefined;
   });
   hub.answer('post', mergePath, done);
-  hub.answer('post', commentPath, done);
+  hub.answer('post', commentPath, undefined);
   const project = agents.project(agents.session({ title: 'Release', state: 'idle' }), [], {
     repository: 'github.com/someone/shop',
   });
@@ -136,14 +140,15 @@ test('without the right to merge, and after the merge, there is no button', asyn
 });
 
 test('a comment that GitHub refuses keeps its words, and one that arrives closes the sheet', async () => {
-  await openPull({ pull: { public: true }, done: { hindrance: 'refused', said: 'It is locked' } });
+  await openPull({ pull: { public: true } });
+  hub.fail('post', commentPath, 409, { detail: 'GitHub refused the comment. It is locked' });
   await press('Write a comment…');
   fireEvent.changeText(await screen.findByLabelText('Comment'), 'Thanks');
   expect(screen.getByText(/Everybody can read it there\.$/)).toBeOnTheScreen();
   await press('Send');
-  expect(await screen.findByText('GitHub says: It is locked')).toBeOnTheScreen();
+  expect(await screen.findByText('GitHub refused the comment. It is locked')).toBeOnTheScreen();
   expect(screen.getByLabelText('Comment')).toHaveProp('value', 'Thanks');
-  hub.answer('post', commentPath, {});
+  hub.answer('post', commentPath, undefined);
   await press('Send');
   expect(await screen.findByText('The comment is on #12')).toBeOnTheScreen();
   expect(sent('POST', '/comments').at(-1)).toEqual({

@@ -24,11 +24,13 @@ export type LoadedPullRequest = AgentWholePullRequest & Pick<AgentPullRequestAns
 
 function useLookAgain({ projectId, number }: PullPlace) {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: agentKeys.pull(projectId, number), exact: true }),
-      queryClient.invalidateQueries({ queryKey: agentKeys.pulls(projectId) }),
-    ]);
+  return () => {
+    void queryClient.invalidateQueries({
+      queryKey: agentKeys.pull(projectId, number),
+      exact: true,
+    });
+    void queryClient.invalidateQueries({ queryKey: agentKeys.pulls(projectId) });
+  };
 }
 
 export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
@@ -39,12 +41,10 @@ export function useGitHubChanges(place: PullPlace, mayChange: boolean) {
   const { mutateAsync, isPending } = useSingleMutation({
     mutationKey: agentKeys.allowGitHub(nodeId),
     mutationFn: (allowed: boolean) =>
-      unwrap(
-        api.PUT('/agent-github-changes/{nodeId}', {
-          params: { path: { nodeId } },
-          body: { allowed },
-        }),
-      ),
+      api.PUT('/agent-github-changes/{nodeId}', {
+        params: { path: { nodeId } },
+        body: { allowed },
+      }),
     onSettled: lookAgain,
   });
   const allow = (allowed: boolean) =>
@@ -111,15 +111,11 @@ export function useComment(place: PullPlace) {
   const lookAgain = useLookAgain(place);
   return useSingleMutation({
     mutationKey: agentKeys.commentOnPull(projectId, number),
-    mutationFn: async (text: string) => {
-      const done = await unwrap(
-        api.POST('/agent-projects/{projectId}/pull-requests/{number}/comments', {
-          params: { path: { projectId, number } },
-          body: { nodeId, directory, text },
-        }),
-      );
-      if (done.hindrance) throw new Error(whyNotDone(done));
-    },
+    mutationFn: (text: string) =>
+      api.POST('/agent-projects/{projectId}/pull-requests/{number}/comments', {
+        params: { path: { projectId, number } },
+        body: { nodeId, directory, text },
+      }),
     onSettled: lookAgain,
   });
 }

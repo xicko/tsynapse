@@ -148,7 +148,7 @@ const saysSomething = ({ body, lines, review }: AgentPullRequestRemark): boolean
 function WriteComment({ place, pull }: PullCommentsProps) {
   const { nodeId } = place;
   const { mayChange, public: isPublic } = pull;
-  const { nameOf } = useComputers();
+  const { nameOf, loading } = useComputers();
   const { askFirst, takeBack, isPending } = useGitHubChanges(place, mayChange);
   const write = async () => {
     if (await askFirst()) openPullComment({ ...place, isPublic });
@@ -160,6 +160,7 @@ function WriteComment({ place, pull }: PullCommentsProps) {
         icon={MessageSquarePlus}
         self="flex-start"
         busy={isPending && !mayChange}
+        disabled={loading}
         aria-haspopup="dialog"
         onPress={() => void write()}
       >

@@ -20,7 +20,7 @@ type MergeProps = { readonly place: PullPlace; readonly pull: LoadedPullRequest 
 function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { command: OwnCommand }) {
   const { number, nodeId } = place;
   const { line, script, directory } = command;
-  const { nameOf } = useComputers();
+  const { nameOf, loading } = useComputers();
   const { data: nodes = [] } = useNodes();
   const { openOn, openingOn } = useNewTerminal();
   const host = hostsOf(nodes).find(({ node, obstacle }) => node.id === nodeId && !obstacle);
@@ -42,6 +42,7 @@ function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { comman
       look="outline"
       icon={GitMerge}
       busy={openingOn === nodeId}
+      disabled={loading}
       aria-haspopup="dialog"
       onPress={() => void ask()}
     >
@@ -51,13 +52,14 @@ function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { comman
 }
 
 function MergeOnGitHub({ place, pull }: MergeProps) {
+  const { loading } = useComputers();
   const { askAndMerge, isPending } = useMerge(place, pull);
   return (
     <Button
       look="outline"
       icon={GitMerge}
       busy={isPending}
-      disabled={whatHoldsBack(pull) !== undefined}
+      disabled={loading || whatHoldsBack(pull) !== undefined}
       aria-haspopup="dialog"
       onPress={() => void askAndMerge()}
     >

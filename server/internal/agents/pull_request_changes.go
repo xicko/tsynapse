@@ -72,7 +72,7 @@ func (s *Service) UseGivers(givers core.Givers) {
 func (s *Service) registerGitHubChanges(api huma.API) {
 	huma.Register(api, core.Operation("allow-github-changes", http.MethodPut, "/agent-github-changes/{nodeId}", tag, "Choose whether comments and merges may go to GitHub through a computer", http.StatusNoContent), s.allowGitHubChanges)
 	huma.Register(api, core.Operation("merge-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/merge", tag, "Merge a pull request, unless a rule of GitHub or a newer commit holds it back", http.StatusOK), s.mergePullRequest)
-	huma.Register(api, core.Operation("comment-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/comments", tag, "Write a comment on a pull request", http.StatusOK), s.commentOnPullRequest)
+	huma.Register(api, core.Operation("comment-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/comments", tag, "Write a comment on a pull request", http.StatusNoContent), s.commentOnPullRequest)
 }
 
 func (s *Service) allowGitHubChanges(ctx context.Context, input *GitHubChangesInput) (*core.Empty, error) {
@@ -112,11 +112,19 @@ func (s *Service) mergePullRequest(ctx context.Context, input *MergePullRequestI
 	})
 }
 
-func (s *Service) commentOnPullRequest(ctx context.Context, input *CommentOnPullRequestInput) (*core.Output[AgentPullRequestDone], error) {
+func (s *Service) commentOnPullRequest(ctx context.Context, input *CommentOnPullRequestInput) (*core.Empty, error) {
 	asked := input.Body
-	return s.changeOnGitHub(ctx, commentAction, &input.PullRequestPathInput, asked.PullRequestPlace, nodelink.MethodAgentCommentOnRequest, func(at nodelink.AgentPullRequestAsk) any {
+	done, err := s.changeOnGitHub(ctx, commentAction, &input.PullRequestPathInput, asked.PullRequestPlace, nodelink.MethodAgentCommentOnRequest, func(at nodelink.AgentPullRequestAsk) any {
 		return nodelink.AgentCommentAsk{AgentPullRequestAsk: at, Body: asked.Text}
 	})
+	switch {
+	case err != nil:
+		return nil, err
+	case done.Body.Hindrance != "":
+		return nil, huma.Error409Conflict("GitHub refused the comment. " + done.Body.Said)
+	default:
+		return &core.Empty{}, nil
+	}
 }
 
 func (s *Service) changeOnGitHub(ctx context.Context, action string, path *PullRequestPathInput, at PullRequestPlace, method string, askAt func(at nodelink.AgentPullRequestAsk) any) (*core.Output[AgentPullRequestDone], error) {

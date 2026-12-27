@@ -10877,14 +10877,12 @@ export interface operations {
       };
     };
     readonly responses: {
-      /** @description OK */
-      readonly 200: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };
-        content: {
-          readonly 'application/json': components['schemas']['AgentPullRequestDone'];
-        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

@@ -57,7 +57,7 @@ func TestNothingIsWrittenToGitHubBeforeItWasAllowed(t *testing.T) {
 	*mayGive = ""
 	coretest.WantStatus(t, b.phone.Put("/agent-github-changes/laptop", allow).Code, http.StatusNoContent)
 	coretest.WantStatus(t, b.phone.Put("/agent-github-changes/laptop", allow).Code, http.StatusNoContent)
-	coretest.WantStatus(t, b.phone.Post(path+"/comments", comment).Code, http.StatusOK)
+	coretest.WantStatus(t, b.phone.Post(path+"/comments", comment).Code, http.StatusNoContent)
 	if !slices.Equal(*asked, []any{nodelink.AgentCommentAsk{AgentPullRequestAsk: nodelink.AgentPullRequestAsk{Directory: "/laptop/app", Number: 12}, Body: "Thanks"}}) {
 		t.Fatalf("the computer was asked %+v", *asked)
 	}
@@ -71,6 +71,13 @@ func TestNothingIsWrittenToGitHubBeforeItWasAllowed(t *testing.T) {
 			t.Errorf("%s gives %d", name, code)
 		}
 	}
+	b.answerWith(nodelink.MethodAgentCommentOnRequest, nodelink.AgentPullRequestDone{Hindrance: "refused", Said: "The issue is locked"}, nil)
+	locked := b.phone.Post(path+"/comments", comment)
+	coretest.WantStatus(t, locked.Code, http.StatusConflict)
+	if told := coretest.Decode[huma.ErrorModel](t, locked.Body.Bytes()); !strings.HasSuffix(told.Detail, "The issue is locked") {
+		t.Fatalf("a refused comment says %q", told.Detail)
+	}
+
 	*mayGive = "only a phone or tablet can allow this"
 	coretest.WantStatus(t, b.phone.Put("/agent-github-changes/laptop", map[string]any{"allowed": false}).Code, http.StatusNoContent)
 	coretest.WantStatus(t, b.phone.Post(path+"/comments", comment).Code, http.StatusForbidden)
