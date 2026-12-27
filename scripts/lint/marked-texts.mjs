@@ -81,7 +81,7 @@ const holdNoTexts = [
   'packages/ui/src/theme/{font,in-css,palette,themes}.ts',
 ];
 const haveErrorsNobodyReads = [
-  `${app}features/{clipboard/as-png.web,remote/secret,settings/licenses/own-list.web}.ts`,
+  `${app}features/{clipboard/as-png.web,remote/secret,settings/licenses/own-list.web,share/content-of.web}.ts`,
   `${app}hub/hub-session.tsx`,
   `${app}features/terminals/emulator/pasted.ts`,
   `${files}on-device/{downloads,shell-files.web,sources.android,thumbnail.web}.ts`,
