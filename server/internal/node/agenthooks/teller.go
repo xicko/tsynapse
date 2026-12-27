@@ -29,7 +29,9 @@ const (
 	waitsMost  = 12 * time.Hour
 	nameless   = "Claude Code"
 	settles    = 2 * time.Second
-	projectEnd = " | "
+	windowEach = 6
+	signOfName = "✳ "
+	farewell   = 5 * time.Second
 )
 
 var errAway = errors.New("the hub does not answer")
@@ -91,8 +93,30 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	return nil
 }
 
+type presence struct {
+	agent     func() bool
+	hasWindow func() bool
+	looks     int
+}
+
+func (t *Teller) follow(ctx context.Context) *presence {
+	followed := &presence{agent: t.Agent(), hasWindow: func() bool { return true }}
+	if _, isInTmux := t.Here(ctx); isInTmux {
+		followed.hasWindow = func() bool {
+			_, isStill := t.Here(ctx)
+			return isStill
+		}
+	}
+	return followed
+}
+
+func (p *presence) isThere() bool {
+	p.looks++
+	return p.agent() && (p.looks%windowEach != 0 || p.hasWindow())
+}
+
 func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
-	began, agent := time.Now(), os.Getppid()
+	began, followed := time.Now(), t.follow(ctx)
 	var seen time.Time
 	for wait := min(t.Settle, told.Unless); ; wait = min(t.Pause, told.Unless-clock.AwakeSince(began)) {
 		select {
@@ -104,18 +128,18 @@ func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
 		if seen.IsZero() {
 			seen = now
 		}
-		if !now.Equal(seen) || os.Getppid() != agent {
+		if !now.Equal(seen) || !followed.agent() {
 			return false
 		}
 		if clock.AwakeSince(began) >= told.Unless {
-			return true
+			return followed.hasWindow()
 		}
 	}
 }
 
 func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) error {
-	began, agent := time.Now(), os.Getppid()
-	for clock.AwakeSince(began) < waitsMost && os.Getppid() == agent {
+	began, followed := time.Now(), t.follow(ctx)
+	for clock.AwakeSince(began) < waitsMost && ctx.Err() == nil && followed.isThere() {
 		select {
 		case <-ctx.Done():
 		case <-time.After(t.Pause):

@@ -185,6 +185,65 @@ func TestCodexIsToldOnlyWhenNobodyAnswersSoon(t *testing.T) {
 	}
 }
 
+type fate struct {
+	stop     func()
+	hasAgent atomic.Bool
+	isShown  atomic.Bool
+}
+
+func TestNoMessageOutlivesItsAgent(t *testing.T) {
+	t.Parallel()
+	transcript := filepath.Join(t.TempDir(), "talk.jsonl")
+	if err := os.WriteFile(transcript, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, end := range map[string]func(waiting *fate){
+		"a signal ends the helper": func(waiting *fate) { waiting.stop() },
+		"the agent is gone":        func(waiting *fate) { waiting.hasAgent.Store(false) },
+		"its window is closed":     func(waiting *fate) { waiting.isShown.Store(false) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			hub, teller := desk(t)
+			ctx, stop := context.WithCancel(t.Context())
+			defer stop()
+			waiting := &fate{stop: stop}
+			waiting.hasAgent.Store(true)
+			waiting.isShown.Store(true)
+			teller.Agent = func() func() bool { return waiting.hasAgent.Load }
+			teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, waiting.isShown.Load() }
+			ended := make(chan error, 1)
+			go func() {
+				ended <- teller.Tell(ctx, event(t, map[string]string{"hook_event_name": eventNews, "notification_type": needsYes, "transcript_path": transcript}))
+			}()
+			until.Equal(t, "what the hub heard", 1, func() int { return len(hub.states()) })
+			end(waiting)
+			if err := <-ended; err != nil {
+				t.Fatal(err)
+			}
+			if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
+				t.Fatalf("the hub heard %v, want %v", hub.states(), want)
+			}
+		})
+	}
+}
+
+func TestADoneAgentWhoseWindowWasClosedIsSilent(t *testing.T) {
+	t.Parallel()
+	hub, folder := &listener{}, t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		teller := NewTeller(hub, folder)
+		closes := time.Now().Add(afterAnswer / 2)
+		teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, time.Now().Before(closes) }
+		if err := teller.Tell(t.Context(), eventOf(t, Codex, map[string]string{"hook_event_name": eventStopped})); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if heard := hub.states(); len(heard) != 0 {
+		t.Fatalf("the hub heard %v", heard)
+	}
+}
+
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)
