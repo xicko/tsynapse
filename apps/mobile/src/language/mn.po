@@ -335,8 +335,8 @@ msgstr "{agents, plural, one {# агент ажиллаж байна} other {# �
 
 #: apps/mobile/src/features/agents/projects/project-computer-rows.tsx
 #, fuzzy
-msgid "{agents, plural, one {# agent, none at work since {since}} other {# agents, none at work since {since}}}"
-msgstr "{agents, plural, one {# агент, сүүлд ажилласан: {since}} other {# агент, сүүлд ажилласан: {since}}}"
+msgid "{agents, plural, one {# agent, last at work {ago}} other {# agents, last at work {ago}}}"
+msgstr "{agents, plural, one {# агент, сүүлд ажилласан: {ago}} other {# агент, сүүлд ажилласан: {ago}}}"
 
 #: apps/mobile/src/features/devices/device-lines.tsx
 #, fuzzy

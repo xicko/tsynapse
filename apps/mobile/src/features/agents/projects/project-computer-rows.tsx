@@ -4,7 +4,7 @@ import { Group, PlatformIcon, Row } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { openDevice } from '@/features/devices/open-device';
-import { shortTime } from '@/time/format-time';
+import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { revealHidden } from '../text/plain-text';
@@ -16,10 +16,10 @@ type ProjectComputer = AgentProject['computers'][number];
 
 function doingAt({ agents, atWork, updatedAt }: ProjectComputer, now: number): string {
   if (atWork > 0) return plural(atWork, { one: '# agent at work', other: '# agents at work' });
-  const since = shortTime(updatedAt, now);
+  const ago = timeAgo(updatedAt, now);
   return plural(agents, {
-    one: `# agent, none at work since ${since}`,
-    other: `# agents, none at work since ${since}`,
+    one: `# agent, last at work ${ago}`,
+    other: `# agents, last at work ${ago}`,
   });
 }
 

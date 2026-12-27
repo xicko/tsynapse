@@ -123,7 +123,7 @@ test('the page of a project shows the manager, the workers, the computers and th
   expect(await button(/^Saved cards, Working, desk · Claude Code/)).toBeOnTheScreen();
   expect(await button(/^Faster search, Rests, laptop · Codex/)).toBeOnTheScreen();
   expect(await button(/^Why is it slow\?, Your turn, desk · Claude Code/)).toBeOnTheScreen();
-  expect(screen.getByText(/\/code\/shop/)).toBeOnTheScreen();
+  expect(screen.getByText(/^1 agent, last at work .+ ago \/code\/shop$/)).toBeOnTheScreen();
   await press(/^Faster search/);
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${search.id}`));
   expect(await button('About the project. Worker of shop')).toBeOnTheScreen();
