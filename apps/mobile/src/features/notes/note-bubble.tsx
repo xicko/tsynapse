@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { faded, type MenuItem, menuTrigger, Reveal, scale, Text } from '@tsynapse/ui';
+import { faded, fullTarget, type MenuItem, menuTrigger, Reveal, scale, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
