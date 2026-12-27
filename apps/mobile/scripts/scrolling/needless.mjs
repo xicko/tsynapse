@@ -5,7 +5,8 @@ const fades = 400;
 const widths = [360, 768, 1440];
 const pages = [
   { path: '/devices', shows: 'laptop', opens: ['More for phone', 'Search'] },
-  { path: '/devices/phone', shows: 'phone', opens: ['Rename'] },
+  { path: '/devices/phone', shows: 'phone', opens: [] },
+  { path: '/devices/phone?tab=settings', shows: 'Rename', opens: ['Rename'] },
   { path: '/notifications', shows: 'Message 0', opens: ['Filter'] },
   { path: '/message', shows: 'Some words', opens: ['Delete note'] },
   { path: '/agents', shows: 'shop', opens: [] },
@@ -16,7 +17,7 @@ const pages = [
     opened: 'Changed',
   },
   { path: '/crons', shows: 'Stand up', opens: ['New job'] },
-  { path: '/settings', shows: 'Wake-on-LAN', opens: ['Connect another device'] },
+  { path: '/settings', shows: 'Wake on LAN', opens: ['Connect another device'] },
 ];
 const onlyBesidePages = 'Search';
 

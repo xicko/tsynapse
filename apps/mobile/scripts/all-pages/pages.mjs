@@ -49,7 +49,7 @@ export const pages = [
   { name: 'blocked', path: '/notifications/blocked', shows: 'com.example.game' },
   { name: 'rule', path: '/rules/01940000-0000-7000-8000-000000000710', shows: 'Coming home' },
   { name: 'services', path: '/services', shows: 'Only on Android' },
-  { name: 'settings', path: '/settings', shows: 'Wake-on-LAN' },
+  { name: 'settings', path: '/settings', shows: 'Wake on LAN' },
   { name: 'settings-agents', path: '/settings/agents', shows: 'laptop' },
   { name: 'agent-apps', path: '/settings/agent-apps', shows: 'App 0' },
   { name: 'components', path: '/settings/components', shows: 'Button' },

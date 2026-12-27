@@ -26,7 +26,7 @@ func TestAHealthCheckEveryMinuteTakesTheRoomOfAFewPages(t *testing.T) {
 		if minute%500 < 5 {
 			result = outcome{message: "no answer within 10s", failed: true}
 		}
-		_, run, err := hub.service.begin(t.Context(), startRequest{jobID: job.ID, trigger: triggerSchedule})
+		_, run, err := hub.service.begin(t.Context(), startRequest{jobID: job.ID, cause: cause{trigger: triggerSchedule}})
 		if err != nil {
 			t.Fatal(err)
 		}
