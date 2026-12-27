@@ -56,14 +56,14 @@ They show the real app with the made-up home in `src/testing/pictured-home.ts`, 
 2. **Queries** take `api` from `useHub()` and go through `unwrap`, with the `signal` passed on. Lists with a cursor use `pagedQueryOptions`.
 3. **Lists** use `QueryList`, anything else `QueryView`. They show loading, empty, error, offline and stale data. A list that grows without end and gets new items while somebody reads it uses `useFeed` with `FeedList`: a refresh reads only the first page, the reading position stays, and a button leads to what is new.
 4. **Changes** use a mutation. Show the pending value from the mutation instead of writing it into the cache, as `settings-queries.ts` does, so a failure needs no undo. Mark it as busy until the hub answers. A second press before the button turns busy would send it again: `useSingleMutation` drops it, and stays busy when the row or sheet is drawn again before the answer.
-5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast shows above an open sheet but goes away after a few seconds, so inside a sheet the error goes in the sheet. `useSheetForm` does all of this, sends once however often the button is pressed, and uses a toast when the sheet was closed before the answer came. For a change that is not a form, `useLateFailure` shows that toast.
-6. **Sheets** are added to `src/sheets/app-sheets.tsx`. Ask before anything destructive with `confirm()`: `Alert.alert` does nothing on the web.
+5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast shows above an open sheet but goes away after a few seconds, so inside a sheet the error goes in the sheet. `useSheetForm` does all of this, sends once however often the button is pressed, and uses a toast when the sheet was closed before the answer came. For a change that is not a form, `showFailure` shows that toast.
+6. **Sheets** are added to `src/sheets/app-sheets.tsx`. What cannot be taken back, opens a door or leaves the app asks first with `confirm()`. Everything else happens at once and offers Undo, as [places.md](../../docs/architecture/places.md#the-kind) says. `Alert.alert` does nothing on the web.
 
 ## Adding a tab
 
-Add it to `src/navigation/tabs.ts` and give it a route in `src/app/(hub)/(tabs)/`. The bar does the rest: `arrange-tabs.ts` keeps as many tabs as fit, with the open one and Agents always among them, and puts the others behind **More**.
+Add it to `src/navigation/tabs.ts` and give it a route in `src/app/(hub)/(tabs)/`. The bar does the rest: it scrolls when not every tab fits, cuts one in half at the edge so that this can be seen, and puts the tabs that are used most first. `bar-places.ts` counts how wide each one is, `rank-tabs.ts` in which order they stand.
 
-Keep a title short: the bar counts with the widest label, so a long one costs every page a tab.
+The types allow eight tabs. Keep a title short, in Mongolian too: a long one pushes another tab out of sight.
 
 ## Opening a page from a notification
 
@@ -95,7 +95,7 @@ Answers are typed from the API contract. `hub.connect()` also waits for the refe
 
 A screen that navigates needs the routes around it: `openApp(hub, '/devices')` starts the whole app there with a saved hub, and uses fake timers.
 
-`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows. With a test id as the second argument it reads only that part, such as an open sheet.
+`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-row.test.tsx` shows. With a test id as the second argument it reads only that part, such as an open sheet.
 
 A test that needs a document, such as those of the terminal emulator, is named `*.test.web.ts` and runs in jsdom with the web build of the app. jsdom has no layout, so `src/features/terminals/testing/create-host.ts` gives elements a size.
 
