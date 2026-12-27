@@ -49,7 +49,7 @@ const Shelf = memo(function Shelf({ component, example, amount, places }: ShelfP
   return (
     <YStack ref={(shelf) => void places?.current.set(name, shelf)} gap="$3" testID={testIdOf(name)}>
       <YStack>
-        <Text role="heading" aria-level={3} fontSize="$4" fontWeight="600">
+        <Text role="heading" fontSize="$4" fontWeight="600">
           {name}
         </Text>
         {about.length > 0 ? (

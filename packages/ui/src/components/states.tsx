@@ -28,9 +28,16 @@ function Centered({ children }: { readonly children: ReactNode }) {
   );
 }
 
-function Title({ children, danger = false }: { readonly children: string; danger?: boolean }) {
+type TitleProps = {
+  readonly children: string;
+  readonly danger?: boolean;
+  readonly ofPage?: boolean;
+};
+
+function Title({ children, danger = false, ofPage = false }: TitleProps) {
   return (
     <Text
+      {...(ofPage ? ({ role: 'heading', 'aria-level': 1 } as const) : {})}
       text="center"
       fontSize="$5"
       fontWeight={danger ? '700' : '600'}
@@ -83,16 +90,16 @@ export function LoadingState({ message, note, onRetry }: LoadingStateProps) {
   );
 }
 
-export function EmptyState({
-  picture,
-  title,
-  message,
-  children,
-}: MessageProps & { readonly children?: ReactNode }) {
+type EmptyStateProps = MessageProps & {
+  readonly isPage?: boolean;
+  readonly children?: ReactNode;
+};
+
+export function EmptyState({ picture, title, message, isPage = false, children }: EmptyStateProps) {
   return (
     <Centered>
       {picture}
-      <Title>{title}</Title>
+      <Title ofPage={isPage}>{title}</Title>
       <Message>{message}</Message>
       {children}
     </Centered>

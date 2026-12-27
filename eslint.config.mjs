@@ -131,9 +131,9 @@ const foldedByHand = [
 const bareText = [
   {
     selector:
-      "ImportDeclaration[source.value='tamagui'] > ImportSpecifier[imported.name=/^(Text|SizableText|Paragraph)$/]",
+      "ImportDeclaration[source.value='tamagui'] > ImportSpecifier[imported.name=/^(Text|SizableText|Paragraph|Heading|H[1-6])$/]",
     message:
-      'Use Text of @tsynapse/ui, which has a size and its line height, or TextPart inside of a text.',
+      'Use Text of @tsynapse/ui, which has a size and its line height, with role="heading" for a heading, or TextPart inside of a text.',
   },
 ];
 const silentOnPhones = [

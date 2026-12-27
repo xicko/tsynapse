@@ -132,7 +132,7 @@ const BusyPagination = () => (
 
 const mostParts = 12;
 
-const belowTheName = 4;
+const belowTheName = 3;
 
 function Folds({ data }: ShownProps) {
   const [open, setOpen] = useState(true);

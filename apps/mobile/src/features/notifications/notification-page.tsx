@@ -1,6 +1,6 @@
 import type { Notification } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
-import { H4, ScrollView, XStack, YStack } from 'tamagui';
+import { ScrollView, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 
@@ -20,7 +20,9 @@ function Heading({ notification }: { readonly notification: Notification }) {
     <XStack items="center" gap="$3">
       <AppIcon name={appName} url={notification.iconUrl} />
       <YStack flex={1} minW={0}>
-        <H4 numberOfLines={3}>{headingOf(notification)}</H4>
+        <Text role="heading" fontSize="$7" fontWeight="700" letterSpacing="$7" numberOfLines={3}>
+          {headingOf(notification)}
+        </Text>
         <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
           {appName}
         </Text>

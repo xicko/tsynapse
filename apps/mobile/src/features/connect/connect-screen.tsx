@@ -3,7 +3,7 @@ import { LoadingState, Text } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { H4, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';
@@ -44,15 +44,17 @@ export function ConnectScreen() {
 
   if (looking) return <LoadingState message={t`Looking for the hub…`} />;
   return (
-    <View flex={1} bg="$background">
+    <View role="main" flex={1} bg="$background">
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
       >
         <YStack width="100%" maxW="$width.narrow" p="$5" gap="$5">
           <YStack gap="$2">
-            <H4>{t`Connect to your hub`}</H4>
-            <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Connect another device.`}</Text>
+            <Text role="heading" aria-level={1} fontSize="$7" fontWeight="700" letterSpacing="$7">
+              {t`Connect to your hub`}
+            </Text>
+            <Text color="$textMuted">{t`Turn on Tailscale here first. A connected device shows a code under Settings, Connect Another Device.`}</Text>
           </YStack>
           <FoundHubs onConnected={saveHubUrl} />
           <HubAddressForm submitLabel={t`Connect`} onConnected={saveHubUrl} />

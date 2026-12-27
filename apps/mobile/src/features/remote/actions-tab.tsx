@@ -3,7 +3,7 @@ import type { Device } from '@tsynapse/api';
 import { Button, scale, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { H4, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 
@@ -67,9 +67,9 @@ export function ActionsTab({ device }: { readonly device: Device }) {
           <UnlockCard device={device} />
           {quickActionGroups.map(({ title, rows }) => (
             <YStack key={title} role="group" aria-label={title} gap="$2">
-              <H4 size="$4" fontWeight="600">
+              <Text role="heading" fontSize="$4" fontWeight="600">
                 {title}
-              </H4>
+              </Text>
               {rows.map((row, rowIndex) => (
                 <XStack key={rowIndex} gap="$2">
                   {row.map((action, index) =>
