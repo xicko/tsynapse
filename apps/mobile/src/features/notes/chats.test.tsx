@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { hubNeedsUpdate } from '@/hub/needs-update';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
@@ -136,6 +137,24 @@ test('a hub that does not know chats shows the room alone', async () => {
   await screen.findByText('Words 1');
   expect(screen.queryByRole('tab', { name: 'Everyone' })).toBeNull();
   expect(screen.queryByText(/Could not load/)).toBeNull();
+});
+
+test.each([
+  ['stays when there are chats', 1],
+  ['goes away when there are none', 0],
+])('the line of chats keeps its place until they are here, and %s', async (_, count) => {
+  chats = chats.slice(0, count);
+  const gate = createGate();
+  hub.answer('get', '/chats', async () => {
+    await gate.pass();
+    return { items: chats };
+  });
+  await openApp(hub, '/message');
+  await screen.findByText('Words 1');
+  expect(await tab('Everyone')).toBeOnTheScreen();
+  gate.open();
+  if (count > 0) expect(await tab('Dr. Desk')).toBeOnTheScreen();
+  else await waitFor(() => expect(screen.queryByRole('tab')).not.toBeOnTheScreen());
 });
 
 test.each([700, 1_400])(

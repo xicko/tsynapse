@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, Reveal } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -22,7 +22,7 @@ const choose = ({ deviceId }: ChatPlace) => router.setParams({ show: deviceId })
 export function NotesScreen() {
   const { show } = useLocalSearchParams<{ show?: string }>();
   const hasDetails = useHasDetails();
-  const { places, placeOf, devices, ownId } = useChatPlaces();
+  const { places, placeOf, devices, ownId, isFirstLoad } = useChatPlaces();
   const place = placeOf(show);
   useTellPart(place?.deviceId === undefined ? page : `${page}/${place.deviceId}`, page);
   useTitleInPage(place?.deviceId === undefined ? undefined : place.name);
@@ -44,7 +44,9 @@ export function NotesScreen() {
   }
   return (
     <View flex={1} bg="$background">
-      {isAlone ? null : <ChatLine {...choice} />}
+      <Reveal open={!isAlone || isFirstLoad}>
+        <ChatLine {...choice} />
+      </Reveal>
       {chatIn(place)}
     </View>
   );
