@@ -87,6 +87,7 @@ export const leftOut = {
   '/setup': 'leads to the devices, except on a phone with Android',
   '/app-control': 'leads to the devices',
   '/folders': 'leads to the folders of the files',
+  '/message/[deviceId]': 'leads to the chat with this device',
   '/nodes': 'leads to the devices',
   '/panel': 'leads to the copied texts, except in the desktop app',
 };
