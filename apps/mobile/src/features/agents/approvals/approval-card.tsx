@@ -78,9 +78,11 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
     : kind === 'permission'
       ? `Review the request for ${title}, ${place}`
       : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
+  const isAnswered = isClosed || approval.keptAnswer !== undefined;
   return (
     <CardButton
-      urgent={!isClosed && !approval.keptAnswer}
+      urgent={!isAnswered}
+      framed={isAnswered}
       label={label}
       shown={shown}
       onPress={isClosed ? undefined : () => openApproval(approval.id)}
