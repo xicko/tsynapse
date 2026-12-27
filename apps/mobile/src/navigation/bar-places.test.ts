@@ -11,24 +11,36 @@ const widthsInFont: Readonly<Record<string, number>> = {
   Terminals: 4.66,
   Schedules: 5.01,
   Copied: 3.41,
+  Төхөөрөмж: 5.86,
+  Мэдэгдэл: 4.95,
+  Агент: 2.85,
+  Чат: 1.76,
+  Файл: 2.59,
+  Терминал: 5.01,
+  Хуваарь: 4.17,
+  Хуулсан: 4.2,
 };
+const inMongolian = Object.keys(widthsInFont).slice(names.length);
 const fontSize = 11;
 const sumOf = (widths: readonly number[]) => widths.reduce((total, width) => total + width, 0);
 
 describe('the width of a place', () => {
   test.each([
     [320, 1],
+    [370, 1],
     [375, 1],
     [375, 1.15],
     [412, 1.3],
     [360, 2],
     [690, 1],
   ])('in %i points with text times %d every name fits', (room, fontScale) => {
-    const widths = placeWidths(room, names, fontScale);
-    for (const [index, name] of names.entries()) {
-      const width = widths[index] ?? 0;
-      expect(width).toBeGreaterThanOrEqual(touchTarget);
-      expect(width).toBeGreaterThan((widthsInFont[name] ?? Infinity) * fontSize * fontScale + 1);
+    for (const words of [names, inMongolian]) {
+      const widths = placeWidths(room, words, fontScale);
+      for (const [index, word] of words.entries()) {
+        const width = widths[index] ?? 0;
+        expect(width).toBeGreaterThanOrEqual(touchTarget);
+        expect(width).toBeGreaterThan((widthsInFont[word] ?? Infinity) * fontSize * fontScale + 1);
+      }
     }
   });
 

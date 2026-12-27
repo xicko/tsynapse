@@ -1,7 +1,9 @@
 export const touchTarget = 44;
 export const widestPlace = 96;
 const narrowestPlace = 56;
-const letterWidth = 6.2;
+const latinLetter = 6.2;
+const cyrillicLetter = 7;
+const cyrillic = /[\u0400-\u04ff]/;
 const besideWord = 6;
 const largestScale = 2;
 
@@ -13,11 +15,12 @@ const startOf = (index: number, widths: Widths) => sum(widths.slice(0, index));
 const middleOf = (index: number, widths: Widths) =>
   startOf(index, widths) + (widths[index] ?? 0) / 2;
 
+const wordWidth = (word: string) =>
+  word.length * (cyrillic.test(word) ? cyrillicLetter : latinLetter) + besideWord;
+
 export function placeWidths(room: number, names: readonly string[], fontScale: number): Widths {
   const scale = Math.min(largestScale, Math.max(1, fontScale));
-  const needed = names.map((name) =>
-    Math.max(narrowestPlace, (name.length * letterWidth + besideWord) * scale),
-  );
+  const needed = names.map((name) => Math.max(narrowestPlace, wordWidth(name) * scale));
   const spare = room - sum(needed);
   if (spare >= 0) {
     const more = spare / names.length;
