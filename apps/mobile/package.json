@@ -18,6 +18,7 @@
     "measure:jumps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-jumps.mjs",
     "pictures": "node scripts/pictures/take.mjs",
     "measure:memory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-memory.mjs",
+    "measure:rest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-rest.mjs",
     "start": "expo start",
     "format:android": "expo prebuild --platform android --no-install && android/gradlew -p android ktlintFormat",
     "test": "node --test scripts/*.test.mjs modules/*/*.test.mjs plugins/*.test.mjs && jest",
