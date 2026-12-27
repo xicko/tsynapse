@@ -52,10 +52,17 @@ func TestEveryMessageSaysHowComputersShowIt(t *testing.T) {
 func messagesIn(file *ast.File) (named int, unnamed []token.Pos) {
 	saidLater := false
 	var open []token.Pos
+	sent := map[token.Pos]bool{}
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch found := node.(type) {
 		case *ast.AssignStmt:
 			saidLater = saidLater || slices.ContainsFunc(found.Lhs, namesAWay)
+		case *ast.CallExpr:
+			if way, isMethod := found.Fun.(*ast.SelectorExpr); isMethod && way.Sel.Name == "Send" {
+				for _, argument := range found.Args {
+					sent[argument.Pos()] = true
+				}
+			}
 		case *ast.CompositeLit:
 			if isNamed(found.Type, "message") {
 				return false
@@ -64,9 +71,12 @@ func messagesIn(file *ast.File) (named int, unnamed []token.Pos) {
 			if !isSelected || made.Sel.Name != "Message" || !isNamed(made.X, "core") || len(found.Elts) == 0 {
 				return true
 			}
-			if slices.ContainsFunc(found.Elts, saysAWay) {
+			switch {
+			case slices.ContainsFunc(found.Elts, saysAWay):
 				named++
-			} else {
+			case sent[found.Pos()]:
+				unnamed = append(unnamed, found.Pos())
+			default:
 				open = append(open, found.Pos())
 			}
 		default:
@@ -74,9 +84,9 @@ func messagesIn(file *ast.File) (named int, unnamed []token.Pos) {
 		return true
 	})
 	if saidLater {
-		return named + len(open), nil
+		return named + len(open), unnamed
 	}
-	return named, open
+	return named, append(unnamed, open...)
 }
 
 func isNamed(expression ast.Expr, name string) bool {

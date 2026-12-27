@@ -89,7 +89,7 @@ fn pages_of(about: &About) -> &'static [&'static str] {
         "clipboard" => &["/copied"],
         "devices" => &["/devices"],
         "files" => &["/storage"],
-        "jobs" => &["/crons"],
+        "jobs" => &["/jobs", "/crons"],
         "note" => &["/message"],
         "notification" => &["/notifications"],
         "rules" => &["/rules", "/crons"],
@@ -155,6 +155,8 @@ mod tests {
         assert!(is_on_screen("/message", &request));
         assert!(!is_on_screen("/", &about(r#"{"category":"received"}"#)));
 
+        let command = about(r#"{"category":"jobs","jobId":"j1"}"#);
+        assert!(is_on_screen("/jobs/j1", &command) && is_on_screen("/crons", &command));
         let rule = about(r#"{"category":"rules","ruleId":"r1"}"#);
         assert!(is_on_screen("/rules/r1", &rule) && is_on_screen("/crons", &rule));
         assert!(!is_on_screen("/devices", &rule));
