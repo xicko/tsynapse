@@ -1,5 +1,5 @@
 import type { AgentProject, AgentSession } from '@tsynapse/api';
-import { Merge, PenLine } from '@tamagui/lucide-icons';
+import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn, Group, Section } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -10,6 +10,8 @@ import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
+import { useAwaited } from '@/queries/awaited-parts';
+import { LatePart } from '@/queries/late-part';
 import { ListFooter } from '@/queries/query-list';
 import { loadMore } from '@/queries/load-more';
 import { useTellMissing } from '@/queries/missing-parts';
@@ -26,6 +28,7 @@ import { ProjectComputerRows } from './project-computer-rows';
 import { useProject, useProjectSessions } from './project-queries';
 import { ProjectSessionRow } from './project-session-row';
 import { ProjectUsage, useProjectUsage } from './project-usage';
+import { countOf } from './project-words';
 import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
@@ -89,6 +92,7 @@ type LoadedProjectProps = {
 
 function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const query = useProjectSessions(project.id);
+  useAwaited(query.isPending);
   const waiting = useWaitingApprovals();
   useTellMissing(waiting, 'requests of agents');
   const approvals = (waiting.data ?? []).filter(({ projectId }) => projectId === project.id);
@@ -125,7 +129,13 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           ) : (
             <ProjectUsage px="$1" lines={usage.inFull} inGap="$5" />
           )}
-          {approvals.length > 0 ? (
+          <LatePart
+            isHere={approvals.length > 0}
+            label="Needs your answer"
+            detail={`Show ${countOf(approvals.length, 'request')}`}
+            icon={Bot}
+            inGap="$5"
+          >
             <Section label="Needs your answer">
               <YStack gap="$3">
                 {approvals.map((approval) => (
@@ -133,7 +143,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
                 ))}
               </YStack>
             </Section>
-          ) : null}
+          </LatePart>
           <ProjectTodos projectId={project.id} />
           <Section label="Manager">
             {manager ? (

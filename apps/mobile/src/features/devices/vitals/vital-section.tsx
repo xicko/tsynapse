@@ -1,9 +1,11 @@
 import type { Device } from '@tsynapse/api';
+import { Activity } from '@tamagui/lucide-icons';
 import { Text } from 'tamagui';
 
 import { useNode } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
-import { computerTooOld } from '@/hub/needs-update';
+import { useAwaited } from '@/queries/awaited-parts';
+import { LatePart } from '@/queries/late-part';
 
 import { useDevices } from '../devices-queries';
 import { FactSection } from '../fact-section';
@@ -30,7 +32,6 @@ type DeviceProps = { readonly device: Device };
 function Vitals({ device: { id } }: DeviceProps) {
   const { data: vitals, error } = useVitals(id);
   const { data: history } = useVitalHistory(id);
-  if (isHidden(error)) return null;
   if (isTooOld(error)) {
     return (
       <FactSection title={title}>
@@ -72,8 +73,22 @@ function Vitals({ device: { id } }: DeviceProps) {
 }
 
 export function VitalSection({ device }: DeviceProps) {
-  const node = useNode(device.id);
+  const nodes = useNodes();
+  useAwaited(nodes.isLoading);
+  const node = nodes.data?.find(({ id }) => id === device.id);
   const own = useDevices().data?.find(({ current }) => current)?.ownerLogin;
-  const isOfSomebodyElse = own && device.ownerLogin && device.ownerLogin !== own;
-  return node?.connected && !isOfSomebodyElse ? <Vitals device={device} /> : null;
+  const isOfSomebodyElse = Boolean(own && device.ownerLogin && device.ownerLogin !== own);
+  const isMeasured = node?.connected === true && !isOfSomebodyElse;
+  const { error } = useVitals(device.id, isMeasured);
+  return (
+    <LatePart
+      isHere={isMeasured && !isHidden(error)}
+      label={title}
+      detail="Show the processor and the memory"
+      icon={Activity}
+      inGap="$5"
+    >
+      <Vitals device={device} />
+    </LatePart>
+  );
 }

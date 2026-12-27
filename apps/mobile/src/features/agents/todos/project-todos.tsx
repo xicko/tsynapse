@@ -1,5 +1,10 @@
-import { Button, FadeIn, Section } from '@tsynapse/ui';
+import { ListTodo } from '@tamagui/lucide-icons';
+import { Button, Section } from '@tsynapse/ui';
 import { useState } from 'react';
+
+import { LatePart } from '@/queries/late-part';
+
+import { countOf } from '../projects/project-words';
 
 import { TodoList } from './todo-list';
 import { useOpenTodos } from './todo-queries';
@@ -11,15 +16,20 @@ export function ProjectTodos({ projectId }: { readonly projectId: string }) {
   const { data } = useOpenTodos();
   const [all, setAll] = useState(false);
   const todos = inOrder((data ?? []).filter((todo) => todo.projectId === projectId));
-  if (todos.length === 0) return null;
   return (
-    <FadeIn>
+    <LatePart
+      isHere={todos.length > 0}
+      label={todosTitle}
+      detail={`Show ${countOf(todos.length, 'thing')}`}
+      icon={ListTodo}
+      inGap="$5"
+    >
       <Section label={todosTitle}>
         <TodoList todos={all ? todos : todos.slice(0, few)} />
         {!all && todos.length > few ? (
           <Button onPress={() => setAll(true)}>{`Show all ${todos.length}`}</Button>
         ) : null}
       </Section>
-    </FadeIn>
+    </LatePart>
   );
 }

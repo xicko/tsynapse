@@ -27,13 +27,13 @@ function useLooks(): boolean {
   return useIsFocused() && isVisible;
 }
 
-export function useVitals(deviceId: string) {
+export function useVitals(deviceId: string, isMeasured = true) {
   const { api } = useHub();
   return useQuery({
     queryKey: deviceKeys.vitals(deviceId),
     queryFn: ({ signal }) =>
       unwrap(api.GET('/devices/{deviceId}/vitals', { params: { path: { deviceId } }, signal })),
-    enabled: useLooks(),
+    enabled: useLooks() && isMeasured,
     refetchInterval: ({ state: { error } }) =>
       isHidden(error) || isTooOld(error) ? askAgainEvery : lookEvery,
     retry: false,
