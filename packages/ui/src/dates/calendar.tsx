@@ -1,10 +1,8 @@
 import {
+  CalendarDate,
   GregorianCalendar,
-  getLocalTimeZone,
   parseDate,
   toCalendarDate,
-  today as todayIn,
-  type CalendarDate,
 } from '@internationalized/date';
 import { useState } from 'react';
 import { useCalendarState } from 'react-stately/useCalendarState';
@@ -30,6 +28,11 @@ type CalendarProps = DayLimits & {
 const createCalendar = () => new GregorianCalendar();
 const dateOf = (day: string | undefined) => (day ? parseDate(day) : null);
 
+function dayNow(): CalendarDate {
+  const now = new Date();
+  return new CalendarDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
 export function Calendar({
   label,
   value,
@@ -39,13 +42,14 @@ export function Calendar({
   takesFocus = false,
   onChange,
 }: CalendarProps) {
-  const today = todayIn(getLocalTimeZone());
+  const today = dayNow();
   const [showsMonths, setShowsMonths] = useState(false);
   const state = useCalendarState({
     locale,
     createCalendar,
     firstDayOfWeek: 'mon',
     value: dateOf(value),
+    defaultFocusedValue: dateOf(value) ?? today,
     minValue: dateOf(earliest),
     maxValue: dateOf(latest),
     isDisabled: disabled,

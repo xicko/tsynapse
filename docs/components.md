@@ -14,6 +14,8 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 
+Parts that only one family uses are in its folder `parts`. They need no example of their own.
+
 ## What every component does
 
 - **It builds on a library** or on a part of Tamagui. Only the look is ours.

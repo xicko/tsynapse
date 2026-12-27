@@ -6,6 +6,8 @@ import { Cell } from './cell';
 import { dayInWords, weekdays } from './day-text';
 import { dayName, type AnyCalendarState } from './keys-in-calendar';
 
+const equalShare = { grow: 1, shrink: 1, flexBasis: 0, minW: 0, py: '$0.5' } as const;
+
 const gridCell = (chosen?: boolean) =>
   Platform.OS === 'web' ? ({ role: 'gridcell', 'aria-selected': chosen } as object) : {};
 
@@ -13,7 +15,7 @@ function DayNames() {
   return (
     <XStack aria-hidden>
       {weekdays.map((name) => (
-        <View key={name} flex={1} items="center" py="$1">
+        <View key={name} {...equalShare} items="center">
           <Text fontSize="$1" color="$textMuted">
             {name}
           </Text>
@@ -39,7 +41,7 @@ export function DaysOfMonth({ label, state, today, onChoose }: DaysOfMonthProps)
         <XStack key={week} role="row">
           {state.getDatesInWeek(week).map((day, place) => {
             const isHere = day?.month === visibleRange.start.month;
-            if (!day || !isHere) return <View key={place} flex={1} {...gridCell()} />;
+            if (!day || !isHere) return <View key={place} {...equalShare} {...gridCell()} />;
             const isToday = isSameDay(day, today);
             const isChosen = state.isSelected(day);
             const isOff = state.isCellDisabled(day) || state.isCellUnavailable(day);
@@ -47,8 +49,7 @@ export function DaysOfMonth({ label, state, today, onChoose }: DaysOfMonthProps)
             return (
               <View
                 key={place}
-                flex={1}
-                p="$0.5"
+                {...equalShare}
                 {...gridCell(isChosen)}
                 {...{ [dayName]: day.toString() }}
               >
