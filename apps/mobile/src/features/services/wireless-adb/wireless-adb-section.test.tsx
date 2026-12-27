@@ -1,5 +1,5 @@
 import type { Device, FoundAdbPort, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import type { RootResult, WirelessAdbState } from 'tsynapse-native';
 
@@ -61,7 +61,7 @@ test('a phone without root shows nothing about it', async () => {
   phone.state = { ...phone.state, root: null };
   renderWithHub(hub, <ServicesScreen />);
   expect(await screen.findByText('Battery use')).toBeOnTheScreen();
-  await act(() => new Promise((done) => setTimeout(done, 50)));
+  await hub.untilQuiet();
   expect(screen.queryByText(/ADB|root/i)).toBeNull();
   const askedByOtherSections = ['/nodes', '/devices', '/devices/this-phone/adb/pair'];
   const others = hub.requests.filter(({ path }) => !askedByOtherSections.includes(path));

@@ -1,5 +1,5 @@
 import type { DeviceConfig } from '@tsynapse/api';
-import { act, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 
 import { saveLanguage, type Language } from '@/language/language';
 import { createDevice } from '@/testing/device-fixture';
@@ -26,7 +26,7 @@ async function told(shown: Language, known: string | undefined, takesIt = true) 
   );
   renderWithHub(hub, <TellLanguage />);
   await waitFor(() => expect(hub.countOf('get', '/devices')).toBeGreaterThan(0));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   return hub.requests.filter(({ method }) => method === 'PATCH');
 }
 
@@ -49,7 +49,7 @@ test('a page that is open does not undo what another page chose', async () => {
   const asked = hub.countOf('get', '/devices');
   hub.publish({ type: 'device.updated', data: { deviceId: 'here' } });
   await waitFor(() => expect(hub.countOf('get', '/devices')).toBeGreaterThan(asked));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   expect(hub.countOf('patch', path)).toBe(0);
 });
 

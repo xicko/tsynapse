@@ -33,7 +33,7 @@ async function comeBackAndFind(items: (typeof desk)[]) {
     focusManager.setFocused(true);
   });
   await waitFor(() => expect(asked()).toBe(before + 1));
-  await act(() => new Promise((done) => setTimeout(done, 50)));
+  await hub.untilQuiet();
 }
 
 async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
@@ -41,7 +41,7 @@ async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
   phone.wirelessAdb = rootPort && { ...rooted, ...rootPort };
   renderWithHub(hub, <ServicesScreen />);
   await screen.findByText('Battery use');
-  await act(() => new Promise((done) => setTimeout(done, 50)));
+  await hub.untilQuiet();
 }
 
 test('a press starts the pairing with the computer that is named', async () => {

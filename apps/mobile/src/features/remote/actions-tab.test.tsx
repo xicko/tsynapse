@@ -39,10 +39,11 @@ test('keys and swipes go through the input operation, never as shell text', asyn
 test('fast presses are sent one at a time in their order', async () => {
   let running = 0;
   let mostAtOnce = 0;
+  const slow = createGate();
   hub.respond('post', inputPath, async () => {
     running++;
     mostAtOnce = Math.max(mostAtOnce, running);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await slow.pass();
     running--;
     return accept();
   });
@@ -52,6 +53,7 @@ test('fast presses are sent one at a time in their order', async () => {
   press('Go back');
   press('Home');
   expect(await screen.findByText('Sending, 4 waiting…')).toBeOnTheScreen();
+  slow.open();
   await waitFor(() => expect(inputs()).toHaveLength(4));
   await waitForElementToBeRemoved(() => screen.queryByText(/^Sending/));
   expect(inputs()).toEqual(

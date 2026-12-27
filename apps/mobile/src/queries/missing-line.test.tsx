@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Text } from 'tamagui';
@@ -96,7 +96,7 @@ test('says nothing while what came before is still shown', async () => {
   const before = hub.countOf('get', '/nodes');
   fireEvent.press(screen.getByRole('button', { name: 'Ask one' }));
   await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(before + 1));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   expect(line()).not.toBeOnTheScreen();
 });
 

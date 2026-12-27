@@ -1,5 +1,5 @@
 import type { Settings } from '@tsynapse/api';
-import { act, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
@@ -26,7 +26,7 @@ async function told(timeZone: string | undefined): Promise<readonly unknown[]> {
   });
   renderWithHub(hub, <TellTimeZone />);
   await waitFor(() => expect(hub.countOf('get', '/settings')).toBeGreaterThan(0));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   return hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
 }
 

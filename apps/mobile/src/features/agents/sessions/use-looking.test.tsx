@@ -2,6 +2,8 @@ import type { AgentSession, SeeSessionInputBody } from '@tsynapse/api';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { createGate } from '@/testing/gate';
+
 import { useSeenStore } from '../overview/seen-store';
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -44,13 +46,15 @@ test('what this device showed at rest is told to the hub once', async () => {
 });
 
 test('an answer that takes its time counts, and leaving says nothing twice', async () => {
+  const slow = createGate();
   hub.respond('put', seenPath, async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await slow.pass();
     return new Response(null, { status: 204 });
   });
   const session = sessionWith(3, { state: 'idle' });
   await open(session, 'event 3');
   await agents.wait(tellsAtRestAfter + 100);
+  slow.open();
   await agents.wait(1_000);
   act(() => router.navigate('/agents'));
   await agents.wait(1_000);

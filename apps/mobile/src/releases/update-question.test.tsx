@@ -26,7 +26,7 @@ const isAsked = () => screen.findByText(question);
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 async function notAsked() {
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   expect(screen.queryByText(question)).toBeNull();
 }
 

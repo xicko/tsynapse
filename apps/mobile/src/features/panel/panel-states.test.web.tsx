@@ -26,7 +26,6 @@ const account: AgentAccount = {
   measuredAt: new Date().toISOString(),
   places: [],
 };
-const pastPatience = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)));
 
 let remove: () => Promise<void>;
 
@@ -51,9 +50,8 @@ test('limits that take long are named, and the devices come below them', async (
     return { items: [account], without: [], problems: [] };
   });
   await open('now');
-  await pastPatience();
+  await waitFor(() => expect(pageText()).toContain('Loading limits and devices…'));
   expect(pageText()).toContain('No agent works right now.');
-  expect(pageText()).toContain('Loading limits and devices…');
   expect(findNamed(/^phone/)).toBeUndefined();
   await doing(answer.open);
   await waitFor(() => expect(pageText()).toContain('42% used'));
@@ -69,9 +67,8 @@ test('devices that take long are named below the limits', async () => {
     return { items: [] };
   });
   await open('now');
-  await pastPatience();
+  await waitFor(() => expect(pageText()).toContain('Loading devices…'));
   expect(pageText()).toContain('42% used');
-  expect(pageText()).toContain('Loading devices…');
   await doing(answer.open);
   await waitFor(() => expect(pageText()).toContain('No other device is in your tailnet.'));
 });
@@ -105,8 +102,7 @@ test('the copied texts say that they load, and an error is no missing connection
     return { ...settings, clipboardShared: true };
   });
   await open('copied');
-  await pastPatience();
-  expect(pageText()).toContain('Looking at your clipboard…');
+  await waitFor(() => expect(pageText()).toContain('Looking at your clipboard…'));
   await remove();
 
   hub.fail('get', '/settings', 500, { detail: 'the disk is full' });

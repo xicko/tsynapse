@@ -6,6 +6,7 @@ import { createSessionNews } from '@/features/agents/sessions/session-news';
 import { deviceKeys } from '@/features/devices/keys';
 import { notificationKeys } from '@/features/notifications/keys';
 import { createTurns } from '@/queries/turns';
+import { untilQuiet } from '@/testing/turns';
 
 import { restAfter, staleQueries } from './event-queries';
 import { createQueryRefresher } from './query-refresher';
@@ -18,7 +19,6 @@ const shown: readonly QueryKey[] = [
   deviceKeys.list,
   notificationKeys.list({}),
 ];
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 function openWindow() {
   const fetches: string[] = [];
@@ -72,12 +72,12 @@ test('a window that nobody sees asks for nothing, and once for each list when it
     for (const type of hubEventTypes) hear(eventOf(type));
     refresher.refreshAll();
     refresher.startAgain();
-    await settle();
+    await untilQuiet();
   }
   expect(fetches).toEqual([]);
 
   focusManager.setFocused(true);
-  await settle();
+  await untilQuiet();
   expect([...fetches].sort()).toEqual(shown.map((queryKey) => queryKey.join(' ')).sort());
   close();
 });
@@ -86,7 +86,7 @@ test('a window that is seen asks for the session at once', async () => {
   focusManager.setFocused(true);
   const { fetches, hear, close } = openWindow();
   hear(eventOf('agent.session.updated'));
-  await settle();
+  await untilQuiet();
   expect(fetches).toContain('/api/v1/agent-sessions/a');
   close();
 });

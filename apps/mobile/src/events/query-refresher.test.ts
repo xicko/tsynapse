@@ -1,13 +1,13 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
 import { createTurns } from '@/queries/turns';
+import { untilQuiet } from '@/testing/turns';
 
 import { createQueryRefresher } from './query-refresher';
 
 type Answer = (value: string) => void;
 
 const queryKey = ['nodes', 'list'];
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function watchQuery() {
   const answers: Answer[] = [];
@@ -20,7 +20,7 @@ function watchQuery() {
   const stop = observer.subscribe(() => undefined);
   const answer = async (index: number, value: string) => {
     answers[index]?.(value);
-    await settle();
+    await untilQuiet();
   };
   return {
     answers,
@@ -35,9 +35,9 @@ test('a burst of events costs one more fetch, and the last one is never lost', a
   const { answers, answer, queryClient, refresher, stop } = watchQuery();
   await answer(0, 'first');
   refresher.refresh([queryKey]);
-  await settle();
+  await untilQuiet();
   for (let event = 0; event < 50; event += 1) refresher.refresh([queryKey]);
-  await settle();
+  await untilQuiet();
   expect(answers).toHaveLength(2);
   await answer(1, 'before the burst ended');
   expect(answers).toHaveLength(3);
@@ -54,10 +54,10 @@ test('a slow query does not hold back another', async () => {
   const other = jest.fn(() => Promise.resolve('other'));
   const observer = new QueryObserver(queryClient, { queryKey: ['settings'], queryFn: other });
   const stopOther = observer.subscribe(() => undefined);
-  await settle();
+  await untilQuiet();
   refresher.refresh([queryKey]);
   refresher.refresh([['settings']]);
-  await settle();
+  await untilQuiet();
   expect(other).toHaveBeenCalledTimes(2);
   stop();
   stopOther();

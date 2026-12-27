@@ -4,6 +4,7 @@ import { act, waitFor } from '@testing-library/react-native';
 import { FakeSocket, lastSocket } from './fake-socket';
 import { GuardWatch } from './guard-watch';
 import { patternOf } from './path-pattern';
+import { untilQuiet } from './turns';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Path = keyof paths;
@@ -159,6 +160,10 @@ export class FakeHub {
     this.requests.length = 0;
     this.unanswered = new Set();
     this.reachable = true;
+  }
+
+  untilQuiet(): Promise<void> {
+    return untilQuiet(() => this.unanswered.size === 0);
   }
 
   async connect() {

@@ -93,7 +93,7 @@ test('one trip to the end loads one page, however often the end is reported', as
   fireEvent(list(), 'endReached');
   pages[1]?.open();
   await screen.findByText('note 1');
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await hub.untilQuiet();
   expect(hub.countOf('get', '/notes')).toBe(2);
   fireEvent(list(), 'endReached');
   await waitFor(() => expect(pages[2]?.wasReached()).toBe(true));

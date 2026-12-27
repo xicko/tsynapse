@@ -120,6 +120,6 @@ test('leaving during the check saves nothing', async () => {
   await waitFor(() => expect(slow.wasReached()).toBe(true));
   view.unmount();
   slow.open();
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  await hub.untilQuiet();
   expect(hubUrl()).toBeNull();
 });

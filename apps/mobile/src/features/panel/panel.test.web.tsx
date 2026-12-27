@@ -24,8 +24,6 @@ const agents = installFakeAgents();
 const { hub } = agents;
 
 const turn = (kind: 'focus' | 'blur') => doing(() => window.dispatchEvent(new Event(kind)));
-const settle = (duration: number) =>
-  act(() => new Promise<void>((resolve) => setTimeout(resolve, duration)));
 
 let times = 0;
 let remove: () => Promise<void>;
@@ -35,7 +33,7 @@ async function open(part: 'now' | 'copied' = 'now') {
   await shell.show({ hub: hub.url, panelOpening: { part, times } });
   await turn('focus');
   await hub.connect();
-  await settle(200);
+  await hub.untilQuiet();
 }
 
 beforeEach(async () => {
@@ -69,7 +67,6 @@ test('of many agents it shows the first ones and says how many more work', async
   agents.session({ title: 'Task 6' });
   await turn('blur');
   await open();
-  await settle(200);
   expect(pageText().match(/Task \d/g)).toHaveLength(4);
   await pressNamed('2 more are working');
   expect(shell.calls.openFromPanel).toHaveBeenLastCalledWith('page agents');
@@ -106,7 +103,6 @@ test('a typed answer stays while the panel is closed or shows the copied texts',
   await doing(() => {
     field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
-  await settle(20);
   expect(shell.calls.hidePanel).toHaveBeenCalledTimes(1);
   await turn('blur');
   await open('copied');
