@@ -22,6 +22,7 @@ func TestAPlainCommandMayBeAllowedForGood(t *testing.T) {
 		`git commit -m "chore: update the lock file"`,
 		"./gradlew assembleDebug",
 		"make -C web test",
+		"go vet ./cmd",
 		"pnpm --dir web test",
 		"tsc --noEmit -p web",
 	} {
@@ -68,7 +69,7 @@ func TestNeverForGood(t *testing.T) {
 			"cd /tmp/x && make", "cd .. && make", "cd a/../../b && make", "cd && make", "cd - && make", `cd 'C:\x' && make`,
 			"pnpm test\u200b", "pnpm \u202etest", "pnpm t\u0435st", "pnpm test\x1b[0m", "'pnpm", "pnpm test " + strings.Repeat("a", 500),
 			"cat notes\u2003", "\u00a0ls", "ls\r", "ls\v", "ls\f", "\u0085ls", "ls\x00", "bash -lc 'ls\u2003'",
-			"make -C /tmp/x", "make -C/tmp/x", "make --direc=/tmp/x", "pnpm --dir /tmp/x test", "pnpm --dir=../x test", "npm --prefix /tmp/x test", "go -C ../x test",
+			"make -C /tmp/x", "make -C/tmp/x", "make --direc=/tmp/x", "pnpm --dir /tmp/x test", "pnpm --dir=../x test", "npm --prefix /tmp/x test", "go -C ../x test", "vitest --root ../x",
 		},
 		commandline.RunsAny: {
 			"bash x.sh", "sh -x -c ls", `'C:\bin\bash.exe' x`, "/usr/bin/python3 -c 1", "python3.12 x.py", "node24 x.js", "Python.exe x.py", "sudo ls", `"sudo" ls`,

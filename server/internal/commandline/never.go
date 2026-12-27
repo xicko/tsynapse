@@ -43,7 +43,7 @@ var (
 		caffeinate xvfb-run watchexec nodemon onchange chokidar concurrently hyperfine valgrind rlwrap unbuffer bwrap firejail
 		dotenvx doppler op ssh mosh ansible vagrant tsyn claude codex gemini aider opencode`)
 
-	shells = names(`sh bash zsh dash ksh fish csh tcsh pwsh powershell cmd`)
+	shells = names(`sh bash zsh dash ksh fish csh tcsh pwsh powershell`)
 
 	removers = names(`
 		rm rmdir unlink shred srm trash trash-put gio del erase rd mv move cp copy xcopy robocopy dd truncate tee install ln patch
@@ -61,7 +61,7 @@ var (
 		evict revoke discard flush obliterate empty fprint fls fprintf`)
 	sendingWords  = names(`push publish deploy upload send release submit login`)
 	plainFlags    = names(`--release --no-push`)
-	enteringFlags = names(`-C --dir --directory --cwd --chdir --prefix --working-directory --project-dir --manifest-path --file --makefile --justfile`)
+	enteringFlags = names(`-C --dir --directory --cwd --chdir --prefix --working-directory --project-dir --root --manifest-path --file --makefile --justfile`)
 	writingSorted = names(`--output --compress-program`)
 
 	secretWords = names(`password passwd passphrase secret secrets token tokens apikey credential credentials bearer`)
