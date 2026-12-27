@@ -21,17 +21,44 @@ func (b *bench) suggestions(id string) []string {
 	return told
 }
 
+func (b *bench) startSuggesting(request nodelink.AgentStart) string {
+	b.t.Helper()
+	request.Suggests = true
+	id := b.start(request)
+	if opened := b.executor.find(id); opened == nil || !opened.suggests {
+		b.t.Fatal("the agent started without suggestions, its program did not name the option in time")
+	}
+	return id
+}
+
 func TestAnAgentSuggestsTheNextMessageWhenAsked(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	request := b.request(claudeName, b.computer.Folder("asked"), "say done\nsuggest Run the tests")
-	request.Suggests = true
-	id := b.start(request)
+	id := b.startSuggesting(request)
 	b.waitFor(id, "the suggestion", func(event nodelink.AgentEvent) bool { return event.SuggestedMessage != "" })
 	b.say(id, "say again\nsuggest Commit this")
 	b.waitFor(id, "the next suggestion", func(event nodelink.AgentEvent) bool { return event.SuggestedMessage == "Commit this" })
 	if told := b.suggestions(id); !slices.Equal(told, []string{"Run the tests", "Commit this"}) {
 		t.Fatalf("told %q", told)
+	}
+}
+
+func TestAnAgentRestsBeforeItsSuggestionInEitherOrder(t *testing.T) {
+	t.Parallel()
+	const (
+		suggests = `{"type":"prompt_suggestion","suggestion":"Run the tests"}`
+		rests    = `{"type":"system","subtype":"session_state_changed","state":"idle"}`
+	)
+	for name, order := range map[string][]string{"before the word": {turnEnds, suggests, rests}, "after the word": {turnEnds, rests, suggests}} {
+		report, talk, _ := converseWithClaude(t)
+		for _, line := range order {
+			talk.receive([]byte(line))
+		}
+		idle, suggested := slices.Index(report.noted, "idle"), slices.Index(report.noted, "suggested Run the tests")
+		if idle < 0 || suggested < idle {
+			t.Errorf("%s idle: %q", name, report.noted)
+		}
 	}
 }
 
@@ -63,8 +90,7 @@ func TestASuggestionIsOnePlainLineOfAnAgentThatRests(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	request := b.request(claudeName, b.computer.Folder("app"), "say done")
-	request.Suggests = true
-	id := b.start(request)
+	id := b.startSuggesting(request)
 	b.waitForRests(id, 1)
 	opened := b.executor.find(id)
 	for _, text := range []string{" \n ", strings.Repeat("a", suggestionLimit+1), " Run\n the \u202etests\u200b\x1b "} {
@@ -89,8 +115,7 @@ func TestARunningAgentSuggestsOnlyWhileTheOwnerWantsIt(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	request := b.request(claudeName, b.computer.Folder("app"), "say done\nsuggest Run the tests")
-	request.Suggests = true
-	id := b.start(request)
+	id := b.startSuggesting(request)
 	b.waitFor(id, "the suggestion", func(event nodelink.AgentEvent) bool { return event.SuggestedMessage != "" })
 	b.letSuggest(id, false)
 	b.say(id, "say quiet\nsuggest Commit this")
@@ -108,8 +133,7 @@ func TestAProgramThatGoesOnSuggestingEndsWhenItRests(t *testing.T) {
 	b := startBench(t, nil)
 	for prompt, stillSuggests := range map[string]bool{"stiff": false, "say done": true} {
 		request := b.request(claudeName, b.computer.Folder(strings.ReplaceAll(prompt, " ", "-")), prompt)
-		request.Suggests = true
-		id := b.start(request)
+		id := b.startSuggesting(request)
 		b.waitForRests(id, 1)
 		opened := b.executor.find(id)
 		b.letSuggest(id, false)

@@ -68,7 +68,7 @@ type Executor struct {
 	homeOf         func(provider string) (string, error)
 	gits           *answers[string]
 	beginPatience  time.Duration
-	autoPatience   time.Duration
+	options        *options
 	turnLimits     turnLimits
 	locateGit      func(ctx context.Context) (string, error)
 	gitHubs        *answers[string]
@@ -145,7 +145,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		homeOf: conversationHome,
 
 		beginPatience: beginPatience,
-		autoPatience:  autoPatience,
+		options:       newOptions(),
 		turnLimits:    usualTurnLimits,
 
 		chosen:   map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
@@ -409,8 +409,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 		}
 		e.limit.tell(opened)
 		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
-		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
-		opened.suggests = request.Suggests && e.suggests(ctx, provider, program)
+		opened.withoutAuto, opened.suggests = e.startsWith(ctx, provider, program, request)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
 			e.release(opened)

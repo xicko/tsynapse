@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"context"
 	"encoding/json"
 	"strings"
 
@@ -12,14 +11,6 @@ const (
 	claudeSuggests  = "--prompt-suggestions"
 	suggestionLimit = 300
 )
-
-func (e *Executor) suggests(ctx context.Context, provider provider, program string) bool {
-	if provider.name() != claudeName {
-		return false
-	}
-	known, err := e.offeredWithin(ctx, modelsPatience, provider, program)
-	return err == nil && known.suggests
-}
 
 func (r run) claudeSuggestions() []string {
 	if !r.suggests {

@@ -6,14 +6,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"slices"
 	"strings"
 	"testing"
-	"testing/synctest"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
@@ -79,36 +76,6 @@ func TestAutoWorksWithoutAQuestion(t *testing.T) {
 				t.Fatalf("the agent was held up: %q", b.stops(id))
 			}
 			b.wantActing(id, nodelink.AgentActing{Policy: policyAuto})
-		})
-	}
-}
-
-func TestAStartWaitsLongerForAutoThanAListOfAgents(t *testing.T) {
-	t.Parallel()
-	for name, test := range map[string]struct {
-		each time.Duration
-		want string
-	}{
-		"a busy computer":             {4 * time.Second, ""},
-		"a program without an answer": {time.Hour, nodelink.AgentRefusesAuto},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			synctest.Test(t, func(t *testing.T) {
-				defer until.StillAfter(2 * test.each)
-				executor := New(config.Node{}, slog.New(slog.DiscardHandler))
-				executor.versions.check(t.Context(), claudeName, func(context.Context) (string, error) {
-					<-time.After(test.each)
-					return agenttest.ClaudeVersion, nil
-				})
-				executor.models.check(t.Context(), claudeName+" "+agenttest.ClaudeVersion+" "+claudeName, func(context.Context) (offered, error) {
-					<-time.After(2 * test.each)
-					return offered{auto: true}, nil
-				})
-				if because := executor.withoutAuto(t.Context(), claude{}, claudeName, policyAuto); because != test.want {
-					t.Fatalf("no Auto because %q, want %q", because, test.want)
-				}
-			})
 		})
 	}
 }
