@@ -21,6 +21,8 @@ type AgentLimit struct {
 	Name     string     `json:"name" doc:"For example 5 hours"`
 	Used     int64      `json:"used" minimum:"0" maximum:"100" doc:"Percent"`
 	ResetsAt *time.Time `json:"resetsAt,omitempty"`
+
+	WindowMinutes int64 `json:"windowMinutes,omitempty" minimum:"0" doc:"How long the limit counts before it starts again. Missing when the computer did not tell it"`
 }
 
 type AgentCommand struct {
@@ -144,7 +146,7 @@ func limitsOf(told []nodelink.AgentLimit) []AgentLimit {
 	var limits []AgentLimit
 	for _, limit := range told[:min(len(told), mostLimits)] {
 		if name := oneLine(limit.Name, toolLimit); name != "" {
-			limits = append(limits, AgentLimit{Name: name, Used: int64(math.Round(min(max(limit.Used, 0), 100))), ResetsAt: limit.ResetsAt})
+			limits = append(limits, AgentLimit{Name: name, Used: int64(math.Round(min(max(limit.Used, 0), 100))), ResetsAt: limit.ResetsAt, WindowMinutes: max(limit.WindowMinutes, 0)})
 		}
 	}
 	return limits

@@ -16,13 +16,13 @@ func WriteFor(response http.ResponseWriter, request *http.Request, status int, d
 }
 
 func Write(response http.ResponseWriter, status int, detail string) {
+	WriteAs(response, "", status, BeginLarge(detail))
+}
+
+func WriteAs(response http.ResponseWriter, kind string, status int, detail string) {
 	response.Header().Set("Content-Type", "application/problem+json")
 	response.WriteHeader(status)
-	_ = json.NewEncoder(response).Encode(huma.ErrorModel{
-		Title:  http.StatusText(status),
-		Status: status,
-		Detail: BeginLarge(detail),
-	})
+	_ = json.NewEncoder(response).Encode(huma.ErrorModel{Type: kind, Title: http.StatusText(status), Status: status, Detail: detail})
 }
 
 func Report(response http.ResponseWriter, request *http.Request, err error) {

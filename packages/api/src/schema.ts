@@ -5146,6 +5146,11 @@ export interface components {
        * @description Percent
        */
       readonly used: number;
+      /**
+       * Format: int64
+       * @description How long the limit counts before it starts again. Missing when the computer did not tell it
+       */
+      readonly windowMinutes?: number;
     };
     readonly AgentLimitDay: {
       readonly accountId: string;

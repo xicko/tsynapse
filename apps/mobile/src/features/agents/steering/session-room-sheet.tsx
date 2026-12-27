@@ -79,10 +79,10 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
       {limits.length > 0 ? (
         <Section label={t`Your subscription`}>
           <YStack gap="$4">
-            {limits.map(({ name, used, resetsAt }) => (
+            {limits.map(({ name, used, resetsAt, windowMinutes }) => (
               <Meter
                 key={name}
-                name={limitName(name)}
+                name={limitName({ name, windowMinutes })}
                 percent={used}
                 note={
                   resetsAt

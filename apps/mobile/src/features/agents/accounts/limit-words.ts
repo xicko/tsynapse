@@ -14,6 +14,9 @@ import { revealHidden } from '../text/plain-text';
 
 const full = 100;
 const freshFor = 15 * 60_000;
+const hour = 60;
+const day = 24 * hour;
+const sessionMinutes = 5 * hour;
 const session = '5 hours';
 const spans: Readonly<Record<string, string>> = { [session]: t`5 hours`, '7 days': t`7 days` };
 
@@ -26,14 +29,25 @@ export type LimitShown = {
   readonly note: string;
 };
 
-export function limitName(told: string): string {
-  const [span = '', ...models] = revealHidden(told).split(', ');
-  return [spans[span] ?? span, ...models].join(', ');
+type Limit = Pick<AgentAccountLimit, 'name' | 'windowMinutes'>;
+
+function spanShown(minutes: number): string {
+  const hours = Math.max(1, Math.round(minutes / hour));
+  const days = (hours * hour) / day;
+  return days > 1 && Number.isInteger(days)
+    ? plural(days, { one: '# day', other: '# days' })
+    : plural(hours, { one: '# hour', other: '# hours' });
+}
+
+export function limitName({ name, windowMinutes = 0 }: Limit): string {
+  const [span = '', ...models] = revealHidden(name).split(', ');
+  const told = windowMinutes > 0 ? spanShown(windowMinutes) : (spans[span] ?? span);
+  return [told, ...models].join(', ');
 }
 
 export function limitShown(limit: Told<AgentAccountLimit>, now: number): LimitShown {
   const { used, resetsAt } = limit;
-  const name = limitName(limit.name);
+  const name = limitName(limit);
   if (resetsAt && Date.parse(resetsAt) <= now) {
     return {
       name,
@@ -55,7 +69,8 @@ export function limitShown(limit: Told<AgentAccountLimit>, now: number): LimitSh
 }
 
 export const lacksShortLimit = ({ limits }: Pick<AgentAccount, 'limits'>) =>
-  limits.length > 0 && !limits.some(({ name }) => name === session);
+  limits.length > 0 &&
+  !limits.some(({ name, windowMinutes }) => windowMinutes === sessionMinutes || name === session);
 
 export function ageShown(measuredAt: string, now: number) {
   const isOld = now - Date.parse(measuredAt) > freshFor;

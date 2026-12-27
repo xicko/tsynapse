@@ -2052,6 +2052,12 @@
             "maximum": 100,
             "minimum": 0,
             "type": "integer"
+          },
+          "windowMinutes": {
+            "description": "How long the limit counts before it starts again. Missing when the computer did not tell it",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [

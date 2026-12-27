@@ -5,11 +5,38 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/validation"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
+
+const (
+	unknownRoute     = "unknown-route"
+	unknownProperty  = "unknown-property"
+	unknownParameter = "unknown-parameter"
+
+	noSuchParameter = "unknown query parameter"
+)
+
+func nameWhatIsUnknown(_ huma.Context, _ string, value any) (any, error) {
+	problem, isProblem := value.(*huma.ErrorModel)
+	if !isProblem || problem.Type != "" {
+		return value, nil
+	}
+	named := *problem
+	for _, wrong := range problem.Errors {
+		switch wrong.Message {
+		case validation.MsgUnexpectedProperty:
+			named.Type = core.ProblemType(unknownProperty)
+		case noSuchParameter:
+			named.Type = core.ProblemType(unknownParameter)
+		}
+	}
+	return &named, nil
+}
 
 func concealCauses(logger *slog.Logger) huma.Transformer {
 	return func(ctx huma.Context, _ string, value any) (any, error) {
