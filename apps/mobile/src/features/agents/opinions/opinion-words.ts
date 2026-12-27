@@ -42,6 +42,13 @@ export function roomOfJudge(
   return left === undefined ? undefined : `${Math.round(left)}% left`;
 }
 
+export function whyNobody(choices: readonly AgentOpinionChoice[], now: number): string {
+  if (choices.length === 0) return 'No agent program is on this computer.';
+  return choices
+    .map((choice) => `${providerName(choice.provider)}: ${roomOfJudge(choice, now)}`)
+    .join('\n');
+}
+
 export function whatItTakes({ usual }: AgentOpinionChoice, textTokens: number): string {
   return usual
     ? `Takes about ${tokensShown(usual)}, as the last ones did.`

@@ -137,8 +137,10 @@ test('when nobody has room it says so', async () => {
   fireEvent.press(button(ask));
   expect(await screen.findByText('Nobody can look at it now')).toBeOnTheScreen();
   expect(
-    screen.getByRole('radio', { name: 'Codex. Less than 10 % of its limit is left.' }),
-  ).toBeDisabled();
+    screen.getByText(
+      'Codex: Less than 10 % of its limit is left.\nClaude Code: Less than 10 % of its limit is left.',
+    ),
+  ).toBeOnTheScreen();
   expect(button('Ask')).toBeDisabled();
   expect(received).toHaveLength(0);
 });

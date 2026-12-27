@@ -2,8 +2,8 @@ import type { AgentOpinionChoices, AgentSession } from '@tsynapse/api';
 import { Scale } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -21,11 +21,11 @@ import { useSession } from '../sessions/session-queries';
 import { useComputers } from '../use-computers';
 
 import { useAskOpinion, useOpinionChoices, type Judged } from './opinion-queries';
-import { judgeName, roomOfJudge, whatItTakes, whoReads } from './opinion-words';
+import { judgeName, roomOfJudge, whatItTakes, whoReads, whyNobody } from './opinion-words';
 
 const sheetId = 'ask-opinion-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'ask-opinion-sheet': SheetDefinition<{ payload: Judged }>;
   }
@@ -54,33 +54,29 @@ function AskForm({ judged, choices: { items, textTokens } }: AskFormProps) {
   return (
     <>
       <SheetScroll>
-        {chosen ? null : (
-          <Notice
-            title="Nobody can look at it now"
-            message={items.length === 0 ? 'No agent program is on this computer.' : undefined}
-          />
-        )}
-        {items.length > 0 ? (
-          <ChoiceList
-            label="Who is asked"
-            choices={items.map((choice) => ({
-              value: choice.provider,
-              label: judgeName(choice),
-              explanation: roomOfJudge(choice, now),
-              disabled: Boolean(choice.obstacle),
-            }))}
-            selected={chosen?.provider}
-            onSelect={setPicked}
-          />
-        ) : null}
         {chosen ? (
-          <YStack gap="$1">
-            <Text fontSize="$3">{whatItTakes(chosen, textTokens)}</Text>
-            <Text fontSize="$3" color="$textMuted">
-              {whoReads(chosen, judged.about.approvalId !== undefined)}
-            </Text>
-          </YStack>
-        ) : null}
+          <>
+            <ChoiceList
+              label="Who is asked"
+              choices={items.map((choice) => ({
+                value: choice.provider,
+                label: judgeName(choice),
+                explanation: roomOfJudge(choice, now),
+                disabled: Boolean(choice.obstacle),
+              }))}
+              selected={chosen.provider}
+              onSelect={setPicked}
+            />
+            <YStack gap="$1">
+              <Text fontSize="$3">{whatItTakes(chosen, textTokens)}</Text>
+              <Text fontSize="$3" color="$textMuted">
+                {whoReads(chosen, judged.about.approvalId !== undefined)}
+              </Text>
+            </YStack>
+          </>
+        ) : (
+          <Notice title="Nobody can look at it now" message={whyNobody(items, now)} />
+        )}
       </SheetScroll>
       <FormButtons
         submitLabel="Ask"

@@ -122,29 +122,6 @@ export const oneAgentAnswers = {
       },
     ],
   },
-  '/agent-sessions/{sessionId}/opinion-choices': {
-    items: [
-      {
-        provider: 'codex',
-        left: 62,
-        usual: { input: 9_000, output: 4_000, cacheRead: 90_000, cacheWrite: 30_000 },
-      },
-      { provider: 'claude', same: true, obstacle: 'less than 10 % of its limit is left' },
-    ],
-    textTokens: 3_200,
-  },
-  '/agent-sessions/{sessionId}/opinions': {
-    items: [
-      {
-        sessionId: idOf(451),
-        provider: 'codex',
-        state: 'done',
-        text: answer,
-        createdAt: at(-20),
-        sequence: 23,
-      },
-    ],
-  },
   '/agent-sessions/{sessionId}/sites': { items: [{ port: 5173, isOpen: true }] },
   '/agent-pages/{pageId}': {
     id: ids.agentPage,

@@ -77,7 +77,9 @@ function OpinionRow({ opinion }: OpinionRowProps) {
               </Text>
             </Reveal>
           </YStack>
-          <Chevron size={scale.icon.small} color="$textMuted" />
+          <View shrink={0}>
+            <Chevron size={scale.icon.small} color="$textMuted" />
+          </View>
         </XStack>
       </Button>
       <Reveal open={isOpen}>{isOpen ? <Opinion opinion={opinion} /> : null}</Reveal>

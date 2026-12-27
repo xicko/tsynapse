@@ -17,7 +17,7 @@ export const newestAnswers = {
         provider: 'codex',
         state: 'done',
         createdAt: at(-20),
-        sequence: 15,
+        sequence: 23,
         text: words.repeat(3),
         tokens,
       },
