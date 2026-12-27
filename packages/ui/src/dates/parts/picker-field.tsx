@@ -7,8 +7,8 @@ import { useShowsDialogs } from '../../components/dialog-window';
 import { FieldNote } from '../../components/field-note';
 import { IconButton } from '../../components/icon-button';
 import { reachable } from '../../components/pressable';
+import { pressedLook } from '../../components/pressed-look';
 import { faded } from '../../theme/faded';
-import { focusRing } from '../../theme/focus-ring';
 import { scale } from '../../theme/scale';
 import { pick, type LoadChoosing, type PickRequest } from './pick';
 import { TypedValue, useTypedValue, type WhenItChanges, type Writing } from './typed-value';
@@ -40,22 +40,7 @@ type KindOfField = Limits & {
 };
 
 const PressedField = styled(XStack, {
-  tag: 'button',
-  items: 'center',
-  justify: 'space-between',
-  gap: '$2',
-  width: '100%',
-  minH: '$8',
-  px: '$3',
-  py: '$2',
-  borderWidth: '$line.hairline',
-  borderColor: '$borderColor',
-  rounded: '$4',
-  bg: '$field',
-  cursor: 'pointer',
-  hoverStyle: { borderColor: '$borderStrong' },
-  pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: focusRing,
+  ...pressedLook,
   variants: { wrong: { true: { borderColor: '$danger' } } } as const,
 });
 

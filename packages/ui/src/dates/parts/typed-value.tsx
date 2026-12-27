@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Input } from 'tamagui';
 
 import { useTypedText } from '../../components/typed-texts';
+import { typedLook } from '../../theme/typed-look';
 
 export type Writing = {
   readonly example: string;
@@ -97,6 +98,7 @@ export function TypedValue({
   useTypedText(text);
   return (
     <Input
+      {...typedLook}
       id={id}
       flex={1}
       minW={0}

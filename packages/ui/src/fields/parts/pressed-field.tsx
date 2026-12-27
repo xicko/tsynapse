@@ -5,27 +5,12 @@ import { Spinner, styled, Text, View, XStack } from 'tamagui';
 import { FadeIn } from '../../components/fade-in';
 import { FieldFrame, useFieldWords, type FieldWords } from '../../components/field-frame';
 import { reachable } from '../../components/pressable';
-import { focusRing } from '../../theme/focus-ring';
+import { pressedLook } from '../../components/pressed-look';
 import { scale } from '../../theme/scale';
 
 const Pressed = styled(XStack, {
-  tag: 'button',
+  ...pressedLook,
   role: 'button',
-  items: 'center',
-  justify: 'space-between',
-  gap: '$2',
-  width: '100%',
-  minH: '$8',
-  px: '$3',
-  py: '$2',
-  borderWidth: '$line.hairline',
-  borderColor: '$borderColor',
-  rounded: '$4',
-  bg: '$field',
-  cursor: 'pointer',
-  hoverStyle: { borderColor: '$borderStrong' },
-  pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: focusRing,
   variants: { wrong: { true: { borderColor: '$danger' } } } as const,
 });
 

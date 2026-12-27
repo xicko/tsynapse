@@ -3,6 +3,7 @@ import { Input, styled, XStack } from 'tamagui';
 
 import { focusRing } from '../theme/focus-ring';
 import { scale } from '../theme/scale';
+import { typedLook } from '../theme/typed-look';
 
 const Box = styled(XStack, {
   minW: 0,
@@ -41,6 +42,7 @@ export function BoxedInput({
     <Box focused={focused} wrong={wrong} {...(shrinks ? { shrink: 1, items: 'flex-end' } : {})}>
       {before}
       <Input
+        {...typedLook}
         {...overTheEdge}
         flex={1}
         height="auto"

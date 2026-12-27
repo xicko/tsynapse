@@ -3,6 +3,7 @@ import { TextArea, View } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
 import { useTypedText } from '../components/typed-texts';
+import { typedLook } from '../theme/typed-look';
 
 import { keysOfField } from './parts/keys-of-field';
 import { useGrowingField } from './parts/use-growing-field';
@@ -44,6 +45,7 @@ export function TextBox({
   useTypedText(isDraft ? undefined : value);
   const area = (
     <TextArea
+      {...typedLook}
       height="auto"
       shrink={1}
       borderWidth="$line.hairline"

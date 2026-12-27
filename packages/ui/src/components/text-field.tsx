@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Input } from 'tamagui';
 
+import { typedLook } from '../theme/typed-look';
 import { FieldFrame, useFieldWords, type FieldWords } from './field-frame';
 import { useTypedText } from './typed-texts';
 
@@ -20,6 +21,7 @@ export function TextField({
   return (
     <FieldFrame {...words} noteId={noteId} disabled={disabled}>
       <Input
+        {...typedLook}
         height="auto"
         minH="$true"
         borderWidth="$line.hairline"
