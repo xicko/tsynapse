@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { oneLineOrTwo, scale, StatusDot, Text } from '@tsynapse/ui';
+import { endGoesBelow, oneLineOrTwo, scale, StatusDot, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
 import { XStack } from 'tamagui';
 
@@ -52,8 +52,7 @@ function OnlyWhole({ parts }: { readonly parts: readonly string[] }) {
   const lines = oneLineOrTwo();
   return (
     <XStack
-      flex={1}
-      minW={0}
+      {...textBeforeAnEnd()}
       minH={heightOfALine()}
       maxH={lines * heightOfALine()}
       flexWrap="wrap"
@@ -87,7 +86,7 @@ export function DeviceLines({ device, usualOwner, now, agents }: DeviceLinesProp
           {stateOf(device, agents, now)}
         </Text>
       </XStack>
-      <XStack items="center" gap="$2">
+      <XStack {...endGoesBelow} items="center" columnGap="$2">
         {battery ? <LevelMark battery={battery} now={now} /> : null}
         <OnlyWhole parts={aboutOf(device, usualOwner, now)} />
       </XStack>
