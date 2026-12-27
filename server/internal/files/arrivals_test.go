@@ -95,6 +95,37 @@ func TestTheHistoryCountsWhatCameOfAGroup(t *testing.T) {
 	}
 }
 
+func TestAFileThatWentStraightIsNotMissingInItsGroup(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	membership := map[string]any{"key": "trip-0001", "name": "Trip", "count": 3}
+	proposed := h.proposeWith("through-the-hub", map[string]any{"name": "empty", "sizeBytes": 0, "recipientId": computer, "group": membership})
+	h.want(proposed, http.StatusCreated)
+	groupID := h.entries("").Items[0].Group.ID
+	report := func(sender, key string) {
+		t.Helper()
+		straight := contract(key)
+		straight.SenderID, straight.Group = sender, &nodelink.FileGroup{Key: "trip-0001", Name: "Trip", Count: 3}
+		if err := h.receivedDirectly(straight); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, step := range []struct {
+		sender, key string
+		count       int64
+	}{
+		{"n9", "of-somebody-else", 3},
+		{coretest.Caller.DeviceID, "through-the-hub", 3},
+		{coretest.Caller.DeviceID, "straight-0001", 2},
+		{coretest.Caller.DeviceID, "straight-0002", 1},
+	} {
+		report(step.sender, step.key)
+		if group := h.group(groupID); group.Count != step.count || group.Arrived != 1 {
+			t.Errorf("after %s the group has %d of %d files, want 1 of %d", step.key, group.Arrived, group.Count, step.count)
+		}
+	}
+}
+
 func TestAFileThatWasDeliveredStaysInTheHistory(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithComputer(t)

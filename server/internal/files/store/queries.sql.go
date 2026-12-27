@@ -2474,7 +2474,17 @@ func (q *Queries) SumUnfinishedBytes(ctx context.Context, arg SumUnfinishedBytes
 
 const summarizeGroups = `-- name: SummarizeGroups :many
 SELECT file_groups.id, file_groups.device_id, file_groups.recipient_id, file_groups.name, file_groups.created_at,
-    greatest(file_groups.expected_count - file_groups.arrived_count, 0)::bigint AS missing,
+    greatest(file_groups.expected_count - file_groups.arrived_count - (
+        SELECT count(*) FROM file_arrivals AS straight
+        WHERE straight.sender_id = file_groups.device_id
+          AND straight.recipient_id = file_groups.recipient_id
+          AND straight.group_key = file_groups.key
+          AND straight.way = 'direct'
+          AND NOT EXISTS (
+              SELECT 1 FROM files AS here
+              WHERE here.group_id = file_groups.id AND here.idempotency_key = straight.transfer_key
+          )
+    ), 0)::bigint AS missing,
     count(*)::bigint AS arrived,
     count(files.delivered_at)::bigint AS delivered,
     sum(files.size_bytes)::bigint AS size_bytes,
