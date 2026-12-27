@@ -182,27 +182,31 @@ export function useDeleteJob(job: Job) {
   });
 }
 
-function runOptions(api: Api, queryClient: QueryClient, job: Job) {
+function runOptions(api: Api, queryClient: QueryClient, job: Job, waitHours?: number) {
+  const body = {
+    ...(job.parameters.command?.asksFirst ? { confirmed: true } : {}),
+    ...(waitHours ? { waitHours } : {}),
+  };
   return {
     mutationKey: jobKeys.start(job.id),
     mutationFn: () =>
       unwrap(
         api.POST('/jobs/{jobId}/runs', {
           params: { path: { jobId: job.id } },
-          ...(job.parameters.command?.asksFirst ? { body: { confirmed: true } } : {}),
+          ...(Object.keys(body).length > 0 ? { body } : {}),
         }),
       ),
     onSuccess: () => {
-      showToast({ title: `${job.name} started` });
+      showToast({ title: `${job.name} ${waitHours ? 'waits for its computer' : 'started'}` });
     },
     onError: (error: Error) => showFailure(`${job.name} did not start`, error),
     onSettled: () => refreshJobs(queryClient),
   };
 }
 
-export function useRunJob(job: Job) {
+export function useRunJob(job: Job, waitHours?: number) {
   const { api } = useHub();
-  return useSingleMutation(runOptions(api, useQueryClient(), job));
+  return useSingleMutation(runOptions(api, useQueryClient(), job, waitHours));
 }
 
 export function useJobRunner(): (job: Job) => Promise<void> {

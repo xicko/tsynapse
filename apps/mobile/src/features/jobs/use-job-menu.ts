@@ -1,5 +1,5 @@
 import type { Job } from '@tsynapse/api';
-import { History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
+import { Clock, History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
 import { confirm, type MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
@@ -15,6 +15,7 @@ import { agreesToRun } from './agrees-to-run';
 import { isPressed } from './commands';
 import { useDeleteJob, useJobSwitch, useRunJob } from './jobs-queries';
 import { canRun, isDone } from './prompt-text';
+import { useRunWhenBack } from './use-run-when-back';
 
 export function openJob({ id }: Pick<Job, 'id'>): void {
   if (hasDetails()) openOnTab({ pathname: '/crons', params: { show: id } });
@@ -55,6 +56,7 @@ export function useJobActions(job: Job) {
 export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const { askAndDelete, run, running } = useJobActions(job);
   const { enabled, toggle } = useJobSwitch(job);
+  const whenBack = useRunWhenBack(job);
   const blocked = running ? 'It is running' : undefined;
   const runsAgain = !isDone(job) && job.waitsForYes !== true;
   const ending = job.lastRun?.status === 'failed' ? 'job-failed' : 'job-done';
@@ -63,6 +65,17 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
     { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
     ...(canRun(job)
       ? [{ name: 'run', label: 'Run now', icon: Zap, blocked, run: () => void run() }]
+      : []),
+    ...(whenBack.offered
+      ? [
+          {
+            name: 'run-when-back',
+            label: 'Run when it is back',
+            icon: Clock,
+            blocked,
+            run: () => void whenBack.start(),
+          },
+        ]
       : []),
     { name: 'edit', label: 'Edit', icon: Pencil, run: () => editJob(job) },
     ...(hasNoSwitch

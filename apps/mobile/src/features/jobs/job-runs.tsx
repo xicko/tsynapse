@@ -15,7 +15,7 @@ import { useJobRuns } from './jobs-queries';
 import { SessionLink } from './prompt-target';
 import { wokenText } from './prompt-text';
 import { RunOutput } from './run-output';
-import { WaitingRun } from './waiting-run';
+import { MissedRun, WaitingRun } from './waiting-run';
 
 const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand', rule: 'By a rule', tag: 'By a tag' };
@@ -57,6 +57,7 @@ function RunRow({ job, run, newest, now, delivery }: RunRowProps) {
         <RunOutput jobId={job.id} name={job.name} run={run} opens={newest} />
       ) : null}
       {run.waitUntil ? <WaitingRun job={job} run={run} until={run.waitUntil} now={now} /> : null}
+      {newest && run.computerAway ? <MissedRun job={job} /> : null}
       {delivery ? (
         <Text fontSize="$2" color="$textMuted">
           {delivery}

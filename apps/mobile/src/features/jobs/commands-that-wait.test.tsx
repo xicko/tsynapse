@@ -37,6 +37,15 @@ const showComputer = () =>
 
 beforeEach(() => {
   sure.mockReset().mockResolvedValue(true);
+  isLinked(true);
+  hub.answer('get', '/jobs', () => ({ items: [job] }));
+  hub.answer('get', '/jobs/{jobId}', () => job);
+  hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: job.lastRun ? [job.lastRun] : [] }));
+  hub.answer('post', '/jobs/{jobId}/runs', () => createRun({ status: 'running' }));
+  hub.answer('post', '/jobs', ({ body }) => createJob(body as Partial<Job>));
+});
+
+const isLinked = (connected: boolean) =>
   hub.answer('get', '/nodes', {
     items: [
       {
@@ -48,17 +57,11 @@ beforeEach(() => {
         version: '0.1.0',
         capabilities: ['terminal'],
         withheldCapabilities: [],
-        connected: true,
+        connected,
         connectedAt: '2026-01-02T03:04:05Z',
       },
     ],
   });
-  hub.answer('get', '/jobs', () => ({ items: [job] }));
-  hub.answer('get', '/jobs/{jobId}', () => job);
-  hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: job.lastRun ? [job.lastRun] : [] }));
-  hub.answer('post', '/jobs/{jobId}/runs', () => createRun({ status: 'running' }));
-  hub.answer('post', '/jobs', ({ body }) => createJob(body as Partial<Job>));
-});
 
 const fillForm = async () => {
   await press('Add a command');
@@ -113,4 +116,48 @@ test('one that asks first is pressed again once its computer is back', async () 
   await waitFor(() => expect(posted()).toHaveLength(1));
   expect(sure).toHaveBeenCalledTimes(1);
   expect(posted()[0]?.body).toEqual({ confirmed: true });
+});
+
+const missed = (asksFirst: boolean, waitHours?: number): Job => {
+  const command = { nodeId: 'desk', line: 'true', asksFirst, ...(waitHours ? { waitHours } : {}) };
+  const lastRun = createRun({
+    status: 'failed',
+    trigger: 'manual',
+    message: 'desk is not connected',
+    computerAway: true,
+  });
+  return { ...saved(asksFirst, {}), parameters: { command }, lastRun };
+};
+const showPage = () =>
+  renderWithHub(hub, <JobPage jobId="job-1" onDelete={() => jest.fn()} leave={jest.fn()} />);
+
+test('a run that missed its computer can wait for it once', async () => {
+  job = missed(true);
+  isLinked(false);
+  showPage();
+  expect(await screen.findByText('Waits up to 24 h')).toBeOnTheScreen();
+  sure.mockResolvedValueOnce(false);
+  await press('Run Restart the shop when it is back');
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(posted()).toHaveLength(0);
+  await press('Run Restart the shop when it is back');
+  await waitFor(() => expect(posted()).toHaveLength(1));
+  expect(posted()[0]?.body).toEqual({ confirmed: true, waitHours: 24 });
+});
+
+test('it waits as long as its command says', async () => {
+  job = missed(false, 2);
+  isLinked(false);
+  showPage();
+  await press('Run Restart the shop when it is back');
+  await waitFor(() => expect(posted()).toHaveLength(1));
+  expect(posted()[0]?.body).toEqual({ waitHours: 2 });
+});
+
+test('nothing waits for a computer that is back', async () => {
+  job = missed(false);
+  showPage();
+  expect(await screen.findAllByText('desk is not connected')).not.toHaveLength(0);
+  await waitFor(() => expect(hub.requests.some(({ path }) => path === '/nodes')).toBe(true));
+  await waitFor(() => expect(screen.queryByText('Run when it is back')).not.toBeOnTheScreen());
 });

@@ -1,11 +1,27 @@
 import type { Job, JobRun } from '@tsynapse/api';
-import { X } from '@tamagui/lucide-icons';
+import { Clock, X } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
 import { XStack } from 'tamagui';
 
-import { comingTime } from '@/time/format-time';
+import { untilTime } from '@/time/format-time';
 
+import { useRunWhenBack } from './use-run-when-back';
 import { useStopRun } from './use-stop-run';
+import { hoursInWords } from './when-away';
+
+type HowLongProps = { readonly text: string; readonly children: ReactNode };
+
+function HowLong({ text, children }: HowLongProps) {
+  return (
+    <XStack items="center" justify="space-between" flexWrap="wrap" gap="$2">
+      <Text fontSize="$2" color="$textMuted">
+        {text}
+      </Text>
+      {children}
+    </XStack>
+  );
+}
 
 type WaitingRunProps = {
   readonly job: Pick<Job, 'id' | 'name'>;
@@ -22,10 +38,7 @@ export function WaitingRun({ job, run, until, now }: WaitingRunProps) {
     waits: true,
   });
   return (
-    <XStack items="center" justify="space-between" flexWrap="wrap" gap="$2">
-      <Text fontSize="$2" color="$textMuted">
-        {`Waits until ${comingTime(until, now)}`}
-      </Text>
+    <HowLong text={`Waits until ${untilTime(until, now)}`}>
       <Button
         look="outline"
         icon={X}
@@ -35,6 +48,24 @@ export function WaitingRun({ job, run, until, now }: WaitingRunProps) {
       >
         Take off
       </Button>
-    </XStack>
+    </HowLong>
+  );
+}
+
+export function MissedRun({ job }: { readonly job: Job }) {
+  const { offered, hours, starting, start } = useRunWhenBack(job);
+  if (!offered) return null;
+  return (
+    <HowLong text={`Waits up to ${hoursInWords(hours)}`}>
+      <Button
+        look="outline"
+        icon={Clock}
+        aria-label={`Run ${job.name} when it is back`}
+        busy={starting}
+        onPress={() => void start()}
+      >
+        Run when it is back
+      </Button>
+    </HowLong>
   );
 }

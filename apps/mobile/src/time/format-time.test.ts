@@ -10,6 +10,7 @@ import {
   timeInDay,
   timeLeft,
   timeUntil,
+  untilTime,
 } from './format-time';
 
 type Parts = [year: number, month: number, day: number, hour: number, minute: number];
@@ -93,6 +94,12 @@ test('a time to come names its day only when it is not within a day', () => {
   expect(comingTime(new Date(now + 20 * 3_600_000).toISOString(), now)).toMatch(/^\d\d:\d\d$/);
   expect(comingTime(local(2026, 3, 15, 4, 0), now)).toBe('Sun 04:00');
   expect(comingTime(local(2026, 3, 19, 4, 0), now)).toBe('19 Mar 04:00');
+});
+
+test('an end that stands alone says that it is tomorrow', () => {
+  expect(untilTime(new Date(now + 60_000).toISOString(), now)).toMatch(/^\d\d:\d\d$/);
+  expect(untilTime(local(2026, 3, 12, 4, 0), now)).toBe('tomorrow 04:00');
+  expect(untilTime(local(2026, 3, 15, 4, 0), now)).toBe('Sun 04:00');
 });
 
 test('a time under the heading of its day does not name the day', () => {

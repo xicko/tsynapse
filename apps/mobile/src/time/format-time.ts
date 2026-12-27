@@ -91,6 +91,11 @@ export function comingTime(at: string, now: number): string {
   return `${isNear ? shortWeekday(time.getDay()) : dateOf(time, now)} ${clockOf(time)}`;
 }
 
+export function untilTime(at: string, now: number): string {
+  const time = new Date(at);
+  return daysBetween(time, now) === -1 ? `tomorrow ${clockOf(time)}` : comingTime(at, now);
+}
+
 export function shortTime(at: string, now: number): string {
   const time = new Date(at);
   const passed = now - time.getTime();

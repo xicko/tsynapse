@@ -5,7 +5,7 @@ A saved command is a job of the kind `command`: one line for the shell of one co
 ## When its computer is away
 
 1. **It wakes the computer first,** when that was chosen and works (`command_wake.go`).
-2. **Else it waits,** when the command says for how long: `waitHours`, 1 to 168. Without it the run fails at once.
+2. **Else it waits,** when the command says for how long: `waitHours`, 1 to 168. Without it the run fails at once, and "Run when it is back" on that run lets the command wait one time, for 24 hours.
 3. **The computer links again, and the run starts,** with the same id. The end of it is told as after any press.
 
 How it waits (`command_waits.go`):

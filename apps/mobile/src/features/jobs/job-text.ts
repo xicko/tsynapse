@@ -1,6 +1,6 @@
 import type { Job, JobRun } from '@tsynapse/api';
 
-import { comingTime, exactTime, spanUntil, timeAgo } from '@/time/format-time';
+import { exactTime, spanUntil, timeAgo, untilTime } from '@/time/format-time';
 
 import { isPressed } from './commands';
 import type { JobKind } from './job-draft';
@@ -57,7 +57,7 @@ export function lastEndOf({ lastRun, parameters }: Ending, now: number): string 
   if (status === 'skipped') return `Did not run: ${message}`;
   if (waitUntil) {
     const then = parameters.command?.asksFirst ? 'Asks again' : 'Runs';
-    return `${then} when it is back, until ${comingTime(waitUntil, now)}`;
+    return `${then} when it is back, until ${untilTime(waitUntil, now)}`;
   }
   if (status === 'running') return message ? 'Waking the computer…' : 'Running…';
   return `Done ${timeAgo(startedAt, now)}`;
