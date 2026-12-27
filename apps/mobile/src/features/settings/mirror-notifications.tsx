@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { SwitchRow } from '@tsynapse/ui';
 
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
@@ -9,7 +10,7 @@ type MirrorNotificationsProps = {
   readonly state: DesktopState;
 };
 
-const label = 'Send notifications';
+const label = t`Send notifications`;
 const nothingToChange = () => undefined;
 
 export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) {
@@ -19,7 +20,7 @@ export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) 
         disabled
         label={label}
         icon="notifications"
-        hint="Not possible on a Mac"
+        hint={t`Not possible on a Mac`}
         value={false}
         onChange={nothingToChange}
       />
@@ -29,7 +30,7 @@ export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) 
     <DesktopSwitch
       label={label}
       icon="notifications"
-      hint="Also private messages and codes"
+      hint={t`Also private messages and codes`}
       value={state.mirror}
       change={shell.setMirror}
     />

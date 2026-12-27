@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
 import { Group, Section, Text } from '@tsynapse/ui';
 
@@ -15,29 +16,43 @@ type DesktopVersionProps = {
   readonly state: DesktopState;
 };
 
-const howToGet = 'The hub has no newer app for this system.';
-const newestForMacs = 'This is the newest app for a Mac that the hub has.';
-const cannotFollow = 'This copy cannot update itself. Install the app of the hub once.';
+const howToGet = t`The hub has no newer app for this system.`;
+const newestForMacs = t`This is the newest app for a Mac that the hub has.`;
+const cannotFollow = t`This copy cannot update itself. Install the app of the hub once.`;
 
 function progress(update: DesktopUpdate): string | undefined {
   switch (update.step) {
     case 'unknown':
     case 'nothing-newer':
       return undefined;
-    case 'hub-away':
-      return `No look for a new version: ${update.reason}.`;
-    case 'on-hub':
-      return `Version ${update.release} is on the hub.`;
-    case 'put-off':
-      return `Version ${update.release} waits, because you chose later. The app asks again tomorrow.`;
-    case 'downloading':
-      return `Version ${update.release} is downloading, ${update.percent}%.`;
-    case 'ready':
-      return `Version ${update.release} is ready and waits: ${update.reason}.`;
-    case 'installing':
-      return `Version ${update.release} is being installed. The app starts again.`;
-    case 'failed':
-      return `Version ${update.release} was not installed: ${update.reason}.`;
+    case 'hub-away': {
+      const { reason } = update;
+      return t`No look for a new version: ${reason}.`;
+    }
+    case 'on-hub': {
+      const { release } = update;
+      return t`Version ${release} is on the hub.`;
+    }
+    case 'put-off': {
+      const { release } = update;
+      return t`Version ${release} waits, because you chose later. The app asks again tomorrow.`;
+    }
+    case 'downloading': {
+      const { release, percent } = update;
+      return t`Version ${release} is downloading, ${percent}%.`;
+    }
+    case 'ready': {
+      const { release, reason } = update;
+      return t`Version ${release} is ready and waits: ${reason}.`;
+    }
+    case 'installing': {
+      const { release } = update;
+      return t`Version ${release} is being installed. The app starts again.`;
+    }
+    case 'failed': {
+      const { release, reason } = update;
+      return t`Version ${release} was not installed: ${reason}.`;
+    }
   }
 }
 
@@ -47,7 +62,7 @@ const canBeInstalled = ({ step }: DesktopUpdate) =>
 const isBusy = ({ step }: DesktopUpdate) => step === 'downloading' || step === 'installing';
 
 function UpdateButton({ shell, state }: DesktopVersionProps) {
-  const { busy, run } = useDesktopAction('Updates');
+  const { busy, run } = useDesktopAction(t`Updates`);
   if (isBusy(state.update)) return null;
   const installs = canBeInstalled(state.update);
   return (
@@ -56,7 +71,7 @@ function UpdateButton({ shell, state }: DesktopVersionProps) {
       disabled={busy}
       onPress={() => run(installs ? shell.installUpdate : shell.checkForUpdate)}
     >
-      {installs ? 'Install and start again' : 'Look for an update'}
+      {installs ? t`Install and start again` : t`Look for an update`}
     </WideButton>
   );
 }
@@ -77,6 +92,7 @@ function Line({
 
 export function DesktopVersion({ shell, state }: DesktopVersionProps) {
   const hub = useHubStatus().data?.version;
+  const own = state.release ?? state.version;
   const age = compareReleases(state.release ?? undefined, hub);
   const hasNothingNewer = state.updates && state.update.step === 'nothing-newer';
   const isBehind = age === 'older' || age === 'other';
@@ -85,11 +101,11 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
   const told = progress(state.update);
   const followsByItself = state.updates && state.system === 'macos';
   return (
-    <Section label="Desktop app">
+    <Section label={t`Desktop app`}>
       {followsByItself ? (
         <Group>
           <DesktopSwitch
-            label="Update by itself"
+            label={t`Update by itself`}
             icon="refresh"
             value={state.updateByItself}
             change={shell.setUpdateByItself}
@@ -98,8 +114,8 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
       ) : null}
       {state.updates ? <UpdateButton shell={shell} state={state} /> : null}
       <VersionLines>
-        <Line>{`This app: ${state.release ?? state.version}`}</Line>
-        {hub ? <Line>{`Hub: ${hub}`}</Line> : null}
+        <Line>{t`This app: ${own}`}</Line>
+        {hub ? <Line>{t`Hub: ${hub}`}</Line> : null}
         {different ? <Line warns>{different}</Line> : null}
         {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
         {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}

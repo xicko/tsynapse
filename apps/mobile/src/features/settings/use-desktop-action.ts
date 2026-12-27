@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 
@@ -14,7 +15,7 @@ export function useDesktopAction(title: string): DesktopAction {
     try {
       await action();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Nothing was changed.';
+      const message = error instanceof Error ? error.message : t`Nothing was changed.`;
       showToast({ title, message, tone: 'error' });
     } finally {
       setBusy(false);

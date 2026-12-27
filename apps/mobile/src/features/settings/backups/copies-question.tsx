@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { BelowRow, Button, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
@@ -24,10 +24,10 @@ export function CopiesQuestion() {
       </Text>
       <XStack gap="$2" flexWrap="wrap">
         {offers.length === 1 ? (
-          <AllowButton node={first} capability="backup" label="Keep copies" />
+          <AllowButton node={first} capability="backup" label={t`Keep copies`} />
         ) : (
           <Button size="$3" minH="$true" onPress={() => void openSheet('backup-sheet')}>
-            Choose a computer
+            {t`Choose a computer`}
           </Button>
         )}
         <Button
@@ -37,7 +37,7 @@ export function CopiesQuestion() {
           busy={isPending}
           onPress={() => mutate({ copiesAsked: true })}
         >
-          No, thanks
+          {t`No, thanks`}
         </Button>
       </XStack>
     </BelowRow>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { Group, Row, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -63,9 +64,9 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsGoOn === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Agents go on"
+            label={t`Agents go on`}
             icon="goOn"
-            hint="After a restart or a limit"
+            hint={t`After a restart or a limit`}
             value={settings.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}
@@ -75,9 +76,9 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsSuggestMessages === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Suggest messages"
+            label={t`Suggest messages`}
             icon="suggest"
-            hint="Claude only, counts toward your limits"
+            hint={t`Claude only, counts toward your limits`}
             value={settings.agentsSuggestMessages}
             {...switchState(unsaved.agentsSuggestMessages !== undefined, waits)}
             onChange={(agentsSuggestMessages) => save({ agentsSuggestMessages })}
@@ -87,9 +88,9 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.removeDoneWorktrees === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Tidy worktrees"
+            label={t`Tidy worktrees`}
             icon="worktrees"
-            hint="Removes finished ones"
+            hint={t`Removes finished ones`}
             onInfo={explains('worktrees')}
             value={settings.removeDoneWorktrees}
             {...switchState(unsaved.removeDoneWorktrees !== undefined, waits)}
@@ -108,9 +109,13 @@ export function AgentSettingsScreen() {
     <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <Group>
-          <Row title="Accounts and limits" icon="limits" onPress={() => router.push(limitsHref)} />
-          <Row title="What agents take" icon="load" onPress={() => router.push(loadHref)} />
-          <Row title="Skills" icon="skills" onPress={() => router.push('/settings/skills')} />
+          <Row
+            title={t`Accounts and limits`}
+            icon="limits"
+            onPress={() => router.push(limitsHref)}
+          />
+          <Row title={t`What agents take`} icon="load" onPress={() => router.push(loadHref)} />
+          <Row title={t`Skills`} icon="skills" onPress={() => router.push('/settings/skills')} />
           <Row
             title={allowedCommands}
             icon="allowed"
@@ -119,8 +124,8 @@ export function AgentSettingsScreen() {
         </Group>
         <QueryView
           query={withData(query, settings)}
-          loading="Loading settings…"
-          failed="Could not load the settings"
+          loading={t`Loading settings…`}
+          failed={t`Could not load the settings`}
           fits="content"
         >
           {(known) => <AgentSettings settings={known} unsaved={unsaved} waits={waits} />}

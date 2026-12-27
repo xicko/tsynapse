@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { SecurityKind } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
@@ -61,7 +62,7 @@ export function securityChoice(session: HubSession) {
     scope: { id: 'security-kinds' },
     mutationFn: ({ kind, choice }: KindChange) =>
       unwrap(api.PATCH('/security-kinds/{kind}', { params: { path: { kind } }, body: { choice } })),
-    onError: (error, { label }) => showFailure(`“${label}” was not changed`, error),
+    onError: (error, { label }) => showFailure(t`“${label}” was not changed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: securityKeys.kinds }),
   });
 }

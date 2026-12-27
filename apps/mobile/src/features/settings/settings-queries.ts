@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, Settings } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
@@ -41,7 +42,7 @@ export function settingsChange(session: HubSession) {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, saved);
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error) => showFailure(t`Not saved`, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: settingsKeys.current }),
   });
 }

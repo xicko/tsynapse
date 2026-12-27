@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Text } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
 import { XStack, YStack } from 'tamagui';
@@ -13,7 +14,7 @@ type AgentFoldersProps = {
 };
 
 export function AgentFolders({ shell, folders }: AgentFoldersProps) {
-  const { busy, run } = useDesktopAction('Agent folders');
+  const { busy, run } = useDesktopAction(t`Agent folders`);
   return (
     <YStack gap="$0.5">
       {folders.map((folder) => (
@@ -24,14 +25,14 @@ export function AgentFolders({ shell, folders }: AgentFoldersProps) {
           <Button
             look="ghost"
             icon={X}
-            aria-label={`Remove ${folder}`}
+            aria-label={t`Remove ${folder}`}
             disabled={busy}
             onPress={() => run(() => shell.removeAgentFolder(folder))}
           />
         </XStack>
       ))}
       <WideButton icon={FolderPlus} disabled={busy} onPress={() => run(shell.addAgentFolder)}>
-        Add a folder
+        {t`Add a folder`}
       </WideButton>
     </YStack>
   );

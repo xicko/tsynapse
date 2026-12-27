@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -12,12 +13,15 @@ export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
   const isAsked = node?.connected === true && node.capabilities.includes('agent');
   const { data } = useLeftByAgents(deviceId, isAsked);
   const largest = data && largestOf(data);
+  const computer = node?.displayName ?? '';
   return (
     <Reveal open={largest !== undefined} inGap="$2.5">
       <YStack gap="$2.5" items="flex-start">
-        <Text color="$color">{`The largest that agents left there: ${largest}.`}</Text>
+        <Text color="$color">
+          {largest ? t`The largest that agents left there: ${largest}.` : null}
+        </Text>
         <Button
-          aria-label={`${leftByAgents} on ${node?.displayName}`}
+          aria-label={t`Left by agents on ${computer}`}
           onPress={() =>
             router.push({ pathname: '/devices/left/[deviceId]', params: { deviceId } })
           }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ProblemList } from '@tsynapse/api';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
@@ -48,7 +49,7 @@ export function muteChange(session: HubSession) {
     scope: { id: 'problem-kinds' },
     mutationFn: ({ kind, muted }: MuteChange) =>
       unwrap(api.PATCH('/problem-kinds/{kind}', { params: { path: { kind } }, body: { muted } })),
-    onError: (error, { label }) => showFailure(`“${label}” was not changed`, error),
+    onError: (error, { label }) => showFailure(t`“${label}” was not changed`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: problemKeys.list }),
   });
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, EmptyState, SearchField, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { FlatList } from 'react-native';
@@ -13,8 +14,8 @@ import { useLicenses, type Program } from './license-queries';
 import { withWords, type Library } from './read-list';
 
 const programs = [
-  { value: 'app', label: 'This app' },
-  { value: 'tsyn', label: 'Hub and computers' },
+  { value: 'app', label: t`This app` },
+  { value: 'tsyn', label: t`Hub and computers` },
 ] as const;
 
 const nothingOpen: ReadonlySet<Library> = new Set();
@@ -33,8 +34,8 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
   if (libraries.length === 0) {
     return (
       <EmptyState
-        title="No list in this app"
-        message="A test build brings none. THIRD_PARTY.md in the source names the libraries."
+        title={t`No list in this app`}
+        message={t`A test build brings none. THIRD_PARTY.md in the source names the libraries.`}
       />
     );
   }
@@ -42,7 +43,7 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
     <YStack flex={1} minH={0}>
       <PageColumn kind="text" pb="$2">
         <XStack>
-          <SearchField label="Find a library or a license" value={typed} onChange={setTyped} />
+          <SearchField label={t`Find a library or a license`} value={typed} onChange={setTyped} />
         </XStack>
       </PageColumn>
       <FlatList
@@ -59,7 +60,7 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
         contentContainerStyle={{ ...columnStyle('text'), paddingBottom: spaceBelow }}
         ListEmptyComponent={
           <Text role="status" px="$1" pt="$2" color="$textMuted">
-            No library has this in its name or its license.
+            {t`No library has this in its name or its license.`}
           </Text>
         }
       />
@@ -73,7 +74,11 @@ function LicensesOf({ program }: { readonly program: Program }) {
     return <NeedsUpdate />;
   }
   return (
-    <QueryView query={query} loading="Loading the licenses…" failed="Could not load the licenses">
+    <QueryView
+      query={query}
+      loading={t`Loading the licenses…`}
+      failed={t`Could not load the licenses`}
+    >
       {(libraries) => <LibraryList libraries={libraries} />}
     </QueryView>
   );
@@ -85,7 +90,7 @@ export function LicensesScreen() {
     <View flex={1} bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb="$3">
         <ChoiceGroup
-          label="The libraries inside"
+          label={t`The libraries inside`}
           choices={programs}
           selected={program}
           onSelect={setProgram}

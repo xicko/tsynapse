@@ -8,18 +8,18 @@ import { globalKeysLabel, globalKeysOf } from '@/keyboard/global-keys';
 import type { PanelShortcutProps } from './panel-shortcut';
 import { useDesktopAction } from './use-desktop-action';
 
-const how = 'Press the new keys, with Ctrl, Alt or Cmd. Backspace takes none, Esc keeps the old.';
+const how = t`Press the new keys, with Ctrl, Alt or Cmd. Backspace takes none, Esc keeps the old.`;
 
 const parts = [
   {
     part: 'now',
-    title: 'Open the panel',
+    title: t`Open the panel`,
     icon: 'keys',
     keysIn: ({ nowShortcut }: PanelChoices) => nowShortcut,
   },
   {
     part: 'copied',
-    title: 'Copied texts',
+    title: t`Copied texts`,
     icon: 'copiedTexts',
     keysIn: ({ shortcut }: PanelChoices) => shortcut,
   },
@@ -37,7 +37,7 @@ function useNextKeys(isOn: boolean, onKeys: (event: KeyboardEvent) => void): voi
 
 export function PanelShortcut({ shell, state }: PanelShortcutProps) {
   const [listening, setListening] = useState<PanelPart>();
-  const { busy, run } = useDesktopAction('Not changed');
+  const { busy, run } = useDesktopAction(t`Not changed`);
 
   const choose = (keys: string | null) => {
     const chosen = parts.find(({ part }) => part === listening);

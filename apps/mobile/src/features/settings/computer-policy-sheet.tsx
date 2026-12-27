@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
@@ -28,7 +29,7 @@ export function openComputerPolicy(nodeId?: string) {
   void openSheet(sheetId, nodeId === undefined ? {} : { nodeId });
 }
 
-const likeAllOthers = { value: 'default', label: 'Like all others' } as const;
+const likeAllOthers = { value: 'default', label: t`Like all others` } as const;
 
 const offersAgents = ({ leftTailnet, capabilities, withheldCapabilities }: Node) =>
   !leftTailnet && [...capabilities, ...withheldCapabilities].includes('agent');
@@ -43,6 +44,7 @@ function PolicyForm({ nodeId, computers }: PolicyFormProps) {
   const { mutate } = useChangeSettings();
   const { nameOf } = useComputers();
   const [computer, setComputer] = useState(nodeId);
+  const name = nameOf(computer);
   const before = settings?.agentPolicyExceptions?.[nodeId];
   const [policy, setPolicy] = useState<ApprovalPolicy | 'default'>(before ?? 'ask');
 
@@ -56,9 +58,9 @@ function PolicyForm({ nodeId, computers }: PolicyFormProps) {
     <>
       <YStack gap="$5">
         {computers ? (
-          <Section label="Computer">
+          <Section label={t`Computer`}>
             <ChoiceList
-              label="Computer"
+              label={t`Computer`}
               choices={computers.map(({ id, displayName }) => ({
                 value: id,
                 label: displayName,
@@ -68,16 +70,22 @@ function PolicyForm({ nodeId, computers }: PolicyFormProps) {
             />
           </Section>
         ) : null}
-        <Section label={`New agent sessions on ${nameOf(computer)}`}>
+        <Section label={t`New agent sessions on ${name}`}>
           <ChoiceList
-            label="What new sessions may do"
+            label={t`What new sessions may do`}
             choices={[...policies.map(policyAsChoice), ...(before ? [likeAllOthers] : [])]}
             selected={policy}
             onSelect={setPolicy}
           />
         </Section>
       </YStack>
-      <FormButtons submitLabel="Save" icon="agree" busy={false} onCancel={close} onSubmit={save} />
+      <FormButtons
+        submitLabel={t`Save`}
+        icon="agree"
+        busy={false}
+        onCancel={close}
+        onSubmit={save}
+      />
     </>
   );
 }
@@ -89,8 +97,8 @@ function PolicyForAnother() {
     <QueryView
       query={useNodes()}
       fits="content"
-      loading="Looking for your computers…"
-      failed="Could not load your computers"
+      loading={t`Looking for your computers…`}
+      failed={t`Could not load your computers`}
     >
       {(nodes) => {
         const computers = nodes.filter((node) => offersAgents(node) && !(node.id in exceptions));
@@ -98,7 +106,7 @@ function PolicyForAnother() {
         return first ? (
           <PolicyForm nodeId={first.id} computers={computers} />
         ) : (
-          <Text color="$textMuted">No other computer offers agents.</Text>
+          <Text color="$textMuted">{t`No other computer offers agents.`}</Text>
         );
       }}
     </QueryView>
@@ -107,7 +115,7 @@ function PolicyForAnother() {
 
 export function ComputerPolicySheet({ payload }: SheetProps<'computer-policy-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="New sessions on one computer">
+    <BottomSheet id={sheetId} title={t`New sessions on one computer`}>
       {payload?.nodeId === undefined ? (
         <PolicyForAnother />
       ) : (

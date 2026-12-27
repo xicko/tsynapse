@@ -51,6 +51,7 @@ function Schedule({ state, now }: { readonly state: BackupState; readonly now: n
   const { mutate, isPending, variables } = useChangeBackups();
   const { hour, kept, timeZone } = { ...state, ...(isPending ? variables : {}) };
   const isHere = isInThisZone({ timeZone }, now);
+  const at = hourName(hour);
   const keep = async (chosen: number) => {
     if (await agreesToFewer(chosen, state.stored ?? 0)) mutate({ kept: chosen });
   };
@@ -59,16 +60,16 @@ function Schedule({ state, now }: { readonly state: BackupState; readonly now: n
       <TimeField
         wholeHours
         changes="when left"
-        label="Time"
-        hint={isHere ? undefined : `Now at ${hourName(hour)} in ${timeZone}`}
-        value={isHere ? hourName(hour) : undefined}
+        label={t`Time`}
+        hint={isHere ? undefined : t`Now at ${at} in ${timeZone}`}
+        value={isHere ? at : undefined}
         onChange={(time) => {
           if (time) mutate({ hour: hourOf(time), timeZone: deviceTimeZone() });
         }}
       />
       <ChoiceGroup
-        label="Backups to keep"
-        hint="The last two good ones always stay."
+        label={t`Backups to keep`}
+        hint={t`The last two good ones always stay.`}
         choices={withCurrent(numbers, kept).map((value) => ({ value, label: String(value) }))}
         selected={kept}
         onSelect={(chosen) => void keep(chosen)}
@@ -89,7 +90,7 @@ function Choices({ state }: { readonly state: BackupState }) {
       <YStack>
         <Group>
           <SwitchRow
-            label="Back up every day"
+            label={t`Back up every day`}
             icon="backup"
             value={enabled}
             saving={change.isPending}
@@ -102,11 +103,11 @@ function Choices({ state }: { readonly state: BackupState }) {
       </YStack>
       <YStack gap="$2">
         <Button icon={pictures.backup} busy={busy} onPress={() => make.mutate()}>
-          Back up now
+          {t`Back up now`}
         </Button>
         {problem ? <Problem lasts>{problem}</Problem> : null}
         <Text fontSize="$2" color="$textMuted" aria-live="polite">
-          {`Last backup: ${detail}`}
+          {t`Last backup: ${detail}`}
         </Text>
       </YStack>
       <CopyKeepers state={state} now={now} />
@@ -116,11 +117,11 @@ function Choices({ state }: { readonly state: BackupState }) {
 
 export function BackupSheet() {
   return (
-    <BottomSheet id="backup-sheet" title="Backups">
+    <BottomSheet id="backup-sheet" title={t`Backups`}>
       <QueryView
         query={useBackups()}
-        loading="Reading the backups…"
-        failed="Could not load the backups"
+        loading={t`Reading the backups…`}
+        failed={t`Could not load the backups`}
         fits="content"
       >
         {(state) => <Choices state={state} />}

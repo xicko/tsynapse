@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ExternalLink } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -23,10 +24,10 @@ function Terms({ name, source, texts }: Library) {
           <Button
             look="outline"
             icon={ExternalLink}
-            aria-label={`Open the page of ${name}`}
+            aria-label={t`Open the page of ${name}`}
             onPress={() => void openAddress(source)}
           >
-            Open its page
+            {t`Open its page`}
           </Button>
         </XStack>
       ) : null}

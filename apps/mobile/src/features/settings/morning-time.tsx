@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Row } from '@tsynapse/ui';
 import { TimeField } from '@tsynapse/ui/dates/time-field';
 import { router } from 'expo-router';
@@ -17,14 +18,14 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
       <TimeField
         canBeEmpty
         changes="when left"
-        label="In the morning, tell me what agents did"
-        nothing="Never"
-        hint={waits ? 'Waits for the hub' : undefined}
+        label={t`In the morning, tell me what agents did`}
+        nothing={t`Never`}
+        hint={waits ? t`Waits for the hub` : undefined}
         value={at || undefined}
         onChange={(time = '') => onChange(time)}
       />
       <Group>
-        <Row title="While you were away" icon="away" onPress={() => router.push(awayHref)} />
+        <Row title={t`While you were away`} icon="away" onPress={() => router.push(awayHref)} />
       </Group>
     </YStack>
   );

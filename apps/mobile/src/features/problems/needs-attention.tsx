@@ -40,10 +40,10 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
       <XStack gap="$2" flexWrap="wrap">
         {deviceId ? (
           <Button
-            aria-label={`Show the device: ${title}`}
+            aria-label={t`Show the device: ${title}`}
             onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId } })}
           >
-            Show the device
+            {t`Show the device`}
           </Button>
         ) : null}
         <Button
@@ -53,10 +53,10 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
           {mutes}
         </Button>
         <Button
-          aria-label={`Make a rule: ${title}`}
+          aria-label={t`Make a rule: ${title}`}
           onPress={() => makeRuleFrom({ trigger: 'problem', problem: kind })}
         >
-          Make a rule
+          {t`Make a rule`}
         </Button>
       </XStack>
     </Card>
@@ -69,18 +69,18 @@ type NeedsAttentionProps = Pick<ComponentProps<typeof LatePart>, 'onlyIf'>;
 
 export function NeedsAttention({ onlyIf }: NeedsAttentionProps) {
   const { query, problems, kinds } = useProblems();
-  useTellMissing(query, 'what needs attention');
+  useTellMissing(query, t`what needs attention`);
   const now = useNow();
   return (
     <LatePart
       isHere={problems.length > 0}
       onlyIf={onlyIf}
-      label="Needs attention"
+      label={t`Needs attention`}
       detail={countOf(problems.length)}
       icon={TriangleAlert}
       inGap="$5"
     >
-      <Section label="Needs attention">
+      <Section label={t`Needs attention`}>
         <YStack gap="$2">
           {problems.map((problem) => (
             <ProblemCard

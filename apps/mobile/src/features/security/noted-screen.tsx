@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { SecurityWatcher } from '@tsynapse/api';
 import { ChoiceGroup, Text } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
@@ -13,26 +14,26 @@ import { NotedShape } from './noted-shape';
 import { useChooseSecurity, useSecurityKinds, useSecurityWatchers } from './security-queries';
 
 const choices = [
-  { value: 'off', label: 'Off' },
-  { value: 'list', label: 'List' },
-  { value: 'message', label: 'List and message' },
+  { value: 'off', label: t`Off` },
+  { value: 'list', label: t`List` },
+  { value: 'message', label: t`List and message` },
 ] as const;
 
 function seenBy({ logins, failedLogins }: SecurityWatcher): string {
-  if (logins) return failedLogins ? 'Logins, also failed ones' : 'Logins, but not failed ones';
-  return failedLogins ? 'Failed logins' : 'Nothing';
+  if (logins) return failedLogins ? t`Logins, also failed ones` : t`Logins, but not failed ones`;
+  return failedLogins ? t`Failed logins` : t`Nothing`;
 }
 
 function Watchers() {
   const query = useSecurityWatchers();
   const { nameOf } = useComputers();
-  useTellMissing(query, 'what each computer notices');
+  useTellMissing(query, t`what each computer notices`);
   if (!query.data) return null;
   const { items: watchers } = query.data;
   return (
-    <FactSection title="What each computer notices" onInfo={explains('security')}>
+    <FactSection title={t`What each computer notices`} onInfo={explains('security')}>
       {watchers.length === 0 ? (
-        <Text fontSize="$3">Only computers with Linux notice logins so far.</Text>
+        <Text fontSize="$3">{t`Only computers with Linux notice logins so far.`}</Text>
       ) : null}
       {watchers.map((watcher) => (
         <FactRow
@@ -52,9 +53,9 @@ export function NotedScreen() {
   return (
     <QueryView
       query={query}
-      loading="Loading what is noted…"
+      loading={t`Loading what is noted…`}
       shape={<NotedShape />}
-      failed="Could not load what is noted"
+      failed={t`Could not load what is noted`}
     >
       {() => (
         <ScrollView bg="$background">
@@ -63,7 +64,7 @@ export function NotedScreen() {
               <ChoiceGroup
                 key={kind}
                 label={label}
-                hint={unsaved.has(kind) && waits ? 'Waits for the hub' : undefined}
+                hint={unsaved.has(kind) && waits ? t`Waits for the hub` : undefined}
                 choices={choices}
                 selected={choice}
                 onSelect={(chosen) => {

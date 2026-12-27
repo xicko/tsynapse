@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -24,15 +25,16 @@ export function NewAgents({ settings, waits, onChange }: NewAgentsProps) {
   const { agentPolicies = {}, agentPolicyExceptions = {} } = settings;
   const { nameOf } = useComputers();
   return (
-    <Section label="New agent sessions" onInfo={explains('rights')}>
+    <Section label={t`New agent sessions`} onInfo={explains('rights')}>
       <YStack gap="$4">
         {agents.map((agent) => {
           const policy = agentPolicies[agent] ?? 'ask';
+          const provider = providerName(agent);
           return (
             <ChoiceGroup
               key={agent}
-              label={`What ${providerName(agent)} may do`}
-              hint={waits ? 'Waits for the hub' : warningOf(policy)}
+              label={t`What ${provider} may do`}
+              hint={waits ? t`Waits for the hub` : warningOf(policy)}
               choices={choices}
               selected={policy}
               onSelect={(chosen) => {
@@ -51,7 +53,7 @@ export function NewAgents({ settings, waits, onChange }: NewAgentsProps) {
               onPress={() => openComputerPolicy(nodeId)}
             />
           ))}
-          <Row title="Choose for a computer" icon="add" onPress={() => openComputerPolicy()} />
+          <Row title={t`Choose for a computer`} icon="add" onPress={() => openComputerPolicy()} />
         </Group>
       </YStack>
     </Section>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 
@@ -15,14 +16,14 @@ declare module '@tsynapse/ui/sheets' {
 async function switchHub(hubUrl: string) {
   await SheetManager.hide(sheetId);
   useHubStore.getState().saveHubUrl(hubUrl);
-  showToast({ title: 'Hub changed', message: hubUrl });
+  showToast({ title: t`Hub changed`, message: hubUrl });
 }
 
 export function HubAddressSheet() {
   const hubUrl = useHubStore((state) => state.hubUrl);
   return (
-    <BottomSheet id={sheetId} title="Change hub" subtitle={hubUrl ?? undefined}>
-      <HubAddressForm submitLabel="Check and use" onConnected={(next) => void switchHub(next)} />
+    <BottomSheet id={sheetId} title={t`Change hub`} subtitle={hubUrl ?? undefined}>
+      <HubAddressForm submitLabel={t`Check and use`} onConnected={(next) => void switchHub(next)} />
     </BottomSheet>
   );
 }

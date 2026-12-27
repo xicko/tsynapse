@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -65,7 +66,7 @@ function StackPage({ options, children }: StackPageProps) {
 
 const noBackButton = () => null;
 
-const servicesTitle = Platform.OS === 'ios' ? 'Push messages' : 'Background services';
+const servicesTitle = Platform.OS === 'ios' ? t`Push messages` : t`Background services`;
 
 function BackToAgents() {
   return <BackOrTo fallback="/agents" />;
@@ -106,67 +107,70 @@ function HubPages() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="services" options={page(servicesTitle)} />
-      <Stack.Screen name="settings" options={page('Settings')} />
-      <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
-      <Stack.Screen name="settings/agent-apps" options={page('Apps for agents')} />
+      <Stack.Screen name="settings" options={page(t`Settings`)} />
+      <Stack.Screen name="settings/agents" options={page(t`Settings for agents`)} />
+      <Stack.Screen name="settings/agent-apps" options={page(t`Apps for agents`)} />
       <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
-      <Stack.Screen name="settings/components/index" options={page('Components')} />
+      <Stack.Screen name="settings/components/index" options={page(t`Components`)} />
       <Stack.Screen
         name="settings/components/[category]"
-        options={{ ...page('Components'), headerLeft: BackToComponents }}
+        options={{ ...page(t`Components`), headerLeft: BackToComponents }}
       />
-      <Stack.Screen name="settings/licenses" options={page('Licenses')} />
-      <Stack.Screen name="settings/noted" options={page('What is noted')} />
-      <Stack.Screen name="settings/security" options={page('Security')} />
-      <Stack.Screen name="settings/skills" options={page('Skills')} />
-      <Stack.Screen name="settings/tags" options={page('NFC tags')} />
+      <Stack.Screen name="settings/licenses" options={page(t`Licenses`)} />
+      <Stack.Screen name="settings/noted" options={page(t`What is noted`)} />
+      <Stack.Screen name="settings/security" options={page(t`Security`)} />
+      <Stack.Screen name="settings/skills" options={page(t`Skills`)} />
+      <Stack.Screen name="settings/tags" options={page(t`NFC tags`)} />
       <Stack.Screen
         name="setup"
-        options={{ ...page('Set up this phone'), headerLeft: noBackButton }}
+        options={{ ...page(t`Set up this phone`), headerLeft: noBackButton }}
       />
-      <Stack.Screen name="hub" options={page('Hub')} />
-      <Stack.Screen name="shell" options={page('Phone control')} />
-      <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-      <Stack.Screen name="devices/programs/[deviceId]" options={page('Installed programs')} />
+      <Stack.Screen name="hub" options={page(t`Hub`)} />
+      <Stack.Screen name="shell" options={page(t`Phone control`)} />
+      <Stack.Screen name="devices/[deviceId]" options={page(t`Device`)} />
+      <Stack.Screen name="devices/programs/[deviceId]" options={page(t`Installed programs`)} />
       <Stack.Screen name="devices/left/[deviceId]" options={page(leftByAgents)} />
       <Stack.Screen
         name="devices/set-up/[deviceId]"
-        options={page('Set up like another computer')}
+        options={page(t`Set up like another computer`)}
       />
-      <Stack.Screen name="message/[deviceId]" options={page('Chat')} />
-      <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
-      <Stack.Screen name="rules/[ruleId]" options={page('Rule')} />
+      <Stack.Screen name="message/[deviceId]" options={page(t`Chat`)} />
+      <Stack.Screen name="jobs/[jobId]" options={page(t`Schedule`)} />
+      <Stack.Screen name="rules/[ruleId]" options={page(t`Rule`)} />
       <Stack.Screen
         name="find"
-        options={{ title: 'Search all computers', headerLeft: BackToFiles }}
+        options={{ title: t`Search all computers`, headerLeft: BackToFiles }}
       />
-      <Stack.Screen name="folders" options={{ title: 'Synced folders', headerLeft: BackToFiles }} />
+      <Stack.Screen
+        name="folders"
+        options={{ title: t`Synced folders`, headerLeft: BackToFiles }}
+      />
       <Stack.Screen
         name="storage/pages/[fileId]"
-        options={{ title: 'Page', headerLeft: BackToFiles }}
+        options={{ title: t`Page`, headerLeft: BackToFiles }}
       />
       <Stack.Screen
         name="notifications/blocked"
-        options={{ title: 'Blocked apps and words', headerLeft: BackToNotifications }}
+        options={{ title: t`Blocked apps and words`, headerLeft: BackToNotifications }}
       />
-      <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
-      <Stack.Screen name="agents/in-tmux" options={agentPage('In tmux')} />
-      <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
-      <Stack.Screen name="agents/load" options={agentPage('What agents take')} />
+      <Stack.Screen name="agents/away" options={agentPage(t`While you were away`)} />
+      <Stack.Screen name="agents/in-tmux" options={agentPage(t`In tmux`)} />
+      <Stack.Screen name="agents/limits" options={agentPage(t`Accounts and limits`)} />
+      <Stack.Screen name="agents/load" options={agentPage(t`What agents take`)} />
       <Stack.Screen name="agents/left" options={agentPage(todosTitle)} />
-      <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
-      <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
-      <Stack.Screen name="agents/changes/[sessionId]" options={agentPage('Changes')} />
-      <Stack.Screen name="agents/helpers/[sessionId]/[helperId]" options={agentPage('Helper')} />
+      <Stack.Screen name="agents/start" options={agentPage(t`Start an agent`)} />
+      <Stack.Screen name="agents/[sessionId]" options={agentPage(t`Agent`)} />
+      <Stack.Screen name="agents/changes/[sessionId]" options={agentPage(t`Changes`)} />
+      <Stack.Screen name="agents/helpers/[sessionId]/[helperId]" options={agentPage(t`Helper`)} />
       <Stack.Screen
         name="agents/conversations/[nodeId]/[conversationId]"
-        options={agentPage('Conversation')}
+        options={agentPage(t`Conversation`)}
       />
-      <Stack.Screen name="agents/pages/[sessionId]/[pageId]" options={agentPage('Page')} />
-      <Stack.Screen name="agents/projects/[projectId]" options={agentPage('Project')} />
-      <Stack.Screen name="agents/pulls/[projectId]/index" options={agentPage('Pull requests')} />
-      <Stack.Screen name="agents/pulls/[projectId]/[number]" options={agentPage('Pull request')} />
-      <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
+      <Stack.Screen name="agents/pages/[sessionId]/[pageId]" options={agentPage(t`Page`)} />
+      <Stack.Screen name="agents/projects/[projectId]" options={agentPage(t`Project`)} />
+      <Stack.Screen name="agents/pulls/[projectId]/index" options={agentPage(t`Pull requests`)} />
+      <Stack.Screen name="agents/pulls/[projectId]/[number]" options={agentPage(t`Pull request`)} />
+      <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage(t`Request`)} />
     </Stack>
   );
 }

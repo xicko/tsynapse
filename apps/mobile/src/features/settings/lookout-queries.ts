@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Lookout } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -17,7 +18,7 @@ export function useLookout() {
     queryKey: settingsKeys.lookout,
     queryFn: ({ signal }) => unwrap(api.GET('/lookout', { signal })),
   });
-  useTellMissing(query, 'which computer watches');
+  useTellMissing(query, t`which computer watches`);
   return query;
 }
 
@@ -29,7 +30,7 @@ export function useChangeLookout() {
     mutationFn: async (change: LookoutChange) => {
       await api.PUT('/lookout', { body: change });
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error) => showFailure(t`Not saved`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: settingsKeys.lookout }),
   });
 }

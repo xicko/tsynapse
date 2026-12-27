@@ -24,7 +24,7 @@ function Versions({ own }: { readonly own: string | undefined }) {
       </Text>
       <Reveal open={hub !== undefined} inGap="$1">
         <Text fontSize="$2" color="$textMuted" select="text">
-          {`Hub: ${hub}`}
+          {hub ? t`Hub: ${hub}` : null}
         </Text>
       </Reveal>
       <Reveal open={different !== undefined} inGap="$1">
@@ -52,7 +52,7 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
       <Group>
         {follows ? (
           <SwitchRow
-            label="Update by itself"
+            label={t`Update by itself`}
             icon="refresh"
             value={state.byItself}
             onChange={(on) => {
@@ -63,13 +63,18 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
         ) : null}
         {follows && !state.mayInstall ? (
           <Row
-            title="Allow to install updates"
+            title={t`Allow to install updates`}
             icon="permission"
             onPress={() => openScreen(() => updates.openInstallPermission())}
           />
         ) : null}
         {told?.canPress ? (
-          <Row title="Install now" icon="download" trailing={null} onPress={updates.installNow} />
+          <Row
+            title={t`Install now`}
+            icon="download"
+            trailing={null}
+            onPress={updates.installNow}
+          />
         ) : null}
       </Group>
       {told ? (
@@ -87,7 +92,7 @@ function AndroidVersion({ updates }: { readonly updates: AppUpdates }) {
     updates.look();
   }, [updates]);
   return (
-    <Section label="Version">
+    <Section label={t`Version`}>
       <Versions own={state?.versionName} />
       <Reveal open={state !== undefined} inGap="$2">
         {state ? <UpdateActions updates={updates} state={state} onChanged={refresh} /> : null}
@@ -101,7 +106,7 @@ export function AppVersion() {
   if (updates) return <AndroidVersion updates={updates} />;
   if (Platform.OS !== 'ios') return null;
   return (
-    <Section label="Version">
+    <Section label={t`Version`}>
       <Versions own={ownRelease()} />
     </Section>
   );

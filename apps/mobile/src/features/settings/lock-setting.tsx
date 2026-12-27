@@ -14,7 +14,7 @@ async function toggleLock() {
   const { lockEnabled, setLockEnabled } = useLockStore.getState();
   const problem = lockEnabled ? undefined : await findLockProblem();
   if (problem) {
-    showToast({ title: 'Lock not available', message: problem, tone: 'error' });
+    showToast({ title: t`Lock not available`, message: problem, tone: 'error' });
     return;
   }
   if (await authenticate()) setLockEnabled(!lockEnabled);
@@ -30,10 +30,10 @@ export function LockSetting() {
   const lockEnabled = useLockStore((state) => state.lockEnabled);
   const lockAfter = useLockStore((state) => state.lockAfter);
   return (
-    <Section label="Security">
+    <Section label={t`Security`}>
       <Group>
         <SwitchRow
-          label="Biometric lock"
+          label={t`Biometric lock`}
           icon="appLock"
           value={lockEnabled}
           onChange={() => void toggleLock()}
@@ -42,7 +42,7 @@ export function LockSetting() {
       <Reveal open={lockEnabled}>
         <View pt="$3">
           <ChoiceGroup
-            label="Ask again when the app was away for"
+            label={t`Ask again when the app was away for`}
             choices={choices}
             selected={lockAfter}
             onSelect={(delay) => void changeDelay(delay)}

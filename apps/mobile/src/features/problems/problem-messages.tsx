@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Section, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
@@ -8,11 +9,11 @@ import { topicOf } from './problem-topics';
 
 export function ProblemMessages() {
   const { query, kinds, unsaved, waits } = useProblems();
-  useTellMissing(query, 'what sends a message');
+  useTellMissing(query, t`what sends a message`);
   const mute = useMute();
   if (kinds.length === 0) return null;
   return (
-    <Section label="Messages about">
+    <Section label={t`Messages about`}>
       <Group>
         {kinds.map(({ kind, label, muted }) => {
           const { title, icon, hint } = topicOf(kind, label);

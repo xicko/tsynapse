@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { ColorSpots } from '@tsynapse/ui/choices/color-spots';
 import { router } from 'expo-router';
@@ -26,14 +27,14 @@ import { LockSetting } from './lock-setting';
 import { PushMessagesRow } from './push-messages-row';
 
 const themes = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: t`System` },
+  { value: 'light', label: t`Light` },
+  { value: 'dark', label: t`Dark` },
 ] as const;
 
 export function SettingsScreen() {
   return (
-    <ArrivesTogether loading="Loading the settings…">
+    <ArrivesTogether loading={t`Loading the settings…`}>
       <Settings />
     </ArrivesTogether>
   );
@@ -49,49 +50,49 @@ function Settings() {
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <NeedsAttention onlyIf="in time" />
-        <Section label="General">
+        <Section label={t`General`}>
           <Group>
             <Row
-              title="Change hub address"
+              title={t`Change hub address`}
               icon="address"
               onPress={() => void openSheet('hub-address-sheet')}
             />
             <Row
-              title="Connect another device"
+              title={t`Connect another device`}
               icon="qrCode"
               onPress={() => void openSheet('add-device-sheet')}
             />
-            <Row title="Agents" icon="agents" onPress={() => router.push('/settings/agents')} />
+            <Row title={t`Agents`} icon="agents" onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
-                title="Bottom bar"
+                title={t`Bottom bar`}
                 icon="bottomBar"
                 onPress={() => void openSheet('tab-order-sheet')}
               />
             )}
-            <Row title="Hub" icon="hub" onPress={() => router.push('/hub')} />
+            <Row title={t`Hub`} icon="hub" onPress={() => router.push('/hub')} />
             <Row
-              title="Security"
+              title={t`Security`}
               icon="security"
               onPress={() => router.push('/settings/security')}
             />
             {tsynapseNative.services ? (
               <Row
-                title="Background services"
+                title={t`Background services`}
                 icon="services"
                 onPress={() => router.push('/services')}
               />
             ) : null}
             {canUseTags() ? (
-              <Row title="NFC tags" icon="tags" onPress={() => router.push('/settings/tags')} />
+              <Row title={t`NFC tags`} icon="tags" onPress={() => router.push('/settings/tags')} />
             ) : null}
             <TrustedAppsRow />
             <PushMessagesRow />
           </Group>
           <YStack pt="$2" gap="$3">
-            <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
+            <ChoiceGroup label={t`Theme`} choices={themes} selected={choice} onSelect={choose} />
             <ColorSpots
-              label="Color"
+              label={t`Color`}
               choices={colorChoices}
               selected={color}
               onSelect={chooseColor}

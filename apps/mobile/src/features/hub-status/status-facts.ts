@@ -10,35 +10,35 @@ type Installed = HubStatus['computers'][number];
 type Stored = NonNullable<HubStatus['storage']>[number];
 
 const ways: Readonly<Record<Way['state'], string>> = {
-  unknown: 'Nothing sent yet',
-  works: 'Works',
-  fails: 'Does not get through',
-  refused: 'Refuses the key of the hub',
+  unknown: t`Nothing sent yet`,
+  works: t`Works`,
+  fails: t`Does not get through`,
+  refused: t`Refuses the key of the hub`,
 };
 
 type Store = { readonly label: string; readonly icon: PictureName };
 
 const stores: Readonly<Partial<Record<string, Store>>> = {
-  files: { label: 'Files', icon: 'folder' },
-  backups: { label: 'Backups', icon: 'backup' },
-  notifications: { label: 'Notifications', icon: 'notifications' },
-  agents: { label: 'Agents', icon: 'agents' },
-  jobs: { label: 'Schedules', icon: 'schedule' },
-  notes: { label: 'Chat', icon: 'messages' },
-  devices: { label: 'Devices', icon: 'devices' },
-  audit: { label: 'Audit log', icon: 'security' },
-  changes: { label: 'Change log', icon: 'history' },
-  database: { label: 'Database itself', icon: 'table' },
+  files: { label: t`Files`, icon: 'folder' },
+  backups: { label: t`Backups`, icon: 'backup' },
+  notifications: { label: t`Notifications`, icon: 'notifications' },
+  agents: { label: t`Agents`, icon: 'agents' },
+  jobs: { label: t`Schedules`, icon: 'schedule' },
+  notes: { label: t`Chat`, icon: 'messages' },
+  devices: { label: t`Devices`, icon: 'devices' },
+  audit: { label: t`Audit log`, icon: 'security' },
+  changes: { label: t`Change log`, icon: 'history' },
+  database: { label: t`Database itself`, icon: 'table' },
 } satisfies Record<Stored['kind'], Store>;
 
-const somethingElse: Store = { label: 'Something else', icon: 'info' };
+const somethingElse: Store = { label: t`Something else`, icon: 'info' };
 
 export const storeOf = ({ kind }: Stored) => stores[kind] ?? somethingElse;
 
 export const wayText = ({ state }: Way) => ways[state];
 
 export const installedText = ({ version, linked }: Installed) =>
-  linked ? version : `${version} · not linked`;
+  linked ? version : t`${version} · not linked`;
 
 export function deviceLines(told: Told, now: number): readonly string[] {
   const { heardAt, batteryAt, notificationsAt } = told;

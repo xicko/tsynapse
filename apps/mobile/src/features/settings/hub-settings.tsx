@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
@@ -21,14 +22,14 @@ export function HubSettings() {
       <SavedDataNotes query={query} inGap="$5" />
       <Group>
         <SwitchRow
-          label="Devices come and go"
+          label={t`Devices come and go`}
           icon="devices"
           value={settings?.alertsEnabled}
           {...stateOf('alertsEnabled')}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
-          label="Wake on LAN"
+          label={t`Wake on LAN`}
           icon="power"
           value={settings?.wakeEnabled}
           {...stateOf('wakeEnabled')}
@@ -36,7 +37,7 @@ export function HubSettings() {
         />
         {settings && settings.quietWhileInUse === undefined ? null : (
           <SwitchRow
-            label="Quiet at a computer"
+            label={t`Quiet at a computer`}
             icon="quiet"
             value={settings?.quietWhileInUse}
             {...stateOf('quietWhileInUse')}
@@ -45,7 +46,7 @@ export function HubSettings() {
         )}
         {settings && settings.ringsOnPhoneInUse === undefined ? null : (
           <SwitchRow
-            label="Ring where I am"
+            label={t`Ring where I am`}
             icon="ring"
             onInfo={explains('ringing')}
             value={settings?.ringsOnPhoneInUse}

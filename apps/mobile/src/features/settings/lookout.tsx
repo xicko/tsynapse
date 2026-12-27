@@ -38,7 +38,7 @@ function LookoutChoice({ known }: { readonly known: Watch }) {
       <YStack gap="$2">
         <Group>
           <SwitchRow
-            label="Watch the hub"
+            label={t`Watch the hub`}
             icon="hub"
             hint={hintOf(shown)}
             value={shown.enabled}
@@ -51,9 +51,9 @@ function LookoutChoice({ known }: { readonly known: Watch }) {
       </YStack>
       <Reveal open={shown.enabled && !shown.refusal} inGap="$3">
         <ChoiceGroup
-          label="Which computer watches"
+          label={t`Which computer watches`}
           choices={[
-            { value: byItself, label: 'Found by itself' },
+            { value: byItself, label: t`Found by itself` },
             ...shown.computers.map(({ deviceId, name }) => ({ value: deviceId, label: name })),
           ]}
           selected={shown.chosenId ?? byItself}

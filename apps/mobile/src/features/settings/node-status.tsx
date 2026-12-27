@@ -30,9 +30,9 @@ function connectedBy({ holder, hub }: Elsewhere): string {
 function describe(status: ProgramStatus, missing: readonly Lack[]): string {
   switch (status.state) {
     case 'off':
-      return 'This computer offers nothing to the hub.';
+      return t`This computer offers nothing to the hub.`;
     case 'starting':
-      return 'Connecting to the hub…';
+      return t`Connecting to the hub…`;
     case 'linked':
       return offers(status.capabilities, missing);
     case 'unlinked':
@@ -72,7 +72,7 @@ function Lacks({ label, lacks }: { readonly label: string; readonly lacks: reado
 }
 
 function WithheldText() {
-  return <Lacks label="The hub does not use" lacks={useWithheld()} />;
+  return <Lacks label={t`The hub does not use`} lacks={useWithheld()} />;
 }
 
 export function NodeStatusText({ report }: { readonly report: NodeReport }) {
@@ -80,7 +80,7 @@ export function NodeStatusText({ report }: { readonly report: NodeReport }) {
     <YStack gap="$1">
       <StatusText status={report.status} missing={report.missing} />
       {report.status.state === 'linked' ? <WithheldText /> : null}
-      <Lacks label="Not available" lacks={report.missing} />
+      <Lacks label={t`Not available`} lacks={report.missing} />
     </YStack>
   );
 }

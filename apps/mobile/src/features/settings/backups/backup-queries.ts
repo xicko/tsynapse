@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api, UpdateBackupSettingsInputBody } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -39,7 +40,7 @@ export function useChangeBackups() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, saved);
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error) => showFailure(t`Not saved`, error),
   });
 }
 
@@ -49,6 +50,6 @@ export function useMakeBackup() {
   return useMutation({
     mutationFn: () => unwrap(api.POST('/backups')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsKeys.backups }),
-    onError: (error) => showFailure('No backup was started', error),
+    onError: (error) => showFailure(t`No backup was started`, error),
   });
 }

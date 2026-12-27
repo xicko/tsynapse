@@ -10,14 +10,15 @@ import { whenOf } from './backup-facts';
 import { useCopyOffers } from './use-copy-offers';
 
 function detailOf({ copiedAt, connected }: BackupKeeper, now: number): string {
-  const copied = copiedAt ? `Last copy: ${whenOf(copiedAt, now)}` : 'No copy yet';
-  return connected ? copied : `${copied}. Not connected now`;
+  const copied = copiedAt && whenOf(copiedAt, now);
+  if (connected) return copied ? t`Last copy: ${copied}` : t`No copy yet`;
+  return copied ? t`Last copy: ${copied}. Not connected now` : t`No copy yet. Not connected now`;
 }
 
 function offerOf({ trust }: Node): string {
   return trust?.mayAllow
-    ? 'Can keep copies'
-    : sentence(trust?.refusal ?? 'this device cannot allow it');
+    ? t`Can keep copies`
+    : sentence(trust?.refusal ?? t`this device cannot allow it`);
 }
 
 type CopyKeepersProps = { readonly state: BackupState; readonly now: number };
@@ -28,7 +29,7 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
   return (
     <YStack gap="$2">
       <Text fontSize="$3" fontWeight="600" role="heading">
-        Copies on other computers
+        {t`Copies on other computers`}
       </Text>
       {keepers.length + (offers?.length ?? 0) > 0 ? (
         <Group>
@@ -58,7 +59,7 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
         </Group>
       ) : offers ? (
         <Text fontSize="$2" color="$textMuted">
-          No computer is connected that can keep copies.
+          {t`No computer is connected that can keep copies.`}
         </Text>
       ) : null}
     </YStack>

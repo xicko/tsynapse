@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { FolderInput } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
@@ -14,19 +15,19 @@ type ReceiveFolderProps = {
 };
 
 export function ReceiveFolder({ shell, folder }: ReceiveFolderProps) {
-  const { busy, run } = useDesktopAction('Folder for files');
+  const { busy, run } = useDesktopAction(t`Folder for files`);
   return (
     <YStack gap="$0.5">
       <Text fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
         {folder}
       </Text>
-      <OpenReceiveFolder words="Open the folder" />
+      <OpenReceiveFolder words={t`Open the folder`} />
       <WideButton
         icon={FolderInput}
         disabled={busy}
         onPress={() => run(() => shell.setReceive(true))}
       >
-        Another folder
+        {t`Another folder`}
       </WideButton>
     </YStack>
   );

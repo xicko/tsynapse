@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Settings } from '@tsynapse/api';
 import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -22,12 +23,12 @@ export function AgentNotifications({
 }: AgentNotificationsProps) {
   return (
     <Reveal open={settings?.sumUpNotifications !== undefined} inGap="$5">
-      <Section label="Notifications">
+      <Section label={t`Notifications`}>
         <Group>
           <SwitchRow
-            label="Sum up late ones"
+            label={t`Sum up late ones`}
             icon="sumUp"
-            hint="The texts go to Anthropic or OpenAI"
+            hint={t`The texts go to Anthropic or OpenAI`}
             onInfo={explains('notifications')}
             value={settings?.sumUpNotifications ?? false}
             {...switchState(unsaved.sumUpNotifications !== undefined, waits)}
@@ -35,16 +36,16 @@ export function AgentNotifications({
           />
           {settings?.agentsReadNotifications === undefined ? null : (
             <SwitchRow
-              label="Let agents read them"
+              label={t`Let agents read them`}
               icon="read"
-              hint="The texts go to Anthropic or OpenAI"
+              hint={t`The texts go to Anthropic or OpenAI`}
               value={settings.agentsReadNotifications}
               {...switchState(unsaved.agentsReadNotifications !== undefined, waits)}
               onChange={(agentsReadNotifications) => onChange({ agentsReadNotifications })}
             />
           )}
           <Row
-            title="Apps for agents"
+            title={t`Apps for agents`}
             icon="apps"
             onPress={() => router.push('/settings/agent-apps')}
           />

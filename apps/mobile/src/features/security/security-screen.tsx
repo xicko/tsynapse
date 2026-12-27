@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { SecurityEvent } from '@tsynapse/api';
 import { Group, Row } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
@@ -38,19 +39,19 @@ export function SecurityScreen() {
           <View pb="$5">
             <Group>
               <Row
-                title="What is noted"
+                title={t`What is noted`}
                 icon="noted"
                 onPress={() => router.push('/settings/noted')}
               />
             </Group>
           </View>
         }
-        loading="Loading what happened…"
+        loading={t`Loading what happened…`}
         shape={<SkeletonGroup heading icon />}
-        failed="Could not load what happened"
+        failed={t`Could not load what happened`}
         empty={{
-          title: 'Nothing happened yet',
-          message: 'New devices, logins and the use of terminals, phones and agents come here.',
+          title: t`Nothing happened yet`,
+          message: t`New devices, logins and the use of terminals, phones and agents come here.`,
           isPlain: true,
         }}
         keyOf={(event) => event.id}
