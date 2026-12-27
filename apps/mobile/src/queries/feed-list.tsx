@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
 import { PageColumn, type ColumnKind } from '@/components/page-column';
+import { useTellEmpty } from '@/navigation/details/tell-empty';
 
 import type { FeedItem } from './feed-pages';
 import { FeedRows } from './feed-rows';
@@ -81,6 +82,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
     listId: feed.listId,
   });
   useRowsBehindFolds(items?.at(-1)?.id, rows?.length ?? 0, loadOlder);
+  useTellEmpty(shown.length === 0 && (rows !== undefined || Boolean(error)));
 
   const headings = shown.flatMap(({ row, moves }, index) =>
     moves !== 'out' && isHeading(row) ? [index] : [],

@@ -1,4 +1,4 @@
-import type { Notification } from '@tsynapse/api';
+import type { Job, Notification } from '@tsynapse/api';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { screen } from 'expo-router/testing-library';
@@ -54,6 +54,29 @@ test('a narrow window opens a page, which moves beside the list when the window 
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
   expect(isCurrent(/^desk.*Show details$/)).toBe(true);
+});
+
+test('an empty list has nothing to choose from until something is in it', async () => {
+  resizeWindow(1280);
+  let jobs: Job[] = [];
+  hub.answer('get', '/jobs', () => ({ items: jobs }));
+  hub.answer('get', '/rules', { items: [] });
+  await openApp(hub, '/crons');
+  expect(await screen.findByText('No jobs yet')).toBeOnTheScreen();
+  expect(screen.queryByText('Choose a job')).toBeNull();
+  jobs = [createJob({ id: jobId, name: 'Backup' })];
+  await hub.connect();
+  hub.publish({ type: 'job.updated', data: { jobId } });
+  expect(await screen.findByText('Choose a job')).toBeOnTheScreen();
+});
+
+test('a list that did not load offers nothing to choose', async () => {
+  resizeWindow(1280);
+  hub.fail('get', '/jobs', 500);
+  hub.answer('get', '/rules', { items: [] });
+  await openApp(hub, '/crons');
+  expect(await screen.findByText('Could not load jobs')).toBeOnTheScreen();
+  expect(screen.queryByText('Choose a job')).toBeNull();
 });
 
 test('a link to a job opens it beside the list', async () => {

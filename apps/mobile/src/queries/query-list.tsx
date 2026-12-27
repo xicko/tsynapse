@@ -5,6 +5,7 @@ import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import { useTellEmpty } from '@/navigation/details/tell-empty';
 import { useContentSize } from '@/navigation/layout-store';
 
 import { QueryView, SavedDataNotes } from './query-view';
@@ -120,6 +121,7 @@ export function QueryList<Item>({
 
   const listQuery = { data, error: listError, dataUpdatedAt, refetch };
   const isUnread = data === undefined;
+  useTellEmpty(rows.length === 0 && (!isUnread || Boolean(listError)));
   const content = {
     flexGrow: 1,
     gap,

@@ -1,5 +1,5 @@
 import { EmptyState, motion, settleCurve, Swap } from '@tsynapse/ui';
-import { useDeferredValue, type ReactNode } from 'react';
+import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
@@ -8,6 +8,7 @@ import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
 import { useMoving } from '../use-moving';
 import { useListKeys } from './list-keys';
 import { PaneDivider } from './pane-divider';
+import { TellEmpty } from './tell-empty';
 import { useListWidth } from './use-list-width';
 
 const slides = Platform.OS === 'web';
@@ -52,11 +53,15 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
   const panes = useListKeys(hasDetails, shown);
   const drawn = useDeferredValue(shown);
   const pane = useListWidth();
+  const [isEmpty, setIsEmpty] = useState(false);
+  const isQuiet = isEmpty && !shown;
   return (
     <XStack flex={1} bg="$background">
       <ListPane beside={hasDetails} width={pane.width}>
         <View {...panes.list} flex={1}>
-          <PaneWidth value={hasDetails ? pane.width : undefined}>{children}</PaneWidth>
+          <PaneWidth value={hasDetails ? pane.width : undefined}>
+            <TellEmpty value={setIsEmpty}>{children}</TellEmpty>
+          </PaneWidth>
         </View>
       </ListPane>
       {hasDetails ? <PaneDivider {...pane} /> : null}
@@ -68,10 +73,10 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
           borderLeftWidth="$line.hairline"
           borderColor="$borderColor"
         >
-          <Swap quick at={shown && drawn ? drawn : ''} style={{ flex: 1 }}>
+          <Swap quick at={shown && drawn ? drawn : isQuiet ? 'quiet' : ''} style={{ flex: 1 }}>
             {shown && drawn ? (
               <PaneWidth value={content.width - pane.width}>{details(drawn)}</PaneWidth>
-            ) : (
+            ) : isQuiet ? null : (
               <EmptyState title={nothing.title} message={nothing.message} />
             )}
           </Swap>
