@@ -85,13 +85,13 @@ test('pictures go by themselves only after one more switch, which an older hub d
     clipboardPicturesByThemselves: false,
   };
   renderWithHub(hub, <CopiedScreen />);
-  const more = () => screen.queryByRole('switch', { name: 'Pictures by themselves' });
+  const more = () => screen.queryByRole('switch', { name: 'New pictures, too' });
   const pictures = await screen.findByRole('switch', { name: 'Pictures, too' });
   expect(more()).toBeNull();
   fireEvent.press(pictures);
   await waitFor(() => expect(more()).toBeOnTheScreen());
   expect(more()).not.toBeChecked();
-  fireEvent.press(await screen.findByRole('switch', { name: 'Pictures by themselves' }));
+  fireEvent.press(await screen.findByRole('switch', { name: 'New pictures, too' }));
   await waitFor(() => expect(settings.clipboardPicturesByThemselves).toBe(true));
 });
 

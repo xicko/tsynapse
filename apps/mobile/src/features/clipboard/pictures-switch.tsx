@@ -22,8 +22,9 @@ export function PicturesSwitch({ settings }: { readonly settings: Settings }) {
       </Reveal>
       <Reveal open={isOffered && shared && clipboardPicturesByThemselves !== undefined}>
         <SwitchRow
-          label="Pictures by themselves"
-          hint="Computers send each screenshot, too"
+          label="New pictures, too"
+          icon="picturesByThemselves"
+          hint="Computers send them by themselves"
           value={clipboardPicturesByThemselves}
           {...switchState(unsaved.clipboardPicturesByThemselves !== undefined, waits)}
           onChange={(byThemselves) => save({ clipboardPicturesByThemselves: byThemselves })}
