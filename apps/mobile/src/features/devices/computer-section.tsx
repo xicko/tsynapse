@@ -1,8 +1,9 @@
 import type { Device, Node } from '@tsynapse/api';
-import { Card, Problem, Reveal, Section, SmoothHeight, Text } from '@tsynapse/ui';
+import { Card, Problem, Reveal, RoomForPictures, Section, SmoothHeight } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
 
-import { capabilityName, sentence, type Lack } from '@/features/nodes/capabilities';
+import { capabilityIcon, capabilityName, sentence } from '@/features/nodes/capabilities';
+import { NodeNote } from '@/features/nodes/node-note';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isRemovable, RemoveComputer } from '@/features/nodes/remove-computer';
 import { Allowed, Withheld } from '@/features/nodes/trust';
@@ -11,24 +12,11 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 
 import { isComputer } from './device-facts';
-import { FactRow } from './fact-section';
+import { FactRow, leastLetters } from './fact-section';
 
 export function linkOf({ connected, disconnectedAt }: Node, now: number): string {
   if (connected) return 'Connected';
   return disconnectedAt ? `Last seen ${timeAgo(disconnectedAt, now)}` : 'Not connected';
-}
-
-function Unavailable({ capability, reason }: Lack) {
-  return (
-    <YStack gap="$1">
-      <Text fontSize="$2" fontWeight="500" color="$warningText">
-        {`Not available: ${capabilityName(capability)}`}
-      </Text>
-      <Text fontSize="$2" color="$textMuted" select="text">
-        {sentence(reason)}
-      </Text>
-    </YStack>
-  );
 }
 
 type ComputerProps = { readonly node: Node; readonly now: number };
@@ -39,23 +27,31 @@ function Computer({ node, now }: ComputerProps) {
       <YStack gap="$3">
         <Card p={0}>
           <SmoothHeight>
-            <YStack px="$4" py="$2" gap="$3">
-              <View gap="$1">
-                <FactRow label="State" icon="state" value={linkOf(node, now)} />
-                <FactRow label="Version" icon="version" value={node.version} />
-              </View>
-              {node.problem ? <Problem lasts>{node.problem}</Problem> : null}
-              <UpdateNote node={node} />
-              {node.withheldCapabilities.map((withheld) => (
-                <Withheld key={withheld.capability} node={node} withheld={withheld} />
-              ))}
-              {node.unavailableCapabilities?.map((lack) => (
-                <Unavailable key={lack.capability} {...lack} />
-              ))}
-              {node.trust?.given.map((given) => (
-                <Allowed key={given.capability} node={node} given={given} now={now} />
-              ))}
-            </YStack>
+            <RoomForPictures leastLetters={leastLetters}>
+              <YStack px="$4" py="$2" gap="$3">
+                <View gap="$1">
+                  <FactRow label="State" icon="state" value={linkOf(node, now)} />
+                  <FactRow label="Version" icon="version" value={node.version} />
+                </View>
+                {node.problem ? <Problem lasts>{node.problem}</Problem> : null}
+                <UpdateNote node={node} />
+                {node.withheldCapabilities.map((withheld) => (
+                  <Withheld key={withheld.capability} node={node} withheld={withheld} />
+                ))}
+                {node.unavailableCapabilities?.map((lack) => (
+                  <NodeNote
+                    key={lack.capability}
+                    icon={capabilityIcon(lack.capability)}
+                    title={`Not available: ${capabilityName(lack.capability)}`}
+                    tone="$warningText"
+                    detail={sentence(lack.reason)}
+                  />
+                ))}
+                {node.trust?.given.map((given) => (
+                  <Allowed key={given.capability} node={node} given={given} now={now} />
+                ))}
+              </YStack>
+            </RoomForPictures>
           </SmoothHeight>
         </Card>
         <UpdateSwitch node={node} />

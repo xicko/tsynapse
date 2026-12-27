@@ -99,10 +99,10 @@ function BatterySection({ device, now }: NowProps) {
       {battery ? (
         <BatteryBar battery={battery} now={now} />
       ) : (
-        <FactRow label="Level" icon="battery" value="Not reported" />
+        <FactRow label="Level" icon="level" value="Not reported" />
       )}
       {battery && isOwn ? (
-        <FactFold head="The last 7 days">
+        <FactFold title="The last 7 days" icon="history">
           <BatteryChart device={device} />
         </FactFold>
       ) : null}

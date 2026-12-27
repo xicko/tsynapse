@@ -1,11 +1,17 @@
 import type { Node, WithheldCapability } from '@tsynapse/api';
-import { Button, confirm, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { Button, confirm } from '@tsynapse/ui';
 
 import { ownerAgrees } from '@/lock/authenticate';
 import { timeAgo } from '@/time/format-time';
 
-import { capabilityName, howToTrust, sentence, type TrustedCapability } from './capabilities';
+import {
+  capabilityIcon,
+  capabilityName,
+  howToTrust,
+  sentence,
+  type TrustedCapability,
+} from './capabilities';
+import { NodeNote } from './node-note';
 import { useTrust } from './trust-queries';
 
 type Given = NonNullable<Node['trust']>['given'][number];
@@ -103,17 +109,14 @@ type WithheldProps = { readonly node: Node; readonly withheld: WithheldCapabilit
 export function Withheld({ node, withheld }: WithheldProps) {
   const { capability } = withheld;
   return (
-    <XStack gap="$3" items="center">
-      <YStack flex={1} minW={0} gap="$1">
-        <Text fontSize="$2" fontWeight="500" color="$warningText">
-          {`Not allowed to ${uses[capability]} yet`}
-        </Text>
-        <Text fontSize="$2" color="$textMuted" select="text">
-          {explain(node, withheld)}
-        </Text>
-      </YStack>
+    <NodeNote
+      icon={capabilityIcon(capability)}
+      title={`Not allowed to ${uses[capability]} yet`}
+      tone="$warningText"
+      detail={explain(node, withheld)}
+    >
       {node.trust?.mayAllow ? <AllowButton node={node} capability={capability} /> : null}
-    </XStack>
+    </NodeNote>
   );
 }
 
@@ -127,14 +130,12 @@ type AllowedProps = { readonly node: Node; readonly given: Given; readonly now: 
 export function Allowed({ node, given, now }: AllowedProps) {
   const { capability, source } = given;
   return (
-    <XStack gap="$3" items="center">
-      <YStack flex={1} minW={0} gap="$1">
-        <Text fontSize="$2" fontWeight="500">{`May ${uses[capability]}`}</Text>
-        <Text fontSize="$2" color="$textMuted">
-          {whoAllowed(given, now)}
-        </Text>
-      </YStack>
+    <NodeNote
+      icon={capabilityIcon(capability)}
+      title={`May ${uses[capability]}`}
+      detail={whoAllowed(given, now)}
+    >
       {source === 'app' ? <TakeBackButton node={node} capability={capability} /> : null}
-    </XStack>
+    </NodeNote>
   );
 }

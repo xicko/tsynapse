@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Activity } from '@tamagui/lucide-icons';
-import { Text } from '@tsynapse/ui';
+import { Text, type PictureName } from '@tsynapse/ui';
 import { useState } from 'react';
 
 import { useNode, useNodes } from '@/features/nodes/nodes-queries';
@@ -22,11 +22,17 @@ import { VitalRow, VitalWords } from './vital-row';
 import { notAvailable, runsFor, wordsOf } from './vital-words';
 
 const rows = [
-  { part: 'processor', label: 'Processor' },
-  { part: 'memory', label: 'Memory' },
-  { part: 'temperature', label: 'Temperature' },
-  { part: 'network', label: 'Network' },
-] as const satisfies readonly { readonly part: VitalPart; readonly label: string }[];
+  { part: 'processor', label: 'Processor', icon: 'load' },
+  { part: 'memory', label: 'Memory', icon: 'memory' },
+  { part: 'temperature', label: 'Temperature', icon: 'heat' },
+  { part: 'network', label: 'Network', icon: 'traffic' },
+] as const satisfies readonly {
+  readonly part: VitalPart;
+  readonly label: string;
+  readonly icon: PictureName;
+}[];
+
+const lettersBesideTheLine = 20;
 
 const now = 'Now and the last hour';
 const before = 'The last 7 days';
@@ -56,15 +62,18 @@ function Vitals({ device, isConnected }: VitalsProps) {
     );
   }
   return (
-    <FactSection title={title}>
-      {rows.map(({ part, label }) => {
+    <FactSection title={title} letters={lettersBesideTheLine}>
+      {rows.map(({ part, label, icon }) => {
         const words = vitals && wordsOf[part](vitals);
         if (vitals && !words && !wasMeasured(part, history)) {
-          return <VitalWords key={part} label={label} value={notAvailable} isKnown={false} />;
+          return (
+            <VitalWords key={part} icon={icon} label={label} value={notAvailable} isKnown={false} />
+          );
         }
         return (
           <VitalRow
             key={part}
+            icon={icon}
             label={label}
             value={words?.shown ?? (vitals ? notAvailable : '')}
             said={words?.said}
@@ -85,13 +94,14 @@ function Vitals({ device, isConnected }: VitalsProps) {
       })}
       {isConnected ? (
         <VitalWords
+          icon="since"
           label="Running for"
           value={vitals ? runsFor(vitals) : ''}
           isKnown={vitals?.uptimeSeconds !== undefined}
         />
       ) : null}
       {isConnected && allowsTerminals ? (
-        <FactFold head="Largest programs">
+        <FactFold title="Largest programs" icon="programs">
           <LargestPrograms device={device} />
         </FactFold>
       ) : null}

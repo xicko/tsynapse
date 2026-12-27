@@ -1,4 +1,4 @@
-import { Text } from '@tsynapse/ui';
+import { RowPicture, Text, type RowIcon } from '@tsynapse/ui';
 import { ThinLine } from '@tsynapse/ui/content/thin-line';
 import { useMemo, type ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
@@ -15,6 +15,7 @@ function Before({ part, history }: LineProps) {
 }
 
 type VitalWordsProps = {
+  readonly icon: RowIcon;
   readonly label: string;
   readonly value: string;
   readonly said?: string | undefined;
@@ -22,27 +23,30 @@ type VitalWordsProps = {
   readonly line?: LineProps;
 };
 
-export function VitalWords({ label, value, said, isKnown = true, line }: VitalWordsProps) {
+export function VitalWords({ icon, label, value, said, isKnown = true, line }: VitalWordsProps) {
   return (
-    <XStack items="center" gap="$3" minH="$7">
-      <Text width="$11" shrink={0} fontSize="$3" color="$textMuted">
-        {label}
-      </Text>
-      {line ? <Before {...line} /> : <View flex={1} />}
-      {value ? (
-        <Text
-          shrink={0}
-          minW="$11"
-          text="right"
-          fontSize="$3"
-          fontWeight={isKnown ? '500' : '400'}
-          color={isKnown ? '$color' : '$textMuted'}
-          fontVariant={['tabular-nums']}
-          aria-label={said}
-        >
-          {value}
+    <XStack items="center" gap="$2" minH="$7">
+      <RowPicture icon={icon} />
+      <XStack items="center" gap="$3" flex={1} minW={0}>
+        <Text width="$11" shrink={0} fontSize="$3" color="$textMuted">
+          {label}
         </Text>
-      ) : null}
+        {line ? <Before {...line} /> : <View flex={1} />}
+        {value ? (
+          <Text
+            shrink={0}
+            minW="$11"
+            text="right"
+            fontSize="$3"
+            fontWeight={isKnown ? '500' : '400'}
+            color={isKnown ? '$color' : '$textMuted'}
+            fontVariant={['tabular-nums']}
+            aria-label={said}
+          >
+            {value}
+          </Text>
+        ) : null}
+      </XStack>
     </XStack>
   );
 }

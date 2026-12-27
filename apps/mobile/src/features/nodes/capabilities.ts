@@ -1,4 +1,5 @@
 import type { Node, WithheldCapability } from '@tsynapse/api';
+import type { RowIcon } from '@tsynapse/ui';
 
 const capabilityNames: Readonly<Record<string, string>> = {
   battery: 'battery level',
@@ -13,11 +14,25 @@ const capabilityNames: Readonly<Record<string, string>> = {
   folders: 'synced folders',
 };
 
+const capabilityIcons: Readonly<Record<string, RowIcon>> = {
+  battery: 'battery',
+  wake: 'wake',
+  power: 'power',
+  adb: 'phone',
+  terminal: 'shell',
+  agent: 'agents',
+  files: 'receive',
+  notifications: 'notifications',
+  backup: 'backup',
+  folders: 'syncFolders',
+};
+
 export type TrustedCapability = NonNullable<Node['trust']>['given'][number]['capability'];
 export type Lack = { readonly capability: string; readonly reason: string };
 export type Obstacle = { readonly title: string; readonly help: string };
 
 export const capabilityName = (capability: string) => capabilityNames[capability] ?? capability;
+export const capabilityIcon = (capability: string) => capabilityIcons[capability] ?? 'tool';
 
 export function sentence(text: string): string {
   const trimmed = text.trim();

@@ -132,9 +132,9 @@ function VitalRows({ data }: ShownProps) {
   const line = { part: 'processor', history } as const;
   return (
     <YStack>
-      <VitalWords label="Processor" value={`${percentOf(data.share)}%`} line={line} />
-      <VitalWords label={data.labels[0] ?? ''} value={data.line} line={line} />
-      <VitalWords label="Temperature" value="Not available" isKnown={false} />
+      <VitalWords icon="load" label="Processor" value={`${percentOf(data.share)}%`} line={line} />
+      <VitalWords icon="memory" label={data.labels[0] ?? ''} value={data.line} line={line} />
+      <VitalWords icon="heat" label="Temperature" value="Not available" isKnown={false} />
     </YStack>
   );
 }

@@ -16,19 +16,20 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from './copy-button';
 
-const leastLetters = 14;
+export const leastLetters = 14;
 
 type FactSectionProps = {
   readonly title: string;
   readonly onInfo?: OnInfo | undefined;
+  readonly letters?: number;
   readonly children: ReactNode;
 };
 
-export function FactSection({ title, onInfo, children }: FactSectionProps) {
+export function FactSection({ title, onInfo, letters = leastLetters, children }: FactSectionProps) {
   return (
     <Section label={title} onInfo={onInfo}>
       <Card py="$2">
-        <RoomForPictures leastLetters={leastLetters}>
+        <RoomForPictures leastLetters={letters}>
           <YStack gap="$1">{children}</YStack>
         </RoomForPictures>
       </Card>
@@ -36,12 +37,37 @@ export function FactSection({ title, onInfo, children }: FactSectionProps) {
   );
 }
 
-type FactFoldProps = ComponentProps<typeof Fold>;
+type HeadProps = { readonly title: string; readonly icon: RowIcon };
+
+function Head({ title, icon }: HeadProps) {
+  const words = useLinesInRoom(title, icon);
+  return (
+    <XStack items="center" gap="$2">
+      <RowPicture icon={icon} />
+      <View ref={words} flex={1} minW={0}>
+        <Text fontSize="$3" fontWeight="500">
+          {title}
+        </Text>
+      </View>
+    </XStack>
+  );
+}
+
+type FactFoldProps = Omit<ComponentProps<typeof Fold>, 'head'> &
+  (HeadProps | { readonly head: ReactNode; readonly title?: undefined });
 
 export function FactFold(props: FactFoldProps) {
+  if (props.title === undefined) {
+    return (
+      <View mx="$-2">
+        <Fold {...props} />
+      </View>
+    );
+  }
+  const { title, icon, ...rest } = props;
   return (
     <View mx="$-2">
-      <Fold {...props} />
+      <Fold {...rest} head={<Head title={title} icon={icon} />} />
     </View>
   );
 }

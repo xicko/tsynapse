@@ -1,4 +1,5 @@
-const rows = /^(Row|SwitchRow|InfoRow|FactRow|Fact|DesktopSwitch|StatusRow|CopyRow)$/;
+const rows =
+  /^(Row|SwitchRow|InfoRow|FactRow|Fact|FactFold|DesktopSwitch|StatusRow|CopyRow|NodeNote|VitalWords|VitalRow)$/;
 const groups = /^(Group|FactSection|Facts)$/;
 
 const nameOf = ({ openingElement }) => openingElement.name.name ?? '';

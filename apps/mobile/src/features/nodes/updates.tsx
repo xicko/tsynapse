@@ -1,7 +1,7 @@
 import type { Node } from '@tsynapse/api';
-import { Group, SwitchRow, Text } from '@tsynapse/ui';
+import { Group, SwitchRow } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { YStack } from 'tamagui';
+import { View } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
@@ -9,6 +9,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { sentence } from './capabilities';
 import { nodeKeys } from './keys';
+import { NodeNote } from './node-note';
 
 type Update = NonNullable<Node['update']>;
 type Tone = '$textMuted' | '$warningText' | '$dangerText';
@@ -71,16 +72,9 @@ export function UpdateNote({ node: { update, connected } }: NodeProps) {
   const told = update && tell(update, connected);
   if (!told) return null;
   return (
-    <YStack gap="$1" aria-live="polite">
-      <Text fontSize="$2" fontWeight="500" color={told.tone} select="text">
-        {told.title}
-      </Text>
-      {told.detail ? (
-        <Text fontSize="$2" color="$textMuted" select="text">
-          {told.detail}
-        </Text>
-      ) : null}
-    </YStack>
+    <View aria-live="polite">
+      <NodeNote icon="refresh" {...told} />
+    </View>
   );
 }
 
