@@ -37,6 +37,7 @@ type CellProps = {
   readonly marked?: boolean;
   readonly disabled?: boolean;
   readonly inTabOrder: boolean;
+  readonly onReach?: (() => void) | undefined;
   readonly onPress: () => void;
 };
 
@@ -56,6 +57,7 @@ export function Cell({
   marked = false,
   disabled = false,
   inTabOrder,
+  onReach,
   onPress,
 }: CellProps) {
   return (
@@ -70,6 +72,7 @@ export function Cell({
       disabled={disabled}
       opacity={disabled ? faded.off : 1}
       onPress={disabled ? undefined : onPress}
+      {...(isBrowser && onReach ? { onMouseEnter: onReach } : {})}
     >
       <Text
         fontSize="$3"

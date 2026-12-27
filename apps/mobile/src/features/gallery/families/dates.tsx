@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { nothingHappens, type Family, type ShownProps } from '../specimen';
+import { moreDates } from './more-dates';
 
 const aDay = '2026-12-26';
 const aTime = '07:30';
@@ -99,5 +100,6 @@ export const dates: Family = {
         empty: () => <Clock label="Time" value={undefined} onChange={nothingHappens} />,
       },
     },
+    ...moreDates,
   ],
 };

@@ -26,6 +26,8 @@ const weekdayNames = [
 const shortened = 3;
 const yearFirst = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/;
 const dayFirst = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/;
+const monthByNumber = /^(\d{4})[-/.](\d{1,2})$/;
+const monthByName = /^([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 const inWords = /^(?:[a-z]+,?\s+)?(\d{1,2})\.?\s+([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 
 const padded = (value: number, length = 2) => String(value).padStart(length, '0');
@@ -69,6 +71,25 @@ export function dayInWords(day: string): string {
 export function shortDay(day: string): string {
   const { weekday, date, month, year } = partsOf(day);
   return `${weekday.slice(0, shortened)} ${date} ${month.slice(0, shortened)} ${year}`;
+}
+
+export function monthText(year: number, month: number): string {
+  return `${padded(year, 4)}-${padded(month)}`;
+}
+
+export function thisMonth(): string {
+  const now = new Date();
+  return monthText(now.getFullYear(), now.getMonth() + 1);
+}
+
+export function parseMonth(text: string): string | undefined {
+  const typed = text.trim();
+  const [, year, number] = monthByNumber.exec(typed) ?? [];
+  const [, name = '', itsYear] = monthByName.exec(typed) ?? [];
+  const day = year
+    ? dayOf(Number(year), Number(number), 1)
+    : itsYear && dayOf(Number(itsYear), monthOf(name), 1);
+  return day ? day.slice(0, 7) : undefined;
 }
 
 export function monthInWords(year: number, month: number): string {

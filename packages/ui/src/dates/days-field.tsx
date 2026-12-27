@@ -1,0 +1,30 @@
+import { CalendarCheck2 } from '@tamagui/lucide-icons';
+
+import { asDays, countOfDays } from './parts/moments';
+import type { LoadChoosing } from './parts/pick';
+import { PickerField, type FieldOf } from './parts/picker-field';
+import type { DayLimits } from './parts/writings';
+
+const loadChoosing: LoadChoosing = async () => (await import('./parts/choose-days')).ChooseDays;
+
+export function DaysField({
+  value,
+  onChange,
+  ...field
+}: Omit<FieldOf<readonly string[]>, 'changes'> & DayLimits) {
+  return (
+    <PickerField
+      {...field}
+      icon={CalendarCheck2}
+      nothing="No days chosen"
+      writing={asDays}
+      isTyped={false}
+      closesAtOnce={false}
+      value={value.length > 0 ? value.join(',') : undefined}
+      inWords={(days) => `${countOfDays(days)}: ${asDays.shown(days)}`}
+      noteOf={countOfDays}
+      loadChoosing={loadChoosing}
+      onChange={(days) => onChange(days?.split(',') ?? [])}
+    />
+  );
+}

@@ -109,7 +109,7 @@ export function TypedValue({
       placeholder={example}
       value={text}
       disabled={disabled}
-      maxLength={40}
+      maxLength={80}
       selectTextOnFocus
       autoCorrect={false}
       autoCapitalize="none"

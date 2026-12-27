@@ -9,16 +9,18 @@ export type PickRequest = DayLimits & {
   readonly title: string;
   readonly value: string | undefined;
   readonly writing: Writing;
+  readonly isTyped: boolean;
   readonly canBeEmpty: boolean;
   readonly closesAtOnce: boolean;
   readonly problemOf?: (value: string) => string | undefined;
+  readonly noteOf?: (value: string) => string | undefined;
 };
 
 export type ChoosingProps = {
   readonly label: string;
   readonly value: string | undefined;
   readonly request: PickRequest;
-  readonly onChange: (value: string) => void;
+  readonly onChange: (value: string | undefined) => void;
 };
 
 export type Opened = {

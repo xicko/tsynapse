@@ -1,4 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
+import { useDirection } from '@tamagui/use-direction';
 import { useId, useState } from 'react';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
@@ -12,19 +13,24 @@ import { scale } from '../../theme/scale';
 import { pick, type LoadChoosing, type PickRequest } from './pick';
 import { TypedValue, useTypedValue, type WhenItChanges, type Writing } from './typed-value';
 
-export type PickerFieldProps = {
+export type FieldOf<Value> = {
   readonly label: string;
-  readonly value: string | undefined;
+  readonly value: Value;
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly canBeEmpty?: boolean;
   readonly changes?: WhenItChanges;
-  readonly onChange: (value: string | undefined) => void;
+  readonly onChange: (value: Value) => void;
 };
 
-type KindOfField = Partial<Pick<PickRequest, 'earliest' | 'latest' | 'problemOf'>> & {
+export type PickerFieldProps = FieldOf<string | undefined>;
+
+type Limits = Pick<PickRequest, 'earliest' | 'latest' | 'problemOf' | 'noteOf'>;
+
+type KindOfField = Limits & {
+  readonly isTyped?: boolean;
   readonly icon: typeof X;
   readonly nothing: string;
   readonly writing: Writing;
@@ -73,19 +79,34 @@ export function PickerField({
   loadChoosing,
   earliest,
   latest,
+  isTyped: canBeTyped = true,
   problemOf,
+  noteOf,
 }: PickerFieldProps & KindOfField) {
   const noteId = useId();
-  const isTyped = useShowsDialogs();
+  const isMirrored = useDirection() === 'rtl';
+  const isTyped = useShowsDialogs() && canBeTyped;
   const [isOpening, setIsOpening] = useState(false);
-  const limits = { earliest, latest, ...(problemOf ? { problemOf } : {}) };
-  const typed = useTypedValue({ writing, value, canBeEmpty, changes, onChange, ...limits });
+  const typed = useTypedValue({ writing, value, canBeEmpty, changes, problemOf, onChange });
   const off = disabled || busy;
   const problem = (isTyped ? typed.problem : undefined) ?? error;
   const open = async () => {
     setIsOpening(true);
-    const request = { title: label, value, writing, canBeEmpty, closesAtOnce, ...limits };
-    const picked = await pick(request, loadChoosing).finally(() => setIsOpening(false));
+    const picked = await pick(
+      {
+        title: label,
+        value,
+        writing,
+        isTyped: canBeTyped,
+        canBeEmpty,
+        closesAtOnce,
+        earliest,
+        latest,
+        ...(problemOf ? { problemOf } : {}),
+        ...(noteOf ? { noteOf } : {}),
+      },
+      loadChoosing,
+    ).finally(() => setIsOpening(false));
     if (!picked) return;
     typed.forget();
     if (picked.value !== value) onChange(picked.value);
@@ -136,7 +157,12 @@ export function PickerField({
           wrong={problem !== undefined}
           onPress={off ? undefined : () => void open()}
         >
-          <Text shrink={1} fontSize="$4" color={value ? '$color' : '$placeholderColor'}>
+          <Text
+            shrink={1}
+            fontSize="$4"
+            color={value ? '$color' : '$placeholderColor'}
+            text={isMirrored ? 'right' : 'left'}
+          >
             {value ? writing.shown(value) : nothing}
           </Text>
           <View shrink={0}>{end}</View>

@@ -10,6 +10,7 @@ import type { Opened, Picked } from './parts/pick';
 import { TypedValue, useTypedValue } from './parts/typed-value';
 
 const sheetId = 'picker-sheet';
+const shareOfWindow = 0.7;
 
 declare module '../sheets' {
   interface Sheets {
@@ -20,19 +21,21 @@ declare module '../sheets' {
 const close = (picked?: Picked) => void SheetManager.hide(sheetId, { payload: picked });
 
 function PickerBody({ request, Choosing }: Opened) {
-  const { title, writing, canBeEmpty, problemOf, closesAtOnce } = request;
+  const { title, writing, isTyped, canBeEmpty, problemOf, noteOf, closesAtOnce } = request;
   const [value, setValue] = useState(request.value);
-  const isTypedInTheField = useShowsDialogs();
-  const maxHeight = useSheetScrollLimit();
+  const isTypedHere = !useShowsDialogs() && isTyped;
+  const maxHeight = useSheetScrollLimit(shareOfWindow);
   const typed = useTypedValue({ writing, value, canBeEmpty, problemOf, onChange: setValue });
+  const problem = value && problemOf?.(value);
+  const isReady = Boolean(value) && !problem;
   const finish = () => {
-    if (value) close({ value });
+    if (isReady) close({ value });
   };
   return (
     <>
       <ScrollView style={{ maxHeight }} keyboardShouldPersistTaps="handled">
         <YStack gap="$4">
-          {isTypedInTheField ? null : (
+          {isTypedHere ? (
             <YStack>
               <XStack>
                 <TypedValue
@@ -47,16 +50,17 @@ function PickerBody({ request, Choosing }: Opened) {
               </XStack>
               <FieldNote error={typed.problem} />
             </YStack>
-          )}
+          ) : null}
           <Choosing
             label={title}
             value={value}
             request={request}
             onChange={(next) => {
               setValue(next);
-              if (closesAtOnce) close({ value: next });
+              if (closesAtOnce && next) close({ value: next });
             }}
           />
+          <FieldNote hint={value && noteOf?.(value)} error={problem} />
         </YStack>
       </ScrollView>
       <SheetButtons>
@@ -65,7 +69,7 @@ function PickerBody({ request, Choosing }: Opened) {
         ) : (
           <SheetButton onPress={() => close()}>Cancel</SheetButton>
         )}
-        <SheetButton look="primary" disabled={!value} onPress={finish}>
+        <SheetButton look="primary" disabled={!isReady} onPress={finish}>
           Done
         </SheetButton>
       </SheetButtons>

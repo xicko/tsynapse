@@ -1,0 +1,62 @@
+import { parseClock } from './clock-text';
+import { monthInWords, parseDay, parseMonth, shortDay } from './day-text';
+import type { Writing } from './typed-value';
+import type { DayLimits } from './writings';
+
+const beforeTheClock = /^(.+?)(?:,\s*|T|\s+(?:at\s+)?)(\d{1,2}(?:[:.h]\d{2})?\s*(?:am|pm)?)$/i;
+
+export const asMonth: Writing = {
+  example: 'Dec 2026',
+  parse: parseMonth,
+  shown: (month) => monthInWords(Number(month.slice(0, 4)), Number(month.slice(5, 7))),
+};
+
+export const asMoment: Writing = {
+  example: '26 Dec 2026, 07:30',
+  parse: (text) => {
+    const [, typedDay = '', typedClock = ''] = beforeTheClock.exec(text.trim()) ?? [];
+    const [day, clock] = [parseDay(typedDay), parseClock(typedClock)];
+    return day && clock ? `${day}T${clock}` : undefined;
+  },
+  shown: (moment) => `${shortDay(moment.slice(0, 10))}, ${moment.slice(11, 16)}`,
+};
+
+export function outsideMonths({ earliest, latest }: DayLimits) {
+  return (month: string): string | undefined => {
+    if (earliest && month < earliest.slice(0, 7)) return `Not before ${asMonth.shown(earliest)}`;
+    if (latest && month > latest.slice(0, 7)) return `Not after ${asMonth.shown(latest)}`;
+    return undefined;
+  };
+}
+
+export function outsideMoments({ earliest, latest }: DayLimits) {
+  return (moment: string): string | undefined => {
+    if (earliest && moment < earliest) return `Not before ${asMoment.shown(earliest)}`;
+    if (latest && moment > latest) return `Not after ${asMoment.shown(latest)}`;
+    return undefined;
+  };
+}
+
+const daysOf = (value: string) => value.split(',');
+
+export function countOfDays(value: string): string {
+  const { length } = daysOf(value);
+  return `${length} ${length === 1 ? 'day' : 'days'}`;
+}
+
+const listedDays = 3;
+
+export const asDays: Writing = {
+  example: '',
+  parse: () => undefined,
+  shown: (value) => {
+    const days = daysOf(value);
+    const listed = days.length > listedDays ? days.slice(0, listedDays - 1) : days;
+    const names = listed.map((day, place) => {
+      const isSameYear = listed[place + 1]?.slice(0, 4) === day.slice(0, 4);
+      return isSameYear ? shortDay(day).slice(0, -' 2026'.length) : shortDay(day);
+    });
+    const more = days.length - listed.length;
+    return `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+  },
+};
