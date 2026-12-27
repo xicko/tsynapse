@@ -131,7 +131,7 @@ func TestAMergeWaitsWhileSomethingIsMissing(t *testing.T) {
 		return nodelink.AgentPullRequestRemark{Author: author, Review: review}
 	}
 	for wanted, changes := range map[string][]func(found *nodelink.AgentWholePullRequest){
-		"": {func(*nodelink.AgentWholePullRequest) {}, func(found *nodelink.AgentWholePullRequest) {
+		"": {func(*nodelink.AgentWholePullRequest) {}, func(found *nodelink.AgentWholePullRequest) { found.Passed = 0 }, func(found *nodelink.AgentWholePullRequest) {
 			found.Remarks = []nodelink.AgentPullRequestRemark{remark("a", "changes_wanted"), remark("a", "commented"), remark("a", "approved")}
 		}},
 		"draft":          {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "draft" }},
@@ -145,7 +145,9 @@ func TestAMergeWaitsWhileSomethingIsMissing(t *testing.T) {
 		"behind":      {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "behind" }},
 		"blocked":     {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "blocked" }},
 		"unknown":     {func(found *nodelink.AgentWholePullRequest) { found.Merge.Hindrance = "of tomorrow" }},
-		"quiet":       {func(found *nodelink.AgentWholePullRequest) { found.ChangedAt = at.Add(-30 * time.Second) }},
+		"quiet": {func(found *nodelink.AgentWholePullRequest) { found.ChangedAt = at.Add(-30 * time.Second) }, func(found *nodelink.AgentWholePullRequest) {
+			found.Passed, found.ChangedAt = 0, at.Add(-4*time.Minute)
+		}},
 		"changes_wanted": {
 			func(found *nodelink.AgentWholePullRequest) { found.Review = "changes_wanted" },
 			func(found *nodelink.AgentWholePullRequest) {

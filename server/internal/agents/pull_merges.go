@@ -29,7 +29,8 @@ const (
 	waitsForDiscussions = "discussions"
 	waitsForQuiet       = "quiet"
 
-	settlesFor = time.Minute
+	settlesFor       = time.Minute
+	checksComeWithin = 5 * time.Minute
 )
 
 var (
@@ -44,7 +45,7 @@ type AgentMergeWhenReady struct {
 	By       string     `json:"by,omitempty" doc:"The name of the device that turned it on"`
 	Since    *time.Time `json:"since,omitempty"`
 	AtGitHub bool       `json:"atGitHub,omitempty" doc:"GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would"`
-	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet" doc:"What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written less than a minute ago. Missing when nothing is"`
+	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet" doc:"What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written a moment ago. Missing when nothing is"`
 }
 
 func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentMergeWhenReady, error) {
@@ -96,11 +97,15 @@ func waitsFor(found *nodelink.AgentWholePullRequest, now time.Time) string {
 		return waitsForDiscussions
 	case merge.Hindrance != "":
 		return known(merge.Hindrance, []string{nodelink.MergeBlocked, nodelink.MergeBehind}, nodelink.MergeUnknown)
-	case now.Sub(found.ChangedAt) < settlesFor:
+	case now.Sub(found.ChangedAt) < settlesFor, !hasChecks(found) && now.Sub(found.ChangedAt) < checksComeWithin:
 		return waitsForQuiet
 	default:
 		return ""
 	}
+}
+
+func hasChecks(found *nodelink.AgentWholePullRequest) bool {
+	return found.Passed+found.Failed+found.Running > 0
 }
 
 func isChangeWanted(found *nodelink.AgentWholePullRequest) bool {

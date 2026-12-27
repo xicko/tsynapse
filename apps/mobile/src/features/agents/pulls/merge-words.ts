@@ -92,7 +92,7 @@ const waits: Readonly<Partial<Record<Missing, (pull: AgentWholePullRequest) => s
   discussions: () => 'Waits: a discussion is open',
   behind: ({ base }) => `Waits: it is behind ${revealHidden(base)}`,
   blocked: () => 'Waits: a rule of GitHub holds it back',
-  quiet: () => 'Merges in a moment',
+  quiet: () => 'Merges in a few minutes',
 };
 
 export function whenReadyHint(pull: Waiting, now: number): string {
