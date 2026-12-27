@@ -3097,6 +3097,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/lookout': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read which computer watches over the hub */
+    readonly get: operations['get-lookout'];
+    /** Let a computer tell the phones when the hub is away. Turning it on or choosing a computer needs a device that may trust computers, usually a phone */
+    readonly put: operations['change-lookout'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/me': {
     readonly parameters: {
       readonly query?: never;
@@ -6394,6 +6412,11 @@ export interface components {
       readonly model?: string;
       readonly target: string;
     };
+    readonly ChangeLookoutInputBody: {
+      /** @description Absent lets the hub find a computer that is always on */
+      readonly chosenId?: string;
+      readonly enabled: boolean;
+    };
     readonly ChangePowerInputBody: {
       /** @enum {string} */
       readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
@@ -7712,6 +7735,26 @@ export interface components {
        * @description Without it the computer chooses by itself
        */
       readonly percent?: number;
+    };
+    readonly Lookout: {
+      /** @description The computer that the owner chose. Absent when the hub finds one by itself */
+      readonly chosenId?: string;
+      /** @description The computers that can be chosen */
+      readonly computers: readonly components['schemas']['LookoutComputer'][];
+      /** @description Another computer may send messages to the phones of the owner while the hub is away */
+      readonly enabled: boolean;
+      /** @description Whether it could tell the phones now */
+      readonly isWatched: boolean;
+      /** @description Why nobody can tell the phones now, for a person to read */
+      readonly problem?: string;
+      /** @description Why the calling device cannot turn this on, for a person to read */
+      readonly refusal?: string;
+      /** @description The one computer that gets access. Absent when there is none */
+      readonly watcher?: components['schemas']['LookoutComputer'];
+    };
+    readonly LookoutComputer: {
+      readonly deviceId: string;
+      readonly name: string;
     };
     readonly Me: {
       readonly deviceId: string;
@@ -9933,6 +9976,7 @@ export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
+export type ChangeLookoutInputBody = components['schemas']['ChangeLookoutInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
@@ -10030,6 +10074,8 @@ export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
 export type LicenseTexts = components['schemas']['LicenseTexts'];
 export type LimitInputBody = components['schemas']['LimitInputBody'];
+export type Lookout = components['schemas']['Lookout'];
+export type LookoutComputer = components['schemas']['LookoutComputer'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MemoryVitals = components['schemas']['MemoryVitals'];
@@ -17084,6 +17130,66 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['LicenseTexts'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-lookout': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Lookout'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-lookout': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeLookoutInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

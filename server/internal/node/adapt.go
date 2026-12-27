@@ -30,6 +30,7 @@ func (n *Node) agreeOn(device string) {
 	defer n.mutex.Unlock()
 	n.hub.device = device
 	if n.linkedTo != "" && n.unlink != nil && !n.hub.agrees(n.linkedTo) {
+		n.lookout.Forget()
 		n.unlink(errAnotherDevice)
 	}
 }

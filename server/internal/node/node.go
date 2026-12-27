@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/comeback"
 	"github.com/xicko/tsynapse/server/internal/node/logins"
+	"github.com/xicko/tsynapse/server/internal/node/lookout"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/node/room"
 	"github.com/xicko/tsynapse/server/internal/node/vitals"
@@ -43,6 +44,7 @@ type Node struct {
 	logins  *logins.Keeper
 	before  *comeback.Keeper
 	vitals  *vitals.Meter
+	lookout *lookout.Keeper
 	logger  *slog.Logger
 	address string
 	release string
@@ -84,6 +86,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		hub:      newDialer(settings, sockets.JoinPath("/nodes/link").String(), tailnet),
 		methods:  map[string]nodelink.Capability{},
 	}
+	node.lookout = lookout.New(lookout.Surroundings{AskHub: node.askHub, Connected: tailnet.Connected}, lookout.DefaultPace, logger)
 	for _, executor := range executors {
 		for method := range executor.Handlers(nil) {
 			node.methods[method] = executor.Capability()
@@ -153,7 +156,7 @@ func (n *Node) Run(ctx context.Context) error {
 	n.begin()
 	var watching sync.WaitGroup
 	watching.Go(func() { n.logins.Run(ctx) })
-	watching.Go(func() { n.before.Run(ctx) })
+	watching.Go(func() { n.lookout.Run(ctx) })
 	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
 	watching.Wait()
 	n.adapting.Lock()
@@ -203,6 +206,8 @@ func (n *Node) connect(ctx context.Context) error {
 	if !n.meet(device, unlink) {
 		return errors.Join(errAnotherDevice, connection.CloseNow())
 	}
+	n.lookout.Linked()
+	defer n.lookout.Unlinked()
 	reached := &link{device: device}
 	group, ctx := errgroup.WithContext(ctx)
 	runs := &runs{ctx: ctx, group: group, hub: reached, logger: n.logger, restarts: map[nodelink.Capability]context.CancelFunc{}}
@@ -210,11 +215,13 @@ func (n *Node) connect(ctx context.Context) error {
 	handlers[nodelink.MethodTrust] = runs.trustChanged
 	handlers[nodelink.MethodRelease] = n.releaseChanged
 	handlers[nodelink.MethodVitals] = n.vitals.Answer
+	handlers[nodelink.MethodLookout] = n.lookout.Take
+	handlers[nodelink.MethodHubLeaves] = n.lookout.HubLeaves
 	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}
 	seen := &loginReports{hub: reached, logins: n.logins, greeted: make(chan struct{}), logger: n.logger}
-	missing := &missingReports{hub: reached, keeper: n.before, greeted: make(chan struct{}), logger: n.logger}
+	away := &awayReports{hub: reached, lookout: n.lookout, greeted: make(chan struct{})}
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
@@ -222,13 +229,13 @@ func (n *Node) connect(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen, missing: missing}
+		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen, away: away}
 		return announced.keep(ctx)
 	})
 	group.Go(func() error { return reports.keep(ctx) })
 	group.Go(func() error { return disks.keep(ctx) })
 	group.Go(func() error { return seen.keep(ctx) })
-	group.Go(func() error { return missing.keep(ctx) })
+	group.Go(func() error { return away.keep(ctx) })
 	defer reports.end()
 	return group.Wait()
 }

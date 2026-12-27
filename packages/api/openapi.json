@@ -5243,6 +5243,23 @@
         ],
         "type": "object"
       },
+      "ChangeLookoutInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "chosenId": {
+            "description": "Absent lets the hub find a computer that is always on",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "ChangePowerInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -8436,6 +8453,64 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "Lookout": {
+        "additionalProperties": false,
+        "properties": {
+          "chosenId": {
+            "description": "The computer that the owner chose. Absent when the hub finds one by itself",
+            "type": "string"
+          },
+          "computers": {
+            "description": "The computers that can be chosen",
+            "items": {
+              "$ref": "#/components/schemas/LookoutComputer"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "description": "Another computer may send messages to the phones of the owner while the hub is away",
+            "type": "boolean"
+          },
+          "isWatched": {
+            "description": "Whether it could tell the phones now",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why nobody can tell the phones now, for a person to read",
+            "type": "string"
+          },
+          "refusal": {
+            "description": "Why the calling device cannot turn this on, for a person to read",
+            "type": "string"
+          },
+          "watcher": {
+            "$ref": "#/components/schemas/LookoutComputer",
+            "description": "The one computer that gets access. Absent when there is none"
+          }
+        },
+        "required": [
+          "enabled",
+          "isWatched",
+          "computers"
+        ],
+        "type": "object"
+      },
+      "LookoutComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name"
+        ],
         "type": "object"
       },
       "Me": {
@@ -24371,6 +24446,69 @@
         "summary": "Read the licenses of the libraries inside tsyn, which is the hub and the node",
         "tags": [
           "programs"
+        ]
+      }
+    },
+    "/lookout": {
+      "get": {
+        "operationId": "get-lookout",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lookout"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read which computer watches over the hub",
+        "tags": [
+          "lookout"
+        ]
+      },
+      "put": {
+        "operationId": "change-lookout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLookoutInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a computer tell the phones when the hub is away. Turning it on or choosing a computer needs a device that may trust computers, usually a phone",
+        "tags": [
+          "lookout"
         ]
       }
     },

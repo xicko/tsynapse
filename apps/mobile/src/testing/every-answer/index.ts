@@ -10,6 +10,7 @@ import { answersOfOneDevice, deviceAnswers } from './devices.ts';
 import { fileAnswers } from './files.ts';
 import { hubAnswers } from './hub.ts';
 import { leftoverAnswers } from './leftovers.ts';
+import { lookoutAnswers } from './lookout.ts';
 import { messageAnswers } from './messages.ts';
 import { newestAnswers } from './newest.ts';
 import { notBackAnswers } from './not-back.ts';
@@ -34,6 +35,7 @@ export const everyAnswer: EveryAnswer = {
   ...fileAnswers,
   ...hubAnswers,
   ...leftoverAnswers,
+  ...lookoutAnswers,
   ...messageAnswers,
   ...newestAnswers,
   ...notBackAnswers,

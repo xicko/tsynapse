@@ -96,3 +96,21 @@ func TestPolicyAllows(t *testing.T) {
 		})
 	}
 }
+
+func TestAComputerIsConnectedOnlyWhenTailscaleReachesItsServers(t *testing.T) {
+	online := func(is bool) *ipnstate.PeerStatus { return &ipnstate.PeerStatus{Online: is} }
+	for name, test := range map[string]struct {
+		client fakeClient
+		want   bool
+	}{
+		"online":          {fakeClient{status: &ipnstate.Status{BackendState: "Running", Self: online(true)}}, true},
+		"without network": {fakeClient{status: &ipnstate.Status{BackendState: "Running", Self: online(false)}}, false},
+		"turned off":      {fakeClient{status: &ipnstate.Status{BackendState: "Stopped", Self: online(true)}}, false},
+		"not signed in":   {fakeClient{status: &ipnstate.Status{BackendState: "NeedsLogin"}}, false},
+		"not running":     {fakeClient{err: errors.New("no such socket")}, false},
+	} {
+		if err := (Tailscale{client: test.client}).Connected(t.Context()); (err == nil) != test.want {
+			t.Errorf("%s: Connected() = %v", name, err)
+		}
+	}
+}

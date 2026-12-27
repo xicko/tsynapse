@@ -31,8 +31,11 @@ const (
 type fcmSender struct {
 	client  *http.Client
 	address string
+	project string
 	access  oauth2.TokenSource
 	signIn  singleflight.Group
+
+	newAccess func() oauth2.TokenSource
 }
 
 type fcmProblem struct {
@@ -65,10 +68,15 @@ func openFCM(ctx context.Context, client *http.Client, address, credentialsFile 
 	if project.ID == "" {
 		return nil, errors.New("the project id is missing")
 	}
+	newAccess := func() oauth2.TokenSource {
+		return account.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, client))
+	}
 	return &fcmSender{
-		client:  client,
-		address: address + "/v1/projects/" + url.PathEscape(project.ID) + "/messages:send",
-		access:  account.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, client)),
+		client:    client,
+		address:   address + "/v1/projects/" + url.PathEscape(project.ID) + "/messages:send",
+		project:   project.ID,
+		access:    newAccess(),
+		newAccess: newAccess,
 	}, nil
 }
 

@@ -57,6 +57,15 @@ func (s *Service) shouldBeOn(ctx context.Context, row store.ListDevicesRow) (boo
 	return wasOn, nil
 }
 
+func (s *Service) IsAlwaysOn(ctx context.Context, deviceID string) (bool, error) {
+	row, err := s.queries.GetDevice(ctx, deviceID)
+	if err != nil {
+		return false, fmt.Errorf("read whether a computer is always on: %w", err)
+	}
+	row.AlertsEnabled = true
+	return s.shouldBeOn(ctx, store.ListDevicesRow(row))
+}
+
 func (s *Service) lookAtGone(ctx context.Context) ([]core.Finding, error) {
 	if s.hubDevice.Load() == nil || s.hasJustReconnected() {
 		return nil, core.ErrTooEarly

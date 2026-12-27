@@ -5593,6 +5593,70 @@
         ],
         "type": "object"
       },
+      "Lookout": {
+        "additionalProperties": true,
+        "properties": {
+          "access": {
+            "type": "string"
+          },
+          "lastsSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/LookoutPhone"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "project": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LookoutPhone": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "address"
+        ],
+        "type": "object"
+      },
+      "LookoutTold": {
+        "additionalProperties": true,
+        "properties": {
+          "awaySeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deviceIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "awaySeconds",
+          "deviceIds"
+        ],
+        "type": "object"
+      },
       "Machine": {
         "additionalProperties": true,
         "properties": {
@@ -10834,6 +10898,32 @@
         }
       }
     },
+    "/node.hubLeaves": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/node.logins": {
       "post": {
         "requestBody": {
@@ -10860,13 +10950,39 @@
         }
       }
     },
-    "/node.notBack": {
+    "/node.lookout": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NotBack"
+                "$ref": "#/components/schemas/Lookout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/node.lookoutTold": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookoutTold"
               }
             }
           },

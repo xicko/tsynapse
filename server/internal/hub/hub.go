@@ -40,6 +40,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/jobs"
 	"github.com/xicko/tsynapse/server/internal/licenses"
 	"github.com/xicko/tsynapse/server/internal/load"
+	"github.com/xicko/tsynapse/server/internal/lookout"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
@@ -138,9 +139,8 @@ func (h *Hub) buildModules() []core.Module {
 	terminalsService := terminals.New(dependencies)
 	foldersService := folders.New(dependencies)
 	fileRequestsService := filerequests.New(dependencies)
-	jobsService := jobs.New(dependencies, devicesService)
-	vitalsService := vitals.New(dependencies)
-	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, adbService, securityService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService, foldersService, jobsService, vitalsService})
+	lookoutService := lookout.New(dependencies, pushService, devicesService)
+	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, adbService, securityService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService, foldersService, lookoutService})
 	backupsService.UseTrust(nodesService)
 	foldersService.UseTrust(nodesService)
 	pushService.TellDeliveries(jobsService.NoteDeliveries)
@@ -160,14 +160,13 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService.UseGivers(nodesService)
 	agentsService.UseTrust(nodesService)
 	jobsService.UseGivers(nodesService)
-	notesService := notes.New(dependencies)
-	notesService.UseScreens(pushService)
+	lookoutService.UseGivers(nodesService)
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService, rulesService))
 	devicesService.UseHabits(vitalsService)
 	h.care = care.New(dependencies, slices.Concat(
-		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), foldersService.Checks(), vitalsService.Checks(),
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), foldersService.Checks(), vitalsService.Checks(), lookoutService.Checks(),
 	))
 	h.care.TellMoments(rulesService.Note)
 	rulesService.KnowProblems(h.care.Labels())
@@ -207,6 +206,7 @@ func (h *Hub) buildModules() []core.Module {
 		securityService,
 		licenses.Module{},
 		vitalsService,
+		lookoutService,
 		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),
 	}
 }

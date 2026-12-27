@@ -96,6 +96,17 @@ func (t Tailscale) Standing(ctx context.Context) (string, error) {
 	return fmt.Sprint(status.TailscaleIPs), nil
 }
 
+func (t Tailscale) Connected(ctx context.Context) error {
+	status, err := t.client.StatusWithoutPeers(ctx)
+	if err != nil {
+		return fmt.Errorf("ask tailscale about this computer: %w", err)
+	}
+	if status.BackendState != ipn.Running.String() || status.Self == nil || !status.Self.Online {
+		return errors.New("tailscale does not reach its servers")
+	}
+	return nil
+}
+
 type Fixed struct {
 	Caller Caller
 }

@@ -26,7 +26,7 @@ type announcer struct {
 	reports *updateReports
 	disks   *diskReports
 	logins  *loginReports
-	missing *missingReports
+	away    *awayReports
 	started []*offer
 }
 
@@ -114,7 +114,7 @@ func (a *announcer) greet(ctx context.Context) (standing, error) {
 	a.reports.begin(welcome)
 	a.disks.begin()
 	a.logins.begin()
-	a.missing.begin()
+	a.away.begin()
 	a.start(now.working)
 	return now, nil
 }

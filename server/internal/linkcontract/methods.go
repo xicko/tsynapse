@@ -44,6 +44,10 @@ var methods = map[string]method{
 	nodelink.MethodNotBack: call(nodelink.NotBack{}, nothing{}),
 	nodelink.MethodVitals:  call(nothing{}, nodelink.Vitals{}),
 
+	nodelink.MethodLookout:     call(nodelink.Lookout{}, nothing{}),
+	nodelink.MethodLookoutTold: call(nodelink.LookoutTold{}, nothing{}),
+	nodelink.MethodHubLeaves:   call(nothing{}, nothing{}),
+
 	nodelink.MethodBatteryReport:            call(nodelink.BatteryReport{}, nothing{}),
 	nodelink.MethodNotificationsMirror:      call(nodelink.MirroredNotification{}, nothing{}).until("2027-06-30"),
 	nodelink.MethodNotificationsMirrorBatch: call(nodelink.MirrorBatch{}, nodelink.MirrorReceipt{}),
