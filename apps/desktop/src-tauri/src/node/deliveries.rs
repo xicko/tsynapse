@@ -2,6 +2,7 @@ use std::{
     collections::{HashMap, HashSet},
     env,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };
 
@@ -88,7 +89,25 @@ enum Word {
     OpenAgain,
 }
 
-pub struct Deliveries(mpsc::UnboundedSender<Word>);
+pub struct Deliveries {
+    words: mpsc::UnboundedSender<Word>,
+    under_way: AtomicUsize,
+}
+
+struct UnderWay<'a>(&'a AtomicUsize);
+
+impl<'a> UnderWay<'a> {
+    fn begin(count: &'a AtomicUsize) -> Self {
+        count.fetch_add(1, Ordering::SeqCst);
+        Self(count)
+    }
+}
+
+impl Drop for UnderWay<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 
 impl Deliveries {
     pub fn new(binary: PathBuf) -> Self {
@@ -100,7 +119,10 @@ impl Deliveries {
             closed: None,
         };
         async_runtime::spawn(carrier.follow());
-        Self(words)
+        Self {
+            words,
+            under_way: AtomicUsize::new(0),
+        }
     }
 
     pub async fn deliver(
@@ -111,6 +133,7 @@ impl Deliveries {
         path: &Path,
         tell: impl Fn(Progress) + Send + 'static,
     ) -> Outcome {
+        let _under_way = UnderWay::begin(&self.under_way);
         let line = serde_json::to_string(&Said::Begin { path, wish })
             .map_err(|error| Error::NotDelivered(error.to_string()))?;
         let (end, ended) = oneshot::channel();
@@ -125,6 +148,10 @@ impl Deliveries {
         ended
             .await
             .unwrap_or_else(|_| Err(Error::DeliveryInterrupted))
+    }
+
+    pub fn under_way(&self) -> usize {
+        self.under_way.load(Ordering::SeqCst)
     }
 
     pub fn stop(&self, id: String) {
@@ -146,7 +173,7 @@ impl Deliveries {
     }
 
     fn say(&self, word: Word) {
-        if self.0.send(word).is_err() {
+        if self.words.send(word).is_err() {
             log::error!("nobody carries the files of the app any more");
         }
     }

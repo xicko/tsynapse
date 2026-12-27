@@ -166,36 +166,41 @@ impl ToSend {
         }
     }
 
-    pub fn place_of(&self, id: u32) -> Result<PathBuf> {
-        let place = self.place(id)?;
+    pub fn place_of(&self, page: &str, id: u32) -> Result<PathBuf> {
+        let place = self.place(page, id)?;
         place.open()?;
         Ok(place.path)
     }
 
-    pub fn read(&self, id: u32, start: u64, end: u64) -> Result<Vec<u8>> {
-        let place = self.place(id)?;
+    pub fn read(&self, page: &str, id: u32, start: u64, end: u64) -> Result<Vec<u8>> {
+        let place = self.place(page, id)?;
         let file = place.open()?;
         place.read(file, start, end).map_err(Error::FileToSend)
     }
 
-    fn place(&self, id: u32) -> Result<Place> {
+    fn place(&self, page: &str, id: u32) -> Result<Place> {
         let state = self.state();
-        let place = state.shown.get(&id).map(|shown| shown.place.clone());
+        let shown = state.shown.get(&id).filter(|shown| shown.page == page);
+        let place = shown.map(|shown| shown.place.clone());
         place.ok_or_else(|| Error::FileToSend(io::ErrorKind::NotFound.into()))
     }
 
-    pub fn forget(&self, ids: &[u32]) {
-        let mut state = self.state();
-        for id in ids {
-            state.shown.remove(id);
-            state.copies.remove(id);
-        }
+    pub fn forget(&self, page: &str, ids: &[u32]) {
+        self.forget_those(page, |id| ids.contains(id));
     }
 
     pub fn forget_shown(&self, page: &str) {
+        self.forget_those(page, |_| true);
+    }
+
+    fn forget_those(&self, page: &str, is_named: impl Fn(&u32) -> bool) {
         let mut state = self.state();
-        state.shown.retain(|_, shown| shown.page != page);
-        state.copies.retain(|_, copy| copy.page != page);
+        state
+            .shown
+            .retain(|id, shown| shown.page != page || !is_named(id));
+        state
+            .copies
+            .retain(|id, copy| copy.page != page || !is_named(id));
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -465,12 +470,23 @@ mod tests {
         let folder = folder_with(&["letters.txt", "other.txt"]);
         let (files, chosen) = choose(&folder, &["letters.txt"], ROOMY);
         let id = chosen.files[0].id;
-        assert_eq!(files.read(id, 0, 7).unwrap(), b"letters");
-        assert_eq!(files.read(id, 7, u64::MAX).unwrap(), b".txt");
-        assert_eq!(files.read(id, 90, 95).unwrap(), b"");
-        assert!(files.read(id + 1, 0, 7).is_err());
-        files.forget(&[id]);
-        assert!(files.read(id, 0, 7).is_err());
+        assert_eq!(files.read(PAGE, id, 0, 7).unwrap(), b"letters");
+        assert_eq!(files.read(PAGE, id, 7, u64::MAX).unwrap(), b".txt");
+        assert_eq!(files.read(PAGE, id, 90, 95).unwrap(), b"");
+        assert!(files.read(PAGE, id + 1, 0, 7).is_err());
+        files.forget(PAGE, &[id]);
+        assert!(files.read(PAGE, id, 0, 7).is_err());
+    }
+
+    #[test]
+    fn a_page_has_no_say_over_the_files_of_another() {
+        let folder = folder_with(&["letters.txt"]);
+        let (files, chosen) = choose(&folder, &["letters.txt"], ROOMY);
+        let id = chosen.files[0].id;
+        assert!(files.read("session-1", id, 0, 7).is_err());
+        assert!(files.place_of("session-1", id).is_err());
+        files.forget("session-1", &[id]);
+        assert_eq!(files.read(PAGE, id, 0, 7).unwrap(), b"letters");
     }
 
     #[test]
@@ -479,10 +495,10 @@ mod tests {
         let path = folder.path().join("letters.txt");
         let (files, chosen) = choose(&folder, &["letters.txt"], ROOMY);
         let id = chosen.files[0].id;
-        assert_eq!(files.place_of(id).unwrap(), path);
-        assert!(files.place_of(id + 1).is_err());
+        assert_eq!(files.place_of(PAGE, id).unwrap(), path);
+        assert!(files.place_of(PAGE, id + 1).is_err());
         fs::write(&path, "other letters").unwrap();
-        assert!(matches!(files.place_of(id), Err(Error::FileChanged)));
+        assert!(matches!(files.place_of(PAGE, id), Err(Error::FileChanged)));
     }
 
     #[test]
@@ -506,7 +522,10 @@ mod tests {
             .unwrap();
         file.set_modified(SystemTime::now() + Duration::from_secs(60))
             .unwrap();
-        assert!(matches!(files.read(id, 0, 3), Err(Error::FileChanged)));
+        assert!(matches!(
+            files.read(PAGE, id, 0, 3),
+            Err(Error::FileChanged)
+        ));
     }
 
     #[test]
@@ -516,8 +535,11 @@ mod tests {
         let beside = files.show("session-1", vec![folder.path().join("a.txt")], ROOMY);
         files.add(vec![folder.path().join("b.txt")]);
         files.forget_shown(PAGE);
-        assert!(files.read(chosen.files[0].id, 0, 1).is_err());
-        assert_eq!(files.read(beside.files[0].id, 0, 1).unwrap(), b"a");
+        assert!(files.read(PAGE, chosen.files[0].id, 0, 1).is_err());
+        assert_eq!(
+            files.read("session-1", beside.files[0].id, 0, 1).unwrap(),
+            b"a"
+        );
         assert_eq!(places(&files.take(PAGE, ROOMY).unwrap()), ["b.txt"]);
     }
 }

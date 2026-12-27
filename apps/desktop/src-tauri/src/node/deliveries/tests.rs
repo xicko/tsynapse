@@ -186,9 +186,11 @@ done"#,
         );
         let (one, two) = (send(&deliveries, "one"), send(&deliveries, "two"));
         until("both begin", || lines(&folder, "tsyn.begun") == 2);
+        assert_eq!(deliveries.under_way(), 2);
         deliveries.stop("one".into());
         assert!(problem(one.join().unwrap()).ends_with("it was stopped"));
         assert_eq!(two.join().unwrap().unwrap(), "direct");
+        assert_eq!(deliveries.under_way(), 0);
         assert_eq!(lines(&folder, "tsyn.starts"), 1);
     }
 

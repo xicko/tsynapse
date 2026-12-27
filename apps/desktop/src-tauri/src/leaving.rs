@@ -67,6 +67,7 @@ pub async fn consent(app: &AppHandle, way: Way) -> Consent {
     };
     let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
     let ends = timeout(PATIENCE, desktop.ends()).await.unwrap_or_default();
+    let ends = with_files(ends, desktop.deliveries.under_way(), &words().leaving);
     let Some(text) = text_about(way, ends.as_deref(), &words().leaving) else {
         return Consent::Unneeded;
     };
@@ -92,6 +93,18 @@ fn question(way: Way, text: String) -> Question {
         no,
         yes,
     }
+}
+
+fn with_files(
+    ends: Option<Vec<String>>,
+    under_way: usize,
+    leaving: &words::Leaving,
+) -> Option<Vec<String>> {
+    let mut ends = ends?;
+    if under_way > 0 {
+        ends.push((leaving.sends)(under_way));
+    }
+    Some(ends)
 }
 
 fn text_about(way: Way, ends: Option<&[String]>, leaving: &words::Leaving) -> Option<String> {
@@ -131,6 +144,20 @@ mod tests {
         );
         let update = text_about(Way::Update, Some(&work)).unwrap();
         assert!(update.starts_with("The app starts again. This ends"));
+    }
+
+    #[test]
+    fn a_file_that_the_app_sends_itself_is_named_too() {
+        let work = |ends: &[&str], under_way| {
+            let ends = Some(ends.iter().map(ToString::to_string).collect());
+            with_files(ends, under_way, &Language::English.words().leaving).unwrap()
+        };
+        assert!(work(&[], 0).is_empty());
+        assert_eq!(work(&[], 1), ["a file is being sent"]);
+        assert_eq!(
+            work(&["a file arrives"], 2),
+            ["a file arrives", "2 files are being sent"]
+        );
     }
 
     #[test]

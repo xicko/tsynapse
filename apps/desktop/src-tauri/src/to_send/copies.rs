@@ -61,17 +61,20 @@ impl ToSend {
         Ok(Some(id))
     }
 
-    pub fn add_to_copy(&self, id: u32, piece: &[u8]) -> Result<()> {
-        self.write(id, piece).map_err(Error::NotCopied)
+    pub fn add_to_copy(&self, page: &str, id: u32, piece: &[u8]) -> Result<()> {
+        self.write(page, id, piece).map_err(Error::NotCopied)
     }
 
-    fn write(&self, id: u32, piece: &[u8]) -> io::Result<()> {
+    fn write(&self, page: &str, id: u32, piece: &[u8]) -> io::Result<()> {
         let length = u64::try_from(piece.len()).map_err(io::Error::other)?;
-        let path = match self.state().copies.get(&id) {
+        let state = self.state();
+        let copy = state.copies.get(&id).filter(|copy| copy.page == page);
+        let path = match copy {
             None => return Err(ErrorKind::NotFound.into()),
             Some(copy) if copy.missing() < length => return Err(ErrorKind::InvalidInput.into()),
             Some(copy) => copy.path.to_path_buf(),
         };
+        drop(state);
         File::options().append(true).open(&path)?.write_all(piece)?;
         let about = fs::metadata(&path)?;
         let mut state = self.state();
@@ -123,23 +126,30 @@ mod tests {
     fn a_copy_is_handed_over_only_when_it_is_whole() {
         let (files, folder) = empty();
         let id = files.begin_copy(PAGE, 6).unwrap().unwrap();
-        files.add_to_copy(id, b"let").unwrap();
-        assert!(files.place_of(id).is_err());
-        assert!(files.add_to_copy(id, b"ters").is_err(), "more than it said");
-        files.add_to_copy(id, b"ter").unwrap();
-        assert_eq!(fs::read(files.place_of(id).unwrap()).unwrap(), b"letter");
-        files.forget(&[id]);
+        files.add_to_copy(PAGE, id, b"let").unwrap();
+        assert!(files.add_to_copy("session-1", id, b"ter").is_err());
+        assert!(files.place_of(PAGE, id).is_err());
+        assert!(
+            files.add_to_copy(PAGE, id, b"ters").is_err(),
+            "more than it said"
+        );
+        files.add_to_copy(PAGE, id, b"ter").unwrap();
+        assert_eq!(
+            fs::read(files.place_of(PAGE, id).unwrap()).unwrap(),
+            b"letter"
+        );
+        files.forget(PAGE, &[id]);
         assert_eq!(left_in(&folder), 0);
-        assert!(files.place_of(id).is_err());
-        assert!(files.add_to_copy(id, b"").is_err());
+        assert!(files.place_of(PAGE, id).is_err());
+        assert!(files.add_to_copy(PAGE, id, b"").is_err());
     }
 
     #[test]
     fn an_empty_file_has_a_copy_too() {
         let (files, _folder) = empty();
         let id = files.begin_copy(PAGE, 0).unwrap().unwrap();
-        files.add_to_copy(id, b"").unwrap();
-        assert_eq!(fs::read(files.place_of(id).unwrap()).unwrap(), b"");
+        files.add_to_copy(PAGE, id, b"").unwrap();
+        assert_eq!(fs::read(files.place_of(PAGE, id).unwrap()).unwrap(), b"");
     }
 
     #[test]
@@ -150,7 +160,7 @@ mod tests {
         assert!(files.begin_with(KEPT_FREE - 1, PAGE, 0).unwrap().is_some());
         let first = files.begin_with(free, PAGE, 6).unwrap().unwrap();
         assert!(files.begin_with(free, PAGE, 5).unwrap().is_none());
-        files.add_to_copy(first, b"let").unwrap();
+        files.add_to_copy(PAGE, first, b"let").unwrap();
         assert!(files.begin_with(free - 3, PAGE, 4).unwrap().is_some());
         assert!(
             files
@@ -165,7 +175,7 @@ mod tests {
     fn a_page_that_is_gone_leaves_no_copy() {
         let (files, folder) = empty();
         let whole = files.begin_copy(PAGE, 1).unwrap().unwrap();
-        files.add_to_copy(whole, b"a").unwrap();
+        files.add_to_copy(PAGE, whole, b"a").unwrap();
         files.begin_copy(PAGE, 2).unwrap().unwrap();
         files.begin_copy("session-1", 2).unwrap().unwrap();
         assert_eq!(left_in(&folder), 3);

@@ -131,6 +131,7 @@ pub struct Leaving {
     pub update: Choice,
     pub starts_again: &'static str,
     pub ends: &'static str,
+    pub sends: fn(usize) -> String,
     pub unchecked: &'static str,
 }
 

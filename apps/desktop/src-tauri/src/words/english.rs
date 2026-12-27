@@ -136,6 +136,10 @@ pub const ENGLISH: Words = Words {
         },
         starts_again: "The app starts again.",
         ends: "This ends on this computer:",
+        sends: |files| match files {
+            1 => "a file is being sent".into(),
+            _ => format!("{files} files are being sent"),
+        },
         unchecked: "What runs on this computer could not be checked. Agents, terminals and \
                     transfers end.",
     },

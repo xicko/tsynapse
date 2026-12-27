@@ -51,13 +51,21 @@ pub async fn begin_copy(app: AppHandle, window: WebviewWindow, size: u64) -> Res
 }
 
 #[tauri::command]
-pub async fn add_to_copy(app: AppHandle, request: Request<'_>) -> Result<()> {
+pub async fn add_to_copy(
+    app: AppHandle,
+    window: WebviewWindow,
+    request: Request<'_>,
+) -> Result<()> {
     let id = request.headers().get(COPY).and_then(|id| id.to_str().ok());
     let id = id.and_then(|id| id.parse().ok());
     let (Some(id), InvokeBody::Raw(piece)) = (id, request.body().clone()) else {
         return Err(Error::NotCopied(ErrorKind::InvalidInput.into()));
     };
-    spawn_blocking(move || app.state::<ToSend>().add_to_copy(id, &piece)).await?
+    let add = move || {
+        app.state::<ToSend>()
+            .add_to_copy(window.label(), id, &piece)
+    };
+    spawn_blocking(add).await?
 }
 
 #[tauri::command]
@@ -69,7 +77,9 @@ pub async fn deliver_file(
     wish: Wish,
     told: Channel<Progress>,
 ) -> Result<String> {
-    let path = spawn_blocking(move || app.state::<ToSend>().place_of(file)).await??;
+    let page = window.label().to_owned();
+    let place = move || app.state::<ToSend>().place_of(window.label(), file);
+    let path = spawn_blocking(place).await??;
     let tell = move |progress| {
         if let Err(error) = told.send(progress) {
             log::warn!("the page did not hear how far a file is: {error}");
@@ -77,8 +87,7 @@ pub async fn deliver_file(
     };
     let launch = Launch::deliveries(&desktop.settings()).ok_or(Error::NotLinked)?;
     let deliveries = &desktop.deliveries;
-    let page = window.label();
-    deliveries.deliver(launch, page, &wish, &path, tell).await
+    deliveries.deliver(launch, &page, &wish, &path, tell).await
 }
 
 #[tauri::command]
@@ -87,12 +96,18 @@ pub fn stop_delivery(desktop: App<'_>, id: String) {
 }
 
 #[tauri::command]
-pub async fn read_file_to_send(app: AppHandle, id: u32, start: u64, end: u64) -> Result<Response> {
-    let read = spawn_blocking(move || app.state::<ToSend>().read(id, start, end)).await?;
-    read.map(Response::new)
+pub async fn read_file_to_send(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: u32,
+    start: u64,
+    end: u64,
+) -> Result<Response> {
+    let read = move || app.state::<ToSend>().read(window.label(), id, start, end);
+    spawn_blocking(read).await?.map(Response::new)
 }
 
 #[tauri::command]
-pub fn forget_files_to_send(files: State<'_, ToSend>, ids: Vec<u32>) {
-    files.forget(&ids);
+pub fn forget_files_to_send(window: WebviewWindow, files: State<'_, ToSend>, ids: Vec<u32>) {
+    files.forget(window.label(), &ids);
 }
