@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { kindOf, shownLine, type DiffRun } from './diff-runs';
 
 export type Side = 'new' | 'old';
@@ -43,5 +45,5 @@ export function isSamePlace(one: LinePlace | undefined, other: LinePlace | undef
 }
 
 export function lineName({ side, line }: LinePlace): string {
-  return side === 'old' ? `line ${line}, removed` : `line ${line}`;
+  return side === 'old' ? t`line ${line}, removed` : t`line ${line}`;
 }
