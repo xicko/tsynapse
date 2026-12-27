@@ -32,6 +32,7 @@ const looks = {
 
 const aboveTabs = 96;
 const belowStatusBar = 8;
+const roomForWords = scale.size[12];
 const moves = {
   bottom: {
     entering: FadeInDown.duration(motion.standard),
@@ -50,7 +51,9 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
     <XStack
       width="92%"
       maxW="$width.narrow"
+      flexWrap="wrap"
       items="center"
+      justify="flex-end"
       gap="$3"
       px="$4"
       py="$3"
@@ -67,7 +70,15 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
         {...useLiveRegion(live)}
         focusable={false}
         onPress={hideToast}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}
+        style={{
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minWidth: roomForWords,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: scale.space[3],
+        }}
       >
         <View shrink={0}>
           <Icon size={scale.icon.large} color={color} />
