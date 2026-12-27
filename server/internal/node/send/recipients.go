@@ -18,8 +18,9 @@ type Recipient struct {
 	Name      string
 	Connected bool
 
-	names []string
-	takes bool
+	names  []string
+	takes  bool
+	isHere bool
 }
 
 func (s *Sender) Takers(ctx context.Context) ([]Recipient, error) {
@@ -51,11 +52,16 @@ func (s *Sender) FindRecipient(ctx context.Context, name string) (Recipient, err
 		hint = "Devices that take files: " + strings.Join(able, ", ")
 	}
 	found := Named(known, name)
+	if len(found) > 1 {
+		found = slices.DeleteFunc(found, func(one Recipient) bool { return one.isHere })
+	}
 	switch {
 	case len(found) == 0:
 		return Recipient{}, fmt.Errorf("%w: there is no device %q. %s", ErrNoRecipient, name, hint)
 	case len(found) > 1:
 		return Recipient{}, fmt.Errorf("%w: %q can be %s. Write more of the name", ErrNoRecipient, name, strings.Join(namesOf(found), " or "))
+	case found[0].isHere:
+		return Recipient{}, fmt.Errorf("%w: %s is this computer. %s", ErrNoRecipient, found[0].Name, hint)
 	case !found[0].takes:
 		return Recipient{}, fmt.Errorf("%w: %s does not take files. %s", ErrNoRecipient, found[0].Name, hint)
 	}
@@ -128,9 +134,6 @@ func (s *Sender) recipients(ctx context.Context) ([]Recipient, error) {
 	}
 	var known []Recipient
 	for _, one := range devices.Items {
-		if one.Current {
-			continue
-		}
 		connected, isComputer := computers[one.ID]
 		isPhone := one.Facts != nil && one.Facts.ReceivesFiles
 		label, _, _ := strings.Cut(one.Name, ".")
@@ -138,7 +141,8 @@ func (s *Sender) recipients(ctx context.Context) ([]Recipient, error) {
 			ID:        one.ID,
 			Name:      one.DisplayName,
 			Connected: connected || isPhone && one.Online,
-			takes:     isComputer || isPhone,
+			takes:     !one.Current && (isComputer || isPhone),
+			isHere:    one.Current,
 			names:     lowered(one.DisplayName, label, one.Name, one.Hostname, one.ID),
 		})
 	}

@@ -117,10 +117,12 @@ func TestADeviceIsFoundByItsName(t *testing.T) {
 		}
 	}
 	for name, reason := range map[string]string{
-		"laptop":    `nothing was sent: there is no device "laptop". Devices that take files: Desk, pocket, pocket two`,
+		"laptop":    "nothing was sent: laptop is this computer. Devices that take files: Desk, pocket, pocket two",
+		"nowhere":   `nothing was sent: there is no device "nowhere". Devices that take files: Desk, pocket, pocket two`,
 		"":          `nothing was sent: there is no device "". Devices that take files: Desk, pocket, pocket two`,
 		"old phone": "nothing was sent: old phone does not take files. Devices that take files: Desk, pocket, pocket two",
 		"poc":       `nothing was sent: "poc" can be pocket or pocket two. Write more of the name`,
+		"l":         `nothing was sent: "l" can be Desk or old phone. Write more of the name`,
 	} {
 		if _, err := sender.FindRecipient(t.Context(), name); err == nil || err.Error() != reason {
 			t.Errorf("%q gives %v", name, err)
