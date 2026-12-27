@@ -187,6 +187,24 @@ describe('uploading', () => {
     await sheetCloses();
   });
 
+  test('says how many files are too many, and goes on after one is left out', async () => {
+    renderWithHub(hub, <FilesScreen />);
+    await screen.findByText('No files yet');
+    press('Upload files');
+    await screen.findByText('Choose files');
+    for (let place = 1; place <= 501; place += 1) nextPick(`${place}.txt`, contentOf(1));
+    press('Choose files');
+    expect(
+      await screen.findByText(
+        'Up to 500 files go at once, and these are 501. Make an archive of them and send that.',
+      ),
+    ).toBeOnTheScreen();
+    expect(button('Upload')).toBeDisabled();
+    press('Leave out 1.txt');
+    expect(button('Upload')).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   test('shows the progress, pauses, continues and asks before it stops', async () => {
     const gate = createGate();
     files.uploadLimit = 100;

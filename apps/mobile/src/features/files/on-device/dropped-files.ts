@@ -18,7 +18,7 @@ export function tooMany(count: number): string {
     count > mostCounted
       ? `more than ${mostCounted.toLocaleString('en')}`
       : count.toLocaleString('en');
-  return `Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of the folder and send that.`;
+  return `Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of them and send that.`;
 }
 
 export const emptyFolder = 'There is no file in this folder.';

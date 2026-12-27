@@ -4,8 +4,6 @@ import { newId, type SentGroup } from './transfers/transfer';
 const mostLooseAlone = 3;
 const longestName = 255;
 
-export const mostInGroup = 500;
-
 export type PackedFile = { readonly file: ChosenFile; readonly folder?: string | undefined };
 
 export type Bundle = {

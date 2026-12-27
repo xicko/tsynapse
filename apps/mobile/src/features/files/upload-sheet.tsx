@@ -16,13 +16,14 @@ import { YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 
-import { bundlesOf, mostInGroup } from './bundles';
+import { bundlesOf } from './bundles';
 import { ChosenList } from './chosen-list';
 import { DropZone } from './drop-zone';
 import { formatBytes } from './file-facts';
 import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { rememberTarget } from './last-target';
+import { mostFiles, tooMany } from './on-device/dropped-files';
 import type { ChosenFile } from './on-device/types';
 import { sendFiles } from './send-files';
 import { goesStraight, keepQuestion, SendTo } from './send-to';
@@ -48,9 +49,8 @@ function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string
   if (tooLarge) {
     return `A file can have up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
   }
-  if (bundlesOf(files).some((bundle) => bundle.files.length > mostInGroup)) {
-    return `Up to ${mostInGroup} files go at once. Make an archive of them and send that.`;
-  }
+  const tooFull = bundlesOf(files).find((bundle) => bundle.files.length > mostFiles);
+  if (tooFull) return tooMany(tooFull.files.length);
   if (straight) return undefined;
   const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
   if (!space || needed <= space.availableBytes) return undefined;
