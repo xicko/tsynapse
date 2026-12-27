@@ -1,6 +1,7 @@
 import type { AgentPullRequestAnswer, AgentPullRequestList } from '@tsynapse/api';
 import {
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useQuery,
   type InfiniteData,
@@ -19,6 +20,12 @@ const whileChecksRun = 30_000;
 
 type Cursor = string | undefined;
 type Pages = InfiniteData<AgentPullRequestList, Cursor>;
+type OnePull = { readonly projectId: string; readonly number: number };
+
+const listKey = (projectId: string) =>
+  queryOptions<Pages>({ queryKey: agentKeys.pulls(projectId) }).queryKey;
+const pullKey = ({ projectId, number }: OnePull) =>
+  queryOptions<AgentPullRequestAnswer>({ queryKey: agentKeys.pull(projectId, number) }).queryKey;
 
 function joined({ pages }: Pages): AgentPullRequestList {
   const [first, ...others] = pages;
@@ -34,8 +41,8 @@ type Wish = { readonly enabled?: boolean; readonly follows?: boolean };
 export function useOpenPulls(projectId: string, { enabled = true, follows = false }: Wish = {}) {
   const { api } = useHub();
   return useInfiniteQuery({
-    queryKey: agentKeys.pulls(projectId),
-    queryFn: async ({ client, queryKey, pageParam: cursor, signal }) => {
+    queryKey: listKey(projectId),
+    queryFn: async ({ client, pageParam: cursor, signal }) => {
       const page = await unwrap(
         api.GET('/agent-projects/{projectId}/pull-requests', {
           params: { path: { projectId }, query: { limit: pageSize, cursor } },
@@ -43,7 +50,7 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
         }),
       );
       if (cursor && page.obstacle) throw notAnswered('GitHub did not send the next page.');
-      return keepKnown(page, client.getQueryData<Pages>(queryKey)?.pages[0]);
+      return keepKnown(page, client.getQueryData(listKey(projectId))?.pages[0]);
     },
     initialPageParam: undefined as Cursor,
     getNextPageParam: ({ nextCursor }) => nextCursor,
@@ -56,20 +63,18 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
   });
 }
 
-type OnePull = { readonly projectId: string; readonly number: number };
-
 export function usePull({ projectId, number }: OnePull, { follows = false }: Wish = {}) {
   const { api } = useHub();
   return useQuery({
-    queryKey: agentKeys.pull(projectId, number),
-    queryFn: async ({ client, queryKey, signal }) => {
+    queryKey: pullKey({ projectId, number }),
+    queryFn: async ({ client, signal }) => {
       const answer = await unwrap(
         api.GET('/agent-projects/{projectId}/pull-requests/{number}', {
           params: { path: { projectId, number } },
           signal,
         }),
       );
-      return keepKnown(answer, client.getQueryData<AgentPullRequestAnswer>(queryKey));
+      return keepKnown(answer, client.getQueryData(pullKey({ projectId, number })));
     },
     staleTime: knownFor,
     refetchInterval: ({ state: { data } }) =>
