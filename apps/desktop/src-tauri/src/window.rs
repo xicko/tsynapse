@@ -100,7 +100,7 @@ pub fn bring_forward(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 pub fn set_size(app: &AppHandle, settings: &Settings) {
-    for window in all(app) {
+    for window in besides_the_panel(app) {
         if let Err(error) = window.set_zoom(settings.zoom()) {
             log::warn!("a window kept the size it had: {error}");
         }
@@ -126,17 +126,19 @@ pub fn fills_a_mac_screen(window: &WebviewWindow) -> bool {
 }
 
 pub fn is_visible(app: &AppHandle) -> bool {
-    all(app).any(|window| window.is_visible().unwrap_or(true))
+    besides_the_panel(app).any(|window| window.is_visible().unwrap_or(true))
 }
 
 pub fn all(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
-    app.webview_windows()
-        .into_values()
-        .filter(|window| window.label() != panel::LABEL)
+    app.webview_windows().into_values()
+}
+
+pub fn besides_the_panel(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
+    all(app).filter(|window| window.label() != panel::LABEL)
 }
 
 pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
-    all(app).find(|window| {
+    besides_the_panel(app).find(|window| {
         window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default()
     })
 }

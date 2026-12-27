@@ -2,6 +2,7 @@ import type * as ExpoRouter from 'expo-router';
 
 import type * as FakeShell from '@/testing/fake-shell';
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
+import { DesktopLink } from '@/desktop/desktop-link';
 import { hasUnsentText } from '@/desktop/unfinished-work';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 import { installFakeShell } from '@/testing/fake-shell';
@@ -13,6 +14,7 @@ import { Panel } from './panel';
 jest.mock('expo-router', () => ({
   ...jest.requireActual<typeof ExpoRouter>('expo-router'),
   useIsFocused: () => true,
+  usePathname: () => '/panel',
 }));
 jest.mock('@/testing/open-app', () => ({ openApp: jest.fn() }));
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
@@ -35,7 +37,14 @@ async function open(part: 'now' | 'copied' = 'now') {
 }
 
 beforeEach(async () => {
-  remove = await drawInBrowser(<Panel />, 400, 600);
+  remove = await drawInBrowser(
+    <>
+      <DesktopLink />
+      <Panel />
+    </>,
+    400,
+    600,
+  );
 });
 
 afterEach(async () => {
@@ -90,6 +99,8 @@ test('a typed answer stays while the panel is closed or shows the copied texts',
   const question = { text: 'Which name?', choices: [], multiple: false };
   agents.approval(session, { kind: 'question', questions: [question] });
   await open();
+  const losesNothing = () => window.dispatchEvent(new Event('lose-work', { cancelable: true }));
+  expect(losesNothing()).toBe(true);
   const field = document.querySelector('textarea');
   await doing(() => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
@@ -105,6 +116,7 @@ test('a typed answer stays while the panel is closed or shows the copied texts',
   await turn('blur');
   await open('copied');
   expect(hasUnsentText()).toBe(true);
+  expect(losesNothing()).toBe(false);
   await open();
   expect(document.querySelector('textarea')?.value).toBe('The short one');
 });

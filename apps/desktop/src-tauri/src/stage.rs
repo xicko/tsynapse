@@ -141,7 +141,7 @@ pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
 }
 
 pub async fn in_use(app: &AppHandle) -> Option<Reason> {
-    if window::is_visible(app) {
+    if window::all(app).any(|window| window.is_visible().unwrap_or(true)) {
         return Some(Reason::WindowOpen);
     }
     for window in window::all(app) {

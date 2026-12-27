@@ -94,12 +94,12 @@ export function DesktopLink() {
   return (
     <>
       <WatchState shell={shell} />
+      <TellLostWork />
       {inPanel ? (
         <FollowTheme />
       ) : (
         <>
           {isOwnWindow() ? <KeepUnsentWork /> : <TellHub shell={shell} />}
-          <TellLostWork />
           <TellLook shell={shell} />
         </>
       )}
