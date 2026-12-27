@@ -20,12 +20,13 @@ const (
 	defaultAnswerWindow = 8 * time.Hour
 	olderAnswerWindow   = 10 * time.Minute
 	sweepInterval       = 5 * time.Second
-	finishTimeout       = 10 * time.Second
 	startTimeout        = 20 * time.Second
 	sendTimeout         = 15 * time.Second
 	stopTimeout         = 20 * time.Second
 	listTimeout         = 10 * time.Second
 )
+
+var finishTimeout = 10 * time.Second
 
 const (
 	stateStarting = "starting"

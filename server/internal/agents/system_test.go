@@ -43,6 +43,7 @@ import (
 const owner = "me@example.com"
 
 func TestMain(m *testing.M) {
+	agents.LetWorkFinishLater()
 	os.Exit(agenttest.Run(m))
 }
 
