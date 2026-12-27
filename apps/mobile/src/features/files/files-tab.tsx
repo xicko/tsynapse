@@ -61,6 +61,7 @@ export function FilesTab({
   const nothingFound = {
     title: 'No file found',
     message: `Nothing here has "${search}" in its name.`,
+    isPlain: true,
   };
   const header = (
     <YStack gap="$2" mt="$-1" pb="$2.5">

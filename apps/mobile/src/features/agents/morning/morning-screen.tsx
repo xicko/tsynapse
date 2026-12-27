@@ -1,7 +1,8 @@
-import { EmptyState, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView, YStack } from 'tamagui';
 
+import { EmptyPage } from '@/components/empty-page';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -52,7 +53,7 @@ export function MorningScreen() {
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
             <TodosLine onlyIf="in time" />
             {morning.items.length === 0 ? (
-              <EmptyState
+              <EmptyPage
                 title="Nothing ran by itself"
                 message="What agents do by themselves in the evening and at night appears here."
               />

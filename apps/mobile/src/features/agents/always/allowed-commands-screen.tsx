@@ -70,6 +70,7 @@ export function AllowedCommandsScreen() {
         empty={{
           title: 'Every command asks',
           message: 'Choose “Always…” when an agent asks for one, and it comes here.',
+          isPlain: true,
         }}
         keyOf={({ id }) => id}
         renderItem={(rule) => (

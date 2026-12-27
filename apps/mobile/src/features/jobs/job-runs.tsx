@@ -100,7 +100,11 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
       shape={<SkeletonGroup />}
       shapes={1}
       failed="Could not load the history"
-      empty={{ title: 'This job never ran', message: 'Each run is listed here with its result.' }}
+      empty={{
+        title: 'This job never ran',
+        message: 'Each run is listed here with its result.',
+        isPlain: true,
+      }}
       renderItem={(run) => (
         <GroupPart first={run === data?.[0]} last={run === data?.at(-1)}>
           <RunRow

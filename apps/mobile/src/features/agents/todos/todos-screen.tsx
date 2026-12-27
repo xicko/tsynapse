@@ -1,7 +1,7 @@
-import { EmptyState } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView } from 'tamagui';
 
+import { EmptyPage } from '@/components/empty-page';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
@@ -39,7 +39,7 @@ export function TodosScreen() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           >
             <PageColumn kind="text" grow={1} pt="$2" pb={spaceBelow} gap="$5">
-              {todos.length > 0 ? <TodoList todos={todos} grouped /> : <EmptyState {...nothing} />}
+              {todos.length > 0 ? <TodoList todos={todos} grouped /> : <EmptyPage {...nothing} />}
               <PutAway />
             </PageColumn>
           </ScrollView>

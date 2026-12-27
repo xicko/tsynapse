@@ -66,9 +66,11 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
   const nobody = {
     title: 'No agent found',
     message: `No title, folder, computer or message has all of “${search}”.`,
+    isPlain: true,
   };
   const page = { listId: `found ${columns}`, loading: 'Searching…', failed: 'Could not search' };
-  if (isTooOld) return { ...page, empty: hubNeedsUpdate, query: withRows(found, []) };
+  if (isTooOld)
+    return { ...page, empty: { ...hubNeedsUpdate, isPlain: true }, query: withRows(found, []) };
   const asksComputers = hosts.length > 0 && search.length >= shortestSearch;
   const { data: hits } = found;
   if (!hits || !asksComputers) {

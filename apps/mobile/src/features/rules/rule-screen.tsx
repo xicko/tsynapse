@@ -78,7 +78,11 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
             loading="Loading its history…"
             shape={<SkeletonGroup heading />}
             failed="Could not load its history"
-            empty={{ title: 'It never ran', message: 'What it does, and why not, appears here.' }}
+            empty={{
+              title: 'It never ran',
+              message: 'What it does, and why not, appears here.',
+              isPlain: true,
+            }}
             keyOf={(run) => run.id}
             groupsOf={(items) => [{ label: 'History', items }]}
             renderItem={(run) => <RunRow run={run} now={now} />}

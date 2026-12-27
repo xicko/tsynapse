@@ -18,6 +18,7 @@ const nothingYet = {
 const nothingFound = {
   title: 'Nothing matches',
   message: 'Change or clear the filters to see more notifications.',
+  isPlain: true,
 };
 
 function countNew(waiting: number, late: number): string {

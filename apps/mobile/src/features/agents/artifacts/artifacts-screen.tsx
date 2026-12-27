@@ -37,6 +37,7 @@ const nothing = {
 const nothingFound = {
   title: 'Nothing found',
   message: 'Nothing here fits the search and the filter.',
+  isPlain: true,
 };
 
 type NarrowProps = {

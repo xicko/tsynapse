@@ -51,6 +51,7 @@ export function SecurityScreen() {
         empty={{
           title: 'Nothing happened yet',
           message: 'New devices, logins and the use of terminals, phones and agents come here.',
+          isPlain: true,
         }}
         keyOf={(event) => event.id}
         groupsOf={(events) => daysOf(events, now)}

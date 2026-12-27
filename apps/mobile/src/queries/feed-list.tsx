@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, EmptyState, faded, FadeIn, Spoken } from '@tsynapse/ui';
+import { Button, faded, FadeIn, Spoken } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
+import { EmptyPage, type EmptyWords } from '@/components/empty-page';
 import { PageColumn, type ColumnKind } from '@/components/page-column';
 import { useTellEmpty } from '@/navigation/details/tell-empty';
 
@@ -21,7 +22,7 @@ type FeedListProps<Item, FeedRow> = {
   readonly loading: string;
   readonly shape?: ReactElement;
   readonly failed: string;
-  readonly empty: { readonly title: string; readonly message: string };
+  readonly empty: EmptyWords;
   readonly countNew: (waiting: number, late: number) => string;
   readonly rowsOf: (items: readonly Item[]) => readonly FeedRow[];
   readonly keyOf: (row: FeedRow) => string;
@@ -116,7 +117,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
             upwards={upwards}
             gap={gap}
             column={column}
-            empty={<EmptyState title={empty.title} message={empty.message} />}
+            empty={<EmptyPage {...empty} />}
             footer={<ListFooter loading={loadingOlder} failed={olderFailed} onRetry={loadOlder} />}
             followScroll={feed.followScroll}
             onEndReached={olderFailed ? undefined : loadOlder}

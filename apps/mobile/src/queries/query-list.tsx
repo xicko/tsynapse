@@ -1,9 +1,10 @@
-import { Button, EmptyState, FadeIn, Text } from '@tsynapse/ui';
+import { Button, FadeIn, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
+import { EmptyPage, type EmptyWords } from '@/components/empty-page';
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useTellEmpty } from '@/navigation/details/tell-empty';
 import { useContentSize } from '@/navigation/layout-store';
@@ -30,7 +31,7 @@ type QueryListProps<Item> = {
   readonly shape?: ReactElement;
   readonly shapes?: number;
   readonly failed: string;
-  readonly empty: { readonly title: string; readonly message: string };
+  readonly empty: EmptyWords;
   readonly renderItem: (item: Item) => ReactElement;
   readonly keyOf: (item: Item) => string;
   readonly listId?: string;
@@ -159,7 +160,7 @@ export function QueryList<Item>({
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       onEndReached={isUnread || isFetchNextPageError ? undefined : loadNextPage}
       ListHeaderComponent={header}
-      ListEmptyComponent={states ?? <EmptyState title={empty.title} message={empty.message} />}
+      ListEmptyComponent={states ?? <EmptyPage {...empty} />}
       ListFooterComponent={
         states && rows.length > 0 ? (
           <View py="$5">{states}</View>

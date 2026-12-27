@@ -1,8 +1,8 @@
-import { EmptyState } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { FlatList } from 'react-native';
 import { View } from 'tamagui';
 
+import { EmptyPage } from '@/components/empty-page';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import {
   GroupedRowView,
@@ -80,7 +80,7 @@ export function ArrivedTab() {
           ) : undefined
         }
         ListEmptyComponent={
-          <EmptyState
+          <EmptyPage
             title="Nothing arrived"
             message="Files that were sent to this device, or that you download here, are listed here."
           />

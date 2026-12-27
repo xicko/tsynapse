@@ -12,11 +12,13 @@ import { ownRelease } from '@/releases/own-release';
 import { updateText } from '@/releases/update-texts';
 import { useAppUpdate } from '@/releases/use-app-update';
 
+import { VersionLines } from './version-lines';
+
 function Versions({ own }: { readonly own: string | undefined }) {
   const hub = useHubStatus().data?.version;
   const different = ageText(compareReleases(ownRelease(), hub));
   return (
-    <YStack px="$1" gap="$1">
+    <VersionLines>
       <Text fontSize="$2" color="$textMuted" select="text">
         {own ? t`This app: ${own}` : t`This app: version not known`}
       </Text>
@@ -30,7 +32,7 @@ function Versions({ own }: { readonly own: string | undefined }) {
           {different}
         </Text>
       </Reveal>
-    </YStack>
+    </VersionLines>
   );
 }
 

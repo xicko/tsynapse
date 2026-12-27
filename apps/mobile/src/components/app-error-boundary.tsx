@@ -1,9 +1,10 @@
 import { Button, ErrorState, Reveal, Text } from '@tsynapse/ui';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { LoneCat } from '@/features/devices/characters/quiet-cat';
 import { CopyButton } from '@/features/devices/copy-button';
 import { useHubStore } from '@/hub/hub-store';
 import { isMissingScript, MissingScript } from '@/page/missing-script';
@@ -11,6 +12,7 @@ import { isPageOfHub } from '@/page/page-of-hub';
 import { forgetSavedQueries } from '@/saved/saved-queries';
 
 type StoppedProps = ErrorBoundaryProps & {
+  readonly picture?: ReactElement;
   readonly title: string;
   readonly message: string;
   readonly tell: () => void;
@@ -38,7 +40,7 @@ function Details({ text }: { readonly text: string }) {
   );
 }
 
-function Stopped({ title, message, tell, error, retry }: StoppedProps) {
+function Stopped({ picture, title, message, tell, error, retry }: StoppedProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const isMissing = hubUrl !== null && isMissingScript(error) && isPageOfHub(hubUrl);
 
@@ -50,7 +52,7 @@ function Stopped({ title, message, tell, error, retry }: StoppedProps) {
 
   if (isMissing) return <MissingScript hubUrl={hubUrl} />;
   return (
-    <ErrorState title={title} message={message} onRetry={() => void retry()}>
+    <ErrorState picture={picture} title={title} message={message} onRetry={() => void retry()}>
       <Details text={error.message} />
     </ErrorState>
   );
@@ -71,6 +73,7 @@ export function PageErrorBoundary(props: ErrorBoundaryProps) {
   return (
     <Stopped
       {...props}
+      picture={<LoneCat scene="liesFlat" />}
       title="This page stopped working"
       message="Try again, or open another page."
       tell={pageFailed}

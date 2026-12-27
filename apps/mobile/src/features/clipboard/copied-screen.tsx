@@ -37,7 +37,7 @@ const nothingYet = {
   message: 'What you copy is here for a day.',
 };
 
-const nothingElse = { ...nothingYet, title: 'No other texts' };
+const nothingElse = { ...nothingYet, title: 'No other texts', isPlain: true };
 
 type PartProps = { readonly settings: Settings };
 
@@ -70,7 +70,11 @@ function Shared({ settings }: PartProps) {
   const missesPins = useTellMissing(pinned, 'pinned texts');
   const nameOf = useDeviceName();
   const entries = knowsPins && clips.data ? entriesOf(pins, clips.data, search, now) : undefined;
-  const nothingFound = { title: 'Nothing found', message: `No text here has "${search}" in it.` };
+  const nothingFound = {
+    title: 'Nothing found',
+    message: `No text here has "${search}" in it.`,
+    isPlain: true,
+  };
 
   const header = (
     <YStack gap="$3" pb="$4">

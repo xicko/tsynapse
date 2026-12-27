@@ -8,6 +8,7 @@ import { ageText, compareReleases } from '@/releases/compare-releases';
 
 import { DesktopSwitch } from './desktop-switch';
 import { useDesktopAction } from './use-desktop-action';
+import { VersionLines } from './version-lines';
 
 type DesktopVersionProps = {
   readonly shell: DesktopShell;
@@ -96,13 +97,15 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
         </Group>
       ) : null}
       {state.updates ? <UpdateButton shell={shell} state={state} /> : null}
-      <Line>{`This app: ${state.release ?? state.version}`}</Line>
-      {hub ? <Line>{`Hub: ${hub}`}</Line> : null}
-      {different ? <Line warns>{different}</Line> : null}
-      {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
-      {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}
-      {waitsForMac ? <Line>{newestForMacs}</Line> : null}
-      {age === 'older' && hasNothingNewer && !waitsForMac ? <Line>{howToGet}</Line> : null}
+      <VersionLines>
+        <Line>{`This app: ${state.release ?? state.version}`}</Line>
+        {hub ? <Line>{`Hub: ${hub}`}</Line> : null}
+        {different ? <Line warns>{different}</Line> : null}
+        {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
+        {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}
+        {waitsForMac ? <Line>{newestForMacs}</Line> : null}
+        {age === 'older' && hasNothingNewer && !waitsForMac ? <Line>{howToGet}</Line> : null}
+      </VersionLines>
     </Section>
   );
 }

@@ -24,6 +24,7 @@ import {
 import { useState, type ReactElement } from 'react';
 import { View, XStack } from 'tamagui';
 
+import type { EmptyWords } from '@/components/empty-page';
 import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { showFailure } from '@/hub/show-failure';
 import { useHubAddress } from '@/hub/use-hub-address';
@@ -172,7 +173,7 @@ type ArtifactRowsProps = {
   readonly header?: ReactElement;
   readonly loading: string;
   readonly failed: string;
-  readonly empty: { readonly title: string; readonly message: string };
+  readonly empty: EmptyWords;
   readonly toReview: number;
   readonly isMarked: boolean;
   readonly within?: Pick<ReviewArtifactsInputBody, 'sessionId'>;

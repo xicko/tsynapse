@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { createContext, use, useEffect, useId, useState } from 'react';
+import { createContext, use, useEffect, useId, useLayoutEffect, useState } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 
 import { useHubMissing } from '@/events/connection-watch';
@@ -13,10 +13,12 @@ type Told = { readonly what: string; readonly retry: () => unknown };
 type ToldParts = {
   readonly missing: Readonly<Record<string, Told>>;
   readonly said: readonly string[];
+  readonly pictures: readonly string[];
 };
 export type PageParts = StoreApi<ToldParts>;
 
-const createParts = (): PageParts => createStore<ToldParts>(() => ({ missing: {}, said: [] }));
+const createParts = (): PageParts =>
+  createStore<ToldParts>(() => ({ missing: {}, said: [], pictures: [] }));
 
 export const abovePages = createParts();
 
@@ -27,6 +29,20 @@ export const usePageParts = (): PageParts => useState(createParts)[0];
 export function hearFailure(parts: PageParts, id: string): () => void {
   parts.setState(({ said }) => ({ said: [...said, id] }));
   return () => parts.setState(({ said }) => ({ said: said.filter((other) => other !== id) }));
+}
+
+export function useIsFirstOfPage(): boolean {
+  const parts = use(PartsOfPage);
+  const id = useId();
+
+  useLayoutEffect(() => {
+    if (!parts) return undefined;
+    parts.setState(({ pictures }) => ({ pictures: [...pictures, id] }));
+    return () =>
+      parts.setState(({ pictures }) => ({ pictures: pictures.filter((other) => other !== id) }));
+  }, [parts, id]);
+
+  return useStore(parts ?? abovePages, ({ pictures }) => pictures[0] === id);
 }
 
 type Part = Pick<UseQueryResult, 'data' | 'error' | 'isLoading'> & {
