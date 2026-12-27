@@ -139,6 +139,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentBranch:         call(nodelink.AgentBranchAsk{}, nodelink.AgentBranchState{}),
 	nodelink.MethodAgentBranches:       call(nodelink.AgentBranchesAsk{}, nodelink.AgentBranches{}),
 	nodelink.MethodAgentUnfinished:     call(nothing{}, nodelink.AgentUnfinished{}),
+	nodelink.MethodAgentPush:           call(nodelink.AgentPushAsk{}, nodelink.AgentPush{}),
 	nodelink.MethodAgentRemoveWorktree: call(nodelink.AgentWorktreeRemoval{}, nodelink.AgentWorktreeLeft{}),
 
 	nodelink.MethodAgentEvents:    call(nodelink.AgentEvents{}, nodelink.AgentReceipt{}),

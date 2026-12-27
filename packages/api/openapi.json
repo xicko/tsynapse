@@ -7635,6 +7635,29 @@
         ],
         "type": "object"
       },
+      "OmittedFromPush": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "It is too large, looks like a secret, needs a filter of Git such as LFS, or is a repository of its own",
+            "enum": [
+              "large",
+              "secret",
+              "filter",
+              "repository"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "type": "object"
+      },
       "OpenAgentPageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -8917,6 +8940,37 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "PushUnfinishedCodeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "description": "Only for a branch in no folder. Without it, the files that are not committed go along",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "folder": {
+            "description": "The folder with the work. For a branch in no folder, the main folder of its repository",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seen": {
+            "description": "The seal of an earlier answer. Nothing is pushed without it, or when the work changed since",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "folder"
         ],
         "type": "object"
       },
@@ -10643,6 +10697,68 @@
           "moreBranches",
           "unread",
           "complete"
+        ],
+        "type": "object"
+      },
+      "UnfinishedCodePush": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "The host and path of the remote",
+            "type": "string"
+          },
+          "branch": {
+            "description": "The new branch on the remote. It never replaces another one",
+            "type": "string"
+          },
+          "commits": {
+            "description": "How many commits no remote has, as far as the computer knows",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fileCount": {
+            "description": "How many of them there are",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "The first files with changes that are not committed. They go along in one more commit",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "omitted": {
+            "description": "The first files that stay on the computer",
+            "items": {
+              "$ref": "#/components/schemas/OmittedFromPush"
+            },
+            "type": "array"
+          },
+          "omittedCount": {
+            "description": "How many of them there are",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pushed": {
+            "description": "False when nobody said yes to exactly this yet",
+            "type": "boolean"
+          },
+          "seal": {
+            "description": "Stands for exactly this work. Send it as seen to push it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pushed",
+          "address",
+          "branch",
+          "commits",
+          "files",
+          "fileCount",
+          "omitted",
+          "omittedCount",
+          "seal"
         ],
         "type": "object"
       },
@@ -23021,6 +23137,54 @@
           }
         },
         "summary": "List the folders and branches of a node with work that was never committed or pushed",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/unfinished-code/push": {
+      "post": {
+        "operationId": "push-unfinished-code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushUnfinishedCodeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnfinishedCodePush"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Push the work of a folder or a branch to a new branch, after a yes to exactly this work",
         "tags": [
           "agents"
         ]

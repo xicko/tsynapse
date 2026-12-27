@@ -3416,6 +3416,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/unfinished-code/push': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Push the work of a folder or a branch to a new branch, after a yes to exactly this work */
+    readonly post: operations['push-unfinished-code'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/upload-introductions': {
     readonly parameters: {
       readonly query?: never;
@@ -6689,6 +6706,14 @@ export interface components {
     readonly NotificationSenderList: {
       readonly items: readonly components['schemas']['NotificationSender'][];
     };
+    readonly OmittedFromPush: {
+      readonly path: string;
+      /**
+       * @description It is too large, looks like a secret, needs a filter of Git such as LFS, or is a repository of its own
+       * @enum {string}
+       */
+      readonly reason: 'large' | 'secret' | 'filter' | 'repository';
+    };
     readonly OpenAgentPageInputBody: {
       /** @description The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session */
       readonly address: string;
@@ -7121,6 +7146,15 @@ export interface components {
       /** @description The app draws one lasting notification for the agents at work. Only with data. The hub then tells it what they do while one works */
       readonly showsWork?: boolean;
       readonly token: string;
+    };
+    readonly PushUnfinishedCodeInputBody: {
+      /** @description Only for a branch in no folder. Without it, the files that are not committed go along */
+      readonly branch?: string;
+      /** @description The folder with the work. For a branch in no folder, the main folder of its repository */
+      readonly folder: string;
+      readonly nodeId: string;
+      /** @description The seal of an earlier answer. Nothing is pushed without it, or when the work changed since */
+      readonly seen?: string;
     };
     readonly PushWay: {
       readonly name: string;
@@ -7783,6 +7817,35 @@ export interface components {
       /** @description Repositories that could not be read */
       readonly unread: readonly string[];
     };
+    readonly UnfinishedCodePush: {
+      /** @description The host and path of the remote */
+      readonly address: string;
+      /** @description The new branch on the remote. It never replaces another one */
+      readonly branch: string;
+      /**
+       * Format: int64
+       * @description How many commits no remote has, as far as the computer knows
+       */
+      readonly commits: number;
+      /**
+       * Format: int64
+       * @description How many of them there are
+       */
+      readonly fileCount: number;
+      /** @description The first files with changes that are not committed. They go along in one more commit */
+      readonly files: readonly string[];
+      /** @description The first files that stay on the computer */
+      readonly omitted: readonly components['schemas']['OmittedFromPush'][];
+      /**
+       * Format: int64
+       * @description How many of them there are
+       */
+      readonly omittedCount: number;
+      /** @description False when nobody said yes to exactly this yet */
+      readonly pushed: boolean;
+      /** @description Stands for exactly this work. Send it as seen to push it */
+      readonly seal: string;
+    };
     readonly UnlockDeviceInputBody: {
       readonly pin: string;
     };
@@ -8344,6 +8407,7 @@ export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
+export type OmittedFromPush = components['schemas']['OmittedFromPush'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
 export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
@@ -8396,6 +8460,7 @@ export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
 export type Proof = components['schemas']['Proof'];
 export type ProveCableInputBody = components['schemas']['ProveCableInputBody'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
+export type PushUnfinishedCodeInputBody = components['schemas']['PushUnfinishedCodeInputBody'];
 export type PushWay = components['schemas']['PushWay'];
 export type PutBarkInputBody = components['schemas']['PutBarkInputBody'];
 export type ReadMessage = components['schemas']['ReadMessage'];
@@ -8458,6 +8523,7 @@ export type TmuxWindow = components['schemas']['TmuxWindow'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnfinishedCode = components['schemas']['UnfinishedCode'];
 export type UnfinishedCodeList = components['schemas']['UnfinishedCodeList'];
+export type UnfinishedCodePush = components['schemas']['UnfinishedCodePush'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
 export type UnreadMessage = components['schemas']['UnreadMessage'];
 export type UnreadMessages = components['schemas']['UnreadMessages'];
@@ -16277,6 +16343,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['UnfinishedCodeList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'push-unfinished-code': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['PushUnfinishedCodeInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['UnfinishedCodePush'];
         };
       };
       /** @description Error */
