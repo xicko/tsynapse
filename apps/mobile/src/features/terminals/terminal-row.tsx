@@ -4,6 +4,7 @@ import { Button, confirm } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
+import { useComputers } from '@/features/agents/use-computers';
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { showFailure } from '@/hub/show-failure';
 import { clockTime } from '@/time/format-time';
@@ -43,10 +44,12 @@ export function TerminalRow({
   onClosed,
 }: TerminalRowProps) {
   const closing = useCloseTerminal(terminal.id);
-  const { directory, createdAt, running, away, tmux } = terminal;
+  const computers = useComputers();
+  const { directory, createdAt, running, away, tmux, deviceId, nodeId } = terminal;
+  const os = deviceId ? 'android' : computers.get(nodeId)?.os;
   const since = `since ${clockTime(createdAt, useNow())}`;
   const details = [
-    terminal.deviceId ? 'live over ADB' : '',
+    deviceId ? 'live over ADB' : '',
     away ? 'computer away' : '',
     tmux ? `tmux ${sessionTitle(tmux)}` : title,
     running ? `${revealHidden(running)} runs` : '',
@@ -78,7 +81,7 @@ export function TerminalRow({
         aria-label={`${computer}, ${details}`}
         aria-current={active ? 'true' : undefined}
         onPress={onShow}
-        icon={<ComputerMark id={terminal.deviceId ?? terminal.nodeId} />}
+        icon={<ComputerMark id={deviceId ?? nodeId} os={os} />}
       >
         <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" text="left" numberOfLines={1}>
