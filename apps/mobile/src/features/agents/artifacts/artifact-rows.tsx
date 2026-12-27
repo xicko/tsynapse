@@ -1,5 +1,5 @@
 import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
-import { Check, Ellipsis, MessageSquareText, Star, StarOff } from '@tamagui/lucide-icons';
+import { Check, Ellipsis, MessageSquareText, Star, StarFull, StarOff } from '@tamagui/lucide-icons';
 import {
   Button,
   IconButton,
@@ -85,7 +85,7 @@ function ArtifactRow({
           trailing={
             marks.length > 0 ? (
               <XStack items="center" gap="$2">
-                {starred ? <Star size="$icon.small" color="$textMuted" fill="$textMuted" /> : null}
+                {starred ? <StarFull size="$icon.small" color="$textMuted" /> : null}
                 {isMarked ? <StatusDot tone="accent" /> : null}
               </XStack>
             ) : null
@@ -105,15 +105,21 @@ function ArtifactRow({
   );
 }
 
-type ReviewAllProps = { readonly toReview: number; readonly onPress: () => void };
+type ReviewAllProps = {
+  readonly toReview: number;
+  readonly isCounted: boolean;
+  readonly onPress: () => void;
+};
 
-function ReviewAll({ toReview, onPress }: ReviewAllProps) {
+function ReviewAll({ toReview, isCounted, onPress }: ReviewAllProps) {
   return (
     <Reveal open={toReview > 1}>
       <XStack items="center" justify="space-between" gap="$3" pb="$3" px="$1">
-        <Text fontSize="$2" color="$textMuted">
-          {`${toReview > mostCounted ? `${mostCounted}+` : toReview} to review`}
-        </Text>
+        {isCounted ? (
+          <Text fontSize="$2" color="$textMuted">
+            {`${toReview > mostCounted ? `${mostCounted}+` : toReview} to review`}
+          </Text>
+        ) : null}
         <Button look="outline" icon={Check} onPress={onPress}>
           Mark all as reviewed
         </Button>
@@ -174,6 +180,7 @@ export function ArtifactRows({
             {header}
             <ReviewAll
               toReview={newest ? toReview : 0}
+              isCounted={header === undefined}
               onPress={() => newest && mark({ ...within, through: newest })}
             />
           </>
