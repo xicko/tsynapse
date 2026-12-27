@@ -274,3 +274,12 @@ test('a picture that still loads when the window is left goes nowhere', async ()
   expect(shell.calls.takePicture).not.toHaveBeenCalled();
   expect(document.body.textContent).not.toContain('That did not work');
 });
+
+test('a text that was held back says so, and goes out only after a press', async () => {
+  await shell.show({ kept: { id: 'k1', kind: 'code', since: Date.now() } });
+  const said = [...document.querySelectorAll('[role=status]')].map((part) => part.textContent);
+  expect(said).toContain('Not sent, because it looks like a one-time code');
+  expect(shell.calls.sendKept).not.toHaveBeenCalled();
+  await doing(() => button('Send this one')?.click());
+  expect(shell.calls.sendKept.mock.calls).toEqual([['k1']]);
+});

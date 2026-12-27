@@ -35,7 +35,7 @@ function Line({ icon: Icon, text, children }: LineProps) {
       <View shrink={0}>
         <Icon size={scale.icon.standard} color="$textMuted" />
       </View>
-      <Text flex={1} minW={0} fontSize="$3" numberOfLines={2}>
+      <Text role="status" flex={1} minW={0} fontSize="$3">
         {text}
       </Text>
       {children}

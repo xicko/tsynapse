@@ -76,8 +76,8 @@ The app follows its hub when it was built with `pnpm release --desktop`, or with
 
 ## Memory
 
-With a page the app takes about as much memory as an Electron app. Without one, the app, `tsyn news` and `tsyn node` take about 28 MB together. To measure it on a Mac, close Safari and other apps that use WebKit, and run:
+With a page the app takes about as much memory as an Electron app. Without one, the app, `tsyn news` and `tsyn node` take about 28 MB together. To measure it on a Mac, close Safari and other apps that use WebKit, and run this. `footprint` would ask for a password:
 
 ```bash
-footprint -p tsynapse -p tsyn -p com.apple.WebKit.WebContent -p com.apple.WebKit.GPU -p com.apple.WebKit.Networking
+top -l 1 -stats mem,command | grep -E 'tsyn|com.apple.WebKit'
 ```
