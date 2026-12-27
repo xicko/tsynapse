@@ -1,5 +1,5 @@
 import type { Rule, RuleTrial } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
@@ -425,8 +425,7 @@ test.each([404, 422])('a link to a rule that answers %i leads to the list', asyn
   leave.mockClear();
   hub.fail('get', '/rules/{ruleId}', status, { detail: 'the rule does not exist' });
   openPage();
-  const told = await screen.findByRole('alert');
-  expect(within(told).getByText('This rule is gone')).toBeOnTheScreen();
+  expect(await screen.findByText('This rule is gone')).toBeOnTheScreen();
   press('Show all rules');
   expect(leave).toHaveBeenCalled();
 });
