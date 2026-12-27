@@ -533,6 +533,7 @@
   "tell its programs": "програмуудаа хэлэх",
   "tell the state of a branch": "branch-ийн төлөвийг хэлэх",
   "terminals need Windows 10 version 1809 or later": "терминалд Windows 10-ийн 1809 эсвэл түүнээс шинэ хувилбар хэрэгтэй",
+  "that turn is over, and the agent works on the next one": "тэр ээлж дууссан, агент дараагийнх дээр ажиллаж байна",
   "the Host header is not valid": "Host толгой буруу байна",
   "the MAC address is not valid": "MAC хаяг буруу байна",
   "the MAC address must use one separator, like 00:00:5e:00:53:01": "MAC хаяг 00:00:5e:00:53:01 шиг нэг төрлийн тусгаарлагчтай байх ёстой",

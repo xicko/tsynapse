@@ -11,8 +11,6 @@ import (
 	"testing"
 )
 
-const mostWithoutPartner = 25
-
 var refusals = map[string]int{
 	"huma.NewError": 1, "core.Problem": 2, "core.TooOld": 1, "nodelink.Errorf": 1,
 	"refusal": 0, "gone": 0, "refused": 1, "invalid": 1,
@@ -28,7 +26,7 @@ var humaRefusal = regexp.MustCompile(`^huma\.Error\d{3}`)
 
 func TestAnswersAreTranslated(t *testing.T) {
 	t.Parallel()
-	inCode, alone := map[string]bool{}, map[string]string{}
+	inCode := map[string]bool{}
 	inspectTheCode(t, func(node ast.Node, _, at string) {
 		if value, isValue := node.(ast.Expr); isValue {
 			if text, isWritten := written(value); isWritten {
@@ -40,23 +38,17 @@ func TestAnswersAreTranslated(t *testing.T) {
 			return
 		}
 		if text, isAnswer := answerOf(call); isAnswer && strings.Contains(text, " ") && catalogs[Mongolian][text] == "" {
-			alone[text] = at + ": add this answer to"
+			t.Errorf("%s: add this answer to server/internal/wording/mongolian-answers.json: %q", at, text)
 		}
 	})
 	texts := read(mongolian)
 	for text := range answers {
 		if !inCode[text] {
-			alone[text] = "nothing answers this any more, take it out of"
+			t.Errorf("nothing answers this any more, take it out of server/internal/wording/mongolian-answers.json: %q", text)
 		}
 		if texts[text] != "" {
 			t.Errorf("this is in mongolian.json already, take it out of mongolian-answers.json: %q", text)
 		}
-	}
-	if len(alone) <= mostWithoutPartner {
-		return
-	}
-	for text, wrong := range alone {
-		t.Errorf("%s server/internal/wording/mongolian-answers.json: %q", wrong, text)
 	}
 }
 
