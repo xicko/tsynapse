@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 
 import { useComputers } from '@/features/agents/use-computers';
@@ -15,6 +16,6 @@ export function usePlaceName(): (place: Place) => string {
       return 'nodeId' in place ? computers.nameOf(place.nodeId) : '';
     }
     const phone = devices?.find(({ id }) => id === place.deviceId);
-    return phone?.displayName ?? (isPending ? '…' : 'Unknown phone');
+    return phone?.displayName ?? (isPending ? '…' : t`Unknown phone`);
   };
 }

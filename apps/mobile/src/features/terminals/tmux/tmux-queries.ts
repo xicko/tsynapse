@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError, type TmuxSession, type TmuxSessionList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -35,7 +36,7 @@ export function useTmuxSessions(watched: boolean): readonly SeenTmuxSession[] {
     enabled: watched,
     refetchInterval: ({ state }) => !isMissing(state.error) && lookEvery,
   });
-  useTellMissing(query, 'tmux sessions');
+  useTellMissing(query, t`tmux sessions`);
   return query.data ?? [];
 }
 

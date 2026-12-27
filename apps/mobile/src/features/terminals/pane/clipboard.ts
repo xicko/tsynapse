@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { getImageAsync, getStringAsync, hasImageAsync } from 'expo-clipboard';
 import { Platform } from 'react-native';
@@ -25,12 +26,12 @@ async function readPicture(): Promise<string | undefined> {
 async function orSay<Value>(read: () => Promise<Value | undefined>): Promise<Value | undefined> {
   try {
     const found = await read();
-    if (!found) showToast({ title: 'Nothing to paste', message: 'The clipboard is empty.' });
+    if (!found) showToast({ title: t`Nothing to paste`, message: t`The clipboard is empty.` });
     return found;
   } catch {
     showToast({
-      title: 'Could not paste',
-      message: 'The clipboard cannot be read. Allow it for this app.',
+      title: t`Could not paste`,
+      message: t`The clipboard cannot be read. Allow it for this app.`,
       tone: 'error',
     });
     return undefined;
@@ -49,6 +50,6 @@ export const readTextOrPicture = (): Promise<Found | undefined> =>
   });
 
 export async function writeClipboard(text: string): Promise<void> {
-  if (await putInClipboard(text)) showToast({ title: 'Copied' });
-  else showToast({ title: 'Could not copy', tone: 'error' });
+  if (await putInClipboard(text)) showToast({ title: t`Copied` });
+  else showToast({ title: t`Could not copy`, tone: 'error' });
 }

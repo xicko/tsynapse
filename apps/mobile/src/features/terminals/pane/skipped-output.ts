@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
 import type { Replay } from '../connection/notices';
@@ -13,8 +14,9 @@ function amountOf(bytes: number): string {
 
 export function tellOfSkippedOutput({ skipped = 0 }: Replay) {
   if (skipped === 0) return;
+  const amount = amountOf(skipped);
   showToast({
-    title: 'Only the newest output is here',
-    message: `${amountOf(skipped)} that came before it while nobody looked are not kept.`,
+    title: t`Only the newest output is here`,
+    message: t`${amount} that came before it while nobody looked are not kept.`,
   });
 }

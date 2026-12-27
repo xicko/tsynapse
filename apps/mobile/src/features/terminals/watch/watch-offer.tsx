@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Button, confirm } from '@tsynapse/ui';
 import { Bell } from '@tamagui/lucide-icons';
@@ -14,9 +15,9 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
   if (silent.length === 0) return null;
   const turnOn = async () => {
     const agrees = await confirm({
-      title: 'Tell you when they wait?',
-      message: `You hear when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
-      confirmLabel: 'Tell me',
+      title: t`Tell you when they wait?`,
+      message: t`You hear when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
+      confirmLabel: t`Tell me`,
       icon: 'ring',
     });
     if (!agrees) return;
@@ -30,8 +31,6 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
       icon={Bell}
       busy={isPending}
       onPress={() => void turnOn()}
-    >
-      Tell me when they wait
-    </Button>
+    >{t`Tell me when they wait`}</Button>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQueries, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query';
 import type { Api, Node } from '@tsynapse/api';
 
@@ -45,6 +46,6 @@ export function useChangeAgentWatch(name: string) {
       );
       queryClient.setQueryData(watchOptions(api, nodeId).queryKey, watch);
     },
-    onError: (error) => showFailure(`Could not change it on ${name}`, error),
+    onError: (error) => showFailure(t`Could not change it on ${name}`, error),
   });
 }

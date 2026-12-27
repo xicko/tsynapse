@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 
@@ -81,10 +82,10 @@ export function useSplit({ activeId, isThere }: SplitOptions) {
     });
 
   const obstacleOf = (direction: Direction): string | undefined => {
-    if (!whole || !activeId) return 'No terminal is shown';
-    if (idsIn(whole).length >= mostShown) return `Up to ${mostShown} fit beside each other`;
+    if (!whole || !activeId) return t`No terminal is shown`;
+    if (idsIn(whole).length >= mostShown) return t`Up to ${mostShown} fit beside each other`;
     const next = divided(whole, activeId, { direction, added: '' });
-    return fits(next, room, least) ? undefined : 'There is no room for another one';
+    return fits(next, room, least) ? undefined : t`There is no room for another one`;
   };
 
   return {

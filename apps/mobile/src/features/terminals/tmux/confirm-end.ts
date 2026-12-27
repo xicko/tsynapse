@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -11,9 +12,9 @@ type Ending = {
 
 export function confirmEnd({ name, computer, session }: Ending): Promise<boolean> {
   return confirm({
-    title: `End the tmux session “${name}”?`,
+    title: t`End the tmux session “${name}”?`,
     message: whatEnds(session, computer),
-    confirmLabel: 'End the session',
+    confirmLabel: t`End the session`,
     icon: 'power',
     destroys: true,
   });

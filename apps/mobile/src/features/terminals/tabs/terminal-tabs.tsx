@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Plus, X } from '@tamagui/lucide-icons';
 import { Button, scale, StatusDot, Text } from '@tsynapse/ui';
 import { Toolbar } from '@tsynapse/ui/content/toolbar';
@@ -28,7 +29,7 @@ type TabProps = {
 
 function Tab({ tab, isActive, onShow, onClose }: TabProps) {
   const { id, name, hasNews, ended } = tab;
-  const written = ended ? `${name} · ended` : name;
+  const written = ended ? t`${name} · ended` : name;
   useEffect(() => {
     if (isActive) revealTab(placeOf(id));
   }, [id, isActive]);
@@ -53,7 +54,7 @@ function Tab({ tab, isActive, onShow, onClose }: TabProps) {
         pr={0}
         gap="$2"
         justify="flex-start"
-        aria-label={hasNews ? `${written}. New output` : written}
+        aria-label={hasNews ? t`${written}. New output` : written}
         aria-current={isActive ? 'true' : undefined}
         onPress={onShow}
       >
@@ -78,7 +79,7 @@ function Tab({ tab, isActive, onShow, onClose }: TabProps) {
         height={titleHeight}
         p={0}
         icon={X}
-        aria-label={ended ? `Close the tab ${name}` : `Close the tab ${name}. It runs on`}
+        aria-label={ended ? t`Close the tab ${name}` : t`Close the tab ${name}. It runs on`}
         onPress={onClose}
       />
     </XStack>
@@ -96,7 +97,7 @@ type TerminalTabsProps = {
 export function TerminalTabs({ tabs, activeId, onShow, onClose, onNew }: TerminalTabsProps) {
   return (
     <Toolbar
-      label="Open terminals"
+      label={t`Open terminals`}
       height={titleHeight}
       gap={0}
       borderBottomWidth="$line.hairline"
@@ -124,7 +125,7 @@ export function TerminalTabs({ tabs, activeId, onShow, onClose, onNew }: Termina
         height={titleHeight}
         p={0}
         icon={Plus}
-        aria-label="New terminal"
+        aria-label={t`New terminal`}
         onPress={onNew}
       />
     </Toolbar>

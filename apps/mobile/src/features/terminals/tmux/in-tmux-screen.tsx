@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { EmptyState } from '@tsynapse/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -25,7 +26,7 @@ function OpenAtOnce({ session, windowId }: TmuxPlace) {
     if (id !== undefined) openOnTab({ pathname: '/terminal', params: { id } });
   });
   useEffect(() => void begin(), []);
-  return <EmptyState title="Opening its terminal…" />;
+  return <EmptyState title={t`Opening its terminal…`} />;
 }
 
 type Params = { nodeId: string; sessionId: string; windowId?: string };
@@ -42,16 +43,16 @@ export function InTmuxScreen() {
     <View flex={1} bg="$background">
       <QueryView
         query={query}
-        loading="Looking for its terminal…"
-        failed="Could not find its terminal"
+        loading={t`Looking for its terminal…`}
+        failed={t`Could not find its terminal`}
       >
         {({ items }) => {
           const session = items.find(({ id, nodeId: at }) => id === sessionId && at === nodeId);
           if (session) return <OpenAtOnce session={session} windowId={windowId} />;
           return (
             <EmptyState
-              title="This tmux session is gone"
-              message="It has ended, or its computer does not answer."
+              title={t`This tmux session is gone`}
+              message={t`It has ended, or its computer does not answer.`}
             />
           );
         }}

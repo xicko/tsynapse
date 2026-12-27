@@ -21,7 +21,7 @@ const shells = new Set([
   'zsh',
 ]);
 const mostNamed = 3;
-export const notAnswering = 'not answering';
+export const notAnswering = t`not answering`;
 const decoration = /^[^\p{L}\p{N}\s]{1,3}\s+(?=\S)/u;
 
 export function sessionTitle(session: Pick<TmuxSession, 'name'>): string {

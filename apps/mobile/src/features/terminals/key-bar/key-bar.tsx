@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   ArrowDown,
   ArrowLeft,
@@ -17,51 +18,51 @@ import { KeyButton, ModifierButton } from './key-button';
 import { KeyRow } from './key-row';
 
 const arrows = [
-  { key: 'left', label: 'Left arrow', icon: ArrowLeft },
-  { key: 'down', label: 'Down arrow', icon: ArrowDown },
-  { key: 'up', label: 'Up arrow', icon: ArrowUp },
-  { key: 'right', label: 'Right arrow', icon: ArrowRight },
+  { key: 'left', label: t`Left arrow`, icon: ArrowLeft },
+  { key: 'down', label: t`Down arrow`, icon: ArrowDown },
+  { key: 'up', label: t`Up arrow`, icon: ArrowUp },
+  { key: 'right', label: t`Right arrow`, icon: ArrowRight },
 ] as const;
 
 const jumps = [
   { key: 'home', label: 'Home', caption: 'Home' },
   { key: 'end', label: 'End', caption: 'End' },
-  { key: 'pageUp', label: 'Page up', caption: 'PgUp' },
-  { key: 'pageDown', label: 'Page down', caption: 'PgDn' },
+  { key: 'pageUp', label: t`Page up`, caption: 'PgUp' },
+  { key: 'pageDown', label: t`Page down`, caption: 'PgDn' },
 ] as const;
 
 const symbols = [
-  ['|', 'Pipe'],
-  ['/', 'Slash'],
-  ['-', 'Hyphen'],
-  ['~', 'Tilde'],
-  ['_', 'Underscore'],
-  ['.', 'Period'],
-  [':', 'Colon'],
-  ['*', 'Asterisk'],
-  ['$', 'Dollar'],
-  ['&', 'Ampersand'],
-  ['>', 'Greater than'],
-  ['<', 'Less than'],
-  ['"', 'Double quote'],
-  ["'", 'Single quote'],
-  ['`', 'Backtick'],
-  ['\\', 'Backslash'],
-  ['=', 'Equals'],
-  ['+', 'Plus'],
-  ['!', 'Exclamation mark'],
-  ['?', 'Question mark'],
-  ['#', 'Hash'],
-  ['%', 'Percent'],
-  ['^', 'Caret'],
-  ['@', 'At sign'],
-  [';', 'Semicolon'],
-  ['(', 'Open parenthesis'],
-  [')', 'Close parenthesis'],
-  ['[', 'Open bracket'],
-  [']', 'Close bracket'],
-  ['{', 'Open brace'],
-  ['}', 'Close brace'],
+  ['|', t`Pipe`],
+  ['/', t`Slash`],
+  ['-', t`Hyphen`],
+  ['~', t`Tilde`],
+  ['_', t`Underscore`],
+  ['.', t`Period`],
+  [':', t`Colon`],
+  ['*', t`Asterisk`],
+  ['$', t`Dollar`],
+  ['&', t`Ampersand`],
+  ['>', t`Greater than`],
+  ['<', t`Less than`],
+  ['"', t`Double quote`],
+  ["'", t`Single quote`],
+  ['`', t`Backtick`],
+  ['\\', t`Backslash`],
+  ['=', t`Equals`],
+  ['+', t({ message: 'Plus', context: 'the sign +' })],
+  ['!', t`Exclamation mark`],
+  ['?', t`Question mark`],
+  ['#', t`Hash`],
+  ['%', t`Percent`],
+  ['^', t`Caret`],
+  ['@', t`At sign`],
+  [';', t`Semicolon`],
+  ['(', t`Open parenthesis`],
+  [')', t`Close parenthesis`],
+  ['[', t`Open bracket`],
+  [']', t`Close bracket`],
+  ['{', t`Open brace`],
+  ['}', t`Close brace`],
 ] as const;
 
 type KeyBarProps = {
@@ -78,7 +79,7 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
   const alt = useStore(holds, (state) => state.alt);
   return (
     <Toolbar
-      label="Terminal keys"
+      label={t`Terminal keys`}
       flexDirection="column"
       items="stretch"
       p="$1"
@@ -86,7 +87,7 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
       borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
-      <KeyRow label="Control keys">
+      <KeyRow label={t`Control keys`}>
         <KeyButton label="Escape" caption="Esc" onPress={() => onKey('escape')} />
         <KeyButton label="Tab" caption="Tab" onPress={() => onKey('tab')} />
         <ModifierButton
@@ -106,19 +107,21 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
         ))}
       </KeyRow>
       <KeyRow
-        label="Symbols"
+        label={t`Symbols`}
         before={
           <>
-            {onCopy ? <KeyButton label="Copy" icon={Copy} grows={false} onPress={onCopy} /> : null}
+            {onCopy ? (
+              <KeyButton label={t`Copy`} icon={Copy} grows={false} onPress={onCopy} />
+            ) : null}
             {onPaste ? (
-              <KeyButton label="Paste" icon={ClipboardPaste} grows={false} onPress={onPaste} />
+              <KeyButton label={t`Paste`} icon={ClipboardPaste} grows={false} onPress={onPaste} />
             ) : null}
           </>
         }
         after={
           onHideKeyboard ? (
             <KeyButton
-              label="Hide keyboard"
+              label={t`Hide keyboard`}
               icon={KeyboardOff}
               grows={false}
               onPress={onHideKeyboard}

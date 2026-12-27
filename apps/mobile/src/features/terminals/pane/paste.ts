@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { confirm, showToast } from '@tsynapse/ui';
 
 import { fold, revealHidden } from '@/features/agents/text/plain-text';
@@ -22,8 +22,8 @@ function askFirst(text: string): Promise<boolean> {
   const rest = hiddenCharacters > 0 ? '…' : '';
   return confirm({
     title: titleOf(text),
-    message: `Each line may run as soon as it is pasted.\n\n${revealHidden(shown)}${rest}`,
-    confirmLabel: 'Paste',
+    message: `${t`Each line may run as soon as it is pasted.`}\n\n${revealHidden(shown)}${rest}`,
+    confirmLabel: t`Paste`,
     icon: 'paste',
   });
 }
@@ -32,8 +32,8 @@ export async function approvePaste(text: string): Promise<string | undefined> {
   const cleaned = cleanPaste(text);
   if (cleaned.length > largestPaste) {
     showToast({
-      title: 'Too much to paste',
-      message: 'Send it to the computer as a file instead.',
+      title: t`Too much to paste`,
+      message: t`Send it to the computer as a file instead.`,
       tone: 'error',
     });
     return undefined;

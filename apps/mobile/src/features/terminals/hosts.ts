@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node, Terminal } from '@tsynapse/api';
 
 import {
@@ -14,8 +15,8 @@ export type Host = {
 };
 
 export const notOffered: Obstacle = {
-  title: 'Does not offer terminals',
-  help: 'Turn on "Shell" in the app there. Without the app, run the install command again with terminal.',
+  title: t`Does not offer terminals`,
+  help: t`Turn on "Shell" in the app there. Without the app, run the install command again with terminal.`,
 };
 
 const never = () => false;

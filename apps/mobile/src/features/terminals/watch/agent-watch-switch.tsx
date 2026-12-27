@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentWatch, Device } from '@tsynapse/api';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
@@ -7,11 +8,11 @@ import { useNode } from '@/features/nodes/nodes-queries';
 import { useAgentWatch, useChangeAgentWatch } from './agent-watch-queries';
 
 function hintOf({ on, unreadable, asksFirst, silent = [] }: AgentWatch): string | undefined {
-  if (unreadable) return 'The settings of an agent there hold a mistake';
-  if (!on) return 'For the ones in its terminals';
+  if (unreadable) return t`The settings of an agent there hold a mistake`;
+  if (!on) return t`For the ones in its terminals`;
   const [later] = silent;
-  if (later) return `${providerName(later)} came later. Turn this off and on for it`;
-  return asksFirst ? 'Codex asks for a yes at its next start' : undefined;
+  if (later) return t`${{ agent: providerName(later) }} came later. Turn this off and on for it`;
+  return asksFirst ? t`Codex asks for a yes at its next start` : undefined;
 }
 
 export function AgentWatchSwitch({ device }: { readonly device: Device }) {
@@ -23,7 +24,7 @@ export function AgentWatchSwitch({ device }: { readonly device: Device }) {
   return (
     <Group>
       <SwitchRow
-        label="Tell when agents wait"
+        label={t`Tell when agents wait`}
         icon="shell"
         hint={hintOf(watch)}
         value={watch.on}

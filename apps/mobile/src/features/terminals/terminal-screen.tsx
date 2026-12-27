@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal, TmuxSession } from '@tsynapse/api';
 import { Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -55,7 +56,7 @@ import { TerminalsShape } from './terminals-shape';
 type NamedPane = Pick<Pane, 'terminal' | 'title'>;
 
 const nameOfLine = (direction: Direction) =>
-  direction === 'right' ? 'Width of the left terminals' : 'Height of the upper terminals';
+  direction === 'right' ? t`Width of the left terminals` : t`Height of the upper terminals`;
 
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
@@ -135,7 +136,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
       {
         onSuccess: ({ id }) => place(id, direction),
         onError: (error) =>
-          showFailure(`Could not open a terminal on ${nameOfPlace(where)}`, error),
+          showFailure(t`Could not open a terminal on ${{ computer: nameOfPlace(where) }}`, error),
       },
     );
   const openOn = (nodeId: string, direction?: Direction) => openAt({ nodeId }, direction);
@@ -222,7 +223,9 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
                 headerTitle: () => (
                   <TerminalSelector
                     ref={selector}
-                    name={opening ? `Opening on ${nameOfPlace(opening)}…` : nameOf(active)}
+                    name={
+                      opening ? t`Opening on ${{ name: nameOfPlace(opening) }}…` : nameOf(active)
+                    }
                     onPress={() => void choose()}
                   />
                 ),
@@ -297,7 +300,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         idOf={({ terminal }) => terminal.id}
         nameOf={nameBeside}
         nameOfLine={nameOfLine}
-        hides={(name) => `Hide ${name}. It runs on`}
+        hides={(name) => t`Hide ${name}. It runs on`}
       >
         {(pane) => {
           const { id } = pane.terminal;
@@ -332,9 +335,9 @@ export function TerminalScreen() {
     <View flex={1} bg="$background">
       <QueryView
         query={{ data, dataUpdatedAt, refetch, error: showsTerminal ? null : error }}
-        loading="Looking for your terminals…"
+        loading={t`Looking for your terminals…`}
         shape={<TerminalsShape />}
-        failed="Could not load your terminals"
+        failed={t`Could not load your terminals`}
       >
         {(terminals) => <Terminals terminals={terminals} activeId={id} />}
       </QueryView>

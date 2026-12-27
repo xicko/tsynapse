@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
@@ -26,7 +27,7 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
     if (!(await confirmEnd({ name, computer, session }))) return;
     await ending
       .mutateOnce()
-      ?.catch((error: unknown) => showFailure(`Could not end “${name}”`, error));
+      ?.catch((error: unknown) => showFailure(t`Could not end “${name}”`, error));
   };
 
   return (
@@ -39,13 +40,13 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
         px="$3"
         py="$2"
         justify="flex-start"
-        aria-label={`Open the tmux session ${name} on ${computer}, ${details}`}
+        aria-label={t`Open the tmux session ${name} on ${computer}, ${details}`}
         busy={busy}
         onPress={onOpen}
       >
         <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" text="left" numberOfLines={1}>
-            {busy ? `Opening ${name}…` : name}
+            {busy ? t`Opening ${name}…` : name}
           </Text>
           <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={2}>
             {details}
@@ -58,7 +59,7 @@ export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
         minH="$row"
         p={0}
         icon={X}
-        aria-label={`End the tmux session ${name} on ${computer}`}
+        aria-label={t`End the tmux session ${name} on ${computer}`}
         busy={ending.isPending}
         onPress={() => void end()}
       />

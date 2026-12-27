@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -15,9 +16,9 @@ export type TmuxPlace = { readonly session: TmuxSession; readonly windowId?: str
 
 const agreeToShrink = () =>
   confirm({
-    title: 'Open it at the size of this screen?',
-    message: 'It is open on another screen, which then becomes as small as this one.',
-    confirmLabel: 'Open it',
+    title: t`Open it at the size of this screen?`,
+    message: t`It is open on another screen, which then becomes as small as this one.`,
+    confirmLabel: t`Open it`,
     icon: 'shell',
   });
 
@@ -50,14 +51,16 @@ export function useOpenTmux() {
       const terminalId = await showInTerminal(place);
       return terminalId ?? (await openNew(place));
     } catch (error) {
-      const name = `“${sessionTitle(place.session)}” on ${computers.nameOf(place.session.nodeId)}`;
+      const session = sessionTitle(place.session);
+      const computer = computers.nameOf(place.session.nodeId);
+      const failed = t`Could not open “${session}” on ${computer}`;
       if (!wouldShrink(error)) {
-        showFailure(`Could not open ${name}`, error);
+        showFailure(failed, error);
         return undefined;
       }
       if (!(await agreeToShrink())) return undefined;
       return openNew(place, true).catch((failure: unknown) => {
-        showFailure(`Could not open ${name}`, failure);
+        showFailure(failed, failure);
         return undefined;
       });
     }

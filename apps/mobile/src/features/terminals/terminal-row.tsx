@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
 import { Button, confirm, Text } from '@tsynapse/ui';
@@ -26,11 +27,11 @@ type Closing = { readonly computer: string; readonly running?: string | undefine
 
 export function confirmClose({ computer, running }: Closing): Promise<boolean> {
   return confirm({
-    title: 'Close this terminal?',
+    title: t`Close this terminal?`,
     message: running
-      ? `${revealHidden(running)} runs in it on ${computer} and is ended.`
-      : `Programs that still run in it on ${computer} are ended.`,
-    confirmLabel: 'Close terminal',
+      ? t`${{ program: revealHidden(running) }} runs in it on ${computer} and is ended.`
+      : t`Programs that still run in it on ${computer} are ended.`,
+    confirmLabel: t`Close terminal`,
     icon: 'power',
     destroys: true,
   });
@@ -48,12 +49,12 @@ export function TerminalRow({
   const computers = useComputers();
   const { directory, createdAt, running, away, tmux, deviceId, nodeId } = terminal;
   const os = deviceId ? 'android' : computers.get(nodeId)?.os;
-  const since = `since ${clockTime(createdAt, useNow())}`;
+  const since = t`since ${{ time: clockTime(createdAt, useNow()) }}`;
   const details = [
-    deviceId ? 'live over ADB' : '',
-    away ? 'computer away' : '',
+    deviceId ? t`live over ADB` : '',
+    away ? t`computer away` : '',
     tmux ? `tmux ${sessionTitle(tmux)}` : title,
-    running ? `${revealHidden(running)} runs` : '',
+    running ? t`${{ program: revealHidden(running) }} runs` : '',
     since,
     directory ? revealHidden(directory) : '',
   ]
@@ -64,7 +65,7 @@ export function TerminalRow({
     if (!tmux && !(await confirmClose({ computer, running }))) return;
     await closing
       .mutateOnce()
-      ?.then(onClosed, (error: unknown) => showFailure('Could not close the terminal', error));
+      ?.then(onClosed, (error: unknown) => showFailure(t`Could not close the terminal`, error));
   };
 
   return (
@@ -100,8 +101,8 @@ export function TerminalRow({
         icon={X}
         aria-label={
           tmux
-            ? `Leave the tmux session ${sessionTitle(tmux)} on ${computer}`
-            : `Close the terminal on ${computer}, ${since}`
+            ? t`Leave the tmux session ${{ name: sessionTitle(tmux) }} on ${computer}`
+            : t`Close the terminal on ${computer}, ${since}`
         }
         busy={closing.isPending}
         onPress={() => void close()}

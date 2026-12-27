@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Copy } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
@@ -10,15 +11,16 @@ import { linkTarget } from '../emulator/link-target';
 export async function askToOpen(text: string): Promise<void> {
   const target = linkTarget(text);
   if (target === undefined) return;
+  const host = revealHidden(new URL(target).host);
   const agreed = await confirm({
-    title: 'Open this link?',
-    message: `It leads to ${revealHidden(new URL(target).host)}.\n\n${revealHidden(target)}`,
-    confirmLabel: 'Open',
+    title: t`Open this link?`,
+    message: `${t`It leads to ${host}.`}\n\n${revealHidden(target)}`,
+    confirmLabel: t`Open`,
     icon: 'open',
     instead: {
-      label: 'Copy the link',
+      label: t`Copy the link`,
       icon: Copy,
-      onPress: () => void copyText(target, 'Link'),
+      onPress: () => void copyText(target, t`Link`),
     },
   });
   if (!agreed) return;
@@ -26,8 +28,8 @@ export async function askToOpen(text: string): Promise<void> {
     await Linking.openURL(target);
   } catch {
     showToast({
-      title: 'Could not open the link',
-      message: 'This device has no app for it.',
+      title: t`Could not open the link`,
+      message: t`This device has no app for it.`,
       tone: 'error',
     });
   }

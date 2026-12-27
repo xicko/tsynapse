@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 
 import { showFailure } from '@/hub/show-failure';
@@ -30,7 +31,7 @@ export function useNewTerminal() {
       if (showHere) showHere(id);
       else openOnTab({ pathname: '/terminal', params: { id } });
     } catch (error) {
-      showFailure(`Could not open a terminal on ${displayName}`, error);
+      showFailure(t`Could not open a terminal on ${displayName}`, error);
     }
   };
 

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Reveal, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -26,7 +27,7 @@ export function TmuxList({ sessions, computer, openingId, onOpen }: TmuxListProp
         borderColor="$borderColor"
       >
         <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
-          {[`In tmux on ${computer}`, isSilent ? notAnswering : ''].filter(Boolean).join(' · ')}
+          {[t`In tmux on ${computer}`, isSilent ? notAnswering : ''].filter(Boolean).join(' · ')}
         </Text>
         {sessions.map((session) => (
           <TmuxRow

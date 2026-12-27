@@ -28,10 +28,10 @@ type PaneNoticeProps = {
   readonly onLeave: () => void;
 };
 
-const tmuxGoesOn = 'The tmux session goes on, unless it was ended or its last program was done.';
+const tmuxGoesOn = t`The tmux session goes on, unless it was ended or its last program was done.`;
 
 const againLabel = (phone: boolean, tmux: boolean) =>
-  phone ? 'Start again' : tmux ? 'Open it again' : 'Open a new one';
+  phone ? t`Start again` : tmux ? t`Open it again` : t`Open a new one`;
 
 function endedText(phone: boolean, code: number): string {
   if (phone) return code === 0 ? t`The live view ended` : t`The live view ended with code ${code}`;
@@ -53,59 +53,58 @@ function noticeOf(
 ): Notice | undefined {
   const endings = [
     ...(onReplace ? [{ label: againLabel(phone, tmux), onPress: onReplace }] : []),
-    { label: 'Leave', onPress: onLeave },
+    { label: t`Leave`, onPress: onLeave },
   ];
   switch (state.kind) {
     case 'open':
       return undefined;
     case 'idle':
     case 'connecting':
-      return { title: `Connecting to ${computer}…` };
+      return { title: t`Connecting to ${computer}…` };
     case 'away':
       return {
         title: phone
-          ? `The computer that reaches ${computer} is away, the live view waits for it`
-          : `${computer} is away, the terminal waits for it`,
-        message: 'What you type now is not sent.',
+          ? t`The computer that reaches ${computer} is away, the live view waits for it`
+          : t`${computer} is away, the terminal waits for it`,
+        message: t`What you type now is not sent.`,
       };
     case 'waiting':
       return {
-        title: offline ? 'This device is offline' : 'Connection lost, trying again…',
-        message: 'What you type now is not sent.',
-        actions: [{ label: 'Try now', onPress: onRetry }],
+        title: offline ? t`This device is offline` : t`Connection lost, trying again…`,
+        message: t`What you type now is not sent.`,
+        actions: [{ label: t`Try now`, onPress: onRetry }],
       };
     case 'replaced':
       return {
-        title: 'Open somewhere else',
+        title: t`Open somewhere else`,
         message: phone
           ? t`Another window or device shows this live view now.`
           : t`Another window or device shows this terminal now.`,
         actions: [
-          { label: 'Take it back', onPress: onTakeBack },
-          { label: 'Leave', onPress: onLeave },
+          { label: t`Take it back`, onPress: onTakeBack },
+          { label: t`Leave`, onPress: onLeave },
         ],
       };
     case 'refused':
       return {
-        title: 'The hub did not accept this app',
-        message: 'Update the app and the hub to the same version.',
+        title: t`The hub did not accept this app`,
+        message: t`Update the app and the hub to the same version.`,
         actions: [
-          { label: 'Try again', onPress: onTakeBack },
-          { label: 'Leave', onPress: onLeave },
+          { label: t`Try again`, onPress: onTakeBack },
+          { label: t`Leave`, onPress: onLeave },
         ],
       };
     case 'gone':
-      if (tmux) return { title: 'This terminal is gone', message: tmuxGoesOn, actions: endings };
+      if (tmux) return { title: t`This terminal is gone`, message: tmuxGoesOn, actions: endings };
       return {
         title: phone ? t`This live view is gone` : t`This terminal is gone`,
         message: phone
-          ? 'It was closed, the computer that reaches the phone started again, or nobody looked at it for an hour.'
-          : 'It was closed, the computer started again, or nobody looked at it ' +
-            'for an hour at a prompt or a day with a program.',
+          ? t`It was closed, the computer that reaches the phone started again, or nobody looked at it for an hour.`
+          : t`It was closed, the computer started again, or nobody looked at it for an hour at a prompt or a day with a program.`,
         actions: endings,
       };
     case 'exited':
-      if (tmux) return { title: 'Left tmux', message: tmuxGoesOn, actions: endings };
+      if (tmux) return { title: t`Left tmux`, message: tmuxGoesOn, actions: endings };
       return {
         title: endedText(phone, state.exitCode),
         actions: endings,
@@ -139,7 +138,7 @@ export function PaneNotice(props: PaneNoticeProps) {
         <WakeOffer
           computer={{ id: props.nodeId, connected: false }}
           inGap="$2"
-          then="After sleep this terminal goes on."
+          then={t`After sleep this terminal goes on.`}
         />
       ) : null}
       {actions.length > 0 ? (

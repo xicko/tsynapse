@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -38,13 +39,13 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
   const form = useSheetForm({
     sheetId,
     fields: ['directory'],
-    failed: 'Could not open the terminal',
+    failed: t`Could not open the terminal`,
   });
 
   const openIn = (folder: string) => {
     if (!payload) return;
     if (folder.trim() === '') {
-      form.report({ directory: 'Enter a folder.' });
+      form.report({ directory: t`Enter a folder.` });
       return;
     }
     void form.save(async () => {
@@ -61,9 +62,9 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
   const submit = () => openIn(directory);
 
   return (
-    <BottomSheet id={sheetId} title="Open in a folder" subtitle={payload?.computer}>
+    <BottomSheet id={sheetId} title={t`Open in a folder`} subtitle={payload?.computer}>
       <TextField
-        label="Folder"
+        label={t`Folder`}
         placeholder="~/projects"
         value={directory}
         error={form.problems.directory}
@@ -93,7 +94,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
         />
       ) : null}
       <FormButtons
-        submitLabel="Open"
+        submitLabel={t`Open`}
         icon="shell"
         busy={form.busy}
         problem={form.formProblem}

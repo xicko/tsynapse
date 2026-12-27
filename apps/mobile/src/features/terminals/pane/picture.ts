@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Api } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -20,8 +21,8 @@ export async function sendPicture(
   address: string,
 ): Promise<string | undefined> {
   const picture = pictureAt(address);
-  if (!mayBeSent(picture, 'Send it to the computer as a file instead.')) return undefined;
-  showToast({ title: `Sending the picture to ${computer}` });
+  if (!mayBeSent(picture, t`Send it to the computer as a file instead.`)) return undefined;
+  showToast({ title: t`Sending the picture to ${computer}` });
   try {
     const { text } = await unwrap(
       api.POST('/terminals/{terminalId}/pictures', {
@@ -31,7 +32,7 @@ export async function sendPicture(
     );
     return text;
   } catch (error) {
-    showToast({ title: 'Picture not pasted', message: problemOf(error), tone: 'error' });
+    showToast({ title: t`Picture not pasted`, message: problemOf(error), tone: 'error' });
     return undefined;
   }
 }

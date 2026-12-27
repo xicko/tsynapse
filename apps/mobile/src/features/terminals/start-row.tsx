@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { FolderOpen } from '@tamagui/lucide-icons';
 import { Button, Card, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
@@ -23,14 +24,14 @@ function SleepingHost({ node, outlook, waking }: SleepingHostProps) {
             {node.displayName}
           </Text>
           <Text fontSize="$2" color="$textMuted">
-            {['Off', outlook].filter(Boolean).join('. ')}
+            {[t`Off`, outlook].filter(Boolean).join('. ')}
           </Text>
         </YStack>
       </XStack>
       <WakeThenButton
         waking={waking}
-        wake="Wake and open"
-        join="Open when it is on"
+        wake={t`Wake and open`}
+        join={t`Open when it is on`}
         label={node.displayName}
       />
       <WakingNote waking={waking} />
@@ -61,12 +62,12 @@ function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHost
         px="$3"
         justify="flex-start"
         icon={<ComputerMark id={node.id} os={node.os} />}
-        aria-label={`Open a terminal on ${name}`}
+        aria-label={t`Open a terminal on ${name}`}
         busy={busy}
         onPress={onOpen}
       >
         <Button.Text grow={1} text="left" numberOfLines={1}>
-          {busy ? `Opening on ${name}…` : name}
+          {busy ? t`Opening on ${name}…` : name}
         </Button.Text>
       </Button>
       <Button
@@ -75,7 +76,7 @@ function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHost
         minH="$row"
         p={0}
         icon={FolderOpen}
-        aria-label={`Open in a folder on ${name}`}
+        aria-label={t`Open in a folder on ${name}`}
         onPress={onChooseFolder}
       />
     </XStack>
@@ -89,7 +90,7 @@ export function StartRow({ here, outlook, ...rest }: StartRowProps) {
     isReady: () => obstacle === undefined,
     about: node.id,
     here,
-    then: 'Then the terminal opens by itself.',
+    then: t`Then the terminal opens by itself.`,
     go: rest.onOpen,
   });
   const shown = waking.waiting || sleeps ? 'asleep' : obstacle ? 'unusable' : 'usable';

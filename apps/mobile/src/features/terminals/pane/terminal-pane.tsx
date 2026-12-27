@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
@@ -42,7 +43,7 @@ const webView = {
 } as const;
 
 const tellNotPasted = () =>
-  showToast({ title: 'Not pasted', message: 'The terminal is not connected.', tone: 'error' });
+  showToast({ title: t`Not pasted`, message: t`The terminal is not connected.`, tone: 'error' });
 
 type TerminalPaneProps = {
   readonly terminal: Terminal;
@@ -164,7 +165,7 @@ export function TerminalPane({
               theme: emulatorTheme(themeName, colors),
               focusColor: colors.outlineColor,
               fontSize,
-              label: `Terminal on ${computer}`,
+              label: t`Terminal on ${computer}`,
               touch,
               screenReader,
             }}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import { EmptyState, Section } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
@@ -52,7 +53,7 @@ export function TerminalChoices({
   return (
     <YStack gap="$5">
       {terminals.length > 0 ? (
-        <Section label="Open terminals">
+        <Section label={t`Open terminals`}>
           {newestFirst(terminals).map((terminal) => (
             <TerminalRow
               key={terminal.id}
@@ -68,19 +69,22 @@ export function TerminalChoices({
       ) : null}
       <QueryView
         query={useNodes()}
-        loading="Looking for your computers…"
-        failed="Could not load your computers"
+        loading={t`Looking for your computers…`}
+        failed={t`Could not load your computers`}
         fits="content"
       >
         {(nodes) => {
           if (nodes.length === 0) {
             return (
-              <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
+              <EmptyState
+                title={t`No computers yet`}
+                message={t`Add one with the plus under Devices.`}
+              />
             );
           }
           const hosts = hostsOf(nodes, sleepers.mayWake);
           return (
-            <Section label="Open a new one on">
+            <Section label={t`Open a new one on`}>
               {hosts.map((host) => (
                 <View key={host.node.id}>
                   <StartRow

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { TmuxSession } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -34,12 +35,12 @@ export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoic
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
   const query = useTerminals(true);
-  useTellMissing(query, 'open terminals');
+  useTellMissing(query, t`open terminals`);
   const tmuxSessions = useTmuxSessions(true);
   const shown = useStillShown();
   const answer = (choice: TerminalChoice) => void SheetManager.hide(sheetId, { payload: choice });
   return (
-    <BottomSheet id={sheetId} title="Terminals">
+    <BottomSheet id={sheetId} title={t`Terminals`}>
       <TerminalChoices
         here
         terminals={query.data ?? []}

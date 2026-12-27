@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Group, IconButton, Section, SwitchRow, Text } from '@tsynapse/ui';
@@ -39,22 +40,22 @@ function TextSize() {
   const textSize = useTerminalStore((state) => state.textSize);
   const setTextSize = useTerminalStore((state) => state.setTextSize);
   return (
-    <Section label="Text size">
+    <Section label={t`Text size`}>
       <XStack gap="$3" items="center">
         <IconButton
           look="secondary"
           icon={AArrowDown}
-          label="Smaller text"
+          label={t`Smaller text`}
           disabled={textSize <= smallestText}
           onPress={() => setTextSize(textSize - 1)}
         />
-        <Text aria-live="polite" aria-label={`Text size ${textSize}`} minW="$6" text="center">
+        <Text aria-live="polite" aria-label={t`Text size ${textSize}`} minW="$6" text="center">
           {textSize}
         </Text>
         <IconButton
           look="secondary"
           icon={AArrowUp}
-          label="Larger text"
+          label={t`Larger text`}
           disabled={textSize >= largestText}
           onPress={() => setTextSize(textSize + 1)}
         />
@@ -67,10 +68,10 @@ function ScreenReader() {
   const screenReader = useTerminalStore((state) => state.screenReader);
   const setScreenReader = useTerminalStore((state) => state.setScreenReader);
   return (
-    <Section label="Screen reader">
+    <Section label={t`Screen reader`}>
       <Group>
         <SwitchRow
-          label="Read the output"
+          label={t`Read the output`}
           icon="screenReader"
           value={screenReader}
           onChange={setScreenReader}
@@ -84,12 +85,12 @@ function NewTerminals() {
   const outlivesNode = useTerminalStore((state) => state.outlivesNode);
   const setOutlivesNode = useTerminalStore((state) => state.setOutlivesNode);
   return (
-    <Section label="New terminals on computers">
+    <Section label={t`New terminals on computers`}>
       <Group>
         <SwitchRow
-          label="Go on after a restart"
+          label={t`Go on after a restart`}
           icon="goOn"
-          hint="Needs tmux 3.3 or newer there"
+          hint={t`Needs tmux 3.3 or newer there`}
           value={outlivesNode}
           onChange={setOutlivesNode}
         />
@@ -101,14 +102,14 @@ function NewTerminals() {
 function shortcutsHere() {
   const isMac = navigator.userAgent.includes('Mac OS');
   return [
-    ['Copy the selection', isMac ? '⌘C' : 'Ctrl+Shift+C'],
-    ['Paste', isMac ? '⌘V' : 'Ctrl+Shift+V'],
-    ['Leave the terminal with the keyboard', 'Ctrl+Shift+L'],
+    [t`Copy the selection`, isMac ? '⌘C' : 'Ctrl+Shift+C'],
+    [t`Paste`, isMac ? '⌘V' : 'Ctrl+Shift+V'],
+    [t`Leave the terminal with the keyboard`, 'Ctrl+Shift+L'],
     ...(canDivide
       ? [
-          ['Divide to the right', isMac ? '⌘D' : 'Ctrl+Shift+D'],
-          ['Divide downwards', isMac ? '⌘E' : 'Ctrl+Shift+E'],
-          ['Go to the terminal beside it', isMac ? '⌥⌘ and an arrow' : 'Alt and an arrow'],
+          [t`Divide to the right`, isMac ? '⌘D' : 'Ctrl+Shift+D'],
+          [t`Divide downwards`, isMac ? '⌘E' : 'Ctrl+Shift+E'],
+          [t`Go to the terminal beside it`, isMac ? t`⌥⌘ and an arrow` : t`Alt and an arrow`],
         ]
       : []),
   ] as const;
@@ -116,7 +117,7 @@ function shortcutsHere() {
 
 function Shortcuts() {
   return (
-    <Section label="Keyboard">
+    <Section label={t`Keyboard`}>
       {shortcutsHere().map(([action, keys]) => (
         <XStack key={keys} justify="space-between" gap="$3">
           <Text shrink={1}>{action}</Text>
@@ -146,13 +147,15 @@ function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
       () => {
         if (shown.current) void SheetManager.hide(sheetId, { payload: undefined });
       },
-      (error: unknown) => showFailure(`Could not end “${name}”`, error),
+      (error: unknown) => showFailure(t`Could not end “${name}”`, error),
     );
   };
   return (
-    <Button icon={Trash2} busy={ending.isPending} onPress={() => void end()}>
-      End the session
-    </Button>
+    <Button
+      icon={Trash2}
+      busy={ending.isPending}
+      onPress={() => void end()}
+    >{t`End the session`}</Button>
   );
 }
 
@@ -168,29 +171,33 @@ function CloseTerminal({ terminalId, computer }: OptionsRequest) {
       () => {
         if (shown.current) void SheetManager.hide(sheetId, { payload: 'closed' });
       },
-      (error: unknown) => showFailure('Could not close the terminal', error),
+      (error: unknown) => showFailure(t`Could not close the terminal`, error),
     );
   };
   if (terminal && tmux) {
     return (
       <Section label={`tmux · ${sessionTitle(tmux)}`}>
-        <Button icon={LogOut} busy={closing.isPending} onPress={() => void close()}>
-          Leave, the session goes on
-        </Button>
+        <Button
+          icon={LogOut}
+          busy={closing.isPending}
+          onPress={() => void close()}
+        >{t`Leave, the session goes on`}</Button>
         <EndSession nodeId={terminal.nodeId} tmux={tmux} computer={computer} />
       </Section>
     );
   }
   return (
-    <Button icon={Trash2} busy={closing.isPending} onPress={() => void close()}>
-      Close the terminal
-    </Button>
+    <Button
+      icon={Trash2}
+      busy={closing.isPending}
+      onPress={() => void close()}
+    >{t`Close the terminal`}</Button>
   );
 }
 
 export function TerminalOptionsSheet({ payload }: SheetProps<'terminal-options-sheet'>) {
   return (
-    <BottomSheet id={sheetId} title="Terminal options" subtitle={payload?.computer}>
+    <BottomSheet id={sheetId} title={t`Terminal options`} subtitle={payload?.computer}>
       <YStack gap="$5">
         <TextSize />
         {canDetectScreenReader ? null : <ScreenReader />}

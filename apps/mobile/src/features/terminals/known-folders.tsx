@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 import { Group, Row, Section } from '@tsynapse/ui';
 import { useState } from 'react';
@@ -62,7 +63,7 @@ function Known({ label, folders, busy, onOpen }: KnownProps) {
             key={folder}
             title={revealHidden(lastPart(folder) || folder)}
             detail={revealHidden(folder)}
-            label={`Open in ${folder}`}
+            label={t`Open in ${folder}`}
             icon="shell"
             trailing={null}
             disabled={busy}
@@ -89,7 +90,7 @@ export function FolderCompletion({ nodeId, typed, onPick }: CompletionProps) {
         <Row
           key={folder}
           title={folder}
-          label={`Use ${folder}`}
+          label={t`Use ${folder}`}
           icon="folder"
           trailing={null}
           onPress={() => onPick(folder)}
@@ -112,8 +113,8 @@ export function KnownFolders({ nodeId, typed, busy, onOpen, onPick }: FoldersPro
       {typed.trim() !== '' || knowsNone ? (
         <FolderCompletion nodeId={nodeId} typed={typed} onPick={onPick} />
       ) : null}
-      <Known label="Used last" folders={used} busy={busy} onOpen={onOpen} />
-      <Known label="Repositories" folders={repositories} busy={busy} onOpen={onOpen} />
+      <Known label={t`Used last`} folders={used} busy={busy} onOpen={onOpen} />
+      <Known label={t`Repositories`} folders={repositories} busy={busy} onOpen={onOpen} />
     </YStack>
   );
 }

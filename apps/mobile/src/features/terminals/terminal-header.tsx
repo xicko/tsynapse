@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
 import {
   ChevronDown,
@@ -21,8 +22,8 @@ import type { Split } from './split/use-split';
 const mostOffered = 8;
 
 const ways = [
-  { direction: 'right', icon: Columns2, title: 'Divide to the right' },
-  { direction: 'down', icon: Rows2, title: 'Divide downwards' },
+  { direction: 'right', icon: Columns2, title: t`Divide to the right` },
+  { direction: 'down', icon: Rows2, title: t`Divide downwards` },
 ] as const;
 
 type SelectorProps = {
@@ -39,7 +40,7 @@ export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
       height="$true"
       px="$3"
       maxW="100%"
-      aria-label={`Terminal: ${name}`}
+      aria-label={t`Terminal: ${name}`}
       onPress={onPress}
     >
       <YStack items="center" maxW="100%">
@@ -87,7 +88,7 @@ export function TerminalActions({
   useArrowShortcut(goTo, isDivided && keysWork);
 
   const itemsFor = (direction: Direction): readonly MenuItem[] => [
-    { name: 'new', label: `New terminal on ${here}`, icon: Plus, run: () => onNew(direction) },
+    { name: 'new', label: t`New terminal on ${here}`, icon: Plus, run: () => onNew(direction) },
     ...others.slice(0, mostOffered).map(({ id, name }) => ({
       name: id,
       label: name,
@@ -96,7 +97,7 @@ export function TerminalActions({
     })),
     {
       name: 'elsewhere',
-      label: 'Another computer or folder…',
+      label: t`Another computer or folder…`,
       icon: Server,
       run: () => onElsewhere(direction),
     },
@@ -120,7 +121,7 @@ export function TerminalActions({
             );
           })
         : null}
-      <HeaderButton label="Terminal options" icon={Settings2} onPress={onOptions} />
+      <HeaderButton label={t`Terminal options`} icon={Settings2} onPress={onOptions} />
     </XStack>
   );
 }
