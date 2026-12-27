@@ -22,6 +22,55 @@ index 3088e4cfbcb420aa316dda55dd0ac3f830ee3685..b3967b805a87e3c72abc4fd2ed3f35a9
          }, asChild === "web" || asChild === "except-style-web");
          Object.assign(viewProps, passEvents);
        }
+diff --git a/dist/cjs/helpers/getCSSStylesAtomic.cjs b/dist/cjs/helpers/getCSSStylesAtomic.cjs
+index 1763576a5d8dda2173fa22c0034ba1c4d28fdc32..5f4b885891baa7a812c77af28bdea03bd4a16824 100644
+--- a/dist/cjs/helpers/getCSSStylesAtomic.cjs
++++ b/dist/cjs/helpers/getCSSStylesAtomic.cjs
+@@ -41,7 +41,7 @@ function getCSSStylesAtomic(style) {
+     const val = style[key];
+     if (key in import_pseudoDescriptors.pseudoDescriptors) val && out.push(...getStyleAtomic(val, import_pseudoDescriptors.pseudoDescriptors[key]));else if ((0, import_useMedia.isMediaKey)(key)) for (const subKey in val) {
+       const so = getStyleObject(val, subKey);
+-      so && (so[0] = key, out.push(so));
++      so && out.push([key, ...so.slice(1)]);
+     } else {
+       const so = getStyleObject(style, key);
+       so && out.push(so);
+@@ -59,19 +59,34 @@ const getStyleAtomic = (style, pseudo) => {
+   return out;
+ };
+ let conf = null;
++const MOST_KEPT = 1e4,
++  kept = new Map();
++let keptCount = 0;
++const keptOf = (key, pseudo) => {
++  let ofPseudo = kept.get(pseudo);
++  ofPseudo || kept.set(pseudo, ofPseudo = new Map());
++  let ofKey = ofPseudo.get(key);
++  return ofKey || ofPseudo.set(key, ofKey = new Map()), ofKey;
++};
+ const getStyleObject = (style, key, pseudo) => {
+   let val = style[key];
+   if (val == null) return;
+   key === "transform" && Array.isArray(style.transform) && (val = (0, import_transformsToString.transformsToString)(val));
++  const isKept = typeof val != "object";
++  if (isKept) {
++    const styleObject = keptOf(key, pseudo).get(val);
++    if (styleObject) return styleObject;
++  }
+   const value = (0, import_normalizeValueWithProperty.normalizeValueWithProperty)(val, key),
+     hash = (0, import_helpers.simpleHash)(typeof value == "string" ? value : `${value}`),
+     pseudoPrefix = pseudo ? `0${pseudo.name}-` : "";
+   conf ||= (0, import_config.getConfigMaybe)();
+   const identifier = `_${conf?.inverseShorthands[key] || key}-${pseudoPrefix}${hash}`,
+     rules = createAtomicRules(identifier, key, value, pseudo);
+-  return [
++  const styleObject = [
+   // array for performance
+   key, value, identifier, pseudo?.name, rules];
++  return isKept && (keptCount >= MOST_KEPT && (kept.clear(), keptCount = 0), keptOf(key, pseudo).set(val, styleObject), keptCount++), styleObject;
+ };
+ function styleToCSS(style) {
+   const {
 diff --git a/dist/esm/createComponent.mjs b/dist/esm/createComponent.mjs
 index 0012246913a27bc4ebb093e8113d7cdbab89048d..1a075c049218b0f039c677b6b6970ebabfd1c239 100644
 --- a/dist/esm/createComponent.mjs
@@ -46,3 +95,52 @@ index 0012246913a27bc4ebb093e8113d7cdbab89048d..1a075c049218b0f039c677b6b6970eba
          }, asChild === "web" || asChild === "except-style-web");
          Object.assign(viewProps, passEvents);
        }
+diff --git a/dist/esm/helpers/getCSSStylesAtomic.mjs b/dist/esm/helpers/getCSSStylesAtomic.mjs
+index c473f7a10e797abe1cc5adaede3979b83eaec275..4723fa87ed5a94e0aac7e76cb70045d1e5944a60 100644
+--- a/dist/esm/helpers/getCSSStylesAtomic.mjs
++++ b/dist/esm/helpers/getCSSStylesAtomic.mjs
+@@ -14,7 +14,7 @@ function getCSSStylesAtomic(style) {
+     const val = style[key];
+     if (key in pseudoDescriptors) val && out.push(...getStyleAtomic(val, pseudoDescriptors[key]));else if (isMediaKey(key)) for (const subKey in val) {
+       const so = getStyleObject(val, subKey);
+-      so && (so[0] = key, out.push(so));
++      so && out.push([key, ...so.slice(1)]);
+     } else {
+       const so = getStyleObject(style, key);
+       so && out.push(so);
+@@ -32,19 +32,34 @@ const getStyleAtomic = (style, pseudo) => {
+   return out;
+ };
+ let conf = null;
++const MOST_KEPT = 1e4,
++  kept = new Map();
++let keptCount = 0;
++const keptOf = (key, pseudo) => {
++  let ofPseudo = kept.get(pseudo);
++  ofPseudo || kept.set(pseudo, ofPseudo = new Map());
++  let ofKey = ofPseudo.get(key);
++  return ofKey || ofPseudo.set(key, ofKey = new Map()), ofKey;
++};
+ const getStyleObject = (style, key, pseudo) => {
+   let val = style[key];
+   if (val == null) return;
+   key === "transform" && Array.isArray(style.transform) && (val = transformsToString(val));
++  const isKept = typeof val != "object";
++  if (isKept) {
++    const styleObject = keptOf(key, pseudo).get(val);
++    if (styleObject) return styleObject;
++  }
+   const value = normalizeValueWithProperty(val, key),
+     hash = simpleHash(typeof value == "string" ? value : `${value}`),
+     pseudoPrefix = pseudo ? `0${pseudo.name}-` : "";
+   conf ||= getConfigMaybe();
+   const identifier = `_${conf?.inverseShorthands[key] || key}-${pseudoPrefix}${hash}`,
+     rules = createAtomicRules(identifier, key, value, pseudo);
+-  return [
++  const styleObject = [
+   // array for performance
+   key, value, identifier, pseudo?.name, rules];
++  return isKept && (keptCount >= MOST_KEPT && (kept.clear(), keptCount = 0), keptOf(key, pseudo).set(val, styleObject), keptCount++), styleObject;
+ };
+ function styleToCSS(style) {
+   const {

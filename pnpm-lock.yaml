@@ -194,7 +194,7 @@ overrides:
 patchedDependencies:
   '@expo/cli': c3e928d5c362499a08eab67b7445ce4f19a5ecac3c3bc3cb47a9a4c6d0a9097f
   '@tamagui/core@1.127.1': 9d76c68b1721fbbca48eae822cbbe870b2a542f127abf1d471d54b80dd00d992
-  '@tamagui/web@1.127.1': d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d
+  '@tamagui/web@1.127.1': aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e
 
 importers:
 
@@ -8972,7 +8972,7 @@ snapshots:
       '@tamagui/use-constant': 1.127.1(react@19.3.0)
       '@tamagui/use-force-update': 1.127.1(react@19.3.0)
       '@tamagui/use-presence': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -8989,14 +8989,14 @@ snapshots:
       '@tamagui/constants': 1.127.1(react@19.3.0)
       '@tamagui/cubic-bezier-animator': 1.127.1
       '@tamagui/use-presence': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
   '@tamagui/animations-moti@1.127.1(react-dom@19.3.0(react@19.3.0))(react-native-reanimated@4.8.1(react-native-worklets@0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/use-presence': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       moti: 0.29.0(react-dom@19.3.0(react@19.3.0))(react-native-reanimated@4.8.1(react-native-worklets@0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
@@ -9007,7 +9007,7 @@ snapshots:
     dependencies:
       '@tamagui/constants': 1.127.1(react@19.3.0)
       '@tamagui/use-presence': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9037,7 +9037,7 @@ snapshots:
       '@tamagui/helpers-tamagui': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/text': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9048,7 +9048,7 @@ snapshots:
       '@tamagui/create-context': 1.127.1(react@19.3.0)
       '@tamagui/helpers': 1.127.1(react@19.3.0)
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9136,7 +9136,7 @@ snapshots:
       '@tamagui/react-native-media-driver': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/shorthands': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/themes': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -9153,7 +9153,7 @@ snapshots:
       '@tamagui/react-native-use-pressable': 1.127.1(react@19.3.0)
       '@tamagui/react-native-use-responder-events': 1.127.1(react@19.3.0)
       '@tamagui/use-event': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -9165,7 +9165,7 @@ snapshots:
 
   '@tamagui/create-theme@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -9240,7 +9240,7 @@ snapshots:
   '@tamagui/focusable@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/compose-refs': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9287,7 +9287,7 @@ snapshots:
   '@tamagui/get-button-sized@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/get-token': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9303,7 +9303,7 @@ snapshots:
 
   '@tamagui/get-token@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9332,7 +9332,7 @@ snapshots:
   '@tamagui/helpers-tamagui@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/helpers': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9362,7 +9362,7 @@ snapshots:
       '@tamagui/get-button-sized': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/get-font-sized': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/text': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
     transitivePeerDependencies:
@@ -9386,7 +9386,7 @@ snapshots:
       '@tamagui/helpers-tamagui': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/text': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9515,7 +9515,7 @@ snapshots:
 
   '@tamagui/react-native-media-driver@1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
     transitivePeerDependencies:
       - react
@@ -9555,7 +9555,7 @@ snapshots:
   '@tamagui/scroll-view@1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9605,7 +9605,7 @@ snapshots:
   '@tamagui/shapes@1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9638,7 +9638,7 @@ snapshots:
 
   '@tamagui/shorthands@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -9714,7 +9714,7 @@ snapshots:
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/use-controllable-state': 1.127.1(react@19.3.0)
       '@tamagui/use-direction': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9724,7 +9724,7 @@ snapshots:
     dependencies:
       '@tamagui/get-font-sized': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/helpers-tamagui': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9741,7 +9741,7 @@ snapshots:
   '@tamagui/theme@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/constants': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9751,7 +9751,7 @@ snapshots:
       '@tamagui/colors': 1.127.1
       '@tamagui/create-theme': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/theme-builder': 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       color2k: 2.2.0
     transitivePeerDependencies:
       - react
@@ -9773,7 +9773,7 @@ snapshots:
       '@tamagui/stacks': 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@tamagui/use-controllable-state': 1.127.1(react@19.3.0)
       '@tamagui/use-direction': 1.127.1(react@19.3.0)
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9845,7 +9845,7 @@ snapshots:
 
   '@tamagui/use-presence@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
@@ -9859,12 +9859,12 @@ snapshots:
 
   '@tamagui/visually-hidden@1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@tamagui/web': 1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tamagui/web': 1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
     transitivePeerDependencies:
       - react-dom
 
-  '@tamagui/web@1.127.1(patch_hash=d531e46eaee1ad91e17504f3c2fcc593d764866da0ce103fa696d904668a5a2d)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@tamagui/web@1.127.1(patch_hash=aa8b6aeec1470eceeb089b2b7dec0b6c8a830bf5a6013bf0d2717a847410ab4e)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tamagui/compose-refs': 1.127.1(react@19.3.0)
       '@tamagui/constants': 1.127.1(react@19.3.0)
