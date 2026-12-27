@@ -114,7 +114,13 @@ type ReviewAllProps = {
 function ReviewAll({ toReview, isCounted, onPress }: ReviewAllProps) {
   return (
     <Reveal open={toReview > 1}>
-      <XStack items="center" justify="space-between" gap="$3" pb="$3" px="$1">
+      <XStack
+        items="center"
+        justify={isCounted ? 'space-between' : 'flex-end'}
+        gap="$3"
+        pb="$3"
+        pl="$1"
+      >
         {isCounted ? (
           <Text fontSize="$2" color="$textMuted">
             {`${toReview > mostCounted ? `${mostCounted}+` : toReview} to review`}
