@@ -49,7 +49,7 @@ export function LinePlot({
             <Drawing {...size} />
             <Marks {...size} index={index} isRead={isRead} />
           </Reader>
-          <View mt="$1" height="$5">
+          <View mt="$1" height="$5" aria-hidden>
             <Times plan={plan} width={width} />
           </View>
         </View>

@@ -42,6 +42,13 @@ test('a screen reader hears the last values and goes through the others', async 
   expect(said()).toBe('12:00, Received 1 KB');
 });
 
+test('a screen reader does not go through the numbers beside the lines', async () => {
+  renderThemed(chart([line('Received', 1, 2, 3)]));
+  await drawn();
+  expect(screen.getByText('0 KB', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryAllByText(/^\d+ KB$/)).toEqual([]);
+});
+
 test('all values can be read as a table, the newest first', async () => {
   renderThemed(chart([line('Received', 1, 2, 3)]));
   await drawn();
