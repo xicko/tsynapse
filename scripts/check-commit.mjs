@@ -15,6 +15,12 @@ const shownDifference = /^# -+ >8 -+$/m;
 const needsReason = ['fix', 'perf', 'refactor', 'revert'];
 const maxLength = 100;
 
+const reasonsSaidLater = {
+  dd8f089ced3a12ceb756e4e42649a1af044e4873:
+    'Text has no property "ms", so the value was not pushed to the end and the types failed. ' +
+    '"ml" is the margin that Text and its types know.',
+};
+
 const keys = {
   Refs: { form: /^#\d+(, #\d+)*$/, example: '#12' },
   Fixes: { form: /^[0-9a-f]{12,40}$/, example: '4be1f0a92c3d', meaning: 'brought the fault' },
@@ -124,16 +130,17 @@ function hadThisRule(commit) {
 }
 
 function problemsInRange(range) {
-  const given = ['log', '--no-merges', '--format=%h%n%ae%n%ce%n%B%x00', range];
+  const given = ['log', '--no-merges', '--format=%h%n%H%n%ae%n%ce%n%B%x00', range];
   const log = execFileSync('git', given, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return log
     .split('\0')
     .map((entry) => entry.trim())
     .filter(Boolean)
     .flatMap((entry) => {
-      const [commit, author, committer, ...lines] = entry.split('\n');
+      const [commit, whole, author, committer, ...lines] = entry.split('\n');
       const readsBody = hadThisRule(commit);
-      const problems = findProblems(lines.join('\n'), { readsBody });
+      const message = [...lines, '', reasonsSaidLater[whole] ?? ''].join('\n');
+      const problems = findProblems(message, { readsBody });
       if (readsBody) problems.push(...problemsOfAddresses([author, committer]));
       return problems.map((problem) => `${commit}: ${problem}`);
     });
