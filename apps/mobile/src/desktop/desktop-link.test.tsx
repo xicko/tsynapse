@@ -47,6 +47,15 @@ test('the desktop app speaks the language of the page', async () => {
   expect(shell.calls.setLanguage).toHaveBeenCalledTimes(1);
 });
 
+test('a window that is open does not undo the language that another one chose', async () => {
+  saveLanguage('en');
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(useDesktopStore.getState().state?.language).toBe('en'));
+  saveLanguage('mn');
+  await act(() => shell.show({ language: 'mn' }));
+  expect(shell.calls.setLanguage).not.toHaveBeenCalled();
+});
+
 test('the desktop app learns every address of its hub, also a new one', async () => {
   const usual = 'http://100.64.0.1:7420';
   const overIPv6 = 'http://[fd7a:115c:a1e0::1]:7420';

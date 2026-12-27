@@ -48,14 +48,21 @@ function KeepWhatIsSent() {
 
 function TellTheme({ shell }: LinkProps) {
   const theme = useThemeStore((state) => state.choice);
+  const color = useThemeStore((state) => state.color);
+  const known = useDesktopStore(({ state }) => state?.language);
 
   useEffect(() => {
     shell.setTheme(theme).catch(report);
   }, [shell, theme]);
 
   useEffect(() => {
+    shell.setColor(color).catch(report);
+  }, [shell, color]);
+
+  useEffect(() => {
+    const language = chosenLanguage();
     if (known && known !== language) shell.setLanguage(language).catch(report);
-  }, [shell, known, language]);
+  }, [shell, known]);
 
   return null;
 }

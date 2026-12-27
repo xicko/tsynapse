@@ -39,6 +39,20 @@ test('a device that is English again says so', async () => {
   expect(await told('en', 'mn')).toHaveLength(1);
 });
 
+test('a page that is open does not undo what another page chose', async () => {
+  expect(await told('en', 'en')).toEqual([]);
+  saveLanguage('mn');
+  hub.answer('get', '/devices', () => ({
+    items: [createDevice({ id: 'here', current: true, config: { language: 'mn' } })],
+  }));
+  await hub.connect();
+  const asked = hub.countOf('get', '/devices');
+  hub.publish({ type: 'device.updated', data: { deviceId: 'here' } });
+  await waitFor(() => expect(hub.countOf('get', '/devices')).toBeGreaterThan(asked));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(hub.countOf('patch', path)).toBe(0);
+});
+
 test('nothing is told when the hub knows it', async () => {
   expect(await told('mn', 'mn')).toEqual([]);
   expect(await told('en', undefined)).toEqual([]);
