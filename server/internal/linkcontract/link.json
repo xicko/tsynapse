@@ -2178,6 +2178,78 @@
         ],
         "type": "object"
       },
+      "AgentPush": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commits": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "fileCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "omitted": {
+            "items": {
+              "$ref": "#/components/schemas/PushOmitted"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "omittedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "pushed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "seal": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentPushAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
       "AgentQuestion": {
         "additionalProperties": true,
         "properties": {
@@ -8239,6 +8311,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentPullRequests"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.push": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPushAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPush"
                 }
               }
             },

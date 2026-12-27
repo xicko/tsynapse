@@ -4346,6 +4346,69 @@ export interface components {
       readonly title: string;
       readonly url: string;
     };
+    readonly AgentOpinion: {
+      /**
+       * Format: uuid
+       * @description The plan to look at, while it waits for an answer
+       */
+      readonly approvalId?: string;
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** @description Why there is none */
+      readonly failure?: string;
+      /** @description The model that answers. Missing until the agent named it */
+      readonly model?: string;
+      readonly provider: string;
+      /**
+       * Format: int64
+       * @description The message of the agent to look at
+       */
+      readonly sequence?: number;
+      /**
+       * Format: uuid
+       * @description The session that gives it. It may only read, no list of sessions has it, and it can be read, stopped, deleted and asked further like any other
+       */
+      readonly sessionId: string;
+      /** @enum {string} */
+      readonly state: 'working' | 'done' | 'stopped' | 'failed';
+      /** @description The opinion in Markdown, once it is done */
+      readonly text?: string;
+      /** @description What it took. At most a minute old */
+      readonly tokens?: components['schemas']['AgentTokens'];
+    };
+    readonly AgentOpinionChoice: {
+      /**
+       * Format: double
+       * @description What is left of the fullest limit of its account, in percent. Missing when nobody knows it
+       */
+      readonly left?: number;
+      /** @description Why it cannot be asked now, in words */
+      readonly obstacle?: string;
+      /** @description For example claude or codex */
+      readonly provider: string;
+      /**
+       * Format: date-time
+       * @description When that limit starts again
+       */
+      readonly resetsAt?: string;
+      /** @description It is the agent that wrote the result. It begins anew and does not know what it thought */
+      readonly same?: boolean;
+      /** @description What its last opinions took on average. Missing before the first one was counted */
+      readonly usual?: components['schemas']['AgentTokens'];
+    };
+    readonly AgentOpinionChoices: {
+      /** @description The agents on the computer of the session, the one to ask first */
+      readonly items: readonly components['schemas']['AgentOpinionChoice'][];
+      /**
+       * Format: int64
+       * @description About how many tokens the text is that it gets. The files that it reads come on top
+       */
+      readonly textTokens: number;
+    };
+    readonly AgentOpinionList: {
+      /** @description The newest first, at most 50 */
+      readonly items: readonly components['schemas']['AgentOpinion'][];
+    };
     readonly AgentPage: {
       /**
        * Format: date-time
@@ -8403,6 +8466,10 @@ export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
 export type AgentOpenPullRequest = components['schemas']['AgentOpenPullRequest'];
+export type AgentOpinion = components['schemas']['AgentOpinion'];
+export type AgentOpinionChoice = components['schemas']['AgentOpinionChoice'];
+export type AgentOpinionChoices = components['schemas']['AgentOpinionChoices'];
+export type AgentOpinionList = components['schemas']['AgentOpinionList'];
 export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];

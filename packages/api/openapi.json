@@ -1851,6 +1851,139 @@
         ],
         "type": "object"
       },
+      "AgentOpinion": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalId": {
+            "description": "The plan to look at, while it waits for an answer",
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "failure": {
+            "description": "Why there is none",
+            "type": "string"
+          },
+          "model": {
+            "description": "The model that answers. Missing until the agent named it",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sequence": {
+            "description": "The message of the agent to look at",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sessionId": {
+            "description": "The session that gives it. It may only read, no list of sessions has it, and it can be read, stopped, deleted and asked further like any other",
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "working",
+              "done",
+              "stopped",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "The opinion in Markdown, once it is done",
+            "type": "string"
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/AgentTokens",
+            "description": "What it took. At most a minute old"
+          }
+        },
+        "required": [
+          "sessionId",
+          "provider",
+          "state",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "AgentOpinionChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "description": "What is left of the fullest limit of its account, in percent. Missing when nobody knows it",
+            "format": "double",
+            "type": "number"
+          },
+          "obstacle": {
+            "description": "Why it cannot be asked now, in words",
+            "type": "string"
+          },
+          "provider": {
+            "description": "For example claude or codex",
+            "type": "string"
+          },
+          "resetsAt": {
+            "description": "When that limit starts again",
+            "format": "date-time",
+            "type": "string"
+          },
+          "same": {
+            "description": "It is the agent that wrote the result. It begins anew and does not know what it thought",
+            "type": "boolean"
+          },
+          "usual": {
+            "$ref": "#/components/schemas/AgentTokens",
+            "description": "What its last opinions took on average. Missing before the first one was counted"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "type": "object"
+      },
+      "AgentOpinionChoices": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The agents on the computer of the session, the one to ask first",
+            "items": {
+              "$ref": "#/components/schemas/AgentOpinionChoice"
+            },
+            "type": "array"
+          },
+          "textTokens": {
+            "description": "About how many tokens the text is that it gets. The files that it reads come on top",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "textTokens"
+        ],
+        "type": "object"
+      },
+      "AgentOpinionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The newest first, at most 50",
+            "items": {
+              "$ref": "#/components/schemas/AgentOpinion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentPage": {
         "additionalProperties": false,
         "properties": {
