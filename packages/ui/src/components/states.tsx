@@ -14,6 +14,7 @@ type RetryProps = {
 };
 
 type MessageProps = {
+  readonly picture?: ReactNode;
   readonly title: string;
   readonly message?: string | undefined;
 };
@@ -86,12 +87,14 @@ export function LoadingState({ message, note, onRetry }: LoadingStateProps) {
 }
 
 export function EmptyState({
+  picture,
   title,
   message,
   children,
 }: MessageProps & { readonly children?: ReactNode }) {
   return (
     <Centered>
+      {picture}
       <Title>{title}</Title>
       <Message>{message}</Message>
       {children}
@@ -101,10 +104,11 @@ export function EmptyState({
 
 type ErrorStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
 
-export function ErrorState({ title, message, onRetry, children }: ErrorStateProps) {
+export function ErrorState({ picture, title, message, onRetry, children }: ErrorStateProps) {
   useSaidFailure();
   return (
     <Centered>
+      {picture}
       <Spoken role="alert" self="stretch" gap="$2" items="center">
         <Title danger>{title}</Title>
         <Message>{message}</Message>
@@ -117,10 +121,11 @@ export function ErrorState({ title, message, onRetry, children }: ErrorStateProp
 
 type OfflineStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
 
-export function OfflineState({ title, message, onRetry, children }: OfflineStateProps) {
+export function OfflineState({ picture, title, message, onRetry, children }: OfflineStateProps) {
   useSaidFailure();
   return (
     <Centered>
+      {picture}
       <Spoken role="alert" self="stretch" gap="$2" items="center">
         <Title>{title}</Title>
         <Message>{message}</Message>
