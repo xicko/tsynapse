@@ -5,7 +5,13 @@ import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
-import { saidByTheHub } from './scripts/lint/english-answers.mjs';
+import {
+  lessMotion,
+  movement,
+  outsideOfJavaScript,
+  underTheFinger,
+  withoutLayout,
+} from './scripts/lint/movement.mjs';
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
 import { words } from './scripts/lint/words.mjs';
@@ -115,54 +121,6 @@ const partsOfTamagui = {
     'Use `Waiting`, `Line`, `Avatar`, `Accordion`, `Checkbox`, `ChoiceList` or `Switch` of `@tsynapse/ui`. They bring the name, the look and the calm.',
 };
 
-const layout =
-  '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
-const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
-
-const outsideOfJavaScript = [
-  {
-    selector:
-      "ImportDeclaration[source.value='react-native'] > ImportSpecifier[imported.name=/^(Animated|LayoutAnimation|PanResponder)$/]",
-    message:
-      'Move with a CSS transition of Reanimated or with withTiming, and follow a finger with react-native-gesture-handler.',
-  },
-  {
-    selector:
-      'ImportDeclaration[source.value=/^react-native-(reanimated|worklets)$/] > ImportSpecifier[imported.name=/^(runOnJS|runOnUI)$/]',
-    message: 'Use scheduleOnRN and scheduleOnUI of react-native-worklets.',
-  },
-];
-const underTheFinger = [
-  {
-    selector: 'Property[key.name=/^(disableReanimated|runOnJS)$/][value.value=true]',
-    message:
-      'This follows the finger through JavaScript. Keep the place in a shared value and tell React with scheduleOnRN.',
-  },
-];
-const withoutLayout = [
-  {
-    selector: `:matches(Property[key.name=/^(transitionProperty|animateOnly)$/], JSXAttribute[name.name='animateOnly']) Literal[value=${layout}]`,
-    message:
-      'Each frame would lay the page out again. Move transform or opacity, or use Reveal for a height.',
-  },
-  {
-    selector:
-      "JSXOpeningElement:has(> JSXAttribute[name.name='animation']):not(:has(> JSXAttribute[name.name='animateOnly']))",
-    message: "Name what moves, for example animateOnly={['opacity']}.",
-  },
-];
-const lessMotion = [
-  {
-    selector: `Program:not(:has(ImportSpecifier[imported.name='useReducedMotion'])) :matches(Property${inMotion}, JSXAttribute[name.name='transition'])`,
-    message: 'Ask useReducedMotion of Reanimated first, and take no time when it says so.',
-  },
-  {
-    selector:
-      "Property:matches([key.name='animated'][value.value=true], [key.name='animation'][value.type='Literal'][value.value!='none'])",
-    message: 'Ask useReducedMotion of Reanimated first, and do not move when it says so.',
-  },
-];
-
 const casts = [
   {
     selector:
@@ -226,7 +184,6 @@ const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
 });
-const movement = [outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion];
 
 const missingOnAndroid = [
   'DisplayNames',
