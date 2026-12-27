@@ -18,6 +18,7 @@ import (
 const (
 	triggerSchedule = "schedule"
 	triggerManual   = "manual"
+	triggerReturn   = "return"
 
 	statusSucceeded = "succeeded"
 	statusFailed    = "failed"
@@ -85,7 +86,18 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		release()
 		return
 	}
-	result := s.perform(ctx, job, run)
+	isBack := request.trigger == triggerReturn
+	if isBack && s.asksAgain(ctx, job, run) {
+		release()
+		return
+	}
+	result := s.perform(ctx, job, run, isBack)
+	if result.waits {
+		release()
+		s.publish(job.ID)
+		time.AfterFunc(reloadWait, s.lookAtWaits)
+		return
+	}
 	recorded := s.record(ctx, job, run.ID, result)
 	isNews := ctx.Err() == nil && result.isNews(job)
 	release()
@@ -129,7 +141,7 @@ func (s *Service) reportStart(request startRequest, run store.JobRun, err error)
 	switch {
 	case request.started != nil:
 		request.started <- startResult{run: run, err: err}
-	case errors.Is(err, errAlreadyRunning):
+	case errors.Is(err, errAlreadyRunning) && request.trigger == triggerSchedule:
 		s.dependencies.Logger.Info("skip a job that is still running", "job", request.jobID)
 	case err != nil && !isExpectedSkip(err):
 		s.dependencies.Logger.Error("start a job", "job", request.jobID, "error", err)
@@ -137,7 +149,7 @@ func (s *Service) reportStart(request startRequest, run store.JobRun, err error)
 }
 
 func isExpectedSkip(err error) bool {
-	return errors.Is(err, core.ErrNotFound) || errors.Is(err, errDisabled) || errors.Is(err, errWaitsForYes) || errors.Is(err, context.Canceled)
+	return errors.Is(err, core.ErrNotFound) || errors.Is(err, errDisabled) || errors.Is(err, errWaitsForYes) || errors.Is(err, errNothingWaits) || errors.Is(err, errAlreadyRunning) || errors.Is(err, context.Canceled)
 }
 
 func (s *Service) begin(ctx context.Context, request startRequest) (job store.Job, run store.JobRun, err error) {
@@ -153,6 +165,11 @@ func (s *Service) begin(ctx context.Context, request startRequest) (job store.Jo
 			return errDisabled
 		}
 		if err := refusalOf(job, request.cause); err != nil {
+			return err
+		}
+		waiting, isFound, err := s.waitingRunFor(ctx, queries, job, request.trigger)
+		if err != nil || isFound {
+			run = waiting
 			return err
 		}
 		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &request.jobID, Message: lostMessage, At: now}); err != nil {

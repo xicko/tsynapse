@@ -114,6 +114,7 @@ func (s *Service) update(ctx context.Context, input *UpdateJobInput) (*core.Outp
 	}
 	var row store.Job
 	var allowedBefore *time.Time
+	var endsWait bool
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		current, err := queries.GetJobForUpdate(ctx, jobID)
@@ -121,11 +122,18 @@ func (s *Service) update(ctx context.Context, input *UpdateJobInput) (*core.Outp
 			return missing(err)
 		}
 		allowedBefore = current.AllowedAt
-		row, err = s.applyChanges(ctx, queries, current, input)
+		if row, err = s.applyChanges(ctx, queries, current, input); err != nil {
+			return err
+		}
+		endsWait, err = s.endChangedWait(ctx, queries, current, row)
 		return err
 	})
 	if err != nil {
 		return nil, storeProblem("change a job", err)
+	}
+	if endsWait {
+		s.active.cancel(row.ID, errWaitsNoLonger)
+		s.dependencies.Push.Withdraw(endKey(row.ID))
 	}
 	s.recordPrompt(ctx, row)
 	s.settleYes(ctx, row, allowedBefore)
@@ -194,7 +202,7 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 		return nil, notFound()
 	}
 	s.active.cancelDeleted(jobID)
-	s.dependencies.Push.Withdraw(yesKey(jobID))
+	s.dependencies.Push.Withdraw(yesKey(jobID), endKey(jobID))
 	s.announceChange(jobID)
 	if open.ID != uuid.Nil {
 		return &core.Empty{}, s.callOffDeleted(ctx, open.ID)

@@ -30,11 +30,34 @@ func (e *stillAsleepError) Error() string {
 	return e.reason
 }
 
-func (s *Service) callAwake(ctx context.Context, job store.Job, runID uuid.UUID, computer core.Device, wanted *JobCommand, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
-	ran, err := s.callComputer(ctx, computer, wanted, hear)
-	if !wanted.Wake || !errors.Is(err, nodelink.ErrDisconnected) {
+type commandCall struct {
+	job      store.Job
+	run      store.JobRun
+	computer core.Device
+	wanted   *JobCommand
+	isBack   bool
+}
+
+func (s *Service) callOnce(ctx context.Context, call commandCall, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
+	if call.run.WaitUntil == nil {
+		return s.callComputer(ctx, call.computer, call.wanted, hear)
+	}
+	if err := s.beginWaiting(ctx, call); err != nil {
+		return nodelink.TerminalRan{}, err
+	}
+	ran, err := s.callComputer(ctx, call.computer, call.wanted, hear)
+	if errors.Is(err, nodelink.ErrDisconnected) {
+		s.letWait(ctx, call, core.ShortName(call.computer.Name)+" is not connected")
+	}
+	return ran, err
+}
+
+func (s *Service) callAwake(ctx context.Context, call commandCall, hear func(nodelink.TerminalPart)) (nodelink.TerminalRan, error) {
+	ran, err := s.callOnce(ctx, call, hear)
+	if !call.wanted.Wake || call.isBack || !errors.Is(err, nodelink.ErrDisconnected) {
 		return ran, err
 	}
+	job, runID, computer := call.job, call.run.ID, call.computer
 	patience, silent := linkPatience, onButSilent
 	if !computer.Online {
 		patience, silent = core.WakePatience, didNotWakeUp
@@ -47,10 +70,10 @@ func (s *Service) callAwake(ctx context.Context, job store.Job, runID uuid.UUID,
 	for s.dependencies.Now().Sub(begun) < patience {
 		select {
 		case <-ctx.Done():
-			return ran, ctx.Err()
+			return ran, &stillAsleepError{reason: stoppedMessage}
 		case <-time.After(betweenAsks):
 		}
-		ran, err = s.callComputer(ctx, computer, wanted, func(part nodelink.TerminalPart) {
+		ran, err = s.callOnce(ctx, call, func(part nodelink.TerminalPart) {
 			awake()
 			hear(part)
 		})

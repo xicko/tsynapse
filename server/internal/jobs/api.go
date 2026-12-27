@@ -23,10 +23,9 @@ type JobParameters struct {
 
 type JobRun struct {
 	ID            string     `json:"id" format:"uuid"`
-	Trigger       string     `json:"trigger" enum:"schedule,manual,rule,tag"`
-	StartedBy     string     `json:"startedBy,omitempty" doc:"The rule or the tag that started it, by the name it had then"`
-	Status        string     `json:"status" enum:"running,succeeded,failed,skipped" doc:"skipped only for agent_prompt: the prompt did not go out"`
-	Message       string     `json:"message,omitempty" doc:"The result, or what a prompt that did not go out yet waits for"`
+	Trigger       string     `json:"trigger" enum:"schedule,manual"`
+	Status        string     `json:"status" enum:"running,succeeded,failed,skipped" doc:"skipped: a prompt did not go out, or a command that waited for its computer was taken off, changed, paused or overtaken by its next time"`
+	Message       string     `json:"message,omitempty" doc:"The result, or what a run that did not start yet waits for"`
 	StartedAt     time.Time  `json:"startedAt"`
 	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
 	Count         int32      `json:"count,omitempty" doc:"Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run"`
@@ -35,6 +34,9 @@ type JobRun struct {
 	HasOutput     bool       `json:"hasOutput,omitempty" doc:"Whether what the command printed can still be read"`
 	SessionID     string     `json:"sessionId,omitempty" format:"uuid" doc:"The session of an agent that got the prompt. Absent for several runs in one entry"`
 	WokenAt       *time.Time `json:"wokenAt,omitempty" doc:"When the hub woke the computer for this prompt. Absent for several runs in one entry"`
+	WaitUntil     *time.Time `json:"waitUntil,omitempty" doc:"Set while a command waits for its computer. It runs once when the computer is back before this time, and else it failed"`
+	Waited        bool       `json:"waited,omitempty" doc:"Whether it waited for its computer. Absent for several runs in one entry"`
+	AsksSince     *time.Time `json:"asksSince,omitempty" doc:"When the computer of a command with asksFirst was back. The run waits for a press with confirmed"`
 
 	Delivery *RunDelivery `json:"delivery,omitempty" doc:"Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"`
 }
@@ -112,7 +114,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-job", http.MethodDelete, "/jobs/{jobId}", tag, "Delete a job and its runs", http.StatusNoContent), s.remove)
 	huma.Register(api, core.Operation("allow-job", http.MethodPut, "/jobs/{jobId}/yes", tag, "Allow a command that waits for a yes", http.StatusOK), s.allow)
 	huma.Register(api, core.Operation("list-job-runs", http.MethodGet, "/jobs/{jobId}/runs", tag, "List the runs of a job, newest first", http.StatusOK), s.listRuns)
-	huma.Register(api, core.Operation("run-job", http.MethodPost, "/jobs/{jobId}/runs", tag, "Run a job now", http.StatusAccepted), s.runNow)
-	huma.Register(api, core.Operation("stop-job-run", http.MethodPost, "/jobs/{jobId}/runs/{runId}/stop", tag, "Stop the command of a run", http.StatusNoContent), s.stopRun)
+	huma.Register(api, core.Operation("run-job", http.MethodPost, "/jobs/{jobId}/runs", tag, "Run a job now. A run that waits for its computer is tried again and stays the only one", http.StatusAccepted), s.runNow)
+	huma.Register(api, core.Operation("stop-job-run", http.MethodPost, "/jobs/{jobId}/runs/{runId}/stop", tag, "Stop the command of a run, or take off a run that waits", http.StatusNoContent), s.stopRun)
 	huma.Register(api, core.Operation("get-job-output", http.MethodGet, "/jobs/{jobId}/runs/{runId}/output", tag, "Read what the command of a run printed", http.StatusOK), s.readOutput)
 }

@@ -2850,7 +2850,7 @@ export interface paths {
     /** List the runs of a job, newest first */
     readonly get: operations['list-job-runs'];
     readonly put?: never;
-    /** Run a job now */
+    /** Run a job now. A run that waits for its computer is tried again and stays the only one */
     readonly post: operations['run-job'];
     readonly delete?: never;
     readonly options?: never;
@@ -2884,7 +2884,7 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Stop the command of a run */
+    /** Stop the command of a run, or take off a run that waits */
     readonly post: operations['stop-job-run'];
     readonly delete?: never;
     readonly options?: never;
@@ -7218,7 +7218,7 @@ export interface components {
       readonly waitsForYes?: boolean;
     };
     readonly JobCommand: {
-      /** @description Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask */
+      /** @description Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask, but a run that waited for its computer does */
       readonly asksFirst?: boolean;
       /** @description Where it runs. Without it, in the home folder */
       readonly folder?: string;
@@ -7244,6 +7244,11 @@ export interface components {
       readonly line: string;
       /** @description The computer that runs it. It needs trust in terminal */
       readonly nodeId: string;
+      /**
+       * Format: int32
+       * @description How long a run waits for its computer when that is away and could not be woken. It then runs once when the computer is back. Without it, the run fails at once
+       */
+      readonly waitHours?: number;
       /** @description Wake the computer first when it is off or asleep, once for each run. Only a computer of the one who allowed the command, and only while waking is on in the settings */
       readonly wake?: boolean;
     };
@@ -7288,6 +7293,11 @@ export interface components {
     };
     readonly JobRun: {
       /**
+       * Format: date-time
+       * @description When the computer of a command with asksFirst was back. The run waits for a press with confirmed
+       */
+      readonly asksSince?: string;
+      /**
        * Format: int32
        * @description Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run
        */
@@ -7310,7 +7320,7 @@ export interface components {
        * @description When the last of these runs started. Absent for a single run
        */
       readonly lastStartedAt?: string;
-      /** @description The result, or what a prompt that did not go out yet waits for */
+      /** @description The result, or what a run that did not start yet waits for */
       readonly message?: string;
       /**
        * Format: uuid
@@ -7322,12 +7332,19 @@ export interface components {
       /** @description The rule or the tag that started it, by the name it had then */
       readonly startedBy?: string;
       /**
-       * @description skipped only for agent_prompt: the prompt did not go out
+       * @description skipped: a prompt did not go out, or a command that waited for its computer was taken off, changed, paused or overtaken by its next time
        * @enum {string}
        */
       readonly status: 'running' | 'succeeded' | 'failed' | 'skipped';
       /** @enum {string} */
       readonly trigger: 'schedule' | 'manual' | 'rule' | 'tag';
+      /**
+       * Format: date-time
+       * @description Set while a command waits for its computer. It runs once when the computer is back before this time, and else it failed
+       */
+      readonly waitUntil?: string;
+      /** @description Whether it waited for its computer. Absent for several runs in one entry */
+      readonly waited?: boolean;
       /**
        * Format: date-time
        * @description When the hub woke the computer for this prompt. Absent for several runs in one entry

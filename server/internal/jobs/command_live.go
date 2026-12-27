@@ -105,6 +105,14 @@ func (s *Service) stopRun(ctx context.Context, input *OutputInput) (*core.Empty,
 		return nil, errRunIsOver
 	}
 	s.noteCommand(ctx, stopAction, job.ID)
+	isOff, err := s.endWait(ctx, s.queries, job.ID, run.ID, statusSkipped, takenOff)
+	if err != nil {
+		return nil, err
+	}
 	s.active.cancel(job.ID, errStoppedByHand)
+	if isOff {
+		s.dependencies.Push.Withdraw(endKey(job.ID))
+		s.publish(job.ID)
+	}
 	return nil, nil
 }

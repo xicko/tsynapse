@@ -5,6 +5,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs"
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -49,8 +51,15 @@ func ask[Answer any](t *testing.T, joined tailnet, caller identity.Caller, metho
 	return coretest.Decode[Answer](t, recorder.Body.Bytes())
 }
 
-func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.T) {
-	t.Parallel()
+type commandHub struct {
+	tailnet
+	home, owner identity.Caller
+	executor    node.Executor
+	trust       string
+}
+
+func newCommandHub(t *testing.T) commandHub {
+	t.Helper()
 	home := identity.Caller{Login: "me@example.com", DeviceID: "nHOME1CNTRL", DeviceName: "home.example.ts.net"}
 	owner := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	joined := newTailnet(t, config.Hub{Environment: config.Production, AllowedLogins: []string{owner.Login}})
@@ -60,8 +69,14 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	joined.runJobs(t)
 	executor := terminal.New(config.Node{}, slog.New(slog.DiscardHandler))
 	t.Cleanup(executor.Close)
-	joined.link(t, home, executor)
-	trust := "/nodes/" + home.DeviceID + "/trust/terminal"
+	return commandHub{tailnet: joined, home: home, owner: owner, executor: executor, trust: "/nodes/" + home.DeviceID + "/trust/terminal"}
+}
+
+func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.T) {
+	t.Parallel()
+	joined := newCommandHub(t)
+	home, owner, trust := joined.home, joined.owner, joined.trust
+	joined.link(t, home, joined.executor)
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodPut, trust, ""), http.StatusNoContent)
 
 	folder := t.TempDir()
@@ -71,7 +86,7 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved := ask[jobs.Job](t, joined, home, http.MethodPost, "/jobs", string(wanted), http.StatusCreated)
+	saved := ask[jobs.Job](t, joined.tailnet, home, http.MethodPost, "/jobs", string(wanted), http.StatusCreated)
 	runs := "/jobs/" + saved.ID + "/runs"
 	coretest.WantStatus(t, joined.send(t, home, http.MethodPost, runs, ""), http.StatusConflict)
 	read, err := json.Marshal(map[string]any{"updatedAt": saved.UpdatedAt})
@@ -79,23 +94,23 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 		t.Fatal(err)
 	}
 	coretest.WantStatus(t, joined.send(t, home, http.MethodPut, "/jobs/"+saved.ID+"/yes", string(read)), http.StatusForbidden)
-	if allowed := ask[jobs.Job](t, joined, owner, http.MethodPut, "/jobs/"+saved.ID+"/yes", string(read), http.StatusOK); allowed.WaitsForYes {
+	if allowed := ask[jobs.Job](t, joined.tailnet, owner, http.MethodPut, "/jobs/"+saved.ID+"/yes", string(read), http.StatusOK); allowed.WaitsForYes {
 		t.Fatalf("the command still waits: %+v", allowed)
 	}
 
 	ended := func() *jobs.JobRun {
-		last := ask[jobs.Job](t, joined, owner, http.MethodGet, "/jobs/"+saved.ID, "", http.StatusOK).LastRun
+		last := ask[jobs.Job](t, joined.tailnet, owner, http.MethodGet, "/jobs/"+saved.ID, "", http.StatusOK).LastRun
 		if last == nil || last.Status == "running" {
 			return nil
 		}
 		return last
 	}
-	run := ask[jobs.JobRun](t, joined, home, http.MethodPost, runs, "", http.StatusAccepted)
+	run := ask[jobs.JobRun](t, joined.tailnet, home, http.MethodPost, runs, "", http.StatusAccepted)
 	until.True(t, "the command ended", func() bool { return ended() != nil })
 	if last := ended(); last.ID != run.ID || last.Status != "failed" || last.ExitCode == nil || *last.ExitCode != 4 || !last.HasOutput {
 		t.Fatalf("the run is %+v", last)
 	}
-	printed := ask[jobs.JobOutput](t, joined, owner, http.MethodGet, runs+"/"+run.ID+"/output", "", http.StatusOK).Text
+	printed := ask[jobs.JobOutput](t, joined.tailnet, owner, http.MethodGet, runs+"/"+run.ID+"/output", "", http.StatusOK).Text
 	if lines := strings.Fields(printed); len(lines) != 2 || lines[0] != "2" || !strings.HasSuffix(lines[1], folder) {
 		t.Fatalf("it printed %q", printed)
 	}
@@ -106,10 +121,10 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	ask[jobs.Job](t, joined, owner, http.MethodPatch, "/jobs/"+saved.ID, string(slow), http.StatusOK)
-	long := ask[jobs.JobRun](t, joined, owner, http.MethodPost, runs, "", http.StatusAccepted)
+	ask[jobs.Job](t, joined.tailnet, owner, http.MethodPatch, "/jobs/"+saved.ID, string(slow), http.StatusOK)
+	long := ask[jobs.JobRun](t, joined.tailnet, owner, http.MethodPost, runs, "", http.StatusAccepted)
 	until.True(t, "it shows what it prints while it runs", func() bool {
-		return ask[jobs.JobOutput](t, joined, owner, http.MethodGet, runs+"/"+long.ID+"/output", "", http.StatusOK).Text == "begun"
+		return ask[jobs.JobOutput](t, joined.tailnet, owner, http.MethodGet, runs+"/"+long.ID+"/output", "", http.StatusOK).Text == "begun"
 	})
 	written, err := os.ReadFile(filepath.Join(folder, "process"))
 	if err != nil {
@@ -124,9 +139,51 @@ func TestASavedCommandRunsInTheShellOfItsComputerOnceAPhoneAllowedIt(t *testing.
 	until.True(t, "its run is over", func() bool { last := ended(); return last != nil && last.ID == long.ID })
 
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodDelete, trust, ""), http.StatusNoContent)
-	again := ask[jobs.JobRun](t, joined, owner, http.MethodPost, runs, "", http.StatusAccepted)
+	again := ask[jobs.JobRun](t, joined.tailnet, owner, http.MethodPost, runs, "", http.StatusAccepted)
 	until.True(t, "the run without trust ended", func() bool { last := ended(); return last != nil && last.ID == again.ID })
 	if last := ended(); last.Status != "failed" || last.ExitCode != nil || !strings.Contains(last.Message, "terminal") {
 		t.Fatalf("without trust the run is %+v", last)
+	}
+}
+
+func TestASavedCommandWaitsUntilItsComputerIsLinkedAgainAndRunsOnce(t *testing.T) {
+	t.Parallel()
+	joined := newCommandHub(t)
+	home, owner := joined.home, joined.owner
+	leave := startNode(t, joined.handlerFor(home), joined.executor)
+	until.True(t, "the computer is linked", func() bool { return joined.lists(t, home) })
+	coretest.WantStatus(t, joined.send(t, owner, http.MethodPut, joined.trust, ""), http.StatusNoContent)
+
+	folder := t.TempDir()
+	wanted, err := json.Marshal(map[string]any{"name": "Note it", "kind": "command", "parameters": map[string]any{
+		"command": map[string]any{"nodeId": home.DeviceID, "folder": folder, "line": "echo ran >>runs", "waitHours": 1},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := ask[jobs.Job](t, joined.tailnet, owner, http.MethodPost, "/jobs", string(wanted), http.StatusCreated)
+	last := func() jobs.JobRun {
+		return *ask[jobs.Job](t, joined.tailnet, owner, http.MethodGet, "/jobs/"+saved.ID, "", http.StatusOK).LastRun
+	}
+
+	leave()
+	until.True(t, "the computer is away", func() bool { return !joined.lists(t, home) })
+	run := ask[jobs.JobRun](t, joined.tailnet, owner, http.MethodPost, "/jobs/"+saved.ID+"/runs", "", http.StatusAccepted)
+	until.True(t, "the run waits", func() bool { return last().WaitUntil != nil })
+	if _, err := os.Stat(filepath.Join(folder, "runs")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("it ran without its computer: %v", err)
+	}
+
+	for range 2 {
+		leave = startNode(t, joined.handlerFor(home), joined.executor)
+		until.True(t, "the run ended", func() bool { return last().Status == "succeeded" })
+		leave()
+		until.True(t, "the computer is away again", func() bool { return !joined.lists(t, home) })
+	}
+	if ended := last(); ended.ID != run.ID || ended.WaitUntil != nil || ended.Count != 0 {
+		t.Fatalf("the run is %+v", ended)
+	}
+	if written, err := os.ReadFile(filepath.Join(folder, "runs")); err != nil || string(written) != "ran\n" {
+		t.Fatalf("it wrote %q, %v", written, err)
 	}
 }

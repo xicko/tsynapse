@@ -28,9 +28,10 @@ type outcome struct {
 	message string
 	healthy *bool
 	command *commandEnd
+	waits   bool
 }
 
-func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun) outcome {
+func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun, isBack bool) outcome {
 	parameters, err := parametersOf(job)
 	if err != nil {
 		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
@@ -44,10 +45,14 @@ func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun) 
 	case kindHealthCheck:
 		return s.checkHealth(ctx, job, run.ID, parameters.URL)
 	case kindCommand:
-		return s.runCommand(ctx, job, run, parameters.Command)
+		return s.runCommand(ctx, job, run, parameters.Command, isBack)
 	default:
 		return outcome{failed: true, message: "this kind of job is not known"}
 	}
+}
+
+func endKey(jobID uuid.UUID) string {
+	return "job:" + jobID.String()
 }
 
 func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body, message string) outcome {
@@ -57,7 +62,7 @@ func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body
 		Title:     job.Name,
 		Body:      body,
 		Category:  pushCategory,
-		Key:       "job:" + job.ID.String(),
+		Key:       endKey(job.ID),
 		Reference: referenceTo(job.ID, runID),
 		Urgent:    true,
 		ExpiresAt: s.dependencies.Now().Add(usefulFor[job.Kind]),

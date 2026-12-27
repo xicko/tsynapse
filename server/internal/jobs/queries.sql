@@ -152,7 +152,7 @@ SELECT text, left_out FROM job_outputs WHERE job_id = sqlc.arg('job_id') AND run
 -- name: FailRunningRuns :many
 UPDATE job_runs
 SET status = 'failed', message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz
-WHERE status = 'running' AND job_id = coalesce(sqlc.narg('job_id'), job_id)
+WHERE status = 'running' AND wait_until IS NULL AND job_id = coalesce(sqlc.narg('job_id'), job_id)
     AND job_id IN (SELECT id FROM jobs WHERE kind <> 'agent_prompt')
 RETURNING job_id;
 
@@ -212,3 +212,41 @@ DELETE FROM jobs WHERE over = 'done' AND over_at < sqlc.arg('before') RETURNING 
 SELECT job_runs.* FROM job_runs
 JOIN jobs ON jobs.id = job_runs.job_id
 WHERE job_runs.job_id = $1 AND job_runs.status = 'running' AND jobs.kind = 'agent_prompt';
+
+-- name: GetWaitingRun :one
+SELECT * FROM job_runs WHERE job_id = $1 AND status = 'running' AND waits_in IS NOT NULL AND wait_until IS NOT NULL;
+
+-- name: ListWaitingRuns :many
+SELECT job_runs.job_id, job_runs.id, job_runs.wait_until::timestamptz AS wait_until, job_runs.asked_at,
+    (jobs.parameters -> 'command' ->> 'nodeId')::text AS node_id
+FROM job_runs
+JOIN jobs ON jobs.id = job_runs.job_id
+WHERE job_runs.status = 'running' AND job_runs.waits_in IS NOT NULL AND job_runs.wait_until IS NOT NULL
+ORDER BY job_runs.wait_until;
+
+-- name: LetRunWait :execrows
+UPDATE job_runs
+SET wait_until = sqlc.arg('wait_until')::timestamptz, asked_at = NULL, message = sqlc.arg('message'),
+    waits_in = (SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname = current_database())
+WHERE job_id = sqlc.arg('job_id') AND job_runs.id = sqlc.arg('id') AND status = 'running'
+    AND EXISTS (SELECT 1 FROM jobs WHERE jobs.id = job_runs.job_id AND jobs.parameters = sqlc.arg('parameters'));
+
+-- name: BeginWaitingRun :execrows
+UPDATE job_runs SET wait_until = NULL, asked_at = NULL, message = ''
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running' AND wait_until > sqlc.arg('at')::timestamptz;
+
+-- name: AskForWaitingRun :execrows
+UPDATE job_runs SET asked_at = sqlc.arg('at')::timestamptz, message = sqlc.arg('message')
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running' AND wait_until > sqlc.arg('at')::timestamptz AND asked_at IS NULL;
+
+-- name: EndWaitingRun :execrows
+UPDATE job_runs
+SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz, wait_until = NULL, asked_at = NULL
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running' AND waits_in IS NOT NULL AND wait_until IS NOT NULL;
+
+-- name: EndWaitsOfAnotherDatabase :many
+UPDATE job_runs
+SET status = 'failed', message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz, wait_until = NULL, asked_at = NULL
+WHERE status = 'running' AND wait_until IS NOT NULL
+    AND waits_in <> (SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname = current_database())
+RETURNING job_id;

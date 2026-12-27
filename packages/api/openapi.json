@@ -7775,7 +7775,7 @@
         "additionalProperties": false,
         "properties": {
           "asksFirst": {
-            "description": "Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask",
+            "description": "Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask, but a run that waited for its computer does",
             "type": "boolean"
           },
           "folder": {
@@ -7815,6 +7815,13 @@
             "maxLength": 64,
             "minLength": 1,
             "type": "string"
+          },
+          "waitHours": {
+            "description": "How long a run waits for its computer when that is away and could not be woken. It then runs once when the computer is back. Without it, the run fails at once",
+            "format": "int32",
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
           },
           "wake": {
             "description": "Wake the computer first when it is off or asleep, once for each run. Only a computer of the one who allowed the command, and only while waking is on in the settings",
@@ -7896,6 +7903,11 @@
       "JobRun": {
         "additionalProperties": false,
         "properties": {
+          "asksSince": {
+            "description": "When the computer of a command with asksFirst was back. The run waits for a press with confirmed",
+            "format": "date-time",
+            "type": "string"
+          },
           "count": {
             "description": "Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run",
             "format": "int32",
@@ -7928,7 +7940,7 @@
             "type": "string"
           },
           "message": {
-            "description": "The result, or what a prompt that did not go out yet waits for",
+            "description": "The result, or what a run that did not start yet waits for",
             "type": "string"
           },
           "sessionId": {
@@ -7945,7 +7957,7 @@
             "type": "string"
           },
           "status": {
-            "description": "skipped only for agent_prompt: the prompt did not go out",
+            "description": "skipped: a prompt did not go out, or a command that waited for its computer was taken off, changed, paused or overtaken by its next time",
             "enum": [
               "running",
               "succeeded",
@@ -7962,6 +7974,15 @@
               "tag"
             ],
             "type": "string"
+          },
+          "waitUntil": {
+            "description": "Set while a command waits for its computer. It runs once when the computer is back before this time, and else it failed",
+            "format": "date-time",
+            "type": "string"
+          },
+          "waited": {
+            "description": "Whether it waited for its computer. Absent for several runs in one entry",
+            "type": "boolean"
           },
           "wokenAt": {
             "description": "When the hub woke the computer for this prompt. Absent for several runs in one entry",
@@ -23170,7 +23191,7 @@
             "description": "Error"
           }
         },
-        "summary": "Run a job now",
+        "summary": "Run a job now. A run that waits for its computer is tried again and stays the only one",
         "tags": [
           "jobs"
         ]
@@ -23265,7 +23286,7 @@
             "description": "Error"
           }
         },
-        "summary": "Stop the command of a run",
+        "summary": "Stop the command of a run, or take off a run that waits",
         "tags": [
           "jobs"
         ]

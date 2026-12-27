@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -42,6 +43,7 @@ type Service struct {
 	requests     chan startRequest
 	stopped      chan struct{}
 	prompted     chan struct{}
+	returned     chan struct{}
 	tell         core.TellMoment
 }
 
@@ -59,6 +61,7 @@ func New(dependencies core.Dependencies, waker core.JobWaker) *Service {
 		requests:     make(chan startRequest),
 		stopped:      make(chan struct{}),
 		prompted:     make(chan struct{}, 1),
+		returned:     make(chan struct{}, 1),
 		tell:         func(core.Moment) {},
 	}
 	service.ask = service.askComputer
@@ -76,6 +79,7 @@ func (s *Service) Run(ctx context.Context) error {
 
 	s.endInterruptedRuns(ctx)
 	running.Go(func() { s.runPrompts(ctx) })
+	running.Go(func() { s.runWaits(ctx) })
 	var scheduled timetable
 	handled := s.dependencies.Now()
 	for {
@@ -124,7 +128,11 @@ func (s *Service) failInterruptedRuns(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("fail the runs that the last stop interrupted: %w", err)
 	}
-	for _, jobID := range jobIDs {
+	restored, err := s.queries.EndWaitsOfAnotherDatabase(ctx, store.EndWaitsOfAnotherDatabaseParams{Message: backupWasBrought, At: s.dependencies.Now()})
+	if err != nil {
+		return fmt.Errorf("end the runs that waited in a restored backup: %w", err)
+	}
+	for _, jobID := range slices.Concat(jobIDs, restored) {
 		s.publish(jobID)
 	}
 	return nil

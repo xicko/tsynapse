@@ -37,3 +37,7 @@ Jobs, reminders, checks and prompts for later.
 | A saved command may take 6 hours, and one of an agent 10 minutes as before | A backup takes longer than 10 minutes. A person sees it run and can stop it, while an agent waits for the answer and nobody looks |
 | A new command wakes its computer first, and the form has a switch for it. One that existed before does not | Whoever presses a command wants it to run, and a press that only says "not connected" sends them to another page to wake the computer and back. Nobody agreed to it for an older one |
 | A computer that is on but has no `tsyn` yet gets 30 seconds, and no wake packet | It may have been woken a moment ago, and its node links some seconds after Tailscale does |
+| A command waits for its computer only when somebody chose that | Whoever pressed it may have done the work in another way by then, and a command that runs hours later on its own surprises |
+| A command that waits is an open run, not an entry in a queue of its own | The page, the history, the way to end it and the message at the end exist for runs. Fleet and Syncro show such a run in their lists too, and a second list would have to be found first |
+| At most one run of a command waits, and the next time of its schedule replaces it | Several of them would do the same thing one after the other when the computer is back |
+| A command that began is never repeated, also when nobody knows how it ended | It may have done half of its work. A press repeats it when that is right |

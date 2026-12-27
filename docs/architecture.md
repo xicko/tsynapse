@@ -28,6 +28,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
 | [devices.md](architecture/devices.md) | devices, places, waking and turning off |
 | [rules.md](architecture/rules.md) | what the hub does by itself when something happens |
+| [saved-commands.md](architecture/saved-commands.md) | what a saved command does while its computer is away |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |

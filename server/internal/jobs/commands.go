@@ -89,15 +89,16 @@ func (s *Service) pressCommand(ctx context.Context, jobID uuid.UUID, why cause) 
 	return run, err
 }
 
-func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRun, wanted *JobCommand) outcome {
+func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRun, wanted *JobCommand, isBack bool) outcome {
 	if wanted == nil {
 		return outcome{failed: true, message: "the parameters could not be read"}
 	}
-	if run.Trigger == triggerSchedule {
+	if run.Trigger == triggerSchedule || isBack {
 		s.noteCommand(ctx, commandAction, job.ID)
 	}
-	result, told := s.commandOutcome(ctx, job, run.ID, wanted)
-	if ctx.Err() != nil || !result.failed && nobodyWaits(run) {
+	result, told := s.commandOutcome(ctx, commandCall{job: job, run: run, wanted: wanted, isBack: isBack})
+	waitedBefore := result.waits && run.WaitUntil != nil
+	if ctx.Err() != nil || waitedBefore || run.Trigger == triggerSchedule && !result.failed {
 		return result
 	}
 	if sent := s.push(ctx, job, run.ID, told, ""); sent.failed {
@@ -106,11 +107,8 @@ func (s *Service) runCommand(ctx context.Context, job store.Job, run store.JobRu
 	return result
 }
 
-func nobodyWaits(run store.JobRun) bool {
-	return run.Trigger == triggerSchedule || run.Trigger == string(core.SourceRule)
-}
-
-func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.UUID, wanted *JobCommand) (result outcome, told string) {
+func (s *Service) commandOutcome(ctx context.Context, call commandCall) (result outcome, told string) {
+	job, wanted := call.job, call.wanted
 	failed := func(reason string) (outcome, string) {
 		return outcome{failed: true, message: reason}, "Did not run: " + reason
 	}
@@ -126,15 +124,22 @@ func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.
 		return failed("its computer could not be read")
 	}
 	name := core.ShortName(computer.Name)
-	live, end := s.live.begin(runID)
+	call.computer = computer
+	live, end := s.live.begin(call.run.ID)
 	defer end()
-	ran, err := s.callAwake(ctx, job, runID, computer, wanted, live.hear)
+	ran, err := s.callAwake(ctx, call, live.hear)
 	if err == nil {
 		return outcomeOf(ran, name)
+	}
+	if errors.Is(err, errWaitsNoLonger) {
+		return outcome{waits: true}, ""
 	}
 	reason := whyNotRun(err, name)
 	if ctx.Err() != nil {
 		reason = whyStopped(ctx)
+	}
+	if didNotStart(err) && s.letWait(ctx, call, reason) {
+		return outcome{waits: true}, whenItRuns(name, wanted)
 	}
 	result, told = failed(reason)
 	printed := live.shown()
@@ -145,6 +150,18 @@ func (s *Service) commandOutcome(ctx context.Context, job store.Job, runID uuid.
 		told = "Broke off on " + name
 	}
 	return result, told
+}
+
+func didNotStart(err error) bool {
+	var asleep *stillAsleepError
+	return errors.Is(err, nodelink.ErrDisconnected) || errors.As(err, &asleep)
+}
+
+func whenItRuns(name string, wanted *JobCommand) string {
+	if wanted.AsksFirst {
+		return name + " is away. It asks again when it is back"
+	}
+	return name + " is away. It runs when it is back"
 }
 
 func mayHaveRun(err error) bool {

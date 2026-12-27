@@ -170,6 +170,7 @@ type harness struct {
 	site         *site
 	agents       *agentsStandIn
 	computer     *computerStandIn
+	links        *linksStandIn
 	shell        *shellStandIn
 	giver        giverStandIn
 	moments      momentsTold
@@ -205,6 +206,8 @@ func newHarness(t *testing.T, start string) *harness {
 	hub.dependencies.Prompts = hub.agents
 	hub.computer = &computerStandIn{Devices: fixture.Devices}
 	hub.dependencies.Devices = hub.computer
+	hub.links = &linksStandIn{Nodes: hub.dependencies.Nodes}
+	hub.dependencies.Nodes = hub.links
 	hub.shell = &shellStandIn{}
 	t.Cleanup(hub.stop)
 	hub.keepRunsMinutesApart()
