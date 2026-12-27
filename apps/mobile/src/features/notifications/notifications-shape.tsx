@@ -1,7 +1,9 @@
 import { Group } from '@tsynapse/ui';
 import { Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
 import { SkeletonHeading, SkeletonRow } from '@tsynapse/ui/show/skeleton-rows';
-import { YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
+
+import { PageColumn } from '@/components/page-column';
 
 import { appIconSize } from './app-icon';
 
@@ -24,5 +26,19 @@ export function NotificationsShape() {
         ))}
       </Group>
     </YStack>
+  );
+}
+
+export function NotificationsPageShape() {
+  return (
+    <PageColumn kind="list" gap="$2">
+      <XStack gap="$2">
+        <View flex={1}>
+          <Skeleton width="100%" height="$true" rounded="$4" />
+        </View>
+        <Skeleton width="$true" height="$true" rounded="$4" />
+      </XStack>
+      <NotificationsShape />
+    </PageColumn>
   );
 }

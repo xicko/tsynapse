@@ -26,6 +26,7 @@ import { filterQuery, noFilter, type NotificationApp } from './notification-filt
 import { NotificationList } from './notification-list';
 import { NotificationPage } from './notification-page';
 import { useAway, usePutAway } from './notification-removal';
+import { NotificationsPageShape } from './notifications-shape';
 import { SenderProblems } from './sender-problems';
 import { entriesIn, useNotificationRows } from './use-notification-rows';
 
@@ -95,7 +96,7 @@ export function NotificationsScreen() {
       )}
     >
       <PhoneTrouble />
-      <ArrivesTogether loading="Loading notifications…">
+      <ArrivesTogether loading="Loading notifications…" shape={<NotificationsPageShape />}>
         <View flex={1} gap="$2">
           <PageColumn kind="list" gap="$2">
             <Swap at={selection.choosing ? 'selection' : 'search'}>
