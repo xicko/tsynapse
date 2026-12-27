@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -113,11 +115,7 @@ func (p Program) targetOf(ctx context.Context, folder, branch string) (string, e
 }
 
 func shortName(branch string) string {
-	name := strings.TrimPrefix(branch, savedBranches)
-	if len(name) > longestName {
-		name = strings.ToValidUTF8(name[:longestName], "")
-	}
-	return cmp.Or(name, noBranchName)
+	return cmp.Or(shorten.Bytes(strings.TrimPrefix(branch, savedBranches), longestName), noBranchName)
 }
 
 func (p *Parcel) sealed() string {

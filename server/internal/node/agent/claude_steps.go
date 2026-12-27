@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const claudeCreated = "File created"
@@ -68,7 +69,7 @@ func (c *claudeConversation) starts(block claudeBlock, helper string) {
 		started.starts = c.helpers.begins(block)
 	}
 	c.helpers.uses(helper, block.ID)
-	started.arguments = clipped(render(fields), started.limit())
+	started.arguments = shorten.Counted(render(fields), started.limit())
 	started.lists = slices.Contains(claudeTaskTools, block.Name) && (helper == "" || block.Name != claudeTodos)
 	started.waits = started.lists
 	started.showsData = showsData(block.Name)

@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -96,7 +97,7 @@ func (n *nodeHandlers) crew(ctx context.Context, body json.RawMessage, _ *nodeli
 	if reason, isKnown := whyCrewFailed(err); isKnown {
 		return nodelink.AgentCrewAnswer{Text: reason, Failed: true}, nil
 	}
-	return nil, fmt.Errorf("use %s for session %s: %w", oneLine(ask.Tool, toolLimit), oneLine(ask.SessionID, toolLimit), err)
+	return nil, fmt.Errorf("use %s for session %s: %w", shorten.Line(ask.Tool, toolLimit), shorten.Line(ask.SessionID, toolLimit), err)
 }
 
 func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {

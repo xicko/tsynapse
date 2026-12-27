@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -302,7 +303,7 @@ func (s *Service) giveUp(ctx context.Context, session store.AgentSession, messag
 	_, err = s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		made.add(store.CreateAgentEventsParams{
 			Kind:        kindError,
-			Body:        clipped(body, promptLimit),
+			Body:        shorten.Counted(body, promptLimit),
 			At:          made.now,
 			Attachments: message.Attachments,
 		})

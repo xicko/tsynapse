@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -216,9 +217,8 @@ func nameInFiles(title string, content store.AgentAttachment) string {
 	if given := path.Ext(title); strings.EqualFold(given, ending) || pictureEndings[content.MediaType] != "" && strings.EqualFold(given, ".jpeg") {
 		title = strings.TrimSuffix(title, given)
 	}
-	letters := []rune(title)
-	if len(letters) > savedNameLimit {
-		title = string(letters[:savedNameLimit])
+	if shown := shorten.First(title, savedNameLimit); shown != title {
+		title = shown
 		if end := strings.LastIndexByte(title, ' '); end > 0 {
 			title = title[:end]
 		}

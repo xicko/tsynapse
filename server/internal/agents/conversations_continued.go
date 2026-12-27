@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type ContinueConversationInput struct {
@@ -51,7 +52,7 @@ func (s *Service) goOnWith(ctx context.Context, nodeID, conversationID string, a
 	if err := s.call(ctx, conversationsPatience, nodeID, nodelink.MethodAgentReadConversation, wanted, &kept); err != nil {
 		return store.AgentSession{}, err
 	}
-	asked.title = shortened(storable(kept.Title), titleLimit)
+	asked.title = shorten.To(storable(kept.Title), titleLimit)
 	asked.targets = []AgentTarget{{NodeID: nodeID, Provider: kept.Provider, Directory: kept.Directory}}
 	asked.fork = forkOrder{conversation: conversationID, wish: &nodelink.AgentFork{SessionID: uuid.Nil.String(), Conversation: conversationID, Newest: true}}
 	if asked.key != "" {

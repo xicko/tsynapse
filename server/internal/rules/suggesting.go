@@ -120,13 +120,6 @@ func isTooLong(suggested core.SuggestedRule) bool {
 	return utf8.RuneCountInString(suggested.Name) > longestName || utf8.RuneCountInString(suggested.Trigger.Words) > longestWords
 }
 
-func shortened(sentence string) string {
-	if utf8.RuneCountInString(sentence) <= longestName {
-		return sentence
-	}
-	return string([]rune(sentence)[:longestName-1]) + "…"
-}
-
 func toldToAgent(err error) error {
 	var problem *huma.ErrorModel
 	if !errors.As(err, &problem) || len(problem.Errors) == 0 {

@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -268,7 +269,7 @@ func (s *session) conclude(process *process) {
 			reason = fmt.Sprintf("the agent ended unexpectedly, %s", status)
 		}
 		if output := strings.TrimSpace(process.errors.text()); output != "" {
-			s.add(nodelink.AgentEvent{Kind: "error", Text: clipped(output, outputLimit)}, true)
+			s.add(nodelink.AgentEvent{Kind: "error", Text: shorten.Counted(output, outputLimit)}, true)
 		}
 	}
 	if ending == stateStopped || ending == stateFailed {
@@ -312,7 +313,7 @@ func (s *session) message(text string) {
 	if strings.TrimSpace(text) != "" {
 		s.goesOn()
 		s.answered(nil)
-		event := nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}
+		event := nodelink.AgentEvent{Kind: "message", Text: shorten.Counted(text, messageLimit)}
 		if s.filesNamed != nil {
 			event.Names = s.filesNamed(s.context, s, text)
 		}
@@ -340,7 +341,7 @@ func (s *session) result(used step, done stepResult) {
 		return
 	}
 	event := used.event("result")
-	event.Text, event.Changes = clipped(done.output, used.limit()), done.changes
+	event.Text, event.Changes = shorten.Counted(done.output, used.limit()), done.changes
 	if done.failed {
 		event.Detail = "failed"
 	}
@@ -348,7 +349,7 @@ func (s *session) result(used step, done stepResult) {
 }
 
 func (s *session) problem(text string) {
-	s.add(nodelink.AgentEvent{Kind: "error", Text: clipped(text, outputLimit)}, true)
+	s.add(nodelink.AgentEvent{Kind: "error", Text: shorten.Counted(text, outputLimit)}, true)
 }
 
 func (s *session) resumeWith(token string) {
@@ -442,7 +443,7 @@ func (s *session) fail(reason string) {
 		return
 	}
 	if s.ending == "" {
-		s.ending, s.reason = stateFailed, clipped(reason, reasonLimit)
+		s.ending, s.reason = stateFailed, shorten.Counted(reason, reasonLimit)
 		s.interrupted = s.interrupted || s.lostWhilePaused()
 	}
 	s.mutex.Unlock()

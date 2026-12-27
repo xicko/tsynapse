@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/github"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -71,7 +72,7 @@ func (e *Executor) writeToPullRequest(ctx context.Context, body json.RawMessage,
 		return nodelink.AgentPullRequestDone{}, nil
 	}
 	if held, isHeld := errors.AsType[*github.NotDoneError](err); isHeld {
-		return nodelink.AgentPullRequestDone{Hindrance: string(held.Hindrance), Said: cut(held.Said, saidLimit)}, nil
+		return nodelink.AgentPullRequestDone{Hindrance: string(held.Hindrance), Said: shorten.Bytes(held.Said, saidLimit)}, nil
 	}
 	met, err := e.metOnTheWay(err)
 	return nodelink.AgentPullRequestDone{Obstacle: met}, err

@@ -1,6 +1,6 @@
 package adb
 
-import "strings"
+import "github.com/xicko/tsynapse/server/internal/shorten"
 
 const loggedErrorBytes = 200
 
@@ -13,5 +13,5 @@ func shortened(err error) string {
 	if len(message) <= loggedErrorBytes {
 		return message
 	}
-	return strings.ToValidUTF8(message[:loggedErrorBytes], "") + "..."
+	return shorten.Bytes(message, loggedErrorBytes) + "..."
 }

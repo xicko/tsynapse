@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -181,10 +183,7 @@ func reasonOf(told string) string {
 		if !isFromThere || reason == "" {
 			continue
 		}
-		if len(reason) > longestReason {
-			reason = strings.ToValidUTF8(reason[:longestReason], "")
-		}
-		return reason
+		return shorten.Bytes(reason, longestReason)
 	}
 	return ""
 }

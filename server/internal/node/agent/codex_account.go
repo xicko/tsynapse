@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -117,7 +118,7 @@ func (b codexBucket) credits() *nodelink.AgentCredits {
 		if used != nil {
 			return &nodelink.AgentCredits{
 				Used: used, Limit: limit, Unlimited: own.Limit == codexUnlimited,
-				Unit: cut(visible(cmp.Or(own.Unit, codexCredits)), nameLimit), ResetsAt: momentOf(own.ResetsAt),
+				Unit: shorten.Bytes(visible(cmp.Or(own.Unit, codexCredits)), nameLimit), ResetsAt: momentOf(own.ResetsAt),
 			}
 		}
 	}

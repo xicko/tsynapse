@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -124,5 +126,5 @@ func (l *lastLine) Write(output []byte) (int, error) {
 
 func (l *lastLine) text() string {
 	lines := strings.Split(strings.TrimSpace(strings.ToValidUTF8(string(l.line), "")), "\n")
-	return shortened(strings.TrimSpace(lines[len(lines)-1]), longestReason)
+	return shorten.To(strings.TrimSpace(lines[len(lines)-1]), longestReason)
 }

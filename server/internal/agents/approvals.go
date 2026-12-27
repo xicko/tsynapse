@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -77,7 +78,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	if err != nil {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
 	}
-	tool, summary := oneLine(asked.Tool, toolLimit), storable(asked.Summary)
+	tool, summary := shorten.Line(asked.Tool, toolLimit), storable(asked.Summary)
 	if tool == "" || len(summary) > summaryLimit {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the request needs a tool and a summary of at most %d bytes", summaryLimit)
 	}

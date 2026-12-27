@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -54,7 +55,7 @@ func wholeList(items []nodelink.AgentTask) (nodelink.AgentTasks, bool) {
 }
 
 func taskOf(id, text, state string) nodelink.AgentTask {
-	return nodelink.AgentTask{ID: cut(id, nameLimit), Text: firstLine(text), State: taskStates[state]}
+	return nodelink.AgentTask{ID: shorten.Bytes(id, nameLimit), Text: firstLine(text), State: taskStates[state]}
 }
 
 type listedTask struct {

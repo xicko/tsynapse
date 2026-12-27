@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -72,8 +73,8 @@ func tidyCommands(found []nodelink.AgentCommand) []nodelink.AgentCommand {
 		if !isPlain || slices.ContainsFunc(tidy, func(known nodelink.AgentCommand) bool { return known.Name == command.Name }) || len(tidy) >= mostCommands {
 			continue
 		}
-		command.About = cut(visible(strings.Join(strings.Fields(command.About), " ")), commandAbout)
-		command.Hint = cut(visible(strings.Join(strings.Fields(command.Hint), " ")), nameLimit)
+		command.About = shorten.Bytes(visible(strings.Join(strings.Fields(command.About), " ")), commandAbout)
+		command.Hint = shorten.Bytes(visible(strings.Join(strings.Fields(command.Hint), " ")), nameLimit)
 		tidy = append(tidy, command)
 	}
 	slices.SortStableFunc(tidy, func(left, right nodelink.AgentCommand) int { return cmp.Compare(left.Name, right.Name) })

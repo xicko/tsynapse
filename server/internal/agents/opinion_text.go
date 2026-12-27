@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -98,7 +99,7 @@ func (s *Service) opinionText(ctx context.Context, judged store.AgentSession, ab
 		opinionOpening + ", " + nameOf(judged.Provider) + ". A program put this message together from its session.",
 		s.firstPrompt(ctx, judged, judged),
 		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
-		section("The "+about.name()+" to look at", clipped(result, judgedLimit)),
+		section("The "+about.name()+" to look at", shorten.Counted(result, judgedLimit)),
 	}
 	if about.approval == nil {
 		parts = append(parts, s.workDone(ctx, judged)...)
@@ -133,7 +134,7 @@ func (s *Service) differences(ctx context.Context, judged store.AgentSession, fi
 				return fmt.Errorf("compare a file: %w", err)
 			}
 			if told.Diff != "" {
-				compared[index] = "## " + oneLine(file.Path, detailLimit) + "\n\n" + clipped(told.Diff, fileDiffLimit)
+				compared[index] = "## " + shorten.Line(file.Path, detailLimit) + "\n\n" + shorten.Counted(told.Diff, fileDiffLimit)
 			}
 			return nil
 		})
@@ -141,7 +142,7 @@ func (s *Service) differences(ctx context.Context, judged store.AgentSession, fi
 	if err := group.Wait(); err != nil {
 		s.logger.Info("a second opinion does not get all differences", "session", judged.ID, "error", err)
 	}
-	return clipped(paragraphs(compared...), allDiffsLimit)
+	return shorten.Counted(paragraphs(compared...), allDiffsLimit)
 }
 
 func (s *Service) opinionRequest(ctx context.Context, session store.AgentSession) (string, error) {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backups/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/version"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -83,7 +84,7 @@ func (s *Service) make(ctx context.Context, settings store.GetSettingsRow) error
 	}
 	run.FinishedAt = s.dependencies.Now()
 	if problem != nil {
-		reason := brief(problem.Error())
+		reason := shorten.To(problem.Error(), longestProblem)
 		run.Problem = &reason
 		s.dependencies.Logger.Error("save the data of the hub", "error", problem)
 	}
@@ -158,14 +159,6 @@ func (s *Service) conclude(problem error) {
 		s.retry = min(max(s.retry*retryFactor, firstRetry), lastRetry)
 		s.retryAt = s.dependencies.Now().Add(s.retry)
 	}
-}
-
-func brief(text string) string {
-	letters := []rune(text)
-	if len(letters) <= longestProblem {
-		return text
-	}
-	return string(letters[:longestProblem-1]) + "…"
 }
 
 func inWords(duration time.Duration) wording.Text {

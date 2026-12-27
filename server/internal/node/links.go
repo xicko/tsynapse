@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -102,13 +103,5 @@ func ReportLinked(logger *slog.Logger, device string, capabilities []nodelink.Ca
 }
 
 func brief(reason error) string {
-	return shorten(fmt.Sprint(reason))
-}
-
-func shorten(said string) string {
-	text := []rune(said)
-	if len(text) <= longestReason {
-		return string(text)
-	}
-	return string(text[:longestReason-1]) + "…"
+	return shorten.To(fmt.Sprint(reason), longestReason)
 }

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -97,7 +99,7 @@ func textOf(lines []chatLine) string {
 	for {
 		text := joinedLines(lines)
 		if len(lines) == 1 || len([]rune(text)) <= pushTextLimit {
-			return shortened(text, pushTextLimit)
+			return shorten.To(text, pushTextLimit)
 		}
 		lines = lines[1:]
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -105,7 +106,7 @@ func excerptOf(text string, words []string) AgentExcerpt {
 	return AgentExcerpt{
 		Before: endOf(characters[:start], excerptBefore),
 		Match:  string(characters[start:end]),
-		After:  shortened(string(characters[end:]), excerptAfter),
+		After:  shorten.To(string(characters[end:]), excerptAfter),
 	}
 }
 

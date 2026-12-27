@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 func TestLongNumbersAndLinksAreTakenOut(t *testing.T) {
@@ -81,7 +82,7 @@ func TestAnAnswerIsCutToAFewPlainSentences(t *testing.T) {
 		"  \n":                                                     "",
 		"482913":                                                   "",
 		"Short one. " + long + ".":                                 "Short one.",
-		long:                                                       shortened(strings.TrimSpace(long), longestAnswer),
+		long:                                                       shorten.To(strings.TrimSpace(long), longestAnswer),
 	} {
 		if got := Clean(answer); got != want {
 			t.Errorf("cleaned %.40q to %q, want %q", answer, got, want)

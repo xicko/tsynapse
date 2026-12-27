@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -41,12 +42,12 @@ func (c *change) addHelperStep(ctx context.Context, helper *heldHelper, event no
 		}
 	}
 	entry := store.CreateAgentHelperEventsParams{
-		Kind: event.Kind, Body: clipped(storable(event.Text), limit), Tool: oneLine(event.Tool, toolLimit), Detail: clipped(storable(event.Detail), limit),
+		Kind: event.Kind, Body: shorten.Counted(storable(event.Text), limit), Tool: shorten.Line(event.Tool, toolLimit), Detail: shorten.Counted(storable(event.Detail), limit),
 		At: c.moment(event.At), Call: step.Call, Action: step.Action, About: step.About, Changes: step.Changes,
 	}
 	if event.Kind == kindTool {
 		helper.Steps++
-		helper.NewestAction, helper.NewestTool, helper.NewestAbout = entry.Action, entry.Tool, oneLine(entry.About, helperAboutLimit)
+		helper.NewestAction, helper.NewestTool, helper.NewestAbout = entry.Action, entry.Tool, shorten.Line(entry.About, helperAboutLimit)
 		if event.Helper != nil {
 			nested, err := c.beginHelper(ctx, helper, *event.Helper, entry.At, current)
 			if err != nil {
@@ -69,7 +70,7 @@ func (c *change) addHelperText(helper *heldHelper, kind, text string, at time.Ti
 	if strings.TrimSpace(text) == "" {
 		return
 	}
-	c.addToHelper(helper, store.CreateAgentHelperEventsParams{Kind: kind, Body: clipped(storable(text), helperTextLimit), At: at})
+	c.addToHelper(helper, store.CreateAgentHelperEventsParams{Kind: kind, Body: shorten.Counted(storable(text), helperTextLimit), At: at})
 }
 
 func (c *change) addToHelper(helper *heldHelper, entry store.CreateAgentHelperEventsParams) {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -57,7 +58,7 @@ func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEven
 	}
 	entry.Action = known(event.Action, stepActions, otherAction)
 	about, _, _ := strings.Cut(storable(event.About), "\n")
-	entry.About = shortened(about, aboutLimit)
+	entry.About = shorten.To(about, aboutLimit)
 	if len(event.Changes) == 0 {
 		return false, nil
 	}
@@ -95,8 +96,8 @@ func toChange(change nodelink.AgentChange, limit int) AgentChange {
 	}
 	return AgentChange{
 		Kind:    changeKind(change.Kind),
-		Path:    shortened(storable(change.Path), pathLimit),
-		From:    shortened(storable(change.From), pathLimit),
+		Path:    shorten.To(storable(change.Path), pathLimit),
+		From:    shorten.To(storable(change.From), pathLimit),
 		Added:   max(change.Added, 0),
 		Removed: max(change.Removed, 0),
 		Diff:    diff,

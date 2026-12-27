@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 var (
@@ -115,7 +116,7 @@ func mayArchive(ctx context.Context, queries *store.Queries, session store.Agent
 func (w wishes) in(session store.AgentSession) store.OrganizeAgentSessionParams {
 	placed := store.OrganizeAgentSessionParams{ID: session.ID, Title: session.Title, Pinned: session.Pinned, Archived: session.Archived, HandsOver: session.HandsOver, TitleBy: session.TitleBy}
 	if w.title != nil {
-		placed.Title = cmp.Or(oneLine(*w.title, titleLimit), usualTitle(session))
+		placed.Title = cmp.Or(shorten.Line(*w.title, titleLimit), usualTitle(session))
 		placed.TitleBy = writerOfTitle(*w.title, titleByPerson)
 	}
 	if w.pinned != nil {

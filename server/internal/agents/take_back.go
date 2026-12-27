@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -172,7 +173,7 @@ func turnTakenBack(found nodelink.AgentTakeBack, err error) (*PrivateOutput[Agen
 	changes := toFolderChanges(found.Changes)
 	answer := AgentTakeBack{
 		Obstacle: known(found.Obstacle, takeBackObstacles, nodelink.ObstacleUnreadable), TakenBack: found.Done, State: found.State,
-		Turn: max(found.Turn, 0), TakesBack: max(found.TakesBack, 0), Prompt: shortened(found.Prompt, turnPromptMax),
+		Turn: max(found.Turn, 0), TakesBack: max(found.TakesBack, 0), Prompt: shorten.To(found.Prompt, turnPromptMax),
 		Files: changes.Files, Unlisted: changes.Unlisted, Added: changes.Added, Removed: changes.Removed,
 		Stays: []AgentStayingFile{}, StaysUnlisted: max(found.StaysUnlisted, 0),
 		Arrived: max(found.Arrived, 0), Commits: max(found.Commits, 0), Pushed: max(found.Pushed, 0),

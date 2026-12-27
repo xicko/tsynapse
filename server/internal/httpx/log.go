@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -59,7 +60,7 @@ func logRequests(logger *slog.Logger) handlerFunc {
 				"status", statusFor(request, wrapped),
 				"bytes", wrapped.BytesWritten(),
 				"duration", took,
-				"app", shortened(request.UserAgent()),
+				"app", shorten.Bytes(request.UserAgent(), longestAppName),
 			}
 			if known.caller.DeviceID != "" {
 				fields = append(fields, "device", known.caller.DeviceID, "name", known.caller.DeviceName)
@@ -86,13 +87,6 @@ func isTransfer(request *http.Request, response middleware.WrapResponseWriter) b
 	status := response.Status()
 	return status == http.StatusSwitchingProtocols || status == statusOfASocket ||
 		request.ContentLength > largeTransfer || response.BytesWritten() > largeTransfer
-}
-
-func shortened(app string) string {
-	if len(app) > longestAppName {
-		return app[:longestAppName]
-	}
-	return app
 }
 
 func addressOf(remote string) string {

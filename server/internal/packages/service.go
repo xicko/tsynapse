@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/packages/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -162,7 +163,7 @@ func merge(before []PackageList, told []nodelink.PackageList, now time.Time) []P
 		if !list.Manager.IsKnown() || slices.ContainsFunc(merged, isOf(string(list.Manager))) {
 			continue
 		}
-		fresh := PackageList{Manager: string(list.Manager), Packages: namesIn(list), ReadAt: now, Problem: shortened(list.Problem)}
+		fresh := PackageList{Manager: string(list.Manager), Packages: namesIn(list), ReadAt: now, Problem: shorten.First(list.Problem, longestReason)}
 		if at := slices.IndexFunc(before, isOf(fresh.Manager)); at >= 0 && fresh.Problem != "" && len(fresh.Packages) == 0 {
 			fresh.Packages, fresh.ReadAt = before[at].Packages, before[at].ReadAt
 		}
@@ -207,9 +208,4 @@ func namesIn(list nodelink.PackageList) []Package {
 		}
 	}
 	return names
-}
-
-func shortened(reason string) string {
-	letters := []rune(reason)
-	return string(letters[:min(len(letters), longestReason)])
 }

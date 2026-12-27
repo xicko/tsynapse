@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -100,12 +100,5 @@ func told(does string) string {
 	shown := strings.Join(strings.FieldsFunc(does, func(letter rune) bool {
 		return unicode.IsSpace(letter) || unicode.IsControl(letter) || unicode.Is(unicode.Cf, letter)
 	}), " ")
-	if len(shown) <= longestDoes {
-		return shown
-	}
-	end := longestDoes
-	for !utf8.RuneStart(shown[end]) {
-		end--
-	}
-	return shown[:end]
+	return shorten.Bytes(shown, longestDoes)
 }

@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const longestReason = 300
@@ -29,16 +30,12 @@ func lacking(offered nodelink.Offer) []UnavailableCapability {
 }
 
 func readable(reason string) string {
-	plain := []rune(strings.Map(func(character rune) rune {
+	return shorten.To(strings.Map(func(character rune) rune {
 		if unicode.IsPrint(character) {
 			return character
 		}
 		return ' '
-	}, reason))
-	if len(plain) > longestReason {
-		return string(plain[:longestReason-1]) + "…"
-	}
-	return string(plain)
+	}, reason), longestReason)
 }
 
 func storedLacks(encoded []byte) ([]UnavailableCapability, error) {

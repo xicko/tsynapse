@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -320,7 +321,7 @@ func explain(err error) string {
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
-		return oneLine(refused.Message, detailLimit)
+		return shorten.Line(refused.Message, detailLimit)
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return "the computer is not connected"
 	case errors.Is(err, context.DeadlineExceeded):

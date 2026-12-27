@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/folders/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -226,10 +227,7 @@ func problemFrom(text string) *string {
 		}
 		return letter
 	}, strings.ToValidUTF8(text, ""))
-	if len(text) > longestProblem {
-		text = strings.ToValidUTF8(text[:longestProblem], "")
-	}
-	if text = strings.TrimSpace(text); text == "" {
+	if text = strings.TrimSpace(shorten.Bytes(text, longestProblem)); text == "" {
 		return nil
 	}
 	return &text

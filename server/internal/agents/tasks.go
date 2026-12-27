@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -74,7 +75,7 @@ func mergedTasks(kept []nodelink.AgentTask, told nodelink.AgentTasks) []nodelink
 		merged = nil
 	}
 	for _, task := range told.Items[:min(len(told.Items), mostTasks)] {
-		task = nodelink.AgentTask{ID: shortened(storable(task.ID), taskIDLimit), Text: oneLine(task.Text, taskLimit), State: task.State}
+		task = nodelink.AgentTask{ID: shorten.To(storable(task.ID), taskIDLimit), Text: shorten.Line(task.Text, taskLimit), State: task.State}
 		place := -1
 		if task.ID != "" {
 			place = slices.IndexFunc(merged, func(known nodelink.AgentTask) bool { return known.ID == task.ID })

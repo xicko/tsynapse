@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -101,21 +100,4 @@ func (a area) size() int {
 func (a area) within(screen area) (area, bool) {
 	cut := area{left: max(a.left, screen.left), top: max(a.top, screen.top), right: min(a.right, screen.right), bottom: min(a.bottom, screen.bottom)}
 	return cut, cut.right > cut.left && cut.bottom > cut.top
-}
-
-func oneLine(text string, limit int) string {
-	printable := strings.Map(func(character rune) rune {
-		if unicode.IsSpace(character) {
-			return ' '
-		}
-		if !unicode.IsPrint(character) {
-			return -1
-		}
-		return character
-	}, text)
-	characters := []rune(strings.Join(strings.Fields(printable), " "))
-	if len(characters) <= limit {
-		return string(characters)
-	}
-	return string(characters[:limit-1]) + "…"
 }

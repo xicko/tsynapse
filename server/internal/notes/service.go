@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/notes/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -115,7 +116,7 @@ func pushKey(id uuid.UUID) string {
 func pushMessage(note store.Note, sender string) core.Message {
 	return core.Message{
 		Title:           wording.AsIs(sender),
-		Body:            wording.AsIs(shortened(strings.TrimSpace(note.Body), pushTextLimit)),
+		Body:            wording.AsIs(shorten.To(strings.TrimSpace(note.Body), pushTextLimit)),
 		Category:        core.CategoryNote,
 		Key:             pushKey(note.ID),
 		Bundle:          pushBundle,
@@ -128,12 +129,4 @@ func pushMessage(note store.Note, sender string) core.Message {
 
 func storable(text string) string {
 	return strings.ReplaceAll(strings.ToValidUTF8(text, "\uFFFD"), "\x00", "")
-}
-
-func shortened(text string, limit int) string {
-	characters := []rune(text)
-	if len(characters) <= limit {
-		return text
-	}
-	return string(characters[:limit-1]) + "…"
 }

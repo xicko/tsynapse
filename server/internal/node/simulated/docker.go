@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -76,7 +77,7 @@ func newCommand(ctx context.Context, path string, output, complaints io.Writer, 
 
 func clipped(text string) string {
 	line, _, _ := strings.Cut(text, "\n")
-	return line[:min(len(line), longestReason)]
+	return shorten.Bytes(line, longestReason)
 }
 
 type bounded struct {

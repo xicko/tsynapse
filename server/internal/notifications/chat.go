@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -43,7 +44,7 @@ func (s *Service) chat(ctx context.Context, input *PathInput) (*core.Output[Chat
 	chat := Chat{Items: make([]ChatLine, 0, len(rows))}
 	for _, row := range slices.Backward(rows) {
 		sender := strings.TrimPrefix(row.Title, row.Conversation+": ")
-		chat.Items = append(chat.Items, ChatLine{ID: row.ID.String(), Sender: sender, Body: shortened(row.Body, longestChatLine), PostedAt: row.PostedAt})
+		chat.Items = append(chat.Items, ChatLine{ID: row.ID.String(), Sender: sender, Body: shorten.To(row.Body, longestChatLine), PostedAt: row.PostedAt})
 	}
 	return &core.Output[Chat]{Body: chat}, nil
 }

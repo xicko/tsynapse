@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -68,8 +69,8 @@ func questionAsking(inquiries []inquiry) asking {
 	var summary []string
 	for _, inquiry := range inquiries {
 		question := nodelink.AgentQuestion{
-			Title:    clipped(readable(inquiry.Title), labelLimit),
-			Text:     clipped(readable(inquiry.Text), questionLimit),
+			Title:    shorten.Counted(readable(inquiry.Title), labelLimit),
+			Text:     shorten.Counted(readable(inquiry.Text), questionLimit),
 			Multiple: inquiry.Multiple,
 
 			TakesAttachments: true,
@@ -77,8 +78,8 @@ func questionAsking(inquiries []inquiry) asking {
 		lines := []string{question.Text}
 		for _, offered := range inquiry.Choices {
 			choice := nodelink.AgentChoice{
-				Label:       clipped(readable(offered.Label), labelLimit),
-				Description: clipped(readable(offered.Description), descriptionLimit),
+				Label:       shorten.Counted(readable(offered.Label), labelLimit),
+				Description: shorten.Counted(readable(offered.Description), descriptionLimit),
 			}
 			question.Choices = append(question.Choices, choice)
 			line := "- " + choice.Label

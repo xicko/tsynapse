@@ -7,6 +7,8 @@ import (
 	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const rememberedBytes = 16 << 10
@@ -34,7 +36,7 @@ func (l *lastLine) shown(longest int) string {
 	})
 	for _, line := range slices.Backward(lines) {
 		if strings.ContainsFunc(line, func(character rune) bool { return unicode.IsLetter(character) || unicode.IsNumber(character) }) {
-			return inOneLine(line, longest)
+			return shorten.Line(line, longest)
 		}
 	}
 	return ""

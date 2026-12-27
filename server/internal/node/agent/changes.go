@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -50,7 +51,7 @@ func (c *changeList) add(change nodelink.AgentChange, lines []string) {
 	}
 	change.Added, change.Removed = counted(lines)
 	change.Diff, change.Omitted = boundedDiff(lines, min(diffLimit, diffsLimit-c.bytes))
-	change.Path, change.From = cut(change.Path, pathLimit), cut(change.From, pathLimit)
+	change.Path, change.From = shorten.Bytes(change.Path, pathLimit), shorten.Bytes(change.From, pathLimit)
 	c.bytes += len(change.Diff)
 	c.items = append(c.items, change)
 }
@@ -70,7 +71,7 @@ func counted(lines []string) (added, removed int64) {
 func boundedDiff(lines []string, limit int) (string, int64) {
 	var shown strings.Builder
 	for index, line := range lines {
-		kept := cut(line, diffLineLimit)
+		kept := shorten.Bytes(line, diffLineLimit)
 		if missing := utf8.RuneCountInString(line[len(kept):]); missing > 0 {
 			kept = fmt.Sprintf("%s … %d more characters", kept, missing)
 		}

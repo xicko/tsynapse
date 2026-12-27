@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const newsAtOnce = 12
@@ -100,9 +101,9 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	name := s.named(worker, s.computer(ctx, worker.NodeID))
 	switch note.Kind {
 	case noteMessage:
-		return name + newsWrote + "\n\n" + quoted(clipped(note.Body, limit)), nil
+		return name + newsWrote + "\n\n" + quoted(shorten.Counted(note.Body, limit)), nil
 	case noteFailed:
-		name += newsFailed + oneLine(note.Body, detailLimit) + "."
+		name += newsFailed + shorten.Line(note.Body, detailLimit) + "."
 	case noteStopped:
 		return name + newsStopped, nil
 	case notePaused:
@@ -128,7 +129,7 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	if err != nil || len(said) == 0 {
 		return name, err
 	}
-	return name + newsSaid + "\n\n" + quoted(clipped(said[0], limit)), nil
+	return name + newsSaid + "\n\n" + quoted(shorten.Counted(said[0], limit)), nil
 }
 
 func (s *Service) noteTold(ctx context.Context, told []uuid.UUID) error {

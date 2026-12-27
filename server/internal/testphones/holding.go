@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/testphones/store"
 )
 
@@ -289,7 +290,7 @@ func (s *Service) describe(ctx context.Context, phone candidate) string {
 	case phone.use != nil:
 		who := "a session"
 		if user, err := s.users.PhoneUser(ctx, phone.use.SessionID); err == nil {
-			who = fmt.Sprintf("the session %q on %s", clipped(user.Title, titleLimit), s.nameOf(ctx, user.NodeID))
+			who = fmt.Sprintf("the session %q on %s", shorten.To(user.Title, titleLimit), s.nameOf(ctx, user.NodeID))
 		}
 		return fmt.Sprintf("%s has it for %s and used it %s ago", who, spanOf(now.Sub(phone.use.BeganAt)), spanOf(now.Sub(phone.use.UsedAt)))
 	case !phone.isOnline:
@@ -332,12 +333,4 @@ func spanOf(span time.Duration) string {
 	default:
 		return fmt.Sprintf("%d minutes", minutes)
 	}
-}
-
-func clipped(text string, limit int) string {
-	characters := []rune(text)
-	if len(characters) <= limit {
-		return text
-	}
-	return string(characters[:limit-1]) + "…"
 }

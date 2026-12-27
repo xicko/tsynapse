@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -120,7 +121,7 @@ func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string
 	case worker.State == stateIdle:
 		return fmt.Sprintf("ended its turn %s ago", since)
 	case worker.State == stateFailed:
-		return fmt.Sprintf("failed %s ago: %s", since, oneLine(worker.Failure, detailLimit))
+		return fmt.Sprintf("failed %s ago: %s", since, shorten.Line(worker.Failure, detailLimit))
 	case stoppedByManager:
 		return "was stopped by you " + since + " ago"
 	default:

@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type toldProviders struct {
@@ -48,7 +49,7 @@ func (s *Service) listProviders(ctx context.Context, _ *core.Empty) (*core.Outpu
 				Name:        provider.Name,
 				Version:     provider.Version,
 				Models:      modelsOf(provider.Models, used[provider.Name]),
-				Problem:     oneLine(provider.Problem, detailLimit),
+				Problem:     shorten.Line(provider.Problem, detailLimit),
 				Directories: append([]string{}, node.Roots...),
 				Missing:     node.Missing,
 				Efforts:     namesOf(provider.Efforts),

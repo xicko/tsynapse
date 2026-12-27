@@ -13,6 +13,8 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -263,7 +265,7 @@ func all[Item any](items []Item, holds func(Item) bool) bool {
 }
 
 func wordsOf(title, body string) string {
-	title, body = legible(title), legible(shortened(body, comparedLetters))
+	title, body = legible(title), legible(shorten.To(body, comparedLetters))
 	title = cmp.Or(strings.TrimSpace(countInTitle.ReplaceAllString(title, "")), title)
 	if title == "" && body == "" {
 		return ""

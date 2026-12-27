@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -40,9 +41,9 @@ func (s *Service) showPicture(ctx context.Context, asking seat, shown nodelink.A
 	if !isPicture(picture.MediaType) {
 		return "", errPictureRefused
 	}
-	text := oneLine(shown.Text, pictureTextLimit)
+	text := shorten.Line(shown.Text, pictureTextLimit)
 	if text == "" {
-		text = oneLine(picture.Name, pictureTextLimit)
+		text = shorten.Line(picture.Name, pictureTextLimit)
 	}
 	event := store.CreateAgentEventsParams{Kind: kindPicture, Body: text, Attachments: []uuid.UUID{picture.ID}}
 	left := withContent(artifact{kind: artifactPicture, title: text}, picture)

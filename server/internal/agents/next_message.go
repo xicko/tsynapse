@@ -6,6 +6,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const suggestionLimit = 300
@@ -37,7 +38,7 @@ func (s *Service) SuggestionsTurned(ctx context.Context, on bool) {
 }
 
 func (c *change) takeSuggestion(text string) {
-	if text != "" && c.maySuggest && c.session.State == stateIdle && text == oneLine(text, suggestionLimit) {
+	if text != "" && c.maySuggest && c.session.State == stateIdle && text == shorten.Line(text, suggestionLimit) {
 		c.session.SuggestedMessage = text
 	}
 }

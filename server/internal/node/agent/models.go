@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -127,7 +128,7 @@ func (codex) models(ctx context.Context, program, version string) (offered, erro
 			continue
 		}
 		efforts := model.efforts()
-		known.models = append(known.models, nodelink.AgentModel{ID: model.Model, Name: cut(visible(model.Name), nameLimit), Efforts: efforts})
+		known.models = append(known.models, nodelink.AgentModel{ID: model.Model, Name: shorten.Bytes(visible(model.Name), nameLimit), Efforts: efforts})
 		if model.IsDefault {
 			known.efforts = efforts
 		}

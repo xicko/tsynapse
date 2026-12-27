@@ -20,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/lockedpage"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/papers"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -70,7 +71,7 @@ func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.Agen
 	}
 	title := pageTitle(shown.Title, found, storable(shown.Path))
 	event := store.CreateAgentEventsParams{Kind: kindPage, Body: title, Attachments: []uuid.UUID{content.ID}}
-	left := withContent(artifact{kind: kindOfPaper(shown.Path), title: title, path: clipped(storable(shown.Path), pathLimit)}, content)
+	left := withContent(artifact{kind: kindOfPaper(shown.Path), title: title, path: shorten.Counted(storable(shown.Path), pathLimit)}, content)
 	err = s.showInChat(ctx, asking, event, left, func(ctx context.Context, made *change) error {
 		_, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, "", isMarkdown)
 		return err
@@ -287,7 +288,7 @@ func withoutPart(address string) string {
 func pageTitle(given, found, address string) string {
 	name := path.Base(strings.ReplaceAll(withoutPart(address), `\`, "/"))
 	for _, title := range []string{given, found, strings.TrimSuffix(name, path.Ext(name))} {
-		if title = oneLine(title, pageTitleLimit); title != "" {
+		if title = shorten.Line(title, pageTitleLimit); title != "" {
 			return title
 		}
 	}

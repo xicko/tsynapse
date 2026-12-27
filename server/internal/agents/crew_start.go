@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -143,7 +144,7 @@ func someOf(names []string) string {
 	}
 	shown := make([]string, 0, branchesNamed)
 	for _, name := range names[:min(len(names), branchesNamed)] {
-		shown = append(shown, oneLine(name, branchLimit))
+		shown = append(shown, shorten.Line(name, branchLimit))
 	}
 	if left := len(names) - len(shown); left > 0 {
 		return fmt.Sprintf("%s and %d more", strings.Join(shown, ", "), left)
@@ -176,7 +177,7 @@ func (s *Service) saidOfStart(ctx context.Context, computer crewComputer, id uui
 		if err := s.queries.OvertakeAgentCrewNotes(ctx, store.OvertakeAgentCrewNotesParams{WorkerID: id, At: s.now()}); err != nil {
 			return "", fmt.Errorf("note that a manager knows of a failed start: %w", err)
 		}
-		return "", crewRefusalError("The worker did not start: " + oneLine(worker.Failure, detailLimit) + ".")
+		return "", crewRefusalError("The worker did not start: " + shorten.Line(worker.Failure, detailLimit) + ".")
 	}
 	said := s.named(worker, computer.name) + " " + s.doing(worker, false) + "."
 	if worker.WorktreeBranch != "" {

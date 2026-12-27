@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -87,15 +88,7 @@ func (t Text) shown(longest int) (line, bool) {
 }
 
 func part(text string, limit int) string {
-	return shortened(masked(secrecy.Visible(text)), limit)
-}
-
-func shortened(text string, limit int) string {
-	characters := []rune(text)
-	if len(characters) <= limit {
-		return text
-	}
-	return string(characters[:limit-1]) + "…"
+	return shorten.To(masked(secrecy.Visible(text)), limit)
 }
 
 func encode(made line) ([]byte, error) {

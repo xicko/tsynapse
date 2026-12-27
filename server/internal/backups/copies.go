@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/backups/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -53,7 +54,7 @@ func (s *Service) reportCopy(ctx context.Context, nodeID string, body json.RawMe
 	}
 	if copied.Problem != "" {
 		s.suspect(copied.Unusable)
-		problem := brief(withoutControls(copied.Problem))
+		problem := shorten.To(withoutControls(copied.Problem), longestProblem)
 		if err := s.queries.StoreCopyProblem(ctx, store.StoreCopyProblemParams{NodeID: nodeID, Problem: problem, Now: s.dependencies.Now()}); err != nil {
 			return fmt.Errorf("store why a copy failed: %w", err)
 		}

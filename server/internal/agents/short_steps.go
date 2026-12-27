@@ -2,7 +2,8 @@ package agents
 
 import (
 	"slices"
-	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const shortStep = 200
@@ -16,16 +17,9 @@ func (i StepsInput) apply(events []AgentEvent) []AgentEvent {
 		if !slices.Contains(stepKinds, event.Kind) {
 			continue
 		}
-		text, detail := firstOf(event.Text), firstOf(event.Detail)
+		text, detail := shorten.First(event.Text, shortStep), shorten.First(event.Detail, shortStep)
 		event.Shortened = len(text) < len(event.Text) || len(detail) < len(event.Detail)
 		event.Text, event.Detail = text, detail
 	}
 	return events
-}
-
-func firstOf(text string) string {
-	if utf8.RuneCountInString(text) <= shortStep {
-		return text
-	}
-	return string([]rune(text)[:shortStep])
 }

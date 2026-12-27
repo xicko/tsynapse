@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type crewComputer struct {
@@ -186,7 +187,7 @@ func (s *Service) computerSays(computer crewComputer) string {
 
 func (s *Service) troubleOf(provider nodelink.AgentProvider) string {
 	if provider.Problem != "" {
-		return " (not usable: " + oneLine(provider.Problem, detailLimit) + ")"
+		return " (not usable: " + shorten.Line(provider.Problem, detailLimit) + ")"
 	}
 	for _, limit := range provider.Limits {
 		if limit.Used < fullyUsed {

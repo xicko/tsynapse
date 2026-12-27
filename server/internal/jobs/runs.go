@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -238,14 +239,10 @@ func missing(err error) error {
 }
 
 func printable(message string) string {
-	kept := strings.Map(func(character rune) rune {
+	return shorten.First(strings.Map(func(character rune) rune {
 		if unicode.IsPrint(character) {
 			return character
 		}
 		return -1
-	}, strings.ToValidUTF8(message, ""))
-	if characters := []rune(kept); len(characters) > messageLimit {
-		return string(characters[:messageLimit])
-	}
-	return kept
+	}, strings.ToValidUTF8(message, "")), messageLimit)
 }

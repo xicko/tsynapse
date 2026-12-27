@@ -8,6 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/node/github"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -72,7 +73,7 @@ func toWishes(found []github.Wish) []nodelink.AgentPullWish {
 	for _, one := range found {
 		whole := cutText(one.Body, len(one.Body))
 		text := cutText(whole, longest)
-		wishes = append(wishes, nodelink.AgentPullWish{Author: one.Author, Body: text, Path: cut(one.Path, pathLimit), Line: one.Line, URL: one.URL, Cut: text != whole, At: one.At})
+		wishes = append(wishes, nodelink.AgentPullWish{Author: one.Author, Body: text, Path: shorten.Bytes(one.Path, pathLimit), Line: one.Line, URL: one.URL, Cut: text != whole, At: one.At})
 	}
 	return wishes
 }

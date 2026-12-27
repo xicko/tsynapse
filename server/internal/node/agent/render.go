@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -88,29 +90,11 @@ func summarize(fields []field) string {
 }
 
 func shortened(text string, limit int) string {
-	shown := cut(text, limit)
+	shown := shorten.Bytes(text, limit)
 	if missing := utf8.RuneCountInString(text[len(shown):]); missing > 0 {
 		return fmt.Sprintf("%d characters at the end of this request are not shown.\n%s", missing, shown)
 	}
 	return shown
-}
-
-func clipped(text string, limit int) string {
-	shown := cut(text, limit)
-	if missing := utf8.RuneCountInString(text[len(shown):]); missing > 0 {
-		return fmt.Sprintf("%s\n… %d more characters", shown, missing)
-	}
-	return shown
-}
-
-func cut(text string, limit int) string {
-	if len(text) <= limit {
-		return text
-	}
-	for limit > 0 && !utf8.RuneStart(text[limit]) {
-		limit--
-	}
-	return text[:limit]
 }
 
 func visible(text string) string {

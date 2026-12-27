@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/backups/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -89,7 +90,7 @@ func (s *Service) lookAtCopies(ctx context.Context) ([]core.Finding, error) {
 		finding.Title = wording.Say("No copy of the backups for 7 days")
 		finding.Detail = wording.Say("%s did not fetch the new ones.", keeper.Name)
 		if keeper.Problem != "" {
-			finding.Detail = wording.Known(brief(keeper.Problem))
+			finding.Detail = wording.Known(shorten.To(keeper.Problem, longestProblem))
 		}
 		finding.Action = wording.Say("Turn on %s and check that it is connected.", keeper.Name)
 	}

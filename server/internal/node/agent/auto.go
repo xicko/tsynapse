@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const blockedWithoutReason = "it gave no reason"
@@ -29,7 +30,7 @@ func (s *session) stoppedBy(agent, reason string) {
 }
 
 func clippedLine(text string) string {
-	if shown := cut(text, reasonLimit); shown != text {
+	if shown := shorten.Bytes(text, reasonLimit); shown != text {
 		return shown + "…"
 	}
 	return text

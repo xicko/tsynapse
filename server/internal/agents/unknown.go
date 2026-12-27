@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -38,7 +39,7 @@ func (c *change) countUnknown(ctx context.Context, told *nodelink.AgentUnknown) 
 			continue
 		}
 		err := c.queries.CountUnknownAgentMessages(ctx, store.CountUnknownAgentMessagesParams{
-			NodeID: c.session.NodeID, Provider: c.session.Provider, Kind: kind.Name, Version: oneLine(told.Version, versionLimit),
+			NodeID: c.session.NodeID, Provider: c.session.Provider, Kind: kind.Name, Version: shorten.Line(told.Version, versionLimit),
 			Count: min(kind.Count, unknownAtMost), Now: c.now,
 		})
 		if err != nil {

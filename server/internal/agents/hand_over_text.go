@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -93,7 +94,7 @@ func (s *Service) firstPrompt(ctx context.Context, next, before store.AgentSessi
 	if crewSender(first.Prompt) != "" {
 		asked = "What the manager of the project, another agent, asked for first"
 	}
-	return section(asked, clipped(first.Prompt, firstTextLimit))
+	return section(asked, shorten.Counted(first.Prompt, firstTextLimit))
 }
 
 func writerOf(said store.ListAgentWordsRow) string {
@@ -112,7 +113,7 @@ func lastWords(words []store.ListAgentWordsRow, writer string, count int) []stri
 		if writerOf(said) != writer || isFirst || strings.TrimSpace(said.Body) == "" {
 			continue
 		}
-		found = append(found, clipped(said.Body, laterTextLimit))
+		found = append(found, shorten.Counted(said.Body, laterTextLimit))
 	}
 	return found[max(0, len(found)-count):]
 }
@@ -136,7 +137,7 @@ func (s *Service) changesOf(ctx context.Context, session store.AgentSession) (fo
 func fileLines(found nodelink.AgentChanges) string {
 	lines := make([]string, 0, len(found.Files))
 	for _, file := range found.Files[:min(len(found.Files), filesPassed)] {
-		lines = append(lines, "- "+oneLine(file.Path, detailLimit))
+		lines = append(lines, "- "+shorten.Line(file.Path, detailLimit))
 	}
 	if left := int64(len(found.Files)-len(lines)) + found.Unlisted; left > 0 {
 		lines = append(lines, fmt.Sprintf("- and %d more", left))

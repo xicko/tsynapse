@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -83,7 +84,7 @@ type notes struct {
 func headlineOf(text string) string {
 	for line := range strings.Lines(text) {
 		if line = strings.TrimSpace(line); line != "" {
-			return cut(visible(line), turnPromptLimit)
+			return shorten.Bytes(visible(line), turnPromptLimit)
 		}
 	}
 	return ""

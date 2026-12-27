@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type codexItem struct {
@@ -44,7 +45,7 @@ func (c *codexConversation) itemStarted(encoded json.RawMessage, helper string) 
 	}
 	begins := func(used step, arguments string) {
 		used.helper = helper
-		c.run.report.tool(used, clipped(arguments, used.limit()))
+		c.run.report.tool(used, shorten.Counted(arguments, used.limit()))
 	}
 	switch item.Type {
 	case "commandExecution":

@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/notes/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -237,7 +238,7 @@ func directData(note store.NotesDirect) events.NoteData {
 func directMessage(note store.NotesDirect, sender string) core.Message {
 	return core.Message{
 		Title:        wording.AsIs(sender),
-		Body:         wording.AsIs(shortened(strings.TrimSpace(note.Body), pushTextLimit)),
+		Body:         wording.AsIs(shorten.To(strings.TrimSpace(note.Body), pushTextLimit)),
 		Category:     core.CategoryNote,
 		Key:          pushKey(note.ID),
 		Bundle:       pushBundle + ":" + note.DeviceID,

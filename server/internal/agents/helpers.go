@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -86,7 +87,7 @@ func (c *change) takeFromHelper(ctx context.Context, event nodelink.AgentEvent, 
 		helper.goesOn(c.moment(event.At))
 	case isAboutItself && !isAtWork(event.Helper) && helper.State == nodelink.HelperWorking:
 		c.addHelperText(helper, "message", event.Text, c.moment(event.At))
-		c.endHelper(helper, event.Helper.State, oneLine(event.Detail, detailLimit), c.moment(event.At))
+		c.endHelper(helper, event.Helper.State, shorten.Line(event.Detail, detailLimit), c.moment(event.At))
 	}
 	return nil
 }
@@ -119,7 +120,7 @@ func (c *change) beginHelper(ctx context.Context, parent *heldHelper, told nodel
 	}
 	wanted := store.CreateAgentHelperParams{
 		SessionID: c.session.ID, Key: key,
-		Description: oneLine(told.Description, helperNameLimit), Kind: oneLine(told.Kind, helperKindLimit), Task: clipped(storable(told.Task), helperTextLimit),
+		Description: shorten.Line(told.Description, helperNameLimit), Kind: shorten.Line(told.Kind, helperKindLimit), Task: shorten.Counted(storable(told.Task), helperTextLimit),
 		State: nodelink.HelperWorking, Revision: c.nextHelperRevision(), StartedAt: at,
 	}
 	if parent != nil {
@@ -160,8 +161,8 @@ func (c *change) adoptHelper(ctx context.Context, event nodelink.AgentEvent) err
 		return err
 	}
 	c.add(store.CreateAgentEventsParams{
-		Kind: kindTool, Tool: oneLine(event.Tool, toolLimit), Call: storable(told.ID), Action: "task",
-		About: oneLine(told.Description, helperNameLimit), At: at, Starts: id,
+		Kind: kindTool, Tool: shorten.Line(event.Tool, toolLimit), Call: storable(told.ID), Action: "task",
+		About: shorten.Line(told.Description, helperNameLimit), At: at, Starts: id,
 	})
 	return nil
 }
@@ -214,7 +215,7 @@ func helperNameOf(told *nodelink.AgentHelperName) ([]byte, error) {
 	if told == nil {
 		return nil, nil
 	}
-	encoded, err := json.Marshal(AgentHelperName{Description: oneLine(told.Description, helperNameLimit), Kind: oneLine(told.Kind, helperKindLimit)})
+	encoded, err := json.Marshal(AgentHelperName{Description: shorten.Line(told.Description, helperNameLimit), Kind: shorten.Line(told.Kind, helperKindLimit)})
 	if err != nil {
 		return nil, fmt.Errorf("encode the name of a helper: %w", err)
 	}

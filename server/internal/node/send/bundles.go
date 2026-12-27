@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -79,8 +81,7 @@ func nameOf(parcel Parcel) string {
 
 func listedName(parcels []Parcel) string {
 	more := fmt.Sprintf(" and %d more", len(parcels)-1)
-	first := []rune(nameOf(parcels[0]))
-	return string(first[:min(len(first), longestName-utf8.RuneCountInString(more))]) + more
+	return shorten.First(nameOf(parcels[0]), longestName-utf8.RuneCountInString(more)) + more
 }
 
 func packFolder(path string, common Parcel) (Bundle, error) {

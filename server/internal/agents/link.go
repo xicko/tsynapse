@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -122,11 +123,11 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		}
 		if event.State == "" && event.Detail != "" && event.Background == nil {
 			c.add(store.CreateAgentEventsParams{
-				Kind: kindState, Body: c.session.State, Tool: oneLine(event.Tool, toolLimit), Detail: oneLine(event.Detail, detailLimit), At: c.moment(event.At),
+				Kind: kindState, Body: c.session.State, Tool: shorten.Line(event.Tool, toolLimit), Detail: shorten.Line(event.Detail, detailLimit), At: c.moment(event.At),
 			})
 		}
 		before := len(c.entries)
-		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
+		if err := c.follow(ctx, event.State, shorten.Line(event.Tool, toolLimit), shorten.Line(event.Detail, detailLimit)); err != nil {
 			return err
 		}
 		c.placeAnswer(event, before)
@@ -147,7 +148,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		return nil
 	}
 	if event.Kind == kindTool && current {
-		c.session.LastTool = oneLine(event.Tool, toolLimit)
+		c.session.LastTool = shorten.Line(event.Tool, toolLimit)
 	}
 	limit, text, detail := eventTextLimit, event.Text, event.Detail
 	var attachments []uuid.UUID
@@ -164,9 +165,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	}
 	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
-		Body:   clipped(storable(text), limit),
-		Tool:   oneLine(event.Tool, toolLimit),
-		Detail: clipped(storable(detail), eventToolDetail),
+		Body:   shorten.Counted(storable(text), limit),
+		Tool:   shorten.Line(event.Tool, toolLimit),
+		Detail: shorten.Counted(storable(detail), eventToolDetail),
 		At:     c.moment(event.At),
 
 		Attachments: attachments,
@@ -200,7 +201,7 @@ func (c *change) tieToHelper(ctx context.Context, entry *store.CreateAgentEvents
 		entry.Starts, err = c.startedBy(ctx, event.Helper)
 	}
 	if entry.Starts != nil {
-		entry.Body, entry.Detail = clipped(entry.Body, helperOutputLimit), clipped(entry.Detail, helperOutputLimit)
+		entry.Body, entry.Detail = shorten.Counted(entry.Body, helperOutputLimit), shorten.Counted(entry.Detail, helperOutputLimit)
 	}
 	return err
 }

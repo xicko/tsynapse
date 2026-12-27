@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -56,7 +57,7 @@ func (s *Service) judgesOn(ctx context.Context, judged store.AgentSession) ([]Ag
 	}
 	choices := make([]AgentOpinionChoice, 0, len(told.Providers))
 	for _, provider := range told.Providers {
-		choice := AgentOpinionChoice{Provider: provider.Name, Same: provider.Name == judged.Provider, Obstacle: oneLine(provider.Problem, detailLimit)}
+		choice := AgentOpinionChoice{Provider: provider.Name, Same: provider.Name == judged.Provider, Obstacle: shorten.Line(provider.Problem, detailLimit)}
 		room, isKnown := rooms[core.AgentPlace{NodeID: judged.NodeID, Provider: provider.Name}]
 		if isKnown && s.stillHolds(room) {
 			left := candidate{room: room}.left()
@@ -230,7 +231,7 @@ func toOpinion(session store.AgentSession, saidKind, said string) AgentOpinion {
 	default:
 		opinion.State, opinion.Failure = stateFailed, cmp.Or(session.Failure, noAnswerGiven)
 		if saidKind == kindError {
-			opinion.Failure = oneLine(said, detailLimit)
+			opinion.Failure = shorten.Line(said, detailLimit)
 		}
 	}
 	return opinion

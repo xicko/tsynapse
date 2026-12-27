@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -150,11 +151,11 @@ func contentOf(body json.RawMessage) (NotificationContent, appearance, error) {
 	}
 	return NotificationContent{
 		Platform:     sent.Platform,
-		AppID:        shortened(sent.AppID, longestName),
-		AppName:      shortened(sent.AppName, longestName),
-		Title:        shortened(sent.Title, longestLine),
-		Body:         shortened(sent.Body, longestBody),
-		Conversation: shortened(sent.Conversation, longestLine),
+		AppID:        shorten.To(sent.AppID, longestName),
+		AppName:      shorten.To(sent.AppName, longestName),
+		Title:        shorten.To(sent.Title, longestLine),
+		Body:         shorten.To(sent.Body, longestBody),
+		Conversation: shorten.To(sent.Conversation, longestLine),
 		PostedAt:     sent.PostedAt,
 	}, appearance{silent: sent.Silent}, nil
 }

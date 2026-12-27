@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const listedPrompt = 300
@@ -77,7 +78,7 @@ func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (
 
 func (d describedSessions) listed(row store.AgentSession) AgentSession {
 	session := d.session(row)
-	session.Prompt = shortened(session.Prompt, listedPrompt)
+	session.Prompt = shorten.To(session.Prompt, listedPrompt)
 	session.SuggestedMessage = ""
 	return session
 }

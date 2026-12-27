@@ -9,6 +9,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -98,20 +99,10 @@ func (w *words) partAround(text string) string {
 	for start > 0 && !utf8.RuneStart(text[start]) {
 		start--
 	}
-	return shortened(text[start:], aroundHit)
-}
-
-func shortened(text string, limit int) string {
-	if len(text) <= limit {
-		return text
-	}
-	for limit > 0 && !utf8.RuneStart(text[limit]) {
-		limit--
-	}
-	return text[:limit]
+	return shorten.Bytes(text[start:], aroundHit)
 }
 
 func titleFrom(prompt string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(prompt), "\n")
-	return shortened(strings.TrimSpace(line), longestTitle)
+	return shorten.Bytes(strings.TrimSpace(line), longestTitle)
 }

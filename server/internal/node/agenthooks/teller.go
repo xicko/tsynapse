@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -234,7 +235,7 @@ func titleIn(pane string) string {
 	if !isNamed || title == nameless || secrecy.Guess(title) != secrecy.Nothing {
 		return ""
 	}
-	return shortened(title)
+	return shorten.First(title, longestTitle)
 }
 
 func (t *Teller) send(ctx context.Context, id string, body []byte) (err error) {

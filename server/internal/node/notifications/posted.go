@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -93,19 +94,5 @@ func wordsOf(text string) []string {
 }
 
 func trimmed(text string, limit int) string {
-	return shortened(strings.TrimSpace(text), limit)
-}
-
-func shortened(text string, limit int) string {
-	count, end := 0, 0
-	for index := range text {
-		count++
-		if count == limit {
-			end = index
-		}
-		if count > limit {
-			return text[:end] + "…"
-		}
-	}
-	return strings.Clone(text)
+	return strings.Clone(shorten.To(strings.TrimSpace(text), limit))
 }

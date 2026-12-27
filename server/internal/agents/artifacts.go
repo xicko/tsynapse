@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/papers"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -161,9 +162,9 @@ func nameAtEnd(place string) string {
 
 func (s *Service) noteSent(ctx context.Context, session store.AgentSession, sent nodelink.DeviceSendAsk, recipient nodelink.AgentRecipient) error {
 	place := storable(sent.Path)
-	name := oneLine(nameAtEnd(place), pageTitleLimit)
+	name := shorten.Line(nameAtEnd(place), pageTitleLimit)
 	_, err := s.change(ctx, session.ID, func(ctx context.Context, made *change) error {
-		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: oneLine(recipient.Name, pageTitleLimit), sizeBytes: sent.SizeBytes})
+		return made.leave(ctx, artifact{kind: artifactFile, title: cmp.Or(name, untitledFile), path: place, recipient: shorten.Line(recipient.Name, pageTitleLimit), sizeBytes: sent.SizeBytes})
 	})
 	return err
 }

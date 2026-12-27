@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -77,7 +78,7 @@ func (s *Service) listTurns(ctx context.Context, input *PathInput) (*PrivateOutp
 	}
 	for _, turn := range found.Turns[max(0, len(found.Turns)-turnsMax):] {
 		shown := AgentTurn{
-			Number: turn.Number, Last: max(turn.Number, turn.Last), Prompt: shortened(turn.Prompt, turnPromptMax), BeganAt: turn.Began,
+			Number: turn.Number, Last: max(turn.Number, turn.Last), Prompt: shorten.To(turn.Prompt, turnPromptMax), BeganAt: turn.Began,
 			Files: max(turn.Files, 0), Added: max(turn.Added, 0), Removed: max(turn.Removed, 0),
 			TakesBack: max(turn.TakesBack, 0),
 		}

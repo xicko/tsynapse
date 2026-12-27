@@ -11,6 +11,7 @@ import (
 	"golang.org/x/image/draw"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -78,7 +79,7 @@ func addWindows(to *nodelink.ADBLook, windows []node) {
 	seen := found{screen: area{right: to.ScreenWidth, bottom: to.ScreenHeight}}
 	for index, window := range shown {
 		if index == 0 {
-			to.App = oneLine(window.Package, labelLimit)
+			to.App = shorten.Line(window.Package, labelLimit)
 		}
 		seen.walk(window, false)
 	}

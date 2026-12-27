@@ -5,6 +5,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -16,7 +17,7 @@ func (c *change) countBackground(event nodelink.AgentEvent) {
 	switch {
 	case event.Background == nil:
 	case event.State == "" && event.Detail != "":
-		c.loseBackground(oneLine(event.Detail, detailLimit), c.moment(event.At))
+		c.loseBackground(shorten.Line(event.Detail, detailLimit), c.moment(event.At))
 	default:
 		c.session.Background = min(max(*event.Background, 0), mostBackground)
 	}

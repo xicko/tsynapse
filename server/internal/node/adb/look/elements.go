@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -55,9 +56,9 @@ func (f *found) add(on node, place area, label string) {
 	switch {
 	case on.Password:
 	case on.Editable && !on.HintShowing:
-		element.Value = oneLine(on.Text, labelLimit)
+		element.Value = shorten.Line(on.Text, labelLimit)
 	case !on.Editable:
-		element.Value = oneLine(on.State, labelLimit)
+		element.Value = shorten.Line(on.State, labelLimit)
 	}
 	f.elements = append(f.elements, element)
 }
@@ -75,12 +76,12 @@ func (n *node) ownLabel() string {
 		if label == "" && n.HintShowing {
 			label = n.Text
 		}
-		return oneLine(label, labelLimit)
+		return shorten.Line(label, labelLimit)
 	}
 	if n.Description != "" {
-		return oneLine(n.Description, labelLimit)
+		return shorten.Line(n.Description, labelLimit)
 	}
-	return oneLine(n.Text, labelLimit)
+	return shorten.Line(n.Text, labelLimit)
 }
 
 func (n *node) label() string {
@@ -89,7 +90,7 @@ func (n *node) label() string {
 	}
 	var parts []string
 	n.gather(&parts)
-	return oneLine(strings.Join(parts, ", "), labelLimit)
+	return shorten.Line(strings.Join(parts, ", "), labelLimit)
 }
 
 func (n *node) gather(parts *[]string) {
@@ -111,7 +112,7 @@ func (n *node) kind() string {
 	case n.Editable:
 		return "field"
 	case n.Role != "":
-		return strings.ToLower(oneLine(n.Role, kindLimit))
+		return strings.ToLower(shorten.Line(n.Role, kindLimit))
 	case strings.HasSuffix(class, "Switch"), strings.HasSuffix(class, "SwitchCompat"), strings.HasSuffix(class, "ToggleButton"):
 		return "switch"
 	case strings.HasSuffix(class, "RadioButton"):

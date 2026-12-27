@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -30,7 +31,7 @@ type appCount struct {
 }
 
 func (c *appCount) addTitle(title string) {
-	if title = shortened(strings.TrimSpace(title), appTitleLimit); title == "" || title == c.label {
+	if title = shorten.To(strings.TrimSpace(title), appTitleLimit); title == "" || title == c.label {
 		return
 	}
 	c.titles = slices.DeleteFunc(c.titles, func(known string) bool { return known == title })
@@ -92,7 +93,7 @@ func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 			return
 		}
 	}
-	added := appCount{appID: appID, label: shortened(appLabel(item.content, appID), appLabelLimit), count: 1}
+	added := appCount{appID: appID, label: shorten.To(appLabel(item.content, appID), appLabelLimit), count: 1}
 	added.addTitle(item.content.Title)
 	c.apps = append(c.apps, added)
 }
@@ -150,7 +151,7 @@ func titlesOf(apps []appCount) []wording.Text {
 	var lines []wording.Text
 	for _, app := range apps {
 		if names := app.names(); !names.IsEmpty() {
-			lines = append(lines, names.Changed(func(_ wording.Language, names string) string { return shortened(app.label+": "+names, appLineLimit) }))
+			lines = append(lines, names.Changed(func(_ wording.Language, names string) string { return shorten.To(app.label+": "+names, appLineLimit) }))
 		}
 	}
 	return lines

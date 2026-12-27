@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -193,6 +194,6 @@ func (s *Service) workOf(ctx context.Context, sessions []store.AgentSession, ope
 		return found
 	}
 	named := atWork[found.sessionID]
-	found.title, found.computer = shortened(s.pushTitle(ctx, named), pushLimit), s.computer(ctx, named.NodeID)
+	found.title, found.computer = shorten.To(s.pushTitle(ctx, named), pushLimit), s.computer(ctx, named.NodeID)
 	return found
 }

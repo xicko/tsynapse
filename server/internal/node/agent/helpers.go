@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -31,14 +32,14 @@ func (s *session) helper(id string, told nodelink.AgentHelper, text, reason stri
 
 func (s *session) helperSays(id, text string) {
 	if !s.box.isCrowded() {
-		s.add(nodelink.AgentEvent{Kind: nodelink.AgentHelperKind, HelperID: id, Text: clipped(text, helperTextLimit)}, false)
+		s.add(nodelink.AgentEvent{Kind: nodelink.AgentHelperKind, HelperID: id, Text: shorten.Counted(text, helperTextLimit)}, false)
 	}
 }
 
 func (s *session) addAboutHelper(id string, told nodelink.AgentHelper, text, reason string) {
-	told.Task = clipped(told.Task, helperTextLimit)
+	told.Task = shorten.Counted(told.Task, helperTextLimit)
 	s.add(nodelink.AgentEvent{
-		Kind: nodelink.AgentHelperKind, HelperID: id, Helper: &told, Text: clipped(text, helperTextLimit), Detail: clipped(reason, reasonLimit),
+		Kind: nodelink.AgentHelperKind, HelperID: id, Helper: &told, Text: shorten.Counted(text, helperTextLimit), Detail: shorten.Counted(reason, reasonLimit),
 	}, true)
 }
 

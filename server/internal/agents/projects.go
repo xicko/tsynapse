@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -121,7 +122,7 @@ func (p site) keys() []string {
 
 func (p site) name() string {
 	folder := path.Base(strings.ReplaceAll(cmp.Or(p.remote, p.main), `\`, "/"))
-	return oneLine(strings.TrimSuffix(folder, ".git"), titleLimit)
+	return shorten.Line(strings.TrimSuffix(folder, ".git"), titleLimit)
 }
 
 func (p site) projectKind() string {

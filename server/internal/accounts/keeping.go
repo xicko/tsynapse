@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -148,8 +149,7 @@ func oneLine(text string) string {
 		}
 		return character
 	}, strings.ToValidUTF8(text, ""))
-	characters := []rune(strings.TrimSpace(text))
-	return string(characters[:min(len(characters), nameLimit)])
+	return shorten.First(strings.TrimSpace(text), nameLimit)
 }
 
 func (s *Service) answer(ctx context.Context, problems []AgentAccountProblem) (*core.Output[AgentAccountList], error) {

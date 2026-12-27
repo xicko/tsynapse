@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const sayingLimit = 400
@@ -170,7 +171,7 @@ func (s *Service) describeManagers(ctx context.Context, known describedProjects,
 		return fmt.Errorf("list what managers said last: %w", err)
 	}
 	for _, message := range messages {
-		known.saying[message.ID] = oneLine(message.Body, sayingLimit)
+		known.saying[message.ID] = shorten.Line(message.Body, sayingLimit)
 	}
 	return nil
 }

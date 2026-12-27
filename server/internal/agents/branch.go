@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -98,7 +99,7 @@ func toSessionBranch(found nodelink.AgentBranchState) AgentSessionBranch {
 		return AgentSessionBranch{Obstacle: known(found.Obstacle, folderObstacles, nodelink.ObstacleUnreadable)}
 	}
 	branch := AgentSessionBranch{
-		Name: shortened(found.Name, branchLimit), Main: shortened(found.Main, branchLimit), Unpushed: max(found.Unpushed, 0),
+		Name: shorten.To(found.Name, branchLimit), Main: shorten.To(found.Main, branchLimit), Unpushed: max(found.Unpushed, 0),
 		Unknown: known(found.Unknown, unknownReasons, nodelink.PullRequestUnreachable),
 	}
 	if found.Uncommitted != nil {
@@ -113,9 +114,9 @@ func toSessionBranch(found nodelink.AgentBranchState) AgentSessionBranch {
 
 func toPullRequest(found nodelink.AgentPullRequest) *AgentPullRequest {
 	return &AgentPullRequest{
-		Number: found.Number, Title: shortened(found.Title, pullRequestTitleMax), URL: found.URL,
+		Number: found.Number, Title: shorten.To(found.Title, pullRequestTitleMax), URL: found.URL,
 		State: cmp.Or(known(found.State, pullRequestStates, ""), nodelink.PullRequestClosed), Draft: found.Draft, Conflicts: found.Conflicts,
-		Review: known(found.Review, reviews, ""), Base: shortened(found.Base, branchLimit),
+		Review: known(found.Review, reviews, ""), Base: shorten.To(found.Base, branchLimit),
 		Checks: AgentPullRequestChecks{Passed: max(found.Passed, 0), Failed: max(found.Failed, 0), Running: max(found.Running, 0)},
 	}
 }

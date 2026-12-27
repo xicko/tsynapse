@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -143,7 +144,7 @@ func (s *Service) followRepair(ctx context.Context, row *store.AgentPullRepair, 
 		return repairEnds(wording.Say("the session was deleted")), nil
 	}
 	progress, err := s.DeliverPrompt(ctx, core.ScheduledPrompt{
-		RunID: *row.RunID, Maker: maker, Text: row.RunText, Title: oneLine(fmt.Sprintf("#%d %s", row.Number, row.Title), questionTitleLimit),
+		RunID: *row.RunID, Maker: maker, Text: row.RunText, Title: shorten.Line(fmt.Sprintf("#%d %s", row.Number, row.Title), questionTitleLimit),
 		SessionID: idText(row.SessionID), Begun: row.RunBegun,
 		NodeID: row.NodeID, Provider: row.Provider, Directory: row.Directory, Model: row.Model, Effort: row.Effort,
 		ApprovalPolicy: row.ApprovalPolicy, WorktreeFrom: row.RunFrom, BegunBy: begunByRepair,
@@ -217,7 +218,7 @@ func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair
 	case isBusy:
 		return calm, nil
 	case session == nil && wishes.From == "":
-		return repairEnds(wording.Say("neither its branch nor %s is on the computer", oneLine(found.Base, branchLimit))), nil
+		return repairEnds(wording.Say("neither its branch nor %s is on the computer", shorten.Line(found.Base, branchLimit))), nil
 	}
 	return repairLook{}, s.planRepair(row, found, wishes, session, isFailing)
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const livePace = 60 * time.Millisecond
@@ -79,7 +80,7 @@ func (s *session) opens(kind, tool string) string {
 	s.goesOn()
 	s.blocks++
 	id := fmt.Sprintf("%d-%d", s.run, s.blocks)
-	s.live.Open(livetext.Frame{ID: id, Kind: kind, Tool: cut(tool, nameLimit)})
+	s.live.Open(livetext.Frame{ID: id, Kind: kind, Tool: shorten.Bytes(tool, nameLimit)})
 	return id
 }
 

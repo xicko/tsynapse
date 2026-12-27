@@ -8,6 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -98,7 +99,7 @@ func (s *Service) listPlaceCommands(ctx context.Context, place *AgentPlaceInput)
 	for _, command := range answer.Commands[:min(len(answer.Commands), mostCommands)] {
 		if command.Name != "" && command.Insert != "" {
 			list.Items = append(list.Items, AgentCommand{
-				Name: oneLine(command.Name, toolLimit), About: oneLine(command.About, detailLimit), Hint: oneLine(command.Hint, toolLimit), Insert: oneLine(command.Insert, detailLimit),
+				Name: shorten.Line(command.Name, toolLimit), About: shorten.Line(command.About, detailLimit), Hint: shorten.Line(command.Hint, toolLimit), Insert: shorten.Line(command.Insert, detailLimit),
 			})
 		}
 	}
@@ -135,7 +136,7 @@ func (s *Service) findPlaceFiles(ctx context.Context, input *FindAgentPlaceFiles
 func namesOf(told []string) []string {
 	var names []string
 	for _, name := range told[:min(len(told), mostNames)] {
-		if name = oneLine(name, toolLimit); name != "" {
+		if name = shorten.Line(name, toolLimit); name != "" {
 			names = append(names, name)
 		}
 	}
@@ -145,7 +146,7 @@ func namesOf(told []string) []string {
 func limitsOf(told []nodelink.AgentLimit) []AgentLimit {
 	var limits []AgentLimit
 	for _, limit := range told[:min(len(told), mostLimits)] {
-		if name := oneLine(limit.Name, toolLimit); name != "" {
+		if name := shorten.Line(limit.Name, toolLimit); name != "" {
 			limits = append(limits, AgentLimit{Name: name, Used: int64(math.Round(min(max(limit.Used, 0), 100))), ResetsAt: limit.ResetsAt, WindowMinutes: max(limit.WindowMinutes, 0)})
 		}
 	}

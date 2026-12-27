@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -77,7 +78,7 @@ func (s *session) mayRepeat(asked asking) bool {
 	if asked.repeat == "" || !s.isRepeat(asked) || s.ending != "" || s.isHalting() {
 		return false
 	}
-	s.add(nodelink.AgentEvent{Kind: "state", Tool: cut(visible(asked.tool), nameLimit), Detail: repeatDetail}, true)
+	s.add(nodelink.AgentEvent{Kind: "state", Tool: shorten.Bytes(visible(asked.tool), nameLimit), Detail: repeatDetail}, true)
 	return true
 }
 

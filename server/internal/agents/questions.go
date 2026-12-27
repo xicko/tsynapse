@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -91,8 +92,8 @@ func questionsOf(asked nodelink.AgentApproval) (kind string, encoded []byte, err
 	questions := make([]AgentQuestion, 0, len(asked.Questions))
 	for _, given := range asked.Questions {
 		question := AgentQuestion{
-			Title:    oneLine(given.Title, toolLimit),
-			Text:     shortened(storable(given.Text), questionLimit),
+			Title:    shorten.Line(given.Title, toolLimit),
+			Text:     shorten.To(storable(given.Text), questionLimit),
 			Choices:  make([]AgentChoice, 0, len(given.Choices)),
 			Multiple: given.Multiple,
 
@@ -100,8 +101,8 @@ func questionsOf(asked nodelink.AgentApproval) (kind string, encoded []byte, err
 		}
 		for _, choice := range given.Choices {
 			question.Choices = append(question.Choices, AgentChoice{
-				Label:       shortened(storable(choice.Label), choiceLimit),
-				Description: shortened(storable(choice.Description), choiceLimit),
+				Label:       shorten.To(storable(choice.Label), choiceLimit),
+				Description: shorten.To(storable(choice.Description), choiceLimit),
 			})
 		}
 		if strings.TrimSpace(question.Text) == "" || len(question.Choices) > choicesAtMost {

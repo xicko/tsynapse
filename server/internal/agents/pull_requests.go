@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -103,7 +104,7 @@ func (l *AgentPullRequestList) fill(found nodelink.AgentPullRequests, limit int)
 
 func toOpenPullRequest(one nodelink.AgentOpenPullRequest) AgentOpenPullRequest {
 	return AgentOpenPullRequest{
-		AgentPullRequest: *toPullRequest(one.AgentPullRequest), Branch: shortened(one.Branch, branchLimit), Author: shortened(one.Author, authorLimit),
+		AgentPullRequest: *toPullRequest(one.AgentPullRequest), Branch: shorten.To(one.Branch, branchLimit), Author: shorten.To(one.Author, authorLimit),
 		ChangedAt: one.ChangedAt, Added: max(one.Added, 0), Removed: max(one.Removed, 0),
 	}
 }

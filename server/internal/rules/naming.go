@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -47,7 +48,7 @@ func (n partNames) nameFor(row store.Rule, trigger RuleTrigger, actions []core.A
 }
 
 func asName(sentence wording.Text) wording.Text {
-	return sentence.Changed(func(_ wording.Language, text string) string { return shortened(text) })
+	return sentence.Changed(func(_ wording.Language, text string) string { return shorten.To(text, longestName) })
 }
 
 func (s *Service) linkTo(ctx context.Context, row store.Rule, trigger RuleTrigger, actions []core.Action) link {

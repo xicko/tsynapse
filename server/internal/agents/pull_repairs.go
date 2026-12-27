@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -155,7 +156,7 @@ func (s *Service) repairByItself(ctx context.Context, input *RepairPullRequestIn
 		policy = askPolicy
 	}
 	err = s.queries.RepairAgentPullByItself(ctx, store.RepairAgentPullByItselfParams{
-		ProjectID: projectID, Number: input.Number, Title: shortened(storable(read.PullRequest.Title), pullRequestTitleMax),
+		ProjectID: projectID, Number: input.Number, Title: shorten.To(storable(read.PullRequest.Title), pullRequestTitleMax),
 		NodeID: asked.NodeID, Directory: asked.Directory, Provider: asked.Provider, Model: storable(asked.Model), Effort: asked.Effort, ApprovalPolicy: policy,
 		Login: caller.Login, DeviceID: caller.DeviceID, TurnedOnBy: core.CallerName(ctx, s.devices, caller), Now: s.now(),
 	})

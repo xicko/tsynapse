@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -94,7 +95,7 @@ func (h *claudeHelpers) begins(block claudeBlock) nodelink.AgentHelper {
 	if block.ID == "" || len(block.ID) > nameLimit || len(h.known) >= mostHelpers || json.Unmarshal(block.Input, &input) != nil {
 		return nodelink.AgentHelper{}
 	}
-	begun := nodelink.AgentHelper{ID: block.ID, Description: firstLine(input.Description), Kind: firstLine(input.Kind), Task: clipped(input.Prompt, helperTextLimit)}
+	begun := nodelink.AgentHelper{ID: block.ID, Description: firstLine(input.Description), Kind: firstLine(input.Kind), Task: shorten.Counted(input.Prompt, helperTextLimit)}
 	h.known[block.ID] = &claudeHelper{name: nodelink.AgentHelperName{Description: begun.Description, Kind: begun.Kind}, works: true, isCalled: true}
 	return begun
 }

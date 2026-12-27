@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -130,7 +131,7 @@ func (s *Service) readConversation(ctx context.Context, input *ConversationInput
 	}
 	part := AgentConversationPart{Conversation: toConversation(read.AgentKeptConversation), Items: []AgentConversationMessage{}, Before: read.Before, From: read.From}
 	for _, said := range read.Said[:min(len(read.Said), nodelink.MostReadMessages)] {
-		text := clipped(said.Text, keptTextLimit)
+		text := shorten.Counted(said.Text, keptTextLimit)
 		part.Items = append(part.Items, AgentConversationMessage{
 			Position: said.Position, Kind: kindOf(said), Text: text, Cut: said.Cut || len(text) < len(said.Text), Steps: said.Steps, At: momentOf(said.At),
 		})
@@ -140,7 +141,7 @@ func (s *Service) readConversation(ctx context.Context, input *ConversationInput
 
 func toConversation(kept nodelink.AgentKeptConversation) AgentConversation {
 	return AgentConversation{
-		ID: kept.Conversation, Provider: kept.Provider, Title: shortened(kept.Title, titleLimit), Directory: clipped(kept.Directory, folderLimit),
+		ID: kept.Conversation, Provider: kept.Provider, Title: shorten.To(kept.Title, titleLimit), Directory: shorten.Counted(kept.Directory, folderLimit),
 		StartedAt: momentOf(kept.StartedAt), ChangedAt: kept.ChangedAt,
 	}
 }

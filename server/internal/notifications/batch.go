@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -102,11 +103,11 @@ func (i MirrorBatchItem) content() (NotificationContent, error) {
 	}
 	return normalized(NotificationContent{
 		Platform:     i.Platform,
-		AppID:        shortened(i.AppID, longestName),
-		AppName:      shortened(i.AppName, longestName),
-		Title:        shortened(i.Title, longestLine),
-		Body:         shortened(i.Body, longestBody),
-		Conversation: shortened(i.Conversation, longestLine),
+		AppID:        shorten.To(i.AppID, longestName),
+		AppName:      shorten.To(i.AppName, longestName),
+		Title:        shorten.To(i.Title, longestLine),
+		Body:         shorten.To(i.Body, longestBody),
+		Conversation: shorten.To(i.Conversation, longestLine),
 		PostedAt:     postedAt,
 	})
 }

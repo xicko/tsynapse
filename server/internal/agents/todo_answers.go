@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -90,7 +91,7 @@ func (s *Service) answerTodo(ctx context.Context, caller identity.Caller, given 
 	}
 	text := quoted(todo.Body) + "\n\n" + words
 	if taker.ID != author.ID {
-		text = "\"" + withoutMentions(oneLine(author.Title, titleLimit)) + "\" left this for me:\n\n" + text
+		text = "\"" + withoutMentions(shorten.Line(author.Title, titleLimit)) + "\" left this for me:\n\n" + text
 	}
 	asked := request{text: text, afterTurn: taker.State == stateWaiting && s.knowsQueue(taker.NodeID), settles: &settled}
 	_, err = s.say(ctx, caller, taker.ID, asked, fmt.Sprintf("todo-%s-%d", todo.ID, todo.Revision))

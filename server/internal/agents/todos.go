@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -56,7 +57,7 @@ func todoFrom(wanted nodelink.LeftForOwner) (writtenTodo, error) {
 	if !slices.Contains([]string{nodelink.LeftQuestion, nodelink.LeftToTry, nodelink.LeftToDo}, wanted.Kind) {
 		return writtenTodo{}, errNoTodoKind
 	}
-	written := writtenTodo{kind: wanted.Kind, text: oneLine(wanted.Text, todoLimit+1), choices: []string{}}
+	written := writtenTodo{kind: wanted.Kind, text: shorten.Line(wanted.Text, todoLimit+1), choices: []string{}}
 	switch {
 	case written.text == "":
 		return writtenTodo{}, errNoTodoText
@@ -69,7 +70,7 @@ func todoFrom(wanted nodelink.LeftForOwner) (writtenTodo, error) {
 	}
 	written.goesOn = wanted.GoesOn && wanted.Kind != nodelink.LeftQuestion
 	for _, choice := range wanted.Choices {
-		choice = oneLine(choice, todoChoiceLimit+1)
+		choice = shorten.Line(choice, todoChoiceLimit+1)
 		if choice == "" || utf8.RuneCountInString(choice) > todoChoiceLimit || slices.Contains(written.choices, choice) {
 			return writtenTodo{}, errTodoChoices
 		}

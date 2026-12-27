@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -128,8 +129,8 @@ func nothingToChoose(obstacle string) nodelink.AgentSkills {
 func toSkill(choice skills.Choice) nodelink.AgentSkill {
 	return nodelink.AgentSkill{
 		ID:        strings.ToValidUTF8(choice.ID, "�"),
-		Name:      skills.Shortened(visible(choice.Name), nodelink.LongestSkillShownName),
-		About:     skills.Shortened(visible(choice.About), nodelink.LongestSkillAbout),
+		Name:      shorten.To(visible(choice.Name), nodelink.LongestSkillShownName),
+		About:     shorten.To(visible(choice.About), nodelink.LongestSkillAbout),
 		Bytes:     choice.Bytes,
 		IsPartial: choice.IsPartial,
 		Scripts:   choice.Scripts,

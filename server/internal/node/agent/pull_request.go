@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/github"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -50,9 +51,9 @@ func (e *Executor) pullRequestFiles(ctx context.Context, body json.RawMessage, _
 	var answer nodelink.AgentPullRequestFiles
 	left := filesDiffLimit
 	for _, file := range files {
-		change := nodelink.AgentChange{Kind: kindOfFile(file.Status), Path: cut(file.Path, pathLimit), Added: file.Added, Removed: file.Removed}
+		change := nodelink.AgentChange{Kind: kindOfFile(file.Status), Path: shorten.Bytes(file.Path, pathLimit), Added: file.Added, Removed: file.Removed}
 		if change.Kind == kindMove {
-			change.From = cut(file.From, pathLimit)
+			change.From = shorten.Bytes(file.From, pathLimit)
 		}
 		shown := nodelink.AgentPullRequestFile{AgentChange: change}
 		switch {
@@ -123,7 +124,7 @@ func toWholePullRequest(found github.Whole) nodelink.AgentWholePullRequest {
 
 func cutText(text string, limit int) string {
 	text = strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n"))
-	if kept := cut(text, limit); len(kept) < len(text) {
+	if kept := shorten.Bytes(text, limit); len(kept) < len(text) {
 		return kept + "…"
 	}
 	return text

@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -69,11 +70,10 @@ func (s *Service) askToEnd(ctx context.Context, deviceID string, wanted nodelink
 }
 
 func shortName(told string) string {
-	name := []rune(strings.TrimSpace(strings.Map(func(character rune) rune {
+	return shorten.First(strings.TrimSpace(strings.Map(func(character rune) rune {
 		if !unicode.IsPrint(character) {
 			return -1
 		}
 		return character
-	}, told)))
-	return string(name[:min(len(name), nodelink.LongestProgramName)])
+	}, told)), nodelink.LongestProgramName)
 }

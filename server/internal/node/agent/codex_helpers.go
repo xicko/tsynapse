@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const codexHelperTool = "helper"
@@ -134,7 +135,7 @@ func (h *codexHelpers) begins(start step, told nodelink.AgentHelper) {
 	if h.known[told.ID] != nil || len(told.ID) > nameLimit || len(h.known) >= mostHelpers {
 		return
 	}
-	told.Task = clipped(told.Task, helperTextLimit)
+	told.Task = shorten.Counted(told.Task, helperTextLimit)
 	start.starts = told
 	h.known[told.ID] = &codexHelper{name: nodelink.AgentHelperName{Description: told.Description, Kind: told.Kind}, start: start, works: true}
 	h.report.tool(start, "")

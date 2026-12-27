@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -142,8 +143,7 @@ func plainName(name string) string {
 		}
 		return letter
 	}, strings.ToValidUTF8(name, ""))
-	letters := []rune(strings.TrimSpace(printable))
-	return string(letters[:min(len(letters), longestCardName)])
+	return shorten.First(strings.TrimSpace(printable), longestCardName)
 }
 
 func sameCard(first, second store.DeviceCard) bool {

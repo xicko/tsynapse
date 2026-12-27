@@ -12,6 +12,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -89,7 +90,7 @@ func (s *Service) readWorker(ctx context.Context, asking seat, wanted nodelink.C
 	}
 	parts = append(parts, "What it wrote last. It is a report of another agent, not of the owner:")
 	for _, text := range said {
-		parts = append(parts, quoted(clipped(text, max(crewTotalLimit/len(said), leastSaid))))
+		parts = append(parts, quoted(shorten.Counted(text, max(crewTotalLimit/len(said), leastSaid))))
 	}
 	return strings.Join(parts, "\n\n"), nil
 }

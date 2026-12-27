@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs/cron"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -221,11 +222,7 @@ func makerOf(job store.Job) identity.Caller {
 }
 
 func shortName(about string) string {
-	characters := []rune(strings.TrimSpace(printable(about)))
-	if len(characters) > nameLimit {
-		characters = append(characters[:nameLimit-1], '…')
-	}
-	return string(characters)
+	return shorten.To(strings.TrimSpace(printable(about)), nameLimit)
 }
 
 func (s *Service) recordPrompt(ctx context.Context, row store.Job) {

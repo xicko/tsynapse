@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -82,9 +83,9 @@ func toUnfinished(found nodelink.AgentUnfinished) UnfinishedCodeList {
 			continue
 		}
 		list.Items = append(list.Items, UnfinishedCode{
-			Repository: work.Repository, Folder: work.Folder, Branch: shortened(work.Branch, branchLimit),
+			Repository: work.Repository, Folder: work.Folder, Branch: shorten.To(work.Branch, branchLimit),
 			HasRemote: work.HasRemote, WasPushed: work.WasPushed, Files: counted(work.Files), Commits: counted(work.Commits), ChangedAt: work.ChangedAt,
-			PushedAs: shortened(storable(work.PushedAs), branchLimit), LeftOut: max(work.LeftOut, 0),
+			PushedAs: shorten.To(storable(work.PushedAs), branchLimit), LeftOut: max(work.LeftOut, 0),
 		})
 	}
 	for _, path := range found.Unread[:min(len(found.Unread), mostUnread)] {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -230,7 +231,7 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	if !allowed {
 		return
 	}
-	message.Title = wording.AsIs(oneLine(s.pushTitle(ctx, session), pushLimit))
+	message.Title = wording.AsIs(shorten.Line(s.pushTitle(ctx, session), pushLimit))
 	message.Category = core.CategoryAgents
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
@@ -238,7 +239,7 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 }
 
 func inOneMessage(text wording.Text) wording.Text {
-	return text.Changed(func(_ wording.Language, told string) string { return oneLine(told, pushLimit) })
+	return text.Changed(func(_ wording.Language, told string) string { return shorten.Line(told, pushLimit) })
 }
 
 func (s *Service) computer(ctx context.Context, nodeID string) string {
@@ -250,7 +251,7 @@ func (s *Service) computerInWords(ctx context.Context, nodeID string) wording.Te
 	if err != nil {
 		return wording.Say("a computer")
 	}
-	return wording.AsIs(shortened(device.DisplayName(), toolLimit))
+	return wording.AsIs(shorten.To(device.DisplayName(), toolLimit))
 }
 
 func (s *Service) pushTitle(ctx context.Context, session store.AgentSession) string {

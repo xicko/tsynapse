@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const longestReason = 300
@@ -51,16 +52,12 @@ func ring(bell chan struct{}) {
 }
 
 func short(text string) string {
-	plain := []rune(strings.TrimSpace(strings.Map(func(character rune) rune {
+	return shorten.To(strings.TrimSpace(strings.Map(func(character rune) rune {
 		if unicode.IsPrint(character) {
 			return character
 		}
 		return ' '
-	}, text)))
-	if len(plain) > longestReason {
-		return string(plain[:longestReason-1]) + "…"
-	}
-	return string(plain)
+	}, text)), longestReason)
 }
 
 type Fixed struct {

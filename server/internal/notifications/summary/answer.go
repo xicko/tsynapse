@@ -7,6 +7,7 @@ import (
 	"github.com/clipperhouse/uax29/v2/sentences"
 
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -32,7 +33,7 @@ func Clean(answer string) string {
 		next := kept + found.Value()
 		if len([]rune(strings.TrimSpace(next))) > longestAnswer {
 			if kept == "" {
-				kept = shortened(next, longestAnswer)
+				kept = shorten.To(next, longestAnswer)
 			}
 			break
 		}

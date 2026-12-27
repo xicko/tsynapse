@@ -18,6 +18,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -451,6 +452,5 @@ func reasonOf(err error) string {
 	case errors.As(err, &path):
 		return fmt.Sprintf("this computer cannot use the folder: %s", path.Err)
 	}
-	reason := err.Error()
-	return reason[:min(len(reason), longestReason)]
+	return shorten.Bytes(err.Error(), longestReason)
 }

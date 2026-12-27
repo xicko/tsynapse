@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -168,7 +169,7 @@ func (s *Service) mergeWhenReady(ctx context.Context, input *MergePullRequestInp
 		return &core.Output[AgentPullRequestDone]{Body: AgentPullRequestDone{Hindrance: held}}, nil
 	}
 	err = s.queries.MergeAgentPullWhenReady(ctx, store.MergeAgentPullWhenReadyParams{
-		ProjectID: projectID, Number: input.Number, Title: shortened(storable(found.PullRequest.Title), pullRequestTitleMax),
+		ProjectID: projectID, Number: input.Number, Title: shorten.To(storable(found.PullRequest.Title), pullRequestTitleMax),
 		NodeID: asked.NodeID, Directory: asked.Directory, Head: asked.Head, Base: found.PullRequest.Base, Method: asked.Method,
 		Login: caller.Login, DeviceID: caller.DeviceID, TurnedOnBy: core.CallerName(ctx, s.devices, caller), Checks: checksOf(found.PullRequest), Now: s.now(),
 	})

@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/papers"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -111,7 +112,7 @@ func (e *Executor) fileNamed(ctx context.Context, asked *session, address string
 		return nodelink.AgentNamedFile{
 			Address: address,
 			Path:    path,
-			Title:   clipped(papers.Title(bytes.NewReader(content), papers.IsMarkdown(path)), nameTitleLimit),
+			Title:   shorten.Counted(papers.Title(bytes.NewReader(content), papers.IsMarkdown(path)), nameTitleLimit),
 			Sha256:  hex.EncodeToString(sum[:]),
 			Seal:    e.seals.of(e.state, asked.id, path),
 		}, true

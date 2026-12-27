@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -213,6 +214,6 @@ func (s *Service) changeOnGitHub(ctx context.Context, action string, path *PullR
 		s.record(ctx, action, target, core.Succeeded)
 	}
 	return &core.Output[AgentPullRequestDone]{Body: AgentPullRequestDone{
-		Hindrance: known(done.Hindrance, mergeHindrances, gitHubRefused), Said: shortened(done.Said, pullRequestTitleMax),
+		Hindrance: known(done.Hindrance, mergeHindrances, gitHubRefused), Said: shorten.To(done.Said, pullRequestTitleMax),
 	}}, nil
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -106,7 +107,7 @@ func (r run) relative(path string) string {
 func firstLine(text string) string {
 	first, rest, _ := strings.Cut(strings.TrimSpace(text), "\n")
 	first = strings.TrimSpace(first)
-	shown := cut(first, aboutLimit)
+	shown := shorten.Bytes(first, aboutLimit)
 	if len(shown) < len(first) || strings.TrimSpace(rest) != "" {
 		shown += " …"
 	}
@@ -129,7 +130,7 @@ func (s step) event(kind string) nodelink.AgentEvent {
 	if len(call) > nameLimit {
 		call = ""
 	}
-	event := nodelink.AgentEvent{Kind: kind, Tool: cut(s.tool, nameLimit), Call: call, Action: s.action, About: s.about, IsTask: s.isTask, HelperID: s.helper}
+	event := nodelink.AgentEvent{Kind: kind, Tool: shorten.Bytes(s.tool, nameLimit), Call: call, Action: s.action, About: s.about, IsTask: s.isTask, HelperID: s.helper}
 	if s.starts.ID != "" {
 		event.Helper = &nodelink.AgentHelper{ID: s.starts.ID}
 		if kind == "tool" {

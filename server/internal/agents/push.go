@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -91,7 +92,7 @@ func (s *Service) pushUnfinished(ctx context.Context, input *PushUnfinishedCodeI
 }
 
 func whyNotPushed(told nodelink.AgentPush) string {
-	remote := cmp.Or(oneLine(told.Address, pushAddressMax), thisRemote)
+	remote := cmp.Or(shorten.Line(told.Address, pushAddressMax), thisRemote)
 	switch told.Obstacle {
 	case nodelink.ObstacleNoGit:
 		return "Git is not installed on this computer."
@@ -117,7 +118,7 @@ func whyNotPushed(told nodelink.AgentPush) string {
 	case nodelink.PushUnreachable:
 		return fmt.Sprintf("This computer cannot reach %s.", remote)
 	case nodelink.PushRefused:
-		if reason := oneLine(told.Reason, pushReasonMax); reason != "" {
+		if reason := shorten.Line(told.Reason, pushReasonMax); reason != "" {
 			return fmt.Sprintf("The branch was refused by %s: %s", remote, reason)
 		}
 		return fmt.Sprintf("The branch was refused by %s.", remote)
@@ -128,14 +129,14 @@ func whyNotPushed(told nodelink.AgentPush) string {
 
 func toPush(told nodelink.AgentPush) UnfinishedCodePush {
 	push := UnfinishedCodePush{
-		Pushed: told.Pushed, Address: oneLine(told.Address, pushAddressMax), Branch: shortened(storable(told.Branch), branchLimit), Commits: max(told.Commits, 0),
+		Pushed: told.Pushed, Address: shorten.Line(told.Address, pushAddressMax), Branch: shorten.To(storable(told.Branch), branchLimit), Commits: max(told.Commits, 0),
 		Files: []string{}, FileCount: max(told.FileCount, 0), Omitted: []OmittedFromPush{}, OmittedCount: max(told.OmittedCount, 0), Seal: told.Seal,
 	}
 	for _, path := range told.Files[:min(len(told.Files), mostFilesOfPush)] {
-		push.Files = append(push.Files, shortened(storable(path), folderLimit))
+		push.Files = append(push.Files, shorten.To(storable(path), folderLimit))
 	}
 	for _, omitted := range told.Omitted[:min(len(told.Omitted), mostFilesOfPush)] {
-		push.Omitted = append(push.Omitted, OmittedFromPush{Path: shortened(storable(omitted.Path), folderLimit), Reason: known(omitted.Reason, omittedReasons, nodelink.OmittedLarge)})
+		push.Omitted = append(push.Omitted, OmittedFromPush{Path: shorten.To(storable(omitted.Path), folderLimit), Reason: known(omitted.Reason, omittedReasons, nodelink.OmittedLarge)})
 	}
 	return push
 }

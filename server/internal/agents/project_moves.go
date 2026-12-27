@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -187,7 +188,7 @@ func (s *Service) reshape(ctx context.Context, id uuid.UUID, wanted projectWishe
 		}
 		shaped := project
 		if wanted.title != nil {
-			shaped.Title = oneLine(*wanted.title, titleLimit)
+			shaped.Title = shorten.Line(*wanted.title, titleLimit)
 		}
 		if wanted.hidden != nil {
 			shaped.Hidden = *wanted.hidden

@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -155,7 +156,7 @@ func (c *change) adjustTo(told settings) {
 	c.forgetRunning(changed)
 	c.session.Model, c.session.Effort, c.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
 	c.add(store.CreateAgentEventsParams{
-		Kind: kindState, Body: c.session.State, Detail: oneLine(fmt.Sprintf("changed to %s", strings.Join(words, ", ")), detailLimit), At: c.now,
+		Kind: kindState, Body: c.session.State, Detail: shorten.Line(fmt.Sprintf("changed to %s", strings.Join(words, ", ")), detailLimit), At: c.now,
 	})
 }
 

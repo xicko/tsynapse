@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -64,7 +65,7 @@ func (b *limitBoard) replace(provider string, told []nodelink.AgentLimit) {
 }
 
 func tidyLimit(limit nodelink.AgentLimit) nodelink.AgentLimit {
-	limit.Name = cut(visible(limit.Name), nameLimit)
+	limit.Name = shorten.Bytes(visible(limit.Name), nameLimit)
 	limit.Used = min(max(limit.Used, 0), 100)
 	return limit
 }

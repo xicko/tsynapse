@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -37,7 +38,7 @@ func (s *Service) StartAgent(ctx context.Context, task core.AgentTask) (wording.
 	wanted := order{
 		caller:      identity.Caller{Login: caller.Login},
 		prompt:      storable(task.Text),
-		title:       oneLine(task.Title, questionTitleLimit),
+		title:       shorten.Line(task.Title, questionTitleLimit),
 		begunBy:     begunByRule,
 		attachments: []uuid.UUID{},
 		targets:     []AgentTarget{{NodeID: chosen.NodeID, Provider: chosen.Provider, Effort: chosen.effort, Question: true}},

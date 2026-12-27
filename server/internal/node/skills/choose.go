@@ -3,7 +3,8 @@ package skills
 import (
 	"fmt"
 	"slices"
-	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -35,15 +36,8 @@ func (f Found) Choose(off []string) []Choice {
 }
 
 func (s *Skill) tokens() int64 {
-	line := fmt.Sprintf(listedLine, s.Name, Shortened(s.About, aboutLimit), s.ID, fileName)
+	line := fmt.Sprintf(listedLine, s.Name, shorten.To(s.About, aboutLimit), s.ID, fileName)
 	return int64((len(line) + bytesPerToken - 1) / bytesPerToken)
-}
-
-func Shortened(text string, longest int) string {
-	if utf8.RuneCountInString(text) <= longest {
-		return text
-	}
-	return string([]rune(text)[:longest-1]) + "…"
 }
 
 func Folders(choices []Choice) []string {

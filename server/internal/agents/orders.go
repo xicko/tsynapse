@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type order struct {
@@ -85,9 +86,9 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 }
 
 func titleFor(chosen, provider, directory string) string {
-	if title := oneLine(chosen, titleLimit); title != "" {
+	if title := shorten.Line(chosen, titleLimit); title != "" {
 		return title
 	}
 	folder := path.Base(strings.ReplaceAll(directory, `\`, "/"))
-	return oneLine(provider+" in "+folder, titleLimit)
+	return shorten.Line(provider+" in "+folder, titleLimit)
 }

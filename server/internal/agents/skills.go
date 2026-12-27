@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -118,8 +119,8 @@ func toSkill(told nodelink.AgentSkill) AgentSkill {
 	}
 	return AgentSkill{
 		ID:        storable(told.ID),
-		Name:      oneLine(told.Name, nodelink.LongestSkillShownName),
-		About:     oneLine(told.About, nodelink.LongestSkillAbout),
+		Name:      shorten.Line(told.Name, nodelink.LongestSkillShownName),
+		About:     shorten.Line(told.About, nodelink.LongestSkillAbout),
 		SizeBytes: max(told.Bytes, 0),
 		Partial:   told.IsPartial,
 		Scripts:   told.Scripts,

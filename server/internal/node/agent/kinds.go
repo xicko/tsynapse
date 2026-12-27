@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -132,7 +133,7 @@ func (s *session) meets(known []string, kind, prefix string) {
 	if kind == "" {
 		kind = untypedKind
 	}
-	kind = cut(visible(prefix+kind), nameLimit)
+	kind = shorten.Bytes(visible(prefix+kind), nameLimit)
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	isNew := !slices.Contains(s.unknown.met, kind)

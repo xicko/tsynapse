@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const noToken = "none"
@@ -77,7 +78,7 @@ func claudeCredits(told json.RawMessage) *nodelink.AgentCredits {
 		return nil
 	}
 	scale := math.Pow10(-min(max(*extra.Decimals, 0), 6))
-	credits := &nodelink.AgentCredits{Used: new(*extra.Used * scale), Unit: cut(visible(extra.Currency), nameLimit)}
+	credits := &nodelink.AgentCredits{Used: new(*extra.Used * scale), Unit: shorten.Bytes(visible(extra.Currency), nameLimit)}
 	if extra.Limit != nil {
 		credits.Limit = new(*extra.Limit * scale)
 	}

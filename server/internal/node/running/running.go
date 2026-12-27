@@ -10,9 +10,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -82,22 +82,5 @@ func resultOf(err error) error {
 }
 
 func Shown(arguments []string, longest int) string {
-	return inOneLine(strings.Join(arguments, " "), longest)
-}
-
-func inOneLine(text string, longest int) string {
-	text = strings.Map(func(letter rune) rune {
-		if unicode.IsSpace(letter) {
-			return ' '
-		}
-		if !unicode.IsPrint(letter) {
-			return -1
-		}
-		return letter
-	}, text)
-	text = strings.Join(strings.Fields(text), " ")
-	if letters := []rune(text); len(letters) > longest {
-		return string(letters[:longest-1]) + "…"
-	}
-	return text
+	return shorten.Line(strings.Join(arguments, " "), longest)
 }

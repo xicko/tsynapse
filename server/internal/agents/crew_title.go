@@ -8,6 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -25,7 +26,7 @@ var withoutFrames = strings.NewReplacer(`"`, "", "“", "", "”", "", "(", "", 
 
 func writerOfTitle(title, writer string) string {
 	switch {
-	case oneLine(title, titleLimit) == "":
+	case shorten.Line(title, titleLimit) == "":
 		return titleByNobody
 	case writer == "":
 		return titleByPerson
@@ -42,7 +43,7 @@ func calledIn(worker store.AgentSession) string {
 }
 
 func (s *Service) nameWork(ctx context.Context, asking seat, wanted nodelink.CrewWork) (string, error) {
-	title := oneLine(withoutFrames.Replace(wanted.What), workTitleLimit)
+	title := shorten.Line(withoutFrames.Replace(wanted.What), workTitleLimit)
 	if title == "" {
 		return "", errNoWorkNamed
 	}
@@ -56,7 +57,7 @@ func (s *Service) nameWork(ctx context.Context, asking seat, wanted nodelink.Cre
 }
 
 func (s *Service) renameWorker(ctx context.Context, worker *store.AgentSession, name string) string {
-	title := oneLine(name, workTitleLimit)
+	title := shorten.Line(name, workTitleLimit)
 	if title == "" {
 		return ""
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 type liveText interface {
@@ -26,7 +27,7 @@ func (d *draft) write(live liveText, text string) {
 		return
 	}
 	if d.block == "" || d.kind == livetext.Message {
-		d.text.WriteString(cut(text, max(0, messageLimit-d.text.Len())))
+		d.text.WriteString(shorten.Bytes(text, max(0, messageLimit-d.text.Len())))
 	}
 	if d.block == "" {
 		if strings.TrimSpace(d.text.String()) == "" {

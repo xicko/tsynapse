@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -21,7 +22,7 @@ const (
 var hiddenNote = regexp.MustCompile(`(?s)<!--.*?(?:-->|$)`)
 
 func repairText(found *nodelink.AgentWholePullRequest, wishes []nodelink.AgentPullWish, isFailing bool) string {
-	parts := []string{repairOpening, fmt.Sprintf("It is pull request #%d of this repository, on the branch %s.", found.Number, oneLine(found.Branch, branchLimit))}
+	parts := []string{repairOpening, fmt.Sprintf("It is pull request #%d of this repository, on the branch %s.", found.Number, shorten.Line(found.Branch, branchLimit))}
 	if isFailing {
 		parts = append(parts, "These checks failed:\n"+failedChecks(found))
 	}
@@ -49,9 +50,9 @@ func failedChecks(found *nodelink.AgentWholePullRequest) string {
 		if run.State != nodelink.CheckFailed {
 			continue
 		}
-		line := "- " + oneLine(run.Name, checkNameLimit)
+		line := "- " + shorten.Line(run.Name, checkNameLimit)
 		if strings.HasPrefix(run.URL, "https://") {
-			line += ", " + oneLine(run.URL, folderLimit)
+			line += ", " + shorten.Line(run.URL, folderLimit)
 		}
 		lines = append(lines, line)
 	}
@@ -65,16 +66,16 @@ func failedChecks(found *nodelink.AgentWholePullRequest) string {
 }
 
 func wishText(wish nodelink.AgentPullWish) string {
-	about := oneLine(wish.Author, authorLimit)
+	about := shorten.Line(wish.Author, authorLimit)
 	if wish.Path != "" {
-		about += " about " + oneLine(wish.Path, folderLimit)
+		about += " about " + shorten.Line(wish.Path, folderLimit)
 	}
 	if wish.Path != "" && wish.Line > 0 {
 		about += fmt.Sprintf(", line %d", wish.Line)
 	}
 	text := about + ":\n" + quoted(hiddenNote.ReplaceAllString(wish.Body, ""))
 	if wish.Cut && strings.HasPrefix(wish.URL, "https://") {
-		text += "\nIt is longer. The rest is at " + oneLine(wish.URL, folderLimit)
+		text += "\nIt is longer. The rest is at " + shorten.Line(wish.URL, folderLimit)
 	}
 	return text
 }

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -90,13 +92,12 @@ func (s paneScreen) title() string {
 	if title == s.state["host"] || title == s.state["host_short"] {
 		return ""
 	}
-	letters := []rune(strings.Map(func(letter rune) rune {
+	return shorten.First(strings.Map(func(letter rune) rune {
 		if unicode.IsControl(letter) {
 			return -1
 		}
 		return letter
-	}, title))
-	return string(letters[:min(len(letters), longestPaneTitle)])
+	}, title), longestPaneTitle)
 }
 
 func (s paneScreen) moveTo(drawn *bytes.Buffer, column, row string) {

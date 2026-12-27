@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -113,7 +114,7 @@ func eachSaid(ctx context.Context, file kept, start, end int64, take func(one no
 			steps += read.steps
 			return true
 		}
-		text := shortened(read.text, longestSaid)
+		text := shorten.Bytes(read.text, longestSaid)
 		goesOn := take(nodelink.AgentSaid{Position: at, Kind: read.kind, Text: text, At: read.at.UTC(), Steps: steps, Cut: len(text) < len(read.text)})
 		steps = read.steps
 		return goesOn

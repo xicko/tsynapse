@@ -7,6 +7,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/projects"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const scriptLimit = 500
@@ -27,5 +28,5 @@ func mergeCommandIn(directory string, number int64) *nodelink.AgentMergeCommand 
 	if runner == projects.DefaultRunner {
 		line += "-- "
 	}
-	return &nodelink.AgentMergeCommand{Line: line + strconv.FormatInt(number, 10), Script: cut(script, scriptLimit), Directory: directory}
+	return &nodelink.AgentMergeCommand{Line: line + strconv.FormatInt(number, 10), Script: shorten.Bytes(script, scriptLimit), Directory: directory}
 }

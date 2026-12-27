@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/care/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 	"github.com/xicko/tsynapse/server/internal/version"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
@@ -49,19 +50,11 @@ func (s Start) End(ctx context.Context, problem error) {
 	defer cancel()
 	reason := ""
 	if problem != nil && !wasAsked {
-		reason = brief(problem.Error())
+		reason = shorten.To(problem.Error(), longestReason)
 	}
 	if err := s.service.queries.EndStart(ctx, store.EndStartParams{ID: s.id, EndedAt: s.service.dependencies.Now(), Reason: reason}); err != nil {
 		s.service.dependencies.Logger.Error("store why the hub stops", "error", err)
 	}
-}
-
-func brief(text string) string {
-	letters := []rune(text)
-	if len(letters) <= longestReason {
-		return text
-	}
-	return string(letters[:longestReason-1]) + "…"
 }
 
 func (s *Service) restartCheck() core.Check {

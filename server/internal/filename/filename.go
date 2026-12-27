@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -68,7 +70,7 @@ func cleaned(name string, last rune, limit int) string {
 	}, name)
 	stem, extension := split(strings.Trim(plain, edges))
 	if longest := limit - len(extension); len(stem) > longest {
-		stem = strings.TrimRight(cut(stem, longest), edges)
+		stem = strings.TrimRight(shorten.Bytes(stem, longest), edges)
 	}
 	if stem == "" {
 		stem = namelessFile
@@ -97,13 +99,6 @@ func split(name string) (stem, extension string) {
 		return name, ""
 	}
 	return strings.TrimSuffix(name, extension), extension
-}
-
-func cut(text string, limit int) string {
-	for limit > 0 && !utf8.RuneStart(text[limit]) {
-		limit--
-	}
-	return text[:limit]
 }
 
 func Numbered(name string, number int) string {

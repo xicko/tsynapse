@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -156,23 +157,23 @@ func askForOne[T interface{ Met() string }](ctx context.Context, s *Service, inp
 func toWholePullRequest(found nodelink.AgentWholePullRequest) *AgentWholePullRequest {
 	whole := &AgentWholePullRequest{
 		AgentOpenPullRequest: toOpenPullRequest(found.AgentOpenPullRequest),
-		Head:                 shortened(found.Head, checkNameMax), Fork: found.Fork, Files: max(found.Files, 0), Body: clipped(storable(found.Body), pullRequestBodyMax),
+		Head:                 shorten.To(found.Head, checkNameMax), Fork: found.Fork, Files: max(found.Files, 0), Body: shorten.Counted(storable(found.Body), pullRequestBodyMax),
 		Runs: []AgentCheckRun{}, Commits: []AgentPullRequestCommit{}, Comments: []AgentPullRequestRemark{},
 		CommitsInAll: max(found.CommitsInAll, 0), CommentsInAll: max(found.RemarksInAll, 0),
 		Public: found.Public, Merge: toMerge(found.Merge),
 	}
 	for _, run := range found.Runs[:min(len(found.Runs), pullRequestListMax)] {
-		whole.Runs = append(whole.Runs, AgentCheckRun{Name: shortened(run.Name, checkNameMax), State: known(run.State, checkStates, nodelink.CheckRunning), URL: webLink(run.URL)})
+		whole.Runs = append(whole.Runs, AgentCheckRun{Name: shorten.To(run.Name, checkNameMax), State: known(run.State, checkStates, nodelink.CheckRunning), URL: webLink(run.URL)})
 	}
 	for _, commit := range found.Commits[:min(len(found.Commits), pullRequestListMax)] {
 		whole.Commits = append(whole.Commits, AgentPullRequestCommit{
-			ID: shortened(commit.ID, checkNameMax), Title: shortened(commit.Title, pullRequestTitleMax), Author: shortened(commit.Author, authorLimit), At: commit.At,
+			ID: shorten.To(commit.ID, checkNameMax), Title: shorten.To(commit.Title, pullRequestTitleMax), Author: shorten.To(commit.Author, authorLimit), At: commit.At,
 		})
 	}
 	for _, remark := range found.Remarks[:min(len(found.Remarks), pullRequestListMax)] {
 		whole.Comments = append(whole.Comments, AgentPullRequestRemark{
-			Author: shortened(remark.Author, authorLimit), Review: known(remark.Review, givenReviews, nodelink.ReviewCommented),
-			Body: clipped(storable(remark.Body), pullRequestBodyMax), Lines: max(remark.Lines, 0), URL: webLink(remark.URL), At: remark.At,
+			Author: shorten.To(remark.Author, authorLimit), Review: known(remark.Review, givenReviews, nodelink.ReviewCommented),
+			Body: shorten.Counted(storable(remark.Body), pullRequestBodyMax), Lines: max(remark.Lines, 0), URL: webLink(remark.URL), At: remark.At,
 		})
 	}
 	return whole
@@ -181,7 +182,7 @@ func toWholePullRequest(found nodelink.AgentWholePullRequest) *AgentWholePullReq
 func toMerge(found nodelink.AgentMerge) AgentMerge {
 	merge := AgentMerge{Method: known(found.Method, mergeMethods, ""), Hindrance: known(found.Hindrance, mergeHindrances, nodelink.MergeUnknown)}
 	if command := found.Command; command != nil && isOneLine(command.Line) && isOneLine(command.Directory) {
-		merge.Command = &AgentMergeCommand{Line: command.Line, Script: shortened(command.Script, mergeLineMax), Directory: command.Directory}
+		merge.Command = &AgentMergeCommand{Line: command.Line, Script: shorten.To(command.Script, mergeLineMax), Directory: command.Directory}
 	}
 	return merge
 }

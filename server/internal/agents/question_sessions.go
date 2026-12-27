@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -66,7 +67,7 @@ func (o order) titleAt(target AgentTarget) string {
 }
 
 func questionTitle(chosen, prompt string) string {
-	return cmp.Or(oneLine(chosen, titleLimit), oneLine(prompt, questionTitleLimit), untitledQuestion)
+	return cmp.Or(shorten.Line(chosen, titleLimit), shorten.Line(prompt, questionTitleLimit), untitledQuestion)
 }
 
 func usualTitle(session store.AgentSession) string {

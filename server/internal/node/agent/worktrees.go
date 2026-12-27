@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -241,7 +242,7 @@ func worktreeName(title, sessionID string) string {
 	if name == "" {
 		return unique
 	}
-	return strings.TrimRight(cut(name, titleLetters), "-") + "-" + unique
+	return strings.TrimRight(shorten.Bytes(name, titleLetters), "-") + "-" + unique
 }
 
 func worktreeHomeFor(roots []string, repository string) (string, error) {

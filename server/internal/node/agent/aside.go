@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -62,7 +63,7 @@ func (e *Executor) aside(ctx context.Context, body json.RawMessage, _ *nodelink.
 		e.logger.Warn("an agent did not answer a question", "provider", provider.name(), "error", withoutPath(err))
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s did not answer", provider.name())
 	}
-	return nodelink.AgentAsideAnswer{Text: cut(answer, longestAnswer)}, nil
+	return nodelink.AgentAsideAnswer{Text: shorten.Bytes(answer, longestAnswer)}, nil
 }
 
 func (e *Executor) emptyFolder() (string, error) {

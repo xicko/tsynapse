@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -149,8 +150,7 @@ func (s *Service) reportDelivery(ctx context.Context, recipientID string, body j
 func (s *Service) noteDelivery(ctx context.Context, recipientID string, id uuid.UUID, problem string) (changed bool, err error) {
 	parameters := store.ReportDeliveryParams{ID: id, RecipientID: recipientID, Now: s.dependencies.Now()}
 	if problem != "" {
-		characters := []rune(problem)
-		shortened := string(characters[:min(len(characters), longestProblem)])
+		shortened := shorten.First(problem, longestProblem)
 		parameters.Problem = &shortened
 	}
 	changed, arrived, err := s.storeDelivery(ctx, parameters)

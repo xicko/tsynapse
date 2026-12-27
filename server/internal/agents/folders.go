@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -108,7 +109,7 @@ func modelsOf(offered []nodelink.AgentModel, used []AgentModel) []AgentModel {
 		}
 	}
 	for _, model := range offered {
-		add(AgentModel{ID: oneLine(model.ID, toolLimit), Name: oneLine(cmp.Or(model.Name, model.ID), toolLimit), Efforts: namesOf(model.Efforts)})
+		add(AgentModel{ID: shorten.Line(model.ID, toolLimit), Name: shorten.Line(cmp.Or(model.Name, model.ID), toolLimit), Efforts: namesOf(model.Efforts)})
 	}
 	for _, model := range used {
 		add(model)

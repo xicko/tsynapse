@@ -16,11 +16,3 @@ func storable(text string) string {
 func folded(text string) string {
 	return cases.Fold().String(norm.NFC.String(text))
 }
-
-func shortened(text string, limit int) string {
-	characters := []rune(text)
-	if len(characters) <= limit {
-		return text
-	}
-	return string(characters[:limit-1]) + "…"
-}

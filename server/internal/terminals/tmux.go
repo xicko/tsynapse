@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -121,13 +122,12 @@ func tmuxWindowsOf(session nodelink.TmuxSession) []TmuxWindow {
 }
 
 func visible(text string, longest int) string {
-	shown := []rune(strings.Map(func(letter rune) rune {
+	return shorten.First(strings.Map(func(letter rune) rune {
 		if !unicode.IsPrint(letter) {
 			return -1
 		}
 		return letter
-	}, text))
-	return string(shown[:min(len(shown), longest)])
+	}, text), longest)
 }
 
 func (s *Service) endTmux(ctx context.Context, nodeID, sessionID string) error {

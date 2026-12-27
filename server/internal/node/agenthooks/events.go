@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/secrecy"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -76,7 +77,7 @@ func Read(program string, input io.Reader) (Told, error) {
 	}
 	told := Told{Program: program, ID: event.Session, Folder: event.Folder, Transcript: event.Transcript}
 	if title := strings.TrimSpace(event.Title); program != Codex && secrecy.Guess(title) == secrecy.Nothing {
-		told.Title = shortened(title)
+		told.Title = shorten.First(title, longestTitle)
 	}
 	switch event.Name {
 	case eventNews:
@@ -107,9 +108,4 @@ func (t Told) Project() string {
 		return ""
 	}
 	return filepath.Base(t.Folder)
-}
-
-func shortened(text string) string {
-	letters := []rune(text)
-	return string(letters[:min(len(letters), longestTitle)])
 }

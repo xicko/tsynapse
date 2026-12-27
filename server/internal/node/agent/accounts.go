@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (
@@ -114,9 +115,9 @@ func (e *Executor) readAccount(ctx context.Context, provider provider, program s
 		}
 	}
 	account.Provider = provider.name()
-	account.Name = cut(visible(account.Name), nameLimit)
-	account.Organization = cut(visible(account.Organization), nameLimit)
-	account.Plan = cut(visible(account.Plan), nameLimit)
+	account.Name = shorten.Bytes(visible(account.Name), nameLimit)
+	account.Organization = shorten.Bytes(visible(account.Organization), nameLimit)
+	account.Plan = shorten.Bytes(visible(account.Plan), nameLimit)
 	for index, limit := range account.Limits {
 		account.Limits[index] = tidyLimit(limit)
 	}
