@@ -71,7 +71,13 @@
       "./plugins/licenses-ios.js",
       "expo-image",
       "expo-video",
-      ["expo-localization", { "allowDynamicLocaleChangesAndroid": true }],
+      [
+        "expo-localization",
+        {
+          "allowDynamicLocaleChangesAndroid": true,
+          "supportedLocales": { "android": ["en", "mn"] }
+        }
+      ],
       [
         "expo-image-picker",
         {
