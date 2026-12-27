@@ -1,10 +1,9 @@
 import type { VitalHistory, VitalMinute } from '@tsynapse/api';
-import type { Point } from '@tsynapse/ui/content/thin-line';
+import type { Line } from '@tsynapse/ui/content/line-chart';
 
-const minute = 60_000;
-const longestStep = 1.5 * minute;
 const wholePercent = 100;
 const quietNetwork = 100_000;
+const oneStepMayBeShort = 1.5;
 
 const ranges = {
   processor: { low: 0, high: wholePercent },
@@ -15,27 +14,51 @@ const ranges = {
 
 export type VitalPart = keyof typeof ranges;
 
-function valueOf(part: VitalPart, one: VitalMinute): number | undefined {
-  if (part === 'temperature') return one.temperature;
-  if (part !== 'network') {
-    const percent = one[part];
-    return percent === undefined ? undefined : Math.min(wholePercent, percent);
-  }
-  const { receivedPerSecond, sentPerSecond } = one;
-  if (receivedPerSecond === undefined || sentPerSecond === undefined) return undefined;
-  return receivedPerSecond + sentPerSecond;
+export type SteppedHistory = VitalHistory & { readonly step: number };
+
+type Reading = { readonly name: string; readonly read: (one: VitalMinute) => number | undefined };
+
+const percent = (value: number | undefined) =>
+  value === undefined ? undefined : Math.min(wholePercent, value);
+
+const readings: Record<VitalPart, readonly Reading[]> = {
+  processor: [{ name: 'Processor', read: ({ processor }) => percent(processor) }],
+  memory: [{ name: 'Memory', read: ({ memory }) => percent(memory) }],
+  temperature: [{ name: 'Temperature', read: ({ temperature }) => temperature }],
+  network: [
+    { name: 'Received', read: ({ receivedPerSecond }) => receivedPerSecond },
+    { name: 'Sent', read: ({ sentPerSecond }) => sentPerSecond },
+  ],
+};
+
+function sumOf(values: readonly (number | undefined)[]): number | undefined {
+  return values.reduce(
+    (sum, value) => (sum === undefined || value === undefined ? undefined : sum + value),
+    0,
+  );
 }
 
-export function lineOf(part: VitalPart, { from, until, items }: VitalHistory) {
-  const points: readonly Point[] = items.map((one) => ({
-    at: Date.parse(one.minute),
-    value: valueOf(part, one),
-  }));
+function rangeOf(part: VitalPart, { from, until, step }: SteppedHistory) {
   return {
-    points,
     from: Date.parse(from),
     until: Date.parse(until),
-    longestStep,
+    longestStep: oneStepMayBeShort * step,
     ...ranges[part],
   };
+}
+
+export function lineOf(part: VitalPart, history: SteppedHistory) {
+  const points = history.items.map((one) => ({
+    at: Date.parse(one.minute),
+    value: sumOf(readings[part].map(({ read }) => read(one))),
+  }));
+  return { points, ...rangeOf(part, history) };
+}
+
+export function chartOf(part: VitalPart, history: SteppedHistory) {
+  const lines: readonly Line[] = readings[part].map(({ name, read }) => ({
+    name,
+    points: history.items.map((one) => ({ at: Date.parse(one.minute), value: read(one) })),
+  }));
+  return { lines, ...rangeOf(part, history) };
 }

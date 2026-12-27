@@ -1,5 +1,5 @@
 import type { Node, NodeDisk } from '@tsynapse/api';
-import { screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -67,4 +67,22 @@ test('a computer that is off says how old the number is', async () => {
 test('a computer that says nothing about its disks has no such part', async () => {
   await openComputer({});
   expect(screen.queryByText('Free room')).toBeNull();
+});
+
+test('each disk shows how its room went', async () => {
+  const room = (freeBytes: number) => ({
+    items: [{ at: '2026-12-26T12:00:00Z', freeBytes: freeBytes * gigabyte }],
+  });
+  hub.answer('get', '/nodes/{nodeId}/disk-history', {
+    from: '2026-12-19T12:00:00Z',
+    until: '2026-12-26T12:00:00Z',
+    disks: [room(613), { name: 'C:', ...room(54) }],
+  });
+  await openComputer({
+    disks: [disk(613), disk(54, { name: 'C:', holdsLinux: true })],
+    disksAt: ago(1),
+  });
+  fireEvent.press(await screen.findByRole('button', { name: 'C: of Windows, 54 GB of 932 GB' }));
+  const plot = await screen.findByRole('slider', { name: 'C: of Windows in the last 7 days' });
+  expect(plot.props['aria-valuetext']).toMatch(/Free 54 GB$/);
 });

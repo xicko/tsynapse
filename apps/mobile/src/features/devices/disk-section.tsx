@@ -1,4 +1,4 @@
-import type { Device } from '@tsynapse/api';
+import type { Device, NodeDisk } from '@tsynapse/api';
 import { Fragment } from 'react';
 import { Text } from 'tamagui';
 
@@ -6,7 +6,25 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { timeAgo } from '@/time/format-time';
 
 import { fullSoon, isOld, nameOfDisk, roomOn } from './disk-facts';
-import { FactRow, FactSection } from './fact-section';
+import { FactFold, FactRow, FactSection } from './fact-section';
+import { DiskChart } from './history/disk-chart';
+import { useIsOwn } from './history/use-is-own';
+
+type DiskRowProps = {
+  readonly device: Device;
+  readonly disk: NodeDisk;
+  readonly name: string;
+};
+
+function DiskRow({ device, disk, name }: DiskRowProps) {
+  const row = <FactRow label={name} value={roomOn(disk)} />;
+  if (!useIsOwn(device)) return row;
+  return (
+    <FactFold name={`${name}, ${roomOn(disk)}`} head={row}>
+      <DiskChart deviceId={device.id} disk={disk.name} label={name} />
+    </FactFold>
+  );
+}
 
 type DiskSectionProps = { readonly device: Device; readonly now: number };
 
@@ -21,7 +39,7 @@ export function DiskSection({ device, now }: DiskSectionProps) {
         const soon = fullSoon(disk);
         return (
           <Fragment key={disk.name ?? ''}>
-            <FactRow label={nameOfDisk(disk, disks.length === 1)} value={roomOn(disk)} />
+            <DiskRow device={device} disk={disk} name={nameOfDisk(disk, disks.length === 1)} />
             {soon ? <FactRow label="Full at this pace" value={soon} /> : null}
           </Fragment>
         );

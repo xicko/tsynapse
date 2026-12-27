@@ -1,7 +1,8 @@
 import { Pencil } from '@tamagui/lucide-icons';
 import { Card, IconButton, Section } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
-import { Text, XStack } from 'tamagui';
+import { Fold } from '@tsynapse/ui/show/fold';
+import type { ComponentProps, ReactNode } from 'react';
+import { Text, View, XStack } from 'tamagui';
 
 import { CopyButton } from './copy-button';
 
@@ -17,6 +18,16 @@ export function FactSection({ title, children }: FactSectionProps) {
         {children}
       </Card>
     </Section>
+  );
+}
+
+type FactFoldProps = ComponentProps<typeof Fold>;
+
+export function FactFold(props: FactFoldProps) {
+  return (
+    <View mx="$-2">
+      <Fold {...props} />
+    </View>
   );
 }
 

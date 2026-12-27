@@ -14,6 +14,8 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 
 **What two pages use is loaded at the start,** because the bundler puts shared code there, and the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` in the family `dates` does it, and all parts that need this library go through the same file.
 
+What two pages use is loaded by every start too. A component that brings a heavy library therefore loads what draws through one `lazy(() => import(…))` of its own, as `LineChart` does, and holds the room with `InsteadOfRows` until then.
+
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 
 Parts that only one family uses are in its folder `parts`. They need no example of their own.

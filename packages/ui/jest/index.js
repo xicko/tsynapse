@@ -18,7 +18,11 @@ const compiledPackages = [
   'standard-navigation',
 ];
 
-const compiled = [require.resolve('./transformer'), { ...transform[scripts][1], ...loadsOnDemand }];
+const loadsLateParts = [require.resolve('@babel/plugin-transform-dynamic-import')];
+const compiled = [
+  require.resolve('./transformer'),
+  { ...transform[scripts][1], plugins: loadsLateParts },
+];
 
 module.exports = {
   id: 'ui',

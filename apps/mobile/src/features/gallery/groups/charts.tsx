@@ -7,7 +7,7 @@ import { DivisionBar } from '@/features/agents/load/division-bar';
 import { RoomRing } from '@/features/agents/steering/room-ring';
 import { BatteryBar } from '@/features/devices/battery-bar';
 import { BatteryMark } from '@/features/devices/battery-mark';
-import { VitalRow } from '@/features/devices/vitals/vital-row';
+import { VitalWords } from '@/features/devices/vitals/vital-row';
 
 import { ago, batteryWith, mockNow } from '../mock-parts';
 import { InLine, State, type ShownProps, type SpecimenGroup } from '../specimen';
@@ -121,6 +121,7 @@ function VitalRows({ data }: ShownProps) {
   const history = {
     from: ago(60),
     until: ago(0),
+    step: 60_000,
     items: minutes
       .filter((minute) => minute < 25 || minute > 35)
       .map((minute) => ({
@@ -131,9 +132,9 @@ function VitalRows({ data }: ShownProps) {
   const line = { part: 'processor', history } as const;
   return (
     <YStack>
-      <VitalRow label="Processor" value={`${percentOf(data.share)}%`} line={line} />
-      <VitalRow label={data.labels[0] ?? ''} value={data.line} line={line} />
-      <VitalRow label="Temperature" value="Not available" isKnown={false} />
+      <VitalWords label="Processor" value={`${percentOf(data.share)}%`} line={line} />
+      <VitalWords label={data.labels[0] ?? ''} value={data.line} line={line} />
+      <VitalWords label="Temperature" value="Not available" isKnown={false} />
     </YStack>
   );
 }

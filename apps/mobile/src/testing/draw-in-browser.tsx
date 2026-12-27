@@ -13,6 +13,17 @@ export async function doing(work: () => void) {
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
 }
 
+const turns = 100;
+
+export async function whenDrawn(selector: string): Promise<HTMLElement> {
+  for (let turn = 0; turn < turns; turn += 1) {
+    const found = document.querySelector<HTMLElement>(selector);
+    if (found) return found;
+    await doing(() => undefined);
+  }
+  throw new Error(`Nothing matches ${selector}`);
+}
+
 export async function drawInBrowser(content: ReactNode, width = 1280, height = 800) {
   layOutAt(width, height);
   const host = document.createElement('div');

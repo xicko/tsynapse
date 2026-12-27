@@ -94,6 +94,8 @@ const nodeOf = (id: string, os: string, more: Partial<Node> = {}): Node => ({
 const nodes: readonly Node[] = [
   nodeOf('laptop', 'macos'),
   nodeOf('server', 'linux', {
+    disks: [{ freeBytes: 2.3e11, totalBytes: 9.3e11 }],
+    disksAt: at(-20),
     withheldCapabilities: [{ capability: 'terminal', reason: 'Turned off on this computer.' }],
   }),
   nodeOf('desktop', 'windows', {
@@ -239,6 +241,18 @@ export const deviceAnswers = {
     uptimeSeconds: 260_000,
   },
   '/nodes': { items: nodes },
+  '/nodes/{nodeId}/disk-history': {
+    from: at(-10_080),
+    until: at(0),
+    disks: [
+      {
+        items: listOf(168, (index) => ({
+          at: at(-60 * (167 - index)),
+          freeBytes: 4e11 - index * 1e9,
+        })),
+      },
+    ],
+  },
   '/package-lists': { items: remembered },
   '/presence': { state: 'home', deviceId: 'phone', since: at(-120) },
   '/adb/connections': { items: connections },

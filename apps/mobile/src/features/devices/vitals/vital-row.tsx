@@ -1,45 +1,67 @@
-import type { VitalHistory } from '@tsynapse/api';
 import { ThinLine } from '@tsynapse/ui/content/thin-line';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Text, View, XStack } from 'tamagui';
 
-import { lineOf, type VitalPart } from './vital-line';
+import { FactFold } from '../fact-section';
 
-type LastHourProps = { readonly part: VitalPart; readonly history: VitalHistory | undefined };
+import { lineOf, type SteppedHistory, type VitalPart } from './vital-line';
 
-function LastHour({ part, history }: LastHourProps) {
+type LineProps = { readonly part: VitalPart; readonly history: SteppedHistory | undefined };
+
+function Before({ part, history }: LineProps) {
   const line = useMemo(() => history && lineOf(part, history), [part, history]);
   return line ? <ThinLine {...line} /> : <View flex={1} />;
 }
 
-type VitalRowProps = {
+type VitalWordsProps = {
   readonly label: string;
   readonly value: string;
   readonly said?: string | undefined;
   readonly isKnown?: boolean;
-  readonly lines?: number;
-  readonly line?: LastHourProps;
+  readonly line?: LineProps;
 };
 
-export function VitalRow({ label, value, said, isKnown = true, lines = 1, line }: VitalRowProps) {
+export function VitalWords({ label, value, said, isKnown = true, line }: VitalWordsProps) {
   return (
-    <XStack items="center" gap="$3" minH={lines > 1 ? 48 : 36}>
-      <Text width={92} shrink={0} fontSize="$3" color="$textMuted">
+    <XStack items="center" gap="$3" minH="$7">
+      <Text width={80} shrink={0} fontSize="$3" color="$textMuted">
         {label}
       </Text>
-      {line ? <LastHour {...line} /> : <View flex={1} />}
-      <Text
-        width={132}
-        shrink={0}
-        text="right"
-        fontSize="$3"
-        fontWeight={isKnown ? '500' : '400'}
-        color={isKnown ? '$color' : '$textMuted'}
-        fontVariant={['tabular-nums']}
-        aria-label={said}
-      >
-        {value}
-      </Text>
+      {line ? <Before {...line} /> : <View flex={1} />}
+      {value ? (
+        <Text
+          shrink={0}
+          minW="$11"
+          text="right"
+          fontSize="$3"
+          fontWeight={isKnown ? '500' : '400'}
+          color={isKnown ? '$color' : '$textMuted'}
+          fontVariant={['tabular-nums']}
+          aria-label={said}
+        >
+          {value}
+        </Text>
+      ) : null}
     </XStack>
+  );
+}
+
+type VitalRowProps = VitalWordsProps & {
+  readonly open: boolean;
+  readonly onToggle: (open: boolean) => void;
+  readonly children: ReactNode;
+};
+
+export function VitalRow({ open, onToggle, children, ...words }: VitalRowProps) {
+  const { label, value, said = value } = words;
+  return (
+    <FactFold
+      open={open}
+      name={[label, said].filter(Boolean).join(', ')}
+      head={<VitalWords {...words} />}
+      onToggle={onToggle}
+    >
+      {children}
+    </FactFold>
   );
 }

@@ -23,6 +23,7 @@ const scripts = '\\.[jt]sx?$';
 const modules = '\\.mjs$';
 const { plugins } = base.transform[scripts][1];
 const compileForWeb = {
+  ...base.transform[scripts][1],
   presets: [require.resolve('babel-preset-expo')],
   caller: { name: 'metro', bundler: 'jest', platform: 'web' },
   plugins,
