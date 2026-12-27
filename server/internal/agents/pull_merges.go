@@ -37,7 +37,7 @@ const (
 var (
 	notByItself = []string{"ended", "queue", "no_right"}
 
-	errOlderMerge = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot tell when a pull request is ready. Update it.")
+	errOlderMerge = core.Problem(http.StatusConflict, olderNode, "tsynapse on this computer is too old to tell when a pull request is ready. Update it under Devices.")
 )
 
 type AgentMergeWhenReady struct {
