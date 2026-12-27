@@ -211,6 +211,7 @@ const catalog = [
       },
       { name: 'SkeletonCard', also: ['SkeletonButton'], words: 'placeholder shimmer loading' },
       { name: 'EmptyState', words: 'blank nothing' },
+      { name: 'EmptyPage', words: 'blank nothing cat' },
       { name: 'ErrorState', words: 'failed retry' },
       { name: 'OfflineState', words: 'no connection network' },
       { name: 'NeedsUpdate', words: 'outdated version' },

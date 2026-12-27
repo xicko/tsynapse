@@ -16,6 +16,7 @@ import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { EmptyPage } from '@/components/empty-page';
 import { Failure } from '@/components/failure';
 import { NeedsUpdate } from '@/components/needs-update';
 import { Notice } from '@/components/notice';
@@ -52,6 +53,19 @@ function Empty({ data }: ShownProps) {
         <Button onPress={nothingHappens}>{data.labels[0]}</Button>
       </EmptyState>
     </Page>
+  );
+}
+
+function EmptyPages({ data }: ShownProps) {
+  return (
+    <YStack gap="$3">
+      <Page>
+        <EmptyPage title={data.line} message={data.text} />
+      </Page>
+      <Page>
+        <EmptyPage isPlain title={data.line} message={data.text} />
+      </Page>
+    </YStack>
   );
 }
 
@@ -185,6 +199,7 @@ export const examples: Examples<'messages'> = {
     states: 'only shows',
   },
   EmptyState: { Shown: Empty },
+  EmptyPage: { Shown: EmptyPages },
   ErrorState: { Shown: Failed },
   OfflineState: { Shown: Offline },
   NeedsUpdate: { Shown: TooOld },

@@ -15,6 +15,7 @@ const notShown: Readonly<Record<string, string>> = {
   AppErrorBoundary: 'the page of a crash, which ends everything around it',
   PageErrorBoundary: 'the same for one page, which leaves the others alone',
   DirectionProvider: 'says in which direction the page is read, and draws nothing',
+  DropHint: 'only in a browser, while something is dragged over a part of the page',
   HearsFailures: 'hears which failures the parts below already show, and draws nothing',
   InSight: 'tells a part whether it is on the screen, and draws nothing',
   PrintedText: 'only what a command printed, with "Show more" of the package above it',
