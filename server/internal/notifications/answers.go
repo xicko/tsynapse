@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/notifications/store"
 )
 
 const (
@@ -115,6 +116,14 @@ func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[
 	if err != nil {
 		return nil, huma.Error404NotFound("the notification does not exist")
 	}
+	asked := WaitingAnswer{ID: input.IdempotencyKey, Text: text, Button: input.Body.Button}
+	known, err := s.endOf(ctx, id, asked)
+	if err != nil {
+		return nil, asProblem(err)
+	}
+	if known != "" {
+		return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: known}}, nil
+	}
 	row, err := s.queries.FindToAnswer(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, huma.Error404NotFound("the notification does not exist")
@@ -132,21 +141,10 @@ func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[
 	if row.DismissedAt != nil {
 		return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: outcomeGone}}, nil
 	}
-	held, isNew, err := s.answers.put(row.DeviceID, id.String(), WaitingAnswer{
-		ID:           input.IdempotencyKey,
-		ShownAs:      row.ShownAs,
-		Title:        row.Title,
-		Conversation: row.Conversation,
-		Text:         text,
-		Button:       input.Body.Button,
-	}, s.now())
-	switch {
-	case errors.Is(err, errDeskFull):
-		return nil, huma.Error429TooManyRequests("too many answers wait for this device")
-	case errors.Is(err, errOtherAnswer):
-		return nil, huma.Error409Conflict("this Idempotency-Key belongs to another answer")
-	case err != nil:
-		return nil, err
+	asked.ShownAs, asked.Title, asked.Conversation = row.ShownAs, row.Title, row.Conversation
+	held, isNew, err := s.answers.put(row.DeviceID, id.String(), asked, s.now())
+	if err != nil {
+		return nil, asProblem(err)
 	}
 	if isNew {
 		s.push.Nudge(row.DeviceID, core.NudgeAnswers)
@@ -156,6 +154,38 @@ func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[
 		s.recordAnswer(ctx, input.Body.Button != "", row.DeviceID, outcome)
 	}
 	return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: outcome}}, nil
+}
+
+func asProblem(err error) error {
+	switch {
+	case errors.Is(err, errDeskFull):
+		return huma.Error429TooManyRequests("too many answers wait for this device")
+	case errors.Is(err, errOtherAnswer):
+		return huma.Error409Conflict("this Idempotency-Key belongs to another answer")
+	default:
+		return err
+	}
+}
+
+func (s *Service) endOf(ctx context.Context, notificationID uuid.UUID, asked WaitingAnswer) (string, error) {
+	held, err := s.answers.find(notificationID.String(), asked, s.now())
+	if err != nil {
+		return "", err
+	}
+	if held != nil {
+		return s.outcomeOf(held), nil
+	}
+	before, err := s.queries.FindHandedOver(ctx, store.FindHandedOverParams{Key: asked.ID, Since: s.now().Add(-rememberOutcomesFor)})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("look for an earlier answer with the same key: %w", err)
+	}
+	if before.NotificationID != notificationID {
+		return "", errOtherAnswer
+	}
+	return before.Outcome, nil
 }
 
 func (s *Service) outcomeOf(held *heldAnswer) string {
@@ -200,14 +230,49 @@ func (s *Service) takeAnswers(ctx context.Context, input *TakeAnswersInput) (*co
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	return &core.Output[WaitingAnswers]{Body: WaitingAnswers{Items: s.answers.take(input.DeviceID)}}, nil
+	items, err := s.handOver(ctx, input.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[WaitingAnswers]{Body: WaitingAnswers{Items: items}}, nil
+}
+
+func (s *Service) handOver(ctx context.Context, deviceID string) ([]WaitingAnswer, error) {
+	taken := s.answers.take(deviceID)
+	items := make([]WaitingAnswer, 0, len(taken))
+	if len(taken) == 0 {
+		return items, nil
+	}
+	noted := store.NoteHandedOverParams{DeviceID: deviceID, At: s.now()}
+	for _, one := range taken {
+		items = append(items, one.content)
+		noted.Keys = append(noted.Keys, one.content.ID)
+		noted.NotificationIds = append(noted.NotificationIds, uuid.MustParse(one.notificationID))
+	}
+	if err := s.queries.NoteHandedOver(ctx, noted); err != nil {
+		for _, item := range items {
+			err = errors.Join(err, s.answers.settle(deviceID, item.ID, outcomeUnreachable, s.now()))
+		}
+		return nil, fmt.Errorf("note the answers that the device takes: %w", err)
+	}
+	return items, nil
 }
 
 func (s *Service) settleAnswer(ctx context.Context, input *SettleAnswerInput) (*core.Empty, error) {
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	if err := s.answers.settle(input.DeviceID, input.AnswerID, input.Body.Outcome, s.now()); err != nil {
+	settling := s.answers.settle(input.DeviceID, input.AnswerID, input.Body.Outcome, s.now())
+	ended, err := s.queries.EndHandedOver(ctx, store.EndHandedOverParams{
+		Outcome:  input.Body.Outcome,
+		Key:      input.AnswerID,
+		DeviceID: input.DeviceID,
+		Since:    s.now().Add(-rememberOutcomesFor),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("note how an answer ended: %w", err)
+	}
+	if settling != nil && ended == 0 {
 		return nil, huma.Error404NotFound("nobody waits for this answer")
 	}
 	return nil, nil

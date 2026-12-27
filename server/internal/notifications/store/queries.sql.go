@@ -177,6 +177,32 @@ func (q *Queries) DismissNotifications(ctx context.Context, arg DismissNotificat
 	return items, nil
 }
 
+const endHandedOver = `-- name: EndHandedOver :execrows
+UPDATE notification_answers
+SET outcome = $1
+WHERE key = $2 AND device_id = $3 AND outcome = 'unknown' AND handed_over_at > $4
+`
+
+type EndHandedOverParams struct {
+	Outcome  string
+	Key      string
+	DeviceID string
+	Since    time.Time
+}
+
+func (q *Queries) EndHandedOver(ctx context.Context, arg EndHandedOverParams) (int64, error) {
+	result, err := q.db.Exec(ctx, endHandedOver,
+		arg.Outcome,
+		arg.Key,
+		arg.DeviceID,
+		arg.Since,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const expireNotifications = `-- name: ExpireNotifications :execrows
 DELETE FROM notifications WHERE created_at < $1
 `
@@ -212,6 +238,31 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const findHandedOver = `-- name: FindHandedOver :one
+SELECT
+    notification_id,
+    outcome
+FROM notification_answers
+WHERE key = $1 AND handed_over_at > $2
+`
+
+type FindHandedOverParams struct {
+	Key   string
+	Since time.Time
+}
+
+type FindHandedOverRow struct {
+	NotificationID uuid.UUID
+	Outcome        string
+}
+
+func (q *Queries) FindHandedOver(ctx context.Context, arg FindHandedOverParams) (FindHandedOverRow, error) {
+	row := q.db.QueryRow(ctx, findHandedOver, arg.Key, arg.Since)
+	var i FindHandedOverRow
+	err := row.Scan(&i.NotificationID, &i.Outcome)
+	return i, err
 }
 
 const findToAnswer = `-- name: FindToAnswer :one
@@ -251,6 +302,15 @@ func (q *Queries) FindToAnswer(ctx context.Context, id uuid.UUID) (FindToAnswerR
 		&i.Buttons,
 	)
 	return i, err
+}
+
+const forgetHandedOver = `-- name: ForgetHandedOver :exec
+DELETE FROM notification_answers WHERE handed_over_at <= $1
+`
+
+func (q *Queries) ForgetHandedOver(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, forgetHandedOver, before)
+	return err
 }
 
 const forgetMirrorQueues = `-- name: ForgetMirrorQueues :exec
@@ -1233,6 +1293,37 @@ func (q *Queries) NameApps(ctx context.Context, appIds []string) ([]NameAppsRow,
 		return nil, err
 	}
 	return items, nil
+}
+
+const noteHandedOver = `-- name: NoteHandedOver :exec
+INSERT INTO notification_answers (key, notification_id, device_id, handed_over_at)
+SELECT
+    unnest($1::text[]),
+    unnest($2::uuid[]),
+    $3,
+    $4
+ON CONFLICT (key) DO UPDATE SET
+    notification_id = excluded.notification_id,
+    device_id = excluded.device_id,
+    outcome = excluded.outcome,
+    handed_over_at = excluded.handed_over_at
+`
+
+type NoteHandedOverParams struct {
+	Keys            []string
+	NotificationIds []uuid.UUID
+	DeviceID        string
+	At              time.Time
+}
+
+func (q *Queries) NoteHandedOver(ctx context.Context, arg NoteHandedOverParams) error {
+	_, err := q.db.Exec(ctx, noteHandedOver,
+		arg.Keys,
+		arg.NotificationIds,
+		arg.DeviceID,
+		arg.At,
+	)
+	return err
 }
 
 const openMirrorQueue = `-- name: OpenMirrorQueue :one

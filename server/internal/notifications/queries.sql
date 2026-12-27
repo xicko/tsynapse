@@ -237,6 +237,34 @@ FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 WHERE notifications.id = sqlc.arg('id');
 
+-- name: NoteHandedOver :exec
+INSERT INTO notification_answers (key, notification_id, device_id, handed_over_at)
+SELECT
+    unnest(sqlc.arg('keys')::text[]),
+    unnest(sqlc.arg('notification_ids')::uuid[]),
+    sqlc.arg('device_id'),
+    sqlc.arg('at')
+ON CONFLICT (key) DO UPDATE SET
+    notification_id = excluded.notification_id,
+    device_id = excluded.device_id,
+    outcome = excluded.outcome,
+    handed_over_at = excluded.handed_over_at;
+
+-- name: FindHandedOver :one
+SELECT
+    notification_id,
+    outcome
+FROM notification_answers
+WHERE key = sqlc.arg('key') AND handed_over_at > sqlc.arg('since');
+
+-- name: EndHandedOver :execrows
+UPDATE notification_answers
+SET outcome = sqlc.arg('outcome')
+WHERE key = sqlc.arg('key') AND device_id = sqlc.arg('device_id') AND outcome = 'unknown' AND handed_over_at > sqlc.arg('since');
+
+-- name: ForgetHandedOver :exec
+DELETE FROM notification_answers WHERE handed_over_at <= sqlc.arg('before');
+
 -- name: ListChatLines :many
 SELECT
     lines.id,

@@ -190,6 +190,63 @@ func TestAPhoneThatFallsSilentLeavesItUnknown(t *testing.T) {
 	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes"}), "done")
 }
 
+func TestAnAnswerThatArrivedIsNotCalledGone(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	id := h.offered(t, nil)
+	phoneAPI := h.serve(t, phone)
+	answered := h.ask(t, id, map[string]any{"text": "Yes"})
+	h.waitsFor(t, phoneAPI)
+	coretest.WantStatus(t, phoneAPI.Put(waitingAt+"/"+firstKey, map[string]any{"outcome": "done"}).Code, http.StatusNoContent)
+	wantEnd(t, answered, "done")
+	h.removedAt(t, phoneAPI, phone, 0, familyChat)
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes"}), "done")
+}
+
+func TestAHubThatStartedAgainKnowsWhatThePhoneFetched(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	id := h.offered(t, nil)
+	other := h.mirrorBatch(t, h.serve(t, phone), phone, h.batch(nil, h.chat(5, "Ben", "At seven?", offering(map[string]any{"shownAs": "another"})))).Results[0].NotificationID
+	phoneAPI := h.serve(t, phone)
+	answered := h.ask(t, id, map[string]any{"text": "secrettext"})
+	h.waitsFor(t, phoneAPI)
+	h.service.endAnswers()
+	wantEnd(t, answered, outcomeUnknown)
+	if stored := h.single(t, "SELECT count(*)::text FROM notification_answers WHERE notification_answers::text NOT LIKE '%secret%'"); stored != "1" {
+		t.Fatalf("%s answers are noted without their text", stored)
+	}
+
+	h.service = h.newService()
+	phoneAPI = h.serve(t, phone)
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "secrettext"}), outcomeUnknown)
+	if again := h.takes(t, phoneAPI); len(again) != 0 {
+		t.Fatalf("the phone took it twice: %+v", again)
+	}
+	coretest.WantStatus(t, (<-h.ask(t, other, map[string]any{"text": "secrettext"})).status, http.StatusConflict)
+	coretest.WantStatus(t, phoneAPI.Put(waitingAt+"/"+firstKey, map[string]any{"outcome": "done"}).Code, http.StatusNoContent)
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "secrettext"}), "done")
+
+	h.clock.advance(rememberOutcomesFor + time.Second)
+	if err := h.service.expire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if stored := h.single(t, "SELECT count(*)::text FROM notification_answers"); stored != "0" {
+		t.Fatalf("%s answers are still noted after a day", stored)
+	}
+}
+
+func TestAnAnswerThatCannotBeNotedIsNotHandedOver(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	answered := h.ask(t, h.offered(t, nil), map[string]any{"text": "Yes"})
+	until.True(t, "the phone is nudged", func() bool { return len(h.Push.Nudged(core.NudgeAnswers)) == 1 })
+	h.execute(t, "ALTER TABLE notification_answers RENAME TO away")
+	coretest.WantStatus(t, h.serve(t, phone).Post(waitingAt).Code, http.StatusInternalServerError)
+	wantEnd(t, answered, outcomeUnreachable)
+	h.wantNothingHeld(t)
+}
+
 func TestAHubThatStopsKeepsNobodyWaiting(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

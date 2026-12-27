@@ -35,6 +35,11 @@ type heldAnswer struct {
 	settled        chan struct{}
 }
 
+type takenAnswer struct {
+	notificationID string
+	content        WaitingAnswer
+}
+
 type answerDesk struct {
 	mutex sync.Mutex
 	held  map[string]*heldAnswer
@@ -43,6 +48,17 @@ type answerDesk struct {
 
 func newAnswerDesk() *answerDesk {
 	return &answerDesk{held: map[string]*heldAnswer{}}
+}
+
+func (d *answerDesk) find(notificationID string, content WaitingAnswer, now time.Time) (*heldAnswer, error) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.forget(now)
+	known := d.held[content.ID]
+	if known != nil && (known.notificationID != notificationID || known.mark != content.mark()) {
+		return nil, errOtherAnswer
+	}
+	return known, nil
 }
 
 func (d *answerDesk) put(deviceID, notificationID string, content WaitingAnswer, now time.Time) (*heldAnswer, bool, error) {
@@ -77,16 +93,16 @@ func (d *answerDesk) put(deviceID, notificationID string, content WaitingAnswer,
 	return made, true, nil
 }
 
-func (d *answerDesk) take(deviceID string) []WaitingAnswer {
+func (d *answerDesk) take(deviceID string) []takenAnswer {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	taken := []WaitingAnswer{}
+	var taken []takenAnswer
 	for _, id := range d.order {
 		one := d.held[id]
 		if one.deviceID != deviceID || one.isTaken || one.outcome != "" {
 			continue
 		}
-		taken = append(taken, one.content)
+		taken = append(taken, takenAnswer{notificationID: one.notificationID, content: one.content})
 		one.content = WaitingAnswer{}
 		one.isTaken = true
 		close(one.taken)

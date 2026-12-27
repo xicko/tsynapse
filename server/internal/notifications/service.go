@@ -133,6 +133,9 @@ func (s *Service) expire(ctx context.Context) error {
 	if err := s.forgetUnusedSources(ctx); err != nil {
 		return err
 	}
+	if err := s.queries.ForgetHandedOver(ctx, now.Add(-rememberOutcomesFor)); err != nil {
+		return fmt.Errorf("forget the keys of old answers: %w", err)
+	}
 	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-resendWindow)); err != nil {
 		return fmt.Errorf("forget notifications that may be sent again: %w", err)
 	}
