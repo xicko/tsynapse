@@ -5,10 +5,11 @@ const writeLimit = 60_000;
 const fileContents = 'application/octet-stream';
 const words = /^(?:text\/|application\/(?:[\w.-]+\+)?json\b)/i;
 
+export const noAnswer = 'The hub did not answer.';
+
 export class UnreachableError extends Error {
   constructor(method: string, cause: unknown) {
-    const message = 'The hub did not answer.';
-    super(method === 'GET' ? message : `${message} The change may or may not have been made.`, {
+    super(method === 'GET' ? noAnswer : `${noAnswer} The change may or may not have been made.`, {
       cause,
     });
     this.name = 'UnreachableError';

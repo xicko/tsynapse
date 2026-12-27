@@ -132,6 +132,16 @@ test('a hub that fails can be asked again', async () => {
   expect(await screen.findByText('Could not load accounts')).toBeOnTheScreen();
 });
 
+test('a reading that is lost never sounds like a change', async () => {
+  answer(listOf({ items: [accountOf()] }));
+  hub.respond('post', '/agent-account-checks', () => {
+    throw new TypeError('Network request failed');
+  });
+  await open();
+  expect(await screen.findByText('The hub did not answer. Showing saved data.')).toBeOnTheScreen();
+  expect(screen.getByText('42% used')).toBeOnTheScreen();
+});
+
 test('without any account the page says what to do', async () => {
   await open();
   expect(await screen.findByText('No accounts yet')).toBeOnTheScreen();
