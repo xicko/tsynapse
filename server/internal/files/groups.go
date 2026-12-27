@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 	"time"
@@ -128,7 +129,8 @@ func sentAs(id uuid.UUID, idempotencyKey *string) uuid.UUID {
 	if idempotencyKey == nil {
 		return id
 	}
-	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(*idempotencyKey))
+	sum := sha256.Sum256([]byte(*idempotencyKey))
+	return uuid.UUID(sum[:len(uuid.UUID{})])
 }
 
 func arriveInGroup(ctx context.Context, queries *store.Queries, groupID *uuid.UUID, fileID uuid.UUID, now time.Time) error {

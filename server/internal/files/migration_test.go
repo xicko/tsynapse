@@ -60,3 +60,17 @@ func TestFilesThatWaitDuringTheUpdateGetTheLongerTime(t *testing.T) {
 		t.Fatalf("a file without a limit expires at %s", expiry)
 	}
 }
+
+func TestAGroupOnItsWayDuringTheUpdateKnowsItsFiles(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	trip := membership("trip-0001", "Trip", 3, "")
+	first := h.sendWithKeyIn(trip, "a", []byte("a"))
+	h.storeIn(trip, "without a key", []byte("b"))
+
+	up, down := h.migrationParts("20261227000036_files_of_a_group.sql")
+	h.executeAll(down)
+	h.executeAll(up)
+
+	h.wantToldAtTheEnd(trip, first, []byte("a"))
+}

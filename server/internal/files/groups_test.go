@@ -373,36 +373,43 @@ func TestAGroupRingsOnceWhenItIsComplete(t *testing.T) {
 	}
 }
 
+func (h *harness) sendWithKeyIn(group map[string]any, name string, content []byte) File {
+	h.t.Helper()
+	got := h.proposeWith("request-"+name, map[string]any{"name": name, "sizeBytes": len(content), "group": group})
+	h.want(got, http.StatusCreated)
+	upload := coretest.Decode[Upload](h.t, got.body)
+	if len(content) > 0 {
+		h.wantAppended(h.append(upload.ID, 0, content), int64(len(content)), "complete")
+	}
+	return h.file(upload.ID)
+}
+
+func (h *harness) wantToldAtTheEnd(trip map[string]any, first File, content []byte) {
+	h.t.Helper()
+	h.want(h.remove("/files/"+first.ID), http.StatusNoContent)
+	h.sendWithKeyIn(trip, first.Name, content)
+	if sent := h.fixture.Push.Sent(); len(sent) != 0 {
+		h.t.Fatalf("a group that waits for a file is told with %+v", sent)
+	}
+	if group := h.group(*first.GroupID); group.Arrived != 2 || group.Count != 3 {
+		h.t.Fatalf("the group is %+v", group)
+	}
+	h.sendWithKeyIn(trip, "last", content)
+	if sent := h.fixture.Push.Sent(); len(sent) != 1 || !strings.HasPrefix(sent[0].Title.String(), "3 new files from ") {
+		h.t.Fatalf("messages = %+v", sent)
+	}
+}
+
 func TestAFileOfAGroupThatIsSentAgainCountsOnce(t *testing.T) {
 	t.Parallel()
 	for name, content := range map[string][]byte{"with content": []byte("a"), "empty": nil} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h := newHarness(t)
-			send := func(name string) File {
-				t.Helper()
-				got := h.proposeWith("request-"+name, map[string]any{"name": name, "sizeBytes": len(content), "group": membership("trip-0001", "Trip", 3, "")})
-				h.want(got, http.StatusCreated)
-				upload := coretest.Decode[Upload](t, got.body)
-				if len(content) > 0 {
-					h.wantAppended(h.append(upload.ID, 0, content), int64(len(content)), "complete")
-				}
-				return h.file(upload.ID)
-			}
-			first := send("a")
-			send("b")
-			h.want(h.remove("/files/"+first.ID), http.StatusNoContent)
-			send("a")
-			if sent := h.fixture.Push.Sent(); len(sent) != 0 {
-				t.Fatalf("a group that waits for a file is told with %+v", sent)
-			}
-			if group := h.group(*first.GroupID); group.Arrived != 2 || group.Count != 3 {
-				t.Fatalf("the group is %+v", group)
-			}
-			send("c")
-			if sent := h.fixture.Push.Sent(); len(sent) != 1 || !strings.HasPrefix(sent[0].Title.String(), "3 new files from ") {
-				t.Fatalf("messages = %+v", sent)
-			}
+			trip := membership("trip-0001", "Trip", 3, "")
+			first := h.sendWithKeyIn(trip, "a", content)
+			h.sendWithKeyIn(trip, "b", content)
+			h.wantToldAtTheEnd(trip, first, content)
 		})
 	}
 }
