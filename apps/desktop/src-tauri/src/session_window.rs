@@ -68,20 +68,63 @@ async fn close(app: AppHandle, label: String) {
         return;
     };
     let is_hidden = !window.is_fullscreen().unwrap_or_default() && window.hide().is_ok();
-    while stage::holds_something(&app, &window).await {
-        sleep(NEXT_LOOK).await;
-        if is_hidden && window.is_visible().unwrap_or_default() {
-            return;
-        }
+    let holds = || {
+        let (app, window) = (app.clone(), window.clone());
+        async move { stage::holds_something(&app, &window).await }
+    };
+    let is_back = || is_hidden && window.is_visible().unwrap_or_default();
+    if !stays_away(holds, is_back, NEXT_LOOK).await {
+        return;
     }
     if let Err(error) = stage::end(&app, &window) {
         log::error!("the window of a session could not be closed: {error}");
     }
 }
 
+async fn stays_away<Look: Future<Output = bool>>(
+    holds_something: impl Fn() -> Look,
+    is_back: impl Fn() -> bool,
+    next_look: Duration,
+) -> bool {
+    while holds_something().await {
+        sleep(next_look).await;
+        if is_back() {
+            return false;
+        }
+    }
+    !is_back()
+}
+
 #[cfg(test)]
 mod tests {
+    use std::{cell::Cell, future::ready};
+
+    use tauri::async_runtime::block_on;
+
     use super::*;
+
+    fn closes(looks_with_work: usize, back_at_look: Option<usize>) -> bool {
+        let looks = Cell::new(0);
+        let holds_something = || {
+            looks.set(looks.get() + 1);
+            ready(looks.get() <= looks_with_work)
+        };
+        let is_back = || back_at_look.is_some_and(|look| look <= looks.get());
+        block_on(stays_away(holds_something, is_back, Duration::ZERO))
+    }
+
+    #[test]
+    fn a_window_closes_when_its_page_holds_nothing_more() {
+        assert!(closes(0, None));
+        assert!(closes(2, None));
+    }
+
+    #[test]
+    fn a_window_that_opened_again_stays_open() {
+        assert!(!closes(0, Some(1)), "during the only look");
+        assert!(!closes(2, Some(1)), "while it had work");
+        assert!(!closes(2, Some(3)), "during the last look");
+    }
 
     #[test]
     fn only_the_id_of_a_session_opens_a_window() {
