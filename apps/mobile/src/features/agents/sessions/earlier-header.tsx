@@ -7,7 +7,7 @@ import type { EarlierEvents } from './timeline';
 const earlierHeight = 76;
 
 type EarlierHeaderProps = {
-  readonly earlier: EarlierEvents;
+  readonly earlier: Omit<EarlierEvents, 'loaded' | 'forget'>;
   readonly start: string;
   readonly removed: string;
   readonly origin?: ReactNode;

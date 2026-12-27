@@ -15,9 +15,10 @@ import { useShownItem } from '@/navigation/details/shown-item';
 import { useHasSidebar } from '@/navigation/layout-store';
 
 import { AccountsScreen } from '../accounts/accounts-screen';
-import { startHref } from '../agent-routes';
+import { sequenceOf, startHref } from '../agent-routes';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { AgentBeside } from '../beside/agent-beside';
+import { ConversationPage } from '../conversations/conversation-screen';
 import { HelperPage } from '../helpers/helper-screen';
 import { LoadScreen } from '../load/load-screen';
 import { ArchivedSessions } from '../organize/archived-sessions';
@@ -81,15 +82,14 @@ function useShownAgents() {
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
   const projects = useShownItem('project');
-  const pull = useShownItem('pull').shown;
-  const pulls = useShownItem('pulls').shown;
+  const conversations = useShownItem('conversation');
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
-  const pullKey = pull ? `pull ${pull.replace('/', ' ')}` : pulls && `pulls ${pulls}`;
-  const details = requests.shown ?? projectKey ?? pullKey ?? helperKey ?? sessions.shown;
-  return { requests, sessions, projects, details };
+  const conversation = conversations.shown && `conversation ${conversations.shown}`;
+  const details = requests.shown ?? projectKey ?? helperKey ?? conversation ?? sessions.shown;
+  return { requests, sessions, projects, conversations, details };
 }
 
 type ShownAgents = ReturnType<typeof useShownAgents>;
@@ -110,6 +110,7 @@ type WithDetailsProps = {
 };
 
 function WithDetails({ shown: { requests, details }, children }: WithDetailsProps) {
+  const at = sequenceOf(useLocalSearchParams()['at']);
   return (
     <ListAndDetails
       shown={details}
@@ -119,7 +120,9 @@ function WithDetails({ shown: { requests, details }, children }: WithDetailsProp
         const [kind, sessionId = '', helperId = ''] = id.split(' ');
         if (kind === 'pull') return <PullPage projectId={sessionId} number={Number(helperId)} />;
         if (kind === 'project') return <ProjectPage projectId={sessionId} />;
-        if (kind === 'pulls') return <PullsPage projectId={sessionId} />;
+        if (kind === 'conversation') {
+          return <ConversationPage nodeId={sessionId} conversationId={helperId} at={at} />;
+        }
         const isHelper = kind === 'helper';
         return (
           <AgentBeside sessionId={isHelper ? sessionId : id}>
@@ -159,7 +162,7 @@ export function AgentsScreen() {
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
-  const { requests, sessions, projects } = shown;
+  const { requests, sessions, projects, conversations } = shown;
   return (
     <View flex={1} bg="$background">
       <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
@@ -181,6 +184,7 @@ export function AgentsScreen() {
               requests={requests}
               sessions={sessions}
               projects={projects}
+              conversations={conversations}
             />
           </WithDetails>
         ) : null}

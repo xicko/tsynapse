@@ -9694,7 +9694,8 @@ export interface operations {
     readonly parameters: {
       readonly query: {
         readonly nodeId: string;
-        readonly provider: string;
+        /** @description The agent of the conversation. Without it the id decides, which no two agents share */
+        readonly provider?: string;
         /** @description Read what was said before this position. Without it and without from, the newest messages come */
         readonly before?: number;
         /** @description Read on from this position, with the message that is there. 0 is the beginning */

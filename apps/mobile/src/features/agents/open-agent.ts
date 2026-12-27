@@ -7,6 +7,8 @@ import { openOnTab } from '@/navigation/places';
 import {
   approvalHref,
   changesHref,
+  conversationHref,
+  conversationKey,
   helperHref,
   pageHref,
   placeAt,
@@ -41,6 +43,15 @@ export function openHelper(sessionId: string, helperId: string): void {
     openOnTab({ pathname: '/agents', params: { show: sessionId, helper: helperId } });
   } else {
     router.push(helperHref(sessionId, helperId));
+  }
+}
+
+export function openConversation(nodeId: string, conversationId: string, at?: number): void {
+  if (hasDetails()) {
+    const conversation = conversationKey(nodeId, conversationId);
+    openOnTab({ pathname: '/agents', params: { conversation, ...placeAt(at) } });
+  } else {
+    router.push(conversationHref(nodeId, conversationId, at));
   }
 }
 

@@ -30,6 +30,14 @@ export function helperHref(sessionId: string, helperId: string): Href {
   return { pathname: '/agents/helpers/[sessionId]/[helperId]', params: { sessionId, helperId } };
 }
 
+export const conversationKey = (nodeId: string, conversationId: string) =>
+  `${nodeId} ${conversationId}`;
+
+export function conversationHref(nodeId: string, conversationId: string, at?: number): Href {
+  const params = { nodeId, conversationId, ...placeAt(at) };
+  return { pathname: '/agents/conversations/[nodeId]/[conversationId]', params };
+}
+
 export function pageHref(sessionId: string, pageId: string): Href {
   return { pathname: '/agents/pages/[sessionId]/[pageId]', params: { sessionId, pageId } };
 }

@@ -17,7 +17,7 @@ import { revealHidden } from '../text/plain-text';
 import { useSessionProvider } from '../use-providers';
 
 import { isPinned } from './arrange-sessions';
-import { isAtWork } from './overview-queries';
+import { ExcerptText } from './excerpt-text';
 
 const promptPreview = 300;
 
@@ -30,23 +30,6 @@ type SessionCardProps = {
   readonly shown?: boolean | undefined;
   readonly excerpt?: AgentExcerpt | undefined;
 };
-
-function ExcerptText({
-  excerpt: { kind, before, match, after },
-}: {
-  readonly excerpt: AgentExcerpt;
-}) {
-  return (
-    <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
-      {kind === 'prompt' ? 'You: ' : ''}
-      {revealHidden(before)}
-      <Text fontSize="$2" fontWeight="600" color="$color" bg="$infoSurface">
-        {revealHidden(match)}
-      </Text>
-      {revealHidden(after)}
-    </Text>
-  );
-}
 
 export function SessionCard({
   session,

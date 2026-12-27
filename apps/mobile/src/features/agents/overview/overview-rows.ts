@@ -1,5 +1,7 @@
 import type { AgentApproval, AgentSearchHit } from '@tsynapse/api';
 
+import type { Host } from '@/features/terminals/hosts';
+
 import type { ListedProject } from './arrange-projects';
 import type { TmuxAgent } from './tmux-agents';
 import type { Overview } from './use-overview';
@@ -14,6 +16,18 @@ export type OverviewRow =
   | { readonly kind: 'approvals'; readonly key: string; readonly items: readonly AgentApproval[] }
   | { readonly kind: 'questions'; readonly key: string }
   | { readonly kind: 'found'; readonly key: string; readonly items: readonly AgentSearchHit[] }
+  | {
+      readonly kind: 'more';
+      readonly key: 'more';
+      readonly title: string;
+      readonly show: () => void;
+    }
+  | {
+      readonly kind: 'computers';
+      readonly key: 'computers';
+      readonly hosts: readonly Host[];
+      readonly words: string;
+    }
   | { readonly kind: 'tmux'; readonly key: string; readonly items: readonly TmuxAgent[] }
   | {
       readonly kind: 'projects';

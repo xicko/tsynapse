@@ -13415,13 +13415,13 @@
             }
           },
           {
+            "description": "The agent of the conversation. Without it the id decides, which no two agents share",
             "explode": false,
             "in": "query",
             "name": "provider",
-            "required": true,
             "schema": {
+              "description": "The agent of the conversation. Without it the id decides, which no two agents share",
               "maxLength": 64,
-              "minLength": 1,
               "type": "string"
             }
           },

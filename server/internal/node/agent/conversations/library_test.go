@@ -236,7 +236,7 @@ func TestReadingInBothDirectionsMeetsEveryMessageOnce(t *testing.T) {
 	}
 	read := func(wanted nodelink.AgentConversationWanted) nodelink.AgentConversationPart {
 		t.Helper()
-		wanted.Provider, wanted.Conversation, wanted.Limit = "claude", claudeID, 7
+		wanted.Conversation, wanted.Limit = claudeID, 7
 		part, err := library.Read(t.Context(), wanted)
 		if err != nil {
 			t.Fatal(err)

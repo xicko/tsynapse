@@ -1,5 +1,5 @@
-import { EmptyState, Reveal, SearchField } from '@tsynapse/ui';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { EmptyState, SearchField } from '@tsynapse/ui';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
@@ -8,45 +8,25 @@ import { PageColumn, spaceBelow } from '@/components/page-column';
 import { useSettled } from '@/components/use-settled';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { SearchedComputers } from '@/features/nodes/searched-computers';
 import { hostsOf, type Host } from '@/features/terminals/hosts';
 import { QueryView } from '@/queries/query-view';
 
 import { ComputerResults } from './computer-results';
-import { NotSearched } from './not-searched';
 import { shortestSearch } from './search-queries';
 
 const pauseBeforeAsking = 400;
 
-function useFirstOrder(hosts: readonly Host[]): readonly Host[] {
-  const [known, setKnown] = useState<readonly string[]>([]);
-  const added = hosts.map(({ node }) => node.id).filter((id) => !known.includes(id));
-  const order = added.length > 0 ? [...known, ...added] : known;
-  if (order !== known) setKnown(order);
-  return order.flatMap((id) => hosts.find(({ node }) => node.id === id) ?? []);
-}
-
 type HostsProps = { readonly hosts: readonly Host[]; readonly words: string };
 
 function Results({ hosts, words }: HostsProps) {
-  const inOrder = useFirstOrder(hosts);
-  const [searchedAtFirst] = useState(
-    () => new Set(hosts.flatMap(({ node, obstacle }) => (obstacle ? [] : [node.id]))),
-  );
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="list" pt="$2" pb={spaceBelow} gap="$5">
-        {inOrder.map(({ node, obstacle }) => (
-          <Reveal
-            key={node.id}
-            open={obstacle === undefined}
-            appears={!searchedAtFirst.has(node.id)}
-            follows
-            inGap="$5"
-          >
-            <ComputerResults node={node} words={words} />
-          </Reveal>
-        ))}
-        <NotSearched hosts={inOrder} here={useIsFocused()} />
+        <SearchedComputers
+          hosts={hosts}
+          renderAnswer={(node) => <ComputerResults node={node} words={words} />}
+        />
       </PageColumn>
     </ScrollView>
   );

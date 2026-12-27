@@ -20,7 +20,9 @@ var errNoConversation = nodelink.Errorf(nodelink.CodeNotFound, "this conversatio
 
 func (l *Library) Read(ctx context.Context, wanted nodelink.AgentConversationWanted) (nodelink.AgentConversationPart, error) {
 	files, err := l.files()
-	place := slices.IndexFunc(files, func(file kept) bool { return file.provider == wanted.Provider && file.id == wanted.Conversation })
+	place := slices.IndexFunc(files, func(file kept) bool {
+		return file.id == wanted.Conversation && (wanted.Provider == "" || wanted.Provider == file.provider)
+	})
 	if place < 0 {
 		return nodelink.AgentConversationPart{}, errors.Join(errNoConversation, err)
 	}

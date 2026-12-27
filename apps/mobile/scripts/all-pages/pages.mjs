@@ -1,6 +1,6 @@
 import { ids } from '../../src/testing/every-answer/index.ts';
 
-const { session, project, helper, approval, agentPage, job, file } = ids;
+const { session, project, helper, approval, agentPage, job, file, conversation } = ids;
 
 export const pages = [
   { name: 'agents', path: '/agents', shows: 'shop' },
@@ -14,6 +14,12 @@ export const pages = [
   { name: 'away', path: '/agents/away', shows: 'Count the shelves' },
   { name: 'changes', path: `/agents/changes/${session}`, shows: 'part-0.ts' },
   { name: 'helper', path: `/agents/helpers/${session}/${helper}`, shows: 'repaired' },
+  {
+    name: 'conversation',
+    path: `/agents/conversations/laptop/${conversation}`,
+    shows: 'Both add up',
+  },
+  { name: 'agents-found', path: '/agents?q=words', shows: 'On your computers' },
   { name: 'left', path: '/agents/left', shows: 'May the old cart go?' },
   { name: 'limits', path: '/agents/limits', shows: '42% used' },
   { name: 'load', path: '/agents/load', shows: 'pnpm build' },

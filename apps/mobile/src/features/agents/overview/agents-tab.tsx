@@ -23,6 +23,7 @@ type AgentsTabProps = {
   readonly requests: ShownItem;
   readonly sessions: ShownItem;
   readonly projects: ShownItem;
+  readonly conversations: ShownItem;
 };
 
 export function AgentsTab({ typed, search, onType, ...shown }: AgentsTabProps) {

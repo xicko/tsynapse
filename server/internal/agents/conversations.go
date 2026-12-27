@@ -54,7 +54,7 @@ type AgentConversationSearch struct {
 type ConversationInput struct {
 	ConversationID string `path:"conversationId" pattern:"^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$"`
 	NodeID         string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`
-	Provider       string `query:"provider" required:"true" minLength:"1" maxLength:"64"`
+	Provider       string `query:"provider" maxLength:"64" doc:"The agent of the conversation. Without it the id decides, which no two agents share"`
 	Before         int64  `query:"before" minimum:"0" doc:"Read what was said before this position. Without it and without from, the newest messages come"`
 	From           int64  `query:"from" minimum:"-1" default:"-1" doc:"Read on from this position, with the message that is there. 0 is the beginning"`
 	Limit          int    `query:"limit" minimum:"1" maximum:"100" default:"50"`

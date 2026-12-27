@@ -24,4 +24,5 @@ export const ids = {
   folder: idOf(9),
   group: idOf(10),
   terminal: idOf(11),
+  conversation: idOf(12),
 };

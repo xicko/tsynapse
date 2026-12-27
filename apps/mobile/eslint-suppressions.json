@@ -274,11 +274,6 @@
       "count": 1
     }
   },
-  "src/features/agents/overview/overview-row-view.tsx": {
-    "design/space": {
-      "count": 1
-    }
-  },
   "src/features/agents/overview/session-card.tsx": {
     "design/icon": {
       "count": 1
@@ -787,14 +782,6 @@
       "count": 2
     },
     "design/line": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 1
-    }
-  },
-  "src/features/files/search/computer-results.tsx": {
-    "design/icon": {
       "count": 1
     },
     "design/size": {

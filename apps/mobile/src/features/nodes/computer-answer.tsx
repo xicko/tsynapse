@@ -1,0 +1,71 @@
+import type { Node } from '@tsynapse/api';
+import { Button, FadeIn, PlatformIcon, scale, SmoothHeight } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
+import { Spinner, Text, XStack, YStack } from 'tamagui';
+
+import { useProblem } from '@/queries/use-problem';
+
+import { sentence } from './capabilities';
+
+type Asked<Data> = {
+  readonly data: Data | undefined;
+  readonly error: unknown;
+  readonly isFetching: boolean;
+  readonly refetch: () => unknown;
+};
+
+type ComputerAnswerProps<Data> = {
+  readonly node: Pick<Node, 'displayName' | 'os'>;
+  readonly query: Asked<Data>;
+  readonly countOf: (data: Data) => string;
+  readonly noteOf: (data: Data) => string | undefined;
+  readonly children: (data: Data) => ReactNode;
+};
+
+export function ComputerAnswer<Data>({
+  node,
+  query: { data, error, isFetching, refetch },
+  countOf,
+  noteOf,
+  children,
+}: ComputerAnswerProps<Data>) {
+  const problem = useProblem(error);
+  const said = problem ? sentence(problem) : data && noteOf(data);
+  const status = problem ? 'No answer' : data && countOf(data);
+  return (
+    <YStack gap="$2" role="group" aria-label={node.displayName}>
+      <XStack items="center" gap="$2" px="$1" minH="$6">
+        <PlatformIcon platform={node.os} size={scale.icon.standard} />
+        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
+          {node.displayName}
+        </Text>
+        {isFetching ? <Spinner size="small" color="$textMuted" /> : null}
+        <Text role="status" fontSize="$2" color="$textMuted">
+          {isFetching ? 'Searching…' : status}
+        </Text>
+      </XStack>
+      <SmoothHeight>
+        <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
+          <YStack gap="$2">
+            {data ? children(data) : null}
+            {said ? (
+              <Text px="$1" fontSize="$2" color="$textMuted">
+                {said}
+              </Text>
+            ) : null}
+            {problem && !isFetching ? (
+              <Button
+                look="outline"
+                self="flex-start"
+                aria-label={`Ask ${node.displayName} again`}
+                onPress={() => void refetch()}
+              >
+                Ask again
+              </Button>
+            ) : null}
+          </YStack>
+        </FadeIn>
+      </SmoothHeight>
+    </YStack>
+  );
+}

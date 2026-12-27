@@ -6,7 +6,7 @@ import { PlainText } from '@/features/agents/text/plain-text-view';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useWakeThen } from '@/features/devices/waking/use-wake-then';
 import { WakingNote } from '@/features/devices/waking/waking-note';
-import type { Obstacle } from '@/features/nodes/capabilities';
+import type { Obstacle } from './capabilities';
 import type { Host } from '@/features/terminals/hosts';
 
 const inSentences = (parts: readonly (string | undefined)[]) =>
