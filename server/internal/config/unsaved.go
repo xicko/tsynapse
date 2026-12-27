@@ -4,9 +4,12 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/caarlos0/env/v11"
 )
 
 func (h Hub) Unsaved() []string {
+	usual, _ := env.ParseAsWithOptions[Hub](env.Options{Prefix: prefix, Environment: map[string]string{prefix + "DATABASE_URL": "none"}})
 	var names []string
 	for name, isSet := range map[string]bool{
 		"TSYN_ALLOWED_LOGINS":                      len(h.AllowedLogins) > 0,
@@ -18,6 +21,10 @@ func (h Hub) Unsaved() []string {
 		"TSYN_NTFY_URL":                            h.NtfyURL != "",
 		"TSYN_NTFY_TOPIC":                          h.NtfyTopic != "",
 		"TSYN_NTFY_TOKEN":                          h.NtfyToken != "",
+		"TSYN_NTFY_MIRRORED":                       h.NtfyMirrored != usual.NtfyMirrored,
+		"TSYN_NOTIFICATION_RETENTION":              h.NotificationRetention != usual.NotificationRetention,
+		"TSYN_ALLOWED_ORIGINS":                     !slices.Equal(h.AllowedOrigins, usual.AllowedOrigins),
+		"TSYN_LOG_LEVEL":                           h.LogLevel != usual.LogLevel,
 		"the key for push messages in credentials": h.FCMCredentialsFile != "" || holdsKey(h.CredentialsDir),
 	} {
 		if isSet {
