@@ -18,6 +18,7 @@ type BackupState struct {
 	Hour         int            `json:"hour" doc:"The hour of the day at which it does so, in timeZone"`
 	TimeZone     string         `json:"timeZone" doc:"An IANA time zone, UTC until somebody chose an hour"`
 	Kept         int            `json:"kept" doc:"How many backups stay"`
+	Stored       int            `json:"stored,omitempty" doc:"How many checked backups there are now. Absent for none"`
 	Running      bool           `json:"running"`
 	Last         *LastBackup    `json:"last,omitempty" doc:"The newest backup that was checked, absent if there is none"`
 	Problem      *BackupProblem `json:"problem,omitempty" doc:"Why the last try did not work"`

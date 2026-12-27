@@ -1,5 +1,14 @@
 import { Save } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, ChoiceGroup, Group, Problem, Reveal, SwitchRow } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  ChoiceGroup,
+  confirm,
+  Group,
+  Problem,
+  Reveal,
+  SwitchRow,
+} from '@tsynapse/ui';
 import { TimeField } from '@tsynapse/ui/dates/time-field';
 import type { BackupState } from '@tsynapse/api';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
@@ -22,10 +31,24 @@ declare module '@tsynapse/ui/sheets' {
 
 const numbers = [3, 7, 14, 30] as const;
 
+async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
+  const over = stored - chosen;
+  if (over <= 0) return true;
+  return confirm({
+    title: `Keep only ${chosen} backups?`,
+    message: `${over === 1 ? 'The oldest one goes' : `The ${over} oldest ones go`} at the next backup and cannot come back.`,
+    confirmLabel: over === 1 ? 'Delete 1' : `Delete ${over}`,
+    destroys: true,
+  });
+}
+
 function Schedule({ state, now }: { readonly state: BackupState; readonly now: number }) {
   const { mutate, isPending, variables } = useChangeBackups();
   const { hour, kept, timeZone } = { ...state, ...(isPending ? variables : {}) };
   const isHere = isInThisZone({ timeZone }, now);
+  const keep = async (chosen: number) => {
+    if (await agreesToFewer(chosen, state.stored ?? 0)) mutate({ kept: chosen });
+  };
   return (
     <YStack gap="$4" pt="$4">
       <TimeField
@@ -43,7 +66,7 @@ function Schedule({ state, now }: { readonly state: BackupState; readonly now: n
         hint="Older ones also go when the disk gets full. The last two good ones always stay."
         choices={withCurrent(numbers, kept).map((value) => ({ value, label: String(value) }))}
         selected={kept}
-        onSelect={(chosen) => mutate({ kept: chosen })}
+        onSelect={(chosen) => void keep(chosen)}
       />
     </YStack>
   );

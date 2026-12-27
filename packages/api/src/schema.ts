@@ -5623,6 +5623,11 @@ export interface components {
       /** @description Why the last try did not work */
       readonly problem?: components['schemas']['BackupProblem'];
       readonly running: boolean;
+      /**
+       * Format: int64
+       * @description How many checked backups there are now. Absent for none
+       */
+      readonly stored?: number;
       /** @description An IANA time zone, UTC until somebody chose an hour */
       readonly timeZone: string;
     };

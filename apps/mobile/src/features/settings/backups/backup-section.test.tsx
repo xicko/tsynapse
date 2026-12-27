@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub, json, type FakeRequest } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { BackupSection } from './backup-section';
 
@@ -116,6 +117,24 @@ test('the hour, the number and off are changed in the sheet', async () => {
   fireEvent.press(screen.getByRole('switch', { name: 'Back up every day' }));
   await waitFor(() => expect(state.enabled).toBe(false));
   expect(bodies()).toEqual([{ hour: 2, timeZone: 'Asia/Tokyo' }, { kept: 14 }, { enabled: false }]);
+});
+
+test('fewer backups say how many go, and nothing goes without a yes', async () => {
+  state = { ...state, kept: 30, stored: 12 };
+  await openChoices();
+  fireEvent.press(radio('3'));
+  expect(await screen.findByText('Keep only 3 backups?')).toBeOnTheScreen();
+  expect(
+    screen.getByText('The 9 oldest ones go at the next backup and cannot come back.'),
+  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+  await sheetToClose('Keep only 3 backups?');
+  expect(bodies()).toEqual([]);
+  fireEvent.press(radio('3'));
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete 9' }));
+  await waitFor(() => expect(bodies()).toEqual([{ kept: 3 }]));
+  fireEvent.press(radio('14'));
+  await waitFor(() => expect(bodies()).toEqual([{ kept: 3 }, { kept: 14 }]));
 });
 
 test('an hour in another zone says so until one is chosen here', async () => {

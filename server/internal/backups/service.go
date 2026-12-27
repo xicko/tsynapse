@@ -153,6 +153,7 @@ func (s *Service) state(ctx context.Context) (BackupState, error) {
 		return BackupState{}, fmt.Errorf("read what was damaged: %w", err)
 	}
 	kept, unreadable := s.list()
+	state.Stored = len(kept)
 	if len(kept) > 0 {
 		state.Last = &LastBackup{Name: kept[0].Name, CreatedAt: kept[0].CreatedAt, SizeBytes: kept[0].Size}
 	}

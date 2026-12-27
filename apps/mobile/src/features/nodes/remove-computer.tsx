@@ -36,6 +36,7 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
       message:
         'What you allowed it in the app is taken back. While tsynapse runs there, it comes back.',
       confirmLabel: 'Remove',
+      destroys: true,
     });
     if (agreed) mutate(undefined, { onSuccess: () => onRemoved?.() });
   };

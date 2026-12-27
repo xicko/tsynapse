@@ -20,12 +20,12 @@ import (
 func TestAHubSavesItsDataEveryNightWithoutASetting(t *testing.T) {
 	t.Parallel()
 	hub := newHarness(t)
-	if state := hub.state(t); !state.Enabled || state.Last != nil || state.Kept != 7 || state.Hour != 4 {
+	if state := hub.state(t); !state.Enabled || state.Last != nil || state.Stored != 0 || state.Kept != 7 || state.Hour != 4 {
 		t.Fatalf("a new hub has %+v", state)
 	}
 	hub.look(t)
 	first := hub.state(t)
-	if first.Last == nil || !first.Last.CreatedAt.Equal(hub.now) || first.Last.SizeBytes == 0 || first.Problem != nil || first.Running {
+	if first.Last == nil || first.Stored != 1 || !first.Last.CreatedAt.Equal(hub.now) || first.Last.SizeBytes == 0 || first.Problem != nil || first.Running {
 		t.Fatalf("after the first start %+v", first)
 	}
 	if want := time.Date(2026, 12, 23, 4, 0, 0, 0, time.UTC); first.NextAt == nil || !first.NextAt.Equal(want) {
@@ -38,7 +38,7 @@ func TestAHubSavesItsDataEveryNightWithoutASetting(t *testing.T) {
 	}
 	hub.passes(31 * time.Minute)
 	hub.look(t)
-	if next := hub.state(t); next.Last.Name == first.Last.Name || !next.Last.CreatedAt.Equal(hub.now) {
+	if next := hub.state(t); next.Last.Name == first.Last.Name || next.Stored != 2 || !next.Last.CreatedAt.Equal(hub.now) {
 		t.Fatalf("no backup was made at night: %+v", next.Last)
 	}
 	if published := hub.Events.Published(); !slices.Contains(published, events.BackupsUpdated) {

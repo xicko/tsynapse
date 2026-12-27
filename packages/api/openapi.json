@@ -4443,6 +4443,11 @@
           "running": {
             "type": "boolean"
           },
+          "stored": {
+            "description": "How many checked backups there are now. Absent for none",
+            "format": "int64",
+            "type": "integer"
+          },
           "timeZone": {
             "description": "An IANA time zone, UTC until somebody chose an hour",
             "type": "string"
