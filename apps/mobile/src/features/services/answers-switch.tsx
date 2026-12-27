@@ -19,7 +19,7 @@ export function AnswersSwitch({ services, state, onChanged }: ServiceSectionProp
       </Group>
       <Hint>
         {takesAnswersFromElsewhere
-          ? 'From the next notification on, your other devices can answer a message and press its buttons. This phone does it, in your name.'
+          ? 'From the next notification on, your other devices can answer it and press its buttons, in your name.'
           : 'Your other devices can read the messages of this phone, but not answer them.'}
       </Hint>
     </>
