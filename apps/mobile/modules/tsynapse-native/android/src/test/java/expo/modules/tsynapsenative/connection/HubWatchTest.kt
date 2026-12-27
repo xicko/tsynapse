@@ -244,7 +244,7 @@ class HubWatchTest {
     settings.connectionNoticesEnabled = false
     watch.checkWhatAnotherSaw()
     settings.connectionNoticesEnabled = true
-    HubWatch(settings, fixture.link, { settings.useHub("http://other.test:7420") }, notice).checkWhatAnotherSaw()
+    watchWith { settings.useHub("http://other.test:7420") }.checkWhatAnotherSaw()
     assertTrue(announced.isEmpty())
   }
 
