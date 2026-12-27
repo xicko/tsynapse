@@ -15,6 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/components/plain-text-view';
+import { PageIsShown } from '@/events/shown-age';
 
 import { useIsCramped } from '../room-for-field';
 import { useShownWorkStore, type ShownWork } from '../shown/shown-work';

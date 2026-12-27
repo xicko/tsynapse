@@ -108,7 +108,7 @@ function QueryStates<Data>({
     <StateInItsPlace fits={fits}>{state}</StateInItsPlace>
   );
 
-  if (gone && isMissing(error)) return inItsPlace(<ErrorState {...gone} />);
+  if (gone && isGone(error)) return inItsPlace(<ErrorState {...gone} />);
   if (data === undefined && problem && isRefused(error)) {
     return inItsPlace(<ErrorState title={t`Not allowed`} message={sentence(problem)} />);
   }

@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { RefreshControl } from 'react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { RefreshControl, ScrollView } from 'react-native';
 import { Text } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';

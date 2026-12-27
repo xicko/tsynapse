@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
+	"github.com/xicko/tsynapse/server/internal/shorten"
 )
 
 const (

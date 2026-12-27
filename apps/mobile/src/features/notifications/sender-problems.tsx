@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import { PageColumn } from '@/components/page-column';
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
+import { useNow } from '@/time/use-now';
 
 import { senderProblem } from './sender-text';
 import { useNotificationSenders } from './senders-queries';

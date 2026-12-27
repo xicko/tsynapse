@@ -88,6 +88,7 @@ describe('the desktop app', () => {
 
   test('shows which of the hubs it asks, and lets nobody ask the other one meanwhile', async () => {
     const slow = createGate();
+    answerConnect(hub);
     hub.answer('get', '/settings', async () => {
       await slow.pass();
       return settings;

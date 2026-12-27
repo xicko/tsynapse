@@ -3623,20 +3623,12 @@ msgstr "Асуух"
 msgid "Ask “{words}”"
 msgstr "Асуух: “{words}”"
 
-#. placeholder {0}: node.displayName
-#: apps/mobile/src/features/agents/unpushed/computer-work.tsx
-#, fuzzy
-#~ msgid "Ask {0} again"
-#~ msgstr "Дахин асуух: {0}"
-
 #: apps/mobile/src/features/nodes/computer-frame.tsx
-#, fuzzy
 msgid "Ask {displayName} again"
 msgstr "Дахин асуух: {displayName}"
 
 #: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
 #: apps/mobile/src/features/nodes/computer-frame.tsx
-#, fuzzy
 msgid "Ask again"
 msgstr "Дахин асуух"
 
@@ -5456,7 +5448,6 @@ msgid "Copy the IP of {device}"
 msgstr "{device}-ийн IP-г хуулах"
 
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "Copy the link"
 msgstr "Холбоосыг хуулах"
 
@@ -5925,7 +5916,6 @@ msgstr "Фолдерыг нээж чадсангүй."
 
 #: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/notes/open-address.ts
-#, fuzzy
 msgid "Could not open the link"
 msgstr "Холбоосыг нээж чадсангүй"
 
@@ -8270,7 +8260,6 @@ msgid "Is this your home?"
 msgstr "Энэ таны гэр үү?"
 
 #: apps/mobile/src/features/connect/use-hub-change.tsx
-#, fuzzy
 msgid "Is this your hub at a new address?"
 msgstr "Энэ шинэ хаягтай болсон таны хаб мөн үү?"
 
@@ -8639,13 +8628,7 @@ msgstr "Энэ хариу хүртэлх бүхнийг мэднэ. Энэ sessi
 msgid "It lasts until the next start. To keep it, set wakeonlan in netplan or 802-3-ethernet.wake-on-lan in NetworkManager."
 msgstr "Дараагийн асалт хүртэл л үлдэнэ. Хадгалахын тулд netplan дотор wakeonlan эсвэл NetworkManager дотор 802-3-ethernet.wake-on-lan-г тохируулна уу."
 
-#: apps/mobile/src/features/terminals/pane/open-link.ts
-#, fuzzy
-#~ msgid "It leads to {host}."
-#~ msgstr "{host} руу хөтөлнө."
-
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "It leads to {shown}."
 msgstr "{shown} руу хөтөлнө."
 
@@ -8836,7 +8819,6 @@ msgid "It was not turned on"
 msgstr "Асааж чадсангүй"
 
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "It writes a mail."
 msgstr "Имэйл бичнэ."
 
@@ -9430,7 +9412,6 @@ msgid "line {line}, removed"
 msgstr "{line}-р мөр, хассан"
 
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "Link"
 msgstr "Холбоос"
 
@@ -11124,7 +11105,6 @@ msgid "No worktrees"
 msgstr "Worktree алга"
 
 #: apps/mobile/src/features/connect/use-hub-change.tsx
-#, fuzzy
 msgid "No, it is another hub"
 msgstr "Үгүй, өөр хаб"
 
@@ -11399,7 +11379,6 @@ msgstr "Мэдэгдэхгүй"
 #: apps/mobile/src/features/agents/changes/changed-files.tsx
 #: apps/mobile/src/features/agents/pulls/pulls-link.tsx
 #: apps/mobile/src/features/remote/phone-header.tsx
-#, fuzzy
 msgid "Not known now"
 msgstr "Одоо мэдэгдэхгүй"
 
@@ -12673,7 +12652,6 @@ msgid "Open the tmux session {name} on {computer}, {details}"
 msgstr "{computer} дээрх tmux session {name}-г нээх, {details}"
 
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "Open this link?"
 msgstr "Энэ холбоосыг нээх үү?"
 
@@ -15302,7 +15280,6 @@ msgid "Smaller text"
 msgstr "Текстийг жижигрүүлэх"
 
 #: apps/mobile/src/components/open-link.ts
-#, fuzzy
 msgid "Some of its letters can look like those of another address."
 msgstr "Зарим үсэг нь өөр хаягийнх шиг харагдаж магадгүй."
 
@@ -16638,7 +16615,6 @@ msgid "The hub asks this computer within 15 minutes."
 msgstr "Хаб энэ компьютерээс 15 минутын дотор асууна."
 
 #: apps/mobile/src/features/connect/use-hub-change.tsx
-#, fuzzy
 msgid "The hub at {hubUrl} says that it is the one from {before}. If it is, all that you wrote and turned on for it goes along."
 msgstr "{hubUrl} хаягтай хаб өөрийгөө {before} хаягтай байсан хаб гэж байна. Хэрэв мөн бол түүнд зориулж бичсэн, асаасан бүхэн тань хамт шилжинэ."
 
@@ -17714,7 +17690,6 @@ msgstr "Энэ төхөөрөмжид мэдэгдэл ирэхээ болино
 
 #: apps/mobile/src/components/open-link.ts
 #: apps/mobile/src/features/notes/open-address.ts
-#, fuzzy
 msgid "This device has no app for it."
 msgstr "Энэ төхөөрөмжид үүнийг нээх апп алга."
 
@@ -17737,14 +17712,8 @@ msgid "This device is offline."
 msgstr "Энэ төхөөрөмж холболтгүй байна."
 
 #: apps/mobile/src/features/connect/join-screen.tsx
-#, fuzzy
 msgid "This device uses {current} now. Drafts and unfinished transfers go along only if it is the same hub."
 msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт зөвхөн ижил хаб бол хамт шилжинэ."
-
-#: apps/mobile/src/features/connect/join-screen.tsx
-#, fuzzy
-#~ msgid "This device uses {current} now. Drafts and unfinished transfers stay with that hub."
-#~ msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт тэр хаб дээр үлдэнэ."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 msgid "This did not work. The switches show what is true now."
@@ -19985,7 +19954,6 @@ msgstr "дахин эхлээгүй зүйлс"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 #: apps/mobile/src/features/security/security-screen.tsx
-#, fuzzy
 msgid "what each computer notices"
 msgstr "компьютер бүр юу илрүүлдэг"
 
@@ -20641,7 +20609,6 @@ msgid "Yes"
 msgstr "Тийм"
 
 #: apps/mobile/src/features/connect/use-hub-change.tsx
-#, fuzzy
 msgid "Yes, take all along"
 msgstr "Тийм, бүгдийг шилжүүлэх"
 

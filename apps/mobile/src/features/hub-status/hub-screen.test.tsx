@@ -7,7 +7,8 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import { useHubStore } from '@/hub/hub-store';
 import desktopState from '@/testing/desktop-state.json';
 import { answerConnect } from '@/testing/answer-connect';
-import { installFakeHub } from '@/testing/fake-hub';
+import { installFakeHub, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 
 const hub = installFakeHub();

@@ -46,6 +46,7 @@ export function FoundHubs({ onConnected }: FoundHubsProps) {
   const [chosen, setChosen] = useState<string>();
 
   const connect = async (address: string) => {
+    setChosen(address);
     const checked = await check(address);
     if (checked) await onConnected(checked);
   };

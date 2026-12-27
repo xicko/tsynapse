@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"tailscale.com/tstime"
+
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (

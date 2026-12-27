@@ -10,7 +10,6 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
-import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { useAwaited } from '@/queries/awaited-parts';
