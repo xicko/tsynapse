@@ -368,7 +368,6 @@ export default defineConfig([
   },
   { files: typescriptFiles, rules: forbid(code, drawnByHand, foldedByHand, ...movement) },
   { files: [...tests, '**/jest/**'], rules: forbid(waitsForATime, ...movement) },
-  { files: ['**/testing/draw-in-browser.tsx'], rules: forbid(...movement) },
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],

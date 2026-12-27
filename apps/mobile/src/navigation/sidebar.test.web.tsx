@@ -1,5 +1,6 @@
 import { layOutAt } from '@/testing/browser-layout';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { until } from '@/testing/turns';
 
 import { useHasSidebar } from './layout-store';
 import { Sidebar } from './sidebar';
@@ -11,7 +12,6 @@ jest.mock('@/events/use-events-status', () => ({ useEventsStatus: () => 'open' }
 jest.mock('expo-router', () => ({ usePathname: () => '/devices', router: {} }));
 
 const height = 800;
-const nothing = () => undefined;
 
 function Window() {
   return <Sidebar shown={useHasSidebar()} />;
@@ -27,8 +27,7 @@ test('the sidebar slides out before it goes, and comes back', async () => {
   await doing(() => layOutAt(699, height));
   expect(pages()).not.toBeNull();
   expect(isLeaving()).toBe(true);
-  for (let moved = 0; moved < 3; moved += 1) await doing(nothing);
-  expect(pages()).toBeNull();
+  await until(() => pages() === null, 'The sidebar is still there');
 
   await doing(() => layOutAt(700, height));
   expect(pages()).not.toBeNull();

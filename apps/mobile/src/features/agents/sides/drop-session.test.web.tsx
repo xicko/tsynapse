@@ -1,4 +1,5 @@
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { until } from '@/testing/turns';
 
 import { DragSession } from './drag-session';
 import { DropSession, type DropZone } from './drop-session';
@@ -102,7 +103,7 @@ test('the hint goes when the drag ends without a word', async () => {
   const dataTransfer = await lift();
   await send('dragover', byId('chat'), { clientX: 700, dataTransfer });
   expect(said()).toBe('Open here');
-  while (said()) await doing(() => undefined);
+  await until(() => !said(), 'The hint is still there');
   await send('drop', byId('card'), { clientX: 700, dataTransfer });
   expect(mockOpenAt).not.toHaveBeenCalled();
 });

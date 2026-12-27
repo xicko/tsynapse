@@ -7,6 +7,7 @@ import type { MovingRow } from './moving-rows';
 
 const rowHeight = 72;
 const usualViewport = 800;
+const reportsEvery = 16;
 
 const useCount = create<{ readonly count: number }>(() => ({ count: 0 }));
 const scroller = { current: null };
@@ -45,6 +46,7 @@ const end = () => contentHeight() - viewport;
 
 const scrollTo = (offset: number) =>
   doing(() => {
+    jest.setSystemTime(Date.now() + reportsEvery);
     list().scrollTop = offset;
     list().dispatchEvent(new Event('scroll'));
   });

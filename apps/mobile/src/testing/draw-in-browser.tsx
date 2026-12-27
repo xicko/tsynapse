@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TamaguiProvider } from 'tamagui';
 
 import { layOutAt } from './browser-layout';
+import { until, untilDrawn } from './turns';
 
 const aboutPlainElements =
   /on a DOM element|event handler property|non-boolean attribute|cannot be a (child|descendant)/;
@@ -13,24 +14,16 @@ const insets = { top: 0, left: 0, right: 0, bottom: 0 };
 
 export async function doing(work: () => void) {
   act(work);
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+  await untilDrawn();
 }
 
-const turns = 100;
-
-export async function whenDrawn(selector: string): Promise<HTMLElement> {
-  for (let turn = 0; turn < turns; turn += 1) {
-    const found = document.querySelector<HTMLElement>(selector);
-    if (found) return found;
-    await doing(() => undefined);
-  }
-  throw new Error(`Nothing matches ${selector}`);
-}
+export const whenDrawn = (selector: string) =>
+  until(() => document.querySelector<HTMLElement>(selector), `Nothing matches ${selector}`);
 
 export async function closing(work: () => void) {
   const upper = [...document.querySelectorAll('[role=dialog]')].at(-1);
   await doing(work);
-  while (upper?.isConnected) await doing(() => undefined);
+  await until(() => !upper?.isConnected, 'The dialog did not close');
 }
 
 async function withoutComplaints(draw: () => Promise<void>) {

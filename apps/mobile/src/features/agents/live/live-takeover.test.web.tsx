@@ -2,6 +2,7 @@ import type { AgentEvent } from '@tsynapse/api';
 import { useState, useSyncExternalStore } from 'react';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { until } from '@/testing/turns';
 
 import { TimelineList } from '../sessions/timeline-list';
 
@@ -49,10 +50,6 @@ class Watcher implements Partial<IntersectionObserver> {
   unobserve() {}
 }
 
-const untilTheSoftEdgeLeft = async () => {
-  for (let waited = 0; waited < 400; waited += 100) await doing(nothing);
-};
-
 const shown = () =>
   [...document.querySelectorAll('span, div')].filter(
     ({ children, textContent }) => children.length === 0 && textContent.startsWith('The checkout'),
@@ -66,7 +63,7 @@ test('the stored message is drawn by the same element that showed it live', asyn
     live.show({ type: 'snapshot', blocks: [], ended: [] });
     live.show({ type: 'open', block: { id: 'a', kind: 'message', text } });
   });
-  await untilTheSoftEdgeLeft();
+  await until(() => shown()[0]?.textContent === text, 'The soft edge is still there');
   const [before, ...others] = shown();
   expect(before?.textContent).toBe(text);
   expect(others).toEqual([]);
@@ -87,7 +84,7 @@ test('a wheel that turns up holds the list for a moment', async () => {
   await doing(() => list?.dispatchEvent(new WheelEvent('wheel', { deltaY: 5 })));
   expect(held).not.toHaveBeenCalled();
   await doing(() => list?.dispatchEvent(new WheelEvent('wheel', { deltaY: -5 })));
-  await doing(nothing);
+  await until(() => held.mock.calls.length > 1, 'The list is still held');
   expect(held.mock.calls).toEqual([[true], [false]]);
   await remove();
 });

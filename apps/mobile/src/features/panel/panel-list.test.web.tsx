@@ -6,6 +6,7 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { storage } from '@/storage/storage';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { until } from '@/testing/turns';
 import type * as FakeShell from '@/testing/fake-shell';
 import { installFakeShell } from '@/testing/fake-shell';
 
@@ -78,12 +79,8 @@ const type = (text: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), text);
     field().dispatchEvent(new Event('input', { bubbles: true }));
   });
-async function isGone(text: string) {
-  for (let look = 0; look < 20 && document.body.textContent.includes(text); look += 1) {
-    await doing(() => undefined);
-  }
-  expect(document.body.textContent).not.toContain(text);
-}
+const isGone = (text: string) =>
+  until(() => !document.body.textContent.includes(text), `“${text}” is still there`);
 async function showPicture() {
   const picture = {
     mediaType: 'image/png',
