@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useLiveRegion } from '../components/live-region';
 import { Text } from '../components/text';
 import { scale } from '../theme/scale';
 import { Button } from '../components/button';
@@ -44,7 +45,7 @@ const moves = {
 
 function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
   const { icon: Icon, color, live } = looks[tone];
-  useEffect(() => countToastDown, []);
+  const region = useLiveRegion(live);
   return (
     <XStack
       width="92%"
@@ -63,6 +64,7 @@ function ToastCard({ title, message, tone = 'done', action }: ShownToast) {
       <Pressable
         role="alert"
         aria-live={live}
+        {...region}
         focusable={false}
         onPress={hideToast}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: scale.space[3] }}
