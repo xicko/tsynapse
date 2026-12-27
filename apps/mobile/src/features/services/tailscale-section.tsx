@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Group, Row, Section, showToast } from '@tsynapse/ui';
+import { confirm, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { ServiceState, Tailscale } from 'tsynapse-native';
 
 import { ExitNodeNote } from '@/events/exit-node-note';
@@ -12,9 +12,20 @@ type TailscaleSectionProps = {
   readonly state: ServiceState;
 };
 
+function askToDisconnect(): Promise<boolean> {
+  return confirm({
+    title: t`Disconnect Tailscale?`,
+    message: t`This phone does not reach the hub until you connect it again here.`,
+    confirmLabel: t`Disconnect`,
+    icon: 'disconnect',
+    destroys: true,
+  });
+}
+
 export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
   if (!state.tailscaleInstalled) return null;
-  const disconnect = () => {
+  const disconnect = async () => {
+    if (!(await askToDisconnect())) return;
     tailscale.disconnect();
     showToast({
       title: t`Asked Tailscale to disconnect`,
@@ -31,7 +42,12 @@ export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
           trailing={null}
           onPress={() => connectTailscale(tailscale)}
         />
-        <Row title={t`Disconnect`} icon="disconnect" trailing={null} onPress={disconnect} />
+        <Row
+          title={t`Disconnect`}
+          icon="disconnect"
+          trailing={null}
+          onPress={() => void disconnect()}
+        />
       </Group>
       <ExitNodeNote inGap="$2" px="$4" fontSize="$2" />
     </Section>

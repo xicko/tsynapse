@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Bark } from '@tsynapse/api';
-import { Group, Reveal, Row, Section, Spoken, SwitchRow } from '@tsynapse/ui';
+import { confirm, Group, Reveal, Row, Section, Spoken, SwitchRow } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 import { YStack } from 'tamagui';
 
@@ -21,6 +21,16 @@ const words: Readonly<Record<Exclude<Bark['state'], 'off'>, string>> = {
   forgotten: t`It no longer knows this address. Paste the new one below.`,
 };
 
+function askToDisconnect(): Promise<boolean> {
+  return confirm({
+    title: t`Disconnect Bark?`,
+    message: t`This device gets no more messages. To connect it again, copy the address in Bark.`,
+    confirmLabel: t`Disconnect`,
+    icon: 'disconnect',
+    destroys: true,
+  });
+}
+
 export function BarkMessages({ bark }: { readonly bark: Bark }) {
   const test = useBarkTest();
   const save = useSaveBark();
@@ -34,6 +44,9 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
   const connect = (address: string) => {
     test.reset();
     save.mutate(address, { onSuccess: () => test.mutate() });
+  };
+  const askAndDisconnect = async () => {
+    if (await askToDisconnect()) disconnect.mutate();
   };
 
   return (
@@ -65,7 +78,7 @@ export function BarkMessages({ bark }: { readonly bark: Bark }) {
                 danger
                 busy={disconnect.isPending}
                 trailing={null}
-                onPress={() => disconnect.mutate()}
+                onPress={() => void askAndDisconnect()}
               />
             </Group>
             <Reveal open={test.isSuccess || problem !== null}>

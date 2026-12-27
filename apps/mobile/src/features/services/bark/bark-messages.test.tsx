@@ -1,5 +1,5 @@
 import type { Bark } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -82,7 +82,7 @@ test('a failed test says why', async () => {
   expect(await screen.findByText('The Bark server asks for a password.')).toBeOnTheScreen();
 });
 
-test('copies are off until the switch says otherwise, and disconnecting starts over', async () => {
+test('copies are off until the switch says otherwise, and disconnecting asks and starts over', async () => {
   bark = { state: 'works', server: 'bark.example.com', mirrored: false };
   hub.answer('patch', path, ({ body }) => {
     bark = { ...bark, ...(body as object) };
@@ -96,6 +96,8 @@ test('copies are off until the switch says otherwise, and disconnecting starts o
   await waitFor(() => expect(hub.requests.at(-1)).toMatchObject({ body: { mirrored: true } }));
   await waitFor(() => expect(copies).toBeChecked());
   fireEvent.press(screen.getByRole('button', { name: 'Disconnect' }));
+  const question = within(await screen.findByTestId('confirm-sheet'));
+  fireEvent.press(question.getByRole('button', { name: 'Disconnect' }));
   expect(await field()).toBeOnTheScreen();
 });
 

@@ -29,7 +29,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /clips': 'question',
   'DELETE /clips/pins/{pinId}': 'undo',
   'DELETE /clips/{clipId}': 'undo',
-  'DELETE /devices/{deviceId}/bark': { unasked: 'It can be connected again' },
+  'DELETE /devices/{deviceId}/bark': 'question',
   'DELETE /devices/{deviceId}/packages': 'question',
   'DELETE /devices/{deviceId}/push-tokens/{provider}': { unasked: 'The app sends it again' },
   'DELETE /devices/{deviceId}/ring': { unasked: 'It stops the noise' },

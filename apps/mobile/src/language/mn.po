@@ -7877,6 +7877,16 @@ msgstr "Мессежийг хаях"
 msgid "Disconnect"
 msgstr "Салгах"
 
+#: apps/mobile/src/features/services/bark/bark-messages.tsx
+#, fuzzy
+msgid "Disconnect Bark?"
+msgstr "Bark-ийг салгах уу?"
+
+#: apps/mobile/src/features/services/tailscale-section.tsx
+#, fuzzy
+msgid "Disconnect Tailscale?"
+msgstr "Tailscale-ийг салгах уу?"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Disconnect this computer?"
@@ -21564,6 +21574,11 @@ msgstr "Энэ төхөөрөмж таны сонгосныг нээж чадс�
 msgid "This device does not receive files by itself. It comes to Files and stays there for a week."
 msgstr "Энэ төхөөрөмж файлыг өөрөө хүлээж авдаггүй. “Файл” хэсэгт ирж, тэнд нэг долоо хоног байна."
 
+#: apps/mobile/src/features/services/bark/bark-messages.tsx
+#, fuzzy
+msgid "This device gets no more messages. To connect it again, copy the address in Bark."
+msgstr "Энэ төхөөрөмжид мэдэгдэл ирэхээ болино. Дахин холбохын тулд Bark дотроос хаягийг хуулна уу."
+
 #: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
 #: apps/mobile/src/features/notes/open-address.ts
 #: apps/mobile/src/features/terminals/pane/open-link.ts
@@ -21819,6 +21834,11 @@ msgstr "Энэ хуудас ажиллахаа больсон"
 #, fuzzy
 msgid "This phone could not limit the port to your tailnet, so the port was closed."
 msgstr "Энэ утас портыг таны tailnet-ээр хязгаарлаж чадаагүй тул портыг хаалаа."
+
+#: apps/mobile/src/features/services/tailscale-section.tsx
+#, fuzzy
+msgid "This phone does not reach the hub until you connect it again here."
+msgstr "Энд дахин холбох хүртэл энэ утас хабтай холбогдож чадахгүй."
 
 #: apps/mobile/src/features/services/phone-troubles.ts
 #, fuzzy

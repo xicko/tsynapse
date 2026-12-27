@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
@@ -160,12 +160,21 @@ test('an old Android that cannot save into the folders does not offer to fetch',
   expect(screen.queryByRole('switch', { name: 'Fetch sent files' })).toBeNull();
 });
 
-test('Tailscale can be opened, connected and disconnected', async () => {
+test('Tailscale can be opened, connected and, after a yes, disconnected', async () => {
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Open Tailscale' }));
   fireEvent.press(screen.getByRole('button', { name: 'Connect' }));
   expect(await screen.findByText('Asked Tailscale to connect')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Disconnect' }));
+  fireEvent.press(
+    within(await screen.findByTestId('confirm-sheet')).getByRole('button', { name: 'Cancel' }),
+  );
+  await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).not.toBeOnTheScreen());
+  expect(phone.calls).toEqual(['tailscale', 'connect']);
+  fireEvent.press(screen.getByRole('button', { name: 'Disconnect' }));
+  fireEvent.press(
+    within(await screen.findByTestId('confirm-sheet')).getByRole('button', { name: 'Disconnect' }),
+  );
   expect(await screen.findByText('Asked Tailscale to disconnect')).toBeOnTheScreen();
   expect(phone.calls).toEqual(['tailscale', 'connect', 'disconnect']);
 });
