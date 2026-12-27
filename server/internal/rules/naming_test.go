@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -43,6 +44,10 @@ func TestARuleIsNamedAsTheAppNamesIt(t *testing.T) {
 			if got := names.nameFor(store.Rule{Name: example.Name.In(maker)}, example.Trigger, actions); got != example.Name {
 				t.Errorf("the hub names it %q and %q, want %q and %q", got, got.In(wording.Mongolian), example.Name, example.Name.In(wording.Mongolian))
 			}
+		}
+		older := store.Rule{Name: strings.ToLower(example.Name.In(wording.Mongolian))}
+		if got := names.nameFor(older, example.Trigger, actions); got != example.Name {
+			t.Errorf("a rule that was made with a small first letter is called %q", got.In(wording.Mongolian))
 		}
 		if got := names.nameFor(store.Rule{Name: "Arrive"}, example.Trigger, actions); got != wording.AsIs("Arrive") {
 			t.Errorf("a rule with a name of its own is called %q", got.In(wording.Mongolian))

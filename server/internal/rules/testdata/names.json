@@ -116,7 +116,7 @@
     ],
     "name": {
       "en": "When a message comes, send example.com to desk",
-      "mn": "мэдэгдэл ирэхэд desk руу example.com-г илгээх"
+      "mn": "Мэдэгдэл ирэхэд desk руу example.com-г илгээх"
     }
   },
   {
@@ -205,7 +205,7 @@
     ],
     "name": {
       "en": "When there is a problem, ring phone",
-      "mn": "асуудал гарахад phone-г дуугаргах"
+      "mn": "Асуудал гарахад phone-г дуугаргах"
     }
   },
   {
@@ -290,7 +290,7 @@
     ],
     "name": {
       "en": "When an agent is done, ring phone",
-      "mn": "агент ажлаа дуусгахад phone-г дуугаргах"
+      "mn": "Агент ажлаа дуусгахад phone-г дуугаргах"
     }
   },
   {

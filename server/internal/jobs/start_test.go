@@ -46,7 +46,7 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if run, _ := shown.Body.LastRun.ToldIn(wording.Mongolian).(JobRun); run.StartedBy != "мэдэгдэл ирэхэд бүх агентыг түр зогсоох" {
+			if run, _ := shown.Body.LastRun.ToldIn(wording.Mongolian).(JobRun); run.StartedBy != "Мэдэгдэл ирэхэд бүх агентыг түр зогсоох" {
 				t.Fatalf("in Mongolian the run of %s says that %q started it", want.target.Name, run.StartedBy)
 			}
 		}

@@ -2903,22 +2903,22 @@ msgstr "Төхөөрөмж асахад"
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a device that is gone comes home"
-msgstr "алга болсон төхөөрөмж гэртээ ирэхэд"
+msgstr "Алга болсон төхөөрөмж гэртээ ирэхэд"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a device that is gone goes off"
-msgstr "алга болсон төхөөрөмж унтрахад"
+msgstr "Алга болсон төхөөрөмж унтрахад"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a device that is gone goes on"
-msgstr "алга болсон төхөөрөмж асахад"
+msgstr "Алга болсон төхөөрөмж асахад"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a device that is gone leaves home"
-msgstr "алга болсон төхөөрөмж гэрээс гарахад"
+msgstr "Алга болсон төхөөрөмж гэрээс гарахад"
 
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 #, fuzzy
@@ -2988,12 +2988,12 @@ msgstr "Ажил нь сануулга илгээх, хаяг шалгах, comm
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a job that is gone fails"
-msgstr "алга болсон ажил амжилтгүй болоход"
+msgstr "Алга болсон ажил амжилтгүй болоход"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a job that is gone is done"
-msgstr "алга болсон ажил дуусахад"
+msgstr "Алга болсон ажил дуусахад"
 
 #: apps/mobile/src/features/clipboard/secret-names.ts
 #, fuzzy
@@ -3028,7 +3028,7 @@ msgstr "Менежерийг зөвхөн одоо эхлүүлж болно"
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a message comes"
-msgstr "мэдэгдэл ирэхэд"
+msgstr "Мэдэгдэл ирэхэд"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
@@ -3204,7 +3204,7 @@ msgstr "Богино текст таны хүссэнээс илүүг блок�
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a tag that is gone is tapped"
-msgstr "алга болсон тагийг уншуулахад"
+msgstr "Алга болсон тагийг уншуулахад"
 
 #: apps/mobile/src/features/settings/licenses/licenses-screen.tsx
 #, fuzzy
@@ -3960,7 +3960,7 @@ msgstr "Агент танд уншуулахаар төлөвлөгөө бэлд
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "an agent is done"
-msgstr "агент ажлаа дуусгахад"
+msgstr "Агент ажлаа дуусгахад"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
@@ -21511,7 +21511,7 @@ msgstr "Дараа нь агент, фолдерыг нь сонгож болн�
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "there is a problem"
-msgstr "асуудал гарахад"
+msgstr "Асуудал гарахад"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
@@ -21568,7 +21568,7 @@ msgstr "Буцаах зүйл алга"
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "there is something that this app does not know yet"
-msgstr "энэ апп хараахан мэдэхгүй зүйл болоход"
+msgstr "Энэ апп хараахан мэдэхгүй зүйл болоход"
 
 #: apps/mobile/src/features/agents/conversations/conversation-words.ts
 #, fuzzy
