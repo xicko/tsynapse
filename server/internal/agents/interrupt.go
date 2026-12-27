@@ -55,32 +55,46 @@ func (s *Service) interruptSession(ctx context.Context, input *InterruptInput) (
 }
 
 func (s *Service) interrupt(ctx context.Context, sessionID uuid.UUID, seenThrough int64) error {
-	session, err := s.find(ctx, sessionID)
-	if err != nil {
+	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		if !isActive(made.session.State) {
+			return errNoTurn
+		}
+		isOver, err := made.hasRestedSince(ctx, seenThrough)
+		switch {
+		case err != nil:
+			return err
+		case made.session.State == stateIdle:
+			return s.stopQueue(ctx, made, isOver)
+		case isOver:
+			return errOtherTurn
+		default:
+			return nil
+		}
+	})
+	if err != nil || session.State == stateIdle {
 		return err
 	}
-	if !isActive(session.State) {
-		return errNoTurn
-	}
-	if session.State == stateIdle {
-		return s.stopQueue(ctx, sessionID)
-	}
-	if seenThrough > 0 {
-		isOver, err := s.queries.RestedAgentSince(ctx, store.RestedAgentSinceParams{SessionID: sessionID, After: seenThrough})
-		if err != nil {
-			return fmt.Errorf("look whether the turn is over: %w", err)
-		}
-		if isOver {
-			return errOtherTurn
-		}
-	}
-	err = s.call(context.WithoutCancel(ctx), sendTimeout, session.NodeID, nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: sessionID.String(), Run: session.Run}, nil)
+	stop := nodelink.AgentInterrupt{SessionID: sessionID.String(), Run: session.Run, SeenThrough: session.NodeEvent}
+	err = s.call(context.WithoutCancel(ctx), sendTimeout, session.NodeID, nodelink.MethodAgentInterrupt, stop, nil)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return errCannotInterrupt
 	case nodelink.HasCode(err, nodelink.CodeNotFound):
 		return errNoTurn
+	case nodelink.HasCode(err, nodelink.CodeTurnOver):
+		return errOtherTurn
 	default:
 		return err
 	}
+}
+
+func (c *change) hasRestedSince(ctx context.Context, seenThrough int64) (bool, error) {
+	if seenThrough == 0 {
+		return false, nil
+	}
+	hasRested, err := c.queries.RestedAgentSince(ctx, store.RestedAgentSinceParams{SessionID: c.session.ID, After: seenThrough})
+	if err != nil {
+		return false, fmt.Errorf("look whether the turn is over: %w", err)
+	}
+	return hasRested, nil
 }

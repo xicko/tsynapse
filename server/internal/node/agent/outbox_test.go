@@ -121,6 +121,27 @@ func TestEventsContinueAfterTheHubsLastNumber(t *testing.T) {
 	wantBatch(t, box, 11, 13)
 }
 
+func TestTheLastRestKeepsItsPlace(t *testing.T) {
+	t.Parallel()
+	box := newTestBox(t, t.TempDir(), uuid.NewString())
+	box.startAfter(40)
+	fill(t, box, 1)
+	box.add(t.Context(), nodelink.AgentEvent{Kind: "state", State: stateIdle}, true)
+	fill(t, box, 1)
+	for _, step := range []struct{ confirmed, rested int64 }{{40, 42}, {10, 12}, {12, 12}} {
+		if err := box.confirm(step.confirmed); err != nil {
+			t.Fatal(err)
+		}
+		if !box.hasRestedSince(step.rested-1) || box.hasRestedSince(step.rested) {
+			t.Fatalf("after %d the agent rested at %d, want %d", step.confirmed, box.rested, step.rested)
+		}
+	}
+	box.startAfter(12)
+	if box.hasRestedSince(1) {
+		t.Fatal("a new run rested before it began")
+	}
+}
+
 func TestBatchesHaveALimit(t *testing.T) {
 	t.Parallel()
 	box := newTestBox(t, t.TempDir(), uuid.NewString())

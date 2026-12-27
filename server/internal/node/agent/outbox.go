@@ -41,6 +41,7 @@ type outbox struct {
 	bytes   int
 	spent   int
 	last    int64
+	rested  int64
 	room    chan struct{}
 }
 
@@ -99,7 +100,7 @@ func (o *outbox) load() error {
 func (o *outbox) startAfter(last int64) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
-	o.last = max(o.last, last)
+	o.last, o.rested = max(o.last, last), 0
 }
 
 func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool) int64 {
@@ -130,6 +131,9 @@ func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool
 	}
 	o.pending = append(o.pending, entry{event: event, size: len(encoded)})
 	o.bytes += len(encoded)
+	if event.State == stateIdle {
+		o.rested = event.Number
+	}
 	o.wake()
 	return event.Number
 }
@@ -185,11 +189,21 @@ func (o *outbox) empty() error {
 }
 
 func (o *outbox) renumber(last int64) {
+	rested := min(o.rested, last)
 	for index := range o.pending {
 		last++
+		if o.pending[index].event.Number == o.rested {
+			rested = last
+		}
 		o.pending[index].event.Number = last
 	}
-	o.last = last
+	o.last, o.rested = last, rested
+}
+
+func (o *outbox) hasRestedSince(number int64) bool {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	return o.rested > number
 }
 
 func (o *outbox) rewrite() error {

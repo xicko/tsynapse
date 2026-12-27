@@ -20,7 +20,10 @@ const (
 	claudeLeftBehind = "cancelled"
 )
 
-var errStopping = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is still stopping its turn, try again in a moment")
+var (
+	errStopping = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is still stopping its turn, try again in a moment")
+	errTurnOver = nodelink.Errorf(nodelink.CodeTurnOver, "that turn is over, and the agent works on the next one")
+)
 
 func (e *Executor) interrupt(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentInterrupt
@@ -31,10 +34,10 @@ func (e *Executor) interrupt(_ context.Context, body json.RawMessage, _ *nodelin
 	if running == nil || running.run != request.Run {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
-	return nil, running.interrupt()
+	return nil, running.interrupt(request.SeenThrough)
 }
 
-func (s *session) interrupt() error {
+func (s *session) interrupt(seenThrough int64) error {
 	s.mutex.Lock()
 	if s.ending != "" || s.conversation == nil {
 		s.mutex.Unlock()
@@ -43,6 +46,10 @@ func (s *session) interrupt() error {
 	if s.state != stateWorking || s.isHalting() {
 		s.mutex.Unlock()
 		return nil
+	}
+	if seenThrough > 0 && s.box.hasRestedSince(seenThrough) {
+		s.mutex.Unlock()
+		return errTurnOver
 	}
 	s.stopping = make(chan struct{})
 	s.haltTimer = s.after(s.timing.halt, s.closeHalted)

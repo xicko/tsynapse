@@ -39,7 +39,7 @@ func TestAStoppedTurnIsNotTheEndOfTheSession(t *testing.T) {
 	b.deliver(id, state(1, 1, "working"))
 	status, _ := b.interrupt(id)
 	coretest.WantStatus(t, status, http.StatusAccepted)
-	if !slices.Equal(*asked, []nodelink.AgentInterrupt{{SessionID: id, Run: 1}}) {
+	if !slices.Equal(*asked, []nodelink.AgentInterrupt{{SessionID: id, Run: 1, SeenThrough: 1}}) {
 		t.Fatalf("the node was asked %+v", *asked)
 	}
 	idle := state(2, 1, "idle")
@@ -89,6 +89,34 @@ func TestAStopThatComesLateLeavesTheNextTurnAlone(t *testing.T) {
 	coretest.WantStatus(t, status, http.StatusAccepted)
 }
 
+func TestAStopThatComesLateLeavesTheQueueAlone(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	seen := map[string]any{"seenThrough": len(b.events(id))}
+	b.queue(b.phone, id, "next")
+	b.deliver(id, state(2, 1, stateIdle))
+	status, problem := b.interrupt(id, seen)
+	coretest.WantStatus(t, status, http.StatusConflict)
+	if problem.Detail != errOtherTurn.Error() {
+		t.Fatalf("the hub says %q", problem.Detail)
+	}
+	b.wantHeld(id, "")
+	status, _ = b.interrupt(id, map[string]any{"seenThrough": len(b.events(id))})
+	coretest.WantStatus(t, status, http.StatusAccepted)
+	b.wantHeld(id, heldStopped)
+}
+
+func TestAStopAfterTheLastTurnIsQuiet(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	seen := map[string]any{"seenThrough": len(b.events(id))}
+	b.deliver(id, state(2, 1, stateIdle))
+	status, _ := b.interrupt(id, seen)
+	coretest.WantStatus(t, status, http.StatusAccepted)
+}
+
 func TestATurnThatCannotBeStoppedSaysWhy(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {
@@ -98,6 +126,7 @@ func TestATurnThatCannotBeStoppedSaysWhy(t *testing.T) {
 	}{
 		"an older node":    {nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"), http.StatusConflict, "urn:tsynapse:" + olderNode},
 		"no such run":      {nodelink.Errorf(nodelink.CodeNotFound, "not running"), http.StatusConflict, ""},
+		"the next turn":    {nodelink.Errorf(nodelink.CodeTurnOver, "over"), http.StatusConflict, ""},
 		"a computer away":  {nodelink.ErrDisconnected, http.StatusServiceUnavailable, ""},
 		"another disorder": {nodelink.Errorf(nodelink.CodeInternal, "broken"), http.StatusBadGateway, ""},
 	} {

@@ -425,8 +425,9 @@ type AgentWatch struct {
 }
 
 type AgentInterrupt struct {
-	SessionID string `json:"sessionId"`
-	Run       int64  `json:"run"`
+	SessionID   string `json:"sessionId"`
+	Run         int64  `json:"run"`
+	SeenThrough int64  `json:"seenThrough,omitempty"`
 }
 
 type AgentForget struct {

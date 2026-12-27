@@ -313,6 +313,29 @@ func TestAnAgentThatIgnoresTheStopIsEnded(t *testing.T) {
 	}
 }
 
+func TestAStopForATurnThatIsOverLeavesTheNextOneAlone(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		b := startBench(t, nil)
+		id := b.start(b.request(name, b.computer.Folder("app"), "say done"))
+		first := b.waitForState(id, stateIdle)
+		seen := first[slices.IndexFunc(first, func(event nodelink.AgentEvent) bool { return event.State == stateWorking })].Number
+		if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more\nhang"}, nil); err != nil {
+			t.Fatal(err)
+		}
+		next := b.waitFor(id, "the next turn", func(event nodelink.AgentEvent) bool { return event.Text == "more" })
+		late := nodelink.AgentInterrupt{SessionID: id, Run: 1, SeenThrough: seen}
+		if err := b.call(nodelink.MethodAgentInterrupt, late, nil); !nodelink.HasCode(err, nodelink.CodeTurnOver) {
+			t.Fatalf("a stop for the turn before is answered with %v", err)
+		}
+		late.SeenThrough = next[len(next)-1].Number
+		if err := b.call(nodelink.MethodAgentInterrupt, late, nil); err != nil {
+			t.Fatal(err)
+		}
+		b.waitFor(id, "the stopped turn", func(event nodelink.AgentEvent) bool { return event.Interrupted })
+	}
+}
+
 func TestAnIdleAgentHasNothingToStop(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

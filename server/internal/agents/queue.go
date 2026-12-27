@@ -118,18 +118,18 @@ func (s *Service) holdRefused(ctx context.Context, session store.AgentSession, r
 	return nil
 }
 
-func (s *Service) stopQueue(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		waiting, err := made.queries.ListWaitingAgentMessages(ctx, sessionID)
-		if err != nil {
-			return fmt.Errorf("list waiting agent messages: %w", err)
-		}
-		if s.goesOn(made.session, waiting) {
-			made.session.QueueHeld = heldStopped
-		}
-		return nil
-	})
-	return err
+func (s *Service) stopQueue(ctx context.Context, made *change, isOver bool) error {
+	waiting, err := made.queries.ListWaitingAgentMessages(ctx, made.session.ID)
+	switch {
+	case err != nil:
+		return fmt.Errorf("list waiting agent messages: %w", err)
+	case !s.goesOn(made.session, waiting):
+	case isOver:
+		return errOtherTurn
+	default:
+		made.session.QueueHeld = heldStopped
+	}
+	return nil
 }
 
 func (c *change) holdQueue(event nodelink.AgentEvent) {
