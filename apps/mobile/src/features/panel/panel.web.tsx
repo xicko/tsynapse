@@ -8,6 +8,7 @@ import type { DesktopShell, DesktopState, PanelOpening } from '@/desktop/desktop
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { hasUnsentText, useKeepUnfinishedWork } from '@/desktop/unfinished-work';
+import { ConnectionLine } from '@/events/connection-line';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { ApprovalPage } from '@/features/agents/approvals/approval-screen';
 import { HubSessionProvider } from '@/hub/hub-session';
@@ -53,7 +54,12 @@ function Parts({ shell, state }: PartsProps) {
     [shell, show],
   );
 
-  const missing = <MissingLine parts={parts} />;
+  const notes = (
+    <>
+      <ConnectionLine isAlone />
+      <MissingLine parts={parts} />
+    </>
+  );
   const isAtRequest = part === 'now' && shown !== undefined;
   return (
     <PartsOfPage value={parts}>
@@ -65,7 +71,7 @@ function Parts({ shell, state }: PartsProps) {
             selected={part}
             onSelect={choose}
           >
-            {missing}
+            {notes}
             {part === 'copied' ? (
               <CopiedPart shell={shell} state={state} />
             ) : (
@@ -78,7 +84,7 @@ function Parts({ shell, state }: PartsProps) {
             <Button look="ghost" self="flex-start" icon={ArrowLeft} onPress={leave}>
               Back
             </Button>
-            {missing}
+            {notes}
             <PaneWidth value={width}>
               <ApprovalPage key={shown} approvalId={shown} />
             </PaneWidth>

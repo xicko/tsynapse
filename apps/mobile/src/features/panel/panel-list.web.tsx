@@ -16,6 +16,7 @@ import { usePanelLists } from './use-panel-lists';
 import { useWindowTurns } from './use-window-turns.web';
 
 const listId = 'panel-entries';
+const notLoaded = 'Could not load what you copied.';
 const nothingYet = 'What you copy on any of your devices is here for a day.';
 
 type PanelListProps = {
@@ -69,7 +70,7 @@ function Heading({ children }: { readonly children: string }) {
 export function PanelList({ shell, state }: PanelListProps) {
   const field = useRef<SearchLineInput>(null);
   const [typed, setTyped] = useState('');
-  const { pinned, copied, isPending, canPin, refresh } = usePanelLists(typed);
+  const { pinned, copied, isPending, misses, canPin, refresh } = usePanelLists(typed);
   const entries = [...pinned, ...copied];
   const { place, chosen, choose, forget } = useChoice(
     entries,
@@ -146,7 +147,13 @@ export function PanelList({ shell, state }: PanelListProps) {
       onDelete={removeChosen}
     />
   );
-  const nothing = typed ? 'Nothing found' : isPending ? 'Looking…' : nothingYet;
+  const nothing = misses
+    ? notLoaded
+    : isPending
+      ? 'Looking…'
+      : typed
+        ? 'Nothing found'
+        : nothingYet;
 
   return (
     <>

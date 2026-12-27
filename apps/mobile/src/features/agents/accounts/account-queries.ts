@@ -68,8 +68,9 @@ function couldBeNewer(accounts: readonly AgentAccount[], nodes: readonly Node[],
 export function useKnownAccounts(now: number) {
   const list = useAccounts();
   const { data: nodes } = useNodes();
-  useAccountCheck(Boolean(list.data && nodes && couldBeNewer(list.data.items, nodes, now)));
-  return list;
+  const looks = Boolean(list.data && nodes && couldBeNewer(list.data.items, nodes, now));
+  const { isLoading } = useAccountCheck(looks);
+  return { accounts: list, isAsking: isLoading };
 }
 
 type Found = { readonly account?: AgentAccount; readonly place?: AgentAccountPlace };

@@ -98,7 +98,7 @@ test('devices that do not load are named, and the rest stays', async () => {
   hub.answer('get', '/agent-accounts', listOf(accountRead(1)));
   await open();
   await doing(() => undefined);
-  expect(pageText()).toContain('Did not load: Devices');
+  expect(pageText()).toContain('Did not load: devices');
   expect(pageText()).toContain('No agent works right now.');
   expect(pageText()).toContain('42% used');
 });

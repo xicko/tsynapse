@@ -2,6 +2,8 @@ import { useRemoveOnLeaving } from '@/changes/removals';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useSettings } from '@/features/settings/settings-queries';
 import { hubNeedsUpdate } from '@/hub/needs-update';
+import { QueryView } from '@/queries/query-view';
+import { withData } from '@/queries/with-data';
 
 import { PanelList } from './panel-list.web';
 import { PanelNotice } from './panel-notice';
@@ -23,21 +25,22 @@ type CopiedPartProps = { readonly shell: DesktopShell; readonly state: DesktopSt
 export function CopiedPart({ shell, state }: CopiedPartProps) {
   const { query, settings } = useSettings();
   useRemoveOnLeaving();
-  if (!settings) {
-    return query.error ? (
-      <PanelNotice
-        title="No connection to the hub"
-        message="What you copied shows here again when it answers."
-      />
-    ) : null;
-  }
-  const reason = settings.clipboardShared === undefined ? 'old' : 'off';
-  if (settings.clipboardShared) return <PanelList shell={shell} state={state} />;
-  const { errand, ...notice } = unready[reason];
   return (
-    <PanelNotice
-      {...notice}
-      action={{ label: 'Open tsynapse', run: () => void shell.openFromPanel(errand) }}
-    />
+    <QueryView
+      query={withData(query, settings)}
+      loading="Looking at your clipboard…"
+      failed="Could not load your clipboard"
+    >
+      {({ clipboardShared }) => {
+        if (clipboardShared) return <PanelList shell={shell} state={state} />;
+        const { errand, ...notice } = unready[clipboardShared === undefined ? 'old' : 'off'];
+        return (
+          <PanelNotice
+            {...notice}
+            action={{ label: 'Open tsynapse', run: () => void shell.openFromPanel(errand) }}
+          />
+        );
+      }}
+    </QueryView>
   );
 }

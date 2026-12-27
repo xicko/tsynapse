@@ -35,13 +35,19 @@ export function useConnectionText(): string {
     .join(' · ');
 }
 
-export function ConnectionLine() {
+export function ConnectionLine({ isAlone = false }: { readonly isAlone?: boolean }) {
   const missing = useHubMissing();
   const text = useConnectionText();
   return (
     <Reveal open={missing} appears>
-      <XStack aria-hidden items="center" justify="center" gap="$1" maxW="100%">
-        <WifiOff size="$icon.small" color="$warningText" />
+      <XStack
+        {...(isAlone ? { role: 'status' as const, py: '$1' as const } : { 'aria-hidden': true })}
+        items="center"
+        justify="center"
+        gap="$1"
+        maxW="100%"
+      >
+        <WifiOff size={12} color="$warningText" />
         <Text shrink={1} fontSize="$1" color="$warningText" numberOfLines={1}>
           {text}
         </Text>

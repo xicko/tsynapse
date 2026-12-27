@@ -29,7 +29,9 @@ export function hearFailure(parts: PageParts, id: string): () => void {
   return () => parts.setState(({ said }) => ({ said: said.filter((other) => other !== id) }));
 }
 
-type Part = Pick<UseQueryResult, 'data' | 'error' | 'refetch' | 'isLoading'>;
+type Part = Pick<UseQueryResult, 'data' | 'error' | 'isLoading'> & {
+  readonly refetch: () => unknown;
+};
 
 export function useTellMissing(
   { data, error, refetch, isLoading }: Part,

@@ -3,21 +3,25 @@ import { useEffect, useMemo } from 'react';
 import { useClips } from '@/features/clipboard/clip-queries';
 import { usePins } from '@/features/clipboard/pin-queries';
 import { useDeviceName } from '@/features/clipboard/use-device-name';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { listsOf } from './panel-entries';
 
 function useEveryClip() {
-  const { data, isPending, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useClips('');
+  const { data, error, isPending, refetch, ...pages } = useClips('');
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-  return { clips: data, isPending, refetch };
+  const misses = useTellMissing({ data, error, refetch, isLoading: false }, 'copied texts');
+  return { clips: data, isPending, misses, refetch };
 }
 
 export function usePanelLists(typed: string) {
-  const { clips, isPending, refetch } = useEveryClip();
-  const { data: pins, isOffered, refetch: refetchPins } = usePins();
+  const { clips, isPending, misses, refetch } = useEveryClip();
+  const { data: pins, error, isOffered, refetch: refetchPins } = usePins();
+  useTellMissing({ data: pins, error, refetch: refetchPins, isLoading: false }, 'pinned texts');
   const nameOf = useDeviceName();
   const now = useNow();
   const lists = useMemo(
@@ -34,6 +38,7 @@ export function usePanelLists(typed: string) {
   return {
     ...lists,
     isPending,
+    misses,
     canPin: isOffered,
     refresh: () => void Promise.all([refetch(), refetchPins()]),
   };
