@@ -99,6 +99,8 @@ var methods = map[string]method{
 	nodelink.MethodTmuxChange:      call(nodelink.TmuxChange{}, nodelink.TmuxView{}),
 	nodelink.MethodTmuxEnd:         call(nodelink.TmuxEnd{}, nothing{}),
 
+	nodelink.MethodTerminalProjects: call(nothing{}, nodelink.TerminalProjects{}),
+
 	nodelink.MethodAgentList:          call(nothing{}, nodelink.AgentProviders{}),
 	nodelink.MethodAgentFolders:       call(nothing{}, nodelink.AgentFolders{}),
 	nodelink.MethodAgentPlaces:        call(nodelink.AgentPlacesAsk{}, nodelink.AgentPlaces{}),

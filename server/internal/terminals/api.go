@@ -78,6 +78,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node, or show a phone live", http.StatusCreated), s.openTerminal)
 	huma.Register(api, core.Operation("close-terminal", http.MethodDelete, "/terminals/{terminalId}", tag, "Close a terminal", http.StatusNoContent), s.closeTerminal)
 	huma.Register(api, core.Operation("list-terminal-folders", http.MethodGet, "/terminal-folders", tag, "List the folders of a node that complete a typed path", http.StatusOK), s.listFolders)
+	huma.Register(api, core.Operation("list-terminal-projects", http.MethodGet, "/terminal-projects", tag, "List the commands that the projects on a node name", http.StatusOK), s.listProjects)
 	huma.Register(api, pictureOperation(), s.pastePicture)
 	s.registerTmux(api)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)

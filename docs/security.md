@@ -101,6 +101,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 
 - **It needs what a terminal needs:** a login, and a computer that is trusted with `terminal` now. The login of whoever allowed it is checked again before each run.
 - **It is one line of the owner for `sh` or PowerShell.** The hub puts nothing into it, and hidden characters are refused.
+- **What the projects of a computer name is only offered.** `terminal.projects` reads four kinds of files in repositories below the home folder and runs nothing of them. A choice fills the form, where the line can be read before it is saved. Later the line runs whatever the project holds then, as in a terminal.
 - **A device that may not [trust a computer](#trust-from-the-app) cannot make one that runs.** What it saves or changes waits for a yes from one that may, and that yes counts only for the command as it was read. Only a pause and a deletion need none. So an agent, which reaches the hub as its computer, cannot give itself a button. It can press one that is allowed.
 - **"Ask first" guards against a slip,** not against an agent. The hub refuses a press without that yes, also from an NFC tag.
 - **It wakes its computer first** when that was chosen, once for each run. Only a computer of the one who allowed it, and only while waking is on in the settings.

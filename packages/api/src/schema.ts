@@ -3581,6 +3581,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/terminal-projects': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the commands that the projects on a node name */
+    readonly get: operations['list-terminal-projects'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/terminals': {
     readonly parameters: {
       readonly query?: never;
@@ -8103,6 +8120,20 @@ export interface components {
       /** @description The release that the programs belong to */
       readonly version: string;
     };
+    readonly ProjectTask: {
+      /**
+       * @description The start of what the command runs, when the project tells it
+       * @example vitest run
+       */
+      readonly does?: string;
+      /**
+       * @description The command as it is typed in the folder
+       * @example npm run test
+       */
+      readonly line: string;
+      /** @example test */
+      readonly name: string;
+    };
     readonly ProjectTokenUse: {
       /** Format: uuid */
       readonly projectId: string;
@@ -8734,6 +8765,16 @@ export interface components {
     };
     readonly TerminalList: {
       readonly items: readonly components['schemas']['Terminal'][];
+    };
+    readonly TerminalProject: {
+      readonly folder: string;
+      readonly tasks: readonly components['schemas']['ProjectTask'][];
+    };
+    readonly TerminalProjectList: {
+      /** @description False when there are more, or when the computer is too old to look */
+      readonly complete: boolean;
+      /** @description The project that changed last comes first */
+      readonly items: readonly components['schemas']['TerminalProject'][];
     };
     readonly TerminalTmux: {
       /** @description Whether the window has the size of this terminal. If not, it keeps the size of another screen */
@@ -9580,6 +9621,7 @@ export type ProcessorVitals = components['schemas']['ProcessorVitals'];
 export type Program = components['schemas']['Program'];
 export type ProgramEnded = components['schemas']['ProgramEnded'];
 export type ProgramList = components['schemas']['ProgramList'];
+export type ProjectTask = components['schemas']['ProjectTask'];
 export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
 export type Proof = components['schemas']['Proof'];
 export type ProveCableInputBody = components['schemas']['ProveCableInputBody'];
@@ -9639,6 +9681,8 @@ export type TemperatureVitals = components['schemas']['TemperatureVitals'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
+export type TerminalProject = components['schemas']['TerminalProject'];
+export type TerminalProjectList = components['schemas']['TerminalProjectList'];
 export type TerminalTmux = components['schemas']['TerminalTmux'];
 export type TestPhone = components['schemas']['TestPhone'];
 export type TestPhoneList = components['schemas']['TestPhoneList'];
@@ -17776,6 +17820,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['TerminalFolderList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-terminal-projects': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TerminalProjectList'];
         };
       };
       /** @description Error */

@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/packages"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/projects"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -121,9 +122,10 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodTerminalRun: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.run(ctx, body, stream)
 		},
-		nodelink.MethodFileSearch:  filesearch.Handle,
-		nodelink.MethodPackages:    packages.Handle,
-		nodelink.MethodPackageFile: packages.SetUp(e.settings.StateDir),
+		nodelink.MethodFileSearch:       filesearch.Handle,
+		nodelink.MethodTerminalProjects: projects.Handle,
+		nodelink.MethodPackages:         packages.Handle,
+		nodelink.MethodPackageFile:      packages.SetUp(e.settings.StateDir),
 		nodelink.MethodRunningPrograms: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.largestPrograms(ctx)
 		},

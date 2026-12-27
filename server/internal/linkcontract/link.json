@@ -6120,6 +6120,25 @@
         ],
         "type": "object"
       },
+      "ProjectTask": {
+        "additionalProperties": true,
+        "properties": {
+          "does": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "line"
+        ],
+        "type": "object"
+      },
       "PushOmitted": {
         "additionalProperties": true,
         "properties": {
@@ -6514,6 +6533,50 @@
         "required": [
           "from",
           "seen"
+        ],
+        "type": "object"
+      },
+      "TerminalProject": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectTask"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "folder",
+          "tasks"
+        ],
+        "type": "object"
+      },
+      "TerminalProjects": {
+        "additionalProperties": true,
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalProject"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "projects",
+          "complete"
         ],
         "type": "object"
       },
@@ -11182,6 +11245,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BuildTaken"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.projects": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalProjects"
                 }
               }
             },

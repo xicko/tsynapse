@@ -10291,6 +10291,36 @@
         ],
         "type": "object"
       },
+      "ProjectTask": {
+        "additionalProperties": false,
+        "properties": {
+          "does": {
+            "description": "The start of what the command runs, when the project tells it",
+            "examples": [
+              "vitest run"
+            ],
+            "type": "string"
+          },
+          "line": {
+            "description": "The command as it is typed in the folder",
+            "examples": [
+              "npm run test"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "examples": [
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "line"
+        ],
+        "type": "object"
+      },
       "ProjectTokenUse": {
         "additionalProperties": false,
         "properties": {
@@ -11920,6 +11950,46 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "TerminalProject": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectTask"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "folder",
+          "tasks"
+        ],
+        "type": "object"
+      },
+      "TerminalProjectList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when there are more, or when the computer is too old to look",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The project that changed last comes first",
+            "items": {
+              "$ref": "#/components/schemas/TerminalProject"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
         ],
         "type": "object"
       },
@@ -25396,6 +25466,50 @@
           }
         },
         "summary": "List the folders of a node that complete a typed path",
+        "tags": [
+          "terminals"
+        ]
+      }
+    },
+    "/terminal-projects": {
+      "get": {
+        "operationId": "list-terminal-projects",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalProjectList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the commands that the projects on a node name",
         "tags": [
           "terminals"
         ]
