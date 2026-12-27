@@ -40,12 +40,11 @@ func (s *Service) tellFinished(ctx context.Context, input *FinishedCommandInput)
 		body = wording.Join([]wording.Text{body, wording.AsIs(ended.LastLine)}, "\n")
 	}
 	err := s.Send(ctx, core.Message{
-		Title:       title,
-		Body:        body,
-		Category:    core.CategoryCommands,
-		Key:         commandKey + input.IdempotencyKey,
-		OnComputers: true,
-		OnlyPushed:  true,
+		Title:      title,
+		Body:       body,
+		Category:   core.CategoryCommands,
+		Key:        commandKey + input.IdempotencyKey,
+		OnlyPushed: true,
 	})
 	if errors.Is(err, errQueueFull) || errors.Is(err, errStopped) {
 		return nil, huma.Error503ServiceUnavailable(err.Error())

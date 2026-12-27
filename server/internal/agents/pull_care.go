@@ -120,13 +120,12 @@ func (s *Service) pushPull(ctx context.Context, kept pullKept, body wording.Text
 	}
 	number := strconv.FormatInt(kept.number, 10)
 	err = s.push.Send(ctx, core.Message{
-		Title:       wording.AsIs(oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit)),
-		Body:        inOneMessage(body),
-		Category:    core.CategoryAgents,
-		Key:         "pull:" + kept.projectID.String() + "#" + number,
-		OnComputers: true,
-		OnlyPushed:  true,
-		Data:        map[string]string{"projectId": kept.projectID.String(), "pullRequest": number},
+		Title:      wording.AsIs(oneLine(fmt.Sprintf("%s: #%s %s", projectName(project), number, kept.title), pushLimit)),
+		Body:       inOneMessage(body),
+		Category:   core.CategoryAgents,
+		Key:        "pull:" + kept.projectID.String() + "#" + number,
+		OnlyPushed: true,
+		Data:       map[string]string{"projectId": kept.projectID.String(), "pullRequest": number},
 	})
 	if err != nil {
 		return fmt.Errorf("tell the end of a pull request: %w", err)

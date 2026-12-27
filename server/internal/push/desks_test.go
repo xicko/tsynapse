@@ -31,6 +31,13 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	devices.Use(desk)
 	wantRings(false, "somebody is there", nil)
 	wantRings(true, "computers do not show it", func(message *core.Message) { message.OnComputers = false })
+	announced := func(isUrgent bool, category core.Category) func(*core.Message) {
+		return func(message *core.Message) {
+			message.OnComputers, message.OnlyPushed, message.Urgent, message.Category = false, true, isUrgent, category
+		}
+	}
+	wantRings(false, "that computer shows an announcement that can wait", announced(false, core.CategoryAgents))
+	wantRings(true, "an alert cannot wait", announced(true, core.CategoryDevices))
 	wantRings(true, "it comes from that computer", func(message *core.Message) { message.ExcludeDeviceID = desk })
 	wantRings(false, "that computer shows it itself", func(message *core.Message) {
 		message.ExcludeDeviceID, message.AlreadyShownOn = desk, []string{desk}
@@ -38,6 +45,10 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	wantRings(false, "that computer shows all of what is summed up", func(message *core.Message) {
 		message.ExcludeDeviceID, message.AlreadyShownOn, message.OnComputers = desk, []string{desk}, false
 	})
+	running.push(t, core.Message{Title: wording.AsIs("The disk is full"), Category: core.CategoryProblems, OnlyPushed: true})
+	if problem, found := running.next(); !found || problem.Quiet {
+		t.Errorf("a problem is not heard: %+v", problem)
+	}
 	settings.Values.QuietWhileInUse = false
 	wantRings(true, "it is switched off", nil)
 }
