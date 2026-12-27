@@ -16,6 +16,7 @@ import { createRule, createRuleRun } from '@/testing/rule-fixture';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { RulePage } from './rule-screen';
+import { makeRuleFrom } from './rule-start';
 
 jest.mock('@/navigation/places', () => ({
   ...jest.requireActual<object>('@/navigation/places'),
@@ -177,7 +178,7 @@ test('a rule can be said in a sentence to an agent', async () => {
 test('a message of one app rings a phone', async () => {
   rules = [];
   await openRules();
-  act(() => void openSheet('rule-sheet', { app: { id: 'com.example.chat', name: 'Chat' } }));
+  act(() => makeRuleFrom({ trigger: 'message', app: { id: 'com.example.chat', name: 'Chat' } }));
   pick('checkbox', 'Ring a phone');
   fireEvent.press(await screen.findByRole('checkbox', { name: 'phone' }));
   expect(screen.queryByRole('checkbox', { name: 'desk' })).toBeNull();

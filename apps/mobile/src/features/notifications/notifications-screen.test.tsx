@@ -442,6 +442,18 @@ test('starts a rule for the app of a notification', async () => {
   expect(screen.getByRole('radio', { name: 'App' })).toBeChecked();
 });
 
+test('makes a rule from a notification with its app and a few words of its title', async () => {
+  const backup = { title: 'Backup finished: 214 files', body: 'From the desk of Ada' };
+  stored = [mirrored('2'), mirrored('1', backup)];
+  await open();
+  await openRow('Backup finished: 214 files');
+  fireEvent.press(button('Make a rule'));
+  expect(await screen.findByDisplayValue('Backup finished')).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'A message comes' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Example Chat' })).toBeChecked();
+  expect(screen.queryByDisplayValue(/Ada|214/)).toBeNull();
+});
+
 test.each(['light', 'dark'] as const)('every text is readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
   stored = [mirrored('2'), mirrored('1', { body: 'Your code is 482913' })];

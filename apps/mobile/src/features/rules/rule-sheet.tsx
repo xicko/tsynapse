@@ -14,19 +14,19 @@ import {
   mostPerHour,
   newDraft,
   ruleFields,
-  type RuleApp,
   type RuleDraft,
   type RuleField,
 } from './rule-draft';
 import { ActionFields, TriggerFields } from './rule-fields';
 import { useRuleTargets, wordsOf } from './rule-targets';
+import type { RuleStart } from './rule-start';
 import { asName, inOneSentence, longestName } from './rule-words';
 import { useChangeRule, useCreateRule } from './rules-queries';
 import { SayRuleButton } from './say-rule-button';
 
 const sheetId = 'rule-sheet';
 
-type RuleFormProps = { readonly rule?: Rule; readonly app?: RuleApp };
+type RuleFormProps = { readonly rule?: Rule; readonly start?: RuleStart };
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -34,8 +34,8 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function RuleForm({ rule, app }: RuleFormProps) {
-  const [before] = useState(() => (rule ? draftOf(rule) : newDraft(app)));
+function RuleForm({ rule, start }: RuleFormProps) {
+  const [before] = useState(() => (rule ? draftOf(rule) : newDraft(start)));
   const [draft, setDraft] = useState(before);
   const targets = useRuleTargets(before);
   const { mutateAsync: create } = useCreateRule();
@@ -70,7 +70,7 @@ function RuleForm({ rule, app }: RuleFormProps) {
   const fields = { draft, targets, problems: form.problems, onChange: update };
   return (
     <BottomSheet id={sheetId} inWideWindow="wide" title={rule ? 'Edit rule' : 'New rule'}>
-      {rule || app ? null : <SayRuleButton />}
+      {rule || start ? null : <SayRuleButton />}
       <TriggerFields {...fields} />
       <ActionFields {...fields} />
       <NumberField

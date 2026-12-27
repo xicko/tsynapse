@@ -2,8 +2,10 @@ package rules
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -107,6 +109,28 @@ func TestAMessageStartsTheRulesForItsWords(t *testing.T) {
 	bench.wantRuns(words, "done: Did desk", "done: Did desk")
 	if trial := bench.try(words); !trial.Works {
 		t.Errorf("the trial says %+v", trial)
+	}
+}
+
+func TestARuleFindsTheMessageThatItWasMadeFrom(t *testing.T) {
+	t.Parallel()
+	file, err := os.ReadFile("testdata/words-of-titles.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var examples []struct{ Title, Words string }
+	if err := json.Unmarshal(file, &examples); err != nil {
+		t.Fatal(err)
+	}
+	const appID = "com.example.shop"
+	for _, example := range examples {
+		t.Run(example.Title, func(t *testing.T) {
+			t.Parallel()
+			bench := newBench(t)
+			bench.create("Again", RuleTrigger{Kind: core.MomentMessage, AppID: appID, Words: example.Words}, wakeDesk)
+			bench.arrive(appID, example.Title, "")
+			bench.wantRan(wakeDesk)
+		})
 	}
 }
 

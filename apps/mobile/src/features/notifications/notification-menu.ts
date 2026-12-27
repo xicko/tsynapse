@@ -3,6 +3,7 @@ import { Ban, Copy, Filter, Info, ListChecks, Trash2, Workflow } from '@tamagui/
 import type { MenuItem } from '@tsynapse/ui';
 
 import { copyText } from '@/components/copy-text';
+import { fewWordsOf, makeRuleFrom } from '@/features/rules/rule-start';
 import { openSheet } from '@/sheets/open-sheet';
 
 import type { NotificationApp } from './notification-filter';
@@ -22,6 +23,18 @@ export const textOf = ({ title, body }: Pick<Notification, 'title' | 'body'>) =>
 
 export async function blockApp(appId: string): Promise<void> {
   await openSheet('notification-rule-sheet', { kind: 'app', pattern: appId });
+}
+
+export function makeRuleOf(notification: Notification): void {
+  const { appId, title = '' } = notification;
+  const name = appNameOf(notification);
+  const words = fewWordsOf(title);
+  const isOnlyItsApp = words.toLowerCase() === name.toLowerCase();
+  makeRuleFrom({
+    trigger: 'message',
+    app: { id: appId, name },
+    words: isOnlyItsApp ? '' : words,
+  });
 }
 
 export function notificationMenu({
@@ -48,7 +61,7 @@ export function notificationMenu({
       name: 'rule',
       label: 'Make a rule',
       icon: Workflow,
-      run: () => void openSheet('rule-sheet', { app }),
+      run: () => makeRuleOf(notification),
     },
     { name: 'block', label: 'Block this app', icon: Ban, run: () => void blockApp(appId) },
     {

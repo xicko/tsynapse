@@ -1,5 +1,5 @@
 import type { Notification } from '@tsynapse/api';
-import { Ban, Filter, Trash2 } from '@tamagui/lucide-icons';
+import { Ban, Filter, Trash2, Workflow } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -9,7 +9,7 @@ import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
-import { textOf } from './notification-menu';
+import { makeRuleOf, textOf } from './notification-menu';
 import { appNameOf, conversationOf } from './notification-text';
 import { appIdsOf, devicesOf, dismissedAtOf } from './same-message';
 
@@ -64,6 +64,9 @@ export function NotificationActions({
       <CopyButton label="Copy text" text={textOf(notification)} />
       <Button icon={Filter} onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}>
         Only this app
+      </Button>
+      <Button icon={Workflow} onPress={() => makeRuleOf(notification)}>
+        Make a rule
       </Button>
       <Button icon={Ban} onPress={() => onBlock(appId)}>
         Block this app

@@ -54,14 +54,14 @@ export type RuleProblems = Partial<Record<RuleField, string>>;
 type RuleBody = Required<Pick<CreateRuleInputBody, 'name' | 'trigger' | 'actions' | 'mostPerHour'>>;
 type Checked = { readonly body: RuleBody } | { readonly problems: RuleProblems };
 
-export function newDraft(app?: RuleApp): RuleDraft {
+export function newDraft(start: Partial<RuleDraft> = {}): RuleDraft {
   return {
     name: '',
-    trigger: app ? 'message' : 'home',
+    trigger: 'home',
     deviceId: undefined,
     words: '',
-    app,
-    onlyApp: app !== undefined,
+    app: undefined,
+    onlyApp: start.app !== undefined,
     problem: undefined,
     endedJob: undefined,
     tag: undefined,
@@ -75,6 +75,7 @@ export function newDraft(app?: RuleApp): RuleDraft {
     agentOn: undefined,
     text: '',
     perHour: usualPerHour,
+    ...start,
   };
 }
 
