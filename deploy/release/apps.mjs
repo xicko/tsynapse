@@ -6,6 +6,7 @@ import {
   hasPushMessages,
 } from './android.mjs';
 import { buildDesktop, desktopKey } from './desktop.mjs';
+import { planPages } from './pages.mjs';
 import { desktopTargets } from './targets.mjs';
 
 const withoutKeys = 'left out, an unsigned release has no apps';
@@ -56,7 +57,9 @@ async function planAndroid({ own, unsigned, withoutAndroid }) {
       'Android app: without push messages, because apps/mobile/google-services.json is missing',
     );
   }
-  return { sdk, java, key: await androidKey(own), summary };
+  const { engine, summary: aboutPages } = await planPages(sdk);
+  summary.push(...aboutPages);
+  return { sdk, java, engine, key: await androidKey(own), summary };
 }
 
 async function planDesktop({ own, unsigned, wanted }) {
@@ -76,8 +79,8 @@ async function planTargets(own, { ready, missing, buildsForMacs }) {
 
 export async function buildApps(plan, { version, builtAt, folder }) {
   const apps = [];
-  const { sdk, java, key } = plan.android;
-  if (sdk) apps.push(await buildAndroid({ sdk, java, key, version, builtAt, folder }));
+  const { sdk, java, engine, key } = plan.android;
+  if (sdk) apps.push(await buildAndroid({ sdk, java, engine, key, version, builtAt, folder }));
   for (const target of plan.desktop.targets ?? []) {
     const options = { target, key: plan.desktop.key, version, builtAt, folder };
     apps.push(...(await buildDesktop(options)));

@@ -57,7 +57,7 @@ mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 ```
 
-The last command asks you to accept the licence of Google. The build fetches everything else that it needs. If the SDK is in another place than `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its folder.
+The last command asks you to accept the licence of Google. The build fetches everything else that it needs. Before a release, every page of the app is loaded once in the engine of the phone. For this the first release builds the engine, which takes some minutes and needs `sudo apt install build-essential cmake libicu-dev` on Linux. Without it the release is made all the same, and says so. If the SDK is in another place than `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its folder.
 
 **Push messages have to be prepared before you build.** They need a free Firebase project of your own and its file `google-services.json`. Do steps 1 and 2 of [push messages](../apps/mobile/README.md#push-messages) now. Without them everything else works, and a later release can bring them.
 

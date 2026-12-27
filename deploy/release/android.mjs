@@ -10,6 +10,7 @@ import { licensesOfApp } from '../../scripts/licenses/app.mjs';
 import { ask } from '../../scripts/licenses/ask.mjs';
 import { librariesIn, worksInAndroid } from '../../scripts/licenses/maven.mjs';
 import { worksInReactNative } from '../../scripts/licenses/react-native.mjs';
+import { checkPages } from './pages.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable, writeSecret } from './signing.mjs';
 import { minutesSince2026 } from './versions.mjs';
@@ -123,7 +124,7 @@ async function addLicenses(gradle, environment) {
   await writeFile(join(assets, 'licenses.txt'), licensesOfApp(root, works));
 }
 
-export async function buildAndroid({ sdk, java, key, version, builtAt, folder }) {
+export async function buildAndroid({ sdk, java, key, engine, version, builtAt, folder }) {
   const versionCode = minutesSince2026(builtAt);
   console.log(`build ${fileName}`);
   const environment = {
@@ -145,6 +146,7 @@ export async function buildAndroid({ sdk, java, key, version, builtAt, folder })
   run(gradle, ['-p', generated, ':app:assembleRelease', only, '--no-daemon'], { environment });
   const built = join(generated, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   await checkApk(built, { sdk, versionCode, version, certificate: key.certificate });
+  await checkPages(built, { engine, generated });
   await copyFile(built, join(folder, fileName));
   await rm(generated, { recursive: true, force: true });
   return {
