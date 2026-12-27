@@ -10,6 +10,7 @@ import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { clockTime } from '@/time/format-time';
 
+import { SaveButton } from '../artifacts/save-button';
 import { useSeenInChat } from '../artifacts/to-review';
 import { attachmentAddress, isShown } from '../attachments/attachment';
 import { revealHidden } from '../text/plain-text';
@@ -68,8 +69,10 @@ export function PictureCard({ event, now }: PictureCardProps) {
             {`${from} · ${clockTime(at, now)}`}
           </Text>
         </YStack>
-        {open && address ? (
-          <PictureViewer address={address} name={about} onClose={() => setOpen(false)} />
+        {open && address && content ? (
+          <PictureViewer address={address} name={about} onClose={() => setOpen(false)}>
+            <SaveButton look="secondary" contentId={content.id} onLeave={() => setOpen(false)} />
+          </PictureViewer>
         ) : null}
       </YStack>
     </Frame>

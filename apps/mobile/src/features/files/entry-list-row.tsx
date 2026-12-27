@@ -36,7 +36,8 @@ export function EntryListRow({
   const stored = 'group' in entry ? entry.group : entry.file;
   const { sizeBytes, createdAt } = stored;
   const name = nameOf(entry);
-  const from = useDeviceName(stored.deviceId);
+  const sender = useDeviceName(stored.deviceId);
+  const from = 'file' in entry ? (entry.file.projectName ?? sender) : sender;
   const recipient = useDeviceName(stored.recipientId);
   const delivery =
     'group' in entry ? groupDelivery(entry.group, recipient) : deliveryOf(entry.file, recipient);

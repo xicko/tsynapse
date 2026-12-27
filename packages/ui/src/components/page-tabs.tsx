@@ -1,5 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
+import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View as Box } from 'react-native';
 import { Tabs, View } from 'tamagui';
 
@@ -120,6 +120,15 @@ function TabRow<Name extends string>({
   );
 }
 
+const LendContext = createContext<(row: ReactNode) => void>(() => undefined);
+
+export function InsteadOfTabs({ children }: { readonly children: ReactNode }) {
+  const lend = use(LendContext);
+  useLayoutEffect(() => lend(children), [lend, children]);
+  useLayoutEffect(() => () => lend(undefined), [lend]);
+  return null;
+}
+
 export function PageTabs<Name extends string>({
   label,
   tabs,
@@ -130,6 +139,8 @@ export function PageTabs<Name extends string>({
   waitsForPress = false,
   children,
 }: PageTabsProps<Name>) {
+  const [lent, lend] = useState<ReactNode>();
+  const other = instead ?? lent;
   const choose = (wanted: string) => {
     const tab = tabs.find(({ name }) => name === wanted);
     if (tab) onSelect(tab.name);
@@ -154,13 +165,13 @@ export function PageTabs<Name extends string>({
             height={scale.line.hairline}
             bg="$borderColor"
           />
-          <Swap quick at={instead ? 'instead' : 'tabs'}>
-            {instead ?? <TabRow label={label} tabs={tabs} selected={selected} />}
+          <Swap quick at={other ? 'instead' : 'tabs'}>
+            {other ?? <TabRow label={label} tabs={tabs} selected={selected} />}
           </Swap>
         </View>
       </Reveal>
       <Tabs.Content value={selected} flex={1} minH={0} tabIndex={-1}>
-        {children}
+        <LendContext value={lend}>{children}</LendContext>
       </Tabs.Content>
     </Tabs>
   );

@@ -1,9 +1,19 @@
 import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
-import { Check, Ellipsis, MessageSquareText, Star, StarFull, StarOff } from '@tamagui/lucide-icons';
+import {
+  Check,
+  CircleCheckBig,
+  Ellipsis,
+  ListChecks,
+  MessageSquareText,
+  Star,
+  StarFull,
+  StarOff,
+} from '@tamagui/lucide-icons';
 import {
   Button,
   confirm,
   IconButton,
+  InsteadOfTabs,
   Reveal,
   Row,
   showMenu,
@@ -20,6 +30,8 @@ import { useHubAddress } from '@/hub/use-hub-address';
 import { openPage } from '@/navigation/places';
 import { GroupedList } from '@/queries/grouped-list';
 import type { ListState } from '@/queries/with-data';
+import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
+import { useSelection, type Selection } from '@/selection/use-selection';
 import { useNow } from '@/time/use-now';
 
 import { attachmentAddress } from '../attachments/attachment';
@@ -28,6 +40,8 @@ import { revealHidden } from '../text/plain-text';
 
 import { useReview, useStar } from './artifact-queries';
 import { byDay, iconOf, partsOf } from './artifact-words';
+import { SaveButton } from './save-button';
+import { saveToFiles, useSaveToFiles } from './save-to-files';
 
 const mostCounted = 99;
 const sentFiles = { pathname: '/storage', params: { tab: 'sent' } } as const;
@@ -36,9 +50,12 @@ type ArtifactRowProps = {
   readonly artifact: AgentArtifact;
   readonly now: number;
   readonly isMarked: boolean;
+  readonly selection: Selection;
+  readonly selectionActions: readonly MenuItem[];
   readonly onOpen: () => void;
   readonly onShowInChat: () => void;
   readonly onReviewed: () => void;
+  readonly onSave: () => void;
   readonly onStar: () => void;
 };
 
@@ -46,17 +63,21 @@ function ArtifactRow({
   artifact,
   now,
   isMarked,
+  selection,
+  selectionActions,
   onOpen,
   onShowInChat,
   onReviewed,
+  onSave,
   onStar,
 }: ArtifactRowProps) {
-  const { kind, reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
+  const { id, kind, reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
   const title = revealHidden(artifact.title);
   const isOverAll = sessionTitle !== undefined;
   const marks = [...(isMarked ? ['to review'] : []), ...(starred ? ['with a star'] : [])];
   const parts = partsOf(artifact, now);
-  const actions: readonly MenuItem[] = [
+  const chosen = selection.isChosen([id]);
+  const menu: readonly MenuItem[] = [
     ...(sequence > 0
       ? [
           {
@@ -70,19 +91,22 @@ function ArtifactRow({
     ...(reviewed
       ? []
       : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
+    { name: 'save', ...saveToFiles, run: onSave },
     ...(kind === 'file'
       ? []
       : [
           starred
             ? { name: 'star', label: 'Take the star away', icon: StarOff, run: onStar }
-            : { name: 'star', label: 'Keep it with a star', icon: Star, run: onStar },
+            : { name: 'star', label: 'Keep it here with a star', icon: Star, run: onStar },
         ]),
+    { name: 'choose', label: 'Select', icon: ListChecks, run: () => selection.choose([id]) },
   ];
+  const actions = selection.choosing ? selectionActions : menu;
   return (
-    <XStack items="center">
+    <XStack items="center" bg={chosen ? '$accentSurface' : 'transparent'}>
       <View flex={1} minW={0}>
         <Row
-          icon={iconOf(artifact)}
+          icon={chosen ? CircleCheckBig : iconOf(artifact)}
           title={title}
           titleLines={2}
           detail={parts.slice(isOverAll && !recipient ? 1 : 0).join(' · ')}
@@ -95,8 +119,11 @@ function ArtifactRow({
               </XStack>
             ) : null
           }
+          chosen={chosen}
           actions={actions}
-          onPress={onOpen}
+          onPress={(event) => {
+            if (!selection.takesPress(event, [id])) onOpen();
+          }}
         />
       </View>
       <View pr="$2">
@@ -163,6 +190,8 @@ export function ArtifactRows({
 }: ArtifactRowsProps) {
   const { mutate: review } = useReview();
   const { mutate: star } = useStar();
+  const { save } = useSaveToFiles();
+  const selection = useSelection((query.data ?? []).map(({ id }) => [id]));
   const hubAddress = useHubAddress();
   const now = useNow();
   const [picture, setPicture] = useState<AgentArtifact>();
@@ -183,6 +212,23 @@ export function ArtifactRows({
       }));
     if (isSure) star({ id, starred: !starred });
   };
+  const withChosen = (act: (ids: readonly string[]) => void) => () => {
+    selection.clear();
+    act(selection.ids);
+  };
+  const forChosen: readonly MenuItem[] = [
+    {
+      name: 'reviewed',
+      label: 'Mark as reviewed',
+      icon: Check,
+      run: withChosen((ids) => mark({ ids })),
+    },
+    {
+      name: 'save',
+      ...saveToFiles,
+      run: withChosen((ids) => void save(ids.map((id) => ({ id })))),
+    },
+  ];
   const open = (artifact: AgentArtifact) => {
     const { sessionId, kind, contentId, address } = artifact;
     if (kind === 'file') {
@@ -194,6 +240,11 @@ export function ArtifactRows({
   };
   return (
     <>
+      {selection.choosing ? (
+        <InsteadOfTabs>
+          <SelectionBar selection={selection} actions={forChosen} />
+        </InsteadOfTabs>
+      ) : null}
       <GroupedList
         {...list}
         query={query}
@@ -215,9 +266,12 @@ export function ArtifactRows({
             artifact={artifact}
             now={now}
             isMarked={isMarked && !artifact.reviewed}
+            selection={selection}
+            selectionActions={selectionMenu(selection, forChosen)}
             onOpen={() => open(artifact)}
             onShowInChat={() => onShowInChat(artifact)}
             onReviewed={() => mark({ ids: [artifact.id] })}
+            onSave={() => void save([{ id: artifact.id }])}
             onStar={() => void changeStar(artifact)}
           />
         )}
@@ -228,7 +282,13 @@ export function ArtifactRows({
           name={revealHidden(picture.title)}
           onClose={() => setPicture(undefined)}
           onShown={() => seen(picture)}
-        />
+        >
+          <SaveButton
+            look="secondary"
+            contentId={picture.contentId}
+            onLeave={() => setPicture(undefined)}
+          />
+        </PictureViewer>
       ) : null}
     </>
   );

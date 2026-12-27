@@ -1,5 +1,6 @@
 import { X } from '@tamagui/lucide-icons';
-import { IconButton, Name } from '@tsynapse/ui';
+import { IconButton, Name, ToastHost } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
 import { Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme, View, XStack } from 'tamagui';
@@ -12,10 +13,11 @@ type PictureViewerProps = {
   readonly isShortLived?: boolean;
   readonly onClose: () => void;
   readonly onShown?: () => void;
+  readonly children?: ReactNode;
 };
 
 export function PictureViewer(props: PictureViewerProps) {
-  const { address, name, isShortLived = false, onClose, onShown } = props;
+  const { address, name, isShortLived = false, onClose, onShown, children } = props;
   const { top } = useSafeAreaInsets();
   return (
     <Modal
@@ -43,7 +45,14 @@ export function PictureViewer(props: PictureViewerProps) {
                 {name}
               </Name>
             </View>
+            {children ? (
+              <>
+                <View flex={1} />
+                {children}
+              </>
+            ) : null}
           </XStack>
+          {children ? <ToastHost /> : null}
         </View>
       </Theme>
     </Modal>

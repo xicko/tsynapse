@@ -2,6 +2,11 @@ import type { FileGroup } from '@tsynapse/api';
 
 import type { StoredEntry } from './file-entries';
 
+type From = { readonly projectName?: string | undefined };
+
+export const madeBy = ({ projectName }: From, deviceName: string | undefined) =>
+  projectName && deviceName ? `${projectName}, on ${deviceName}` : (projectName ?? deviceName);
+
 export const countOf = (count: number) => (count === 1 ? '1 file' : `${count} files`);
 
 export function groupCount({ arrived, count }: Pick<FileGroup, 'arrived' | 'count'>): string {

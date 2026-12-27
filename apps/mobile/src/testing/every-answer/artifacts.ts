@@ -1,5 +1,15 @@
+import type { SavedArtifact } from '@tsynapse/api';
+
 import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, ids } from './basics.ts';
+
+export const answersOfSaving = {
+  '/agent-artifacts/files': {
+    state: 'saved',
+    name: 'How the cart works.html',
+    fileId: idOf(231),
+  } satisfies SavedArtifact,
+};
 
 export const artifactAnswers = {
   '/agent-artifacts': {

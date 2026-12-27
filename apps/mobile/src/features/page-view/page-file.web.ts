@@ -5,8 +5,8 @@ import type { PageFile } from './locked-file';
 const untilItIsRead = 60_000;
 
 export const givingPage = {
-  label: 'Save the page',
-  failed: 'Could not save the page',
+  label: 'Download the page',
+  failed: 'Could not download the page',
   icon: Download,
 };
 

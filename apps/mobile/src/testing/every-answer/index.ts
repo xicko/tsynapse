@@ -1,7 +1,7 @@
 import { agentAnswers } from './agents.ts';
 import { alwaysAnswers } from './always.ts';
 import type { EveryAnswer } from './answer-types.ts';
-import { artifactAnswers } from './artifacts.ts';
+import { answersOfSaving, artifactAnswers } from './artifacts.ts';
 import { batteryAnswers } from './battery.ts';
 import { chatAnswers } from './chat.ts';
 import { conversationAnswers } from './conversations.ts';
@@ -21,7 +21,10 @@ import { ruleAnswers } from './rules.ts';
 import { takeBackAnswers } from './take-back.ts';
 
 export { ids, now } from './basics.ts';
-export const answersOfOne: Readonly<Record<string, unknown>> = answersOfOneDevice;
+export const answersOfOne: Readonly<Record<string, unknown>> = {
+  ...answersOfOneDevice,
+  ...answersOfSaving,
+};
 
 export const everyAnswer: EveryAnswer = {
   ...agentAnswers,

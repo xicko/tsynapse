@@ -9,7 +9,7 @@ import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
-import { groupCount } from './entry-text';
+import { groupCount, madeBy } from './entry-text';
 import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
@@ -116,7 +116,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         {mediaType}
       </Fact>
       <Fact label="From" icon="devices">
-        {deviceName}
+        {madeBy(file, deviceName)}
       </Fact>
       <Fact label="Delivery" icon="delivery">
         {delivery}

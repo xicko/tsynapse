@@ -75,6 +75,7 @@ export const agentKeys = {
   library: (choice: object) => ['agents', 'artifacts', 'library', choice],
   reviewArtifacts: ['agents', 'review-artifacts'],
   starArtifact: ['agents', 'star-artifact'],
+  saveArtifacts: ['agents', 'save-artifacts'],
   opinions: (sessionId: string) => ['agents', 'session', sessionId, 'opinions'],
   opinionChoices: (sessionId: string, about: object) => [
     'agents',

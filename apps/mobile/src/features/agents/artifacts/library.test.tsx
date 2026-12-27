@@ -80,7 +80,7 @@ test('the hub looks for the title, the kind and the project', async () => {
 test('a star is given and taken in the menu of a row', async () => {
   await agents.open('/agents?tab=artifacts&list=all');
   await press('More for Two ways to pay');
-  await press('Keep it with a star');
+  await press('Keep it here with a star');
   expect(await button(/^Two ways to pay, .*, with a star$/)).toBeOnTheScreen();
   await choose('With a star');
   await press('More for Prices');
@@ -94,7 +94,7 @@ test('it says when the computer did not give what got a star', async () => {
   made = [named];
   await agents.open('/agents?tab=artifacts&list=all');
   await press('More for The plan');
-  await press('Keep it with a star');
+  await press('Keep it here with a star');
   expect(await screen.findByText('Only its name is kept so far')).toBeOnTheScreen();
 });
 
@@ -102,7 +102,7 @@ test('a star that the hub refused is not shown', async () => {
   hub.fail('patch', '/agent-artifacts/{artifactId}', 404, { detail: 'there is a newer version' });
   await agents.open('/agents?tab=artifacts&list=all');
   await press('More for Two ways to pay');
-  await press('Keep it with a star');
+  await press('Keep it here with a star');
   expect(await screen.findByText('The star did not change')).toBeOnTheScreen();
   expect(await button(/^Two ways to pay, Page · [^,]*$/)).toBeOnTheScreen();
 });
@@ -127,7 +127,7 @@ test('a file that was sent has no star', async () => {
   await agents.open('/agents?tab=artifacts&list=all');
   await press('More for report.pdf');
   expect(await button('Mark as reviewed')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Keep it with a star' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Keep it here with a star' })).not.toBeOnTheScreen();
 });
 
 test('an older hub shows what is to review and says that it needs an update for the rest', async () => {
@@ -138,7 +138,7 @@ test('an older hub shows what is to review and says that it needs an update for 
   hub.fail('patch', '/agent-artifacts/{artifactId}', 404, { detail: 'no route for PATCH /api' });
   await agents.open('/agents?tab=artifacts');
   await press('More for Two ways to pay');
-  await press('Keep it with a star');
+  await press('Keep it here with a star');
   expect(await screen.findByText(/needs an update for this/)).toBeOnTheScreen();
   await choose('All');
   expect(await screen.findByText('Could not load what your agents made')).toBeOnTheScreen();

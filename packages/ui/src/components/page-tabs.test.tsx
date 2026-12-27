@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { ScrollView, Text } from 'react-native';
 
 import { inTheme, renderThemed } from '../testing/render';
-import { PageTabs } from './page-tabs';
+import { InsteadOfTabs, PageTabs } from './page-tabs';
 
 const tabs = [
   { name: 'files', label: 'Files', icon: Folder },
@@ -79,4 +79,24 @@ test('something else can stand in the place of the tabs', () => {
   expect(screen.getByText('3 selected')).toBeOnTheScreen();
   expect(screen.queryByRole('tab')).toBeNull();
   expect(screen.getByText('the list')).toBeOnTheScreen();
+});
+
+test('the page below can take the place of the tabs and gives it back', () => {
+  const withPart = (part?: string) => (
+    <PageTabs label="Files" tabs={tabs} selected="files" onSelect={jest.fn()}>
+      <Text>the list</Text>
+      {part ? (
+        <InsteadOfTabs>
+          <Text>{part}</Text>
+        </InsteadOfTabs>
+      ) : null}
+    </PageTabs>
+  );
+  const { rerender } = renderThemed(withPart('1 selected'));
+  expect(screen.getByText('1 selected')).toBeOnTheScreen();
+  expect(screen.queryByRole('tab')).toBeNull();
+  rerender(inTheme(withPart('2 selected')));
+  expect(screen.getByText('2 selected')).toBeOnTheScreen();
+  rerender(inTheme(withPart()));
+  expect(tab('Files')).toBeSelected();
 });

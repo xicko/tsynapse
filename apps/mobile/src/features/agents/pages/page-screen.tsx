@@ -46,7 +46,7 @@ function Head({ sessionId, page }: HeadProps) {
       back="Back to the agent"
       onClose={() => closeBeside(sessionId)}
     >
-      {page && !page.markdown ? <PageActions page={page} /> : null}
+      {page ? <PageActions page={page} /> : null}
     </PageHead>
   );
 }

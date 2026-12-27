@@ -183,7 +183,7 @@ export function Row({
       {...(off ? {} : menuTrigger(title, actions))}
       {...(holds ? { onLongPress } : {})}
     >
-      <RowPicture icon={icon} isWrong={danger || Boolean(problem)} />
+      <RowPicture icon={icon} isWrong={danger || Boolean(problem)} isChosen={chosen ?? false} />
       {leading}
       <RowText
         title={title}

@@ -16,6 +16,13 @@ const fileOf = (number: number, name: string, mediaType: string, more: Partial<F
   }) satisfies File;
 
 const files = [
+  fileOf(231, 'How the cart works.html', 'text/html', {
+    projectName: 'shop',
+    sizeBytes: 24_000,
+    createdAt: at(-1),
+    isPage: true,
+    viewType: 'text/html',
+  }),
   fileOf(201, 'plan-of-the-garden.pdf', 'application/pdf', {
     recipientId: 'phone',
     deliveredAt: at(-20),

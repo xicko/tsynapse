@@ -40,15 +40,17 @@ export function RoomOfPicture() {
 type RowPictureProps = {
   readonly icon: RowIcon | undefined;
   readonly isWrong?: boolean;
+  readonly isChosen?: boolean;
 };
 
-export function RowPicture({ icon, isWrong = false }: RowPictureProps) {
+export function RowPicture({ icon, isWrong = false, isChosen = false }: RowPictureProps) {
   const { shows } = useRoomForPictures();
   if (!shows || !hasPicture(icon)) return null;
   const Shown = typeof icon === 'string' ? pictures[icon] : icon;
+  const quiet = isChosen ? '$accentText' : '$textMuted';
   return (
     <View aria-hidden shrink={0}>
-      <Shown size={size()} color={isWrong ? '$dangerText' : '$textMuted'} />
+      <Shown size={size()} color={isWrong ? '$dangerText' : quiet} />
     </View>
   );
 }
