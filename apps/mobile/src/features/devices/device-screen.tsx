@@ -24,8 +24,8 @@ export function DevicePage({ deviceId, leave }: DevicePageProps) {
       <QueryView
         query={query}
         awaitsMore={isLoading}
-        loading="Loading the device…"
-        failed="Could not load the device"
+        loading={t`Loading the device…`}
+        failed={t`Could not load the device`}
       >
         {(device) => <DeviceDetails device={device} />}
       </QueryView>

@@ -71,6 +71,9 @@
     SharedRef: class SharedRef extends SharedObject {},
     modules: madeUp({
       ExponentConstants: madeUp({ manifest: { name: 'tsynapse', slug: 'tsynapse' } }),
+      ExpoLocalization: madeUp({
+        getLocales: () => [{ languageTag: 'en-US', languageCode: 'en' }],
+      }),
     }),
     getViewConfig: () => ({ validAttributes: {}, directEventTypes: {} }),
     uuidv4: () => '00000000-0000-4000-8000-000000000000',
