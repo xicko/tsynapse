@@ -1,0 +1,28 @@
+diff --git a/build/metro-require/require.js b/build/metro-require/require.js
+index c5670ca3ea48771a74c6e39fcb01561914f251bc..7919cad4c5cd634296ab52e4c799414bacc896b6 100644
+--- a/build/metro-require/require.js
++++ b/build/metro-require/require.js
+@@ -202,22 +202,8 @@ metroRequire.unguarded = function requireUnguarded(moduleId, moduleIdHint) {
+     const module = modules.get(moduleId);
+     return module && module.isInitialized ? module.publicModule.exports : loadModuleImplementation(moduleId, module, moduleIdHint);
+ };
+-let inGuard = false;
+ function guardedLoadModule(moduleId, module, moduleIdHint) {
+-    if (!inGuard && global.ErrorUtils) {
+-        inGuard = true;
+-        let returnValue;
+-        try {
+-            returnValue = loadModuleImplementation(moduleId, module, moduleIdHint);
+-        } catch (e) {
+-            // TODO: (moti) T48204692 Type this use of ErrorUtils.
+-            global.ErrorUtils.reportFatalError(e);
+-        }
+-        inGuard = false;
+-        return returnValue;
+-    } else {
+-        return loadModuleImplementation(moduleId, module, moduleIdHint);
+-    }
++    return loadModuleImplementation(moduleId, module, moduleIdHint);
+ }
+ const ID_MASK_SHIFT = 16;
+ const LOCAL_ID_MASK = ~0 >>> ID_MASK_SHIFT;

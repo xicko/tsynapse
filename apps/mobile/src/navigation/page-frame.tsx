@@ -4,7 +4,9 @@ import type { ReactElement } from 'react';
 import { View } from 'react-native';
 
 import { PageIsShown } from '@/events/shown-age';
+import { PageErrorBoundary } from '@/components/app-error-boundary';
 import { RequestLine } from '@/features/agents/approvals/request-line';
+import { Guard } from '@/page/guard';
 import { NewPageLine } from '@/page/new-page-line';
 import { HearsPage } from '@/queries/hears-page';
 import { MissingLine } from '@/queries/missing-line';
@@ -44,7 +46,9 @@ export function PageFrame({ options, children }: PageProps) {
         <View style={shownPage}>
           <PageIsShown value={focused}>
             <RestsWhen resting={!focused}>
-              <HearsPage parts={parts}>{children}</HearsPage>
+              <HearsPage parts={parts}>
+                <Guard instead={PageErrorBoundary}>{children}</Guard>
+              </HearsPage>
             </RestsWhen>
           </PageIsShown>
         </View>

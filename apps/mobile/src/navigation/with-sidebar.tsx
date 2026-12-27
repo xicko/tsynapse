@@ -1,10 +1,11 @@
 import { usePathname } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack } from 'tamagui';
 
 import { rememberTab } from './last-tab';
 import { useHasSidebar } from './layout-store';
+import { beginOpening, followOpening } from './opening';
 import { Sidebar } from './sidebar';
 
 export function WithSidebar({ children }: { readonly children: ReactNode }) {
@@ -12,7 +13,11 @@ export function WithSidebar({ children }: { readonly children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const wide = useHasSidebar();
 
-  useEffect(() => rememberTab(pathname), [pathname]);
+  useState(beginOpening);
+  useEffect(() => {
+    rememberTab(pathname);
+    return followOpening();
+  }, [pathname]);
 
   return (
     <SafeAreaInsetsContext value={wide ? { ...insets, left: 0 } : insets}>

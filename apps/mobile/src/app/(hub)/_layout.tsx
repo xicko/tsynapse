@@ -5,7 +5,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
-import { PageErrorBoundary } from '@/components/app-error-boundary';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { allowedCommands } from '@/features/agents/always/always-words';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
@@ -102,7 +101,6 @@ function HubPages() {
         animation: isCalm ? 'none' : 'fade',
       }}
       screenLayout={StackPage}
-      unstable_screenErrorBoundary={PageErrorBoundary}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

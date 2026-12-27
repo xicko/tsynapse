@@ -20,6 +20,7 @@ export const storageKeys = {
   terminalComputer: 'terminal-computer',
   terminalOutlivesNode: 'terminal-outlives-node',
   lastTab: 'last-tab',
+  opening: 'opening',
   tabOrder: 'tab-order',
   tabUse: 'tab-use',
   sidebarCollapsed: 'sidebar-collapsed',
