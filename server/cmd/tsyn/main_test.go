@@ -35,7 +35,7 @@ func start(t *testing.T, command string, input io.Reader) <-chan error {
 
 func TestAHelperEndsWithTheProgramThatStartedIt(t *testing.T) {
 	t.Setenv("TSYN_NODE_STOP_WITH_INPUT", "true")
-	for _, command := range []string{"node", "news"} {
+	for _, command := range []string{"node", "news", "deliver"} {
 		t.Run(command, func(t *testing.T) {
 			input, parent := io.Pipe()
 			ended := start(t, command, input)

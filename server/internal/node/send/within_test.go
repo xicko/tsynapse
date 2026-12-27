@@ -105,15 +105,15 @@ func TestABundleFindsItsRecipientLater(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys := map[string]bool{packed.Bundle.Parcels[0].Group.key: true}
+	keys := map[string]bool{packed.Bundle.Parcels[0].Group.Key: true}
 	for _, id := range []string{"n4", "n5", "n4"} {
 		addressed := packed.Bundle.To(Recipient{ID: id})
 		for _, parcel := range addressed.Parcels {
-			if parcel.Recipient.ID != id || parcel.Group.key != addressed.Parcels[0].Group.key || parcel.Group.Count != 2 {
+			if parcel.Recipient.ID != id || parcel.Group.Key != addressed.Parcels[0].Group.Key || parcel.Group.Count != 2 {
 				t.Fatalf("for %s it is %+v", id, parcel)
 			}
 		}
-		keys[addressed.Parcels[0].Group.key] = true
+		keys[addressed.Parcels[0].Group.Key] = true
 	}
 	if len(keys) != 3 || packed.Bundle.Parcels[0].Recipient.ID != "" {
 		t.Fatalf("there are %d groups for two devices and none, and the bundle is now for %q", len(keys), packed.Bundle.Parcels[0].Recipient.ID)

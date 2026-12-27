@@ -27,7 +27,7 @@ var leftBySystems = []string{".DS_Store", "Thumbs.db", "desktop.ini"}
 type Group struct {
 	Name  string
 	Count int
-	key   string
+	Key   string
 }
 
 type Bundle struct {
@@ -141,7 +141,7 @@ func group(name string, parcels []Parcel, common Parcel) (Bundle, error) {
 		parts = append(parts, rand.Text())
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
-	together := &Group{Name: name, Count: len(parcels), key: hex.EncodeToString(sum[:])}
+	together := &Group{Name: name, Count: len(parcels), Key: hex.EncodeToString(sum[:])}
 	for index := range parcels {
 		parcels[index].Group = together
 	}
@@ -159,15 +159,15 @@ func (p Parcel) membership() *membership {
 	if p.Group == nil {
 		return nil
 	}
-	return &membership{Key: p.Group.key, Name: p.Group.Name, Count: p.Group.Count, Folder: p.Folder}
+	return &membership{Key: p.Group.Key, Name: p.Group.Name, Count: p.Group.Count, Folder: p.Folder}
 }
 
 func (b Bundle) To(recipient Recipient) Bundle {
 	addressed := Bundle{Name: b.Name, Parcels: slices.Clone(b.Parcels)}
 	var together *Group
 	if b.IsGroup() {
-		sum := sha256.Sum256([]byte(b.Parcels[0].Group.key + "\x00" + recipient.ID))
-		together = &Group{Name: b.Name, Count: len(b.Parcels), key: hex.EncodeToString(sum[:])}
+		sum := sha256.Sum256([]byte(b.Parcels[0].Group.Key + "\x00" + recipient.ID))
+		together = &Group{Name: b.Name, Count: len(b.Parcels), Key: hex.EncodeToString(sum[:])}
 	}
 	for index := range addressed.Parcels {
 		addressed.Parcels[index].Recipient, addressed.Parcels[index].Group = recipient, together

@@ -37,11 +37,12 @@ const (
 )
 
 type Progress struct {
-	Name    string
-	Reading bool
-	Way     Way
-	Done    int64
-	Size    int64
+	Name     string
+	Reading  bool
+	Way      Way
+	UploadID string
+	Done     int64
+	Size     int64
 }
 
 type Options struct {
@@ -112,10 +113,10 @@ func oneAtATime(report func(Progress)) func(Progress) {
 }
 
 func (s *Sender) Send(ctx context.Context, parcel Parcel) (Way, error) {
-	return s.send(ctx, parcel, s.options.Report)
+	return s.SendTelling(ctx, parcel, s.options.Report)
 }
 
-func (s *Sender) send(ctx context.Context, parcel Parcel, report func(Progress)) (_ Way, err error) {
+func (s *Sender) SendTelling(ctx context.Context, parcel Parcel, report func(Progress)) (_ Way, err error) {
 	source, err := s.read(ctx, parcel, report)
 	if err != nil {
 		return "", err
@@ -224,14 +225,21 @@ func (d delivery) moveTo(ctx context.Context, target peer, way Way, from upload,
 	if from.MaxChunkBytes > 0 {
 		limit = min(limit, from.MaxChunkBytes)
 	}
-	d.report(way, offset)
+	report := func(done int64) {
+		progress := Progress{Name: d.source.name, Way: way, Done: done, Size: d.source.size}
+		if way == Through {
+			progress.UploadID = from.ID.String()
+		}
+		d.tell(progress)
+	}
+	report(offset)
 	for offset < d.source.size {
 		length := min(d.source.size-offset, limit)
 		err := target.append(ctx, from.ID, offset, io.NewSectionReader(d.source.file, offset, length), length)
 		if err == nil {
 			offset += length
 			patience.progressed()
-			d.report(way, offset)
+			report(offset)
 			continue
 		}
 		if err := errors.Join(ctx.Err(), d.source.check()); err != nil {
@@ -244,7 +252,7 @@ func (d delivery) moveTo(ctx context.Context, target peer, way Way, from upload,
 		if askErr == nil && reached.ReceivedBytes > offset {
 			patience.progressed()
 			offset = reached.ReceivedBytes
-			d.report(way, offset)
+			report(offset)
 			continue
 		}
 		if askErr != nil && !isWorthRepeating(askErr) {
@@ -255,10 +263,6 @@ func (d delivery) moveTo(ctx context.Context, target peer, way Way, from upload,
 		}
 	}
 	return offset, nil
-}
-
-func (d delivery) report(way Way, done int64) {
-	d.tell(Progress{Name: d.source.name, Way: way, Done: done, Size: d.source.size})
 }
 
 type introduction struct {

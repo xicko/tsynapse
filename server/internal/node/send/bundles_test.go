@@ -45,7 +45,7 @@ func TestAFolderGoesTogether(t *testing.T) {
 	var places []string
 	for _, parcel := range bundle.Parcels {
 		member := parcel.membership()
-		if member.Name != "Trip" || member.Count != 3 || member.Key != bundle.Parcels[0].Group.key || parcel.Keep != time.Hour {
+		if member.Name != "Trip" || member.Count != 3 || member.Key != bundle.Parcels[0].Group.Key || parcel.Keep != time.Hour {
 			t.Errorf("%s is sent as %+v", parcel.Path, member)
 		}
 		places = append(places, member.Folder+"|"+filepath.Base(parcel.Path))
@@ -54,18 +54,18 @@ func TestAFolderGoesTogether(t *testing.T) {
 		t.Fatalf("the files are %q, want %q", places, want)
 	}
 
-	if again := packOne(t, Parcel{Keep: time.Hour}, folder); again.Parcels[0].Group.key != bundle.Parcels[0].Group.key {
+	if again := packOne(t, Parcel{Keep: time.Hour}, folder); again.Parcels[0].Group.Key != bundle.Parcels[0].Group.Key {
 		t.Error("the same command makes another group")
 	}
 	for name, other := range map[string]Parcel{"another time": {}, "another device": {Keep: time.Hour, Recipient: Recipient{ID: "n1"}}, "once more": {Keep: time.Hour, Again: true}} {
-		if packOne(t, other, folder).Parcels[0].Group.key == bundle.Parcels[0].Group.key {
+		if packOne(t, other, folder).Parcels[0].Group.Key == bundle.Parcels[0].Group.Key {
 			t.Errorf("%s makes the same group", name)
 		}
 	}
 	if err := os.WriteFile(filepath.Join(folder, "map.txt"), []byte("changed since"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if packOne(t, Parcel{Keep: time.Hour}, folder).Parcels[0].Group.key == bundle.Parcels[0].Group.key {
+	if packOne(t, Parcel{Keep: time.Hour}, folder).Parcels[0].Group.Key == bundle.Parcels[0].Group.Key {
 		t.Error("a changed folder makes the same group")
 	}
 }
@@ -114,7 +114,7 @@ func TestAGroupReachesTheHub(t *testing.T) {
 		t.Fatalf("Send() = %s, %v", way, err)
 	}
 	group, _ := hub.only().about["group"].(map[string]any)
-	if group["key"] != bundle.Parcels[0].Group.key || group["name"] != "Trip" || group["count"] != 1.0 || group["folder"] != "day 1" {
+	if group["key"] != bundle.Parcels[0].Group.Key || group["name"] != "Trip" || group["count"] != 1.0 || group["folder"] != "day 1" {
 		t.Fatalf("the hub is told %+v", group)
 	}
 }

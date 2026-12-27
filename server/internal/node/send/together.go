@@ -33,7 +33,7 @@ func (s *Sender) offerBundle(ctx context.Context, bundle Bundle, begin func(inde
 			if sending.Err() != nil {
 				return sending.Err()
 			}
-			way, err := s.send(sending, parcel, func(progress Progress) { tally.show(index, progress) })
+			way, err := s.SendTelling(sending, parcel, func(progress Progress) { tally.show(index, progress) })
 			return tally.end(func() error { return outcome.add(parcel, way, err) })
 		})
 	}

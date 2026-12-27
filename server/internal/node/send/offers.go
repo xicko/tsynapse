@@ -75,12 +75,12 @@ func (d delivery) toPhone(ctx context.Context) (Way, error) {
 	if made.State == offerTaken {
 		return Earlier, nil
 	}
-	d.report(Direct, 0)
+	d.movedStraight(0)
 	standing, stop := context.WithCancelCause(ctx)
 	file := &readyFile{
 		recipientID: d.parcel.Recipient.ID,
 		source:      d.source,
-		progressed:  func(done int64) { d.report(Direct, done) },
+		progressed:  d.movedStraight,
 		stop:        stop,
 		fetchKey:    made.FetchKey,
 		proofKey:    made.ProofKey,
@@ -103,6 +103,10 @@ func (d delivery) toPhone(ctx context.Context) (Way, error) {
 		return "", d.source.check()
 	}
 	return way, err
+}
+
+func (d delivery) movedStraight(done int64) {
+	d.tell(Progress{Name: d.source.name, Way: Direct, Done: done, Size: d.source.size})
 }
 
 func (d delivery) offer(ctx context.Context, port uint16) (offer, error) {

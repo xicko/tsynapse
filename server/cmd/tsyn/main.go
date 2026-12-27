@@ -14,13 +14,18 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/licenses"
+	"github.com/xicko/tsynapse/server/internal/node/deliveries"
 	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/node/send"
 )
+
+const deliveryPatience = 15 * time.Second
 
 const usage = `tsyn connects the computers and phones on a tailnet.
 
@@ -28,6 +33,7 @@ Usage:
   tsyn hub            run the hub
   tsyn node           run a node that links this computer to the hub
   tsyn news           print what is new from other devices, for the desktop app
+  tsyn deliver        send what the desktop app hands over, for the desktop app
   tsyn send           send files to a device, or to all of them
   tsyn copy           share a text with the clipboards of all your devices
   tsyn paste          print what was copied last on any of them
@@ -85,6 +91,8 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 		return runHub(ctx)
 	case "news":
 		return runNews(ctx, input, output)
+	case "deliver":
+		return runDeliver(ctx, input, output)
 	case "openapi":
 		return printDocument(output)
 	case "licenses":
@@ -128,6 +136,28 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 		}()
 	}
 	return watcher.Run(ctx)
+}
+
+func runDeliver(ctx context.Context, input io.Reader, output io.Writer) error {
+	settings, err := config.LoadNode()
+	if err != nil {
+		return err
+	}
+	settings.StateDir = configFolder()
+	log.SetOutput(io.Discard)
+	logger := newLogger(settings.LogLevel, os.Stderr)
+	sender, err := send.New(send.Options{
+		Settings: settings,
+		Patience: deliveryPatience,
+		Report:   func(send.Progress) {},
+		Wait:     func(error) {},
+		Logger:   logger,
+	})
+	if err != nil {
+		return err
+	}
+	deliveries.Run(ctx, sender, input, output, logger)
+	return nil
 }
 
 func newsMemory(hubURL string) string {

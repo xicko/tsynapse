@@ -173,7 +173,7 @@ func (s *source) check() error {
 func (s *source) keyFor(parcel Parcel) string {
 	parts := []string{s.place, s.name, strconv.FormatInt(s.size, 10), strconv.FormatInt(s.written.UnixNano(), 10), s.sum, parcel.Recipient.ID, parcel.Keep.String()}
 	if parcel.Group != nil {
-		parts = append(parts, parcel.Group.key)
+		parts = append(parts, parcel.Group.Key)
 	}
 	if parcel.Again {
 		parts = append(parts, rand.Text())
