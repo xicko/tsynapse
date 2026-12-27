@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Section, Text } from '@tsynapse/ui';
 import { Radio } from '@tamagui/lucide-icons';
 import { XStack, YStack } from 'tamagui';
@@ -21,9 +22,9 @@ function Starter({ title, text, onPick }: StarterCommand & Pick<EmptyTerminalPro
 export function EmptyTerminal({ starting, onPick, onLive }: EmptyTerminalProps) {
   return (
     <YStack flex={1} justify="center" gap="$5" py="$4">
-      <Section label="Useful commands">
+      <Section label={t`Useful commands`}>
         <Text px="$1" fontSize="$2" color="$textMuted">
-          Nothing runs before you send it.
+          {t`Nothing runs before you send it.`}
         </Text>
         <XStack flexWrap="wrap" gap="$2">
           {starterCommands.map((starter) => (
@@ -31,7 +32,7 @@ export function EmptyTerminal({ starting, onPick, onLive }: EmptyTerminalProps) 
           ))}
         </XStack>
       </Section>
-      <Section label="Live, until you close it">
+      <Section label={t`Live, until you close it`}>
         <XStack flexWrap="wrap" gap="$2">
           {liveCommands.map(({ title, words }) => (
             <Button

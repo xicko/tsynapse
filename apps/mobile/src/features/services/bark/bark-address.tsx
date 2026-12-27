@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -19,9 +20,9 @@ export function BarkAddress({ busy, error, onSubmit }: BarkAddressProps) {
   return (
     <YStack gap="$3">
       <TextField
-        label="Address from Bark"
+        label={t`Address from Bark`}
         placeholder="https://api.day.app/…"
-        hint="Bark shows it on its first page. The text behind the key does not matter."
+        hint={t`Bark shows it on its first page. The text behind the key does not matter.`}
         error={error ? failureMessage(error) : undefined}
         value={address}
         onChangeText={setAddress}
@@ -33,7 +34,7 @@ export function BarkAddress({ busy, error, onSubmit }: BarkAddressProps) {
         autoCapitalize="none"
       />
       <Button look="primary" busy={busy} disabled={typed === ''} onPress={submit}>
-        Connect and test
+        {t`Connect and test`}
       </Button>
     </YStack>
   );

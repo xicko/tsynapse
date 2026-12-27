@@ -22,7 +22,7 @@ export function LiveViews({ deviceId }: { readonly deviceId: string }) {
   const now = useNow();
   if (views.length === 0) return null;
   return (
-    <YStack gap="$2" pt="$3" role="group" aria-label="Live views">
+    <YStack gap="$2" pt="$3" role="group" aria-label={t`Live views`}>
       {views.map((view) => (
         <Button key={view.id} height="$true" icon={Radio} onPress={() => showLiveView(view.id)}>
           <Text shrink={1} fontSize="$2" numberOfLines={1}>

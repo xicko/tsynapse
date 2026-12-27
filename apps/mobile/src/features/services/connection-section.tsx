@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { explains } from '@/explained/explained-sheet';
@@ -9,7 +10,7 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
   return (
     <Group>
       <SwitchRow
-        label="Stay connected"
+        label={t`Stay connected`}
         icon="connect"
         value={connectionService}
         onInfo={explains('connection')}
@@ -20,7 +21,7 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
       />
       {connectionService ? (
         <SwitchRow
-          label="Tell when it is lost"
+          label={t`Tell when it is lost`}
           icon="notConnected"
           value={connectionNotices}
           onChange={(on) => {

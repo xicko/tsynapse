@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { ApiError } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
@@ -47,7 +48,9 @@ export function isObstacle(error: unknown): boolean {
 }
 
 export function offlineSince({ lastSeenAt }: Pick<Device, 'lastSeenAt'>, now: number): string {
-  return lastSeenAt ? `Offline since ${sinceTime(lastSeenAt, now)}.` : 'This phone is offline.';
+  return lastSeenAt
+    ? t`Offline since ${{ since: sinceTime(lastSeenAt, now) }}.`
+    : t`This phone is offline.`;
 }
 
 export function explain(error: unknown, device: Reached, now: number): string {
@@ -71,29 +74,29 @@ function pairPhone({ id, current }: Reached, retry: (() => void) | undefined) {
 }
 
 export const toDevices: WayOut = {
-  label: 'Devices',
+  label: t`Devices`,
   onPress: () => openOnTab('/devices'),
 };
 
 export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
   switch (kindOf(error)) {
     case 'refused':
-      return { label: 'How to open it', onPress: () => openPort(device, 'closed', retry) };
+      return { label: t`How to open it`, onPress: () => openPort(device, 'closed', retry) };
     case 'silent':
       return {
-        label: 'Open and close the port once in the app',
-        shortLabel: 'How to fix it',
+        label: t`Open and close the port once in the app`,
+        shortLabel: t`How to fix it`,
         onPress: () => openPort(device, 'silent', retry),
       };
     case 'unpaired':
       return {
-        label: 'Pair it',
+        label: t`Pair it`,
         onPress: () => pairPhone(device, retry),
       };
     case 'no-port':
     case 'unconfirmed-port':
       return {
-        label: 'Set the ADB port',
+        label: t`Set the ADB port`,
         onPress: () => void openSheet('adb-port-sheet', { deviceId: device.id }),
       };
     case 'no-computer':
@@ -101,7 +104,7 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
       return toDevices;
     case undefined:
     default:
-      return retry && { label: 'Try again', onPress: retry };
+      return retry && { label: t`Try again`, onPress: retry };
   }
 }
 

@@ -3,7 +3,7 @@ import type { ScreenshotObstacle } from 'tsynapse-native';
 
 import { hubTooOld } from '@/hub/needs-update';
 
-export const noComputer = 'To send screenshots, turn on "Receive files" on one of your computers.';
+export const noComputer = t`To send screenshots, turn on "Receive files" on one of your computers.`;
 
 const reasons: Readonly<Record<ScreenshotObstacle['reason'], (computer: string) => string>> = {
   'no-access': () => t`Android does not let tsynapse read the folder any more.`,

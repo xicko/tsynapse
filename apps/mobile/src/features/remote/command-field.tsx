@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { IconButton } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { Send, Trash2 } from '@tamagui/lucide-icons';
@@ -35,11 +36,11 @@ export function CommandField({
   return (
     <XStack gap="$2" items="center">
       {onClear ? (
-        <IconButton label="Clear output" icon={Trash2} look="secondary" onPress={onClear} />
+        <IconButton label={t`Clear output`} icon={Trash2} look="secondary" onPress={onClear} />
       ) : null}
       <View flex={1} minW={0}>
         <FieldWithEnd
-          label="ADB command"
+          label={t`ADB command`}
           labelShown={false}
           wrong={invalid}
           placeholder="adb shell getprop ro.product.model"
@@ -56,7 +57,7 @@ export function CommandField({
           autoCapitalize="none"
           spellCheck={false}
           keyboardType={commandKeyboard}
-          end={<IconButton label="Send command" icon={Send} busy={sending} onPress={submit} />}
+          end={<IconButton label={t`Send command`} icon={Send} busy={sending} onPress={submit} />}
         />
       </View>
     </XStack>

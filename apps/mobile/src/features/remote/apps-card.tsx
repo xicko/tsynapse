@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, DeviceApp } from '@tsynapse/api';
 import { LayoutGrid } from '@tamagui/lucide-icons';
 import { confirm, Group, SearchField, Text } from '@tsynapse/ui';
@@ -18,10 +19,11 @@ const atFirst = 20;
 const more = 40;
 
 function askToUninstall(app: DeviceApp, phone: string): Promise<boolean> {
+  const name = nameOf(app);
   return confirm({
-    title: `Uninstall ${nameOf(app)}?`,
-    message: `${nameOf(app)} and its data are removed from ${phone}. This cannot be undone.`,
-    confirmLabel: 'Uninstall',
+    title: t`Uninstall ${name}?`,
+    message: t`${name} and its data are removed from ${phone}. This cannot be undone.`,
+    confirmLabel: t`Uninstall`,
     icon: 'delete',
     destroys: true,
   });
@@ -45,7 +47,7 @@ function AppList({ device, apps }: AppListProps) {
   return (
     <YStack gap="$3">
       <SearchField
-        label="Search apps"
+        label={t`Search apps`}
         value={search}
         onChange={(text) => {
           setSearch(text);
@@ -67,7 +69,7 @@ function AppList({ device, apps }: AppListProps) {
         </Group>
       ) : (
         <Text role="status" text="center" py="$3" color="$textMuted">
-          {apps.length === 0 ? 'The phone has no apps to show.' : 'No app has this name.'}
+          {apps.length === 0 ? t`The phone has no apps to show.` : t`No app has this name.`}
         </Text>
       )}
       {hidden > 0 ? (
@@ -83,7 +85,7 @@ export function AppsCard({ device }: { readonly device: Device }) {
   const now = useNow();
   const blocked = data === undefined && kindOf(error) !== undefined;
   return (
-    <ToolCard title="Apps" icon={LayoutGrid}>
+    <ToolCard title={t`Apps`} icon={LayoutGrid}>
       {blocked ? (
         <ObstacleLine
           text={explain(error, device, now)}
@@ -93,8 +95,8 @@ export function AppsCard({ device }: { readonly device: Device }) {
         <View minH={data ? undefined : '$12'}>
           <QueryView
             query={query}
-            loading="Asking the phone for its apps…"
-            failed="Could not list the apps"
+            loading={t`Asking the phone for its apps…`}
+            failed={t`Could not list the apps`}
             fits="content"
           >
             {(apps) => <AppList device={device} apps={apps} />}

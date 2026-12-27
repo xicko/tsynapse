@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { create } from 'zustand';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -7,10 +8,10 @@ import { readCommands, withCommand, type RecentCommand } from './recent-commands
 import { choiceNamed, type QualityChoice } from './screen/quality';
 
 export const sections = [
-  { value: 'screen', title: 'Screen' },
-  { value: 'actions', title: 'Actions' },
-  { value: 'terminal', title: 'Terminal' },
-  { value: 'tools', title: 'Tools' },
+  { value: 'screen', title: t`Screen` },
+  { value: 'actions', title: t`Actions` },
+  { value: 'terminal', title: t`Terminal` },
+  { value: 'tools', title: t`Tools` },
 ] as const;
 
 export type Section = (typeof sections)[number]['value'];

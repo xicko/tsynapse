@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Reveal, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -15,24 +16,24 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
     <YStack gap="$2">
       <Group>
         <StatusRow
-          label="One-time codes"
+          label={t`One-time codes`}
           icon="codes"
           on={false}
           shown={showsCommand}
           onPress={() => setShowsCommand(!showsCommand)}
         >
-          Hidden
+          {t`Hidden`}
         </StatusRow>
       </Group>
       <Reveal open={showsCommand} inGap="$2">
         <YStack gap="$2">
-          <Hint>Android hides one-time codes. The hub gets only the sender.</Hint>
-          <Hint>Run this once on a computer that is connected over ADB:</Hint>
+          <Hint>{t`Android hides one-time codes. The hub gets only the sender.`}</Hint>
+          <Hint>{t`Run this once on a computer that is connected over ADB:`}</Hint>
           <Text px="$4" fontSize="$2" select="text">
             {command}
           </Text>
           <Group>
-            <CopyRow label="Copy command" text={command} />
+            <CopyRow label={t`Copy command`} text={command} />
           </Group>
         </YStack>
       </Reveal>
@@ -48,7 +49,7 @@ function CodesSwitch({ root, sends }: CodesSwitchProps) {
     <>
       <Group>
         <SwitchRow
-          label="Send one-time codes"
+          label={t`Send one-time codes`}
           icon="codes"
           value={sends}
           saving={isPending}

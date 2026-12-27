@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -21,9 +22,9 @@ function RestrictedHelp({ services }: { readonly services: BackgroundServices })
   return (
     <YStack gap="$2">
       <Text fontSize="$2" color="$textMuted">
-        Restricted setting? Open App info, the menu at the top right, and Allow restricted settings.
+        {t`Restricted setting? Open App info, the menu at the top right, and Allow restricted settings.`}
       </Text>
-      <Button onPress={() => openScreen(services.openAppInfo)}>App info</Button>
+      <Button onPress={() => openScreen(services.openAppInfo)}>{t`App info`}</Button>
     </YStack>
   );
 }

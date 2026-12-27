@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Text } from '@tsynapse/ui';
 import { Lock, Unplug, X } from '@tamagui/lucide-icons';
 
@@ -24,26 +25,26 @@ function Explanation({ children }: { readonly children: string }) {
 export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProps) {
   const isUsed = hub.port === port;
   return (
-    <Notice tone="error" title={`Port ${port} is open to every network`}>
+    <Notice tone="error" title={t`Port ${port} is open to every network`}>
       <Explanation>
-        Something else opened it. Every network and every app on this phone can reach ADB.
+        {t`Something else opened it. Every network and every app on this phone can reach ADB.`}
       </Explanation>
-      {isUsed ? <Explanation>The hub uses this port.</Explanation> : null}
+      {isUsed ? <Explanation>{t`The hub uses this port.`}</Explanation> : null}
       {hub.isKnown && !isUsed ? (
         <>
           <Explanation>
-            Nothing changes on this phone. Root only checks that ADB answers there.
+            {t`Nothing changes on this phone. Root only checks that ADB answers there.`}
           </Explanation>
           <Button icon={Unplug} disabled={busy || hub.saving} onPress={() => onChange('verify')}>
-            Use it as it is
+            {t`Use it as it is`}
           </Button>
         </>
       ) : null}
       <Button icon={Lock} disabled={busy} onPress={() => onChange('open')}>
-        Limit it to your tailnet
+        {t`Limit it to your tailnet`}
       </Button>
       <Button icon={X} disabled={busy} onPress={() => onChange('close')}>
-        Close the port
+        {t`Close the port`}
       </Button>
     </Notice>
   );

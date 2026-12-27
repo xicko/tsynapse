@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   ArrowDown,
   ChevronDown,
@@ -30,6 +31,8 @@ export type QuickActionGroup = {
   readonly rows: readonly (readonly (QuickAction | null)[])[];
 };
 
+export const homeButton = t({ message: 'Home', context: 'the home button of a phone' });
+
 const swipeDuration = 200;
 
 function press(key: string): DeviceInput {
@@ -42,70 +45,80 @@ function swipe(x: number, y: number, toX: number, toY: number): DeviceInput {
 
 export const quickActionGroups: readonly QuickActionGroup[] = [
   {
-    title: 'Screen',
+    title: t`Screen`,
     rows: [
       [
-        { label: 'Wake screen', icon: Sun, input: press('WAKEUP') },
-        { label: 'Lock', icon: Lock, input: press('SLEEP') },
-        { label: 'Open status bar', icon: ArrowDown, input: swipe(400, 0, 400, 1000) },
+        { label: t`Wake screen`, icon: Sun, input: press('WAKEUP') },
+        { label: t`Lock`, icon: Lock, input: press('SLEEP') },
+        { label: t`Open status bar`, icon: ArrowDown, input: swipe(400, 0, 400, 1000) },
       ],
     ],
   },
   {
-    title: 'Media',
+    title: t`Media`,
     rows: [
       [
-        { label: 'Mute', icon: VolumeX, input: press('VOLUME_MUTE') },
-        { label: 'Vol up', name: 'Volume up', icon: Volume2, input: press('VOLUME_UP') },
+        { label: t`Mute`, icon: VolumeX, input: press('VOLUME_MUTE') },
+        { label: t`Vol up`, name: t`Volume up`, icon: Volume2, input: press('VOLUME_UP') },
       ],
       [
-        { label: 'Play/pause', icon: Play, input: press('MEDIA_PLAY_PAUSE') },
-        { label: 'Vol down', name: 'Volume down', icon: Volume1, input: press('VOLUME_DOWN') },
+        { label: t`Play/pause`, icon: Play, input: press('MEDIA_PLAY_PAUSE') },
+        { label: t`Vol down`, name: t`Volume down`, icon: Volume1, input: press('VOLUME_DOWN') },
       ],
     ],
   },
   {
-    title: 'Navigation',
+    title: t`Navigation`,
     rows: [
-      [null, { label: 'Up', name: 'Arrow up', icon: ChevronUp, input: press('DPAD_UP') }, null],
+      [null, { label: t`Up`, name: t`Arrow up`, icon: ChevronUp, input: press('DPAD_UP') }, null],
       [
-        { label: 'Left', name: 'Arrow left', icon: ChevronLeft, input: press('DPAD_LEFT') },
-        { label: 'Enter', icon: CornerDownLeft, input: press('ENTER') },
-        { label: 'Right', name: 'Arrow right', icon: ChevronRight, input: press('DPAD_RIGHT') },
+        { label: t`Left`, name: t`Arrow left`, icon: ChevronLeft, input: press('DPAD_LEFT') },
+        { label: t`Enter`, icon: CornerDownLeft, input: press('ENTER') },
+        { label: t`Right`, name: t`Arrow right`, icon: ChevronRight, input: press('DPAD_RIGHT') },
       ],
       [
         null,
-        { label: 'Down', name: 'Arrow down', icon: ChevronDown, input: press('DPAD_DOWN') },
+        { label: t`Down`, name: t`Arrow down`, icon: ChevronDown, input: press('DPAD_DOWN') },
         null,
       ],
       [
-        { label: 'Back', name: 'Go back', icon: RotateCcw, input: press('BACK') },
-        { label: 'Home', icon: Home, input: press('HOME') },
-        { label: 'Recents', icon: Menu, input: press('APP_SWITCH') },
+        { label: t`Back`, name: t`Go back`, icon: RotateCcw, input: press('BACK') },
+        { label: homeButton, icon: Home, input: press('HOME') },
+        { label: t`Recents`, icon: Menu, input: press('APP_SWITCH') },
       ],
     ],
   },
   {
-    title: 'Swipes',
+    title: t`Swipes`,
     rows: [
       [
         null,
-        { label: 'Up', name: 'Swipe up', icon: ChevronUp, input: swipe(400, 1000, 400, 300) },
+        { label: t`Up`, name: t`Swipe up`, icon: ChevronUp, input: swipe(400, 1000, 400, 300) },
         null,
       ],
       [
-        { label: 'Left', name: 'Swipe left', icon: ChevronLeft, input: swipe(600, 700, 200, 700) },
+        {
+          label: t`Left`,
+          name: t`Swipe left`,
+          icon: ChevronLeft,
+          input: swipe(600, 700, 200, 700),
+        },
         null,
         {
-          label: 'Right',
-          name: 'Swipe right',
+          label: t`Right`,
+          name: t`Swipe right`,
           icon: ChevronRight,
           input: swipe(200, 700, 600, 700),
         },
       ],
       [
         null,
-        { label: 'Down', name: 'Swipe down', icon: ChevronDown, input: swipe(400, 300, 400, 1000) },
+        {
+          label: t`Down`,
+          name: t`Swipe down`,
+          icon: ChevronDown,
+          input: swipe(400, 300, 400, 1000),
+        },
         null,
       ],
     ],

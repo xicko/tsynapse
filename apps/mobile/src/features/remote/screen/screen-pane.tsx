@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Eye } from '@tamagui/lucide-icons';
 import { Button, EmptyState, faded, FadeIn, scale } from '@tsynapse/ui';
@@ -63,7 +64,7 @@ function LiveScreen({ device }: { readonly device: Device }) {
             dom={webView}
             fillsWindow={Platform.OS !== 'web'}
             settings={{
-              label: `Screen of ${device.displayName}`,
+              label: t`Screen of ${{ phone: device.displayName }}`,
               focusColor: outlineColor,
               touch,
               corner: scale.radius[4],
@@ -104,11 +105,11 @@ function AskFirst({ device }: { readonly device: Device }) {
   return (
     <YStack flex={1} justify="center" pb="$10">
       <EmptyState
-        title={`The screen of ${device.displayName}`}
-        message="The phone does not show that somebody looks."
+        title={t`The screen of ${{ phone: device.displayName }}`}
+        message={t`The phone does not show that somebody looks.`}
       >
         <Button look="primary" icon={Eye} height="$8" onPress={() => askForScreen(device.id)}>
-          Show the screen
+          {t`Show the screen`}
         </Button>
       </EmptyState>
     </YStack>

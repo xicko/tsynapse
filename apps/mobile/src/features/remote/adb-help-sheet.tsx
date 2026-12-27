@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { BottomSheet, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -22,22 +23,22 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const titles = {
-  closed: 'Open ADB again',
-  silent: 'Let ADB through again',
+  closed: t`Open ADB again`,
+  silent: t`Let ADB through again`,
 } as const;
 
 function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
   const { displayName: phone } = device;
   const port = adbPortOf(device) ?? usualPort;
   const inTheApp = [
-    `Open tsynapse on ${phone}.`,
-    'Go to Settings, then Background services, then Wireless ADB.',
+    t`Open tsynapse on ${phone}.`,
+    t`Go to Settings, then Background services, then Wireless ADB.`,
   ];
   const overCable: Way = {
-    title: 'Without root',
+    title: t`Without root`,
     steps: [
-      `Connect ${phone} with a USB cable to a computer that has adb.`,
-      'Run this command there. The port stays open until the phone restarts.',
+      t`Connect ${phone} with a USB cable to a computer that has adb.`,
+      t`Run this command there. The port stays open until the phone restarts.`,
     ],
     command: `adb tcpip ${port}`,
   };
@@ -45,11 +46,11 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
     case 'closed':
       return [
         {
-          title: 'With root',
+          title: t`With root`,
           steps: [
             ...inTheApp,
-            `Turn on "Open to your tailnet" for port ${port}.`,
-            'Turn on "Open it again after a restart", and this does not happen again.',
+            t`Turn on "Open to your tailnet" for port ${port}.`,
+            t`Turn on "Open it again after a restart", and this does not happen again.`,
           ],
         },
         overCable,
@@ -57,17 +58,17 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
     case 'silent':
       return [
         {
-          title: 'With root',
+          title: t`With root`,
           steps: [
             ...inTheApp,
-            `Turn "Open to your tailnet" off and on again. This lets in the Tailscale address that the phone has now.`,
+            t`Turn "Open to your tailnet" off and on again. This lets in the Tailscale address that the phone has now.`,
           ],
         },
         {
-          title: 'Without root',
+          title: t`Without root`,
           steps: [
-            `Check that Tailscale is connected on ${phone}.`,
-            `If a firewall app runs there, let it accept port ${port} from your tailnet.`,
+            t`Check that Tailscale is connected on ${phone}.`,
+            t`If a firewall app runs there, let it accept port ${port} from your tailnet.`,
           ],
         },
       ];
@@ -84,10 +85,10 @@ function Help({ deviceId, topic }: HelpProps) {
       {device ? waysOf(topic, device).map((way) => <Steps key={way.title} {...way} />) : null}
       <SheetButtons>
         <SheetButton icon="later" onPress={() => answer()}>
-          Not now
+          {t`Not now`}
         </SheetButton>
         <SheetButton look="primary" icon="agree" onPress={() => answer('done')}>
-          Done, try again
+          {t`Done, try again`}
         </SheetButton>
       </SheetButtons>
     </BottomSheet>

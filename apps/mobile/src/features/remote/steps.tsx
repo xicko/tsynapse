@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Section, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -24,7 +25,7 @@ export function Steps({ title, steps, command }: Way) {
             <Text flex={1} select="text" fontSize="$2">
               {command}
             </Text>
-            <CopyButton iconOnly label="Copy the command" text={command} />
+            <CopyButton iconOnly label={t`Copy the command`} text={command} />
           </XStack>
         ) : null}
       </YStack>

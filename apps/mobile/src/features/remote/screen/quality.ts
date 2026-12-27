@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ScreenQuality } from '@tsynapse/api';
 
 export type Quality = ScreenQuality;
@@ -14,10 +15,10 @@ export const levels: readonly Quality[] = [
 ];
 
 export const choices = [
-  { value: 'automatic', label: 'Automatic' },
-  { value: 'high', label: 'High, up to 0.8 MB a second', level: 4 },
-  { value: 'medium', label: 'Medium, up to 0.4 MB a second', level: 3 },
-  { value: 'low', label: 'Low, up to 0.1 MB a second', level: 1 },
+  { value: 'automatic', label: t`Automatic` },
+  { value: 'high', label: t`High, up to 0.8 MB a second`, level: 4 },
+  { value: 'medium', label: t`Medium, up to 0.4 MB a second`, level: 3 },
+  { value: 'low', label: t`Low, up to 0.1 MB a second`, level: 1 },
 ] as const;
 
 export type QualityChoice = (typeof choices)[number]['value'];

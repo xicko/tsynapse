@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { confirm, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -18,15 +19,15 @@ type RootSectionProps = {
 };
 
 const troubles: Readonly<Partial<Record<RootState['use'], string>>> = {
-  refused: 'Your root app does not allow it any more. Turn the switch on to ask again.',
-  gone: 'This phone has no root at the moment.',
+  refused: t`Your root app does not allow it any more. Turn the switch on to ask again.`,
+  gone: t`This phone has no root at the moment.`,
 };
 
 function askToTurnOff(): Promise<boolean> {
   return confirm({
-    title: 'Stop using root?',
-    message: 'tsynapse closes ADB if it opened it. What was allowed stays allowed.',
-    confirmLabel: 'Stop using root',
+    title: t`Stop using root?`,
+    message: t`tsynapse closes ADB if it opened it. What was allowed stays allowed.`,
+    confirmLabel: t`Stop using root`,
     icon: 'stop',
   });
 }
@@ -36,7 +37,7 @@ function LeftAlone({ phoneRoot, root, onChanged }: RootSectionProps) {
     void phoneRoot.setUp(step).then(onChanged, onChanged);
   return (
     <YStack gap="$2">
-      <Hint>Android refused these, or you took them away.</Hint>
+      <Hint>{t`Android refused these, or you took them away.`}</Hint>
       <Group>
         {[...root.leftAlone, ...root.failed].map((step) => (
           <Row key={step} title={nameOf(step)} icon="again" onPress={() => setUp(step)} />
@@ -73,12 +74,12 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
     else if (await askToTurnOff()) turnOff();
   };
   const trouble = troubles[use];
-  const note = isAsking ? 'Waiting for root. Your root app may ask you.' : problem;
+  const note = isAsking ? t`Waiting for root. Your root app may ask you.` : problem;
   return (
     <YStack gap="$2">
       <Group>
         <SwitchRow
-          label="Use root"
+          label={t`Use root`}
           icon="root"
           value={use === 'on' || use === 'gone'}
           saving={isPending}
@@ -88,7 +89,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
         />
         {done.length > 0 ? (
           <Row
-            title="Done with root"
+            title={t`Done with root`}
             icon="history"
             shown={showsDone}
             onPress={() => setShowsDone(!showsDone)}

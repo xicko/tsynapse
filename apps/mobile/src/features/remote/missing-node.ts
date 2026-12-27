@@ -1,10 +1,10 @@
+import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
 
 import { lackOf, sentence } from '@/features/nodes/capabilities';
 
-export const noComputer = 'A phone is controlled through a computer. None is connected.';
-export const noAdbNode =
-  'No connected computer offers to control phones. Turn it on in the settings of the app there.';
+export const noComputer = t`A phone is controlled through a computer. None is connected.`;
+export const noAdbNode = t`No connected computer offers to control phones. Turn it on in the settings of the app there.`;
 
 type MissingNode = { readonly text: string; readonly node?: Node };
 
@@ -13,13 +13,16 @@ function explainMissingNode(connected: readonly Node[]): MissingNode {
   for (const node of connected) {
     const withheld = node.withheldCapabilities.find(({ capability }) => capability === 'adb');
     if (withheld) {
-      return { node, text: `The hub does not use ADB on ${node.displayName}: ${withheld.reason}.` };
+      return {
+        node,
+        text: t`The hub does not use ADB on ${{ computer: node.displayName }}: ${{ reason: withheld.reason }}.`,
+      };
     }
   }
   for (const node of connected) {
     const lack = lackOf(node, 'adb');
     if (lack) {
-      const text = `ADB is not available on ${node.displayName}. ${sentence(lack.reason)}`;
+      const text = t`ADB is not available on ${{ computer: node.displayName }}. ${{ reason: sentence(lack.reason) }}`;
       return { node, text };
     }
   }

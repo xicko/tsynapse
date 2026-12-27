@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { CodeXml, Search } from '@tamagui/lucide-icons';
 import { Button, Group, Section, showToast, SwitchRow, Text } from '@tsynapse/ui';
 import type { RootState, WirelessAdb, WirelessAdbState } from 'tsynapse-native';
@@ -26,13 +27,13 @@ type RootedPhoneProps = {
 function doneMessage({ change, port }: RootRequest): string {
   switch (change) {
     case 'askRoot':
-      return 'Checked with root';
+      return t`Checked with root`;
     case 'verify':
-      return `ADB answers on port ${port}`;
+      return t`ADB answers on port ${port}`;
     case 'open':
-      return `Port ${port} is open to your tailnet`;
+      return t`Port ${port} is open to your tailnet`;
     case 'close':
-      return `Port ${port} is closed`;
+      return t`Port ${port} is closed`;
   }
 }
 
@@ -44,15 +45,17 @@ function isAgreed(change: RootChange, state: WirelessAdbState): Promise<boolean>
 
 const whoGetsIn = ({ access, keptOpen }: WirelessAdbState): string =>
   access === 'closed' && keptOpen
-    ? 'Closed now. It opens again with USB debugging and Tailscale.'
-    : 'Computers of your tailnet can control this phone.';
+    ? t`Closed now. It opens again with USB debugging and Tailscale.`
+    : t`Computers of your tailnet can control this phone.`;
 
 function Hints({ state, usesRoot }: Pick<RootedPhoneProps, 'state' | 'usesRoot'>) {
   return (
     <>
-      {state.otherModule ? <Hint>Another module opens ADB. tsynapse leaves it alone.</Hint> : null}
+      {state.otherModule ? (
+        <Hint>{t`Another module opens ADB. tsynapse leaves it alone.`}</Hint>
+      ) : null}
       {state.access === 'everywhere' ? null : <Hint>{whoGetsIn(state)}</Hint>}
-      {usesRoot ? null : <Hint>Needs root</Hint>}
+      {usesRoot ? null : <Hint>{t`Needs root`}</Hint>}
     </>
   );
 }
@@ -73,15 +76,15 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
   const isOff = root.isPending || !usesRoot;
 
   return (
-    <Section label="Wireless ADB" onInfo={explains('adb')}>
+    <Section label={t`Wireless ADB`} onInfo={explains('adb')}>
       {access === 'everywhere' ? (
         <OpenToEveryone port={port} hub={hub} busy={isOff} onChange={change} />
       ) : (
         <Group>
           <SwitchRow
-            label="Open to your tailnet"
+            label={t`Open to your tailnet`}
             icon="adb"
-            hint={`Port ${port}`}
+            hint={t`Port ${port}`}
             value={access === 'tailnet' || keptOpen}
             disabled={isOff}
             onChange={(on) => change(on ? 'open' : 'close')}
@@ -90,17 +93,17 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
       )}
       <Hints state={state} usesRoot={usesRoot} />
       <Text aria-live="polite" px="$2" fontSize="$2" color="$color">
-        {root.isPending ? 'Waiting for root. Your root app may ask you.' : root.problem}
+        {root.isPending ? t`Waiting for root. Your root app may ask you.` : root.problem}
       </Text>
       {root.result === 'debugging-off' ? (
         <Button icon={CodeXml} onPress={() => openScreen(wirelessAdb.openDeveloperOptions)}>
-          Developer options
+          {t`Developer options`}
         </Button>
       ) : null}
       {root.isPending ? null : <HubPort access={access} port={port} hub={hub} />}
       {usesRoot ? (
         <Button icon={Search} disabled={root.isPending} onPress={() => change('askRoot')}>
-          Check with root
+          {t`Check with root`}
         </Button>
       ) : null}
     </Section>

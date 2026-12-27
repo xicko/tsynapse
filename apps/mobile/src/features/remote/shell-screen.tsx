@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Hand, ScreenShare, SquareTerminal, Wrench } from '@tamagui/lucide-icons';
 import { EmptyState, FadeIn, PageTabs, scale } from '@tsynapse/ui';
@@ -60,7 +61,7 @@ type SectionTabsProps = {
 };
 
 function SectionTabs({
-  label = 'Remote control',
+  label = t`Remote control`,
   shown,
   section,
   onSection,
@@ -119,7 +120,7 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
     <XStack flex={1}>
       <View flex={1} minW={0}>
         <SectionTabs
-          label="Screen or terminal"
+          label={t`Screen or terminal`}
           shown={large}
           section={largeSection}
           onSection={onSection}
@@ -183,8 +184,8 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   if (phones.length === 0) {
     return (
       <EmptyState
-        title="No Android device yet"
-        message="Android phones and tablets on your tailnet can be controlled from here."
+        title={t`No Android device yet`}
+        message={t`Android phones and tablets on your tailnet can be controlled from here.`}
       />
     );
   }
@@ -193,8 +194,8 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
       <>
         <ChooseDevice phones={phones} />
         <EmptyState
-          title="No device selected"
-          message="Select the Android device to control. It needs an ADB port, or the cable of one of your computers."
+          title={t`No device selected`}
+          message={t`Select the Android device to control. It needs an ADB port, or the cable of one of your computers.`}
         />
       </>
     );
@@ -215,7 +216,11 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
 export function ShellScreen() {
   return (
     <View flex={1} bg="$background">
-      <QueryView query={useDevices()} loading="Fetching devices…" failed="Failed to load devices">
+      <QueryView
+        query={useDevices()}
+        loading={t`Fetching devices…`}
+        failed={t`Failed to load devices`}
+      >
         {(devices) => <Remote devices={devices} />}
       </QueryView>
     </View>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import type { PhoneRoot, RootState } from 'tsynapse-native';
 
@@ -13,12 +14,12 @@ type RootCardProps = {
 
 export function RootCard({ phoneRoot, root }: RootCardProps) {
   const { turnOn, isAsking, problem } = useRootSwitch(phoneRoot);
-  const note = isAsking ? 'Waiting for root. Your root app may ask you.' : problem;
+  const note = isAsking ? t`Waiting for root. Your root app may ask you.` : problem;
   return (
-    <StepFrame title="Let root do all of this" done={rootIsOn(root)} onInfo={explains('root')}>
-      <Text color="$textMuted">Your root app asks you once.</Text>
+    <StepFrame title={t`Let root do all of this`} done={rootIsOn(root)} onInfo={explains('root')}>
+      <Text color="$textMuted">{t`Your root app asks you once.`}</Text>
       <Button look="primary" disabled={isAsking} onPress={turnOn}>
-        Use root
+        {t`Use root`}
       </Button>
       <Reveal open={note !== undefined} inGap="$3">
         <Text role="status" fontSize="$2" color="$color">

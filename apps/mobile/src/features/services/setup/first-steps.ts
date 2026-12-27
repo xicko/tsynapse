@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { tsynapseNative, type ServiceState } from 'tsynapse-native';
 
 import { storage, storageKeys } from '@/storage/storage';
@@ -15,24 +16,24 @@ export type FirstStep = {
 
 export const firstSteps: readonly FirstStep[] = [
   {
-    title: 'Show messages of your devices',
-    reason: 'Files that arrive, reminders and requests of agents appear as notifications.',
-    action: 'Allow notifications',
+    title: t`Show messages of your devices`,
+    reason: t`Files that arrive, reminders and requests of agents appear as notifications.`,
+    action: t`Allow notifications`,
     repair: allowMessages,
     isDone: (state) => state.notificationsAllowed,
   },
   {
-    title: 'Send the notifications of this phone',
-    reason: 'You choose later which apps are left out. Turn on tsynapse in the list.',
-    action: 'Open the list',
+    title: t`Send the notifications of this phone`,
+    reason: t`You choose later which apps are left out. Turn on tsynapse in the list.`,
+    action: t`Open the list`,
     repair: allowAccess,
     mayBeRestricted: true,
     isDone: (state) => state.mirrorAllowed,
   },
   {
-    title: 'Keep working while the phone sleeps',
-    reason: 'Otherwise Android holds everything back until you pick the phone up.',
-    action: 'Allow it',
+    title: t`Keep working while the phone sleeps`,
+    reason: t`Otherwise Android holds everything back until you pick the phone up.`,
+    action: t`Allow it`,
     repair: allowBattery,
     isDone: (state) => state.batteryUnrestricted,
   },

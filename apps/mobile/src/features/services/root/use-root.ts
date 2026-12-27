@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 import type { PhoneRoot, RootResult, RootState } from 'tsynapse-native';
@@ -10,8 +11,7 @@ import { wirelessAdbKey } from '../wireless-adb/wireless-adb-state';
 
 export const rootIsOn = (root: RootState | null): boolean => root?.use === 'on';
 
-const portStaysOpen =
-  'Root did not close the port of ADB. It closes when the phone restarts, and tsynapse does not open it again.';
+const portStaysOpen = t`Root did not close the port of ADB. It closes when the phone restarts, and tsynapse does not open it again.`;
 
 function useRootRequest<Request>(
   name: string,
@@ -35,10 +35,10 @@ function useRootRequest<Request>(
 
 export function useRootSwitch(root: PhoneRoot) {
   const turningOn = useRootRequest<undefined>('root-on', root.turnOn, () =>
-    showToast({ title: 'tsynapse uses root now' }),
+    showToast({ title: t`tsynapse uses root now` }),
   );
   const turningOff = useRootRequest<undefined>('root-off', root.turnOff, () =>
-    showToast({ title: 'tsynapse no longer uses root' }),
+    showToast({ title: t`tsynapse no longer uses root` }),
   );
   const isOffWithPort = turningOff.result !== undefined && turningOff.result !== 'done';
   const problem = turningOn.result && problemOf(turningOn.result);
@@ -54,7 +54,7 @@ export function useRootSwitch(root: PhoneRoot) {
 export function useCodesSwitch(root: PhoneRoot) {
   const { ask, isPending, result } = useRootRequest<boolean>('root-codes', root.sendCodes, (on) =>
     showToast({
-      title: on ? 'One-time codes reach the hub now' : 'One-time codes stay on this phone',
+      title: on ? t`One-time codes reach the hub now` : t`One-time codes stay on this phone`,
     }),
   );
   return { ask, isPending, problem: result && problemOf(result) };

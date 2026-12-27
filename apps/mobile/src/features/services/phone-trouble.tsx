@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
 import { Button, IconButton, Reveal, Spoken, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
@@ -19,6 +20,8 @@ type TroubleCardProps = {
   readonly onHide: () => void;
 };
 
+const moreText = (more: number) => t`And ${more} more under Services.`;
+
 function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
   return (
     <Spoken
@@ -37,10 +40,10 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
         <Text flex={1} fontSize="$3" fontWeight="600" color="$color">
           {trouble.title}
         </Text>
-        <IconButton label={`Hide: ${trouble.title}`} icon={X} onPress={onHide} />
+        <IconButton label={t`Hide: ${{ title: trouble.title }}`} icon={X} onPress={onHide} />
       </XStack>
       <Text fontSize="$2" color="$textMuted">
-        {more > 0 ? `${trouble.reason} And ${more} more under Services.` : trouble.reason}
+        {more > 0 ? `${trouble.reason} ${moreText(more)}` : trouble.reason}
       </Text>
       <Button look="primary" onPress={onRepair}>
         {trouble.action}

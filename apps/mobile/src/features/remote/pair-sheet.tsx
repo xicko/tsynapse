@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Device, PairAdbInputBody } from '@tsynapse/api';
 
@@ -68,7 +69,7 @@ function PairForm({ device, onPaired }: PairFormProps) {
   const { mutateAsync } = usePairing(device.id);
   const [code, setCode] = useState('');
   const [port, setPort] = useState('');
-  const form = useSheetForm({ sheetId, fields: ['code', 'port'], failed: 'Not paired' });
+  const form = useSheetForm({ sheetId, fields: ['code', 'port'], failed: t`Not paired` });
 
   const { computer } = choice;
 
@@ -79,8 +80,8 @@ function PairForm({ device, onPaired }: PairFormProps) {
     const wantedPort = portIn(port);
     if (!isWhole || wantedPort === undefined) {
       form.report({
-        ...(isWhole ? {} : { code: `Enter the ${digits} digits.` }),
-        ...(wantedPort === undefined ? { port: 'Enter the number after the colon.' } : {}),
+        ...(isWhole ? {} : { code: t`Enter the ${digits} digits.` }),
+        ...(wantedPort === undefined ? { port: t`Enter the number after the colon.` } : {}),
       });
       return;
     }
@@ -88,24 +89,27 @@ function PairForm({ device, onPaired }: PairFormProps) {
     void form.save(async () => {
       const { inItsNetwork } = await mutateAsync(answer);
       onPaired?.();
-      const way = inItsNetwork ? ', in its own network' : '';
-      return { title: `${displayName} is paired`, message: `With ${device.displayName}${way}` };
+      const phone = device.displayName;
+      return {
+        title: t`${displayName} is paired`,
+        message: inItsNetwork ? t`With ${phone}, in its own network` : t`With ${phone}`,
+      };
     });
   };
 
   return (
     <>
       <Steps
-        title={`On ${device.displayName}`}
+        title={t`On ${{ phone: device.displayName }}`}
         steps={[
-          'Open Developer options, then Wireless debugging, and turn it on.',
-          'Press "Pair device with pairing code", and leave that window open.',
-          'Type the code and the number after the colon from that window, not from the page before.',
+          t`Open Developer options, then Wireless debugging, and turn it on.`,
+          t`Press "Pair device with pairing code", and leave that window open.`,
+          t`Type the code and the number after the colon from that window, not from the page before.`,
         ]}
       />
       <YStack gap="$4" pt="$4">
         <CodeField
-          label="Code"
+          label={t`Code`}
           digits={digits}
           value={code}
           error={form.problems.code}
@@ -115,8 +119,8 @@ function PairForm({ device, onPaired }: PairFormProps) {
           }}
         />
         <TextField
-          label="Port"
-          placeholder="After the colon"
+          label={t`Port`}
+          placeholder={t`After the colon`}
           inputMode="numeric"
           autoComplete="off"
           autoCorrect={false}
@@ -133,7 +137,7 @@ function PairForm({ device, onPaired }: PairFormProps) {
         <PairingComputer choice={choice} busy={form.busy} />
       </View>
       <FormButtons
-        submitLabel="Pair"
+        submitLabel={t`Pair`}
         icon="connect"
         busy={form.busy}
         disabled={!computer}
@@ -148,7 +152,7 @@ function PairForm({ device, onPaired }: PairFormProps) {
 export function AdbPairSheet({ payload }: SheetProps<'adb-pair-sheet'>) {
   const { data: device } = useDevice(payload?.deviceId ?? '');
   return (
-    <BottomSheet id={sheetId} title="Pair this phone" subtitle={device?.displayName}>
+    <BottomSheet id={sheetId} title={t`Pair this phone`} subtitle={device?.displayName}>
       {device ? <PairForm device={device} onPaired={payload?.onPaired} /> : null}
     </BottomSheet>
   );

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, scale, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
@@ -47,7 +48,7 @@ function SendingStatus({ sending }: { readonly sending: number }) {
   return (
     <View minH={scale.lineHeight[2]}>
       {sending > 0 ? (
-        <Waiting label={sending > 1 ? `Sending, ${sending} waiting…` : 'Sending…'} />
+        <Waiting label={sending > 1 ? t`Sending, ${sending} waiting…` : t`Sending…`} />
       ) : null}
     </View>
   );

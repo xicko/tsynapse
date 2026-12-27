@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Link2 } from '@tamagui/lucide-icons';
 import { Button, Section, showToast } from '@tsynapse/ui';
 import type {
@@ -15,12 +16,12 @@ import { useWirelessAdbState } from './wireless-adb-state';
 
 const problems: Readonly<Partial<Record<PairingStart, { title: string; message: string }>>> = {
   'no-notifications': {
-    title: 'Notifications are off',
-    message: 'You type the code into one. Allow them, then press again.',
+    title: t`Notifications are off`,
+    message: t`You type the code into one. Allow them, then press again.`,
   },
   'no-settings': {
-    title: 'The settings could not be opened',
-    message: 'Open Developer options, then Wireless debugging. The notification waits.',
+    title: t`The settings could not be opened`,
+    message: t`Open Developer options, then Wireless debugging. The notification waits.`,
   },
 };
 
@@ -45,14 +46,14 @@ function PairingForm({ deviceId, pairing, services }: PairingFormProps) {
   };
 
   return (
-    <Section label="Wireless debugging">
+    <Section label={t`Wireless debugging`}>
       <PairingComputer choice={choice} />
       <Button
         icon={Link2}
         disabled={!computer}
         onPress={computer ? () => void start(computer) : undefined}
       >
-        Pair a computer
+        {t`Pair a computer`}
       </Button>
     </Section>
   );

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, LoadingState, Text } from '@tsynapse/ui';
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -38,7 +39,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
         <Text color="$textMuted">
-          This phone is connected. Android asks for each of these once.
+          {t`This phone is connected. Android asks for each of these once.`}
         </Text>
         {tsynapseNative.root && state.root ? (
           <RootCard phoneRoot={tsynapseNative.root} root={state.root} />
@@ -55,7 +56,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
           />
         ))}
         <Button look={isDone ? 'primary' : 'outline'} onPress={goOn}>
-          {isDone ? 'Start' : 'Not now'}
+          {isDone ? t`Start` : t`Not now`}
         </Button>
       </PageColumn>
     </ScrollView>
@@ -66,7 +67,7 @@ function Setup({ services }: { readonly services: BackgroundServices }) {
   const { data: state, error, refresh } = useServiceState(services);
   if (state) return <Steps services={services} state={state} onChanged={refresh} />;
   if (error) return <Leave />;
-  return <LoadingState message="Reading the settings of this phone…" />;
+  return <LoadingState message={t`Reading the settings of this phone…`} />;
 }
 
 export function SetupScreen() {

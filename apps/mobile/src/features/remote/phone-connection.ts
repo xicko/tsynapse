@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
@@ -18,7 +19,7 @@ export type PhoneConnection =
   | { readonly kind: 'ready' | 'resting'; readonly text: string }
   | { readonly kind: 'missing'; readonly text: string; readonly wayOut: WayOut | undefined };
 
-export const resting = 'Connects with the next action';
+export const resting = t`Connects with the next action`;
 
 const nodeKeepsIdleFor = 10 * 60_000;
 
@@ -90,18 +91,24 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   }, [ready, deviceId, queryClient]);
 
   const nameOf = (nodeId: string) =>
-    nodes?.find(({ id }) => id === nodeId)?.displayName ?? 'the computer';
-  const retry = { label: 'Try again', onPress: connect };
+    nodes?.find(({ id }) => id === nodeId)?.displayName ?? t`the computer`;
+  const retry = { label: t`Try again`, onPress: connect };
 
-  if (connecting) return { kind: 'connecting', text: 'Connecting…' };
+  if (connecting) return { kind: 'connecting', text: t`Connecting…` };
   if (ready) {
-    const way = listed.cable ? ', by cable' : '';
-    return { kind: 'ready', text: `Connected through ${nameOf(listed.nodeId)}${way}` };
+    const computer = nameOf(listed.nodeId);
+    const text = listed.cable
+      ? t`Connected through ${computer}, by cable`
+      : t`Connected through ${computer}`;
+    return { kind: 'ready', text };
   }
   if (missing) {
     const { text, node } = missing;
     const wayOut = node
-      ? { label: `Show ${node.displayName}`, onPress: () => openDeviceSettings(node) }
+      ? {
+          label: t`Show ${{ computer: node.displayName }}`,
+          onPress: () => openDeviceSettings(node),
+        }
       : toDevices;
     return { kind: 'missing', text, wayOut };
   }
@@ -111,12 +118,12 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   }
   if (!online) return { kind: 'missing', text: offlineSince(device, now), wayOut: retry };
   if (asking) {
-    const text = `Allow ${nameOf(asking.nodeId)} on the screen of ${displayName}.`;
+    const text = t`Allow ${{ computer: nameOf(asking.nodeId) }} on the screen of ${displayName}.`;
     return { kind: 'missing', text, wayOut: retry };
   }
   if (unread && !connections) {
     return { kind: 'missing', text: explain(unread, device, now), wayOut: retry };
   }
-  if (!connections) return { kind: 'checking', text: 'Checking…' };
+  if (!connections) return { kind: 'checking', text: t`Checking…` };
   return { kind: 'resting', text: resting };
 }

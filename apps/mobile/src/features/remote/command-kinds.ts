@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 export type Risk = {
   readonly title: string;
   readonly message: string;
@@ -12,18 +13,17 @@ export function riskOf(words: readonly string[], phone: string): Risk | undefine
   const text = words.join(' ');
   if (restarts.test(text)) {
     return {
-      title: `Restart or turn off ${phone}?`,
-      message:
-        'Android closes ADB when it restarts. Without root it has to be opened on the phone again.',
-      confirmLabel: 'Send it',
+      title: t`Restart or turn off ${phone}?`,
+      message: t`Android closes ADB when it restarts. Without root it has to be opened on the phone again.`,
+      confirmLabel: t`Send it`,
       icon: 'send',
     };
   }
   if (removes.test(text)) {
     return {
-      title: `Remove something from ${phone}?`,
-      message: `This command removes an app or its data from ${phone}. It cannot be undone.`,
-      confirmLabel: 'Send it',
+      title: t`Remove something from ${phone}?`,
+      message: t`This command removes an app or its data from ${phone}. It cannot be undone.`,
+      confirmLabel: t`Send it`,
       icon: 'send',
     };
   }
@@ -53,23 +53,23 @@ export type StarterCommand = {
 
 export const starterCommands: readonly StarterCommand[] = [
   {
-    title: 'Model and Android version',
+    title: t`Model and Android version`,
     text: 'shell getprop ro.product.model; getprop ro.build.version.release',
   },
-  { title: 'Battery', text: 'shell dumpsys battery' },
-  { title: 'Storage', text: 'shell df -h /data' },
-  { title: 'Last 200 lines of the log', text: 'logcat -t 200' },
+  { title: t`Battery`, text: 'shell dumpsys battery' },
+  { title: t`Storage`, text: 'shell df -h /data' },
+  { title: t`Last 200 lines of the log`, text: 'logcat -t 200' },
   {
-    title: 'Running apps',
+    title: t`Running apps`,
     text: 'shell "ps -A -o RSS,NAME | grep [.] | sort -rn | head -n 40"',
   },
-  { title: 'Network addresses', text: 'shell ip address show' },
-  { title: 'Time since the last restart', text: 'shell uptime' },
-  { title: 'Restart', text: 'reboot' },
+  { title: t`Network addresses`, text: 'shell ip address show' },
+  { title: t`Time since the last restart`, text: 'shell uptime' },
+  { title: t`Restart`, text: 'reboot' },
 ];
 
 export const liveCommands = [
-  { title: 'Shell of the phone', words: ['shell'] },
-  { title: 'Log', words: ['logcat'] },
-  { title: 'Busiest programs', words: ['shell', 'top'] },
+  { title: t`Shell of the phone`, words: ['shell'] },
+  { title: t`Log`, words: ['logcat'] },
+  { title: t`Busiest programs`, words: ['shell', 'top'] },
 ] as const;

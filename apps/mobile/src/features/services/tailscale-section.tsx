@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { ServiceState, Tailscale } from 'tsynapse-native';
 
@@ -16,21 +17,21 @@ export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
   const disconnect = () => {
     tailscale.disconnect();
     showToast({
-      title: 'Asked Tailscale to disconnect',
-      message: 'It stays off until you connect it again.',
+      title: t`Asked Tailscale to disconnect`,
+      message: t`It stays off until you connect it again.`,
     });
   };
   return (
     <Section label="Tailscale">
       <Group>
-        <Row title="Open Tailscale" icon="open" onPress={() => openScreen(tailscale.open)} />
+        <Row title={t`Open Tailscale`} icon="open" onPress={() => openScreen(tailscale.open)} />
         <Row
-          title="Connect"
+          title={t`Connect`}
           icon="connect"
           trailing={null}
           onPress={() => connectTailscale(tailscale)}
         />
-        <Row title="Disconnect" icon="disconnect" trailing={null} onPress={disconnect} />
+        <Row title={t`Disconnect`} icon="disconnect" trailing={null} onPress={disconnect} />
       </Group>
       <ExitNodeNote inGap="$2" px="$4" fontSize="$2" />
     </Section>

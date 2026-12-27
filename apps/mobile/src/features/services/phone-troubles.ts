@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { RootStep, ServiceState } from 'tsynapse-native';
 
 import { clockTime } from '@/time/format-time';
@@ -29,16 +29,16 @@ export type Trouble = {
 const rootTroubles: Partial<Record<NonNullable<ServiceState['root']>['use'], Trouble>> = {
   refused: {
     kind: 'root-refused',
-    title: 'Root is no longer allowed for tsynapse',
-    reason: 'Everything works the way without root until you allow it again.',
-    action: 'Ask for root again',
+    title: t`Root is no longer allowed for tsynapse`,
+    reason: t`Everything works the way without root until you allow it again.`,
+    action: t`Ask for root again`,
     repair: askRootAgain,
   },
   gone: {
     kind: 'root-gone',
-    title: 'This phone has no root any more',
-    reason: 'tsynapse works the way without it now.',
-    action: 'Go on without root',
+    title: t`This phone has no root any more`,
+    reason: t`tsynapse works the way without it now.`,
+    action: t`Go on without root`,
     repair: goOnWithoutRoot,
   },
 };
@@ -51,9 +51,9 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
   if (!state.mirrorAllowed && !wasTakenAway('access')) {
     troubles.push({
       kind: 'access',
-      title: 'This phone does not send its notifications',
-      reason: 'Android does not let tsynapse read them.',
-      action: 'Allow access',
+      title: t`This phone does not send its notifications`,
+      reason: t`Android does not let tsynapse read them.`,
+      action: t`Allow access`,
       repair: allowAccess,
     });
   }
@@ -65,17 +65,17 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
         one: `# notification waits since ${time}`,
         other: `# notifications wait since ${time}`,
       }),
-      reason: 'The phone tries again by itself.',
-      action: 'Send now',
+      reason: t`The phone tries again by itself.`,
+      action: t`Send now`,
       repair: sendWaiting,
     });
   }
   if (!state.notificationsAllowed && !wasTakenAway('messages')) {
     troubles.push({
       kind: 'messages',
-      title: 'Messages cannot appear on this phone',
-      reason: 'Android does not let tsynapse show notifications.',
-      action: 'Allow messages',
+      title: t`Messages cannot appear on this phone`,
+      reason: t`Android does not let tsynapse show notifications.`,
+      action: t`Allow messages`,
       repair: allowMessages,
     });
   }
@@ -84,9 +84,9 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
   if (!state.batteryUnrestricted && !wasTakenAway('battery')) {
     troubles.push({
       kind: 'battery',
-      title: 'Android may stop tsynapse in the background',
-      reason: 'Notifications arrive late while the phone sleeps.',
-      action: 'Allow it',
+      title: t`Android may stop tsynapse in the background`,
+      reason: t`Notifications arrive late while the phone sleeps.`,
+      action: t`Allow it`,
       repair: allowBattery,
     });
   }

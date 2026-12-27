@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { retryDelay } from '@/hub/retry-delay';
 import { openSocket } from '@/hub/traffic';
 
@@ -45,7 +46,7 @@ export class LostScreen extends Error {
   readonly problem: unknown;
 
   constructor(problem?: unknown) {
-    super('The connection to the phone was lost.');
+    super(t`The connection to the phone was lost.`);
     this.name = 'LostScreen';
     this.problem = problem;
   }

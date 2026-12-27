@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, IconButton, scale, Text } from '@tsynapse/ui';
 import { History } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
@@ -25,7 +26,7 @@ export function CommandSuggestions({ deviceId, typed, onPick }: CommandSuggestio
   return (
     <XStack gap="$2">
       <IconButton
-        label="Recent commands"
+        label={t`Recent commands`}
         icon={History}
         look="secondary"
         onPress={() => void pickFromAll()}

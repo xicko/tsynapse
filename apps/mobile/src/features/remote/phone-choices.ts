@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
 
@@ -6,7 +7,7 @@ import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemoteStore } from './remote-store';
 
-export const phonesTitle = 'Select device';
+export const phonesTitle = t`Select device`;
 
 async function choose(deviceId: string, ready: boolean) {
   if (!ready) {
@@ -29,12 +30,12 @@ export function phoneChoices(
     const address = adbAddress(phone);
     const plugged = onCable?.has(phone.id) ?? false;
     const ready = plugged || address !== undefined;
-    const hint = address ?? 'Set an ADB port first';
-    const overTailscale = phone.online ? hint : `${hint} (offline)`;
+    const hint = address ?? t`Set an ADB port first`;
+    const overTailscale = phone.online ? hint : t`${hint} (offline)`;
     return {
       name: phone.id,
       label: phone.displayName,
-      detail: plugged ? 'By cable' : overTailscale,
+      detail: plugged ? t`By cable` : overTailscale,
       chosen: phone.id === chosenId && ready,
       run: () => void choose(phone.id, ready),
     };

@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { Device, DeviceInputInputBody } from '@tsynapse/api';
 import {
   useMutation,
@@ -57,7 +57,7 @@ export function useDeviceInput(device: Device) {
     },
     onError: (error) =>
       showObstacle(
-        failureLook('Not sent', error, 'Not confirmed'),
+        failureLook(t`Not sent`, error, t`Not confirmed`),
         error,
         device,
         alsoDropped(dropQueued(queryClient, mutationKey)),

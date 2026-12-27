@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, IconButton, Problem, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { AdbResult, Device } from '@tsynapse/api';
@@ -26,10 +27,10 @@ function TimeIsOver({ onLive }: Pick<OutputProps, 'onLive'>) {
   return (
     <XStack items="center" justify="space-between" flexWrap="wrap" gap="$2">
       <Text role="status" fontSize="$2" color="$warningText">
-        Stopped after 30 seconds
+        {t`Stopped after 30 seconds`}
       </Text>
       <Button height="$true" px="$3" icon={Radio} onPress={onLive}>
-        Run live
+        {t`Run live`}
       </Button>
     </XStack>
   );
@@ -42,11 +43,11 @@ function Output({ result, onLive }: OutputProps) {
       <PrintedText>{output}</PrintedText>
       {truncated ? (
         <Text fontSize="$2" color="$textMuted">
-          The output was too long. A part of it is left out.
+          {t`The output was too long. A part of it is left out.`}
         </Text>
       ) : null}
       {timedOut ? <TimeIsOver onLive={onLive} /> : null}
-      {timedOut || exitCode === 0 ? null : <Problem lasts>{`Exit code ${exitCode}`}</Problem>}
+      {timedOut || exitCode === 0 ? null : <Problem lasts>{t`Exit code ${exitCode}`}</Problem>}
     </YStack>
   );
 }
@@ -63,10 +64,10 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
   return (
     <XStack items="center" gap="$3">
       <View flex={1}>
-        <Waiting atOnce label="Running. You can leave this screen meanwhile." />
+        <Waiting atOnce label={t`Running. You can leave this screen meanwhile.`} />
       </View>
-      <Button aria-label="Stop command" icon={Square} onPress={() => controller.abort()}>
-        Stop
+      <Button aria-label={t`Stop command`} icon={Square} onPress={() => controller.abort()}>
+        {t`Stop`}
       </Button>
     </XStack>
   );
@@ -76,7 +77,7 @@ function Failure({ run, device, onRepeat }: Pick<CommandCardProps, 'run' | 'devi
   const now = useNow();
   const { error, controller } = run;
   if (controller.signal.aborted) {
-    return <ObstacleLine text="Stopped before it finished." wayOut={undefined} />;
+    return <ObstacleLine text={t`Stopped before it finished.`} wayOut={undefined} />;
   }
   const wayOut = wayOutOf(error, device, isObstacle(error) ? onRepeat : undefined);
   return <ObstacleLine text={explain(error, device, now)} wayOut={wayOut} />;
@@ -99,10 +100,10 @@ export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandC
               </Text>
             </YStack>
             {result?.output ? (
-              <CopyButton iconOnly label="Copy output" text={result.output} />
+              <CopyButton iconOnly label={t`Copy output`} text={result.output} />
             ) : null}
             <IconButton
-              label={`Use again: ${text}`}
+              label={t`Use again: ${text}`}
               icon={CornerUpLeft}
               onPress={() => onReuse(text)}
             />

@@ -1,38 +1,46 @@
+import { t } from '@lingui/core/macro';
 import type { RootDeed, RootStep } from 'tsynapse-native';
 
 const steps: Readonly<Record<RootStep, string>> = {
-  access: 'Notification access',
-  messages: 'Showing notifications',
-  battery: 'Work while the phone sleeps',
-  'background-data': 'Data in the background',
-  codes: 'One-time codes',
-  updates: 'Installing updates',
-  unused: 'Permissions while the app is unused',
-  tailscale: 'Tailscale while the phone sleeps',
+  access: t`Notification access`,
+  messages: t`Showing notifications`,
+  battery: t`Work while the phone sleeps`,
+  'background-data': t`Data in the background`,
+  codes: t`One-time codes`,
+  updates: t`Installing updates`,
+  unused: t`Permissions while the app is unused`,
+  tailscale: t`Tailscale while the phone sleeps`,
 };
 
 export const nameOf = (step: RootStep): string => steps[step];
 
-const deeds: Readonly<Record<RootDeed['deed'], string>> = {
-  access: 'Allowed itself to read notifications',
-  messages: 'Allowed itself to show notifications',
-  battery: 'Allowed itself to work while the phone sleeps',
-  'background-data': 'Allowed itself data in the background',
-  codes: 'Allowed itself to read one-time codes',
-  updates: 'Allowed itself to install updates',
-  unused: 'Keeps its permissions while it is unused',
-  tailscale: 'Allowed Tailscale to work while the phone sleeps',
-  'bubbles-allowed': 'Allowed the bubbles of agent sessions',
-  'listener-bound': 'Got the notifications back that Android had stopped',
-  'app-installed': 'Installed version',
-  'adb-opened': 'Opened ADB on port',
-  'adb-closed': 'Closed ADB on port',
-  'module-installed': 'Installed its module for ADB after a restart',
+type Deed = RootDeed['deed'];
+type DeedWithNumber = 'app-installed' | 'adb-opened' | 'adb-closed';
+
+const deeds: Readonly<Record<Exclude<Deed, DeedWithNumber>, string>> = {
+  access: t`Allowed itself to read notifications`,
+  messages: t`Allowed itself to show notifications`,
+  battery: t`Allowed itself to work while the phone sleeps`,
+  'background-data': t`Allowed itself data in the background`,
+  codes: t`Allowed itself to read one-time codes`,
+  updates: t`Allowed itself to install updates`,
+  unused: t`Keeps its permissions while it is unused`,
+  tailscale: t`Allowed Tailscale to work while the phone sleeps`,
+  'bubbles-allowed': t`Allowed the bubbles of agent sessions`,
+  'listener-bound': t`Got the notifications back that Android had stopped`,
+  'module-installed': t`Installed its module for ADB after a restart`,
 };
 
-const again = 'again';
+const deedsWithNumber: Readonly<Record<DeedWithNumber, (detail: string) => string>> = {
+  'app-installed': (version) => t`Installed version ${version}`,
+  'adb-opened': (port) => t`Opened ADB on port ${port}`,
+  'adb-closed': (port) => t`Closed ADB on port ${port}`,
+};
+
+const hasNumber = (deed: Deed): deed is DeedWithNumber => deed in deedsWithNumber;
 
 export function textOf({ deed, detail }: RootDeed): string {
-  if (detail === null) return deeds[deed];
-  return detail === again ? `${deeds[deed]} ${again}` : `${deeds[deed]} ${detail}`;
+  if (hasNumber(deed)) return deedsWithNumber[deed](detail ?? '');
+  const text = deeds[deed];
+  return detail === null ? text : t`${text} again`;
 }

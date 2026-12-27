@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button } from '@tsynapse/ui';
 import type { WirelessAdbState } from 'tsynapse-native';
 
@@ -30,11 +31,11 @@ export function HubPort({ access, port, hub }: HubPortProps) {
       <>
         <Hint>
           {hub.typed === undefined
-            ? `The hub does not know port ${port} yet.`
-            : `The hub uses port ${hub.typed}, because it was typed there.`}
+            ? t`The hub does not know port ${port} yet.`
+            : t`The hub uses port ${{ port: hub.typed }}, because it was typed there.`}
         </Hint>
         <Button disabled={hub.saving} onPress={() => hub.save(port)}>
-          Tell the hub
+          {t`Tell the hub`}
         </Button>
       </>
     );
@@ -42,9 +43,9 @@ export function HubPort({ access, port, hub }: HubPortProps) {
   if (access === 'closed' && hub.typed === port) {
     return (
       <>
-        <Hint>{`Another app could answer on port ${port}.`}</Hint>
+        <Hint>{t`Another app could answer on port ${port}.`}</Hint>
         <Button disabled={hub.saving} onPress={() => hub.save(0)}>
-          Remove it from the hub
+          {t`Remove it from the hub`}
         </Button>
       </>
     );

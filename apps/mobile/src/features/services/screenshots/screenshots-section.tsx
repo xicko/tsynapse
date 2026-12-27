@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChoiceGroup, Group, Reveal, Row, SwitchRow, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 import type { Screenshots, ScreenshotState } from 'tsynapse-native';
@@ -30,7 +31,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
       {offered.length > 1 ? (
         <YStack px="$4">
           <ChoiceGroup
-            label="Computer"
+            label={t`Computer`}
             choices={offered.map((one) => ({ value: one.id, label: one.name }))}
             selected={id}
             onSelect={choose}
@@ -45,7 +46,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
       {obstacle?.reason === 'no-access' ? (
         <Group>
           <Row
-            title="Choose the folder again"
+            title={t`Choose the folder again`}
             icon="folder"
             onPress={() => onChoose({ id, name })}
           />
@@ -70,9 +71,9 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
       {target ? (
         <Group>
           <SwitchRow
-            label="Send new screenshots"
+            label={t`Send new screenshots`}
             icon="screenshots"
-            hint={`To ${target.name}`}
+            hint={t`To ${{ computer: target.name }}`}
             value={state !== null}
             saving={isPending}
             disabled={isPending}

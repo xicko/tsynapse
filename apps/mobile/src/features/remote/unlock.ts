@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -15,7 +16,7 @@ import { createSecret, type Secret } from './secret';
 const allowedPin = /^[0-9A-Za-z]{4,64}$/;
 
 export function findPinProblem(pin: string): string | undefined {
-  return allowedPin.test(pin) ? undefined : 'Use 4 to 64 letters or digits.';
+  return allowedPin.test(pin) ? undefined : t`Use 4 to 64 letters or digits.`;
 }
 
 export function useUnlock(device: Device) {
@@ -35,9 +36,9 @@ export function useUnlock(device: Device) {
         fetch: hubFetchWithin(remoteLimit),
       });
     },
-    onSuccess: () => showToast({ title: `${displayName} is unlocked` }),
+    onSuccess: () => showToast({ title: t`${displayName} is unlocked` }),
     onError: (failure) =>
-      showObstacle(failureLook('Not unlocked', failure, 'Unlock not confirmed'), failure, device),
+      showObstacle(failureLook(t`Not unlocked`, failure, t`Unlock not confirmed`), failure, device),
     onSettled: (_unlocked, failure) => checkConnection(failure),
   });
   return {

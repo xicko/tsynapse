@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import type { ServiceSectionProps } from './permission-sections';
@@ -9,7 +10,7 @@ export function AnswersSwitch({ services, state, onChanged }: ServiceSectionProp
     <>
       <Group>
         <SwitchRow
-          label="Answer elsewhere"
+          label={t`Answer elsewhere`}
           icon="answers"
           value={takesAnswersFromElsewhere}
           onChange={(on) => {
@@ -20,8 +21,8 @@ export function AnswersSwitch({ services, state, onChanged }: ServiceSectionProp
       </Group>
       <Hint>
         {takesAnswersFromElsewhere
-          ? 'Other devices can answer and press buttons in your name.'
-          : 'Your other devices can read messages, but not answer.'}
+          ? t`Other devices can answer and press buttons in your name.`
+          : t`Your other devices can read messages, but not answer.`}
       </Hint>
     </>
   );

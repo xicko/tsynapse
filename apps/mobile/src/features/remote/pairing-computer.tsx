@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AdbPairingComputer } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { ChoiceGroup, Text } from '@tsynapse/ui';
@@ -49,9 +50,9 @@ export function usePairingChoice(deviceId: string): PairingChoice {
 
 function explain(computer: AdbPairingComputer | undefined, gone: string | undefined): string {
   if (computer)
-    return `Pairs ${computer.displayName} with this phone. It can control the phone then. To undo, remove it under Paired devices on the phone.`;
-  if (gone !== undefined) return `${gone} is not connected any more. Choose another computer.`;
-  return 'Looking for your computers…';
+    return t`Pairs ${{ computer: computer.displayName }} with this phone. It can control the phone then. To undo, remove it under Paired devices on the phone.`;
+  if (gone !== undefined) return t`${gone} is not connected any more. Choose another computer.`;
+  return t`Looking for your computers…`;
 }
 
 type PairingComputerProps = { readonly choice: PairingChoice; readonly busy?: boolean };
@@ -61,13 +62,13 @@ export function PairingComputer({ choice, busy = false }: PairingComputerProps) 
   const { data: devices } = useDevices();
   if (!computer && error) {
     const text = sentence(failureMessage(error));
-    return <ObstacleLine text={text} wayOut={{ label: 'Try again', onPress: retry }} />;
+    return <ObstacleLine text={text} wayOut={{ label: t`Try again`, onPress: retry }} />;
   }
   return (
     <YStack gap="$3">
       {computers.length > (computer ? 1 : 0) ? (
         <ChoiceGroup
-          label="Computer"
+          label={t`Computer`}
           choices={computers.map(({ nodeId, displayName }) => ({
             value: nodeId,
             label: displayName,

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { EmptyState, ErrorState, LoadingState } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { ScrollView } from 'tamagui';
@@ -55,19 +56,19 @@ function Services({ services }: { readonly services: BackgroundServices }) {
   if (error) {
     return (
       <ErrorState
-        title="Could not read the services"
-        message="Close the app and open it again if this stays."
+        title={t`Could not read the services`}
+        message={t`Close the app and open it again if this stays.`}
         onRetry={() => void refetch()}
       />
     );
   }
-  return <LoadingState message="Reading the services…" />;
+  return <LoadingState message={t`Reading the services…`} />;
 }
 
 function OnIphone() {
   return (
     <>
-      <PageTitle>Push messages</PageTitle>
+      <PageTitle>{t`Push messages`}</PageTitle>
       <IphoneMessages />
     </>
   );
@@ -77,8 +78,8 @@ function InBrowser() {
   if (useBrowserOnIphone()) return <OnIphone />;
   return (
     <EmptyState
-      title="Only on Android"
-      message="Notification mirroring and the connection service run on Android phones and tablets."
+      title={t`Only on Android`}
+      message={t`Notification mirroring and the connection service run on Android phones and tablets.`}
     />
   );
 }

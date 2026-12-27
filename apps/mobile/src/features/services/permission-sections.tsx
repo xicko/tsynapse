@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, Row } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -37,15 +38,15 @@ function MirrorSection(props: ServiceSectionProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <StatusRow label="Send to the hub" icon="hub" on={mirrorAllowed} onPress={change}>
-          {mirrorAllowed ? 'Allowed' : 'Not allowed'}
+        <StatusRow label={t`Send to the hub`} icon="hub" on={mirrorAllowed} onPress={change}>
+          {mirrorAllowed ? t`Allowed` : t`Not allowed`}
         </StatusRow>
         {mayBeRestricted ? (
-          <Row title="App info" icon="info" onPress={() => openScreen(services.openAppInfo)} />
+          <Row title={t`App info`} icon="info" onPress={() => openScreen(services.openAppInfo)} />
         ) : null}
       </Group>
       {mayBeRestricted ? (
-        <Hint>Greyed out? App info, top right: Allow restricted settings</Hint>
+        <Hint>{t`Greyed out? App info, top right: Allow restricted settings`}</Hint>
       ) : null}
       {waiting ? <Hint>{waiting}</Hint> : null}
       {leftOut ? <Hint>{leftOut}</Hint> : null}
@@ -69,39 +70,39 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
     <YStack gap="$2">
       <Group>
         <StatusRow
-          label="Show them here"
+          label={t`Show them here`}
           icon="notifications"
           on={notificationsAllowed}
           onPress={change}
         >
-          {notificationsAllowed ? 'Allowed' : 'Not allowed'}
+          {notificationsAllowed ? t`Allowed` : t`Not allowed`}
         </StatusRow>
         {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
           <StatusRow
-            label="Approvals always"
+            label={t`Approvals always`}
             icon="quiet"
             on={approvalsPassDoNotDisturb}
             optional
             onPress={() => openScreen(services.openApprovalSettings)}
           >
-            {approvalsPassDoNotDisturb ? 'Allowed' : 'Silenced'}
+            {approvalsPassDoNotDisturb ? t`Allowed` : t`Silenced`}
           </StatusRow>
         ) : null}
         {notificationsAllowed && pushSetUp ? (
           <StatusRow
-            label="Agents at work"
+            label={t`Agents at work`}
             icon="agents"
             on={showsAgentsAtWork}
             optional
             onPress={() => openScreen(services.openAtWorkSettings)}
           >
-            {showsAgentsAtWork ? 'Shown' : 'Off'}
+            {showsAgentsAtWork ? t`Shown` : t`Off`}
           </StatusRow>
         ) : null}
         {notificationsAllowed && pushSetUp ? <PushTestRow test={test} last={last} /> : null}
       </Group>
       <PushTestAnswer test={test} />
-      {pushSetUp ? null : <Hint>No messages from the hub: this build lacks Firebase.</Hint>}
+      {pushSetUp ? null : <Hint>{t`No messages from the hub: this build lacks Firebase.`}</Hint>}
     </YStack>
   );
 }
@@ -115,12 +116,12 @@ function BatterySection({ services, state, onChanged }: ServiceSectionProps) {
   return (
     <YStack gap="$2">
       <Group>
-        <StatusRow label="Battery use" icon="battery" on={batteryUnrestricted} onPress={change}>
-          {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
+        <StatusRow label={t`Battery use`} icon="battery" on={batteryUnrestricted} onPress={change}>
+          {batteryUnrestricted ? t`Not restricted` : t`Restricted`}
         </StatusRow>
       </Group>
       {batteryUnrestricted ? null : (
-        <Hint>Without this, messages come late while the phone sleeps.</Hint>
+        <Hint>{t`Without this, messages come late while the phone sleeps.`}</Hint>
       )}
     </YStack>
   );

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import {
   ChevronLeft,
@@ -21,6 +22,7 @@ import type { GestureResponderEvent } from 'react-native';
 import type { Bytes } from '@/features/terminals/connection/bytes';
 import { keepFocus } from '@/features/terminals/key-bar/keep-focus';
 
+import { homeButton } from '../quick-actions';
 import { useRemoteStore } from '../remote-store';
 
 import { backOrWake, press, turn, type KeyName } from './messages';
@@ -74,46 +76,51 @@ export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: 
     run: () => chooseQuality(value),
   }));
   const more: readonly MenuItem[] = [
-    { name: 'turn', label: 'Turn the screen', icon: RotateCw, run: () => send([turn()]) },
-    { name: 'louder', label: 'Volume up', icon: Volume2, run: tap('volumeUp') },
-    { name: 'quieter', label: 'Volume down', icon: Volume1, run: tap('volumeDown') },
-    { name: 'power', label: 'Power button', icon: Power, run: tap('power') },
+    { name: 'turn', label: t`Turn the screen`, icon: RotateCw, run: () => send([turn()]) },
+    { name: 'louder', label: t`Volume up`, icon: Volume2, run: tap('volumeUp') },
+    { name: 'quieter', label: t`Volume down`, icon: Volume1, run: tap('volumeDown') },
+    { name: 'power', label: t`Power button`, icon: Power, run: tap('power') },
     {
       name: 'dark',
-      label: isDark ? 'Phone display on' : 'Phone display off',
+      label: isDark ? t`Phone display on` : t`Phone display off`,
       icon: isDark ? Sun : Moon,
       run: () => onDark(!isDark),
     },
-    { name: 'stop', label: 'Stop', icon: X, run: leaveScreen },
+    { name: 'stop', label: t`Stop`, icon: X, run: leaveScreen },
   ];
 
   return (
     <Toolbar
-      label={`Buttons of ${device.displayName}`}
+      label={t`Buttons of ${{ phone: device.displayName }}`}
       justify="center"
       px="$2"
       borderTopWidth="$line.hairline"
       borderTopColor="$borderColor"
     >
       <BarButton
-        label="Back"
+        label={t`Back`}
         icon={ChevronLeft}
         disabled={!isLive}
         onPress={() => send(backOrWake())}
       />
-      <BarButton label="Home" icon={Circle} disabled={!isLive} onPress={tap('home')} />
-      <BarButton label="Recent apps" icon={Square} disabled={!isLive} onPress={tap('recents')} />
+      <BarButton label={homeButton} icon={Circle} disabled={!isLive} onPress={tap('home')} />
+      <BarButton label={t`Recent apps`} icon={Square} disabled={!isLive} onPress={tap('recents')} />
       {onKeyboard ? (
-        <BarButton label="Keyboard" icon={KeyboardIcon} disabled={!isLive} onPress={onKeyboard} />
+        <BarButton
+          label={t`Keyboard`}
+          icon={KeyboardIcon}
+          disabled={!isLive}
+          onPress={onKeyboard}
+        />
       ) : null}
       <BarButton
-        label="Quality"
+        label={t`Quality`}
         icon={Gauge}
         opensMenu
-        onPress={(event) => showMenu('Quality', qualities, event)}
+        onPress={(event) => showMenu(t`Quality`, qualities, event)}
       />
       <BarButton
-        label="More"
+        label={t`More`}
         icon={Ellipsis}
         opensMenu
         onPress={(event) => showMenu(device.displayName, more, event)}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Unlock } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
@@ -36,9 +37,9 @@ export function UnlockCard({ device }: { readonly device: Device }) {
   };
 
   return (
-    <ToolCard title="Remote unlock" icon={Unlock} description="It is sent once and not kept.">
+    <ToolCard title={t`Remote unlock`} icon={Unlock} description={t`It is sent once and not kept.`}>
       <SecretField
-        label="PIN or password"
+        label={t`PIN or password`}
         error={mistake ?? problem}
         value={pin}
         onChangeText={(text) => {
@@ -55,7 +56,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
       />
       {wayOut ? <Button onPress={wayOut.onPress}>{wayOut.label}</Button> : null}
       <Button look="primary" busy={unlocking} onPress={submit}>
-        {unlocking ? 'Unlocking…' : 'Unlock'}
+        {unlocking ? t`Unlocking…` : t`Unlock`}
       </Button>
     </ToolCard>
   );

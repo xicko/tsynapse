@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ScrollView } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
@@ -19,13 +20,13 @@ export function IphoneMessages() {
     return <NeedsUpdate />;
   }
   return (
-    <QueryView query={query} loading="Asking the hub…" failed="Could not ask the hub">
+    <QueryView query={query} loading={t`Asking the hub…`} failed={t`Could not ask the hub`}>
       {(bark) => (
         <ScrollView bg="$background" keyboardShouldPersistTaps="handled">
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
             <BarkMessages bark={bark} />
             {hasNtfy ? (
-              <Hint>Use only one of ntfy and Bark, or each message comes twice.</Hint>
+              <Hint>{t`Use only one of ntfy and Bark, or each message comes twice.`}</Hint>
             ) : null}
           </PageColumn>
         </ScrollView>

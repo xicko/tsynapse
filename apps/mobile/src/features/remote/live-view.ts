@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
 
@@ -28,7 +29,7 @@ export function useStartLiveView(device: Device) {
         onSuccess: ({ id }) => showLiveView(id),
         onError: (error) => {
           if (onOlderNode && kindOf(error) === 'older-node') onOlderNode();
-          else showObstacle(failureLook('Could not open a live view', error), error, device);
+          else showObstacle(failureLook(t`Could not open a live view`, error), error, device);
         },
       },
     );

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useMutation } from '@tanstack/react-query';
 import { Reveal, Row, Spoken, Text } from '@tsynapse/ui';
 
@@ -7,8 +8,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { Hint } from './service-rows';
 
-const taken =
-  'Firebase took the message. If it does not appear within a minute, look whether Android silences this app.';
+const taken = t`Firebase took the message. If it does not appear within a minute, look whether Android silences this app.`;
 
 export function usePushTest() {
   const { api } = useHub();
@@ -27,14 +27,14 @@ type PushTestRowProps = { readonly test: PushTest; readonly last: string | undef
 export function PushTestRow({ test, last }: PushTestRowProps) {
   return (
     <Row
-      title="Send a test"
+      title={t`Send a test`}
       icon="send"
-      label={['Send a test', last && `last message ${last}`].filter(Boolean).join(', ')}
+      label={last ? t`Send a test, last message ${last}` : t`Send a test`}
       busy={test.isPending}
       trailing={
         last ? (
           <Text fontSize="$2" color="$textMuted">
-            Last: {last}
+            {t`Last: ${last}`}
           </Text>
         ) : null
       }

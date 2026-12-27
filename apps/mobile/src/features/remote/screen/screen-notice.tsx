@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Button, Card, FadeIn, scale, Spoken, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
@@ -54,12 +55,12 @@ function Notice({ title, message, actions = [] }: NoticeProps) {
 function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticeProps) {
   const isOffline = useOffline();
   const now = useNow();
-  const leave = { label: 'Leave', onPress: onLeave };
+  const leave = { label: t`Leave`, onPress: onLeave };
   if (isUnable) {
     return (
       <Notice
-        title="This app cannot show video here"
-        message="Update the system, or open tsynapse in another browser."
+        title={t`This app cannot show video here`}
+        message={t`Update the system, or open tsynapse in another browser.`}
         actions={[leave]}
       />
     );
@@ -73,30 +74,30 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
             wayOut={wayOutOf(state.error, device, onRetry)}
           />
           <Button height="$true" onPress={onRetry}>
-            Try again
+            {t`Try again`}
           </Button>
         </YStack>
       );
     case 'taken':
       return (
         <Notice
-          title="Open somewhere else"
-          message="Another window or device shows this screen now."
-          actions={[{ label: 'Take it back', onPress: onRetry }, leave]}
+          title={t`Open somewhere else`}
+          message={t`Another window or device shows this screen now.`}
+          actions={[{ label: t`Take it back`, onPress: onRetry }, leave]}
         />
       );
     case 'waiting':
       return (
         <Notice
-          title={isOffline ? 'This device is offline' : 'Connection lost, trying again…'}
-          message="What you press now is not sent."
-          actions={[{ label: 'Try now', onPress: onRetry }]}
+          title={isOffline ? t`This device is offline` : t`Connection lost, trying again…`}
+          message={t`What you press now is not sent.`}
+          actions={[{ label: t`Try now`, onPress: onRetry }]}
         />
       );
     case 'idle':
     case 'opening':
     case 'live':
-      return <Waiting label={`Connecting to ${device.displayName}…`} />;
+      return <Waiting label={t`Connecting to ${{ phone: device.displayName }}…`} />;
   }
 }
 

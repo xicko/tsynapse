@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Group, SwitchRow } from '@tsynapse/ui';
 
 import { explains } from '@/explained/explained-sheet';
@@ -10,7 +11,7 @@ export function TransfersSection({ services, state, onChanged }: ServiceSectionP
     <Group>
       {savesIntoFolders ? (
         <SwitchRow
-          label="Fetch sent files"
+          label={t`Fetch sent files`}
           icon="download"
           value={fetchesFiles}
           onInfo={explains('files')}
@@ -21,9 +22,9 @@ export function TransfersSection({ services, state, onChanged }: ServiceSectionP
         />
       ) : null}
       <SwitchRow
-        label="Large files anywhere"
+        label={t`Large files anywhere`}
         icon="mobileData"
-        hint="Over 100 MB on mobile data, too"
+        hint={t`Over 100 MB on mobile data, too`}
         value={largeFilesOverMobileData}
         onChange={(on) => {
           services.letLargeFilesUseMobileData(on);

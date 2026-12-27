@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { DeviceApp } from '@tsynapse/api';
 import { Button, Reveal, Row, Text, withoutPicture } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
@@ -6,10 +7,10 @@ import { XStack, YStack } from 'tamagui';
 import { nameOf, type AppAction } from './apps';
 
 const actions = [
-  { action: 'open', label: 'Open' },
-  { action: 'stop', label: 'Stop' },
-  { action: 'info', label: 'App info' },
-  { action: 'uninstall', label: 'Uninstall' },
+  { action: 'open', label: t`Open` },
+  { action: 'stop', label: t`Stop` },
+  { action: 'info', label: t`App info` },
+  { action: 'uninstall', label: t`Uninstall` },
 ] as const;
 
 type AppEntryProps = {
@@ -25,7 +26,7 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
   const offered = app.system ? actions.filter(({ action }) => action !== 'uninstall') : actions;
   return (
     <YStack px="$4" py="$3" gap="$2">
-      <XStack role="group" aria-label={`Actions for ${name}`} flexWrap="wrap" gap="$2">
+      <XStack role="group" aria-label={t`Actions for ${name}`} flexWrap="wrap" gap="$2">
         {offered.map(({ action, label }) => (
           <Button
             key={action}
@@ -42,7 +43,7 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
       </XStack>
       {app.system ? (
         <Text fontSize="$2" color="$textMuted">
-          It came with the phone and cannot be uninstalled.
+          {t`It came with the phone and cannot be uninstalled.`}
         </Text>
       ) : null}
     </YStack>

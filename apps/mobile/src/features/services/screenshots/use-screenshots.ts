@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 import type { Screenshots } from 'tsynapse-native';
@@ -27,8 +28,8 @@ export function useScreenshots(screenshots: Screenshots) {
     onSuccess: (result) => {
       if (result !== 'other-folder') return;
       showToast({
-        title: 'That was another folder',
-        message: 'Choose the folder with the name Screenshots.',
+        title: t`That was another folder`,
+        message: t`Choose the folder with the name Screenshots.`,
         tone: 'error',
       });
     },

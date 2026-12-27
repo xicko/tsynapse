@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { Send } from '@tamagui/lucide-icons';
 import { Button, Card } from '@tsynapse/ui';
@@ -9,8 +10,8 @@ import { createSecret } from './secret';
 
 const maxLength = 1_000;
 const beyondAscii = /[^\t\n\r -~]/;
-const usualHint = 'Types into the field that has the focus on the device.';
-const asciiHint = 'Android can only type plain English letters, digits and signs this way.';
+const usualHint = t`Types into the field that has the focus on the device.`;
+const asciiHint = t`Android can only type plain English letters, digits and signs this way.`;
 
 export function SendTextCard({ device }: { readonly device: Device }) {
   const [text, setText] = useState('');
@@ -29,7 +30,7 @@ export function SendTextCard({ device }: { readonly device: Device }) {
   return (
     <Card>
       <FieldWithEnd
-        label="Text to type"
+        label={t`Text to type`}
         hint={beyondAscii.test(text) ? asciiHint : usualHint}
         value={text}
         onChangeText={setText}
@@ -43,12 +44,12 @@ export function SendTextCard({ device }: { readonly device: Device }) {
           <Button
             look="primary"
             icon={Send}
-            aria-label="Send text"
+            aria-label={t`Send text`}
             disabled={busy || text === ''}
             busy={busy}
             onPress={submit}
           >
-            Send
+            {t`Send`}
           </Button>
         }
       />

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { ActOnAppInputBody, Api, Device, DeviceApp } from '@tsynapse/api';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -53,15 +54,16 @@ export function useApps(deviceId: string) {
 }
 
 function doneMessage({ app, action }: Request, phone: string): string {
+  const name = nameOf(app);
   switch (action) {
     case 'open':
-      return `${nameOf(app)} is open on ${phone}`;
+      return t`${name} is open on ${phone}`;
     case 'stop':
-      return `${nameOf(app)} was stopped`;
+      return t`${name} was stopped`;
     case 'info':
-      return `${phone} shows the page of ${nameOf(app)}`;
+      return t`${phone} shows the page of ${name}`;
     case 'uninstall':
-      return `${nameOf(app)} was removed from ${phone}`;
+      return t`${name} was removed from ${phone}`;
   }
 }
 
@@ -97,7 +99,7 @@ export function useActOnApp(device: Device) {
     },
     onError: (error, { app }) =>
       showObstacle(
-        failureLook(`Nothing was done with ${nameOf(app)}`, error, 'Not confirmed'),
+        failureLook(t`Nothing was done with ${{ name: nameOf(app) }}`, error, t`Not confirmed`),
         error,
         device,
       ),

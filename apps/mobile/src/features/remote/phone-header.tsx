@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { type BadgeTone, Button, Reveal, showMenu, StatusDot, Text } from '@tsynapse/ui';
@@ -22,7 +23,7 @@ const tones: Readonly<Record<PhoneConnection['kind'], BadgeTone>> = {
 };
 
 function shortText(connection: PhoneConnection): string {
-  return connection.kind === 'missing' ? 'Not connected' : connection.text;
+  return connection.kind === 'missing' ? t`Not connected` : connection.text;
 }
 
 function useChoice(phones: readonly Device[], chosenId: string | undefined) {
@@ -68,7 +69,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
         height="auto"
         minH="$8"
         py="$1.5"
-        aria-label={`Device: ${device.displayName}, ${state}`}
+        aria-label={t`Device: ${{ phone: device.displayName }}, ${state}`}
         aria-haspopup="menu"
         onPress={choose}
       >

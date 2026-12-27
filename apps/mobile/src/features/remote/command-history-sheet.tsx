@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Button, IconButton, SheetButton, SheetButtons, Text } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
@@ -39,7 +40,7 @@ function RecentCommandRow({ text }: { readonly text: string }) {
           {text}
         </Text>
       </Button>
-      <IconButton label={`Forget ${text}`} icon={X} onPress={() => forgetCommand(text)} />
+      <IconButton label={t`Forget ${text}`} icon={X} onPress={() => forgetCommand(text)} />
     </XStack>
   );
 }
@@ -48,9 +49,9 @@ export function CommandHistorySheet() {
   const commands = useRemoteStore((state) => state.commands);
   const forgetCommands = useRemoteStore((state) => state.forgetCommands);
   return (
-    <BottomSheet id={sheetId} title="Recent commands">
+    <BottomSheet id={sheetId} title={t`Recent commands`}>
       <Text fontSize="$2" color="$textMuted">
-        Only on this device, without PINs, passwords and typed text.
+        {t`Only on this device, without PINs, passwords and typed text.`}
       </Text>
       {commands.length > 0 ? (
         <YStack gap="$2">
@@ -60,7 +61,7 @@ export function CommandHistorySheet() {
         </YStack>
       ) : (
         <Text text="center" py="$4" color="$textMuted">
-          No recent commands.
+          {t`No recent commands.`}
         </Text>
       )}
       <SheetButtons>
@@ -72,7 +73,7 @@ export function CommandHistorySheet() {
             answer();
           }}
         >
-          Clear history
+          {t`Clear history`}
         </SheetButton>
       </SheetButtons>
     </BottomSheet>

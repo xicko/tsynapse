@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 export const maxArguments = 64;
 
 export type ParsedCommand =
@@ -24,7 +25,7 @@ function splitWords(text: string): ParsedCommand {
     if (!found) {
       return {
         problem:
-          text[start] === '\\' ? 'The command ends with a backslash.' : 'A quote is not closed.',
+          text[start] === '\\' ? t`The command ends with a backslash.` : t`A quote is not closed.`,
       };
     }
     const [, single, double, escaped, plain] = found;
@@ -43,9 +44,9 @@ export function parseCommand(text: string): ParsedCommand {
   const parsed = splitWords(text);
   if (parsed.words === undefined) return parsed;
   const words = parsed.words[0] === 'adb' ? parsed.words.slice(1) : parsed.words;
-  if (words.length === 0) return { problem: 'Enter a command, such as shell getprop.' };
+  if (words.length === 0) return { problem: t`Enter a command, such as shell getprop.` };
   if (words.length > maxArguments) {
-    return { problem: `Use at most ${maxArguments} words. Put quotes around the shell command.` };
+    return { problem: t`Use at most ${maxArguments} words. Put quotes around the shell command.` };
   }
   return { words };
 }
