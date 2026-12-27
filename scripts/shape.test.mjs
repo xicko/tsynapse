@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { findChangedMigrations, findForbiddenImports } from './shape.mjs';
+import { findForbiddenImports, findWrongMigrations } from './shape.mjs';
 import { withoutRepository } from './verify/tools.mjs';
 
 const internal = 'github.com/xicko/tsynapse/server/internal';
@@ -56,13 +56,13 @@ test('a migration of main stays as it is, and a new one may change', (t) => {
     });
   const migrations = join(folder, 'server/internal/database/migrations');
   const write = (name, text) => writeFileSync(join(migrations, name), text);
-  const names = () => findChangedMigrations(folder).map((line) => /(\d+)\.sql/.exec(line)[1]);
+  const names = () => findWrongMigrations(folder).map((line) => /(\d+)\.sql/.exec(line)[1]);
   mkdirSync(migrations, { recursive: true });
   for (const name of ['1.sql', '2.sql', '3.sql']) write(name, 'SELECT 1;\n');
   git('init', '--quiet', '--initial-branch=main');
   git('add', '.');
   git('commit', '--quiet', '--message=first');
-  assert.equal(findChangedMigrations(folder), undefined);
+  assert.equal(findWrongMigrations(folder), undefined);
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
 
   write('4.sql', 'SELECT 4;\n');
@@ -76,4 +76,13 @@ test('a migration of main stays as it is, and a new one may change', (t) => {
   git('add', '.');
   git('commit', '--quiet', '--message=third');
   assert.deepEqual(names(), ['1', '2']);
+
+  write('20261226223000_a.sql', 'SELECT 6;\n');
+  write('20261226223017_b.sql', 'SELECT 7;\n');
+  write('3_c.sql', 'SELECT 8;\n');
+  git('add', '.');
+  const [, , round, twin, ...more] = findWrongMigrations(folder);
+  assert.match(round, /20261226223000_a\.sql: has a time without seconds/);
+  assert.match(twin, /3_c\.sql: has the time of \S+\/3\.sql\./);
+  assert.deepEqual(more, []);
 });

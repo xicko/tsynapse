@@ -28,20 +28,39 @@ export function findForbiddenImports(sources) {
     );
 }
 
-export function findChangedMigrations(folder) {
+const versionOf = (file) => /(\d+)[^/]*\.sql$/.exec(file)?.[1] ?? '';
+
+const isOnMain = (file) =>
+  `${file}: is on main, so a hub may have run it already, and none runs it twice. ` +
+  'Take the change back and write a new migration.';
+
+const problemOfTime = (file, twin) => {
+  const reason = twin ? `has the time of ${twin}` : 'has a time without seconds';
+  return (
+    `${file}: ${reason}. Two branches that think of a time think of the same one. ` +
+    'Give it the time of now: date +%Y%m%d%H%M%S'
+  );
+};
+
+export function findWrongMigrations(folder) {
   const git = (...given) => {
     const { status, stdout } = spawnSync('git', given, { cwd: folder, encoding: 'utf8' });
     return status === 0 ? stdout.trim() : undefined;
   };
+  const filesOf = (...given) =>
+    git(...given, '--', migrations)
+      .split('\n')
+      .filter(Boolean);
   const base = git('merge-base', 'HEAD', 'origin/main');
   if (!base) return undefined;
-  const changed = ['diff', '--name-only', '--no-renames', '--diff-filter=MDT', base];
-  return git(...changed, '--', migrations)
-    .split('\n')
-    .filter(Boolean)
-    .map(
-      (file) =>
-        `${file}: is on main, so a hub may have run it already, and none runs it twice. ` +
-        'Take the change back and write a new migration.',
-    );
+  const against = ['diff', '--name-only', '--no-renames', base];
+  const all = filesOf('ls-files');
+  return [
+    ...filesOf(...against, '--diff-filter=MDT').map(isOnMain),
+    ...filesOf(...against, '--diff-filter=A').flatMap((file) => {
+      const version = versionOf(file);
+      const twin = all.find((other) => other !== file && versionOf(other) === version);
+      return twin || version.endsWith('00') ? [problemOfTime(file, twin)] : [];
+    }),
+  ];
 }
