@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"slices"
+	"syscall"
 
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -100,6 +102,8 @@ func runAgentHook(ctx context.Context, arguments []string, input io.Reader, _ io
 	if processes.OwnMark() != "" || !slices.Equal(arguments, []string{agenthooks.Claude}) {
 		return nil
 	}
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGHUP)
+	defer stop()
 	if err := passOn(ctx, input); err != nil {
 		say("%v", err)
 	}

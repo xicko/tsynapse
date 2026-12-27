@@ -64,10 +64,10 @@ func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
 	event := func(fields string) {
 		t.Helper()
 		said := filepath.Join(t.TempDir(), "event.json")
-		if err := os.WriteFile(said, []byte(`{"session_id":"0a1b2c3d-0000-4000-8000-000000000001","cwd":"/home/me/shop",`+fields+`}`), 0o600); err != nil {
+		if err := os.WriteFile(said, []byte(`{"session_id":"0a1b2c3d-0000-4000-8000-000000000001","cwd":"/home/me/shop","transcript_path":"`+said+`",`+fields+`}`), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		command := `env -u AGENT_SESSION_ID ` + tmux + ` -S ` + socket + ` new-session -d "printf '\033]2;Fix the cart\007'; until ` + tmux + ` display-message -p '#{pane_title}' | grep -q cart; do sleep 0.1; done; ` + strings.ReplaceAll(call, `"`, `\"`) + ` < ` + said + `; sleep 20"`
+		command := `env -u AGENT_SESSION_ID ` + tmux + ` -S ` + socket + ` new-session -d "printf '\033]2;✳ Fix the cart\007'; until ` + tmux + ` display-message -p '#{pane_title}' | grep -q cart; do sleep 0.1; done; ` + strings.ReplaceAll(call, `"`, `\"`) + ` < ` + said + `; sleep 20"`
 		if output, err := laptop.run(t, command); err != nil {
 			t.Fatalf("%v:\n%s", err, output)
 		}
@@ -87,6 +87,12 @@ func TestClaudeCodeInATmuxOfTheOwnerTellsTheHub(t *testing.T) {
 	event(`"hook_event_name":"Notification","notification_type":"permission_prompt"`)
 	until.True(t, "the hub tells that the agent waits", func() bool { return strings.Contains(told(), "Fix the cart: Claude Code on ") })
 	event(`"hook_event_name":"UserPromptSubmit"`)
+	until.Equal(t, "what the hub still tells", "", told)
+	event(`"hook_event_name":"Notification","notification_type":"permission_prompt"`)
+	until.True(t, "the hub tells that the agent waits again", func() bool { return strings.Contains(told(), "waits for your answer") })
+	if output, err := laptop.run(t, tmux+` -S `+socket+` kill-server`); err != nil {
+		t.Fatalf("%v:\n%s", err, output)
+	}
 	until.Equal(t, "what the hub still tells", "", told)
 	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall --when-busy end && cat "$HOME/.claude/settings.json"`); err != nil || strings.Contains(output, "agent-hook") {
 		t.Fatalf("%v, and the hooks after the removal are\n%s", err, output)

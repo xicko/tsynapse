@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -123,10 +124,44 @@ func TestAnAnswerInTheTerminalTakesTheMessageBack(t *testing.T) {
 	}
 }
 
+func TestNoMessageOutlivesItsAgent(t *testing.T) {
+	t.Parallel()
+	transcript := filepath.Join(t.TempDir(), "talk.jsonl")
+	if err := os.WriteFile(transcript, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, end := range map[string]func(stop func(), isThere *atomic.Bool){
+		"a signal ends the helper": func(stop func(), _ *atomic.Bool) { stop() },
+		"the agent is gone":        func(_ func(), isThere *atomic.Bool) { isThere.Store(false) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			hub, teller := desk(t)
+			var isThere atomic.Bool
+			isThere.Store(true)
+			teller.Agent = func() func() bool { return isThere.Load }
+			ctx, stop := context.WithCancel(t.Context())
+			defer stop()
+			ended := make(chan error, 1)
+			go func() {
+				ended <- teller.Tell(ctx, event(t, map[string]string{"hook_event_name": eventNews, "notification_type": needsYes, "transcript_path": transcript}))
+			}()
+			until.Equal(t, "what the hub heard", 1, func() int { return len(hub.states()) })
+			end(stop, &isThere)
+			if err := <-ended; err != nil {
+				t.Fatal(err)
+			}
+			if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
+				t.Fatalf("the hub heard %v, want %v", hub.states(), want)
+			}
+		})
+	}
+}
+
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)
-	for pane, want := range map[string]string{"✳ Fix the cart": "Fix the cart", "✳ Claude Code": "", "password: Tr0ub4dor&3": ""} {
+	for pane, want := range map[string]string{"✳ Fix the cart": "Fix the cart", "✳ Claude Code": "", "✳ password: Tr0ub4dor&3": "", "claude sell the shop": "", "desk": ""} {
 		teller.Here = func(context.Context) (tmux.Place, bool) {
 			return tmux.Place{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
 		}

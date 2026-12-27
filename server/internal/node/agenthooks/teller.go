@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -31,6 +30,8 @@ const (
 	lookEvery  = 5 * time.Second
 	waitsMost  = 12 * time.Hour
 	nameless   = "Claude Code"
+	signOfName = "✳ "
+	farewell   = 5 * time.Second
 )
 
 var errAway = errors.New("the hub does not answer")
@@ -44,10 +45,11 @@ type Teller struct {
 	Folder string
 	Here   func(ctx context.Context) (tmux.Place, bool)
 	Pause  time.Duration
+	Agent  func() (isThere func() bool)
 }
 
 func NewTeller(hub Hub, stateFolder string) *Teller {
-	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Here: tmux.Here, Pause: lookEvery}
+	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Here: tmux.Here, Pause: lookEvery, Agent: watchAgent}
 }
 
 type place struct {
@@ -79,11 +81,10 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 }
 
 func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) error {
-	began, agent := time.Now(), os.Getppid()
-	for clock.AwakeSince(began) < waitsMost && os.Getppid() == agent {
+	began, isThere := time.Now(), t.Agent()
+	for clock.AwakeSince(began) < waitsMost && ctx.Err() == nil && isThere() {
 		select {
 		case <-ctx.Done():
-			return nil
 		case <-time.After(t.Pause):
 		}
 		if t.noted(told.ID) != Waits {
@@ -94,7 +95,9 @@ func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) e
 		}
 	}
 	told.State = GoesOn
-	return errors.Join(t.forget(told.ID), t.report(ctx, told))
+	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), farewell)
+	defer cancel()
+	return errors.Join(t.forget(told.ID), t.report(last, told))
 }
 
 func lastChange(path string) time.Time {
@@ -131,9 +134,9 @@ func (t *Teller) report(ctx context.Context, told Told) error {
 }
 
 func titleIn(pane string) string {
-	title := strings.TrimSpace(strings.TrimLeftFunc(pane, func(letter rune) bool { return !unicode.IsLetter(letter) && !unicode.IsDigit(letter) }))
-	computer, _ := os.Hostname()
-	if title == nameless || title == computer || secrecy.Guess(title) != secrecy.Nothing {
+	title, isNamed := strings.CutPrefix(pane, signOfName)
+	title = strings.TrimSpace(title)
+	if !isNamed || title == nameless || secrecy.Guess(title) != secrecy.Nothing {
 		return ""
 	}
 	return shortened(title)

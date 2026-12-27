@@ -16,7 +16,7 @@ import (
 const (
 	agentCategory = "agents"
 	agentKey      = "terminal-agent:"
-	agentCounts   = 24 * time.Hour
+	agentCounts   = 12 * time.Hour
 	mostAgents    = 100
 
 	agentWaits  = "waits"
@@ -55,9 +55,8 @@ func (s *Service) tellAgent(ctx context.Context, input *AgentStateInput) (*core.
 	}
 	key := agentKey + caller.DeviceID + ":" + input.AgentID
 	if input.Body.State == agentGoesOn {
-		if s.byHand.forget(key) {
-			s.dependencies.Push.Withdraw(key)
-		}
+		s.byHand.forget(key)
+		s.dependencies.Push.Withdraw(key)
 		return nil, nil
 	}
 	now := s.dependencies.Now()
@@ -116,10 +115,8 @@ func (a *agentsByHand) note(key, deviceID string, now time.Time) bool {
 	return true
 }
 
-func (a *agentsByHand) forget(key string) bool {
+func (a *agentsByHand) forget(key string) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
-	_, isKnown := a.told[key]
 	delete(a.told, key)
-	return isKnown
 }

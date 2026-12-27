@@ -79,8 +79,9 @@ A node that offers `terminal` also lists the sessions in the account's own `tmux
 | `UserPromptSubmit`, `SessionEnd` | the message goes away |
 
 - **The hook runs `tsyn agent-hook`,** which tells the hub (`PUT /terminal-agents/{agentId}`) and ends. After "waits" it stays until the record of the conversation changes, looks at it every 5 seconds, and then takes the message back. A long command that was allowed changes it only at its end.
-- **Nothing that was asked or answered leaves the computer,** only the name of the session, of its folder and of its window in tmux. A name that looks like a secret is left out.
+- **Nothing that was asked or answered leaves the computer,** only the name of the session, of its folder and of its window in tmux. The title of a window counts only with the sign that Claude Code puts before it, because a shell can write a whole command there. A name that looks like a secret is left out.
+- **No message outlives its agent.** The program that waits takes it back before it ends: when the agent is gone, when the terminal is closed, and at a signal. The hub takes it back also when it was started anew and does not remember it. Only when the computer loses its power does it stay, for 12 hours at most.
 - **It never holds the agent up.** Claude Code does not wait for it, and it never fails.
 - **An agent of tsynapse is left out,** because its session tells the same already.
 - **A session that already runs** reads its changed settings by itself, as Claude Code describes it.
-- **The hub remembers it only in memory,** at most 100 agents of one computer, for a day.
+- **The hub remembers it only in memory,** at most 100 agents of one computer, for 12 hours.

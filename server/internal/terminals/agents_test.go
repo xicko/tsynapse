@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -62,15 +63,14 @@ func TestAnAgentThatGoesOnTakesItsOwnMessageBack(t *testing.T) {
 	key := r.lastTold().Key
 	r.device = "laptop"
 	r.agentTells(1, agentGoesOn, nil, http.StatusNoContent)
-	r.device = "desk"
-	r.agentTells(2, agentGoesOn, nil, http.StatusNoContent)
-	if back := r.fixture.Push.Withdrawn(); len(back) != 0 {
-		t.Fatalf("%v was taken back by another one", back)
+	if back := r.fixture.Push.Withdrawn(); slices.Contains(back, key) {
+		t.Fatalf("%v was taken back by another computer", back)
 	}
+	r.device = "desk"
+	r.service.byHand.forget(key)
 	r.agentTells(1, agentGoesOn, nil, http.StatusNoContent)
-	r.agentTells(1, agentGoesOn, nil, http.StatusNoContent)
-	if back := r.fixture.Push.Withdrawn(); len(back) != 1 || back[0] != key {
-		t.Fatalf("%v was taken back, want %s once", back, key)
+	if back := r.fixture.Push.Withdrawn(); !slices.Contains(back, key) {
+		t.Fatalf("a hub that does not remember it takes back only %v, not %s", back, key)
 	}
 }
 
