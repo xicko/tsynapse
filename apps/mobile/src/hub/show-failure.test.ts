@@ -4,7 +4,7 @@ import { UnreachableError } from './hub-fetch';
 import { failureLook } from './show-failure';
 
 const refused = new ApiError(409, { type: 'about:blank', detail: 'it is off' });
-const lost = new UnreachableError('The hub did not answer', undefined);
+const lost = new UnreachableError('POST', undefined);
 
 test.each([
   ['the hub refused', refused, 'Not confirmed', { title: 'Not sent', tone: 'error' }],
