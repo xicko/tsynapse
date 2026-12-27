@@ -58,6 +58,7 @@ export type DownloadRecord = CommonRecord & {
   readonly mediaType: string;
   readonly sha256: string;
   readonly finished: boolean;
+  readonly way?: 'direct' | 'hub' | undefined;
   readonly savedUri?: string | undefined;
   readonly savedIn?: string | undefined;
 };

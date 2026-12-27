@@ -76,6 +76,7 @@ function recordOf(transfer: NativeTransfer, sizes: GroupSizes): TransferRecord {
       mediaType: transfer.mediaType ?? '',
       sha256: transfer.sha256 ?? '',
       finished: phase === 'finished',
+      way: transfer.way ?? undefined,
       savedUri: transfer.savedUri ?? undefined,
       savedIn: transfer.savedIn ?? undefined,
     };

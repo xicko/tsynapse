@@ -256,6 +256,8 @@ describe('what is sent together', () => {
       { ...file, id: 'c', phase: 'moving', phaseBytes: 500 },
     );
     expect(textOf(engine)).toBe('Downloading, 2 of 40 files, 2.5 KB of 3 KB');
+    fakePhone.shows({ ...file, id: 'c', phase: 'moving', phaseBytes: 500, way: 'direct' });
+    expect(textOf(engine)).toMatch(/^Downloading straight from the sender, /);
     fakePhone.shows(
       { ...file, ...saved, id: 'a', savedIn: 'Download/tsynapse/Trip/maps' },
       { ...file, ...saved, id: 'b', savedIn: 'Pictures/tsynapse' },

@@ -8000,6 +8000,11 @@ msgstr "Энэ төхөөрөмжид татлаа"
 msgid "Downloading"
 msgstr "Татаж байна"
 
+#: apps/mobile/src/features/files/transfers/transfer-text.ts
+#, fuzzy
+msgid "Downloading straight from the sender"
+msgstr "Илгээгчээс шууд татаж байна"
+
 #: apps/mobile/src/features/files/file-details.tsx
 #: apps/mobile/src/features/files/group-details.tsx
 #, fuzzy

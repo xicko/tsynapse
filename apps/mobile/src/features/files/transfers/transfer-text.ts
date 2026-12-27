@@ -33,7 +33,9 @@ export function describeWaiting(record: TransferRecord, ...facts: readonly strin
 }
 
 export function describeMovement(record: TransferRecord): string {
-  if (record.kind === 'download') return t`Downloading`;
+  if (record.kind === 'download') {
+    return record.way === 'direct' ? t`Downloading straight from the sender` : t`Downloading`;
+  }
   const name = recipientOf(record);
   if (record.way === 'direct') return t`Sending straight to ${name}`;
   return record.recipientId ? t`Uploading to the hub for ${name}` : t`Uploading`;
