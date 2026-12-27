@@ -67,6 +67,10 @@ test('one command of the hub ends for good, and Docker keeps nothing that it pri
   assert.deepEqual(runs, ['compose run --rm -T --no-deps once "$@"']);
 });
 
+test('Postgres is one fixed image, so each release brings its repairs along', () => {
+  assert.match(services.database.image, /^postgres:18-alpine@sha256:[0-9a-f]{64}$/);
+});
+
 test('the data outlives the containers', () => {
   assert.deepEqual(Object.keys(volumes).sort(), ['database', 'files', 'socket']);
   assert.ok(services.database.volumes.includes('database:/var/lib/postgresql'));

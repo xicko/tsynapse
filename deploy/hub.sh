@@ -363,6 +363,7 @@ remove() {
     return
   fi
   agreed_to_lose_data "${2:-}"
+  postgres=$(database_image "$home/releases/$version")
   compose down --remove-orphans --volumes
   for folder in "$home"/releases/*; do
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true
@@ -372,7 +373,7 @@ remove() {
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true
-  say 'the hub, its data and its backups are gone. The image of Postgres stays in Docker, because something else may use it. Without that: docker image rm postgres:18-alpine'
+  say 'the hub, its data and its backups are gone. The image of Postgres stays in Docker, because something else may use it. Without that: docker image rm'" $postgres"
   say 'on each computer, tsyn uninstall removes the node'
 }
 

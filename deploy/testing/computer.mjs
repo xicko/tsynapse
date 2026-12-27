@@ -57,8 +57,10 @@ export class Computer {
     for (const [name, script] of Object.entries(tools)) {
       writeFileSync(join(this.tools, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     }
+    writeFileSync(join(this.folder, 'postgres'), '');
     this.docker = {
       images: [],
+      tagged: '[]',
       loose: [],
       stuck: [],
       schemas: {},
@@ -206,6 +208,10 @@ export class Computer {
 
   calls() {
     return readFileSync(join(this.folder, 'calls'), 'utf8').trim().split('\n');
+  }
+
+  get postgres() {
+    return readFileSync(join(this.folder, 'postgres'), 'utf8').split('\n').filter(Boolean);
   }
 
   backups() {

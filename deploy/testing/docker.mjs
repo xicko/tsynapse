@@ -137,6 +137,8 @@ function startHub(version) {
 
 function pack() {
   if (state.fullDisk) stop('no space left on device');
+  const postgres = words[words.indexOf('--entrypoint') + 2];
+  if (!imagesOfPostgres().includes(postgres)) appendFileSync(postgresPath, `${postgres}\n`);
   process.stdout.write(optionAfter('--volume').replace(/:\/release:ro$/, ''));
 }
 
@@ -154,6 +156,17 @@ function tagImage(id, version) {
   else state.images.push(version);
   rmSync(programsOf(version), { recursive: true, force: true });
   renameSync(programsOf(id), programsOf(version));
+}
+
+const postgresPath = join(folder, 'postgres');
+const imagesOfPostgres = () => readFileSync(postgresPath, 'utf8').split('\n').filter(Boolean);
+
+function changePostgres(image) {
+  const others = imagesOfPostgres().filter((one) => one !== image);
+  if (others.length === imagesOfPostgres().length) stop(`no image ${image}`);
+  if (action === 'rm') writeFileSync(postgresPath, others.map((one) => `${one}\n`).join(''));
+  else if (optionAfter('--format').includes('Tags')) console.log(state.tagged);
+  else console.log(image.split('@').at(-1));
 }
 
 function changeImages() {
@@ -194,6 +207,8 @@ if (command === 'info') {
   const [container, path] = action.split(':');
   if (path !== '/usr/share/tsynapse/programs') stop(`no ${path}`);
   cpSync(programsOf(container.replace('container-', '')), words.at(-1), { recursive: true });
+} else if (command === 'image' && words.at(-1).startsWith('postgres:')) {
+  changePostgres(words.at(-1));
 } else if (command === 'image') {
   changeImages();
 } else if (command === 'compose' && action !== 'version') {

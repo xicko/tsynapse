@@ -66,6 +66,7 @@ forget_old_releases() {
       continue
     fi
     if forget_image "$release"; then
+      forget_postgres "$folder"
       rm -rf "$folder" || true
     else
       say "Docker did not remove the old version $release. The next update tries it again"
@@ -78,9 +79,25 @@ forget_image() {
   docker image rm "tsynapse-hub:$1" >/dev/null 2>&1 || ! docker image inspect "tsynapse-hub:$1" >/dev/null 2>&1
 }
 
+forget_postgres() {
+  image=$(database_image "$1")
+  for release in "$version" "$previous"; do
+    [ "$image" != "$(database_image "$home/releases/$release")" ] || return 0
+  done
+  case $image in
+    *@sha256:*) ;;
+    *) return 0 ;;
+  esac
+  case $(docker image inspect --format '{{.RepoTags}}' "$image" 2>/dev/null) in
+    *postgres:*) ;;
+    *) docker image rm "$image" >/dev/null 2>&1 || true ;;
+  esac
+}
+
 show_room() {
-  docker system df -v --format '{{range .Images}}{{println "image" .Repository .Tag .Size}}{{end}}{{range .Volumes}}{{println "volume" .Name "-" .Size}}{{end}}' |
-    LC_ALL=C awk -v database="$(database_image "$home/releases/$version")" -v volumes="${project}_" '
+  postgres=$(docker image inspect --format '{{.Id}}' "$(database_image "$home/releases/$version")" 2>/dev/null || true)
+  docker system df -v --format '{{range .Images}}{{println "image" .Repository .Tag .Size .ID}}{{end}}{{range .Volumes}}{{println "volume" .Name "-" .Size}}{{end}}' |
+    LC_ALL=C awk -v database="$postgres" -v volumes="${project}_" '
       function bytes(size, unit) {
         unit = size
         sub(/^[0-9.]+/, "", unit)
@@ -90,7 +107,7 @@ show_room() {
         return size < 1e9 ? sprintf("%.0f MB", size / 1e6) : sprintf("%.1f GB", size / 1e9)
       }
       $1 == "image" && $2 == "tsynapse-hub" { releases += bytes($4) }
-      $1 == "image" && $2 ":" $3 == database { postgres += bytes($4) }
+      $1 == "image" && $5 != "" && index(database, $5) { postgres += bytes($4) }
       $1 == "volume" && index($2, volumes) == 1 { data += bytes($4) }
       END {
         if (NR == 0) exit 1

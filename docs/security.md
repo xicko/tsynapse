@@ -214,7 +214,7 @@ What to do about keys:
 
 - **No capabilities, a read-only file system and the user 10001.** Its Tailscale socket lets it ask and not change, as long as nobody makes 10001 a Tailscale operator.
 - **It shares the network of the host,** so Docker does not limit what it can reach. A published port would hide the address of the caller, and Docker opens such ports past the firewall. SELinux labels are off for this container, because they forbid the socket.
-- **Postgres has no network,** and nothing has a default password.
+- **Postgres has no network,** and nothing has a default password. Each release names one fixed image of it by its checksum, so an update of the hub brings the repairs of Postgres along.
 - **Whoever may use Docker on that computer** can read everything.
 
 ## Requests the hub makes
