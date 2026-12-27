@@ -6,11 +6,12 @@ import { YStack } from 'tamagui';
 
 import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { useNode } from '@/features/nodes/nodes-queries';
-import { useHasChat } from '@/features/notes/notes-queries';
+import { useChats } from '@/features/notes/notes-queries';
 import { openAddress } from '@/features/notes/open-address';
 import { openChat } from '@/features/notes/open-chat';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
+import { useAwaited } from '@/queries/awaited-parts';
 
 import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
@@ -71,8 +72,10 @@ function PowerWithoutProgram({ device }: DeviceProps) {
 }
 
 function ChatRow({ device }: DeviceProps) {
-  if (!useHasChat()(device.id)) return null;
-  return <Row title="Chat" icon={MessageCircle} onPress={() => openChat(device.id)} />;
+  const { data: chats = [], isLoading } = useChats();
+  useAwaited(isLoading);
+  if (!chats.some(({ deviceId }) => deviceId === device.id)) return null;
+  return <Row title="Chat" icon="messages" onPress={() => openChat(device.id)} />;
 }
 
 type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
