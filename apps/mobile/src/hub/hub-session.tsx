@@ -19,6 +19,7 @@ import { isLoopback } from './address';
 import { hubFetch } from './hub-fetch';
 import { createHubRoute, type HubRoute } from './hub-route';
 import { rememberHeard } from './last-heard';
+import { triedAgainLater } from './let-pass';
 import { followAppLifecycle } from './lifecycle';
 import { watchNetwork, type NetworkHandlers } from './network';
 import { createQueryClient } from './query-client';
@@ -57,12 +58,9 @@ function createSession(hubUrl: string): HubSession {
   const listeners = new Set<HubListener>();
   let over = false;
   const learnRoute = () =>
-    unwrap(api.GET('/me')).then(
-      (me) => {
-        if (!over) route.learn(me);
-      },
-      () => undefined,
-    );
+    unwrap(api.GET('/me')).then((me) => {
+      if (!over) route.learn(me);
+    }, triedAgainLater);
   const events = createEventsConnection(() => socketUrl(route.address(), eventsPath), {
     onQuiet: route.doubt,
     onReady: (ready) => {

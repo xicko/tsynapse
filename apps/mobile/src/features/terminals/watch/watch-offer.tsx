@@ -4,6 +4,7 @@ import { Button, confirm } from '@tsynapse/ui';
 import { Bell } from '@tamagui/lucide-icons';
 
 import { useComputers } from '@/features/agents/use-computers';
+import { toldElsewhere } from '@/hub/let-pass';
 
 import { useChangeAgentWatch, useSilentComputers } from './agent-watch-queries';
 
@@ -21,7 +22,7 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
       icon: 'ring',
     });
     if (!agrees) return;
-    for (const nodeId of silent) await mutateAsync({ nodeId, on: true }).catch(() => undefined);
+    for (const nodeId of silent) await mutateAsync({ nodeId, on: true }).catch(toldElsewhere);
   };
   return (
     <Button

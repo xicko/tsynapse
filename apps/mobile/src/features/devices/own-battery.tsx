@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useHub } from '@/hub/hub-session';
+import { triedAgainLater } from '@/hub/let-pass';
 import { unwrap } from '@/hub/unwrap';
 
 const onPower = new Set([BatteryState.CHARGING, BatteryState.FULL]);
@@ -36,7 +37,7 @@ export function OwnBattery() {
       ownId ??= (await unwrap(api.GET('/me'))).deviceId;
       await api.PUT('/devices/{deviceId}/battery', { params: { path: { deviceId: ownId } }, body });
     };
-    const send = () => void report().catch(() => undefined);
+    const send = () => void report().catch(triedAgainLater);
 
     send();
     const changes = [

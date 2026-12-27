@@ -1,5 +1,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
+import { worksWithoutIt } from '@/hub/let-pass';
+
 import { askForMicrophone, record } from './microphone';
 import { holdsSound, names, remove } from './recording-files';
 import { getEnglish, listen, readiness, recognize } from './recognizer';
@@ -15,7 +17,7 @@ export const engine: VoiceEngine | undefined = {
   keepAwake: (during, awake) => {
     const tag = `voice-${during}`;
     const change = awake ? activateKeepAwakeAsync(tag) : deactivateKeepAwake(tag);
-    change.catch(() => undefined);
+    change.catch(worksWithoutIt);
   },
   names,
   holdsSound,

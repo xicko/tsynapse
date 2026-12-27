@@ -1,11 +1,12 @@
-import type { MutationKey, MutationOptions, QueryClient } from '@tanstack/react-query';
+import type { MutationOptions, QueryClient } from '@tanstack/react-query';
 
-type KeyedMutation<Data> = MutationOptions<Data> & {
-  readonly mutationKey: MutationKey;
-};
+import { toldElsewhere } from '@/hub/let-pass';
+
+type KeyedMutation<Data> = MutationOptions<Data> &
+  Required<Pick<MutationOptions<Data>, 'mutationKey' | 'onError'>>;
 
 export function runMutation<Data>(queryClient: QueryClient, options: KeyedMutation<Data>): void {
   if (queryClient.isMutating({ mutationKey: options.mutationKey, exact: true }) > 0) return;
   const mutation = queryClient.getMutationCache().build(queryClient, options);
-  mutation.execute(undefined).catch(() => undefined);
+  mutation.execute(undefined).catch(toldElsewhere);
 }

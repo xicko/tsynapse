@@ -1,3 +1,4 @@
+import { triedAgainLater } from '@/hub/let-pass';
 import { retryDelay } from '@/hub/retry-delay';
 import { openSocket } from '@/hub/traffic';
 
@@ -100,12 +101,9 @@ export function createTerminalConnection(
   }
 
   function lookFor(attempt: number) {
-    handlers.stillExists().then(
-      (exists) => {
-        if (!exists && attempt === stream && state.kind === 'waiting') finish({ kind: 'gone' });
-      },
-      () => undefined,
-    );
+    handlers.stillExists().then((exists) => {
+      if (!exists && attempt === stream && state.kind === 'waiting') finish({ kind: 'gone' });
+    }, triedAgainLater);
   }
 
   function lose() {

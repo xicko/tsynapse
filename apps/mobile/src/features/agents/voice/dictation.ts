@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { addAtCaret } from '@/drafts/caret-store';
 import { throwIfAborted } from '@/features/files/on-device/aborted';
 import { newId } from '@/features/files/transfers/transfer';
+import { endsByItself } from '@/hub/let-pass';
 
 import { useLiveStore } from './live-store';
 import { followWords, prepareLiveText } from './live-text';
@@ -118,7 +119,7 @@ async function endPart(draft: string, reason: Reason): Promise<void> {
   ended.end();
   const before = stateOf().byDraft[draft];
   change(draft, { millis: (before?.millis ?? 0) + millis, reason });
-  await Promise.all([ended.microphone.stop().catch(() => undefined), ended.endLive?.()]);
+  await Promise.all([ended.microphone.stop().catch(endsByItself), ended.endLive?.()]);
 }
 
 export async function interrupt(draft: string, reason: Reason): Promise<void> {
@@ -157,7 +158,7 @@ async function recordPart(
     throw cause;
   }
   if (!isWanted() || AppState.currentState === 'background') {
-    await microphone.stop().catch(() => undefined);
+    await microphone.stop().catch(endsByItself);
     undo();
     return;
   }

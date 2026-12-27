@@ -1,6 +1,8 @@
 import { onlineManager } from '@tanstack/react-query';
 import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network';
 
+import { triedAgainLater } from './let-pass';
+
 export type NetworkHandlers = {
   readonly onLost: () => void;
   readonly onChanged: () => void;
@@ -17,11 +19,8 @@ export function watchNetwork({ onLost, onChanged }: NetworkHandlers): () => void
     else if (changed) onChanged();
   };
   const subscription = addNetworkStateListener(apply);
-  void getNetworkStateAsync().then(
-    (state) => {
-      if (known === undefined) apply(state);
-    },
-    () => undefined,
-  );
+  void getNetworkStateAsync().then((state) => {
+    if (known === undefined) apply(state);
+  }, triedAgainLater);
   return () => subscription.remove();
 }

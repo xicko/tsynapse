@@ -3,6 +3,8 @@ import { requireNativeView } from 'expo';
 import { useEffect, useState } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
 
+import { worksWithoutIt } from '@/hub/let-pass';
+
 import { beat, columns, type SpriteProps } from './sprite-sheet';
 
 type OwnProps = Omit<SpriteProps, 'source' | 'size'> & {
@@ -22,10 +24,7 @@ function useFile(source: number): string | undefined {
   useEffect(() => {
     if (asset.localUri) return undefined;
     let isWanted = true;
-    asset.downloadAsync().then(
-      () => isWanted && setLoaded(asset),
-      () => undefined,
-    );
+    asset.downloadAsync().then(() => isWanted && setLoaded(asset), worksWithoutIt);
     return () => {
       isWanted = false;
     };

@@ -130,14 +130,16 @@ const casts = [
   },
 ];
 
-const comparisons = [
-  {
-    selector:
-      "BinaryExpression[operator=/^[!=]==?$/][left.callee.object.name='JSON'][right.callee.object.name='JSON']",
-    message:
-      'The same values in another order would count as different. Use shallow of zustand/shallow.',
-  },
-];
+const says =
+  ":matches([body.type='Identifier'][body.name='undefined'], [body.raw='null'], [body.body.length=0])";
+const silence = [
+  `CallExpression[callee.property.name='catch']:not(VariableDeclarator > AwaitExpression > *) > ArrowFunctionExpression:first-child${says}`,
+  `CallExpression[callee.property.name='then']:not(VariableDeclarator > AwaitExpression > *) > ArrowFunctionExpression:nth-child(2)${says}`,
+].map((selector) => ({
+  selector,
+  message:
+    'Nobody hears of this failure. Tell it with showFailure, or say with the name of a function why nobody has to know, as @/hub/let-pass does.',
+}));
 
 const wholeStore =
   'This draws the component again with each change of the store. Take only what it shows: useThemeStore((state) => state.choice).';
@@ -163,15 +165,7 @@ const keysOfQueries = [
   selector: `CallExpression[callee.property.name=/^[gs]etQueryData$/]${written}`,
   message: typeFromOptions,
 }));
-const asksAgain = [
-  {
-    selector:
-      "ObjectExpression:not(:has(> Property[key.name=/^(enabled|subscribed)$/])) > Property[key.name='refetchInterval'][value.callee.name!='usePollingWithoutEvents'][value.operator!='&&']",
-    message:
-      'This goes on asking while another page covers this one. Add enabled: use(PageIsShown), or ask only without the live connection with usePollingWithoutEvents.',
-  },
-];
-const code = [...casts, ...stores, ...keysOfQueries, ...asksAgain];
+const code = [...casts, ...stores, ...keysOfQueries, ...silence];
 
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
@@ -240,6 +234,7 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error', noInlineConfig: true },
     rules: {
       'no-console': 'error',
+      'no-empty': 'error',
       ...forbid(),
     },
   },

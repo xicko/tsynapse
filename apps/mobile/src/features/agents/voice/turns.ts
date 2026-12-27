@@ -1,3 +1,5 @@
+import { toldElsewhere } from '@/hub/let-pass';
+
 let queue: Promise<unknown> = Promise.resolve();
 
 export function takeTurn<Result>(work: () => Promise<Result>): Promise<Result> {
@@ -10,6 +12,6 @@ export async function whenNoneWaits(): Promise<void> {
   let last: Promise<unknown>;
   do {
     last = queue;
-    await last.catch(() => undefined);
+    await last.catch(toldElsewhere);
   } while (last !== queue);
 }

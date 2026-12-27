@@ -7,6 +7,7 @@ import { decodeBase64, encodeBase64, type Bytes } from '@/features/terminals/con
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { endsByItself } from '@/hub/let-pass';
 import { unwrap } from '@/hub/unwrap';
 
 import { useRemoteStore } from '../remote-store';
@@ -74,7 +75,7 @@ export function useScreen(device: Device) {
       close: (screenId) => {
         const path = { screenId };
         void ignoreMissing(api.DELETE('/screens/{screenId}', { params: { path } })).catch(
-          () => undefined,
+          endsByItself,
         );
       },
       onPacket: (bytes) =>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { hasUnfinishedWork } from '@/desktop/unfinished-work';
 import { findHubProblem } from '@/hub/check-hub';
+import { onlyWhenStopped } from '@/hub/let-pass';
 
 import { loadPage, loadPageOnce } from './load-page';
 
@@ -26,12 +27,9 @@ export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    look(hubUrl, signal).then(
-      (found) => {
-        if (!signal.aborted) setFinding(found);
-      },
-      () => undefined,
-    );
+    look(hubUrl, signal).then((found) => {
+      if (!signal.aborted) setFinding(found);
+    }, onlyWhenStopped);
     return () => controller.abort();
   }, [attempt, hubUrl]);
 

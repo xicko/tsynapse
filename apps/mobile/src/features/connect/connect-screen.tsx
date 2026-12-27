@@ -8,6 +8,7 @@ import { View, YStack } from 'tamagui';
 import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
+import { onlyWhenStopped } from '@/hub/let-pass';
 
 import { FoundHubs } from './found-hubs';
 import { HubAddressForm } from './hub-address-form';
@@ -25,13 +26,10 @@ function useServingHub(onFound: (hubUrl: string) => void): boolean {
     const origin = servingOrigin();
     if (origin === undefined) return undefined;
     const controller = new AbortController();
-    findHubProblem(origin, controller.signal).then(
-      (problem) => {
-        if (problem === undefined) onFound(origin);
-        else setLooking(false);
-      },
-      () => undefined,
-    );
+    findHubProblem(origin, controller.signal).then((problem) => {
+      if (problem === undefined) onFound(origin);
+      else setLooking(false);
+    }, onlyWhenStopped);
     return () => controller.abort();
   }, [onFound]);
 

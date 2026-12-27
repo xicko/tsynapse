@@ -10,6 +10,7 @@ import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
+import { triedAgainLater } from '@/hub/let-pass';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { AttachButton } from '../attachments/attach-button';
@@ -43,7 +44,7 @@ function useHold({ session, message }: QueuedMessageRequest) {
   const isSaved = useRef(false);
   const { id, revision = 1 } = message;
   const hold = useEffectEvent((editing: boolean) => {
-    editMessage(api, session.id, id, { revision, editing }).catch(() => undefined);
+    editMessage(api, session.id, id, { revision, editing }).catch(triedAgainLater);
   });
   const release = useEffectEvent(() => {
     if (!isSaved.current) hold(false);
