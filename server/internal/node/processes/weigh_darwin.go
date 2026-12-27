@@ -5,6 +5,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/xicko/tsynapse/server/internal/node/systemlibrary"
 )
 
@@ -26,6 +28,8 @@ type clockRate struct {
 	denominator uint32
 }
 
+var rateOfAppleSilicon = clockRate{numerator: 125, denominator: 3}
+
 type usageReader struct {
 	read func(process, version int, usage *usageOfProcess) int32
 	rate clockRate
@@ -39,6 +43,9 @@ var openUsageReader = sync.OnceValues(func() (*usageReader, error) {
 	}
 	if failed := readRate(&opened.rate); failed != 0 || opened.rate.denominator == 0 {
 		return nil, fmt.Errorf("read the rate of the clock: error %d", failed)
+	}
+	if isTranslated, err := unix.SysctlUint32("sysctl.proc_translated"); err == nil && isTranslated == 1 {
+		opened.rate = rateOfAppleSilicon
 	}
 	return opened, nil
 })
