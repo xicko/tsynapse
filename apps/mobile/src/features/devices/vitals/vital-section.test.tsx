@@ -71,6 +71,8 @@ test('what a computer cannot measure is not zero', async () => {
   await openComputer();
   expect(await screen.findByText('23%')).toBeOnTheScreen();
   expect(screen.getAllByText('Not available')).toHaveLength(4);
+  expect(screen.getByRole('button', { name: /^Processor/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Temperature/ })).not.toBeOnTheScreen();
 });
 
 test('an older computer says why it has no numbers', async () => {

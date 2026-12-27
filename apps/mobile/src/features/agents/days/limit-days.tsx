@@ -16,7 +16,7 @@ export function LimitDays({ account: { id, limits } }: LimitDaysProps) {
   return (
     <DaysChart
       label="Used of the limits on each day"
-      empty="Nothing was used in the last 7 days, or it was not read yet."
+      empty="Nothing is known of these days yet."
       format={inPercent}
       lines={lines}
       query={query}

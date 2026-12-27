@@ -16,7 +16,7 @@ import { useIsOwn } from '../history/use-is-own';
 import { LargestPrograms } from '../running/largest-programs';
 
 import { VitalChart } from './vital-chart';
-import type { VitalPart } from './vital-line';
+import { wasMeasured, type VitalPart } from './vital-line';
 import { isHidden, isTooOld, useVitalHistory, useVitals } from './vital-queries';
 import { VitalRow, VitalWords } from './vital-row';
 import { notAvailable, runsFor, wordsOf } from './vital-words';
@@ -59,6 +59,9 @@ function Vitals({ device, isConnected }: VitalsProps) {
     <FactSection title={title}>
       {rows.map(({ part, label }) => {
         const words = vitals && wordsOf[part](vitals);
+        if (vitals && !words && !wasMeasured(part, history)) {
+          return <VitalWords key={part} label={label} value={notAvailable} isKnown={false} />;
+        }
         return (
           <VitalRow
             key={part}

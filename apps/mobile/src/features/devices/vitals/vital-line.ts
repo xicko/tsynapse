@@ -55,6 +55,9 @@ export function lineOf(part: VitalPart, history: SteppedHistory) {
   return { points, ...rangeOf(part, history) };
 }
 
+export const wasMeasured = (part: VitalPart, history: SteppedHistory | undefined): boolean =>
+  history !== undefined && lineOf(part, history).points.some(({ value }) => value !== undefined);
+
 export function chartOf(part: VitalPart, history: SteppedHistory) {
   const lines: readonly Line[] = readings[part].map(({ name, read }) => ({
     name,
