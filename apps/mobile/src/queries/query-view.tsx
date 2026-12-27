@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, FadeIn, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactElement, type ReactNode } from 'react';
+import { ScrollView } from 'react-native';
 import { getTokenValue } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
@@ -65,6 +66,21 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
   );
 }
 
+const wholePage = { flexGrow: 1 } as const;
+
+type StateInItsPlaceProps = Required<Pick<QueryViewProps<unknown>, 'fits'>> & {
+  readonly children: ReactElement;
+};
+
+function StateInItsPlace({ fits, children }: StateInItsPlaceProps) {
+  if (fits === 'content') return children;
+  return (
+    <ScrollView alwaysBounceVertical={false} contentContainerStyle={wholePage}>
+      {children}
+    </ScrollView>
+  );
+}
+
 function QueryStates<Data>({
   query,
   loading,
@@ -84,14 +100,18 @@ function QueryStates<Data>({
   const retry = () => void refetch();
   const isAway = away || reach !== 'ok';
 
-  if (gone && isGone(error)) return <ErrorState {...gone} />;
+  const inItsPlace = (state: ReactElement) => (
+    <StateInItsPlace fits={fits}>{state}</StateInItsPlace>
+  );
+
+  if (gone && isMissing(error)) return inItsPlace(<ErrorState {...gone} />);
   if (data === undefined && problem && isRefused(error)) {
-    return <ErrorState title={t`Not allowed`} message={sentence(problem)} />;
+    return inItsPlace(<ErrorState title={t`Not allowed`} message={sentence(problem)} />);
   }
   if (data === undefined && isAway)
-    return <HubAway isPage={fits === 'page'} reach={reach} onRetry={retry} />;
+    return inItsPlace(<HubAway isPage={fits === 'page'} reach={reach} onRetry={retry} />);
   if (data === undefined && problem) {
-    return <ErrorState title={failed} message={problem} onRetry={retry} />;
+    return inItsPlace(<ErrorState title={failed} message={problem} onRetry={retry} />);
   }
   const loaded =
     data === undefined ? undefined : (
