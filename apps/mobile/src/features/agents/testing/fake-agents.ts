@@ -363,6 +363,7 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-todos', { items: [] });
     hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/tmux-sessions', { complete: true, items: [] });
+    hub.answer('get', '/test-phones', { items: [] });
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
     hub.answer('get', '/agent-question-choices', { items: [], obstacles: [] });

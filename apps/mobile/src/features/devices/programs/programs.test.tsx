@@ -35,6 +35,7 @@ beforeEach(() => {
   hub.answer('get', '/devices', { items: [mini] });
   hub.answer('get', '/devices/{deviceId}', mini);
   hub.answer('get', '/devices/{deviceId}/packages', kept);
+  hub.answer('get', '/package-lists', { items: [] });
 });
 
 test('the page of a computer leads to its programs, which can be searched', async () => {
