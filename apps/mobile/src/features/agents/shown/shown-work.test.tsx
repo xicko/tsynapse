@@ -64,6 +64,28 @@ test('in everything a cut output is asked for once its row stayed on the screen'
   await waitFor(() => expect(asked()).toBe(1), { timeout: staysBeforeLoading * 10 });
 });
 
+test('a request beside another call of the same tool can be seen in the answers', async () => {
+  show('answers');
+  const call = { kind: 'tool', tool: 'Bash', action: 'run' } as const;
+  await open(
+    { ...call, call: 'one', about: 'make one' },
+    { ...call, call: 'two', about: 'make two' },
+    { kind: 'state', text: 'waiting', tool: 'Bash', detail: 'waiting for an answer' },
+  );
+  expect(screen.getByText(/^Bash: waiting for an answer/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /make/ })).toBeNull();
+});
+
+test('a link to a step shows it in the answers, and only this one', async () => {
+  show('answers');
+  const session = agents.session({ state: 'idle' });
+  const steps = [...ran('one', 'first output'), ...ran('two', 'second output')];
+  agents.write(session, { kind: 'prompt', text: 'Build it' }, ...steps, { text: 'It is built.' });
+  await agents.open(`/agents/${session.id}?at=4`);
+  expect(await screen.findByRole('button', { name: /Ran make two/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /make one/ })).toBeNull();
+});
+
 test('the key goes from one to the next and begins again', () => {
   const seen = [0, 1, 2].map(() => {
     const { value } = afterShown();

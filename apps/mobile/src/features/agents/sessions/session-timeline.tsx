@@ -89,7 +89,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
 
   const shown = useShownWorkStore((state) => state.shown);
   const all = timelineRows(events, { newsAfter, pageStarts, live });
-  const rows = shownRows(all, shown);
+  const rows = shownRows(all, shown, from);
   const unseen = countNewer(rows, looked);
   useKeepPlace(rows, end);
   useShownKey(focused && isShown);

@@ -1,7 +1,7 @@
 import type { AgentEvent } from '@tsynapse/api';
 
 import { firstEventOf, isStep, statusOf, type Entry, type Step } from '../sessions/steps/step';
-import type { StepsRow, TimelineRow } from '../sessions/timeline-rows';
+import { endsTurn, type StepsRow, type TimelineRow } from '../sessions/timeline-rows';
 
 import type { ShownWork } from './shown-work';
 
@@ -10,14 +10,13 @@ const eventsOf = (entry: Entry): readonly AgentEvent[] =>
     ? [entry.started, ...entry.notes, entry.ended].filter((event) => event !== undefined)
     : [entry.note];
 
-const waits = (entry: Entry) => isStep(entry) && statusOf(entry) === 'waiting';
-
 const isNote = ({ kind, tool, asked }: AgentEvent) => kind === 'state' && Boolean(tool) && !asked;
 
-function onlyWhatWaits(row: StepsRow): readonly StepsRow[] {
-  const entries = row.entries.filter(waits);
-  return entries.length > 0 ? [{ ...row, entries, events: entries.flatMap(eventsOf) }] : [];
-}
+const goesOn = (event: AgentEvent) =>
+  endsTurn(event) || (event.kind === 'state' && Boolean(event.tool) && event.text === 'working');
+
+const lastGoingOn = (rows: readonly TimelineRow[]) =>
+  rows.flatMap(({ events }) => events.filter(goesOn)).at(-1)?.sequence ?? 0;
 
 function eachOnItsOwn(row: StepsRow): readonly StepsRow[] {
   return row.entries.map((entry, index) => ({
@@ -29,17 +28,35 @@ function eachOnItsOwn(row: StepsRow): readonly StepsRow[] {
   }));
 }
 
-function inAnswers(row: TimelineRow): readonly TimelineRow[] {
-  if (row.kind === 'steps') return onlyWhatWaits(row);
-  return row.kind === 'helper' || (row.kind === 'event' && isNote(row.events[0])) ? [] : [row];
+function answersOf(
+  rows: readonly TimelineRow[],
+  sought: number | undefined,
+): readonly TimelineRow[] {
+  const wentOnAt = lastGoingOn(rows);
+  const isSought = ({ events }: TimelineRow) => events.some(({ sequence }) => sequence === sought);
+  const waits = (event: AgentEvent | undefined) =>
+    event !== undefined && event.text === 'waiting' && event.sequence > wentOnAt;
+  const waitsIn = (entry: Entry) =>
+    isStep(entry) ? statusOf(entry) === 'waiting' && waits(entry.notes.at(-1)) : waits(entry.note);
+  return rows.flatMap<TimelineRow>((row) => {
+    if (row.kind === 'steps') {
+      return eachOnItsOwn(row).filter((own) => isSought(own) || own.entries.some(waitsIn));
+    }
+    const isWork = row.kind === 'helper' || (row.kind === 'event' && isNote(row.events[0]));
+    return isWork && !isSought(row) && !waits(row.events[0]) ? [] : [row];
+  });
 }
 
-export function shownRows(rows: readonly TimelineRow[], shown: ShownWork): readonly TimelineRow[] {
+export function shownRows(
+  rows: readonly TimelineRow[],
+  shown: ShownWork,
+  sought?: number,
+): readonly TimelineRow[] {
   if (shown === 'steps') return rows;
   if (shown === 'everything') {
     return rows.flatMap<TimelineRow>((row) => (row.kind === 'steps' ? eachOnItsOwn(row) : [row]));
   }
-  const said = rows.flatMap(inAnswers);
+  const said = answersOf(rows, sought);
   return said.at(-1)?.kind === 'news' ? said.slice(0, -1) : said;
 }
 

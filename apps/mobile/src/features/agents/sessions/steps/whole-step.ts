@@ -2,6 +2,7 @@ import type { AgentEvent } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState } from 'react';
 
+import { PageIsShown } from '@/events/shown-age';
 import { useHub } from '@/hub/hub-session';
 
 import { agentKeys } from '../../keys';
@@ -21,13 +22,16 @@ type Loading = { readonly mayLoad: boolean; readonly keptFor?: number };
 
 function useLoading(): Loading {
   const comesByItself = useOpensAll();
+  const isPageShown = use(PageIsShown);
   const [hasStayed, setHasStayed] = useState(false);
   useEffect(() => {
     if (!comesByItself) return undefined;
     const timer = setTimeout(() => setHasStayed(true), staysBeforeLoading);
     return () => clearTimeout(timer);
   }, [comesByItself]);
-  return comesByItself ? { mayLoad: hasStayed, keptFor: keptAwayFromScreen } : { mayLoad: true };
+  return comesByItself
+    ? { mayLoad: hasStayed && isPageShown, keptFor: keptAwayFromScreen }
+    : { mayLoad: true };
 }
 
 function useWholeEvent(event: AgentEvent | undefined, { mayLoad, keptFor }: Loading) {
