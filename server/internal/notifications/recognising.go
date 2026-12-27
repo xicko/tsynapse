@@ -34,7 +34,7 @@ func (a *announcer) recall(ctx context.Context) error {
 	return nil
 }
 
-func (a *announcer) recognise(ctx context.Context, arrived arrivals) (news []arrival) {
+func (a *announcer) recognise(ctx context.Context, arrived arrivals) (news, originals []arrival) {
 	var copies []copied
 	var learned []sharer
 	var needless []string
@@ -52,8 +52,12 @@ func (a *announcer) recognise(ctx context.Context, arrived arrivals) (news []arr
 	}
 	for _, item := range arrived.items {
 		result := note(a.sighting(deviceID, item.content, item.id, !item.dismissed && !item.silent && !item.isUpdate))
-		if result.copyOf != uuid.Nil && !item.isUpdate {
+		switch {
+		case item.isUpdate:
+		case result.copyOf != uuid.Nil:
 			copies = append(copies, copied{id: item.id, original: result.copyOf})
+		case !item.dismissed:
+			originals = append(originals, item)
 		}
 		if result.rings {
 			item.event = result.event
@@ -64,7 +68,7 @@ func (a *announcer) recognise(ctx context.Context, arrived arrivals) (news []arr
 	for _, key := range needless {
 		a.push.WithdrawFrom(deviceID, key)
 	}
-	return news
+	return news, originals
 }
 
 func (a *announcer) sighting(deviceID string, content NotificationContent, id uuid.UUID, isLoud bool) sighting {

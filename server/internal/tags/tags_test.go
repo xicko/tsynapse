@@ -190,6 +190,7 @@ func TestTagsAreRefused(t *testing.T) {
 		"an unknown device":  {"name": "Desk", "action": core.Action{Kind: core.ActionWake, DeviceID: "other"}},
 		"an unknown action":  {"name": "Desk", "action": map[string]any{"kind": "explode"}},
 		"a message":          {"name": "Desk", "action": core.Action{Kind: core.ActionMessage, Text: "Hello"}},
+		"a ringing phone":    {"name": "Desk", "action": core.Action{Kind: core.ActionRing, DeviceID: "n1"}},
 		"no action":          {"name": "Desk"},
 		"a name of one zero": {"name": "\x00", "action": wakeDesk},
 	} {

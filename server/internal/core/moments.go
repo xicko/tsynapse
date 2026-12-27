@@ -9,11 +9,14 @@ const (
 	MomentDeviceOff MomentKind = "device-off"
 	MomentHome      MomentKind = "home"
 	MomentAway      MomentKind = "away"
+	MomentMessage   MomentKind = "message"
 )
 
 type Moment struct {
 	Kind     MomentKind
 	DeviceID string
+	AppID    string
+	Texts    []string
 }
 
 type TellMoment func(moment Moment)

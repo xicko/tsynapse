@@ -36,18 +36,28 @@ type StopRingingInput struct {
 }
 
 func (s *Service) ring(ctx context.Context, input *RingDeviceInput) (*core.Empty, error) {
-	err := s.askToRing(ctx, input.DeviceID, input.Body.Silently)
+	caller, _ := identity.FromContext(ctx)
+	title := core.CallerName(ctx, s.dependencies.Devices, caller) + " looks for this phone"
+	return nil, s.askToRing(ctx, input.DeviceID, title, input.Body.Silently)
+}
+
+func (s *Service) Ring(ctx context.Context, deviceID, title string) error {
+	return s.askToRing(ctx, deviceID, title, false)
+}
+
+func (s *Service) askToRing(ctx context.Context, deviceID, title string, silently bool) error {
+	err := s.sendRing(ctx, deviceID, title, silently)
 	outcome := core.Succeeded
 	if err != nil {
 		outcome = core.Failed
 	}
-	if recorded := s.dependencies.Audit.Record(context.WithoutCancel(ctx), ringAction, input.DeviceID, outcome); recorded != nil {
-		s.dependencies.Logger.Error("record that a device was asked to ring", "device", input.DeviceID, "error", recorded)
+	if recorded := s.dependencies.Audit.Record(context.WithoutCancel(ctx), ringAction, deviceID, outcome); recorded != nil {
+		s.dependencies.Logger.Error("record that a device was asked to ring", "device", deviceID, "error", recorded)
 	}
-	return nil, err
+	return err
 }
 
-func (s *Service) askToRing(ctx context.Context, deviceID string, silently bool) error {
+func (s *Service) Ringable(ctx context.Context, deviceID string) error {
 	phones, err := s.queries.ListPushTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID})
 	if err != nil {
 		return fmt.Errorf("find the app on a device: %w", err)
@@ -55,13 +65,19 @@ func (s *Service) askToRing(ctx context.Context, deviceID string, silently bool)
 	if s.dependencies.Config.FCMCredentialsFile == "" || !slices.ContainsFunc(phones, func(phone store.ListPushTokensRow) bool { return phone.Accepts == acceptsData }) {
 		return huma.Error409Conflict("this device cannot ring. It needs Android and the tsynapse app, opened there once")
 	}
-	caller, _ := identity.FromContext(ctx)
+	return nil
+}
+
+func (s *Service) sendRing(ctx context.Context, deviceID, title string, silently bool) error {
+	if err := s.Ringable(ctx, deviceID); err != nil {
+		return err
+	}
 	way, does := ringSound, "It rings"
 	if silently {
 		way, does = ringLight, "Its light blinks"
 	}
-	err = s.Send(ctx, core.Message{
-		Title:        core.CallerName(ctx, s.dependencies.Devices, caller) + " looks for this phone",
+	err := s.Send(ctx, core.Message{
+		Title:        title,
 		Body:         does + " until you press Stop, or for 2 minutes",
 		Category:     ringCategory,
 		Key:          ringKey + deviceID,

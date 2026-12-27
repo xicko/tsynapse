@@ -28,7 +28,8 @@ type arrivals struct {
 }
 
 func (s *Service) announce(ctx context.Context, arrived arrivals) {
-	news := s.announcer.recognise(ctx, arrived)
+	news, originals := s.announcer.recognise(ctx, arrived)
+	s.tellMoments(arrived.sender.DeviceID, originals)
 	if len(arrived.items) > 0 {
 		newest := slices.MaxFunc(arrived.items, func(one, other arrival) int { return bytes.Compare(one.id[:], other.id[:]) })
 		s.events.Publish(events.NotificationCreated, events.NotificationData{

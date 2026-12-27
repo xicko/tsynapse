@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/rules/store"
+	"github.com/xicko/tsynapse/server/internal/secrecy"
 )
 
 func cleanName(text string) (string, error) {
@@ -22,6 +24,16 @@ func cleanName(text string) (string, error) {
 }
 
 func (s *Service) encodeTrigger(ctx context.Context, trigger RuleTrigger) ([]byte, error) {
+	trigger.AppID, trigger.Words = strings.TrimSpace(trigger.AppID), strings.TrimSpace(trigger.Words)
+	if trigger.Kind == core.MomentMessage {
+		if err := checkMessage(trigger); err != nil {
+			return nil, err
+		}
+		return encode(trigger)
+	}
+	if trigger != (RuleTrigger{Kind: trigger.Kind, DeviceID: trigger.DeviceID}) {
+		return nil, refused("trigger", "only a message has an app and words")
+	}
 	_, err := s.devices.Find(ctx, trigger.DeviceID)
 	if errors.Is(err, core.ErrNotFound) {
 		return nil, refused("trigger.deviceId", "expected the id of a device of this tailnet")
@@ -39,6 +51,33 @@ func (s *Service) encodeTrigger(ctx context.Context, trigger RuleTrigger) ([]byt
 		}
 	}
 	return encode(trigger)
+}
+
+func checkMessage(trigger RuleTrigger) error {
+	switch {
+	case trigger.DeviceID != "":
+		return refused("trigger.deviceId", "a message may come from any device")
+	case trigger.Words == "" && trigger.AppID == "":
+		return refused("trigger.words", "expected words or an app")
+	case trigger.Words != "" && startOf(trigger.Words) == "":
+		return refused("trigger.words", "expected a letter or a digit")
+	case strings.ContainsRune(trigger.AppID+trigger.Words, 0):
+		return refused("trigger", "expected text without a zero character")
+	}
+	return nil
+}
+
+func startOf(words string) string {
+	return strings.TrimRight(secrecy.Folded(words), " ")
+}
+
+func fits(trigger RuleTrigger, moment core.Moment) bool {
+	if trigger.AppID != "" && !strings.EqualFold(trigger.AppID, moment.AppID) {
+		return false
+	}
+	return trigger.Words == "" || slices.ContainsFunc(moment.Texts, func(text string) bool {
+		return strings.Contains(secrecy.Folded(text), startOf(trigger.Words))
+	})
 }
 
 func (s *Service) encodeActions(ctx context.Context, wanted []core.Action) ([]byte, error) {

@@ -38,12 +38,14 @@ func (s *Service) try(ctx context.Context, input *PathInput) (*core.Output[RuleT
 }
 
 func (s *Service) obstacle(ctx context.Context, row store.Rule, trigger RuleTrigger) (string, error) {
-	_, err := s.devices.Find(ctx, trigger.DeviceID)
-	if errors.Is(err, core.ErrNotFound) {
-		return "The device that starts it is gone", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("find the device of a rule: %w", err)
+	if trigger.DeviceID != "" {
+		_, err := s.devices.Find(ctx, trigger.DeviceID)
+		if errors.Is(err, core.ErrNotFound) {
+			return "The device that starts it is gone", nil
+		}
+		if err != nil {
+			return "", fmt.Errorf("find the device of a rule: %w", err)
+		}
 	}
 	return s.refusal(ctx, row, trigger)
 }

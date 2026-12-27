@@ -11,7 +11,7 @@ SELECT * FROM rules WHERE id = $1 AND login = $2;
 SELECT * FROM rules
 WHERE enabled
   AND trigger ->> 'kind' = sqlc.arg('kind')::text
-  AND trigger ->> 'deviceId' = sqlc.arg('device_id')::text
+  AND coalesce(trigger ->> 'deviceId', sqlc.arg('device_id')::text) = sqlc.arg('device_id')::text
 ORDER BY id;
 
 -- name: CreateRule :one

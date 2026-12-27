@@ -79,7 +79,8 @@ func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echo
 }
 
 func (a *announcer) announce(ctx context.Context, arrived arrivals) {
-	a.tell(ctx, arrived, a.recognise(ctx, arrived))
+	news, _ := a.recognise(ctx, arrived)
+	a.tell(ctx, arrived, news)
 }
 
 func (a *announcer) tell(ctx context.Context, arrived arrivals, news []arrival) {

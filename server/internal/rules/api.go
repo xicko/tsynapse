@@ -15,8 +15,10 @@ import (
 const group = "rules"
 
 type RuleTrigger struct {
-	Kind     core.MomentKind `json:"kind" enum:"device-on,device-off,home,away" doc:"home and away: the phone comes home or leaves. Only the owner of the phone can use them"`
-	DeviceID string          `json:"deviceId,omitempty" maxLength:"200" doc:"The device that it happens to"`
+	Kind     core.MomentKind `json:"kind" enum:"device-on,device-off,home,away,message" doc:"home and away: the phone comes home or leaves. Only the owner of the phone can use them. message: a device sends a notification of an app that is at most 10 minutes old"`
+	DeviceID string          `json:"deviceId,omitempty" maxLength:"200" doc:"The device that it happens to. Absent for message, which may come from any device"`
+	AppID    string          `json:"appId,omitempty" maxLength:"200" doc:"Only for message: the app that it is from. Absent for every app, and then words are needed"`
+	Words    string          `json:"words,omitempty" maxLength:"200" doc:"Only for message: what its title, its text or its conversation contains, from the start of a word. Case, accents and punctuation do not matter"`
 }
 
 type RuleAction struct {
@@ -36,7 +38,7 @@ type Rule struct {
 	ID          string       `json:"id" format:"uuid"`
 	Name        string       `json:"name"`
 	Trigger     RuleTrigger  `json:"trigger"`
-	TriggerName string       `json:"triggerName,omitempty" doc:"The name of the device. Absent when it is gone, and then the rule never runs"`
+	TriggerName string       `json:"triggerName,omitempty" doc:"The name of the device or the app. Absent for messages of every app, and for a device that is gone, and then the rule never runs"`
 	Actions     []RuleAction `json:"actions" nullable:"false" doc:"Done in this order. When one fails, the others still run"`
 	MostPerHour int32        `json:"mostPerHour" doc:"More often than this it is skipped"`
 	Enabled     bool         `json:"enabled"`

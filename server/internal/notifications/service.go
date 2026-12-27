@@ -40,12 +40,9 @@ type Service struct {
 	singles   *turns
 	batched   *turns
 	retention time.Duration
-
-	untilTaken   time.Duration
-	untilSettled time.Duration
-
-	logger *slog.Logger
-	now    func() time.Time
+	logger    *slog.Logger
+	now       func() time.Time
+	tell      core.TellMoment
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -73,12 +70,9 @@ func New(dependencies core.Dependencies) *Service {
 		singles:   newTurns(betweenTurns, mostAtOnce),
 		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,
-
-		untilTaken:   untilTaken,
-		untilSettled: untilSettled,
-
-		logger: dependencies.Logger,
-		now:    dependencies.Now,
+		logger:    dependencies.Logger,
+		now:       dependencies.Now,
+		tell:      func(core.Moment) {},
 	}
 }
 

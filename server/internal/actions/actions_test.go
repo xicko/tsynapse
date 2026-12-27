@@ -42,13 +42,22 @@ func (d *doer) Start(_ context.Context, jobID uuid.UUID) error {
 	return d.err
 }
 
+func (d *doer) Ringable(context.Context, string) error {
+	return d.err
+}
+
+func (d *doer) Ring(_ context.Context, deviceID, title string) error {
+	d.did = append(d.did, "ring "+deviceID+" for "+title)
+	return d.err
+}
+
 var source = core.ActionSource{Key: "tag:1", Name: "Door"}
 
 func newService() (*Service, *doer, *coretest.Fixture) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}
 	hands := &doer{}
-	return New(fixture.Dependencies, hands, hands), hands, fixture
+	return New(fixture.Dependencies, hands, hands, hands), hands, fixture
 }
 
 func TestActionsAreDone(t *testing.T) {
@@ -62,6 +71,7 @@ func TestActionsAreDone(t *testing.T) {
 	}{
 		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
 		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
+		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Rings desk", "Rang desk", "ring n1 for Door"},
 	} {
 		service, hands, _ := newService()
 		if target, err := service.Target(t.Context(), test.action); err != nil || target != test.target {
@@ -94,6 +104,8 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionRunJob},
 		{Kind: core.ActionRunJob, JobID: "report"},
 		{Kind: core.ActionRunJob, JobID: reportID, DeviceID: "n1"},
+		{Kind: core.ActionRing},
+		{Kind: core.ActionRing, DeviceID: "n1", Text: "Hello"},
 		{Kind: core.ActionMessage, Text: "  "},
 		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
 	} {
@@ -105,6 +117,7 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 	}
 	for _, action := range []core.Action{
 		{Kind: core.ActionWake, DeviceID: "n2"},
+		{Kind: core.ActionRing, DeviceID: "n2"},
 		{Kind: core.ActionRunJob, JobID: uuid.NewString()},
 	} {
 		if _, err := service.Run(t.Context(), source, action); !errors.Is(err, core.ErrNotFound) {

@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -38,7 +39,7 @@ func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core
 		phones:       phones,
 		actions:      actions,
 		moments:      make(chan core.Moment, waitingMoments),
-		causes:       causes{},
+		causes:       causes{woken: map[string]cause{}},
 	}
 }
 
@@ -240,12 +241,8 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 		LastRanAt:   row.LastRanAt,
 		CreatedAt:   row.CreatedAt,
 	}
-	device, err := s.devices.Find(ctx, trigger.DeviceID)
-	if err != nil && !errors.Is(err, core.ErrNotFound) {
-		return Rule{}, fmt.Errorf("find the device of a rule: %w", err)
-	}
-	if err == nil {
-		rule.TriggerName = device.DisplayName()
+	if rule.TriggerName, err = s.nameOf(ctx, trigger); err != nil {
+		return Rule{}, err
 	}
 	for _, action := range actions {
 		target, err := s.actions.Target(ctx, action)
@@ -255,6 +252,27 @@ func (s *Service) toRule(ctx context.Context, row store.Rule) (Rule, error) {
 		rule.Actions = append(rule.Actions, RuleAction{Action: action, TargetName: target.Name})
 	}
 	return rule, nil
+}
+
+func (s *Service) nameOf(ctx context.Context, trigger RuleTrigger) (string, error) {
+	if trigger.AppID != "" {
+		names, err := s.dependencies.AppNames.NamesOf(ctx, []string{trigger.AppID})
+		if err != nil {
+			return "", fmt.Errorf("find the app of a rule: %w", err)
+		}
+		return cmp.Or(names[trigger.AppID], trigger.AppID), nil
+	}
+	if trigger.DeviceID == "" {
+		return "", nil
+	}
+	device, err := s.devices.Find(ctx, trigger.DeviceID)
+	if errors.Is(err, core.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("find the device of a rule: %w", err)
+	}
+	return device.DisplayName(), nil
 }
 
 func toRun(run store.RuleRun) RuleRun {

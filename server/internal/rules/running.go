@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,31 +27,11 @@ const (
 	storeTimeout = 5 * time.Second
 	keptRuns     = 20
 	keptHomeRuns = 1
-	causedFor    = core.WakePatience + time.Minute
 )
 
 type result struct {
 	state   string
 	message string
-}
-
-type cause struct {
-	rule  string
-	until time.Time
-}
-
-type causes map[string]cause
-
-func (c causes) take(moment core.Moment, now time.Time) string {
-	if moment.Kind != core.MomentDeviceOn {
-		return ""
-	}
-	found := c[moment.DeviceID]
-	delete(c, moment.DeviceID)
-	if now.After(found.until) {
-		return ""
-	}
-	return found.rule
 }
 
 func (s *Service) Note(moment core.Moment) {
@@ -73,7 +54,7 @@ func (s *Service) Run(ctx context.Context) error {
 }
 
 func (s *Service) react(ctx context.Context, moment core.Moment) {
-	causedBy := s.causes.take(moment, s.dependencies.Now())
+	causedBy := s.causes.of(moment, s.dependencies.Now())
 	rows, err := s.queries.ListRulesFor(ctx, store.ListRulesForParams{Kind: string(moment.Kind), DeviceID: moment.DeviceID})
 	if err != nil {
 		if ctx.Err() == nil {
@@ -81,6 +62,10 @@ func (s *Service) react(ctx context.Context, moment core.Moment) {
 		}
 		return
 	}
+	rows = slices.DeleteFunc(rows, func(row store.Rule) bool {
+		trigger, _, err := partsOf(row)
+		return err == nil && !fits(trigger, moment)
+	})
 	for _, row := range rows {
 		s.keep(ctx, row, s.perform(ctx, row, causedBy))
 	}
@@ -145,8 +130,8 @@ func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action
 		if err != nil {
 			ended.state = stateFailed
 			done = httperror.BeginLarge(strings.TrimPrefix(done+": ", ": ") + s.inWords(row, err))
-		} else if action.Kind == core.ActionWake {
-			s.causes[action.DeviceID] = cause{rule: row.Name, until: s.dependencies.Now().Add(causedFor)}
+		} else {
+			s.causes.note(row.Name, action, s.dependencies.Now())
 		}
 		told = append(told, done)
 	}

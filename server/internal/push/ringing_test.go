@@ -43,6 +43,13 @@ func TestAPhoneRingsUntilItIsStopped(t *testing.T) {
 	if light := running.shown()[1]; light.Token != "tablet" || light.Data[ringData] != ringLight {
 		t.Fatalf("sent %+v", light)
 	}
+	if err := running.Ring(t.Context(), "n1", "Someone is at the door"); err != nil {
+		t.Fatal(err)
+	}
+	until.True(t, "the ringing for a rule", func() bool { return len(running.shown()) == 3 })
+	if third := running.shown()[2]; third.Token != "phone" || third.Data[ringData] != ringSound || third.Data[titleKey] != "Someone is at the door" {
+		t.Fatalf("sent %+v", third)
+	}
 	for _, deviceID := range []string{"n3", "n4", "unknown"} {
 		coretest.WantStatus(t, desk.Post("/devices/"+deviceID+"/ring", map[string]any{}).Code, http.StatusConflict)
 	}

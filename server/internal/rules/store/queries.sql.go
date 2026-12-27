@@ -284,7 +284,7 @@ const listRulesFor = `-- name: ListRulesFor :many
 SELECT id, login, name, trigger, actions, most_per_hour, enabled, last_ran_at, created_at FROM rules
 WHERE enabled
   AND trigger ->> 'kind' = $1::text
-  AND trigger ->> 'deviceId' = $2::text
+  AND coalesce(trigger ->> 'deviceId', $2::text) = $2::text
 ORDER BY id
 `
 

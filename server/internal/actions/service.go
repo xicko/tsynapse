@@ -22,11 +22,12 @@ type Service struct {
 	push    core.Push
 	waker   core.Waker
 	jobs    core.JobStarter
+	ringer  core.Ringer
 	now     func() time.Time
 }
 
-func New(dependencies core.Dependencies, waker core.Waker, jobs core.JobStarter) *Service {
-	return &Service{devices: dependencies.Devices, push: dependencies.Push, waker: waker, jobs: jobs, now: dependencies.Now}
+func New(dependencies core.Dependencies, waker core.Waker, jobs core.JobStarter, ringer core.Ringer) *Service {
+	return &Service{devices: dependencies.Devices, push: dependencies.Push, waker: waker, jobs: jobs, ringer: ringer, now: dependencies.Now}
 }
 
 func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTarget, error) {
@@ -34,7 +35,7 @@ func (s *Service) Target(ctx context.Context, action core.Action) (core.ActionTa
 		return core.ActionTarget{}, huma.Error422UnprocessableEntity(problem)
 	}
 	switch action.Kind {
-	case core.ActionWake:
+	case core.ActionWake, core.ActionRing:
 		device, err := s.devices.Find(ctx, action.DeviceID)
 		if err != nil {
 			return core.ActionTarget{}, err
@@ -61,6 +62,10 @@ func misfit(action core.Action) string {
 		if uuid.Validate(action.JobID) != nil || action != (core.Action{Kind: action.Kind, JobID: action.JobID}) {
 			return "running a job needs a jobId and nothing else"
 		}
+	case core.ActionRing:
+		if action.DeviceID == "" || action != (core.Action{Kind: action.Kind, DeviceID: action.DeviceID}) {
+			return "ringing needs a deviceId and nothing else"
+		}
 	case core.ActionMessage:
 		if strings.TrimSpace(action.Text) == "" || strings.ContainsRune(action.Text, 0) || action != (core.Action{Kind: action.Kind, Text: action.Text}) {
 			return "a message needs a text that is not blank and nothing else"
@@ -81,6 +86,8 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 		return "Wakes " + target.Name, s.waker.Wakeable(ctx, action.DeviceID)
 	case core.ActionRunJob:
 		return "Runs " + target.Name, nil
+	case core.ActionRing:
+		return "Rings " + target.Name, s.ringer.Ringable(ctx, action.DeviceID)
 	default:
 		return "Sends “" + target.Name + "”", nil
 	}
@@ -96,6 +103,8 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 		return "Waking " + target.Name, s.waker.Wake(ctx, action.DeviceID)
 	case core.ActionRunJob:
 		return "Started " + target.Name, s.jobs.Start(ctx, uuid.MustParse(action.JobID))
+	case core.ActionRing:
+		return "Rang " + target.Name, s.ringer.Ring(ctx, action.DeviceID, source.Name)
 	default:
 		return "Sent a message", s.push.Send(ctx, core.Message{
 			Title:     source.Name,

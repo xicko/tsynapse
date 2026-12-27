@@ -140,7 +140,7 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 }
 
 func (s *Service) encode(ctx context.Context, action core.Action) ([]byte, error) {
-	if action.Kind == core.ActionMessage {
+	if action.Kind != core.ActionWake && action.Kind != core.ActionRunJob {
 		return nil, huma.Error422UnprocessableEntity("a tag wakes a computer or runs a job",
 			&huma.ErrorDetail{Location: "body.action.kind", Message: "expected wake or run-job"})
 	}

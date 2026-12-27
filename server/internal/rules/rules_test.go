@@ -95,9 +95,51 @@ func TestARuleNeverStartsAnother(t *testing.T) {
 	bench.wantRan(runReport)
 
 	bench.happen(comesHome)
-	bench.now = bench.now.Add(causedFor + time.Second)
+	bench.now = bench.now.Add(wakingFor + time.Second)
 	bench.happen(deskOn)
 	bench.wantRan(wakeDesk, runReport)
+}
+
+func TestAMessageStartsTheRulesForItsWords(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.AppNames["com.example.chat"] = "Chat"
+	words := bench.create("Urgent", RuleTrigger{Kind: core.MomentMessage, Words: " Urgent "}, wakeDesk)
+	both := bench.create("Doorbell", RuleTrigger{Kind: core.MomentMessage, AppID: "com.example.chat", Words: "the door"}, runReport)
+	unnamed := bench.create("Bell", RuleTrigger{Kind: core.MomentMessage, AppID: "com.example.bell"}, runReport)
+	if words.Trigger.Words != "Urgent" || words.TriggerName != "" || both.TriggerName != "Chat" || unnamed.TriggerName != "com.example.bell" {
+		t.Errorf("the rules are %+v, %+v and %+v", words, both, unnamed)
+	}
+	for _, test := range []struct {
+		appID, title, text string
+		want               []core.Action
+	}{
+		{"com.example.mail", "Anna", "Come home, it is ÚRGENT!", []core.Action{wakeDesk}},
+		{"com.example.mail", "Urgently needed", "", []core.Action{wakeDesk}},
+		{"com.example.mail", "Insurgents", "Nothing", nil},
+		{"com.example.mail", "Anna", "At the door", nil},
+		{"COM.example.chat", "Anna", "I am at the door", []core.Action{runReport}},
+		{"com.example.chat", "Anna", "Good morning", nil},
+		{"com.example.bell", "Ding", "", []core.Action{runReport}},
+	} {
+		bench.arrive(test.appID, test.title, test.text)
+		bench.wantRan(test.want...)
+	}
+	bench.wantRuns(words, "done: Did desk", "done: Did desk")
+	if trial := bench.try(words); !trial.Works {
+		t.Errorf("the trial says %+v", trial)
+	}
+}
+
+func TestWhatARuleSentStartsNoRule(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.create("Tell me", RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, sayUrgent)
+	bench.arrive("com.example.mail", "Anna", "Urgent")
+	bench.arrive("com.example.push", "Tell me", "This is urgent")
+	bench.arrive("com.example.mail", "Anna", "Tell me what is urgent")
+	bench.wantRan(sayUrgent, sayUrgent)
+	bench.wantRuns(rule, "done: Did a message", "skipped: “Tell me” caused this, and a rule never starts another one", "done: Did a message")
 }
 
 func TestARuleHasALimitForAnHour(t *testing.T) {
@@ -200,6 +242,9 @@ func TestWhatCannotWorkIsRefused(t *testing.T) {
 		"unknown device":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOn, DeviceID: "n7"}, "actions": []core.Action{runReport}},
 		"no device":        {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOn}, "actions": []core.Action{runReport}},
 		"a desk at home":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentHome, DeviceID: deskID}, "actions": []core.Action{runReport}},
+		"any message":      {"name": "A", "trigger": RuleTrigger{Kind: core.MomentMessage}, "actions": []core.Action{runReport}},
+		"only signs":       {"name": "A", "trigger": RuleTrigger{Kind: core.MomentMessage, Words: " ?! "}, "actions": []core.Action{runReport}},
+		"words of a desk":  {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOff, DeviceID: deskID, Words: "urgent"}, "actions": []core.Action{runReport}},
 		"unknown trigger":  {"name": "A", "trigger": RuleTrigger{Kind: "full-moon", DeviceID: deskID}, "actions": []core.Action{runReport}},
 	} {
 		if response := bench.api.Post("/rules", body); response.Code != http.StatusUnprocessableEntity {
@@ -220,7 +265,7 @@ func TestTooMuchAtOnceDoesNotHoldUpTheHub(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	for range waitingMoments + 10 {
-		bench.service.Note(core.Moment(deskOff))
+		bench.service.Note(core.Moment{Kind: core.MomentDeviceOff, DeviceID: deskID})
 	}
 	if waiting := len(bench.service.moments); waiting != waitingMoments {
 		t.Fatalf("%d wait", waiting)

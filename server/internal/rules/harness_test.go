@@ -26,6 +26,7 @@ const (
 var (
 	wakeDesk  = core.Action{Kind: core.ActionWake, DeviceID: deskID}
 	runReport = core.Action{Kind: core.ActionRunJob, JobID: jobID}
+	sayUrgent = core.Action{Kind: core.ActionMessage, Text: "This is urgent"}
 
 	comesHome = RuleTrigger{Kind: core.MomentHome, DeviceID: phoneID}
 	deskOn    = RuleTrigger{Kind: core.MomentDeviceOn, DeviceID: deskID}
@@ -89,7 +90,7 @@ type bench struct {
 func newBench(t *testing.T) *bench {
 	t.Helper()
 	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
-	made.actions = &actionsStandIn{names: map[core.Action]string{wakeDesk: "desk", runReport: "Report"}, failures: map[core.Action]error{}}
+	made.actions = &actionsStandIn{names: map[core.Action]string{wakeDesk: "desk", runReport: "Report", sayUrgent: "a message"}, failures: map[core.Action]error{}}
 	made.phones = &phonesStandIn{ownerLogin: coretest.Caller.Login}
 	made.Devices.Items = []core.Device{{ID: deskID, Name: "desk.example.ts.net"}, {ID: phoneID, Name: "phone.example.ts.net"}}
 	made.Dependencies.Now = func() time.Time { return made.now }
@@ -120,7 +121,17 @@ func (b *bench) change(rule Rule, change map[string]any) Rule {
 
 func (b *bench) happen(trigger RuleTrigger) {
 	b.t.Helper()
-	b.service.Note(core.Moment(trigger))
+	b.tell(core.Moment{Kind: trigger.Kind, DeviceID: trigger.DeviceID})
+}
+
+func (b *bench) arrive(appID, title, text string) {
+	b.t.Helper()
+	b.tell(core.Moment{Kind: core.MomentMessage, DeviceID: phoneID, AppID: appID, Texts: []string{title, text, ""}})
+}
+
+func (b *bench) tell(moment core.Moment) {
+	b.t.Helper()
+	b.service.Note(moment)
 	b.service.react(b.t.Context(), <-b.service.moments)
 }
 
