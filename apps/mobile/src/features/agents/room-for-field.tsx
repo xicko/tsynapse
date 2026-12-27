@@ -7,7 +7,7 @@ import { GivingWay } from '@/components/giving-way';
 import { useKeyboardShown } from '@/keyboard/keyboard-frame';
 
 const linesAround = 168;
-const oneLine = 44;
+const oneLine = scale.size.true;
 const focusRing = scale.space[1];
 const lowPage = 500;
 const roomToRead = 120;

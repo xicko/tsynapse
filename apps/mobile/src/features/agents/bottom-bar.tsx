@@ -1,4 +1,4 @@
-import { scale, SmoothHeight } from '@tsynapse/ui';
+import { oneOff, scale, SmoothHeight } from '@tsynapse/ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, YStack } from 'tamagui';
@@ -11,7 +11,7 @@ import { MeasuredPage, useTallestBar } from './room-for-field';
 
 const edge = scale.space[3];
 const gap = scale.space[2];
-const tallestAbove = 200;
+const tallestAbove = oneOff(200, 'what is above the field scrolls before it takes a low phone');
 
 const useRoomForSystemBar = () => Math.max(useSafeAreaInsets().bottom - edge, 0);
 
