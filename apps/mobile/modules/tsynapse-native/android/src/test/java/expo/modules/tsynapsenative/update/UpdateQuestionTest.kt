@@ -153,6 +153,28 @@ class UpdateQuestionTest {
   }
 
   @Test
+  fun `later and the switch still count while the new version loads, however long that takes`() {
+    val answers = mapOf(
+      Step.PUT_OFF to { test.updates.putOff(test.digest) },
+      Step.SWITCHED_OFF to { test.updates.isByItself = false },
+    )
+    for ((step, answer) in answers) {
+      test.hub.beforeContent = {
+        answer()
+        test.minutesPass(60)
+      }
+      test.updates.offerRepair()
+      assertEquals(step, test.follow())
+      assertEquals(step, test.follow())
+      context.cacheDir.resolve("update").deleteRecursively()
+    }
+    assertEquals(2, test.hub.ranges.size)
+    assertTrue(test.installer.installed.isEmpty())
+    test.updates.installNow()
+    assertEquals(Step.INSTALLING, test.follow())
+  }
+
+  @Test
   fun `the app comes back only when it was on the screen until Android closed it`() {
     test.updates.appIsInFront(true)
     test.updates.installNow()

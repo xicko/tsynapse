@@ -213,6 +213,8 @@ internal class Updates(
   }
 
   private fun whyNotYet(offer: OfferedApp): Step? = when {
+    memory.isPutOff(offer.sha256) -> Step.PUT_OFF
+    !memory.isByItself -> Step.SWITCHED_OFF
     memory.askedRecently(offer.sha256) -> Step.CONFIRM
     rest.isInFront || waitsForAnswer(offer) || !rest.isDeep -> Step.WAITS_FOR_REST
     else -> null
