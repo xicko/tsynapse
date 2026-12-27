@@ -60,7 +60,7 @@ A session can have a Git worktree of its own in `.worktrees` of the folder for a
 
 What cannot be read counts as not done. The answer also names the conversations of Claude Code and Codex that worked in the folder, because an agent that rests for a week goes on in the same place. The node looks for the path in their files and tells only their ids. **The hub then holds back each worktree of a session that is not in the archive:** one that works in it, or that had one of these conversations, also through a helper. So a worktree goes when its work is done and its session is in the archive or deleted.
 
-`agent.clearLeftover` removes one worktree and its branch, after it checked everything again. The node writes the folder, the branch and the commit down first, in `removed-worktrees.json`. So `agent.bringBackLeftover` can make the same worktree again for 30 days. After a day without a change it goes again. On Windows nothing is removed by itself, because a file that is in use there would leave half a folder.
+`agent.clearLeftover` removes one worktree and its branch, after it checked everything again. The node writes the folder, the branch and the commit down first, in `removed-worktrees.json`. So `agent.bringBackLeftover` can make the same worktree again for 30 days. The page *Left by agents* lists what went in that time. After a day without a change it goes again. On Windows nothing is removed by itself, because a file that is in use there would leave half a folder.
 
 ### What was never pushed
 
