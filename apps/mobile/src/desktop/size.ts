@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
 import { useDesktopStore } from './desktop-store';
@@ -21,7 +22,7 @@ export function changeSize(step: SizeStep): void {
   findShell()
     ?.setSize(wanted)
     .catch(() => {
-      const message = 'Try it again, or open the app again.';
-      showToast({ title: 'The size could not be changed', message, tone: 'error' });
+      const message = t`Try it again, or open the app again.`;
+      showToast({ title: t`The size could not be changed`, message, tone: 'error' });
     });
 }

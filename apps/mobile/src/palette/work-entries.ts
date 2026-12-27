@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   Bot,
   Clock,
@@ -37,6 +38,9 @@ import type { Part } from './part';
 
 const inOneLine = (...facts: readonly string[]) => facts.filter(Boolean).join(' · ');
 
+const runNowText = (job: string) => t`Run ${job} now`;
+const editText = (job: string) => t`Edit ${job}`;
+
 export function useProjectEntries(): Part {
   const { data, isPending, isError } = useProjects();
   const computers = useComputers();
@@ -75,17 +79,18 @@ export function useTerminalEntries(): Part {
   const { data = [], isPending, isError } = useTerminals(false);
   const computers = useComputers();
   const now = useNow();
-  const entries = newestFirst(data).map(({ id, nodeId, directory, createdAt }): Entry => ({
-    id: `terminal ${id}`,
-    kind: 'Terminal',
-    label: `Terminal on ${computers.nameOf(nodeId)}`,
-    detail: inOneLine(
-      `since ${clockTime(createdAt, now)}`,
-      directory ? revealHidden(directory) : '',
-    ),
-    icon: SquareTerminal,
-    run: () => openOnTab({ pathname: '/terminal', params: { id } }),
-  }));
+  const entries = newestFirst(data).map(({ id, nodeId, directory, createdAt }): Entry => {
+    const computer = computers.nameOf(nodeId);
+    const time = clockTime(createdAt, now);
+    return {
+      id: `terminal ${id}`,
+      kind: 'Terminal',
+      label: t`Terminal on ${computer}`,
+      detail: inOneLine(t`since ${time}`, directory ? revealHidden(directory) : ''),
+      icon: SquareTerminal,
+      run: () => openOnTab({ pathname: '/terminal', params: { id } }),
+    };
+  });
   return { entries, isPending, isError };
 }
 
@@ -106,9 +111,9 @@ export function useJobEntries(): Part {
           {
             id: `run ${job.id}`,
             kind: 'Action' as const,
-            label: `Run ${job.name} now`,
+            label: runNowText(job.name),
             icon: Zap,
-            blocked: isRunning(job) ? 'It is running' : undefined,
+            blocked: isRunning(job) ? t`It is running` : undefined,
             staysHere: true,
             run: () => void runNow(job),
           },
@@ -117,7 +122,7 @@ export function useJobEntries(): Part {
     {
       id: `edit ${job.id}`,
       kind: 'Action',
-      label: `Edit ${job.name}`,
+      label: editText(job.name),
       icon: Pencil,
       run: () => editJob(job),
     },

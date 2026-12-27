@@ -26,23 +26,22 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-const connectedText = { title: 'Connected', message: 'The hub answers again.' };
+const connectedText = { title: t`Connected`, message: t`The hub answers again.` };
 const noHub = {
-  title: 'No connection to the hub',
-  message:
-    'Check that Tailscale is on, here and on the computer that runs the hub. The app keeps trying by itself.',
+  title: t`No connection to the hub`,
+  message: t`Check that Tailscale is on, here and on the computer that runs the hub. The app keeps trying by itself.`,
 };
 
 const textFor: Readonly<Record<Reach, { readonly title: string; readonly message: string }>> = {
   ok: noHub,
   'no-hub': noHub,
   'no-tailnet': {
-    title: 'Tailscale is off',
-    message: 'The hub can only be reached through it. The app connects by itself once it is on.',
+    title: t`Tailscale is off`,
+    message: t`The hub can only be reached through it. The app connects by itself once it is on.`,
   },
   'no-network': {
-    title: 'This device is offline',
-    message: 'Turn on Wi-Fi or mobile data. The app connects by itself.',
+    title: t`This device is offline`,
+    message: t`Turn on Wi-Fi or mobile data. The app connects by itself.`,
   },
 };
 
@@ -86,24 +85,24 @@ export function ConnectionSheet() {
       <Group>
         {tailscale && reach === 'no-tailnet' && canConnect ? (
           <Row
-            title="Connect Tailscale"
+            title={t`Connect Tailscale`}
             icon="connect"
             trailing={null}
             onPress={() => connectTailscale(tailscale)}
           />
         ) : null}
         <Row
-          title="Try again now"
+          title={t`Try again now`}
           icon="again"
           trailing={null}
           disabled={connected}
           onPress={events.reconnect}
         />
         {tailscale ? (
-          <Row title="Open Tailscale" icon="open" onPress={() => openScreen(tailscale.open)} />
+          <Row title={t`Open Tailscale`} icon="open" onPress={() => openScreen(tailscale.open)} />
         ) : null}
         <Row
-          title="Change hub address"
+          title={t`Change hub address`}
           icon="address"
           onPress={() => void openSheet('hub-address-sheet')}
         />

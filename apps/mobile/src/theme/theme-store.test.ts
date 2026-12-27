@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native';
 import type * as ReactNative from 'react-native';
 
+import type * as Speak from '@/language/speak';
 import type * as Storage from '@/storage/storage';
 
 import type * as ThemeStore from './theme-store';
@@ -21,6 +22,7 @@ const listeners: Listener[] = [];
 function load(saved?: string, color?: string) {
   let store!: typeof ThemeStore.useThemeStore;
   jest.isolateModules(() => {
+    jest.requireActual<typeof Speak>('@/language/speak').speak('en');
     const native = jest.requireActual<typeof ReactNative>('react-native');
     jest.spyOn(native.Appearance, 'getColorScheme').mockImplementation(() => system);
     jest.spyOn(native.Appearance, 'addChangeListener').mockImplementation((listener) => {

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
 
@@ -18,18 +19,18 @@ import { useNewTerminal } from '@/features/terminals/use-new-terminal';
 import type { Entry } from './entry';
 import type { Part } from './part';
 
-const sentences: Readonly<Record<string, string>> = {
-  chat: 'Chat with',
-  send: 'Send files to',
-  shell: 'Phone control of',
-  screen: 'Open the screen of',
-  wake: 'Wake',
-  sleep: 'Sleep',
-  'shut-down': 'Shut down',
-  restart: 'Restart',
-  lock: 'Lock',
-  'copy-ip': 'Copy the IP of',
-  rename: 'Rename',
+const sentences: Readonly<Record<string, (device: string) => string>> = {
+  chat: (device) => t`Chat with ${device}`,
+  send: (device) => t`Send files to ${device}`,
+  shell: (device) => t`Phone control of ${device}`,
+  screen: (device) => t`Open the screen of ${device}`,
+  wake: (device) => t`Wake ${device}`,
+  sleep: (device) => t`Sleep ${device}`,
+  'shut-down': (device) => t`Shut down ${device}`,
+  restart: (device) => t`Restart ${device}`,
+  lock: (device) => t`Lock ${device}`,
+  'copy-ip': (device) => t`Copy the IP of ${device}`,
+  rename: (device) => t`Rename ${device}`,
 };
 
 const staysHere = new Set(['wake', 'sleep', 'shut-down', 'restart', 'lock', 'copy-ip']);
@@ -39,7 +40,7 @@ function deviceEntry(device: Device): Entry {
     id: `device ${device.id}`,
     kind: 'Device',
     label: device.displayName,
-    detail: [device.online ? 'Online' : 'Offline', systemOf(device)].filter(Boolean).join(' · '),
+    detail: [device.online ? t`Online` : t`Offline`, systemOf(device)].filter(Boolean).join(' · '),
     words: `${device.name} ${mainAddress(device) ?? ''} ${device.facts?.model ?? ''}`,
     icon: pictures[kindOf(device)],
     run: () => openDevice(device),
@@ -68,7 +69,7 @@ export function useDeviceEntries(): Part {
         {
           id: `${name} ${device.id}`,
           kind: 'Action',
-          label: `${sentence} ${device.displayName}`,
+          label: sentence(device.displayName),
           words: name,
           icon,
           blocked,
@@ -84,14 +85,17 @@ export function useDeviceEntries(): Part {
 export function useComputerEntries(): Part {
   const { data = [], isPending, isError } = useNodes();
   const { openOn } = useNewTerminal();
-  const entries = hostsOf(data).map(({ node, obstacle }): Entry => ({
-    id: `new terminal ${node.id}`,
-    kind: 'Action',
-    label: `New terminal on ${node.displayName}`,
-    words: 'open shell console',
-    icon: SquareTerminal,
-    blocked: obstacle?.title,
-    run: () => void openOn(node),
-  }));
+  const entries = hostsOf(data).map(({ node, obstacle }): Entry => {
+    const { id, displayName: computer } = node;
+    return {
+      id: `new terminal ${id}`,
+      kind: 'Action',
+      label: t`New terminal on ${computer}`,
+      words: 'open shell console',
+      icon: SquareTerminal,
+      blocked: obstacle?.title,
+      run: () => void openOn(node),
+    };
+  });
   return { entries, isPending, isError };
 }

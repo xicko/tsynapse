@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 const defaultPort = '7420';
 const withScheme = /^[a-z][a-z\d+.-]*:\/\//i;
 const bareIPv6 = /^[\da-f]*:[\da-f]*:[\da-f:]*$/i;
@@ -17,18 +18,18 @@ function complete(text: string): string {
 
 export function parseHubAddress(input: string): HubAddress {
   const text = input.trim();
-  if (text === '') return { problem: 'Enter the address of your hub.' };
+  if (text === '') return { problem: t`Enter the address of your hub.` };
   let url: URL;
   try {
     url = new URL(complete(text));
   } catch {
-    return { problem: 'This is not an address.' };
+    return { problem: t`This is not an address.` };
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return { problem: 'The address must start with http:// or https://.' };
+    return { problem: t`The address must start with http:// or https://.` };
   }
   if (url.username || url.password) {
-    return { problem: 'Leave the user name and password out of the address.' };
+    return { problem: t`Leave the user name and password out of the address.` };
   }
   return { url: `${url.protocol}//${url.host}` };
 }

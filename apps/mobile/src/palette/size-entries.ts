@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Scaling, ZoomIn, ZoomOut } from '@tamagui/lucide-icons';
 
 import { findShell } from '@/desktop/shell';
@@ -7,9 +8,9 @@ import { shortcutLabel } from '@/keyboard/use-shortcut';
 import type { Entry } from './entry';
 
 const steps = [
-  { step: 'bigger', label: 'Make everything bigger', key: '=', icon: ZoomIn },
-  { step: 'smaller', label: 'Make everything smaller', key: '-', icon: ZoomOut },
-  { step: 'usual size', label: 'Show everything in normal size', key: '0', icon: Scaling },
+  { step: 'bigger', label: t`Make everything bigger`, key: '=', icon: ZoomIn },
+  { step: 'smaller', label: t`Make everything smaller`, key: '-', icon: ZoomOut },
+  { step: 'usual size', label: t`Show everything in normal size`, key: '0', icon: Scaling },
 ] as const satisfies readonly { readonly step: SizeStep; readonly [name: string]: unknown }[];
 
 export function sizeEntries(): readonly Entry[] {

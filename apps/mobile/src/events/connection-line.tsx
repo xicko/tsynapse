@@ -12,10 +12,10 @@ import { useShownAge } from './shown-age';
 import { useReach } from './use-reach';
 
 const textFor = {
-  ok: 'No connection',
-  'no-hub': 'No connection',
-  'no-tailnet': 'Tailscale is off',
-  'no-network': 'Offline',
+  ok: t`No connection`,
+  'no-hub': t`No connection`,
+  'no-tailnet': t`Tailscale is off`,
+  'no-network': t`Offline`,
 } as const;
 
 const waitingText = (count: number) =>

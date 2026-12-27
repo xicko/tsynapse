@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { LoadingState } from '@tsynapse/ui';
 import { LoadingShape } from '@tsynapse/ui/show/skeleton';
 import { useEffect, useState, type ReactElement } from 'react';
@@ -32,5 +33,5 @@ export function WaitingState({ message, shape }: WaitingStateProps) {
       askAgain();
       setLong(false);
     });
-  return <LoadingState message={message} note="This takes longer than usual." onRetry={retry} />;
+  return <LoadingState message={message} note={t`This takes longer than usual.`} onRetry={retry} />;
 }

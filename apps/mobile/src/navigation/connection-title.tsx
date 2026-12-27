@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { focusRing, fullTarget, motion, reachable, Spoken } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
@@ -34,7 +35,7 @@ function ShowWhatToDo() {
         {...fullTarget}
         tag="button"
         role="button"
-        aria-label={`${text}. Show what to do`}
+        aria-label={t`${text}. Show what to do`}
         flex={1}
         borderWidth={0}
         rounded="$3"

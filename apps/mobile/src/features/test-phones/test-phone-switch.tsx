@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device, TestPhone } from '@tsynapse/api';
 import { confirm, FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -10,21 +11,23 @@ import { useNow } from '@/time/use-now';
 
 import { useAllowTestPhone, useTestPhone, useTestPhones } from './test-phone-queries';
 
-const consequences =
-  'Agents see its screen with all notifications and can use every app, also tsynapse and those with your accounts.';
+const consequences = t`Agents see its screen with all notifications and can use every app, also tsynapse and those with your accounts.`;
 
 async function agrees(name: string): Promise<boolean> {
   const agreed = await confirm({
-    title: `Let agents use ${name}?`,
+    title: t`Let agents use ${name}?`,
     message: consequences,
-    confirmLabel: 'Allow',
+    confirmLabel: t`Allow`,
     icon: 'agree',
   });
-  return agreed && (await ownerAgrees(`Let agents use ${name}`));
+  return agreed && (await ownerAgrees(t`Let agents use ${name}`));
 }
 
 function hintOf(phone: TestPhone | undefined, now: number): string | undefined {
-  return phone ? `Allowed by ${phone.allowedBy}, ${timeAgo(phone.allowedAt, now)}` : undefined;
+  if (!phone) return undefined;
+  const { allowedBy: device } = phone;
+  const ago = timeAgo(phone.allowedAt, now);
+  return t`Allowed by ${device}, ${ago}`;
 }
 
 export function TestPhoneSwitch({ device }: { readonly device: Device }) {
@@ -47,7 +50,7 @@ export function TestPhoneSwitch({ device }: { readonly device: Device }) {
       <YStack gap="$2">
         <Group>
           <SwitchRow
-            label="For tests by agents"
+            label={t`For tests by agents`}
             icon="tests"
             hint={hintOf(phone, now)}
             value={phone !== undefined}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
 import { hubFetchWithin } from './hub-fetch';
@@ -19,8 +20,8 @@ export const pictureRequest = (picture: Uint8Array<ArrayBuffer>) => ({
 export function mayBeSent({ length }: Uint8Array, otherwise: string): boolean {
   if (length <= largestPicture) return true;
   showToast({
-    title: 'The picture is too large',
-    message: `It may have at most 10 MB. ${otherwise}`,
+    title: t`The picture is too large`,
+    message: t`It may have at most 10 MB. ${otherwise}`,
     tone: 'error',
   });
   return false;

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Settings } from '@tamagui/lucide-icons';
 import { HeaderButton, scale } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -13,7 +14,7 @@ export function SettingsButton() {
   return (
     <View>
       <HeaderButton
-        label={['Settings', notice?.text].filter(Boolean).join(', ')}
+        label={[t`Settings`, notice?.text].filter(Boolean).join(', ')}
         icon={Settings}
         onPress={() => router.push('/settings')}
       />

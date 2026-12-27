@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -17,8 +18,8 @@ const moved: Readonly<Record<string, string>> = { 'page nodes': 'page devices' }
 
 function report() {
   showToast({
-    title: 'Desktop app',
-    message: 'The menu does not reach this window. Open the app again.',
+    title: t`Desktop app`,
+    message: t`The menu does not reach this window. Open the app again.`,
     tone: 'error',
   });
 }

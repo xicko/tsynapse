@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { IconButton } from '@tsynapse/ui';
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import { router, type Href } from 'expo-router';
@@ -5,7 +6,7 @@ import { router, type Href } from 'expo-router';
 export function BackOrTo({ fallback }: { readonly fallback: Href }) {
   return (
     <IconButton
-      label="Back"
+      label={t`Back`}
       icon={ArrowLeft}
       iconSize="$icon.large"
       onPress={() => {

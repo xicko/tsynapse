@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, FadeIn, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactElement } from 'react';
@@ -51,7 +52,7 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
   if (loading) {
     return (
       <View items="center" p="$4">
-        <Waiting wordless label="Loading more" />
+        <Waiting wordless label={t`Loading more`} />
       </View>
     );
   }
@@ -59,8 +60,8 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
   return (
     <FadeIn>
       <YStack items="center" gap="$2" p="$4">
-        <Text color="$textMuted">Could not load more.</Text>
-        <Button onPress={onRetry}>Load more</Button>
+        <Text color="$textMuted">{t`Could not load more.`}</Text>
+        <Button onPress={onRetry}>{t`Load more`}</Button>
       </YStack>
     </FadeIn>
   );

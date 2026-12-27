@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
 import { motion, scale, settleCurve, StatusDot } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
@@ -27,7 +28,7 @@ const slides = Platform.OS === 'web';
 function ConnectionRow({ open }: { readonly open: boolean }) {
   const connected = useEventsStatus() === 'open';
   const missing = useHubMissing();
-  const title = connected ? 'Connected' : missing ? 'No connection' : 'Connecting…';
+  const title = connected ? t`Connected` : missing ? t`No connection` : t`Connecting…`;
   return (
     <SidebarRow
       role="button"
@@ -71,7 +72,7 @@ function Pages() {
   return (
     <YStack
       role="navigation"
-      aria-label="Pages"
+      aria-label={t`Pages`}
       flex={1}
       width="100%"
       minW={railWidth}
@@ -89,7 +90,7 @@ function Pages() {
         {hasPalette ? (
           <SidebarRow
             role="button"
-            title="Search"
+            title={t`Search`}
             icon={Search}
             open={open}
             hint={shortcutLabel('k')}
@@ -108,7 +109,7 @@ function Pages() {
         {canOpen ? (
           <SidebarRow
             role="button"
-            title={open ? 'Collapse' : 'Show names'}
+            title={open ? t`Collapse` : t`Show names`}
             icon={open ? PanelLeftClose : PanelLeftOpen}
             open={open}
             hint={shortcutLabel('b')}

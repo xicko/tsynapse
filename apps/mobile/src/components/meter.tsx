@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { fullnessOf, Problem, ProgressBar, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -11,7 +12,13 @@ type MeterProps = {
   readonly warning?: string | undefined;
 };
 
-export function Meter({ name, percent = 0, used = `${percent}% used`, note, warning }: MeterProps) {
+export function Meter({
+  name,
+  percent = 0,
+  used = t`${percent}% used`,
+  note,
+  warning,
+}: MeterProps) {
   return (
     <YStack gap="$1.5">
       <XStack justify="space-between" gap="$3">

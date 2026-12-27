@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   BottomSheet,
   ProgressBar,
@@ -22,10 +23,10 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const titles: Readonly<Record<OfferPhase, string>> = {
-  asks: 'Do you want to update?',
-  downloads: 'The new version is on its way',
-  installs: 'The new version is being installed',
-  failed: 'The update did not work',
+  asks: t`Do you want to update?`,
+  downloads: t`The new version is on its way`,
+  installs: t`The new version is being installed`,
+  failed: t`The update did not work`,
 };
 
 const close = () => void SheetManager.hide(updateSheet);
@@ -40,7 +41,7 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
   if (offer.phase === 'downloads' || offer.phase === 'installs') {
     return (
       <SheetButton icon="dismiss" onPress={close}>
-        Hide
+        {t`Hide`}
       </SheetButton>
     );
   }
@@ -48,7 +49,7 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
   return (
     <>
       <SheetButton icon={asks ? 'later' : 'dismiss'} onPress={close}>
-        {asks ? 'Later' : 'Close'}
+        {asks ? t`Later` : t`Close`}
       </SheetButton>
       <SheetButton
         look="primary"
@@ -56,7 +57,7 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
         busy={starts}
         onPress={install}
       >
-        {asks ? 'Update now' : 'Try again'}
+        {asks ? t`Update now` : t`Try again`}
       </SheetButton>
     </>
   );
@@ -72,7 +73,7 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
         </Spoken>
       </Swap>
       <Reveal open={percent !== undefined}>
-        <ProgressBar label="Download of the new version" percent={percent ?? 100} />
+        <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
       </Reveal>
       <SheetButtons>
         <Actions offer={offer} />
@@ -88,11 +89,12 @@ export function UpdateSheet() {
   useEffect(() => {
     if (!offer) close();
   }, [offer]);
+  const version = last?.release;
   return (
     <BottomSheet
       id={updateSheet}
       title={titles[last?.phase ?? 'asks']}
-      subtitle={last && `Version ${last.release}`}
+      subtitle={version && t`Version ${version}`}
     >
       {last ? <Question offer={last} /> : null}
     </BottomSheet>

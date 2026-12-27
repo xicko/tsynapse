@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ApiError } from '@tsynapse/api';
 
 import { UnreachableError } from './hub-fetch';
@@ -12,7 +13,7 @@ export function isRefused(error: unknown): boolean {
 
 export function failureMessage(error: unknown): string {
   if (error instanceof ApiError || error instanceof UnreachableError) return error.message;
-  return 'The hub sent an answer this app does not understand.';
+  return t`The hub sent an answer this app does not understand.`;
 }
 
 export const problemOf = (error: unknown): string | undefined =>

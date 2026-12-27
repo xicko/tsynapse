@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { TileOutcome } from 'tsynapse-native';
@@ -26,13 +27,13 @@ export function TileChoice({ tiles, tileName, id, name, does, offers }: TileChoi
     setChosen(tiles.chosen());
     if (outcome === 'there') return;
     showToast({
-      title: `The tile is for ${name} now`,
-      message: `Add the tile “${tileName}” to the quick settings.`,
+      title: t`The tile is for ${name} now`,
+      message: t`Add the tile “${tileName}” to the quick settings.`,
     });
   };
   return (
     <Row
-      title="Tile in the quick settings"
+      title={t`Tile in the quick settings`}
       detail={chosen === id ? does : offers}
       icon="systemBar"
       busy={asking}

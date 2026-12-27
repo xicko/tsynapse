@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -36,7 +36,7 @@ export function PrintedText({ children }: { readonly children: string }) {
         />
       ) : null}
       <PlainText code fontSize="$2" color={shown ? '$color' : '$textMuted'}>
-        {shown || 'No output'}
+        {shown || t`No output`}
       </PlainText>
     </YStack>
   );

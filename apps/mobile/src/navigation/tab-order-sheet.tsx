@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
@@ -23,8 +24,8 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const orders = [
-  { value: 'use', label: 'By use' },
-  { value: 'own', label: 'My own order' },
+  { value: 'use', label: t`By use` },
+  { value: 'own', label: t`My own order` },
 ] as const;
 const gliding = LinearTransition.duration(motion.standard).easing(settleEasing);
 
@@ -40,18 +41,18 @@ function PlaceRow({ tab: { name, title, icon }, first, last, onMove }: PlaceRowP
     <InfoRow title={title} icon={icon}>
       {name === 'devices' ? (
         <Text fontSize="$2" color="$textMuted">
-          Always first
+          {t`Always first`}
         </Text>
       ) : (
         <XStack mr="$-2">
           <IconButton
-            label={`Move ${title} forward`}
+            label={t`Move ${title} forward`}
             icon={ChevronUp}
             disabled={first}
             onPress={() => onMove(-1)}
           />
           <IconButton
-            label={`Move ${title} back`}
+            label={t`Move ${title} back`}
             icon={ChevronDown}
             disabled={last}
             onPress={() => onMove(1)}
@@ -69,16 +70,16 @@ export function TabOrderSheet() {
   const setByUse = useTabOrderStore((state) => state.setByUse);
   const places = order.flatMap((name) => tabNamed(name) ?? []);
   return (
-    <BottomSheet id="tab-order-sheet" title="Bottom bar">
+    <BottomSheet id="tab-order-sheet" title={t`Bottom bar`}>
       <ChoiceGroup
-        label="Order"
+        label={t`Order`}
         choices={orders}
         selected={byUse ? 'use' : 'own'}
         onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
         hint={
           byUse
-            ? 'Most used first, sorted while you are away.'
-            : 'The pages stay where you put them.'
+            ? t`Most used first, sorted while you are away.`
+            : t`The pages stay where you put them.`
         }
       />
       <Group>

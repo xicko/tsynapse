@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Ellipsis, ListChecks, X } from '@tamagui/lucide-icons';
 import { IconButton, type MenuItem, Text } from '@tsynapse/ui';
 import { Toolbar } from '@tsynapse/ui/content/toolbar';
@@ -14,8 +15,8 @@ export function selectionMenu(
   return [
     ...(selection.hasAll
       ? []
-      : [{ name: 'all', label: 'Select all', icon: ListChecks, run: selection.chooseAll }]),
-    { name: 'clear', label: 'Clear the selection', icon: X, run: selection.clear },
+      : [{ name: 'all', label: t`Select all`, icon: ListChecks, run: selection.chooseAll }]),
+    { name: 'clear', label: t`Clear the selection`, icon: X, run: selection.clear },
     ...actions,
   ];
 }
@@ -27,18 +28,19 @@ type SelectionBarProps = {
 
 export function SelectionBar({ selection, actions }: SelectionBarProps) {
   const { ids, hasAll, chooseAll, clear } = selection;
+  const count = ids.length;
   useSelectionKeys({
     clear,
     chooseAll,
     remove: actions.find(({ danger }) => danger)?.run ?? nothing,
   });
   return (
-    <Toolbar label="Selection">
-      <IconButton label="Clear the selection" icon={X} onPress={clear} />
+    <Toolbar label={t`Selection`}>
+      <IconButton label={t`Clear the selection`} icon={X} onPress={clear} />
       <Text role="status" flex={1} fontWeight="600" numberOfLines={1}>
-        {`${ids.length} selected`}
+        {t`${count} selected`}
       </Text>
-      <IconButton label="Select all" icon={ListChecks} disabled={hasAll} onPress={chooseAll} />
+      <IconButton label={t`Select all`} icon={ListChecks} disabled={hasAll} onPress={chooseAll} />
       {actions.map(({ name, label, icon = Ellipsis, run }) => (
         <IconButton key={name} label={label} icon={icon} onPress={run} />
       ))}

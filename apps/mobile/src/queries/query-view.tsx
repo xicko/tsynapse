@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, FadeIn, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactElement, type ReactNode } from 'react';
@@ -52,7 +53,7 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
   return (
     <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap}>
       <StaleNotice
-        message={data === undefined ? said : `${said} Showing saved data.`}
+        message={data === undefined ? said : t`${said} Showing saved data.`}
         onRetry={isRefused(error) ? undefined : () => void refetch()}
       />
     </Reveal>
@@ -79,7 +80,7 @@ function QueryStates<Data>({
 
   if (gone && isMissing(error)) return <ErrorState {...gone} />;
   if (data === undefined && problem && isRefused(error)) {
-    return <ErrorState title="Not allowed" message={sentence(problem)} />;
+    return <ErrorState title={t`Not allowed`} message={sentence(problem)} />;
   }
   if (data === undefined && isAway)
     return <HubAway isPage={fits === 'page'} reach={reach} onRetry={retry} />;

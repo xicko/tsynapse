@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -13,14 +14,14 @@ type TailnetDevices = {
 export function useTailnetDevices(): TailnetDevices {
   const query = useDevices();
   const { data } = query;
-  useTellMissing(query, 'devices');
+  useTellMissing(query, t`devices`);
   const devices = data ?? [];
   return {
     devices,
     current: devices.find((device) => device.current),
     nameOf: (deviceId) => {
       if (!data) return undefined;
-      return devices.find(({ id }) => id === deviceId)?.displayName ?? 'Removed device';
+      return devices.find(({ id }) => id === deviceId)?.displayName ?? t`Removed device`;
     },
   };
 }

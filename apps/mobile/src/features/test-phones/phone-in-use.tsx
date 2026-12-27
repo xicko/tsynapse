@@ -27,7 +27,7 @@ function StopUse({ deviceId, label }: StopProps) {
   const { mutate, isPending } = useTakeBackTestPhone(deviceId);
   return (
     <Button height="$true" px="$3" busy={isPending} aria-label={label} onPress={() => mutate()}>
-      Stop
+      {t`Stop`}
     </Button>
   );
 }
@@ -44,9 +44,9 @@ function UsedPhone({ use, device, now }: UsedPhoneProps) {
   const since = clockTime(use.since, now);
   const title = revealHidden(use.title);
   return (
-    <ActionLine title="An agent uses this phone" detail={t`Since ${since}: ${title}`}>
+    <ActionLine title={t`An agent uses this phone`} detail={t`Since ${since}: ${title}`}>
       <Button look="outline" height="$true" px="$3" onPress={() => openSession(use.sessionId)}>
-        Session
+        {t`Session`}
       </Button>
       <StopUse deviceId={device.id} label={stopOn(device.displayName)} />
     </ActionLine>
@@ -61,13 +61,11 @@ type RestingPhoneProps = {
 
 function RestingPhone({ until, deviceId, now }: RestingPhoneProps) {
   const { mutate, isPending } = useAllowTestPhone(deviceId);
+  const time = clockTime(until, now);
   return (
-    <ActionLine
-      title="Taken back from the agents"
-      detail={`They can use it again at ${clockTime(until, now)}`}
-    >
+    <ActionLine title={t`Taken back from the agents`} detail={t`They can use it again at ${time}`}>
       <Button look="outline" height="$true" px="$3" busy={isPending} onPress={() => mutate(true)}>
-        Allow it now
+        {t`Allow it now`}
       </Button>
     </ActionLine>
   );
@@ -94,7 +92,7 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
   return (
     <ActionLine
       title={name ? t`Uses ${name}` : t`Uses a phone`}
-      detail="It sees the screen and can press everything"
+      detail={t`It sees the screen and can press everything`}
     >
       <Button
         look="outline"
@@ -103,7 +101,7 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
         aria-label={name ? t`See the screen of ${name}` : t`See the screen of the phone`}
         onPress={() => openScreen(phone.deviceId)}
       >
-        Watch
+        {t`Watch`}
       </Button>
       <StopUse
         deviceId={phone.deviceId}
@@ -118,7 +116,7 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
   const computer = useDevices().data?.find(({ id }) => id === use.nodeId)?.displayName;
   return (
     <ActionLine
-      title="Uses a simulated phone"
+      title={t`Uses a simulated phone`}
       detail={
         computer
           ? t`It runs on ${computer}, only for this session`
@@ -129,10 +127,10 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
         height="$true"
         px="$3"
         busy={isPending}
-        aria-label="Stop the simulated phone"
+        aria-label={t`Stop the simulated phone`}
         onPress={() => mutate()}
       >
-        Stop
+        {t`Stop`}
       </Button>
     </ActionLine>
   );

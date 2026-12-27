@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
@@ -16,8 +17,8 @@ import { isSending, useKeepUnfinishedWork } from './unfinished-work';
 export const panelPath = '/panel';
 
 function report(error: unknown) {
-  const message = error instanceof Error ? error.message : 'Try to open the app again.';
-  showToast({ title: 'Desktop app', message, tone: 'error' });
+  const message = error instanceof Error ? error.message : t`Try to open the app again.`;
+  showToast({ title: t`Desktop app`, message, tone: 'error' });
 }
 
 type LinkProps = { readonly shell: DesktopShell };

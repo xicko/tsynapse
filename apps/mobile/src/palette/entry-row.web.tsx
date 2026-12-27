@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { scale, Text } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
@@ -19,6 +20,18 @@ const Option = styled(XStack, {
   } as const,
 });
 
+const kindNames: Readonly<Record<Entry['kind'], string>> = {
+  Page: t`Page`,
+  Action: t`Action`,
+  Device: t`Device`,
+  Computer: t`Computer`,
+  Project: t`Project`,
+  Agent: t`Agent`,
+  Terminal: t`Terminal`,
+  Schedule: t`Schedule`,
+  File: t`File`,
+};
+
 type EntryRowProps = {
   readonly entry: Entry;
   readonly optionId: string;
@@ -36,7 +49,7 @@ export function EntryRow({ entry, optionId, chosen, saysKind, onPoint, onChoose 
   const { label, detail, blocked, icon: Icon, kind, keys } = entry;
   const off = blocked !== undefined;
   const second = blocked ?? detail;
-  const hint = keys ?? (saysKind ? kind : undefined);
+  const hint = keys ?? (saysKind ? kindNames[kind] : undefined);
 
   useEffect(() => {
     if (chosen) document.getElementById(optionId)?.scrollIntoView({ block: 'nearest' });

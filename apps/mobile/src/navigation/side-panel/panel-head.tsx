@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ArrowLeft, X } from '@tamagui/lucide-icons';
 import { IconButton, Text } from '@tsynapse/ui';
 import type { ReactNode, Ref } from 'react';
@@ -27,7 +28,7 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
     >
       <IconButton
         {...(closeRef ? { ref: closeRef } : {})}
-        label={isBeside ? `Close ${what}` : back}
+        label={isBeside ? t`Close ${what}` : back}
         icon={isBeside ? X : ArrowLeft}
         iconSize="$icon.standard"
         onPress={onClose}

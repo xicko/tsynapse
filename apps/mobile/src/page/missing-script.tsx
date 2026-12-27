@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, ErrorState, LoadingState, OfflineState } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 
@@ -34,22 +35,22 @@ export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
     return () => controller.abort();
   }, [attempt, hubUrl]);
 
-  if (finding === 'looking') return <LoadingState message="Loading the page again…" />;
+  if (finding === 'looking') return <LoadingState message={t`Loading the page again…`} />;
   if (finding === 'updated') {
     return (
       <OfflineState
-        title="The hub was updated"
-        message="This page is older than the hub. Load the page again to go on."
+        title={t`The hub was updated`}
+        message={t`This page is older than the hub. Load the page again to go on.`}
       >
         <Button look="primary" onPress={() => loadPage()}>
-          Load again
+          {t`Load again`}
         </Button>
       </OfflineState>
     );
   }
   return (
     <ErrorState
-      title="This screen could not be loaded"
+      title={t`This screen could not be loaded`}
       message={finding.problem}
       onRetry={() => {
         setFinding('looking');

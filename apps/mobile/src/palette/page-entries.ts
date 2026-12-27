@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   Bot,
   FileSearch,
@@ -68,7 +69,7 @@ export function usePageEntries(): readonly Entry[] {
     {
       id: 'page shell',
       kind: 'Page',
-      label: 'Phone control',
+      label: t`Phone control`,
       words: 'shell adb android',
       icon: Smartphone,
       run: () => router.navigate('/shell'),
@@ -79,17 +80,17 @@ export function usePageEntries(): readonly Entry[] {
 const themeIcons = { system: SunMoon, light: Sun, dark: Moon } as const;
 
 const themeLabels: Readonly<Record<ThemeChoice, string>> = {
-  system: 'Use the theme of the system',
-  light: 'Use the light theme',
-  dark: 'Use the dark theme',
+  system: t`Use the theme of the system`,
+  light: t`Use the light theme`,
+  dark: t`Use the dark theme`,
 };
 
 export function askEntry(words: string, hubUrl: string): Entry {
   return {
     id: 'ask',
     kind: 'Action',
-    label: words ? `Ask “${words}”` : 'Ask anything',
-    detail: words ? 'You see who answers before it is sent' : undefined,
+    label: words ? t`Ask “${words}”` : t`Ask anything`,
+    detail: words ? t`You see who answers before it is sent` : undefined,
     words: 'question claude codex',
     icon: MessageCircleQuestion,
     run: () => {
@@ -103,7 +104,7 @@ export function searchEntry(words: string): Entry {
   return {
     id: 'search computers',
     kind: 'Action',
-    label: words ? `Search “${words}” on all computers` : 'Search files on all computers',
+    label: words ? t`Search “${words}” on all computers` : t`Search files on all computers`,
     icon: FileSearch,
     run: () => openFileSearch(words),
   };
@@ -120,7 +121,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'start agent',
       kind: 'Action',
-      label: 'Start an agent',
+      label: t`Start an agent`,
       words: 'new claude codex session',
       icon: Bot,
       run: () => router.push(startHref()),
@@ -128,7 +129,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'agent settings',
       kind: 'Action',
-      label: 'Settings for agents',
+      label: t`Settings for agents`,
       words: wordsOfAgentSettings,
       icon: Settings,
       run: () => router.push('/settings/agents'),
@@ -136,8 +137,8 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'new terminal',
       kind: 'Action',
-      label: 'New terminal',
-      detail: 'On the computer that had the last one',
+      label: t`New terminal`,
+      detail: t`On the computer that had the last one`,
       words: 'open shell console',
       keys: hasPageKeys() ? shortcutLabel('t') : undefined,
       icon: SquareTerminal,
@@ -146,7 +147,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'left for you',
       kind: 'Action',
-      label: 'Show what is left for you',
+      label: t`Show what is left for you`,
       words: 'todo questions answer try open agents',
       icon: ListTodo,
       run: () => router.push(todosHref),
@@ -154,7 +155,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'to review',
       kind: 'Action',
-      label: 'Show what is to review',
+      label: t`Show what is to review`,
       words: 'artifacts pages documents markdown html pictures files not opened agents',
       icon: Shapes,
       run: () => openOnTab(reviewPlace),
@@ -162,7 +163,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'library',
       kind: 'Action',
-      label: 'Show everything that agents made',
+      label: t`Show everything that agents made`,
       words: 'library artifacts pages documents markdown html pictures files star favorites',
       icon: Shapes,
       run: () => openOnTab(libraryPlace),
@@ -170,7 +171,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'not pushed',
       kind: 'Action',
-      label: 'Show code that was never pushed',
+      label: t`Show code that was never pushed`,
       words: 'git commit uncommitted branch lost only here unfinished',
       icon: GitBranch,
       run: () => openOnTab(unpushedPlace),
@@ -178,7 +179,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'add computer',
       kind: 'Action',
-      label: 'Add a computer',
+      label: t`Add a computer`,
       words: 'new connect install command',
       icon: MonitorUp,
       run: () => void openSheet('add-computer-sheet'),
@@ -186,7 +187,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'upload',
       kind: 'Action',
-      label: 'Upload files',
+      label: t`Upload files`,
       words: 'send new',
       icon: Upload,
       run: () => {
@@ -197,7 +198,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'folders',
       kind: 'Action',
-      label: 'Synced folders',
+      label: t`Synced folders`,
       words: 'sync syncthing equal same keep computers',
       icon: FolderSync,
       run: openFolders,
@@ -205,7 +206,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'components',
       kind: 'Action',
-      label: 'Components',
+      label: t`Components`,
       words: 'gallery design buttons theme break ui',
       icon: Shapes,
       run: () => router.push('/settings/components'),
@@ -213,7 +214,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'new job',
       kind: 'Action',
-      label: 'New job',
+      label: t`New job`,
       words: 'schedule reminder add cron',
       icon: Plus,
       run: () => {
@@ -224,7 +225,7 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'new rule',
       kind: 'Action',
-      label: 'New rule',
+      label: t`New rule`,
       words: 'when then automation automatic trigger event home',
       icon: Workflow,
       run: () => {
@@ -237,7 +238,7 @@ export function useActionEntries(): readonly Entry[] {
           {
             id: 'shortcuts',
             kind: 'Action' as const,
-            label: 'Keyboard shortcuts',
+            label: t`Keyboard shortcuts`,
             words: 'keys help list',
             keys: '?',
             icon: Keyboard,
@@ -262,7 +263,7 @@ export function useActionEntries(): readonly Entry[] {
   const sidebar: Entry = {
     id: 'sidebar',
     kind: 'Action',
-    label: open ? 'Collapse the sidebar' : 'Show names in the sidebar',
+    label: open ? t`Collapse the sidebar` : t`Show names in the sidebar`,
     words: 'toggle menu',
     keys: shortcutLabel('b'),
     icon: PanelLeftClose,

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ScrollingBody, shadow, Text } from '@tsynapse/ui';
 import { focusOn, SearchLine, type SearchLineInput } from '@tsynapse/ui/fields/search-line';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -43,9 +44,9 @@ function nextPlace(key: string, place: number, count: number): number | undefine
 }
 
 function messageOf(shown: number, isPending: boolean, isMissing: boolean): string | undefined {
-  if (isMissing) return 'The hub did not answer. Some entries are missing.';
+  if (isMissing) return t`The hub did not answer. Some entries are missing.`;
   if (shown > 0) return undefined;
-  return isPending ? 'Looking…' : 'Nothing found';
+  return isPending ? t`Looking…` : t`Nothing found`;
 }
 
 function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
@@ -93,7 +94,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
       <YStack
         role="dialog"
         aria-modal
-        aria-label="Search"
+        aria-label={t`Search`}
         animation="quick"
         animateOnly={['opacity']}
         enterStyle={{ opacity: 0 }}
@@ -111,17 +112,17 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
       >
         <SearchLine
           tall
-          label="Search pages, devices, files and actions"
+          label={t`Search pages, devices, files and actions`}
           value={typed}
           listId={listId}
           pointedAt={shown.length > 0 ? optionIdOf(chosen) : undefined}
           field={field}
           onChange={type}
         />
-        <ScrollingBody id={listId} role={'listbox' as never} aria-label="Entries">
+        <ScrollingBody id={listId} role={'listbox' as never} aria-label={t`Entries`}>
           <YStack px="$2" pb="$2">
             {groups.map(({ title, entries }) => (
-              <YStack key={title ?? 'found'} role="group" aria-label={title ?? 'Found'} pt="$2">
+              <YStack key={title ?? 'found'} role="group" aria-label={title ?? t`Found`} pt="$2">
                 {title ? (
                   <Text
                     aria-hidden

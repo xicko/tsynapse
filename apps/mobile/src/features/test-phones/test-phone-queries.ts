@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AgentSession, PhoneUse, TestPhone } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
@@ -23,7 +24,7 @@ export function useTestPhones() {
     queryFn: ({ signal }) => unwrap(api.GET('/test-phones', { signal })),
     refetchInterval: ({ state }) => (isMissing(state.error) ? false : interval),
   });
-  useTellMissing(query, 'phones for tests');
+  useTellMissing(query, t`phones for tests`);
   return query;
 }
 
@@ -49,7 +50,7 @@ export function useAllowTestPhone(deviceId: string) {
       if (allowed) await api.PUT('/test-phones/{deviceId}', path);
       else await ignoreMissing(api.DELETE('/test-phones/{deviceId}', path));
     },
-    onError: (error, allowed) => showFailure(allowed ? 'Not allowed' : 'Not taken back', error),
+    onError: (error, allowed) => showFailure(allowed ? t`Not allowed` : t`Not taken back`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: testPhoneKeys.list }),
   });
 }
@@ -65,8 +66,8 @@ export function useTakeBackTestPhone(deviceId: string) {
       );
     },
     onSuccess: () =>
-      showToast({ title: 'Phone taken back', message: 'No agent gets it for 10 minutes.' }),
-    onError: (error) => showFailure('Not taken back', error),
+      showToast({ title: t`Phone taken back`, message: t`No agent gets it for 10 minutes.` }),
+    onError: (error) => showFailure(t`Not taken back`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: testPhoneKeys.list }),
   });
 }
@@ -83,10 +84,10 @@ export function useStopSimulatedPhone(sessionId: string) {
     },
     onSuccess: () =>
       showToast({
-        title: 'Simulated phone ended',
-        message: 'The agent gets no phone until you write to it.',
+        title: t`Simulated phone ended`,
+        message: t`The agent gets no phone until you write to it.`,
       }),
-    onError: (error) => showFailure('Not ended', error),
+    onError: (error) => showFailure(t`Not ended`, error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: testPhoneKeys.list }),
   });
 }

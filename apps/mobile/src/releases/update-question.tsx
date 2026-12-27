@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { holdsTypedText, showToast } from '@tsynapse/ui';
 import { getSheetStack } from '@tsynapse/ui/sheets';
 import { usePathname } from 'expo-router';
@@ -56,8 +57,8 @@ function QuestionOnAndroid({ updates }: { readonly updates: AppUpdates }) {
 }
 
 function report(error: unknown) {
-  const message = error instanceof Error ? error.message : 'Try it again.';
-  showToast({ title: 'Update', message, tone: 'error' });
+  const message = error instanceof Error ? error.message : t`Try it again.`;
+  showToast({ title: t`Update`, message, tone: 'error' });
 }
 
 function QuestionOnDesktop({ shell }: { readonly shell: DesktopShell }) {

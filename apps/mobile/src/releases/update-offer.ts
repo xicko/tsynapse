@@ -39,7 +39,7 @@ const closesForAMoment = t`The app closes for a moment.`;
 function textOnAndroid(phase: OfferPhase, state: AppUpdateState): string {
   if (phase === 'asks') return withLastTime(closesForAMoment, state.tookMillis);
   if (phase === 'installs') return whileAndroidInstalls(state.tookMillis);
-  if (phase === 'downloads') return 'It comes from your hub.';
+  if (phase === 'downloads') return t`It comes from your hub.`;
   return updateText(state)?.text ?? '';
 }
 
@@ -62,8 +62,11 @@ export function offerOnAndroid(
   };
 }
 
-const startsAgain = 'The app closes and opens again by itself.';
-const endsPrograms = 'Terminals and agents that this app runs on this computer end.';
+const startsAgain = t`The app closes and opens again by itself.`;
+const endsPrograms = t`Terminals and agents that this app runs on this computer end.`;
+
+const notInstalled = (release: string, reason: string) =>
+  t`Version ${release} was not installed: ${reason}.`;
 
 function runsPrograms({ nodeReport: { status } }: DesktopState): boolean {
   if (status.state !== 'linked') return false;
@@ -91,7 +94,7 @@ export function offerOnDesktop(
       return {
         release: update.release,
         phase: 'downloads',
-        text: 'It comes from your hub.',
+        text: t`It comes from your hub.`,
         percent: update.percent,
         ...actions,
       };
@@ -101,7 +104,7 @@ export function offerOnDesktop(
       return {
         release: update.release,
         phase: 'failed',
-        text: `Version ${update.release} was not installed: ${update.reason}.`,
+        text: notInstalled(update.release, update.reason),
         ...actions,
       };
     case 'unknown':

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { hashKey, type MutationKey, type MutationOptions } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 import { useEffect } from 'react';
@@ -81,7 +82,7 @@ export function useRemoval<Data, Variables extends Removed>(
     waiting.add(begin);
     const hideToast = showToast({
       title,
-      action: { label: 'Undo', onPress: undo, onMissed: begin },
+      action: { label: t`Undo`, onPress: undo, onMissed: begin },
     });
   };
 }

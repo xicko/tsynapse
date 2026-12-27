@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { showColor, usualColor, type ColorName, type ThemeName } from '@tsynapse/ui';
 import { Appearance } from 'react-native';
 import { tsynapseNative } from 'tsynapse-native';
@@ -11,14 +12,14 @@ import { fadeOver } from './fade-over';
 export const themeChoices = ['system', 'light', 'dark'] as const;
 
 export const colorChoices = [
-  { value: 'indigo', label: 'Indigo' },
-  { value: 'blue', label: 'Blue' },
-  { value: 'teal', label: 'Teal' },
-  { value: 'green', label: 'Green' },
-  { value: 'orange', label: 'Orange' },
-  { value: 'pink', label: 'Pink' },
-  { value: 'violet', label: 'Violet' },
-  { value: 'graphite', label: 'Graphite' },
+  { value: 'indigo', label: t`Indigo` },
+  { value: 'blue', label: t`Blue` },
+  { value: 'teal', label: t`Teal` },
+  { value: 'green', label: t`Green` },
+  { value: 'orange', label: t`Orange` },
+  { value: 'pink', label: t`Pink` },
+  { value: 'violet', label: t`Violet` },
+  { value: 'graphite', label: t`Graphite` },
 ] as const satisfies readonly { readonly value: ColorName; readonly label: string }[];
 
 export type ThemeChoice = (typeof themeChoices)[number];

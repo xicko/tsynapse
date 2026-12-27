@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Keys } from '@tsynapse/ui/show/keys';
@@ -26,52 +27,52 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
   const holding = onApple ? '⌘' : 'Ctrl';
   return [
     {
-      title: 'Everywhere',
+      title: t`Everywhere`,
       actions: [
-        { action: 'Search and commands', ways: held('k') },
-        { action: 'Show or hide the names in the sidebar', ways: held('b') },
+        { action: t`Search and commands`, ways: held('k') },
+        { action: t`Show or hide the names in the sidebar`, ways: held('b') },
         ...(inApp
           ? [
-              { action: 'Open the pages in the order of the sidebar', ways: held('1–9') },
-              { action: 'Settings', ways: held(',') },
-              { action: 'New terminal', ways: held('t') },
+              { action: t`Open the pages in the order of the sidebar`, ways: held('1–9') },
+              { action: t`Settings`, ways: held(',') },
+              { action: t`New terminal`, ways: held('t') },
               {
-                action: 'Make everything bigger, smaller or normal',
+                action: t`Make everything bigger, smaller or normal`,
                 ways: [
                   [holding, '+'],
                   [holding, '-'],
                   [holding, '0'],
                 ],
               },
-              ...(onApple ? [{ action: 'Go to the page before', ways: held('[') }] : []),
+              ...(onApple ? [{ action: t`Go to the page before`, ways: held('[') }] : []),
             ]
           : []),
-        { action: 'This list', ways: [['?']] },
+        { action: t`This list`, ways: [['?']] },
       ],
     },
     {
-      title: 'In a list',
+      title: t`In a list`,
       actions: [
-        { action: 'Search in it', ways: [['/'], ...(inApp ? held('f') : [])] },
-        { action: 'Show the next or the previous one beside it', ways: [['↑'], ['↓']] },
-        { action: 'Go into what is shown', ways: [['Enter']] },
-        { action: 'Go back', ways: [['Esc']] },
-        { action: 'Delete the chosen one', ways: [[onApple ? '⌫' : 'Delete']] },
+        { action: t`Search in it`, ways: [['/'], ...(inApp ? held('f') : [])] },
+        { action: t`Show the next or the previous one beside it`, ways: [['↑'], ['↓']] },
+        { action: t`Go into what is shown`, ways: [['Enter']] },
+        { action: t`Go back`, ways: [['Esc']] },
+        { action: t`Delete the chosen one`, ways: [[onApple ? '⌫' : 'Delete']] },
         {
-          action: 'Select several files or notifications',
+          action: t`Select several files or notifications`,
           ways: onApple ? [['⌘'], ['⇧']] : [['Ctrl'], ['Shift']],
-          then: 'and a click',
+          then: t`and a click`,
         },
-        { action: 'Open the menu of a row', ways: [['Shift', 'F10']], then: 'or a right click' },
+        { action: t`Open the menu of a row`, ways: [['Shift', 'F10']], then: t`or a right click` },
       ],
     },
     ...(inApp
       ? [
           {
-            title: 'In the terminals',
+            title: t`In the terminals`,
             actions: [
               {
-                action: 'Show the next or the previous tab',
+                action: t`Show the next or the previous tab`,
                 ways: onApple
                   ? [
                       ['⌘', '⇧', ']'],
@@ -83,7 +84,7 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
                     ],
               },
               {
-                action: 'Close the tab. Its terminal runs on',
+                action: t`Close the tab. Its terminal runs on`,
                 ways: onApple ? [['⌘', 'W']] : [['Ctrl', 'Shift', 'W']],
               },
             ],
@@ -91,24 +92,24 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
         ]
       : []),
     {
-      title: 'Two agents side by side',
+      title: t`Two agents side by side`,
       actions: [
         {
-          action: 'Open one beside the other',
+          action: t`Open one beside the other`,
           ways: [[onApple ? '⌘' : 'Ctrl']],
-          then: 'and a click',
+          then: t`and a click`,
         },
-        { action: 'Go to the one beside', ways: onApple ? [['⌘', '⌥', '→']] : [['Alt', '→']] },
+        { action: t`Go to the one beside`, ways: onApple ? [['⌘', '⌥', '→']] : [['Alt', '→']] },
       ],
     },
     {
-      title: 'In a text',
+      title: t`In a text`,
       actions: [
-        { action: 'Send a message', ways: held('↵') },
+        { action: t`Send a message`, ways: held('↵') },
         {
-          action: 'Take the message that is suggested',
+          action: t`Take the message that is suggested`,
           ways: [['Tab']],
-          then: 'in an empty field',
+          then: t`in an empty field`,
         },
       ],
     },
@@ -117,7 +118,7 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
 
 export function ShortcutsSheet() {
   return (
-    <BottomSheet id="shortcuts-sheet" title="Keyboard shortcuts">
+    <BottomSheet id="shortcuts-sheet" title={t`Keyboard shortcuts`}>
       <YStack gap="$5">
         {groupsHere().map(({ title, actions }) => (
           <Section key={title} label={title}>

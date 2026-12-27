@@ -1,3 +1,4 @@
+import type * as Speak from '@/language/speak';
 import { storage, storageKeys } from '@/storage/storage';
 import type * as FakePhone from '@/testing/fake-phone';
 
@@ -23,6 +24,7 @@ test.each(['', 'not an address', 'ftp://hub', 'http://user:secret@hub'])(
 
 test('a phone with background services keeps the address for the app and for them', () => {
   jest.isolateModules(() => {
+    jest.requireActual<typeof Speak>('@/language/speak').speak('en');
     jest.doMock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
     const { createHubStore: createPhoneHubStore } =
       jest.requireActual<typeof HubStore>('./hub-store');

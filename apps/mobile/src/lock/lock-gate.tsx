@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Fingerprint } from '@tamagui/lucide-icons';
 import { Button, showToast } from '@tsynapse/ui';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -12,7 +13,7 @@ import { isLocked, useLockStore } from './lock-store';
 async function tryUnlock() {
   if (await deviceIsUnprotected()) {
     useLockStore.getState().setLockEnabled(false);
-    showToast({ title: 'Lock turned off', message: 'This device has no screen lock.' });
+    showToast({ title: t`Lock turned off`, message: t`This device has no screen lock.` });
     return;
   }
   await authenticate();
@@ -26,7 +27,7 @@ function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
     <View flex={1} items="center" justify="center" bg="$background">
       {canAsk ? (
         <Button icon={Fingerprint} onPress={() => void tryUnlock()}>
-          Unlock
+          {t`Unlock`}
         </Button>
       ) : null}
     </View>

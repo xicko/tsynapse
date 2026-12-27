@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, OfflineState } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { tsynapseNative, type Tailscale } from 'tsynapse-native';
@@ -14,12 +15,13 @@ import { useNow } from '@/time/use-now';
 import { useSaysItself } from './use-news';
 import type { Reach } from './use-reach';
 
-function useLastAnswer(): string {
+function useLastAnswer(): string | undefined {
   const { hubUrl } = useHub();
   const now = useNow();
   const heard = lastHeard(hubUrl);
-  if (heard === undefined) return '';
-  return `Its last answer came at ${clockTime(heard, now)}. `;
+  if (heard === undefined) return undefined;
+  const time = clockTime(heard, now);
+  return t`Its last answer came at ${time}.`;
 }
 
 type TailscaleOffProps = {
@@ -33,28 +35,28 @@ function TailscaleOff({ picture, tailscale }: TailscaleOffProps) {
     return (
       <OfflineState
         picture={picture}
-        title="Tailscale is off"
-        message="The hub can only be reached through it. Turn it on in its app, and this page fills by itself."
+        title={t`Tailscale is off`}
+        message={t`The hub can only be reached through it. Turn it on in its app, and this page fills by itself.`}
       />
     );
   }
   return (
     <OfflineState
       picture={picture}
-      title="Tailscale is off"
+      title={t`Tailscale is off`}
       message={
         canConnect
-          ? 'The hub can only be reached through it. This page fills by itself once it is on.'
-          : 'The hub can only be reached through it, and its app is not on this phone. Start it the way it was set up here.'
+          ? t`The hub can only be reached through it. This page fills by itself once it is on.`
+          : t`The hub can only be reached through it, and its app is not on this phone. Start it the way it was set up here.`
       }
     >
       {canConnect ? (
         <>
           <Button look="primary" onPress={() => connectTailscale(tailscale)}>
-            Connect
+            {t`Connect`}
           </Button>
           <Button look="outline" onPress={() => openScreen(tailscale.open)}>
-            Open Tailscale
+            {t`Open Tailscale`}
           </Button>
         </>
       ) : null}
@@ -79,18 +81,20 @@ export function HubAway({ isPage, reach, onRetry }: HubAwayProps) {
     return (
       <OfflineState
         picture={picture}
-        title="You are offline"
-        message="Turn on Wi-Fi or mobile data. This page fills by itself."
+        title={t`You are offline`}
+        message={t`Turn on Wi-Fi or mobile data. This page fills by itself.`}
         onRetry={onRetry}
       />
     );
   }
-  const where = tailscaleIsOn ? '' : 'Tailscale is on here, and that ';
+  const whatToCheck = tailscaleIsOn
+    ? t`Check that the computer that runs it is on and connected to your tailnet.`
+    : t`Check that Tailscale is on here, and that the computer that runs it is on and connected to your tailnet.`;
   return (
     <OfflineState
       picture={picture}
-      title="The hub cannot be reached"
-      message={`${lastAnswer}Check that ${where}the computer that runs it is on and connected to your tailnet.`}
+      title={t`The hub cannot be reached`}
+      message={[lastAnswer, whatToCheck].filter(Boolean).join(' ')}
       onRetry={onRetry}
     />
   );

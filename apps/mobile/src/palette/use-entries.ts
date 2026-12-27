@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useSettled } from '@/components/use-settled';
 import { shortestSearch } from '@/features/files/search/search-queries';
 import { useHub } from '@/hub/hub-session';
@@ -40,9 +41,9 @@ export function useEntryGroups(typed: string) {
   );
   const unused = (some: readonly Entry[]) => some.filter((entry) => !used.includes(entry));
   const start: readonly EntryGroup[] = [
-    { title: 'Used last', entries: used },
-    { title: 'Actions', entries: unused([ask, ...actions, everywhere]) },
-    { title: 'Pages', entries: unused(pages) },
+    { title: t`Used last`, entries: used },
+    { title: t`Actions`, entries: unused([ask, ...actions, everywhere]) },
+    { title: t`Pages`, entries: unused(pages) },
   ];
   const below = wanted.length >= shortestSearch ? [ask, everywhere] : [];
   const groups = wanted ? [{ entries: [...findEntries(entries, wanted), ...below] }] : start;

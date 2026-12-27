@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { expectAnswer, onMoved, reportLate, searchFor } from './traffic';
 
 const readLimit = 20_000;
@@ -5,13 +6,12 @@ const writeLimit = 60_000;
 const fileContents = 'application/octet-stream';
 const words = /^(?:text\/|application\/(?:[\w.-]+\+)?json\b)/i;
 
-export const noAnswer = 'The hub did not answer.';
+export const noAnswer = t`The hub did not answer.`;
+const maybeMade = t`The hub did not answer. The change may or may not have been made.`;
 
 export class UnreachableError extends Error {
   constructor(method: string, cause: unknown) {
-    super(method === 'GET' ? noAnswer : `${noAnswer} The change may or may not have been made.`, {
-      cause,
-    });
+    super(method === 'GET' ? noAnswer : maybeMade, { cause });
     this.name = 'UnreachableError';
   }
 }

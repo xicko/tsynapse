@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, ErrorState, Reveal, Text } from '@tsynapse/ui';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
@@ -26,14 +27,14 @@ function Details({ text }: { readonly text: string }) {
   return (
     <YStack items="center" width="100%">
       <Button look="ghost" aria-expanded={open} onPress={() => setOpen(!open)}>
-        {open ? 'Hide details' : 'Details'}
+        {open ? t`Hide details` : t`Details`}
       </Button>
       <Reveal open={open}>
         <YStack items="center" gap="$3" pt="$2">
           <Text text="center" maxW="$width.narrow" fontSize="$2" color="$textMuted">
             {text}
           </Text>
-          <CopyButton label="Copy" text={text} />
+          <CopyButton label={t`Copy`} text={text} />
         </YStack>
       </Reveal>
     </YStack>
@@ -62,8 +63,8 @@ export function AppErrorBoundary(props: ErrorBoundaryProps) {
   return (
     <Stopped
       {...props}
-      title="The app stopped working"
-      message="Something went wrong. Try again."
+      title={t`The app stopped working`}
+      message={t`Something went wrong. Try again.`}
       tell={appFailed}
     />
   );
@@ -74,8 +75,8 @@ export function PageErrorBoundary(props: ErrorBoundaryProps) {
     <Stopped
       {...props}
       picture={<LoneCat scene="liesFlat" />}
-      title="This page stopped working"
-      message="Try again, or open another page."
+      title={t`This page stopped working`}
+      message={t`Try again, or open another page.`}
       tell={pageFailed}
     />
   );

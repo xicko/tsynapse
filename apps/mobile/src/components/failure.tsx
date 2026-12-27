@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { wasRefused } from '@/features/agents/refused';
 import { failureMessage } from '@/hub/failure';
 
@@ -10,7 +12,7 @@ export function Failure({ what, error }: FailureProps) {
   return (
     <Notice
       tone="error"
-      title={wasRefused(error) ? `${what}: failed` : `${what}: not confirmed`}
+      title={wasRefused(error) ? t`${what}: failed` : t`${what}: not confirmed`}
       message={failureMessage(error)}
     />
   );

@@ -1,12 +1,13 @@
+import { t } from '@lingui/core/macro';
 export const hubNeedsUpdate = {
-  title: 'The hub needs an update',
-  message: 'Install the newest release on the computer of the hub.',
+  title: t`The hub needs an update`,
+  message: t`Install the newest release on the computer of the hub.`,
 };
 
 export const computerNeedsUpdate = (computer: string) => ({
-  title: `${computer} needs an update`,
-  message: 'Open it under Devices.',
+  title: t`${computer} needs an update`,
+  message: t`Open it under Devices.`,
 });
 
-export const hubTooOld = 'The hub needs an update for this.';
-export const computerTooOld = 'Update tsynapse on this computer to see this.';
+export const hubTooOld = t`The hub needs an update for this.`;
+export const computerTooOld = t`Update tsynapse on this computer to see this.`;

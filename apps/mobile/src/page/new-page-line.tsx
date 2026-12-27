@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Button, Reveal, Spoken, Text } from '@tsynapse/ui';
 
 import { loadPage } from './load-page';
@@ -20,10 +21,10 @@ export function NewPageLine() {
         bg="$warningSurface"
       >
         <Text shrink={1} fontSize="$2" fontWeight="600" color="$warningText">
-          The hub was updated. Load the page again when you are done here.
+          {t`The hub was updated. Load the page again when you are done here.`}
         </Text>
         <Button size="$3" minH="$true" onPress={() => loadPage()}>
-          Load again
+          {t`Load again`}
         </Button>
       </Spoken>
     </Reveal>

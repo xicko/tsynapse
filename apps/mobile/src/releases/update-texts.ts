@@ -32,8 +32,7 @@ export type UpdateText = {
   readonly canPress: boolean;
 };
 
-const howToMove =
-  'To move once: save what you need, uninstall this app, and install the one under Settings of the hub in your browser.';
+const howToMove = t`To move once: save what you need, uninstall this app, and install the one under Settings of the hub in your browser.`;
 
 const quiet = (text: string, canPress = false): UpdateText => ({
   text,
@@ -65,14 +64,14 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
     case 'not-offered':
       return undefined;
     case 'current':
-      return quiet('Up to date');
+      return quiet(t`Up to date`);
     case 'hub-away':
-      return quiet('The hub did not answer. The app looks again by itself.', true);
+      return quiet(t`The hub did not answer. The app looks again by itself.`, true);
     case 'test-build':
-      return warning(`This is a test build, so it cannot take the app of the hub. ${howToMove}`);
+      return warning(t`This is a test build, so it cannot take the app of the hub. ${howToMove}`);
     case 'other-key':
       return warning(
-        `The app of the hub has another key, so this one cannot take it. ${howToMove}`,
+        t`The app of the hub has another key, so this one cannot take it. ${howToMove}`,
       );
     case 'switched-off':
       return quiet(t`Version ${release} is on the hub.`, true);
@@ -97,12 +96,12 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
     case 'confirm':
       return warning(t`Version ${release} is ready. Android asks you before it installs it.`, true);
     case 'phone-full':
-      return failure(`This phone has not enough free space for the new version.`);
+      return failure(t`This phone has not enough free space for the new version.`);
     case 'damaged':
       return failure(t`Version ${release} arrived damaged. The app tries again within a day.`);
     case 'untrusted':
       return failure(
-        'The hub sent an app that is not the next version of this one. It was thrown away.',
+        t`The hub sent an app that is not the next version of this one. It was thrown away.`,
       );
     case 'refused':
       return failure(refusalText(state.detail));

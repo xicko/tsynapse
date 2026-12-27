@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 export type Age = 'same' | 'older' | 'newer' | 'other' | 'unknown';
 
 const releaseName = /^(\d{4}-\d{2}-\d{2})-[0-9a-f]{12}$/;
@@ -16,9 +17,9 @@ export function compareReleases(own: string | undefined, hub: string | undefined
 const texts: Readonly<Record<Age, string | undefined>> = {
   same: undefined,
   unknown: undefined,
-  older: 'This app is older than the hub.',
-  newer: 'This app is newer than the hub.',
-  other: 'This app and the hub are not the same version.',
+  older: t`This app is older than the hub.`,
+  newer: t`This app is newer than the hub.`,
+  other: t`This app and the hub are not the same version.`,
 };
 
 export const ageText = (age: Age) => texts[age];

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Problem, Reveal, SheetButton, SheetButtons, type PictureName } from '@tsynapse/ui';
 import { SheetFooter, useShowFirstWrong } from '@tsynapse/ui/sheets';
 import { useEffect, useRef, useState } from 'react';
@@ -46,7 +47,7 @@ export function FormButtons({
         </Reveal>
         <SheetButtons>
           <SheetButton icon="dismiss" onPress={onCancel}>
-            Cancel
+            {t`Cancel`}
           </SheetButton>
           <SheetButton look="primary" icon={icon} busy={busy} disabled={disabled} onPress={press}>
             {submitLabel}

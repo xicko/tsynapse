@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import {
   authenticateAsync,
   getEnrolledLevelAsync,
@@ -10,8 +11,8 @@ import { Platform } from 'react-native';
 import { useLockStore } from './lock-store';
 
 export async function findLockProblem(): Promise<string | undefined> {
-  if (!(await hasHardwareAsync())) return 'This device has no biometric reader.';
-  if (!(await isEnrolledAsync())) return 'Set up a fingerprint or face on this device first.';
+  if (!(await hasHardwareAsync())) return t`This device has no biometric reader.`;
+  if (!(await isEnrolledAsync())) return t`Set up a fingerprint or face on this device first.`;
   return undefined;
 }
 
@@ -19,7 +20,7 @@ export async function deviceIsUnprotected(): Promise<boolean> {
   return (await getEnrolledLevelAsync()) === SecurityLevel.NONE;
 }
 
-export async function authenticate(promptMessage = 'Unlock tsynapse'): Promise<boolean> {
+export async function authenticate(promptMessage = t`Unlock tsynapse`): Promise<boolean> {
   const { ask, answered } = useLockStore.getState();
   ask();
   let recognised = false;
