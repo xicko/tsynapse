@@ -84,7 +84,7 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
     <>
       {page.kept ? (
         <Text role="status" fontSize="$2" color="$textMuted" px="$4" py="$2" bg="$field">
-          The computer is away. This is the page as it was the last time.
+          The computer did not give the page now. This is the copy from the last time.
         </Text>
       ) : null}
       {page.markdown ? (

@@ -17,12 +17,15 @@ function filesText({ question, worktree }: AgentSession): string {
     : 'The files it changed stay as they are.';
 }
 
+const starsText = ({ artifacts }: AgentSession): string =>
+  artifacts?.starred ? ' What has a star in it goes too.' : '';
+
 export function useSessionRemoval(session: AgentSession) {
   const removal = useDeleteSession(session);
   const askAndRemove = async (goOn?: () => void) => {
     const sure = await confirm({
       title: 'Delete this session?',
-      message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub. ${filesText(session)}`,
+      message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub.${starsText(session)} ${filesText(session)}`,
       confirmLabel: 'Delete',
       icon: 'delete',
       destroys: true,

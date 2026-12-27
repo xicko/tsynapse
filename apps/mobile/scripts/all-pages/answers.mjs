@@ -65,6 +65,16 @@ function onlyOfProject(value, projectId) {
   return { ...value, items: value.items.filter((item) => item.projectId === projectId) };
 }
 
+const artifactLists = {
+  review: ({ reviewed }) => !reviewed,
+  starred: ({ starred }) => starred,
+};
+
+function onlyOfList(value, template, list) {
+  const isIn = template === '/agent-artifacts' && artifactLists[list];
+  return isIn ? { ...value, items: value.items.filter(isIn) } : value;
+}
+
 function answerTo({ path, method = 'GET', search }, change) {
   const template = operationOf(path, method);
   if (!template) return problem(404, `the contract has no ${method} ${path}`);
@@ -72,7 +82,12 @@ function answerTo({ path, method = 'GET', search }, change) {
   if (!type) return { status, body: '' };
   if (documents[type]) return { status, contentType: type, body: documents[type] };
   if (type !== 'application/json') return problem(404, 'there is no such file');
-  const value = onlyOfProject(valueOf(template, path, schema), search?.get('projectId'));
+  const everything = onlyOfList(
+    valueOf(template, path, schema),
+    template,
+    search?.get('show') ?? 'review',
+  );
+  const value = onlyOfProject(everything, search?.get('projectId'));
   return json(change(value, template), status);
 }
 

@@ -87,7 +87,11 @@ export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';
 export const loadHref: Href = '/agents/load';
 export const todosHref: Href = '/agents/left';
-export const reviewPlace = { pathname: '/agents', params: { tab: 'review' } } as const;
+export const reviewPlace = { pathname: '/agents', params: { tab: 'artifacts' } } as const;
+export const libraryPlace = {
+  pathname: '/agents',
+  params: { tab: 'artifacts', list: 'all' },
+} as const;
 export const unpushedPlace = { pathname: '/agents', params: { tab: 'unpushed' } } as const;
 
 function tmuxHref({ deviceId, tmux }: AgentPush): Href | undefined {

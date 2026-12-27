@@ -21,7 +21,13 @@ import {
 import { router, usePathname } from 'expo-router';
 
 import { addToDraft } from '@/drafts/use-draft';
-import { reviewPlace, startHref, todosHref, unpushedPlace } from '@/features/agents/agent-routes';
+import {
+  libraryPlace,
+  reviewPlace,
+  startHref,
+  todosHref,
+  unpushedPlace,
+} from '@/features/agents/agent-routes';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
@@ -137,6 +143,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'artifacts pages documents markdown html pictures files not opened agents',
       icon: Shapes,
       run: () => openOnTab(reviewPlace),
+    },
+    {
+      id: 'library',
+      kind: 'Action',
+      label: 'Show everything that agents made',
+      words: 'library artifacts pages documents markdown html pictures files star favorites',
+      icon: Shapes,
+      run: () => openOnTab(libraryPlace),
     },
     {
       id: 'not pushed',

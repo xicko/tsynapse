@@ -1,0 +1,61 @@
+import { Check } from '@tamagui/lucide-icons';
+import { BottomSheet, Button, ChoiceGroup, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import { useState } from 'react';
+
+import { useProjects } from '../projects/project-queries';
+import { isLoneSession } from '../projects/project-words';
+import { revealHidden } from '../text/plain-text';
+
+import { kindChoices, type ArtifactFilter } from './artifact-choice';
+
+const sheetId = 'artifact-filter-sheet';
+const anyProject = '';
+
+declare module '@tsynapse/ui/sheets' {
+  interface Sheets {
+    'artifact-filter-sheet': SheetDefinition<{
+      payload: { readonly filter: ArtifactFilter };
+      returnValue: ArtifactFilter | undefined;
+    }>;
+  }
+}
+
+export function ArtifactFilterSheet({ payload }: SheetProps<'artifact-filter-sheet'>) {
+  const [{ kind, project }, setFilter] = useState(payload?.filter ?? {});
+  const { data } = useProjects();
+  const listed = (data ?? []).filter((one) => !isLoneSession(one) || one.id === project?.id);
+  const projects = project && !listed.some(({ id }) => id === project.id) ? [project] : [];
+  const known = [...projects, ...listed].sort((left, right) => left.name.localeCompare(right.name));
+  return (
+    <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
+      <ChoiceGroup
+        label="Kind"
+        choices={kindChoices}
+        selected={kind ?? 'any'}
+        onSelect={(chosen) => setFilter({ project, kind: chosen === 'any' ? undefined : chosen })}
+      />
+      {known.length > 0 ? (
+        <ChoiceGroup
+          label="Project"
+          choices={[
+            { value: anyProject, label: 'All projects' },
+            ...known.map(({ id, name }) => ({ value: id, label: revealHidden(name) })),
+          ]}
+          selected={project?.id ?? anyProject}
+          onSelect={(id) => setFilter({ kind, project: known.find((one) => one.id === id) })}
+        />
+      ) : null}
+      <SheetButtons>
+        <Button onPress={() => setFilter({})}>Reset</Button>
+        <SheetButton
+          look="primary"
+          icon={Check}
+          onPress={() => void SheetManager.hide(sheetId, { payload: { kind, project } })}
+        >
+          Apply
+        </SheetButton>
+      </SheetButtons>
+    </BottomSheet>
+  );
+}

@@ -18,7 +18,7 @@ import { AccountsScreen } from '../accounts/accounts-screen';
 import { sequenceOf, startHref } from '../agent-routes';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { useToReview } from '../artifacts/artifact-queries';
-import { ReviewScreen } from '../artifacts/review-screen';
+import { ArtifactsScreen } from '../artifacts/artifacts-screen';
 import { AgentBeside } from '../beside/agent-beside';
 import { ConversationPage } from '../conversations/conversation-screen';
 import { HelperPage } from '../helpers/helper-screen';
@@ -37,7 +37,7 @@ import { AgentsTab } from './agents-tab';
 import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
 
-type AgentsTabName = 'agents' | 'left' | 'review' | 'unpushed' | 'load' | 'limits' | 'archive';
+type AgentsTabName = 'agents' | 'left' | 'artifacts' | 'unpushed' | 'load' | 'limits' | 'archive';
 
 const start = {
   label: 'Start an agent',
@@ -84,7 +84,7 @@ function useAgentsTabs() {
   return [
     { name: 'agents', label: 'Agents', icon: Bot },
     { name: 'left', label: 'Left for you', icon: ListTodo, count: todos?.length },
-    { name: 'review', label: 'To review', icon: Shapes, count: toReview?.length },
+    { name: 'artifacts', label: 'Artifacts', icon: Shapes, count: toReview?.length },
     { name: 'unpushed', label: 'Not pushed', icon: GitBranch },
     { name: 'load', label: 'Load', icon: Cpu },
     { name: 'limits', label: 'Limits', icon: Gauge },
@@ -177,7 +177,7 @@ export function AgentsScreen() {
   const wasArchive = textIn(address, 'archive') === 'yes';
   const tabs = useAgentsTabs();
   const [tab, setTab] = useTabInAddress<AgentsTabName>(
-    ['agents', 'left', 'review', 'unpushed', 'load', 'limits', 'archive'],
+    ['agents', 'left', 'artifacts', 'unpushed', 'load', 'limits', 'archive'],
     (before) =>
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
@@ -192,9 +192,9 @@ export function AgentsScreen() {
     <View flex={1} bg="$background">
       <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'left' ? <TodosScreen /> : null}
-        {tab === 'review' ? (
+        {tab === 'artifacts' ? (
           <WithDetails shown={shown} nothing={nothingOpen}>
-            <ReviewScreen />
+            <ArtifactsScreen />
           </WithDetails>
         ) : null}
         {tab === 'unpushed' ? <UnpushedScreen /> : null}

@@ -22,7 +22,11 @@ The tab Artifacts of a session lists its pages, documents, pictures and sent fil
 - **A new version** has another checksum. It moves to the top and is to review again. The same file named once more changes nothing, and each way to write its name opens it.
 - **What only a worker names** is for its manager and has no mark. What it shows with a tool has one.
 - **Opened** means that the page, the document or the picture was on the screen. A press that failed leaves the mark. In the chat a picture counts after a second.
-- **To review** on the page Agents is the same list over all sessions that are not archived, with only what nobody has opened. When the last one is opened or marked, the reminder leaves the phones, too.
+- **The tab Artifacts of the page Agents** is the same list over all sessions. It begins with **To review**, only what nobody has opened, without archived sessions. When the last one is opened or marked, the reminder leaves the phones, too.
+- **All and With a star** are other choices of this list, with the archive. A search looks in the titles and in the names of the files, in the database and without an index. A filter takes one kind and one project. The rows come 50 at a time.
+- **A star keeps one.** It stays when the output of its session goes, together with its page, document or picture, and its session keeps its line in the list after a year. A new version of the same file keeps the star. What an answer only names comes to the hub with the star. When the computer does not give it then, the app says so, and the hub gets it when somebody opens it. Once it is there, it opens also after the file is gone.
+- **What takes it away:** the star is taken away, then it goes with the next clearing, within an hour, if the output of its session is gone. Or somebody deletes the session, and the question before says that what has a star goes too.
+- **How the lists stay right:** the event `agent.artifacts.updated` tells them that something came, was reviewed or got a star. News of the session alone does not load them again.
 - **What the owner hears of it:** the message about a finished agent says what is new, such as "2 pages to review", and leads to the tab. When something waits for four hours, one message without a sound counts everything that waits, between 9 and 21 o'clock in the time zone of the owner and at most once in four hours. What it counted starts no other one (`agents/artifacts_told.go`).
 
 ## Web pages that an agent runs

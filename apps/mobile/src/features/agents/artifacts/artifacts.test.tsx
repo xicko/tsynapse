@@ -168,13 +168,13 @@ test('what nobody opened stands in one list over all sessions, and a page leaves
     artifact(811, { title: 'The shelves', sessionId: idOf(77), sessionTitle: 'Count them' }),
   ];
   const app = await agents.open('/agents');
-  fireEvent.press(await tab('To review, 2'));
+  fireEvent.press(await tab('Artifacts, 2'));
   expect(await button(/^The shelves, Page · Count them · /)).toBeOnTheScreen();
   await press(/^The plan, Document · Repair the cart · /);
   expect(await screen.findByText('Two ways')).toBeOnTheScreen();
   expect(app.getPathname()).toBe(`/agents/pages/${session.id}/${pageId}`);
   act(() => router.back());
-  expect(await tab('To review, 1')).toBeSelected();
+  expect(await tab('Artifacts, 1')).toBeSelected();
   await waitFor(() => expect(screen.queryByText('The plan')).not.toBeOnTheScreen());
 });
 
@@ -192,10 +192,10 @@ test('both lists show what comes while they are open', async () => {
   comes();
   expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
   left = [artifact(817, {})];
-  act(() => router.replace('/agents?tab=review'));
-  expect(await tab('To review, 1')).toBeSelected();
+  act(() => router.replace('/agents?tab=artifacts'));
+  expect(await tab('Artifacts, 1')).toBeSelected();
   comes();
-  expect(await tab('To review, 2')).toBeSelected();
+  expect(await tab('Artifacts, 2')).toBeSelected();
   expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
 });
 
@@ -212,16 +212,16 @@ test('in a wide window the page opens beside the list', async () => {
   });
   hub.respond('get', '/agent-attachments/{attachmentId}/content', () => new Response('# Two ways'));
   left = [artifact(816, { kind: 'document', contentId: pageId }), artifact(810, { title: 'B' })];
-  const app = await agents.open('/agents?tab=review');
+  const app = await agents.open('/agents?tab=artifacts');
   await press(/^The plan, Document/);
   expect(await screen.findByText('Two ways')).toBeOnTheScreen();
-  expect(app.getSearchParams()).toEqual({ tab: 'review', show: session.id, page: pageId });
+  expect(app.getSearchParams()).toEqual({ tab: 'artifacts', show: session.id, page: pageId });
   expect(await button(/^B, Page/)).toBeOnTheScreen();
 });
 
 test('the list over all sessions is marked at once and says when nothing is left', async () => {
   left = [artifact(814, {}), artifact(813, { title: 'Another' })];
-  await agents.open('/agents?tab=review');
+  await agents.open('/agents?tab=artifacts');
   await press('Mark all as reviewed');
   expect(await screen.findByText('Nothing to review')).toBeOnTheScreen();
   expect(reviews()).toEqual([{ through: idOf(814) }]);
@@ -229,7 +229,7 @@ test('the list over all sessions is marked at once and says when nothing is left
 
 test('a row of the list over all sessions leads to its place in the chat', async () => {
   left = [artifact(815, {})];
-  const app = await agents.open('/agents?tab=review');
+  const app = await agents.open('/agents?tab=artifacts');
   await press('More for The plan');
   await press('Show in the chat');
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
@@ -239,7 +239,7 @@ test('a row of the list over all sessions leads to its place in the chat', async
 
 test('a hub from before says that it needs an update', async () => {
   hub.fail('get', '/agent-artifacts', 404);
-  await agents.open('/agents?tab=review');
+  await agents.open('/agents?tab=artifacts');
   expect(await screen.findByText(hubNeedsUpdate.title)).toBeOnTheScreen();
 });
 
@@ -249,6 +249,6 @@ test('a message about what an agent left leads there', () => {
   expect(screenFor(push)).toEqual({ pathname: '/agents/[sessionId]', params });
   expect(screenFor({ category: 'agents', shows: 'review' })).toEqual({
     pathname: '/agents',
-    params: { tab: 'review' },
+    params: { tab: 'artifacts' },
   });
 });

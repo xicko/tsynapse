@@ -50,6 +50,17 @@ test('before a question is deleted it is said that its files go too', async () =
   expect(message).not.toContain('The files it changed stay');
 });
 
+test('before a session is deleted it is said that what has a star goes too', async () => {
+  const artifacts = { count: 3, starred: 1 };
+  const session = agents.session({ state: 'idle', kept: false, artifacts });
+  await openDetails(session.id);
+  sure.mockClear();
+  sure.mockResolvedValueOnce(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(sure.mock.calls[0]?.[0].message).toContain('What has a star in it goes too.');
+});
+
 test('a session that works has to be stopped before', async () => {
   const session = agents.session({ state: 'working', kept: false });
   await openDetails(session.id);

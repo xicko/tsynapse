@@ -5331,7 +5331,7 @@ export interface components {
       readonly createdAt: string;
       /** Format: uuid */
       readonly id: string;
-      /** @description True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since */
+      /** @description True when the computer did not give the page now and this is the copy from the last time: it cannot be reached, or the file is gone and the page has a star */
       readonly kept?: boolean;
       /** @description A Markdown document instead of an HTML page. Its text is the content of the attachment with the same id */
       readonly markdown?: boolean;

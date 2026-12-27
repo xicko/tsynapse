@@ -5,7 +5,8 @@ const { session, project, helper, approval, agentPage, job, file, conversation }
 export const pages = [
   { name: 'agents', path: '/agents', shows: 'shop' },
   { name: 'agents-left', path: '/agents?tab=left', shows: 'May the old cart go?' },
-  { name: 'agents-review', path: '/agents?tab=review', shows: 'How the cart works' },
+  { name: 'agents-artifacts', path: '/agents?tab=artifacts', shows: 'How the cart works' },
+  { name: 'agents-library', path: '/agents?tab=artifacts&list=all', shows: 'Three ways to pay' },
   { name: 'agents-unpushed', path: '/agents?tab=unpushed', shows: 'agent-checkout' },
   { name: 'agents-load', path: '/agents?tab=load', shows: 'pnpm build' },
   { name: 'agents-limits', path: '/agents?tab=limits', shows: '42% used' },

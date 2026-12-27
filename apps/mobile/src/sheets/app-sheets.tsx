@@ -19,7 +19,7 @@ import { GroupSheet } from '@/features/files/group-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { FolderSheet } from '@/features/folders/folder-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
-import { AlwaysSheet } from '@/features/agents/always/always-sheet';
+import { ArtifactFilterSheet } from '@/features/agents/artifacts/artifact-filter-sheet';
 import { HandOverSheet } from '@/features/agents/hand-over/hand-over-sheet';
 import { LaterSheet } from '@/features/later/later-sheet';
 import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
@@ -93,6 +93,7 @@ export const sheets = {
   'menu-sheet': MenuSheet,
   'move-session-sheet': MoveSessionSheet,
   'note-text-sheet': NoteTextSheet,
+  'artifact-filter-sheet': ArtifactFilterSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-sheet': NotificationSheet,

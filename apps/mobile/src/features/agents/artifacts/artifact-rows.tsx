@@ -1,5 +1,5 @@
 import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
-import { Check, Ellipsis, MessageSquareText } from '@tamagui/lucide-icons';
+import { Check, Ellipsis, MessageSquareText, Star, StarOff } from '@tamagui/lucide-icons';
 import {
   Button,
   IconButton,
@@ -10,7 +10,7 @@ import {
   Text,
   type MenuItem,
 } from '@tsynapse/ui';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { PictureViewer } from '@/features/files/view/picture-viewer';
@@ -25,7 +25,7 @@ import { attachmentAddress } from '../attachments/attachment';
 import { pagesOf } from '../pages/pages-of';
 import { revealHidden } from '../text/plain-text';
 
-import { useReview } from './artifact-queries';
+import { useReview, useStar } from './artifact-queries';
 import { byDay, iconOf, partsOf } from './artifact-words';
 
 const mostCounted = 99;
@@ -34,16 +34,26 @@ const sentFiles = { pathname: '/storage', params: { tab: 'sent' } } as const;
 type ArtifactRowProps = {
   readonly artifact: AgentArtifact;
   readonly now: number;
+  readonly isMarked: boolean;
   readonly onOpen: () => void;
   readonly onShowInChat: () => void;
   readonly onReviewed: () => void;
+  readonly onStar: () => void;
 };
 
-function ArtifactRow({ artifact, now, onOpen, onShowInChat, onReviewed }: ArtifactRowProps) {
-  const { reviewed, sequence, sessionTitle, recipient } = artifact;
+function ArtifactRow({
+  artifact,
+  now,
+  isMarked,
+  onOpen,
+  onShowInChat,
+  onReviewed,
+  onStar,
+}: ArtifactRowProps) {
+  const { reviewed, starred = false, sequence, sessionTitle, recipient } = artifact;
   const title = revealHidden(artifact.title);
   const isOverAll = sessionTitle !== undefined;
-  const isMarked = !reviewed && !isOverAll;
+  const marks = [...(isMarked ? ['to review'] : []), ...(starred ? ['with a star'] : [])];
   const parts = partsOf(artifact, now);
   const actions: readonly MenuItem[] = [
     ...(sequence > 0
@@ -59,6 +69,9 @@ function ArtifactRow({ artifact, now, onOpen, onShowInChat, onReviewed }: Artifa
     ...(reviewed
       ? []
       : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
+    starred
+      ? { name: 'star', label: 'Take the star away', icon: StarOff, run: onStar }
+      : { name: 'star', label: 'Keep it with a star', icon: Star, run: onStar },
   ];
   return (
     <XStack items="center">
@@ -68,21 +81,26 @@ function ArtifactRow({ artifact, now, onOpen, onShowInChat, onReviewed }: Artifa
           title={title}
           titleLines={2}
           detail={parts.slice(isOverAll && !recipient ? 1 : 0).join(' · ')}
-          label={[title, parts.join(' · '), ...(isMarked ? ['to review'] : [])].join(', ')}
-          trailing={isMarked ? <StatusDot tone="accent" /> : null}
+          label={[title, parts.join(' · '), ...marks].join(', ')}
+          trailing={
+            marks.length > 0 ? (
+              <XStack items="center" gap="$2">
+                {starred ? <Star size="$icon.small" color="$textMuted" fill="$textMuted" /> : null}
+                {isMarked ? <StatusDot tone="accent" /> : null}
+              </XStack>
+            ) : null
+          }
           actions={actions}
           onPress={onOpen}
         />
       </View>
-      {actions.length > 0 ? (
-        <View pr="$2">
-          <IconButton
-            label={`More for ${title}`}
-            icon={Ellipsis}
-            onPress={(pressed) => showMenu(title, actions, pressed)}
-          />
-        </View>
-      ) : null}
+      <View pr="$2">
+        <IconButton
+          label={`More for ${title}`}
+          icon={Ellipsis}
+          onPress={(pressed) => showMenu(title, actions, pressed)}
+        />
+      </View>
     </XStack>
   );
 }
@@ -106,22 +124,28 @@ function ReviewAll({ toReview, onPress }: ReviewAllProps) {
 
 type ArtifactRowsProps = {
   readonly query: ListState<AgentArtifact>;
+  readonly listId?: string;
+  readonly header?: ReactElement;
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
   readonly toReview: number;
+  readonly isMarked: boolean;
   readonly within?: Pick<ReviewArtifactsInputBody, 'sessionId'>;
   readonly onShowInChat: (artifact: AgentArtifact) => void;
 };
 
 export function ArtifactRows({
   query,
+  header,
   toReview,
+  isMarked,
   within,
   onShowInChat,
-  ...words
+  ...list
 }: ArtifactRowsProps) {
   const { mutate: review } = useReview();
+  const { mutate: star } = useStar();
   const hubAddress = useHubAddress();
   const now = useNow();
   const [picture, setPicture] = useState<AgentArtifact>();
@@ -142,13 +166,17 @@ export function ArtifactRows({
   return (
     <>
       <GroupedList
-        {...words}
+        {...list}
         query={query}
+        headerStays={header !== undefined}
         header={
-          <ReviewAll
-            toReview={newest ? toReview : 0}
-            onPress={() => newest && mark({ ...within, through: newest })}
-          />
+          <>
+            {header}
+            <ReviewAll
+              toReview={newest ? toReview : 0}
+              onPress={() => newest && mark({ ...within, through: newest })}
+            />
+          </>
         }
         groupsOf={(artifacts) => byDay(artifacts, now)}
         keyOf={({ id }) => id}
@@ -156,9 +184,11 @@ export function ArtifactRows({
           <ArtifactRow
             artifact={artifact}
             now={now}
+            isMarked={isMarked && !artifact.reviewed}
             onOpen={() => open(artifact)}
             onShowInChat={() => onShowInChat(artifact)}
             onReviewed={() => mark({ ids: [artifact.id] })}
+            onStar={() => star({ id: artifact.id, starred: !artifact.starred })}
           />
         )}
       />

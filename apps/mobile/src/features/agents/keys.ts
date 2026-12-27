@@ -72,7 +72,9 @@ export const agentKeys = {
   allArtifacts: ['agents', 'artifacts'],
   artifacts: (sessionId: string) => ['agents', 'artifacts', 'of', sessionId],
   toReview: ['agents', 'artifacts', 'to-review'],
+  library: (choice: object) => ['agents', 'artifacts', 'library', choice],
   reviewArtifacts: ['agents', 'review-artifacts'],
+  starArtifact: ['agents', 'star-artifact'],
   opinions: (sessionId: string) => ['agents', 'session', sessionId, 'opinions'],
   opinionChoices: (sessionId: string, about: object) => [
     'agents',

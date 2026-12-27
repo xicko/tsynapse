@@ -1,13 +1,22 @@
-import type { ReviewArtifactsInputBody } from '@tsynapse/api';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
+import { showToast } from '@tsynapse/ui';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
-import { pagedQueryOptions } from '@/queries/pages';
+import { pagedQueryOptions, type Pages } from '@/queries/pages';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+
+import type { LibraryChoice } from './artifact-choice';
 
 const atOnce = 50;
 const toReviewAtOnce = 100;
@@ -49,6 +58,38 @@ export function useToReview() {
   return query;
 }
 
+export function useLibrary({ show, search, kind, projectId }: LibraryChoice, enabled: boolean) {
+  const { api } = useHub();
+  return useInfiniteQuery({
+    ...pagedQueryOptions({
+      queryKey: agentKeys.library({ show, search, kind, projectId }),
+      fetchPage: (cursor, signal) =>
+        unwrap(
+          api.GET('/agent-artifacts', {
+            params: {
+              query: {
+                show,
+                limit: atOnce,
+                cursor,
+                ...(search ? { search } : {}),
+                ...(kind ? { kind } : {}),
+                ...(projectId ? { projectId } : {}),
+              },
+            },
+            signal,
+          }),
+        ),
+    }),
+    enabled,
+  });
+}
+
+function loadAgain(queryClient: QueryClient) {
+  for (const queryKey of [agentKeys.openSessions, agentKeys.allArtifacts]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+}
+
 export function useReview() {
   const { api } = useHub();
   const queryClient = useQueryClient();
@@ -56,10 +97,46 @@ export function useReview() {
     mutationKey: agentKeys.reviewArtifacts,
     mutationFn: (body: ReviewArtifactsInputBody) =>
       unwrap(api.PUT('/agent-artifacts/reviewed', { body })),
-    onSettled: () => {
-      for (const queryKey of [agentKeys.openSessions, agentKeys.allArtifacts]) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+    onSettled: () => loadAgain(queryClient),
+  });
+}
+
+function withStar({ id, starred }: StarChange) {
+  return (list: Pages<AgentArtifact> | undefined): Pages<AgentArtifact> | undefined =>
+    list && {
+      ...list,
+      pages: list.pages.map((page) => ({
+        ...page,
+        items: page.items.map((item) => (item.id === id ? { ...item, starred } : item)),
+      })),
+    };
+}
+
+type StarChange = { readonly id: string; readonly starred: boolean };
+
+export function useStar() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: agentKeys.starArtifact,
+    mutationFn: ({ id, starred }: StarChange) =>
+      unwrap(
+        api.PATCH('/agent-artifacts/{artifactId}', {
+          params: { path: { artifactId: id } },
+          body: { starred },
+        }),
+      ),
+    onMutate: (change) => {
+      queryClient.setQueriesData({ queryKey: agentKeys.allArtifacts }, withStar(change));
     },
+    onSuccess: ({ kind, contentId }, { starred }) => {
+      if (!starred || contentId || kind === 'file') return;
+      showToast({
+        title: 'Only its name is kept so far',
+        message: 'Its computer did not give the file. Open it later, then the hub keeps it.',
+      });
+    },
+    onError: (error) => showFailure('The star did not change', error),
+    onSettled: () => loadAgain(queryClient),
   });
 }

@@ -20,6 +20,7 @@ export function ArtifactList({ sessionId, toReview, onShowInChat }: ArtifactList
       failed="Could not load what the agent made"
       empty={empty}
       toReview={toReview}
+      isMarked
       within={{ sessionId }}
       onShowInChat={({ sequence }) => onShowInChat(sequence)}
     />
