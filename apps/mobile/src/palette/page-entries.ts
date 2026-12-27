@@ -45,6 +45,7 @@ import {
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
+  wordsOfMessages,
   wordsOfSettings,
 } from './words-of-settings';
 
@@ -135,6 +136,14 @@ export function useActionEntries(): readonly Entry[] {
       words: wordsOfAgentSettings,
       icon: Settings,
       run: () => router.push('/settings/agents'),
+    },
+    {
+      id: 'message settings',
+      kind: 'Action',
+      label: t`Messages`,
+      words: wordsOfMessages,
+      icon: pictures.notifications,
+      run: () => router.push('/settings/messages'),
     },
     {
       id: 'hub',

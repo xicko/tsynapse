@@ -7,6 +7,7 @@ import {
   wordsOfAgentSettings,
   wordsOfCopied,
   wordsOfHub,
+  wordsOfMessages,
   wordsOfSettings,
 } from './words-of-settings';
 
@@ -49,12 +50,12 @@ test('shows at most 30', () => {
 });
 
 test.each([
-  ['Tell me when devices come or go', 'Settings'],
-  ['Tell me when the hub is away', 'Settings'],
+  ['Tell me when devices come or go', 'Messages'],
+  ['Tell me when the hub is away', 'Messages'],
   ['Pictures by themselves', 'Copied'],
-  ['Quiet while a computer is in use', 'Settings'],
-  ['Ring only on the phone in use', 'Settings'],
-  ['Let agents read notifications', 'Settings'],
+  ['Quiet while a computer is in use', 'Messages'],
+  ['Ring only on the phone in use', 'Messages'],
+  ['Let agents read notifications', 'Settings for agents'],
   ['Shell on this computer', 'Settings'],
   ['Stay awake while working', 'Settings'],
   ['Control phones through this computer', 'Settings'],
@@ -67,6 +68,7 @@ test.each([
   ['Share what I copy', 'Copied'],
   ['Change hub address', 'Hub'],
   ['Backups', 'Hub'],
+  ['Wake on LAN', 'Hub'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [
     entry('Settings', { words: wordsOfSettings }),
@@ -74,6 +76,7 @@ test.each([
     entry('Settings for agents', { words: wordsOfAgentSettings }),
     entry('Copied', { words: wordsOfCopied }),
     entry('Hub', { words: wordsOfHub }),
+    entry('Messages', { words: wordsOfMessages }),
   ];
   expect(findEntries(places, typed).map(({ label }) => label)).toEqual([page]);
 });

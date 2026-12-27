@@ -1,9 +1,8 @@
-import type { AgentMorning, Settings } from '@tsynapse/api';
+import type { Settings } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
-import { chooseInPicker } from '@/testing/choose-in-picker';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -36,24 +35,6 @@ beforeEach(() => {
 });
 
 const open = () => agents.open('/settings/agents');
-
-test('the settings lead to those for agents, and from there to what ran by itself', async () => {
-  saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
-  const nothing: AgentMorning = {
-    since: settings.updatedAt,
-    finished: 0,
-    failed: 0,
-    waiting: 0,
-    working: 0,
-    items: [],
-  };
-  hub.answer('get', '/agent-morning', nothing);
-  const app = await agents.open('/settings');
-  fireEvent.press(await screen.findByRole('button', { name: 'Agents' }));
-  fireEvent.press(await screen.findByRole('button', { name: /^While you were away/ }));
-  expect(await screen.findByText('Nothing ran by itself')).toBeOnTheScreen();
-  expect(app.getPathname()).toBe('/agents/away');
-});
 
 test('an older hub says that it needs an update', async () => {
   const { agentAnswerMinutes: _, ...older } = settings;
@@ -136,16 +117,4 @@ test('a shorter time deletes older output only after a yes', async () => {
   expect(changes()).toEqual([]);
   fireEvent.press(screen.getByRole('radio', { name: '30 days' }));
   await waitFor(() => expect(changes()).toEqual([{ agentHistoryDays: 30 }]));
-});
-
-test('the owner sets when the morning message comes', async () => {
-  saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
-  await open();
-  const field = 'In the morning, tell me what agents did';
-  await screen.findByRole('button', { name: `${field}, 07:30` });
-  await chooseInPicker(field, '645');
-  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }]));
-  fireEvent.press(await screen.findByRole('button', { name: `${field}, 06:45` }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Clear' }));
-  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }, { morningAt: '' }]));
 });

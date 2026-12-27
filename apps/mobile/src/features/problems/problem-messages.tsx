@@ -13,7 +13,7 @@ export function ProblemMessages() {
   const mute = useMute();
   if (kinds.length === 0) return null;
   return (
-    <Section label={t`Messages about`}>
+    <Section label={t`Problems`}>
       <Group>
         {kinds.map(({ kind, label, muted }) => {
           const { title, icon, hint } = topicOf(kind, label);

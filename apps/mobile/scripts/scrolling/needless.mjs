@@ -18,7 +18,7 @@ const pages = [
     opened: 'Changed',
   },
   { path: '/crons', shows: 'Stand up', opens: ['New job'] },
-  { path: '/settings', shows: 'Wake on LAN', opens: [] },
+  { path: '/settings', shows: 'Theme', opens: [] },
   { path: '/hub', shows: 'Backups', opens: ['Connect another device'] },
 ];
 const onlyBesidePages = 'Search';

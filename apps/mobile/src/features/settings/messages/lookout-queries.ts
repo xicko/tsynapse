@@ -8,7 +8,7 @@ import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
-import { settingsKeys } from './keys';
+import { settingsKeys } from '../keys';
 
 export type LookoutChange = Pick<Lookout, 'enabled' | 'chosenId'>;
 

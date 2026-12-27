@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NotesScreen } from '@/features/notes/notes-screen';
-import { HubSettings } from '@/features/settings/hub-settings';
+import { MessageSettings } from '@/features/settings/messages/message-settings';
 import { ConnectionTitle } from '@/navigation/connection-title';
 import { storage } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -23,20 +23,20 @@ const written = '2026-01-02T03:04:05Z';
 let saved: Settings;
 
 const alerts = () => screen.getByRole('switch', { name: 'Devices come and go' });
-const wake = () => screen.getByRole('switch', { name: 'Wake on LAN' });
+const quiet = () => screen.getByRole('switch', { name: 'Quiet at a computer' });
 const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH' || method === 'DELETE');
 const kept = () => storage.getAllKeys().filter((key) => key.startsWith('waiting-change/'));
 const setOnline = (online: boolean) => act(() => onlineManager.setOnline(online));
 
 beforeEach(() => {
-  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: written };
+  saved = { alertsEnabled: true, wakeEnabled: true, quietWhileInUse: true, updatedAt: written };
   hub.answer('get', '/settings', () => saved);
   hub.answer('patch', '/settings', ({ body }) => (saved = { ...saved, ...(body as object) }));
 });
 
 async function openSettings() {
-  const app = renderWithHub(hub, <HubSettings />);
+  const app = renderWithHub(hub, <MessageSettings />);
   await waitFor(() => expect(alerts()).toBeEnabled());
   return app;
 }
@@ -48,7 +48,7 @@ test('a change without a network shows at once, says that it waits and goes out 
   expect(await screen.findByText('Waits for the hub')).toBeOnTheScreen();
   expect(alerts()).not.toBeChecked();
   expect(alerts()).not.toBeBusy();
-  expect(wake()).toBeChecked();
+  expect(quiet()).toBeChecked();
   expect(changes()).toHaveLength(0);
   expect(kept()).toHaveLength(1);
   setOnline(true);
@@ -62,22 +62,22 @@ test('changes survive the end of the app and go out in their order', async () =>
   const before = await openSettings();
   setOnline(false);
   fireEvent.press(alerts());
-  fireEvent.press(wake());
+  fireEvent.press(quiet());
   await waitFor(() => expect(alerts()).not.toBeChecked());
   fireEvent.press(alerts());
   await waitFor(() => expect(kept()).toHaveLength(3));
   before.unmount();
   expect(kept()).toHaveLength(3);
-  renderWithHub(hub, <HubSettings />);
+  renderWithHub(hub, <MessageSettings />);
   expect(kept()).toHaveLength(3);
   setOnline(true);
   await waitFor(() => expect(kept()).toHaveLength(0));
   expect(changes().map(({ body }) => body)).toEqual([
     { alertsEnabled: false },
-    { wakeEnabled: false },
+    { quietWhileInUse: false },
     { alertsEnabled: true },
   ]);
-  await waitFor(() => expect(wake()).not.toBeChecked());
+  await waitFor(() => expect(quiet()).not.toBeChecked());
   expect(alerts()).toBeChecked();
 });
 
@@ -95,7 +95,7 @@ test('a change that the hub refuses after all is undone, and the next one goes o
   await openSettings();
   setOnline(false);
   fireEvent.press(alerts());
-  fireEvent.press(wake());
+  fireEvent.press(quiet());
   hub.fail('patch', '/settings', 422, { detail: 'not like this' });
   await waitFor(() => expect(kept()).toHaveLength(2));
   setOnline(true);
@@ -103,7 +103,7 @@ test('a change that the hub refuses after all is undone, and the next one goes o
   await waitFor(() => expect(kept()).toHaveLength(0));
   expect(changes()).toHaveLength(2);
   await waitFor(() => expect(alerts()).toBeChecked());
-  expect(wake()).toBeChecked();
+  expect(quiet()).toBeChecked();
 });
 
 test('changes for another hub stay where they are', async () => {

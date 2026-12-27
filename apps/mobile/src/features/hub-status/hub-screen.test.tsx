@@ -32,15 +32,11 @@ const status: HubStatus = {
   ],
   text: 'tsynapse hub 1.4.0\n',
 };
-const problems: ProblemList = {
-  items: [],
-  kinds: [{ kind: 'disk', label: 'The disk of the hub is full', muted: false }],
-};
+const problems: ProblemList = { items: [], kinds: [] };
 
 beforeEach(() => {
   hub.answer('get', '/hub/status', status);
   hub.answer('get', '/problems', problems);
-  hub.answer('patch', '/problem-kinds/{kind}', { kind: 'disk', label: '', muted: true });
 });
 
 test('the page leads from the settings and says how the hub is doing', async () => {
@@ -92,15 +88,6 @@ test('one button copies the text of the hub', async () => {
   fireEvent.press(await screen.findByRole('button', { name: 'Copy as text' }));
   expect(copy).toHaveBeenCalledWith(status.text);
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
-});
-
-test('messages about a kind of problem can be turned off', async () => {
-  await openApp(hub, '/hub');
-  const full = await screen.findByRole('switch', { name: 'The disk of the hub is full' });
-  expect(full).toBeChecked();
-  fireEvent.press(full);
-  await waitFor(() => expect(hub.countOf('patch', '/problem-kinds/disk')).toBe(1));
-  expect(hub.requests.find(({ method }) => method === 'PATCH')?.body).toEqual({ muted: true });
 });
 
 test('an older hub and a failing one are told apart', async () => {

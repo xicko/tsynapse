@@ -231,7 +231,7 @@ There is no app for it yet. Open the hub in Safari.
 An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a free app. The hub needs no setting for it. Nobody has confirmed this on a real iPhone yet:
 
 1. Install Bark from the App Store, open it and allow its notifications.
-2. Open the hub in Safari on that iPhone, and there **Settings > Push messages**.
+2. Open the hub in Safari on that iPhone, and there **Settings > Messages > Push messages**.
 3. Copy the address that Bark shows, paste it and press **Connect and test**.
 
 Messages then go through the server of that address, first the public one of Bark. With a [server of your own](https://github.com/Finb/bark-server), add it in Bark and paste the new address. The hub has to reach it.

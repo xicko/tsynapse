@@ -13,9 +13,9 @@ import { explains } from '@/explained/explained-sheet';
 import { QueryView } from '@/queries/query-view';
 import { withData } from '@/queries/with-data';
 
+import { AgentNotifications } from './agent-notifications';
 import { AnswerTime } from './answer-time';
 import { HistoryTime } from './history-time';
-import { MorningTime } from './morning-time';
 import { NewAgents } from './new-agents';
 import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
@@ -46,13 +46,6 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
           onChange={(agentAnswerMinutes) => save({ agentAnswerMinutes })}
         />
       ) : null}
-      {settings.morningAt === undefined ? null : (
-        <MorningTime
-          at={settings.morningAt}
-          waits={unsaved.morningAt !== undefined && waits}
-          onChange={(morningAt) => save({ morningAt })}
-        />
-      )}
       {settings.agentHistoryDays === undefined ? null : (
         <HistoryTime
           days={settings.agentHistoryDays}
@@ -98,6 +91,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
         </Group>
       )}
       <HandOverSettings goesOn={settings.agentsGoOn === true} />
+      <AgentNotifications settings={settings} unsaved={unsaved} waits={waits} onChange={save} />
     </>
   );
 }

@@ -19,10 +19,8 @@ import { AndroidApp } from './android-app';
 import { AppActions } from './app-actions';
 import { AppVersion } from './app-version';
 import { DesktopSettings } from './desktop-settings';
-import { HubSettings } from './hub-settings';
 import { LanguageSetting } from './language-setting';
 import { LockSetting } from './lock-setting';
-import { PushMessagesRow } from './push-messages-row';
 
 const themes = [
   { value: 'system', label: t`System` },
@@ -50,6 +48,11 @@ function Settings() {
         <Section label={t`General`}>
           <Group>
             <HubRow />
+            <Row
+              title={t`Messages`}
+              icon="notifications"
+              onPress={() => router.push('/settings/messages')}
+            />
             <Row title={t`Agents`} icon="agents" onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row
@@ -73,7 +76,6 @@ function Settings() {
             {canUseTags() ? (
               <Row title={t`NFC tags`} icon="tags" onPress={() => router.push('/settings/tags')} />
             ) : null}
-            <PushMessagesRow />
           </Group>
           <YStack pt="$2" gap="$3">
             <ChoiceGroup label={t`Theme`} choices={themes} selected={choice} onSelect={choose} />
@@ -86,7 +88,6 @@ function Settings() {
             <LanguageSetting />
           </YStack>
         </Section>
-        <HubSettings />
         <DesktopSettings />
         <AppVersion />
         {Platform.OS === 'web' && !findShell() ? <AndroidApp /> : null}

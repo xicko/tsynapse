@@ -5,7 +5,7 @@ import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { HubSettings } from './hub-settings';
+import { AgentSettingsScreen } from './agent-settings-screen';
 
 const hub = installFakeHub();
 let settings: Settings;
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 test('the switch is off at first and names who gets the texts', async () => {
-  renderWithHub(hub, <HubSettings />);
+  renderWithHub(hub, <AgentSettingsScreen />);
   await waitFor(() => expect(summing()).toBeOnTheScreen());
   expect(summing()).not.toBeChecked();
   expect(whereTheyGo()).toHaveLength(2);
@@ -68,7 +68,7 @@ test('the switch is off at first and names who gets the texts', async () => {
 });
 
 test('agents read notifications only after the owner turned it on', async () => {
-  renderWithHub(hub, <HubSettings />);
+  renderWithHub(hub, <AgentSettingsScreen />);
   await waitFor(() => expect(reading()).toBeOnTheScreen());
   expect(reading()).not.toBeChecked();
   expect(whereTheyGo()).toHaveLength(2);
@@ -81,7 +81,7 @@ test('agents read notifications only after the owner turned it on', async () => 
 test('a hub that cannot let agents read says nothing about it', async () => {
   const { agentsReadNotifications, ...older } = settings;
   settings = older;
-  renderWithHub(hub, <HubSettings />);
+  renderWithHub(hub, <AgentSettingsScreen />);
   await waitFor(() => expect(summing()).toBeOnTheScreen());
   expect(agentsReadNotifications).toBe(false);
   expect(reading()).not.toBeOnTheScreen();
@@ -90,16 +90,14 @@ test('a hub that cannot let agents read says nothing about it', async () => {
 test('an older hub offers no summary', async () => {
   const { sumUpNotifications, ...older } = settings;
   settings = older;
-  renderWithHub(hub, <HubSettings />);
-  await waitFor(() =>
-    expect(screen.getByRole('switch', { name: 'Devices come and go' })).toBeChecked(),
-  );
+  renderWithHub(hub, <AgentSettingsScreen />);
+  expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
   expect(sumUpNotifications).toBe(false);
   expect(summing()).not.toBeOnTheScreen();
 });
 
 test('the owner leaves out an app and allows another one, but never a bank', async () => {
-  await openApp(hub, '/settings');
+  await openApp(hub, '/settings/agents');
   fireEvent.press(await screen.findByRole('button', { name: /Apps for agents/ }));
   await waitFor(() => expect(screen).toHavePathname('/settings/agent-apps'));
   const choice = (name: string) => screen.getByRole('switch', { name });

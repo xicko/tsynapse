@@ -1914,7 +1914,7 @@ msgstr "{name}-ийн синкийг асаалаа"
 msgid "{name} looks at it"
 msgstr "{name} үүнийг харж байна"
 
-#: apps/mobile/src/features/settings/lookout.tsx
+#: apps/mobile/src/features/settings/messages/lookout.tsx
 #, fuzzy
 msgid "{name} may send messages to your phones while the hub is away"
 msgstr "Хаб холболтгүй үед {name} таны утас руу мэдэгдэл илгээж болно"
@@ -5060,6 +5060,7 @@ msgstr "Энэ аппыг блоклох"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 #, fuzzy
 msgid "Blocked apps and words"
 msgstr "Блоклосон апп, үгс"
@@ -7826,7 +7827,7 @@ msgstr "Төхөөрөмж"
 msgid "Devices > {displayName} > Settings"
 msgstr "Төхөөрөмж > {displayName} > Тохиргоо"
 
-#: apps/mobile/src/features/settings/hub-settings.tsx
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 #, fuzzy
 msgid "Devices come and go"
 msgstr "Төхөөрөмж холбогдох, салах"
@@ -9066,7 +9067,7 @@ msgstr "{ago} илэрсэн, энэ тухай мэдэгдэл ирэхгүй"
 msgid "Found by another computer on its network"
 msgstr "Сүлжээнийх нь өөр компьютер олсон"
 
-#: apps/mobile/src/features/settings/lookout.tsx
+#: apps/mobile/src/features/settings/messages/lookout.tsx
 #, fuzzy
 msgid "Found by itself"
 msgstr "Автоматаар сонгох"
@@ -9768,6 +9769,11 @@ msgstr "Ачаалал, хязгаар яаж ажилладаг вэ"
 msgid "How long"
 msgstr "Хэр удаан"
 
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
+#, fuzzy
+msgid "How loud"
+msgstr "Хэр чанга дуугарах"
+
 #: apps/mobile/src/features/later/end-fields.tsx
 #, fuzzy
 msgid "How many times"
@@ -9978,7 +9984,7 @@ msgstr "Синк хийгдсэн"
 msgid "In sync with {names}"
 msgstr "{names}-тэй синк хийгдсэн"
 
-#: apps/mobile/src/features/settings/morning-time.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #, fuzzy
 msgid "In the morning, tell me what agents did"
 msgstr "Агентууд юу хийснийг өглөө надад хэлэх"
@@ -11830,6 +11836,7 @@ msgstr "Дүрмийг ачаалж байна…"
 msgid "Loading the session…"
 msgstr "Session-ийг ачаалж байна…"
 
+#: apps/mobile/src/features/settings/messages/messages-screen.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #, fuzzy
 msgid "Loading the settings…"
@@ -11953,6 +11960,11 @@ msgstr "Лог"
 #, fuzzy
 msgid "Log in to Claude Code or Codex on a computer that runs agents."
 msgstr "Агент ажиллуулдаг компьютер дээр Claude Code эсвэл Codex-д нэвтэрнэ үү."
+
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
+#, fuzzy
+msgid "Logins and new devices"
+msgstr "Нэвтрэлт, шинэ төхөөрөмж"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 #, fuzzy
@@ -12536,7 +12548,14 @@ msgstr "Агентад бичих мессеж"
 msgid "Message…"
 msgstr "Мессеж…"
 
-#: apps/mobile/src/features/problems/problem-messages.tsx
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/palette/page-entries.ts
+#, fuzzy
+msgid "Messages"
+msgstr "Хабын мэдэгдэл"
+
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 #, fuzzy
 msgid "Messages about"
 msgstr "Юуны тухай мэдэгдэх"
@@ -12831,7 +12850,7 @@ msgstr "Сүлжээний хаягууд"
 #: apps/mobile/src/features/devices/tailnet-section.tsx
 #: apps/mobile/src/features/files/keep-for.tsx
 #: apps/mobile/src/features/settings/history-time.tsx
-#: apps/mobile/src/features/settings/morning-time.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #, fuzzy
 msgid "Never"
 msgstr "Хэзээ ч үгүй"
@@ -14074,7 +14093,7 @@ msgstr "{time} ажиллаагүй: {reason}"
 #: apps/mobile/src/features/devices/device-config.ts
 #: apps/mobile/src/features/notifications/summary-apps-queries.ts
 #: apps/mobile/src/features/settings/backups/backup-queries.ts
-#: apps/mobile/src/features/settings/lookout-queries.ts
+#: apps/mobile/src/features/settings/messages/lookout-queries.ts
 #: apps/mobile/src/features/settings/settings-queries.ts
 #, fuzzy
 msgid "Not saved"
@@ -14792,7 +14811,7 @@ msgstr "Шалгалт, хяналт дууссаны дараа"
 msgid "One clipboard for all your devices"
 msgstr "Бүх төхөөрөмжид тань нэг clipboard"
 
-#: apps/mobile/src/features/settings/lookout.tsx
+#: apps/mobile/src/features/settings/messages/lookout.tsx
 #, fuzzy
 msgid "One computer of yours may send messages to your phones while the hub is away"
 msgstr "Хаб холболтгүй үед таны нэг компьютер утас руу тань мэдэгдэл илгээж болно"
@@ -16338,6 +16357,11 @@ msgstr "Шинэ товчлуураа Ctrl, Alt эсвэл Cmd-тэй хамт �
 msgid "Previous page"
 msgstr "Өмнөх хуудас"
 
+#: apps/mobile/src/features/problems/problem-messages.tsx
+#, fuzzy
+msgid "Problems"
+msgstr "Асуудал"
+
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 #: apps/mobile/src/features/devices/running/largest-programs.tsx
 #: apps/mobile/src/features/devices/vitals/vital-line.ts
@@ -16419,7 +16443,7 @@ msgstr "Push хийх"
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/problems/problem-topics.ts
 #: apps/mobile/src/features/services/services-screen.tsx
-#: apps/mobile/src/features/settings/push-messages-row.tsx
+#: apps/mobile/src/features/settings/messages/push-messages-row.tsx
 #, fuzzy
 msgid "Push messages"
 msgstr "Push мэдэгдэл"
@@ -16514,7 +16538,7 @@ msgstr "Хүлээж болох асуулт, туршиж үзэх эсвэл �
 msgid "Questions, {count}"
 msgstr "Асуултууд, {count}"
 
-#: apps/mobile/src/features/settings/hub-settings.tsx
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 #, fuzzy
 msgid "Quiet at a computer"
 msgstr "Компьютер дээр ажиллахад чимээгүй"
@@ -17151,7 +17175,7 @@ msgstr "алга болсон утсыг дуугаргах"
 msgid "Ring to find it"
 msgstr "Олохын тулд дуугаргах"
 
-#: apps/mobile/src/features/settings/hub-settings.tsx
+#: apps/mobile/src/features/settings/messages/message-settings.tsx
 #, fuzzy
 msgid "Ring where I am"
 msgstr "Миний байгаа газар дуугарах"
@@ -21012,6 +21036,11 @@ msgstr "{phone}-ийн дэлгэц"
 msgid "The session was not deleted"
 msgstr "Session-ийг устгаж чадсангүй"
 
+#: apps/mobile/src/features/hub-status/wake-switch.tsx
+#, fuzzy
+msgid "the settings"
+msgstr "тохиргоо"
+
 #: apps/mobile/src/features/terminals/watch/agent-watch-switch.tsx
 #, fuzzy
 msgid "The settings of an agent there hold a mistake"
@@ -23687,7 +23716,7 @@ msgstr "хяналт хүлээж байна"
 #: apps/mobile/src/features/security/noted-screen.tsx
 #: apps/mobile/src/features/settings/answer-time.tsx
 #: apps/mobile/src/features/settings/history-time.tsx
-#: apps/mobile/src/features/settings/morning-time.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #: apps/mobile/src/features/settings/new-agents.tsx
 #, fuzzy
 msgid "Waits for the hub"
@@ -23943,7 +23972,7 @@ msgstr "Ассан нь батлагдаагүй"
 
 #: apps/mobile/src/features/devices/power/power-view.ts
 #: apps/mobile/src/features/devices/wake-button.tsx
-#: apps/mobile/src/features/settings/hub-settings.tsx
+#: apps/mobile/src/features/hub-status/wake-switch.tsx
 #, fuzzy
 msgid "Wake on LAN"
 msgstr "Wake on LAN"
@@ -24272,7 +24301,7 @@ msgstr "Менежерт бичихийг хүсэж байна"
 msgid "Watch"
 msgstr "Харах"
 
-#: apps/mobile/src/features/settings/lookout.tsx
+#: apps/mobile/src/features/settings/messages/lookout.tsx
 #, fuzzy
 msgid "Watch the hub"
 msgstr "Хабыг ажиглах"
@@ -24776,12 +24805,12 @@ msgstr "та гэртээ байгаа эсэх"
 msgid "Which changes to show"
 msgstr "Аль өөрчлөлтийг харуулах"
 
-#: apps/mobile/src/features/settings/lookout-queries.ts
+#: apps/mobile/src/features/settings/messages/lookout-queries.ts
 #, fuzzy
 msgid "which computer watches"
 msgstr "аль компьютер ажигладаг"
 
-#: apps/mobile/src/features/settings/lookout.tsx
+#: apps/mobile/src/features/settings/messages/lookout.tsx
 #, fuzzy
 msgid "Which computer watches"
 msgstr "Аль компьютер ажиглах вэ"
@@ -24797,7 +24826,7 @@ msgid "Which problem"
 msgstr "Аль асуудал"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
-#: apps/mobile/src/features/settings/morning-time.tsx
+#: apps/mobile/src/features/settings/messages/morning-time.tsx
 #, fuzzy
 msgid "While you were away"
 msgstr "Таныг байхгүй байхад"

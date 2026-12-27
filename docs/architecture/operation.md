@@ -95,7 +95,7 @@ What `care` does with it:
 - **Two looks in a row** open a problem or end it. A finding that is `Sure` opens it at once.
 - **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. A key and a computer that is too hot or gone (`Once`) are not told again after 7 days. One that returns within a day is only listed, unless it is urgent.
 - **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
-- **A muted kind** is listed and never told.
+- **A muted kind** is listed and never told. The switches are under **Settings > Messages**.
 
 | Kind | Found when |
 | --- | --- |
@@ -128,7 +128,7 @@ A computer measures the disk with the home folder, and on Windows also the one w
 
 ## When the hub itself is away
 
-A hub that is away cannot say so. With **Settings > Watch the hub**, another computer does it. This is off at first, and only a device that may [allow what a computer offers](../security.md#trust-from-the-app) can turn it on.
+A hub that is away cannot say so. With **Settings > Messages > Watch the hub**, another computer does it. This is off at first, and only a device that may [allow what a computer offers](../security.md#trust-from-the-app) can turn it on.
 
 **Which computer:** `lookout` takes one that is [always on](#problems) and has an owner, never that of the hub, and rather one at another [place](devices.md#places), because a power cut takes both. It keeps that one, and looks for another only after 10 minutes without it. A computer that the owner chose is never replaced by itself.
 

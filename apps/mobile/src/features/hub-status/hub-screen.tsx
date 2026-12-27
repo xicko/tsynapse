@@ -10,7 +10,6 @@ import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
 import { NeedsAttention } from '@/features/problems/needs-attention';
-import { ProblemMessages } from '@/features/problems/problem-messages';
 import { BackupsRow } from '@/features/settings/backups/backups-row';
 import { useHub } from '@/hub/hub-session';
 import { ArrivesTogether } from '@/queries/arrives-together';
@@ -22,6 +21,7 @@ import { useNow } from '@/time/use-now';
 import { HubShape } from './hub-shape';
 import { useHubStatus } from './hub-status-queries';
 import { deviceLines, installedText, storeOf, wayText } from './status-facts';
+import { WakeSwitch } from './wake-switch';
 
 function diskText(disk: HubStatus['disk']): string {
   if (!disk) return t`Not known`;
@@ -124,6 +124,7 @@ export function HubScreen() {
               onPress={() => void openSheet('add-device-sheet')}
             />
             <BackupsRow />
+            <WakeSwitch />
           </Group>
           <NeedsAttention onlyIf="late" />
           <QueryView
@@ -136,7 +137,6 @@ export function HubScreen() {
           >
             {(status) => <Report status={status} />}
           </QueryView>
-          <ProblemMessages />
         </PageColumn>
       </ScrollView>
     </ArrivesTogether>
