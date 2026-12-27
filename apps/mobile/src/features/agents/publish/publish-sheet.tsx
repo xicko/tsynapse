@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
 import { openSheet } from '@/sheets/open-sheet';
@@ -77,37 +76,37 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
 
   return (
     <>
-      <SheetScroll>
-        <ChoiceList
-          label="How far the agent goes"
-          choices={offered.map(({ value, title, explanation }) => ({
-            value,
-            label: title,
-            explanation,
-          }))}
-          selected={howFar}
-          onSelect={setHowFar}
-        />
-        <MultilineField
-          label="Anything else (optional)"
-          placeholder="For example: open it as a draft"
-          value={wish}
-          onChangeText={setText}
-          onSubmit={send}
-          error={form.problems.text}
-          maxLength={wishLimit}
-          minH={scale.size[9]}
-          tallest={160}
-        />
-        <Text fontSize="$2" color="$textMuted">
-          {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'} and asks you as before.`}
+      <YStack role="radiogroup" aria-label="How far the agent goes">
+        {offered.map(({ value, title, explanation }) => (
+          <ChoiceRow
+            key={value}
+            kind="radio"
+            label={title}
+            explanation={explanation}
+            chosen={value === howFar}
+            onPress={() => setHowFar(value)}
+          />
+        ))}
+      </YStack>
+      <MultilineField
+        label="Anything else (optional)"
+        placeholder="For example: open it as a draft"
+        value={wish}
+        onChangeText={setText}
+        onSubmit={send}
+        error={form.problems.text}
+        maxLength={wishLimit}
+        minH={64}
+        tallest={160}
+      />
+      <Text fontSize="$2" color="$textMuted">
+        {`${agent} does this ${waits ? 'after the turn that runs now' : 'right away'}, by the rules of the repository. What it may do without asking you stays as it is.`}
+      </Text>
+      {comments.length > 0 ? (
+        <Text fontSize="$2" color="$warningText">
+          {commentsLeft(comments.length)}
         </Text>
-        {comments.length > 0 ? (
-          <Text fontSize="$2" color="$warningText">
-            {commentsLeft(comments.length)}
-          </Text>
-        ) : null}
-      </SheetScroll>
+      ) : null}
       <FormButtons
         submitLabel="Ask the agent"
         icon={GitPullRequest}

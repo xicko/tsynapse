@@ -3,9 +3,6 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useRef } from 'react';
 import { YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
-
 import { usePageOffer } from './offer-page';
 import { PageComputerRows } from './page-computer-rows';
 import { usePageComputers } from './page-computers';
@@ -43,21 +40,19 @@ function PageChoices({ links }: Links) {
   if (links.length < 2) {
     return (
       <BottomSheet id={sheetId} title="Open on a computer" subtitle={first}>
-        <SheetScroll>{rowsFor(first)}</SheetScroll>
+        {rowsFor(first)}
       </BottomSheet>
     );
   }
   return (
     <BottomSheet id={sheetId} title="Open on a computer">
-      <SheetScroll>
-        <YStack gap="$4">
-          {links.map((link) => (
-            <Section key={link} label={new URL(link).host}>
-              {rowsFor(link)}
-            </Section>
-          ))}
-        </YStack>
-      </SheetScroll>
+      <YStack gap="$4">
+        {links.map((link) => (
+          <Section key={link} label={new URL(link).host}>
+            {rowsFor(link)}
+          </Section>
+        ))}
+      </YStack>
     </BottomSheet>
   );
 }

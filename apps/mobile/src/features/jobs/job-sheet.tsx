@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { timeHereAndIn } from '@/time/format-time';
 
@@ -121,73 +120,52 @@ function JobForm({ job, commandOn }: JobFormProps) {
       title={job ? `Edit ${thing}` : commandOn === undefined ? 'New job' : 'New command'}
       subtitle={job && !isCommand ? kindLabel(job.kind) : undefined}
     >
-      <SheetScroll>
-        <Reveal open={!isPrompt} inGap="$4">
-          <TextField
-            label={fieldLabels.name}
-            placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
-            error={form.problems.name}
-            value={draft.name}
-            onChangeText={(name) => change({ name }, 'name')}
-            maxLength={100}
-          />
-        </Reveal>
-        {job || commandOn !== undefined ? null : (
-          <ChoiceGroup
-            label="What it does"
-            choices={jobKinds}
-            selected={draft.kind}
-            onSelect={(kind) =>
-              change({ kind }, ...jobFields.filter((field) => field.startsWith('parameters.')))
-            }
-          />
-        )}
-        <SmoothHeight>
-          <Swap at={draft.kind}>
-            <YStack gap="$4">
-              <KindFields
-                draft={draft}
-                problems={form.problems}
-                computerIsGiven={commandOn !== undefined}
-                onChange={change}
-              />
-            </YStack>
-          </Swap>
-        </SmoothHeight>
-        <Reveal open={isCommand} follows inGap="$4">
-          <ChoiceGroup
-            label="When it runs"
-            choices={starts}
-            selected={draft.pressed ? 'pressed' : 'timed'}
-            onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
-          />
-        </Reveal>
-        <WakeFirst
-          shown={mayWake}
-          hint="When it is off or sleeps"
-          wakes={draft.wakes}
-          onChange={(wakes) => change({ wakes })}
+      <Reveal open={!isPrompt} inGap="$4">
+        <TextField
+          label={fieldLabels.name}
+          placeholder="My reminder"
+          error={form.problems.name}
+          value={draft.name}
+          onChangeText={(name) => change({ name }, 'name')}
+          maxLength={100}
         />
-        <Reveal open={isTimed} follows inGap="$4">
+      </Reveal>
+      {job ? null : (
+        <ChoiceGroup
+          label="What it does"
+          choices={jobKinds}
+          selected={draft.kind}
+          onSelect={(kind) =>
+            change({ kind }, 'parameters.message', 'parameters.since', 'parameters.url')
+          }
+        />
+      )}
+      <SmoothHeight>
+        <Swap at={draft.kind}>
           <YStack gap="$4">
-            <ScheduleFields
-              schedule={draft.schedule}
-              problems={form.problems}
-              onChange={(schedule, fields) => change({ schedule }, ...fields)}
-            />
-            <TimeZoneField
-              value={draft.timeZone}
-              error={form.problems.timeZone}
-              onChange={(timeZone) => change({ timeZone }, 'timeZone')}
-            />
-            <Reveal open={runs !== undefined} follows inGap="$4">
-              <Text role="status" color="$textMuted">
-                {runs}
-              </Text>
-            </Reveal>
+            <KindFields draft={draft} problems={form.problems} onChange={change} />
           </YStack>
-        </Reveal>
-      </SheetScroll>
+        </Swap>
+      </SmoothHeight>
+      <Reveal open={!isPrompt} follows inGap="$4">
+        <YStack gap="$4">
+          <ScheduleFields
+            schedule={draft.schedule}
+            problems={form.problems}
+            onChange={(schedule, fields) => change({ schedule }, ...fields)}
+          />
+          <TimeZoneField
+            value={draft.timeZone}
+            error={form.problems.timeZone}
+            onChange={(timeZone) => change({ timeZone }, 'timeZone')}
+          />
+          <Reveal open={runs !== undefined} follows inGap="$4">
+            <Text role="status" color="$textMuted">
+              {runs}
+            </Text>
+          </Reveal>
+        </YStack>
+      </Reveal>
       <FormButtons
         submitLabel={isPrompt ? 'Go on' : job || isCommand ? 'Save' : 'Create job'}
         icon={isPrompt ? ArrowRight : job ? Check : Plus}

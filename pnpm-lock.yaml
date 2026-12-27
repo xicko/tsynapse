@@ -107,7 +107,10 @@ settings:
 
 catalogs:
   default:
-    '@tamagui/animations-css':
+    '@lodev09/react-native-true-sheet':
+      specifier: 4.2.3
+      version: 4.2.3
+    '@tamagui/animations-moti':
       specifier: 1.127.1
       version: 1.127.1
     '@tamagui/config':
@@ -152,9 +155,6 @@ catalogs:
     react-native:
       specifier: 0.88.2
       version: 0.88.2
-    react-native-actions-sheet:
-      specifier: ^10.1.2
-      version: 10.1.2
     react-native-gesture-handler:
       specifier: ~3.3.0
       version: 3.3.0
@@ -238,6 +238,9 @@ importers:
       '@legendapp/list':
         specifier: 3.10.0
         version: 3.10.0(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+      '@lodev09/react-native-true-sheet':
+        specifier: 'catalog:'
+        version: 4.2.3(d685e81d1188ed22a0a4de83fb199aa9)
       '@noble/hashes':
         specifier: ^2.5.1
         version: 2.5.1
@@ -364,9 +367,6 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
-      react-native-actions-sheet:
-        specifier: 'catalog:'
-        version: 10.1.2(b26f07973dd1064d2fee845d19241069)
       react-native-gesture-handler:
         specifier: 'catalog:'
         version: 3.3.0(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
@@ -477,10 +477,10 @@ importers:
 
   packages/ui:
     dependencies:
-      '@internationalized/date':
-        specifier: 3.12.4
-        version: 3.12.4
-      '@tamagui/animations-css':
+      '@lodev09/react-native-true-sheet':
+        specifier: 'catalog:'
+        version: 4.2.3(d685e81d1188ed22a0a4de83fb199aa9)
+      '@tamagui/animations-moti':
         specifier: 'catalog:'
         version: 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/config':
@@ -516,9 +516,6 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
-      react-native-actions-sheet:
-        specifier: 'catalog:'
-        version: 10.1.2(b26f07973dd1064d2fee845d19241069)
       react-native-gesture-handler:
         specifier: 'catalog:'
         version: 3.3.0(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
@@ -1575,6 +1572,37 @@ packages:
       react-dom:
         optional: true
       react-native:
+        optional: true
+
+  '@lodev09/react-native-true-sheet@4.2.3':
+    resolution: {integrity: sha512-Yx5acMibW/fU6i/Y+oyITyfLKltfA5AdgE4lIgbE8bWERDdvHApDCC9U0+77hMCoXhWO6IvwUXhah7osVoO4ew==}
+    peerDependencies:
+      '@radix-ui/react-dialog': '>=1'
+      '@radix-ui/react-presence': '>=1'
+      '@react-navigation/native': '>=7.3.0'
+      expo-router: '>=57.0.0'
+      react: '*'
+      react-dom: '*'
+      react-native: '>=0.82.0'
+      react-native-reanimated: '>=4.1.0'
+      react-native-worklets: 0.14.3
+      standard-navigation: '>=0.0.9'
+    peerDependenciesMeta:
+      '@radix-ui/react-dialog':
+        optional: true
+      '@radix-ui/react-presence':
+        optional: true
+      '@react-navigation/native':
+        optional: true
+      expo-router:
+        optional: true
+      react-dom:
+        optional: true
+      react-native-reanimated:
+        optional: true
+      react-native-worklets:
+        optional: true
+      standard-navigation:
         optional: true
 
   '@motionone/animation@10.18.0':
@@ -5600,14 +5628,6 @@ packages:
   react-is@19.3.1:
     resolution: {integrity: sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==}
 
-  react-native-actions-sheet@10.1.2:
-    resolution: {integrity: sha512-MqlRnOGGM7+hXDr37BrAF7seWG1iyLcmnJ/UAVtSAGcmXE1O0vC9vTfo5doZXlxdlL30loAwkTfUGmEm7jj2Lw==}
-    peerDependencies:
-      react-native: '*'
-      react-native-gesture-handler: '*'
-      react-native-reanimated: '*'
-      react-native-safe-area-context: '*'
-
   react-native-drawer-layout@4.2.14:
     resolution: {integrity: sha512-T9MQp6aqUiA/qSyScJIcvqE2rQ7neX12SV6Z5tCeDOZWp127qjpUObN/3jkORwzrBDNZnA0k0PTKOkSczkE5YA==}
     peerDependencies:
@@ -7964,6 +7984,17 @@ snapshots:
     optionalDependencies:
       react-dom: 19.3.0(react@19.3.0)
       react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
+
+  '@lodev09/react-native-true-sheet@4.2.3(d685e81d1188ed22a0a4de83fb199aa9)':
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
+    optionalDependencies:
+      '@radix-ui/react-presence': 1.1.15(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      expo-router: 58.1.2(9c958eb7c7234357e95d3486670bd1c0)
+      react-dom: 19.3.0(react@19.3.0)
+      react-native-reanimated: 4.8.1(react-native-worklets@0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+      react-native-worklets: 0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
 
   '@motionone/animation@10.18.0':
     dependencies:
@@ -13167,19 +13198,6 @@ snapshots:
   react-is@18.3.1: {}
 
   react-is@19.3.1: {}
-
-  react-native-actions-sheet@10.1.2(b26f07973dd1064d2fee845d19241069):
-    dependencies:
-      react-native: 0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      react-native-reanimated: 4.8.1(react-native-worklets@0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      react-native-safe-area-context: 5.11.1(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      react-native-worklets: 0.14.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
-    transitivePeerDependencies:
-      - '@babel/core'
-      - '@react-native/metro-config'
-      - react
-      - supports-color
 
   react-native-drawer-layout@4.2.14(473d073bb06596bf0cf52b57a324afbc):
     dependencies:

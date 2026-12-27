@@ -14,8 +14,7 @@ import type { BackupState } from '@tsynapse/api';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { QueryView } from '@/queries/query-view';
+import { useProblem } from '@/queries/use-problem';
 import { deviceTimeZone } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -80,7 +79,7 @@ function Choices({ state }: { readonly state: BackupState }) {
   const { detail, problem } = lastBackup(state, now);
   const busy = state.running || make.isPending;
   return (
-    <SheetScroll>
+    <>
       <YStack>
         <Group>
           <SwitchRow
@@ -104,7 +103,7 @@ function Choices({ state }: { readonly state: BackupState }) {
         </Text>
       </YStack>
       <CopyKeepers state={state} now={now} />
-    </SheetScroll>
+    </>
   );
 }
 

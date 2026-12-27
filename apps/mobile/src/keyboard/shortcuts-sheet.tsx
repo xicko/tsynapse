@@ -3,8 +3,6 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-
 import { hasPageKeys } from './page-keys';
 import { shortcutLabel } from './use-shortcut';
 
@@ -66,22 +64,20 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
 export function ShortcutsSheet() {
   return (
     <BottomSheet id="shortcuts-sheet" title="Keyboard shortcuts">
-      <SheetScroll>
-        <YStack gap="$5">
-          {groupsHere().map(({ title, actions }) => (
-            <Section key={title} label={title}>
-              {actions.map(({ action, ...keys }) => (
-                <XStack key={action} items="center" justify="space-between" gap="$4">
-                  <Text flex={1} minW={0}>
-                    {action}
-                  </Text>
-                  <Keys {...keys} />
-                </XStack>
-              ))}
-            </Section>
-          ))}
-        </YStack>
-      </SheetScroll>
+      <YStack gap="$5">
+        {groupsHere().map(({ title, keys: rows }) => (
+          <Section key={title} label={title}>
+            {rows.map(({ action, keys }) => (
+              <XStack key={action} justify="space-between" gap="$4">
+                <Text shrink={1}>{action}</Text>
+                <Text color="$textMuted" shrink={0}>
+                  {keys}
+                </Text>
+              </XStack>
+            ))}
+          </Section>
+        ))}
+      </YStack>
     </BottomSheet>
   );
 }

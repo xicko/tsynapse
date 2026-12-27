@@ -2,10 +2,6 @@ import type { TmuxSession } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { useStillShown } from '@/components/use-still-shown';
-import { openSheet } from '@/sheets/open-sheet';
-
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useTerminals } from './terminals-queries';
 import { useTmuxSessions } from './tmux/tmux-queries';
@@ -39,24 +35,20 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
   const answer = (choice: TerminalChoice) => void SheetManager.hide(sheetId, { payload: choice });
   return (
     <BottomSheet id={sheetId} title="Terminals">
-      <SheetScroll>
-        <TerminalChoices
-          here
-          terminals={terminals}
-          tmuxSessions={tmuxSessions}
-          titles={payload?.titles ?? {}}
-          activeId={payload?.activeId}
-          onShow={(terminalId) => answer({ kind: 'show', terminalId })}
-          onClosed={(terminalId) => {
-            if (shown.current && terminalId === payload?.activeId) {
-              answer({ kind: 'closed', terminalId });
-            }
-          }}
-          onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
-          onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
-          onOpenTmux={(session) => answer({ kind: 'tmux', session })}
-        />
-      </SheetScroll>
+      <TerminalChoices
+        here
+        terminals={terminals}
+        tmuxSessions={tmuxSessions}
+        titles={payload?.titles ?? {}}
+        activeId={payload?.activeId}
+        onShow={(terminalId) => answer({ kind: 'show', terminalId })}
+        onClosed={(terminalId) => {
+          if (terminalId === payload?.activeId) answer({ kind: 'closed', terminalId });
+        }}
+        onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
+        onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
+        onOpenTmux={(session) => answer({ kind: 'tmux', session })}
+      />
     </BottomSheet>
   );
 }

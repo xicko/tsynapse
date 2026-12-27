@@ -8,6 +8,8 @@ jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual('react-native-keyboard-controller/jest'),
 );
 
+jest.mock('@lodev09/react-native-true-sheet', () => require('./true-sheet'));
+
 require('react-native-gesture-handler/jestSetup');
 require('react-native-reanimated').setUpTests();
 

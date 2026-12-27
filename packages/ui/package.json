@@ -25,9 +25,9 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
+    "@lodev09/react-native-true-sheet": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
-    "react-native-actions-sheet": "catalog:",
     "react-native-gesture-handler": "catalog:",
     "react-native-keyboard-controller": "catalog:",
     "react-native-reanimated": "catalog:",

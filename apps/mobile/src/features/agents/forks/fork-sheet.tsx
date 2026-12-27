@@ -7,7 +7,6 @@ import { Text, YStack } from 'tamagui';
 import { Fact, Facts } from '@/components/facts';
 import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
@@ -115,35 +114,33 @@ function ForkForm({ session, answer }: ForkFormProps) {
 
   return (
     <>
-      <SheetScroll>
-        <Obstacle found={found} />
+      <Obstacle found={found} />
+      <Text fontSize="$3" color="$textMuted">
+        It knows everything up to this answer and nothing after it. This session stays as it is.
+      </Text>
+      <YStack gap="$1">
+        <Text fontWeight="600">Files are not taken back</Text>
         <Text fontSize="$3" color="$textMuted">
-          It knows everything up to this answer. This session stays as it is.
+          {filesWords(session)}
         </Text>
-        <YStack gap="$1">
-          <Text fontWeight="600">Files are not taken back</Text>
-          <Text fontSize="$3" color="$textMuted">
-            {filesWords(session)}
-          </Text>
-        </YStack>
-        <Facts>
-          <Fact label="Computer">{found.name}</Fact>
-          <Fact label="Agent">{agentWords(session, provider)}</Fact>
-        </Facts>
-        <MultilineField
-          label="First message"
-          value={text}
-          error={form.problems.prompt}
-          onChangeText={(typed) => {
-            form.forget('prompt');
-            setText(typed);
-          }}
-          onSubmit={start}
-          maxLength={messageLimit}
-          minH={scale.size[11]}
-          tallest={200}
-        />
-      </SheetScroll>
+      </YStack>
+      <Facts>
+        <Fact label="Computer">{found.name}</Fact>
+        <Fact label="Agent">{agentWords(session, provider)}</Fact>
+      </Facts>
+      <MultilineField
+        label="First message"
+        value={text}
+        error={form.problems.prompt}
+        onChangeText={(typed) => {
+          form.forget('prompt');
+          setText(typed);
+        }}
+        onSubmit={start}
+        maxLength={messageLimit}
+        minH={88}
+        tallest={200}
+      />
       <FormButtons
         submitLabel="Start"
         icon={Split}

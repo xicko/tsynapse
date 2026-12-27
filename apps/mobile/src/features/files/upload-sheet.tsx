@@ -14,7 +14,6 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useHub } from '@/hub/hub-session';
 
 import { bundlesOf, mostInGroup } from './bundles';
@@ -34,7 +33,6 @@ import { WakeOffer } from './wake-offer';
 
 const sheetId = 'upload-sheet';
 const largestFile = 64 * 1024 ** 3;
-const shareOfScreen = 0.7;
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -120,7 +118,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   return (
     <BottomSheet id={sheetId} title="Upload files" inWideWindow="wide">
       <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
-        <SheetScroll shareOfScreen={shareOfScreen}>
+        <YStack gap="$4">
           <Reveal open={files.length > 0} follows inGap="$4">
             <YStack gap="$4">
               <ChosenList files={files} onRemove={chosen.remove} />
@@ -172,7 +170,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               />
             </SheetButton>
           </SheetButtons>
-        </SheetScroll>
+        </YStack>
       </DropZone>
     </BottomSheet>
   );

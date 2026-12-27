@@ -1,6 +1,7 @@
 import '@/desktop/older-webkit';
 
 import { HintHost, MenuHost, RestsWhen, ScrollbarHost, ToastHost } from '@tsynapse/ui';
+import { AboveSheets } from '@tsynapse/ui/sheets';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -35,7 +36,9 @@ export default function RootLayout() {
           <DesktopLink />
           <MenuHost />
           <HintHost />
-          <ToastHost />
+          <AboveSheets>
+            <ToastHost />
+          </AboveSheets>
           <ScrollbarHost />
         </KeyboardProvider>
       </AppTheme>

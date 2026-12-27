@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useContentSize } from '@/navigation/layout-store';
 import { openSheet } from '@/sheets/open-sheet';
@@ -64,38 +63,36 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
 
   return (
     <BottomSheet id={sheetId} title="Open in a folder" subtitle={payload?.computer}>
-      <SheetScroll>
-        <TextField
-          label="Folder"
-          placeholder="~/projects"
-          value={directory}
-          error={form.problems.directory}
-          maxLength={longestPath}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          spellCheck={false}
-          keyboardType={Platform.OS === 'android' ? 'visible-password' : 'default'}
-          returnKeyType="go"
-          onChangeText={(text) => {
-            setDirectory(text);
+      <TextField
+        label="Folder"
+        placeholder="~/projects"
+        value={directory}
+        error={form.problems.directory}
+        maxLength={longestPath}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        spellCheck={false}
+        keyboardType={Platform.OS === 'android' ? 'visible-password' : 'default'}
+        returnKeyType="go"
+        onChangeText={(text) => {
+          setDirectory(text);
+          form.forget('directory');
+        }}
+        onSubmitEditing={submit}
+      />
+      {payload ? (
+        <KnownFolders
+          nodeId={payload.nodeId}
+          typed={directory}
+          busy={form.busy}
+          onOpen={openIn}
+          onPick={(folder) => {
+            setDirectory(`${folder}${folder.includes('\\') ? '\\' : '/'}`);
             form.forget('directory');
           }}
-          onSubmitEditing={submit}
         />
-        {payload ? (
-          <KnownFolders
-            nodeId={payload.nodeId}
-            typed={directory}
-            busy={form.busy}
-            onOpen={openIn}
-            onPick={(folder) => {
-              setDirectory(`${folder}${folder.includes('\\') ? '\\' : '/'}`);
-              form.forget('directory');
-            }}
-          />
-        ) : null}
-      </SheetScroll>
+      ) : null}
       <FormButtons
         submitLabel="Open"
         icon={SquareTerminal}

@@ -3,9 +3,6 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
-
 import { useTrustedApps } from './trusted-apps';
 
 const sheetId = 'trusted-apps-sheet';
@@ -23,7 +20,12 @@ export function openTrustedApps() {
 function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   const { apps, forget } = useTrustedApps(clipboard);
   return (
-    <SheetScroll>
+    <>
+      <Text color="$textMuted">
+        {apps.length > 0
+          ? 'A text that you mark in these apps goes to your other devices without a question.'
+          : 'Every app is asked about again when it wants to send a text.'}
+      </Text>
       {apps.length > 0 ? (
         <Group>
           {apps.map(({ packageName, name }) => (
@@ -54,10 +56,8 @@ function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
             </XStack>
           ))}
         </Group>
-      ) : (
-        <Text color="$textMuted">Every app asks again.</Text>
-      )}
-    </SheetScroll>
+      ) : null}
+    </>
   );
 }
 

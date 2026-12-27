@@ -4,7 +4,6 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { isLoopback } from '@/hub/address';
 import { useHub } from '@/hub/hub-session';
 
@@ -55,15 +54,13 @@ export function AddDeviceSheet() {
   const { hubUrl } = useHub();
   return (
     <BottomSheet id="add-device-sheet" title="Connect another device">
-      <SheetScroll>
-        {isLoopback(hubUrl) ? (
-          <Text color="$textMuted">
-            {`${hubUrl} works only on this computer. Use its Tailscale name as the address, then the code appears.`}
-          </Text>
-        ) : (
-          <Code hubUrl={hubUrl} />
-        )}
-      </SheetScroll>
+      {isLoopback(hubUrl) ? (
+        <Text color="$textMuted">
+          {`This app reaches the hub at ${hubUrl}, which only works on this computer. Use the Tailscale name of this computer as the address first, then the code appears here.`}
+        </Text>
+      ) : (
+        <Code hubUrl={hubUrl} />
+      )}
     </BottomSheet>
   );
 }

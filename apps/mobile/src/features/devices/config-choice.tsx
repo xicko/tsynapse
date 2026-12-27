@@ -2,6 +2,9 @@ import type { Device, DeviceConfig } from '@tsynapse/api';
 import { ChoiceGroup } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
+import { FormButtons } from '@/components/form-buttons';
+import { useSheetOpen } from '@/components/use-sheet-open';
+import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { failureMessage } from '@/hub/failure';
 
 import { useConfigSwitch, useUnsavedConfig } from './device-config';
@@ -41,18 +44,29 @@ export function ConfigChoice<Key extends Setting>({
     if (!agrees || (await agrees(value, device))) change({ [setting]: value });
   };
   return (
-    <View py="$2">
-      <ChoiceGroup<Values[Key]>
-        label={label}
-        choices={options}
-        selected={selected}
-        hint={
-          waits && unsaved[setting] !== undefined
-            ? 'Waits for the hub'
-            : options.find(({ value }) => value === selected)?.explanation
-        }
-        error={error ? failureMessage(error) : undefined}
-        onSelect={(value) => void choose(value)}
+    <>
+      <YStack role="radiogroup" aria-label={label}>
+        {options.map(({ value, title, explanation }) => (
+          <ChoiceRow
+            key={value}
+            kind="radio"
+            label={title}
+            explanation={explanation}
+            chosen={value === chosen}
+            onPress={() => setPicked(value)}
+          />
+        ))}
+      </YStack>
+      <Text fontSize="$2" color="$textMuted">
+        {note}
+      </Text>
+      <FormButtons
+        submitLabel="Save"
+        icon={Check}
+        busy={saving}
+        problem={error ? failureMessage(error) : undefined}
+        onCancel={() => void close()}
+        onSubmit={() => void save()}
       />
     </View>
   );

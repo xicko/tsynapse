@@ -2,8 +2,6 @@ import { BottomSheet } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'note-text-sheet': SheetDefinition<{ payload: { readonly body: string } }>;
@@ -13,11 +11,9 @@ declare module '@tsynapse/ui/sheets' {
 export function NoteTextSheet({ payload }: SheetProps<'note-text-sheet'>) {
   return (
     <BottomSheet id="note-text-sheet" title="Select a part" subtitle="Hold the text to begin">
-      <SheetScroll>
-        <Text select="text" fontSize="$4">
-          {payload?.body}
-        </Text>
-      </SheetScroll>
+      <Text select="text" fontSize="$4">
+        {payload?.body}
+      </Text>
     </BottomSheet>
   );
 }

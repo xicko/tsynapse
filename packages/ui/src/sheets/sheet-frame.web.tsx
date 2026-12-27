@@ -12,8 +12,9 @@ import { motion, settle } from '../theme/motion';
 import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
 import { ToastHost } from '../toast/toast';
+import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetForm, SheetFrameProps } from './sheet-frame-props';
-import { useSheetAround } from './shown-sheets.web';
+import { useSheetAround } from './shown-sheets';
 import { useFocusInside } from './use-focus-inside';
 import { usePullAway } from './use-pull-away';
 
@@ -72,12 +73,16 @@ type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
   readonly isOnTop: boolean;
 };
 
-function SheetWindow({ id, form, isOnTop, header, children, onClose }: SheetWindowProps) {
+function SheetWindow({ id, form, isOnTop, scrolls, header, children, onClose }: SheetWindowProps) {
   const atTheEdge = form === 'edge';
   const { bottom } = useSafeAreaInsets();
   const { body, placeCard, placeBody } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
   const pullAway = usePullAway(atTheEdge, onClose);
+  const { place, footer } = useFooter();
+  const { pb, ...sides } = inside[form];
+  const hasFooter = footer.length > 0;
+  const Body = scrolls ? ScrollingBody : YStack;
   const movement = useMovement(atTheEdge);
   const pressOutside = () => {
     const field = typedField();
@@ -114,11 +119,18 @@ function SheetWindow({ id, form, isOnTop, header, children, onClose }: SheetWind
               {header}
             </View>
           </GestureDetector>
-          <ScrollingBody ref={placeBody}>
-            <YStack gap="$4" {...inside[form]}>
-              {children}
+          <FooterPlace value={place}>
+            <Body ref={body as never} shrink={1} minH={0}>
+              <YStack shrink={1} minH={0} gap="$4" {...sides} pb={hasFooter ? '$2' : pb}>
+                {children}
+              </YStack>
+            </Body>
+          </FooterPlace>
+          {hasFooter ? (
+            <YStack shrink={0} gap="$3" px={sides.px} pt="$2" pb={pb}>
+              {footer}
             </YStack>
-          </ScrollingBody>
+          ) : null}
         </YStack>
       </Animated.View>
     </View>

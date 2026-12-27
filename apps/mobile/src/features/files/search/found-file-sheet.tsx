@@ -5,8 +5,6 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { Text, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -80,7 +78,7 @@ function FoundFileDetails({ file, node }: Found) {
 export function FoundFileSheet({ payload }: SheetProps<'found-file-sheet'>) {
   return (
     <BottomSheet id={sheetId} title={payload?.file.isFolder ? 'Folder' : 'File'}>
-      <SheetScroll>{payload ? <FoundFileDetails {...payload} /> : null}</SheetScroll>
+      {payload ? <FoundFileDetails {...payload} /> : null}
     </BottomSheet>
   );
 }

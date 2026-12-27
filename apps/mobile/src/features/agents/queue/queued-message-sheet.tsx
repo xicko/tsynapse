@@ -6,7 +6,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
@@ -127,29 +126,27 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
 
   return (
     <>
-      <SheetScroll>
-        <MultilineField
-          label="Message"
-          value={text}
-          onChangeText={(typed) => {
-            form.forget('text');
-            setText(typed);
-          }}
-          onSubmit={save}
-          error={form.problems.text}
-          maxLength={messageLimit}
-          minH={scale.size[12]}
-          tallest={280}
-        />
-        <AttachedStrip
-          shown={attachments.shown}
-          onRemove={attachments.remove}
-          onTryAgain={attachments.tryAgain}
-        />
-        <XStack>
-          <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-        </XStack>
-      </SheetScroll>
+      <MultilineField
+        label="Message"
+        value={text}
+        onChangeText={(typed) => {
+          form.forget('text');
+          setText(typed);
+        }}
+        onSubmit={save}
+        error={form.problems.text}
+        maxLength={messageLimit}
+        minH={120}
+        tallest={280}
+      />
+      <AttachedStrip
+        shown={attachments.shown}
+        onRemove={attachments.remove}
+        onTryAgain={attachments.tryAgain}
+      />
+      <XStack>
+        <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
+      </XStack>
       <FormButtons
         submitLabel="Save"
         icon={Check}

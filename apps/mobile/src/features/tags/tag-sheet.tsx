@@ -8,7 +8,6 @@ import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { failureMessage } from '@/hub/failure';
 
@@ -76,7 +75,7 @@ type TagFieldsProps = {
 function TagFields({ draft, problem }: TagFieldsProps) {
   const { kind, list, target } = draft;
   return (
-    <SheetScroll>
+    <>
       <ChoiceGroup
         label="What it does"
         choices={kinds}
@@ -107,7 +106,7 @@ function TagFields({ draft, problem }: TagFieldsProps) {
         autoComplete="off"
         onChangeText={draft.setName}
       />
-    </SheetScroll>
+    </>
   );
 }
 

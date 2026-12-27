@@ -4,7 +4,6 @@ import { Row } from '../components/list';
 import { renderThemed } from '../testing/render';
 import { WithSheets } from '../testing/sheets';
 
-const wake = jest.fn();
 const remove = jest.fn();
 
 function renderRow() {
@@ -14,7 +13,7 @@ function renderRow() {
         title="laptop"
         onPress={() => undefined}
         actions={[
-          { name: 'wake', label: 'Wake', blocked: 'It is on', run: wake },
+          { name: 'wake', label: 'Wake', blocked: 'It is on', run: jest.fn() },
           { name: 'delete', label: 'Delete', danger: true, run: remove },
         ]}
       />
@@ -27,8 +26,7 @@ beforeEach(() => jest.clearAllMocks());
 
 test('a long press shows what can be done and why something cannot', async () => {
   fireEvent(renderRow(), 'longPress');
-  fireEvent.press(await screen.findByRole('button', { name: 'Wake, It is on' }));
-  expect(wake).not.toHaveBeenCalled();
+  expect(await screen.findByRole('button', { name: 'Wake, It is on' })).toBeDisabled();
   fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();

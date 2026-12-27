@@ -12,9 +12,7 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-
-import { useTabOrderStore } from './tab-order-store';
+import { useTabOrder } from './tab-order-store';
 import { tabNamed, type Tab } from './tabs';
 
 declare module '@tsynapse/ui/sheets' {
@@ -84,31 +82,29 @@ export function TabOrderSheet() {
   const places = order.flatMap((name) => tabNamed(name) ?? []);
   return (
     <BottomSheet id="tab-order-sheet" title="Bottom Bar">
-      <SheetScroll>
-        <ChoiceGroup
-          label="Order"
-          choices={orders}
-          selected={byUse ? 'use' : 'own'}
-          onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
-          hint={
-            byUse
-              ? 'Most used first, sorted while you are away.'
-              : 'The pages stay where you put them.'
-          }
-        />
-        <Group>
-          {places.map((tab, index) => (
-            <Animated.View key={tab.name} layout={gliding}>
-              <PlaceRow
-                tab={tab}
-                first={index <= 1}
-                last={index === places.length - 1}
-                onMove={(by) => move(tab.name, by)}
-              />
-            </Animated.View>
-          ))}
-        </Group>
-      </SheetScroll>
+      <ChoiceGroup
+        label="Order"
+        choices={orders}
+        selected={byUse ? 'use' : 'own'}
+        onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
+        hint={
+          byUse
+            ? 'Most used first, sorted while you are away.'
+            : 'The pages stay where you put them.'
+        }
+      />
+      <Group>
+        {places.map((tab, index) => (
+          <Animated.View key={tab.name} layout={gliding}>
+            <PlaceRow
+              tab={tab}
+              first={index <= 1}
+              last={index === places.length - 1}
+              onMove={(by) => move(tab.name, by)}
+            />
+          </Animated.View>
+        ))}
+      </Group>
     </BottomSheet>
   );
 }

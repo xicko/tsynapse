@@ -1,0 +1,94 @@
+import { TrueSheet } from '@lodev09/react-native-true-sheet';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Text } from 'tamagui';
+
+import { BottomSheet } from '../components/bottom-sheet';
+import { SheetButton, SheetButtons } from '../components/sheet-buttons';
+import { renderThemed } from '../testing/render';
+import { SheetHost, SheetList, SheetManager } from './index';
+
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual<object>('react-native-reanimated');
+  const calm = { value: jest.fn(() => false), enumerable: true };
+  return Object.create(actual, { useReducedMotion: calm }) as object;
+});
+
+const dismiss = jest.spyOn(TrueSheet.prototype, 'dismiss');
+const id = 'menu-sheet';
+
+function Letter() {
+  return (
+    <BottomSheet id={id} title="A letter">
+      <SheetButtons>
+        <SheetButton onPress={() => void SheetManager.hide(id)}>Done</SheetButton>
+      </SheetButtons>
+      <Text>Dear reader</Text>
+    </BottomSheet>
+  );
+}
+
+function Rows() {
+  return (
+    <BottomSheet id={id} title="Rows" scrolls={false}>
+      <SheetList
+        testID="rows"
+        data={['one', 'two']}
+        renderItem={({ item }) => <Text>{item}</Text>}
+      />
+    </BottomSheet>
+  );
+}
+
+function open(Sheet = Letter) {
+  const { unmount } = renderThemed(<SheetHost sheets={{ [id]: Sheet }} />);
+  const closed = jest.fn();
+  act(() => void SheetManager.show(id).then(closed));
+  return { closed, unmount };
+}
+
+const sheet = () => screen.getByTestId(id);
+
+beforeEach(() => jest.clearAllMocks());
+
+test.each([
+  ['moves', false],
+  ['stands still with less motion', true],
+])('%s when it opens and closes', async (_, isCalm) => {
+  jest.mocked(useReducedMotion).mockReturnValue(isCalm);
+  const { closed } = open();
+  expect(sheet()).toHaveProp('initialDetentAnimated', !isCalm);
+  fireEvent.press(screen.getByText('Done'));
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+  expect(dismiss).toHaveBeenCalledWith(!isCalm);
+  expect(screen.queryByText('Dear reader')).toBeNull();
+});
+
+test('is gone after somebody pulled it away, and can open again', async () => {
+  const { closed } = open();
+  fireEvent(sheet(), 'didDismiss');
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText('Dear reader')).toBeNull();
+  expect(dismiss).not.toHaveBeenCalled();
+  act(() => void SheetManager.show(id));
+  expect(screen.getByText('Dear reader')).toBeOnTheScreen();
+});
+
+test('goes at once with the page below it', () => {
+  open().unmount();
+  expect(dismiss).toHaveBeenCalledWith(false);
+});
+
+test('keeps its buttons below what scrolls', () => {
+  open();
+  expect(screen.getAllByText(/Dear|Done/).map(({ props }) => props.children as string)).toEqual([
+    'Dear reader',
+    'Done',
+  ]);
+});
+
+test('hands its own list to the sheet', () => {
+  open(Rows);
+  const { current } = (sheet().props as { scrollableRef: { current: unknown } }).scrollableRef;
+  expect(current).toHaveProperty('scrollToOffset');
+});

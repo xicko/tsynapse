@@ -2,8 +2,6 @@ import { BottomSheet } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -15,7 +13,6 @@ import { LetterText } from './letter-text';
 import type { Worker } from './worker-news';
 
 const sheetId = 'letter-sheet';
-const shareOfScreen = 0.7;
 
 type LetterRequest = { readonly id: string; readonly at: string; readonly letter: Letter };
 
@@ -111,9 +108,7 @@ function OpenedLetter({ id, at, letter }: LetterRequest) {
       subtitle={`${by}, ${clockTime(at, now)}`}
       inWideWindow="wide"
     >
-      <SheetScroll shareOfScreen={shareOfScreen}>
-        <LetterBody id={id} letter={letter} />
-      </SheetScroll>
+      <LetterBody id={id} letter={letter} />
     </BottomSheet>
   );
 }

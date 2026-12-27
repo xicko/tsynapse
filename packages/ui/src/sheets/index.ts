@@ -2,8 +2,10 @@ import type { ConfirmRequest } from '../components/confirm-sheet';
 import type { OfferedItems } from '../menu/menu-sheet';
 import { framedSheets, hideSheet, showSheet } from './shown-sheets';
 
-export { FlatList, ScrollView } from './lists';
+export { AboveSheets } from './above-sheets';
+export { SheetFooter } from './sheet-footer';
 export { SheetHost } from './sheet-host';
+export { SheetList } from './sheet-list';
 
 type Carried = { readonly payload?: unknown; readonly returnValue?: unknown };
 type Nothing = { readonly payload: undefined; readonly returnValue: undefined };

@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { effortsFor, fittingEffort } from '../efforts';
@@ -50,19 +49,17 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
 
   return (
     <>
-      <SheetScroll>
-        <YStack gap="$5">
-          <ModelChoice models={provider?.models ?? []} model={model} onChange={setModel} />
-          <EffortChoice efforts={efforts} effort={fitting} inGap="$5" onChange={setEffort} />
-          <ChoiceGroup
-            label="What it may do at most"
-            choices={mostChoices}
-            selected={most}
-            onSelect={setMost}
-            hint="It can never do more than the session that stopped."
-          />
-        </YStack>
-      </SheetScroll>
+      <YStack gap="$5">
+        <ModelChoice models={provider?.models ?? []} model={model} onChange={setModel} />
+        <EffortChoice efforts={efforts} effort={fitting} inGap="$5" onChange={setEffort} />
+        <ChoiceGroup
+          label="What it may do at most"
+          choices={mostChoices}
+          selected={most}
+          onSelect={setMost}
+          hint="It can never do more than the session that stopped."
+        />
+      </YStack>
       <FormButtons
         submitLabel="Save"
         icon={Check}

@@ -8,7 +8,7 @@ export { ChosenMark } from './components/chosen-mark';
 export { closestFirst } from './components/closest-first';
 export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-group';
 export { confirm, ConfirmSheet } from './components/confirm-sheet';
-export { useShowsDialogs, useSheetScrollLimit } from './components/dialog-window';
+export { useShowsDialogs } from './components/dialog-window';
 export { FieldNote } from './components/field-note';
 export { FadeIn } from './components/fade-in';
 export { Swap } from './components/swap';

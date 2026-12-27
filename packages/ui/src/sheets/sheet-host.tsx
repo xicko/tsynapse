@@ -1,12 +1,17 @@
-import type { ElementType } from 'react';
-import { SheetProvider, SheetRegister } from 'react-native-actions-sheet';
+import { useEffect } from 'react';
 
-type SheetHostProps = { readonly sheets: Readonly<Record<string, ElementType>> };
+import { letSheetsOpen, SheetAround, useShownSheets, type SheetComponents } from './shown-sheets';
 
-export function SheetHost({ sheets }: SheetHostProps) {
-  return (
-    <SheetProvider>
-      <SheetRegister sheets={sheets} />
-    </SheetProvider>
-  );
+export function SheetHost({ sheets }: { readonly sheets: SheetComponents }) {
+  const shown = useShownSheets();
+  useEffect(() => letSheetsOpen(sheets), [sheets]);
+  return shown.map((sheet) => {
+    const Sheet = sheets[sheet.id];
+    if (!Sheet) return null;
+    return (
+      <SheetAround key={sheet.key} value={sheet}>
+        <Sheet sheetId={sheet.id} payload={sheet.payload} />
+      </SheetAround>
+    );
+  });
 }

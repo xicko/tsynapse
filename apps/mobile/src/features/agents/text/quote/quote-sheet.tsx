@@ -3,7 +3,6 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useMemo } from 'react';
 import { Text } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { openSheet } from '@/sheets/open-sheet';
@@ -32,7 +31,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
   const { hubUrl } = useHub();
   const parts = useMemo(() => quotablePartsOf(answer), [answer]);
   return (
-    <SheetScroll>
+    <>
       <Text px="$1" fontSize="$2" color="$textMuted">
         One press puts a part into the message field.
       </Text>
@@ -54,7 +53,7 @@ function QuoteParts({ answer, draftName }: QuoteRequest) {
           {`Only the first ${mostParts} parts are listed. Copy the answer to take a later one.`}
         </Text>
       ) : null}
-    </SheetScroll>
+    </>
   );
 }
 

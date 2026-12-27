@@ -8,7 +8,6 @@ import { useState } from 'react';
 import { View, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDevice } from '@/features/devices/devices-queries';
 import { hubFetchWithin } from '@/hub/hub-fetch';
@@ -96,26 +95,32 @@ function PairForm({ device, onPaired }: PairFormProps) {
 
   return (
     <>
-      <SheetScroll>
-        <Steps
-          title={`On ${device.displayName}`}
-          steps={[
-            'Open Developer options, then Wireless debugging, and turn it on.',
-            'Press "Pair device with pairing code", and leave that window open.',
-            'Type the code and the number after the colon from that window, not from the page before.',
-          ]}
-        />
-        <YStack gap="$4" pt="$4">
-          <CodeField
+      <Steps
+        title={`On ${device.displayName}`}
+        steps={[
+          'Open Developer options, then Wireless debugging, and turn it on.',
+          'Press "Pair device with pairing code", and leave that window open.',
+          'Type the code and the number after the colon from that window, not from the page before.',
+        ]}
+      />
+      <XStack gap="$3" pt="$4">
+        <View {...half}>
+          <TextField
             label="Code"
-            digits={digits}
+            placeholder="6 digits"
+            inputMode="numeric"
+            maxLength={7}
+            autoComplete="off"
+            autoCorrect={false}
             value={code}
             error={form.problems.code}
-            onChange={(typed) => {
-              setCode(typed);
+            onChangeText={(text) => {
+              setCode(text);
               form.forget('code');
             }}
           />
+        </View>
+        <View {...half}>
           <TextField
             label="Port"
             placeholder="After the colon"
@@ -130,11 +135,11 @@ function PairForm({ device, onPaired }: PairFormProps) {
             }}
             onSubmitEditing={pair}
           />
-        </YStack>
-        <View pt="$4">
-          <PairingComputer choice={choice} busy={form.busy} />
         </View>
-      </SheetScroll>
+      </XStack>
+      <View pt="$4">
+        <PairingComputer choice={choice} busy={form.busy} />
+      </View>
       <FormButtons
         submitLabel="Pair"
         icon={Link2}

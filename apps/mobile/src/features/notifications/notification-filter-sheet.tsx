@@ -21,8 +21,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { XStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { closeSheets } from '@/navigation/close-sheets';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
@@ -73,55 +71,49 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
 
   return (
     <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
-      <SheetScroll>
-        {app ? (
-          <XStack>
-            <Chip
-              label={`App: ${app.name}`}
-              name={`Remove filter App: ${app.name}`}
-              onRemove={() => change({ app: undefined })}
-            />
-          </XStack>
-        ) : null}
-        <ChoiceGroup
-          label="OS platform"
-          choices={platformChoices}
-          selected={platform ?? 'all'}
-          onSelect={(value) => change({ platform: value === 'all' ? undefined : value })}
+      {app ? (
+        <Button
+          self="flex-start"
+          maxW="100%"
+          px="$3"
+          iconAfter={X}
+          aria-label={`Remove filter App: ${app.name}`}
+          onPress={() => change({ app: undefined })}
+        >
+          <Button.Text shrink={1} numberOfLines={1}>{`App: ${app.name}`}</Button.Text>
+        </Button>
+      ) : null}
+      <ChoiceGroup
+        label="OS platform"
+        choices={platformChoices}
+        selected={platform ?? 'all'}
+        onSelect={(value) => change({ platform: value === 'all' ? undefined : value })}
+      />
+      {choices.length > 0 ? (
+        <MultiChoiceGroup
+          label="Devices"
+          choices={choices}
+          selected={deviceIds}
+          onChange={(ids) => change({ deviceIds: ids })}
         />
-        {choices.length > 0 ? (
-          <MultiChoiceGroup
-            label="Devices"
-            choices={choices}
-            selected={deviceIds}
-            onChange={(ids) => change({ deviceIds: ids })}
-          />
-        ) : null}
-        <ChoiceGroup
-          label="Time range"
-          choices={[...periods, { value: 'days', label: 'Own days' }]}
-          selected={typeof period === 'object' ? 'days' : period}
-          onSelect={(value) => change({ period: value === 'days' ? lastWeek(now) : value })}
+      ) : null}
+      <ChoiceGroup
+        label="Time range"
+        choices={periods}
+        selected={period}
+        onSelect={(value) => change({ period: value })}
+      />
+      <Group>
+        <SwitchRow
+          label="Only what is still open"
+          hint="Hides what was opened or removed on its device"
+          value={onlyOpen}
+          onChange={(value) => change({ onlyOpen: value })}
         />
-        <Reveal open={typeof period === 'object'}>
-          <DateSpanField
-            label="From and until"
-            latest={lastWeek(now).last}
-            value={typeof period === 'object' ? period : undefined}
-            onChange={(days) => days && change({ period: days })}
-          />
-        </Reveal>
-        <Group>
-          <SwitchRow
-            label="Only what is still open"
-            value={onlyOpen}
-            onChange={(value) => change({ onlyOpen: value })}
-          />
-        </Group>
-        <Group>
-          <Row title="Blocked apps and words" icon={Ban} onPress={() => void showBlocked()} />
-        </Group>
-      </SheetScroll>
+      </Group>
+      <Group>
+        <Row title="Blocked apps and words" icon={Ban} onPress={() => void showRules()} />
+      </Group>
       <SheetButtons>
         <Button onPress={() => change({ ...noFilter, search: filter.search })}>Reset</Button>
         <SheetButton look="primary" icon={Check} onPress={apply}>

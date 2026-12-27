@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNow } from '@/time/use-now';
 
@@ -153,33 +152,31 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
 
   return (
     <>
-      <SheetScroll>
-        <Target agent={agent} />
-        <MultilineField
-          label="What should it do?"
-          value={draft.text}
-          onChangeText={(text) => update({ text }, 'text')}
-          onSubmit={() => void save()}
-          error={form.problems.text}
-          maxLength={promptLimit}
-          minH={scale.size[11]}
-          tallest={200}
-        />
-        <WhenFields
-          draft={draft}
-          now={now}
-          reset={reset}
-          problems={form.problems}
-          onChange={update}
-        />
-        <WhenOffChoice whenOff={draft.whenOff} onChange={(whenOff) => update({ whenOff })} />
-        <WakeFirst shown={mayWake} wakes={draft.wakes} onChange={(wakes) => update({ wakes })} />
-        <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
-          <Text fontSize="$2" color="$textMuted">
-            After 3 failed runs in a row it stops and tells you.
-          </Text>
-        </Reveal>
-      </SheetScroll>
+      <Target agent={agent} />
+      <MultilineField
+        label="What should it do?"
+        value={draft.text}
+        onChangeText={(text) => update({ text }, 'text')}
+        onSubmit={() => void save()}
+        error={form.problems.text}
+        maxLength={promptLimit}
+        minH={88}
+        tallest={200}
+      />
+      <WhenFields
+        draft={draft}
+        now={now}
+        reset={reset}
+        problems={form.problems}
+        onChange={update}
+      />
+      <WhenOffChoice whenOff={draft.whenOff} onChange={(whenOff) => update({ whenOff })} />
+      <WakeFirst shown={mayWake} wakes={draft.wakes} onChange={(wakes) => update({ wakes })} />
+      <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
+        <Text fontSize="$2" color="$textMuted">
+          It stops by itself when 3 runs in a row fail, and tells you once.
+        </Text>
+      </Reveal>
       <FormButtons
         submitLabel={job ? 'Save' : 'Plan it'}
         icon={job ? Check : CalendarClock}

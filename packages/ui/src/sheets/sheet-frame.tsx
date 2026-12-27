@@ -1,54 +1,70 @@
-import ActionSheet from 'react-native-actions-sheet';
+import { TrueSheet } from '@lodev09/react-native-true-sheet';
+import { useMemo, useState, type ContextType } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, View, YStack } from 'tamagui';
 
-import { SmoothHeight } from '../components/reveal';
-import { HintHostInside } from '../hint/hint-host';
-import { motion } from '../theme/motion';
-import { scale } from '../theme/scale';
-import { ToastHost } from '../toast/toast';
+import { ListInside } from './list-inside';
+import { FooterPlace, useFooter } from './sheet-footer';
 import type { SheetFrameProps } from './sheet-frame-props';
+import { useNativeSheet } from './use-native-sheet';
 
-const maxWidth = scale.width.wide;
-const corner = scale.radius[7];
-const calmly = { duration: motion.standard, dampingRatio: 1, overshootClamping: true } as const;
+type List = Parameters<NonNullable<ContextType<typeof ListInside>>>[0];
 
-const overTheSheet = (
-  <>
-    <ToastHost />
-    <HintHostInside />
-  </>
-);
+const detents: ['auto'] = ['auto'];
+const shareOfScreen = 0.85;
 
-export function SheetFrame({ id, header, children }: SheetFrameProps) {
+export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameProps) {
   const theme = useTheme();
+  const { height } = useWindowDimensions();
+  const { place, footer } = useFooter();
+  const [list, setList] = useState<List>(null);
+  const scrollableRef = useMemo(() => ({ current: list }), [list]);
+  const hasFooter = footer.length > 0;
+  const body = (
+    <YStack shrink={1} px="$4" pt="$4" pb={hasFooter ? '$2' : '$5'} gap="$4">
+      {children}
+    </YStack>
+  );
   return (
-    <ActionSheet
-      id={id}
-      gestureEnabled
-      overdrawEnabled={false}
-      openAnimationConfig={calmly}
-      indicatorStyle={{
-        backgroundColor: theme.borderStrong.val,
-        width: scale.size[7],
-        height: scale.size[1],
-      }}
-      containerStyle={{
-        backgroundColor: theme.raised.val,
-        borderTopLeftRadius: corner,
-        borderTopRightRadius: corner,
-        maxWidth,
-      }}
-      testIDs={{ modal: `${id}-window`, sheet: id, backdrop: `${id}-backdrop` }}
-      ExtraOverlayComponent={overTheSheet}
-    >
-      <View px="$4" pt="$2">
-        {header}
-      </View>
-      <SmoothHeight>
-        <YStack px="$4" pt="$4" pb="$5" gap="$4">
-          {children}
+    <TrueSheet
+      {...useNativeSheet()}
+      testID={id}
+      detents={detents}
+      initialDetentIndex={0}
+      maxContentHeight={height * shareOfScreen}
+      maxContentWidth={640}
+      cornerRadius={24}
+      backgroundColor={theme.raised.val}
+      dimOpacity={0.3}
+      grabberOptions={{ width: 40, height: 4, topMargin: 5, color: theme.borderStrong.val }}
+      accessibilityOptions={{ paneTitle: title }}
+      scrollableRef={scrollableRef}
+      style={styles.content}
+      header={
+        <View px="$4" pt="$3">
+          {header}
+        </View>
+      }
+      footerOptions={{ position: 'absolute' }}
+      footer={
+        <YStack {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3', bg: '$raised' } : {})}>
+          {footer}
         </YStack>
-      </SmoothHeight>
-    </ActionSheet>
+      }
+    >
+      <FooterPlace value={place}>
+        <ListInside value={setList}>
+          {scrolls ? (
+            <ScrollView ref={setList} keyboardShouldPersistTaps="handled">
+              {body}
+            </ScrollView>
+          ) : (
+            body
+          )}
+        </ListInside>
+      </FooterPlace>
+    </TrueSheet>
   );
 }
+
+const styles = StyleSheet.create({ content: { flexShrink: 1 } });

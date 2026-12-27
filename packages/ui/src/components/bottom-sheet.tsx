@@ -14,6 +14,7 @@ type BottomSheetProps = {
   readonly titleLines?: number;
   readonly subtitle?: string | undefined;
   readonly inWideWindow?: SheetForm;
+  readonly scrolls?: boolean;
   readonly children: ReactNode;
 };
 
@@ -45,6 +46,7 @@ export function BottomSheet({
   titleLines,
   subtitle,
   inWideWindow = 'dialog',
+  scrolls = true,
   children,
 }: BottomSheetProps) {
   const close = () => void SheetManager.hide(id);
@@ -53,7 +55,8 @@ export function BottomSheet({
       id={id}
       title={title}
       inWideWindow={inWideWindow}
-      header={<SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />}
+      scrolls={scrolls}
+      header={<SheetHeader title={title} subtitle={subtitle} onClose={close} />}
       onClose={close}
     >
       {children}

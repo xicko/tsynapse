@@ -2,8 +2,6 @@ import type { AgentProject } from '@tsynapse/api';
 import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { revealHidden } from '../text/plain-text';
@@ -45,13 +43,11 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
 
   return (
     <BottomSheet id={sheetId} title="Join with another project" subtitle={name}>
-      <SheetScroll>
-        <ProjectChoices
-          except={projectId}
-          busy={isPending ? variables : undefined}
-          onChoose={(into) => void join(into)}
-        />
-      </SheetScroll>
+      <ProjectChoices
+        except={projectId}
+        busy={isPending ? variables : undefined}
+        onChoose={(into) => void join(into)}
+      />
     </BottomSheet>
   );
 }

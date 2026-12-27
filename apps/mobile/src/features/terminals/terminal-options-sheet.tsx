@@ -4,8 +4,6 @@ import { BottomSheet, Button, IconButton, Section, SwitchRow } from '@tsynapse/u
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -186,15 +184,13 @@ function CloseTerminal({ terminalId, computer }: OptionsRequest) {
 export function TerminalOptionsSheet({ payload }: SheetProps<'terminal-options-sheet'>) {
   return (
     <BottomSheet id={sheetId} title="Terminal options" subtitle={payload?.computer}>
-      <SheetScroll>
-        <YStack gap="$5">
-          <TextSize />
-          {canDetectScreenReader ? null : <ScreenReader />}
-          <NewTerminals />
-          {usesTouch() ? null : <Shortcuts />}
-          {payload ? <CloseTerminal {...payload} /> : null}
-        </YStack>
-      </SheetScroll>
+      <YStack gap="$5">
+        <TextSize />
+        {canDetectScreenReader ? null : <ScreenReader />}
+        <NewTerminals />
+        {usesTouch() ? null : <Shortcuts />}
+        {payload ? <CloseTerminal {...payload} /> : null}
+      </YStack>
     </BottomSheet>
   );
 }

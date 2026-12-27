@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "@legendapp/list": "3.10.0",
+    "@lodev09/react-native-true-sheet": "catalog:",
     "@noble/hashes": "^2.5.1",
     "@tamagui/lucide-icons": "catalog:",
     "@tanstack/react-query": "^5.108.9",
@@ -89,7 +90,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",
-    "react-native-actions-sheet": "catalog:",
     "react-native-gesture-handler": "catalog:",
     "react-native-keyboard-controller": "catalog:",
     "react-native-mmkv": "3.3.3",

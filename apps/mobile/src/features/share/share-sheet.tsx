@@ -11,7 +11,6 @@ import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
 
-import { SheetScroll } from '@/components/sheet-scroll';
 import { workplaceName } from '@/features/agents/names';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
@@ -173,11 +172,9 @@ function ShareChoices({ given, withAgents, withClipboard }: Question) {
 
   return (
     <BottomSheet id={sheetId} title="Where should it go?" subtitle={describe(given)}>
-      <SheetScroll>
-        <DeviceChoices given={given} withClipboard={withClipboard} onChoose={choose} />
-        <ComputerChoices given={given} onChoose={choose} />
-        {withAgents ? <AgentChoices given={given} onChoose={choose} /> : null}
-      </SheetScroll>
+      <DeviceChoices given={given} withClipboard={withClipboard} onChoose={choose} />
+      <ComputerChoices given={given} onChoose={choose} />
+      {withAgents ? <AgentChoices given={given} onChoose={choose} /> : null}
     </BottomSheet>
   );
 }

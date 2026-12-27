@@ -5,8 +5,6 @@ import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/u
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 
 import { useOrganizeSession } from '../organize/organize-queries';
@@ -84,7 +82,7 @@ function MoveSheet({ sessionId }: { readonly sessionId: string }) {
       title="Move to a project"
       subtitle={session && revealHidden(session.title)}
     >
-      <SheetScroll>{session ? <MoveForm session={session} /> : null}</SheetScroll>
+      {session ? <MoveForm session={session} /> : null}
     </BottomSheet>
   );
 }

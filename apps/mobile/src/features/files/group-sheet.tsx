@@ -1,11 +1,14 @@
 import { BottomSheet } from '@tsynapse/ui';
-import { FlatList, SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
-import { useWindowDimensions } from 'react-native';
+import {
+  SheetList,
+  SheetManager,
+  type SheetDefinition,
+  type SheetProps,
+} from '@tsynapse/ui/sheets';
 
 import { GroupDetails } from './group-details';
 
 const sheetId = 'group-sheet';
-const shareOfScreen = 0.7;
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -17,15 +20,14 @@ const close = () => void SheetManager.hide(sheetId);
 const closeAfterwards = () => close;
 
 export function GroupSheet({ payload }: SheetProps<'group-sheet'>) {
-  const maxHeight = useWindowDimensions().height * shareOfScreen;
   return (
-    <BottomSheet id={sheetId} title="Files sent together">
+    <BottomSheet id={sheetId} title="Files sent together" scrolls={false}>
       {payload ? (
         <GroupDetails
           groupId={payload.groupId}
           onStarted={close}
           onDelete={closeAfterwards}
-          draw={(list) => <FlatList {...list} style={{ maxHeight }} />}
+          draw={(list) => <SheetList {...list} />}
         />
       ) : null}
     </BottomSheet>

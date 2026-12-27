@@ -3,9 +3,6 @@ import { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
-
 import { useRemoteStore } from './remote-store';
 
 const sheetId = 'command-history-sheet';
@@ -53,19 +50,17 @@ export function CommandHistorySheet() {
       <Text fontSize="$2" color="$textMuted">
         Only on this device, without PINs, passwords and typed text.
       </Text>
-      <SheetScroll>
-        {commands.length > 0 ? (
-          <YStack gap="$2">
-            {commands.map(({ text }) => (
-              <RecentCommandRow key={text} text={text} />
-            ))}
-          </YStack>
-        ) : (
-          <Text text="center" py="$4" color="$textMuted">
-            No recent commands.
-          </Text>
-        )}
-      </SheetScroll>
+      {commands.length > 0 ? (
+        <YStack gap="$2">
+          {commands.map(({ text }) => (
+            <RecentCommandRow key={text} text={text} />
+          ))}
+        </YStack>
+      ) : (
+        <Text text="center" py="$4" color="$textMuted">
+          No recent commands.
+        </Text>
+      )}
       <SheetButtons>
         <SheetButton
           disabled={commands.length === 0}

@@ -6,8 +6,6 @@ import { Text, YStack } from 'tamagui';
 
 import { Meter } from '@/components/meter';
 import { Failure } from '@/components/failure';
-import { SheetScroll } from '@/components/sheet-scroll';
-import { openSheet } from '@/sheets/open-sheet';
 import { timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -101,7 +99,7 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
 export function SessionRoomSheet({ payload }: SheetProps<'session-room-sheet'>) {
   return (
     <BottomSheet id={sheetId} title="Room and limits">
-      <SheetScroll>{payload ? <RoomAndLimits session={payload.session} /> : null}</SheetScroll>
+      {payload ? <RoomAndLimits session={payload.session} /> : null}
     </BottomSheet>
   );
 }

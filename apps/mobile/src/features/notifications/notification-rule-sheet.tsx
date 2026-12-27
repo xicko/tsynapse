@@ -4,7 +4,6 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
@@ -71,48 +70,46 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
 
   return (
     <BottomSheet id={sheetId} title="Add a block rule">
-      <SheetScroll>
-        <ChoiceGroup
-          label="What to block"
-          choices={kinds}
-          selected={kind}
-          disabled={form.busy}
-          onSelect={(value) => {
-            setKind(value);
-            form.forget('pattern');
-          }}
-        />
-        <TextField
-          label={field.label}
-          placeholder={field.placeholder}
-          hint={blocksALot ? 'A short text can block more than you want.' : field.hint}
-          error={form.problems.pattern}
-          value={pattern}
-          maxLength={200}
-          onChangeText={(value) => {
-            setPattern(value);
-            form.forget('pattern');
-          }}
-          onSubmitEditing={submit}
-          returnKeyType="done"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-        <ChoiceGroup
-          label="Where"
-          choices={[
-            { value: everyDevice, label: 'Every device' },
-            ...deviceChoices(devices, { chosen: [] }),
-          ]}
-          selected={deviceId}
-          disabled={form.busy}
-          error={form.problems.deviceId}
-          onSelect={(value) => {
-            setDeviceId(value);
-            form.forget('deviceId');
-          }}
-        />
-      </SheetScroll>
+      <ChoiceGroup
+        label="What to block"
+        choices={kinds}
+        selected={kind}
+        disabled={form.busy}
+        onSelect={(value) => {
+          setKind(value);
+          form.forget('pattern');
+        }}
+      />
+      <TextField
+        label={field.label}
+        placeholder={field.placeholder}
+        hint={blocksALot ? 'A short text can block more than you want.' : field.hint}
+        error={form.problems.pattern}
+        value={pattern}
+        maxLength={200}
+        onChangeText={(value) => {
+          setPattern(value);
+          form.forget('pattern');
+        }}
+        onSubmitEditing={submit}
+        returnKeyType="done"
+        autoCorrect={false}
+        autoCapitalize="none"
+      />
+      <ChoiceGroup
+        label="Where"
+        choices={[
+          { value: everyDevice, label: 'Every device' },
+          ...deviceChoices(devices, { chosen: [] }),
+        ]}
+        selected={deviceId}
+        disabled={form.busy}
+        error={form.problems.deviceId}
+        onSelect={(value) => {
+          setDeviceId(value);
+          form.forget('deviceId');
+        }}
+      />
       <FormButtons
         submitLabel="Add"
         icon={Plus}

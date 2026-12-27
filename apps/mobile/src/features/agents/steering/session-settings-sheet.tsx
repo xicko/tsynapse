@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -91,35 +90,33 @@ function SettingsForm({ session }: SettingsRequest) {
 
   return (
     <>
-      <SheetScroll>
-        <YStack gap="$5">
-          <RunsNow session={session} />
-          <ModelChoice
-            models={provider?.models ?? []}
-            model={wanted.model}
-            onChange={(model) => setWanted({ ...wanted, model })}
-            canBeDefault={!session.model}
-          />
-          <EffortChoice
-            efforts={efforts}
-            effort={effort}
-            inGap="$5"
-            onChange={(chosen) => setWanted({ ...wanted, effort: chosen })}
-            canBeDefault={false}
-          />
-          <PolicyChoice
-            policy={wanted.policy}
-            offered={policiesFor(session)}
-            onChange={(policy) => setWanted({ ...wanted, policy: policy ?? wanted.policy })}
-            problem={
-              wanted.policy === 'auto' && !isOffered(provider, 'auto')
-                ? `Not possible yet here. Update tsynapse and ${providerName(session.provider)} on this computer.`
-                : undefined
-            }
-          />
-          <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
-        </YStack>
-      </SheetScroll>
+      <YStack gap="$5">
+        <RunsNow session={session} />
+        <ModelChoice
+          models={provider?.models ?? []}
+          model={wanted.model}
+          onChange={(model) => setWanted({ ...wanted, model })}
+          canBeDefault={!session.model}
+        />
+        <EffortChoice
+          efforts={efforts}
+          effort={effort}
+          inGap="$5"
+          onChange={(chosen) => setWanted({ ...wanted, effort: chosen })}
+          canBeDefault={false}
+        />
+        <PolicyChoice
+          policy={wanted.policy}
+          offered={policiesFor(session)}
+          onChange={(policy) => setWanted({ ...wanted, policy: policy ?? wanted.policy })}
+          problem={
+            wanted.policy === 'auto' && !isOffered(provider, 'auto')
+              ? `Not possible yet here. Update tsynapse and ${providerName(session.provider)} on this computer.`
+              : undefined
+          }
+        />
+        <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
+      </YStack>
       <Reveal open={isLater} inGap="$4">
         <Text fontSize="$2" color="$textMuted">
           Codex goes by this from its next turn on.

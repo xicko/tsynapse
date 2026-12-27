@@ -6,6 +6,7 @@ export type SheetFrameProps = {
   readonly id: string;
   readonly title: string;
   readonly inWideWindow: SheetForm;
+  readonly scrolls: boolean;
   readonly header: ReactNode;
   readonly children: ReactNode;
   readonly onClose: () => void;

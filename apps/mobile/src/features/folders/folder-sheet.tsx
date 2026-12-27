@@ -7,7 +7,6 @@ import { Text } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNodes } from '@/features/nodes/nodes-queries';
 
@@ -92,72 +91,72 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
 
   return (
     <>
-      <SheetScroll>
-        <TextField
-          label="Name"
-          value={draft.name}
-          error={form.problems.name}
-          maxLength={longestName}
-          autoCapitalize="sentences"
-          autoComplete="off"
-          onChangeText={(text) => {
-            change({ name: text });
-            form.forget('name');
-          }}
+      <TextField
+        label="Name"
+        value={draft.name}
+        error={form.problems.name}
+        maxLength={longestName}
+        autoCapitalize="sentences"
+        autoComplete="off"
+        onChangeText={(text) => {
+          change({ name: text });
+          form.forget('name');
+        }}
+      />
+      <FolderComputers
+        helpers={helpers}
+        folder={folder}
+        draft={draft}
+        checks={checks}
+        onChange={change}
+      />
+      <Reveal open={isShort} inGap="$4">
+        <Text fontSize="$2" color="$textMuted">
+          {folder ? 'Choose at least one computer.' : 'Choose at least two computers.'}
+        </Text>
+      </Reveal>
+      <Reveal open={error !== null && joining.length > 0} inGap="$4">
+        <Problem lasts>
+          The places could not be looked at. The hub does that again before anything begins.
+        </Problem>
+      </Reveal>
+      <Reveal open={large.length > 0} inGap="$4">
+        <Notice
+          title="That is a lot of files"
+          message={`Every computer holds all of it, and ${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long. This works best for small folders.`}
         />
-        <FolderComputers
-          helpers={helpers}
-          folder={folder}
-          draft={draft}
-          checks={checks}
-          onChange={change}
-        />
-        <Reveal open={isShort} inGap="$4">
-          <Text fontSize="$2" color="$textMuted">
-            {folder ? 'Choose at least one computer.' : 'Choose at least two computers.'}
-          </Text>
-        </Reveal>
-        <Reveal open={error !== null && joining.length > 0} inGap="$4">
-          <Problem lasts>
-            The places could not be looked at. The hub tries again before anything begins.
-          </Problem>
-        </Reveal>
-        <Reveal open={large.length > 0} inGap="$4">
-          <Notice
-            title="That is a lot of files"
-            message={`${namesOf(large.map(({ nodeId }) => nameOf(nodeId)))} has more than 1 GB or 10,000 files there. The first time takes long.`}
+      </Reveal>
+      <Reveal open={together.length > 0} inGap="$4">
+        <Group>
+          <SwitchRow
+            label="Bring the files together"
+            hint={whatHappens(
+              together.map(({ nodeId }) => nameOf(nodeId)),
+              staying.length > 0,
+            )}
+            value={joins}
+            onChange={(on) => setAgreedTo(on ? placesOf(together) : '')}
           />
-        </Reveal>
-        <Reveal open={together.length > 0} inGap="$4">
-          <Group>
-            <SwitchRow
-              label="Bring the files together"
-              hint={whatHappens(
-                together.map(({ nodeId }) => nameOf(nodeId)),
-                staying.length > 0,
-              )}
-              value={joins}
-              onChange={(on) => setAgreedTo(on ? placesOf(together) : '')}
-            />
-          </Group>
-        </Reveal>
-        <Reveal open={joining.length > 0} inGap="$4">
-          {choosesPlaces ? (
-            <FolderPlaces
-              helpers={helpers}
-              joining={joining.map(({ nodeId }) => nodeId)}
-              draft={draft}
-              checks={checks}
-              onChange={change}
-            />
-          ) : (
-            <Button look="outline" self="flex-start" onPress={() => setChoosesPlaces(true)}>
-              Choose other places
-            </Button>
-          )}
-        </Reveal>
-        <Text fontSize="$2">A deletion on one computer deletes the file on all.</Text>
-      </SheetScroll>
+        </Group>
+      </Reveal>
+      <Reveal open={joining.length > 0} inGap="$4">
+        {choosesPlaces ? (
+          <FolderPlaces
+            helpers={helpers}
+            joining={joining.map(({ nodeId }) => nodeId)}
+            draft={draft}
+            checks={checks}
+            onChange={change}
+          />
+        ) : (
+          <Button look="outline" self="flex-start" onPress={() => setChoosesPlaces(true)}>
+            Choose other places
+          </Button>
+        )}
+      </Reveal>
+      <Text fontSize="$2">
+        This is not a backup: when you delete a file on one computer, it is deleted on all of them.
+      </Text>
       <FormButtons
         submitLabel={folder ? 'Save' : 'Sync folder'}
         icon={folder ? Check : FolderPlus}

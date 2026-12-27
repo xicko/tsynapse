@@ -51,7 +51,7 @@ const bareFields = {
     'Use a field of @tsynapse/ui, such as TextField, TextBox or SearchField. It brings the label, the error and the protection of typed text.',
 };
 const namesOfSheets = {
-  name: 'react-native-actions-sheet',
+  name: '@lodev09/react-native-true-sheet',
   message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
 };
 const statesByHand = {

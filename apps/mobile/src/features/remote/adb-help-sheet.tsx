@@ -2,7 +2,6 @@ import type { Device } from '@tsynapse/api';
 import { BottomSheet, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
-import { SheetScroll } from '@/components/sheet-scroll';
 import { adbPortOf } from '@/features/devices/device-facts';
 import { useDevice } from '@/features/devices/devices-queries';
 
@@ -82,9 +81,7 @@ function Help({ deviceId, topic }: HelpProps) {
   const answer = (value?: 'done') => void SheetManager.hide(sheetId, { payload: value });
   return (
     <BottomSheet id={sheetId} title={titles[topic]} subtitle={device?.displayName}>
-      <SheetScroll>
-        {device ? waysOf(topic, device).map((way) => <Steps key={way.title} {...way} />) : null}
-      </SheetScroll>
+      {device ? waysOf(topic, device).map((way) => <Steps key={way.title} {...way} />) : null}
       <SheetButtons>
         <SheetButton onPress={() => answer()}>Not now</SheetButton>
         <SheetButton look="primary" onPress={() => answer('done')}>

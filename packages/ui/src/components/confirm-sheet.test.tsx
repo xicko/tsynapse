@@ -38,9 +38,9 @@ test('another way out is an icon with a name and room for a finger, and it answe
   expect(onPress).toHaveBeenCalledTimes(1);
 });
 
-test('dismissing the sheet answers false', async () => {
+test('pulling the sheet away answers false', async () => {
   const answers = await ask();
-  fireEvent.press(screen.getByTestId('confirm-sheet-backdrop'));
+  fireEvent(screen.getByTestId('confirm-sheet'), 'didDismiss');
   await waitFor(() => expect(answers).toEqual([false]));
 });
 

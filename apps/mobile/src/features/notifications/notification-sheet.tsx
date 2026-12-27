@@ -1,10 +1,6 @@
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
-import { SheetScroll } from '@/components/sheet-scroll';
-import { isMissing } from '@/hub/is-missing';
-
-import { AnswerArea } from './answer-area';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
 import { blockApp } from './notification-menu';
@@ -43,10 +39,7 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
       <NotificationView query={query} fits="content">
         {(loaded) => (
           <>
-            <SheetScroll shareOfScreen={0.5}>
-              <NotificationText notification={loaded} />
-              <AnswerArea notification={loaded} />
-            </SheetScroll>
+            <NotificationText notification={loaded} />
             <NotificationActions
               notification={loaded}
               onOnly={(app) => void SheetManager.hide(sheetId, { payload: app })}

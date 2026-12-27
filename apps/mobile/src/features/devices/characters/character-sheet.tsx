@@ -6,7 +6,7 @@ import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
-import { SheetScroll } from '@/components/sheet-scroll';
+import { reachable } from '@/components/reachable';
 import { failureMessage } from '@/hub/failure';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -52,8 +52,8 @@ function CharacterChoices({ device }: { readonly device: Device }) {
   const own = unsaved.character ?? device.config.character;
   const shown = characterOf(own);
   return (
-    <SheetScroll>
-      <XStack>
+    <>
+      <XStack items="center" gap="$3">
         {shown ? (
           <Character character={shown} state="online" size={previewSize} />
         ) : (
@@ -61,36 +61,27 @@ function CharacterChoices({ device }: { readonly device: Device }) {
         )}
       </XStack>
       <Problem>{error ? failureMessage(error) : undefined}</Problem>
-      <RadioGroup
-        label="Character"
-        selected={own}
-        onSelect={(name: string) => change({ character: name })}
-      >
-        <XStack flexWrap="wrap" mx="$-0.5">
-          {characters.map((character) => {
-            const { name, label } = character;
-            const wornBy = othersWith(name, device.id, devices);
-            return (
-              <Place key={name}>
-                <RadioTile
-                  value={name}
-                  label={label}
-                  detail={wornBy}
-                  name={wornBy && `${label}, also ${wornBy}`}
-                >
-                  <Character character={character} state="online" moves={name === own} />
-                </RadioTile>
-              </Place>
-            );
-          })}
-          <Place>
-            <RadioTile value={noCharacter} label="None">
-              <KindPicture device={device} />
-            </RadioTile>
-          </Place>
-        </XStack>
-      </RadioGroup>
-    </SheetScroll>
+      <XStack role="radiogroup" aria-label="Character" flexWrap="wrap" mx="$-0.5">
+        {characters.map((character) => (
+          <CharacterChoice
+            key={character.name}
+            label={character.label}
+            wornBy={othersWith(character.name, device.id, devices)}
+            chosen={character.name === own}
+            onChoose={() => choose(character.name)}
+          >
+            <Character character={character} state="online" moves={character.name === own} />
+          </CharacterChoice>
+        ))}
+        <CharacterChoice
+          label="None"
+          chosen={own === noCharacter}
+          onChoose={() => choose(noCharacter)}
+        >
+          <KindPicture device={device} />
+        </CharacterChoice>
+      </XStack>
+    </>
   );
 }
 

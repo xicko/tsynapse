@@ -6,7 +6,6 @@ import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
-import { SheetScroll } from '@/components/sheet-scroll';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
@@ -89,16 +88,14 @@ function Command({ commands, known }: CommandProps) {
 export function AddComputerSheet({ payload }: SheetProps<'add-computer-sheet'>) {
   return (
     <BottomSheet id="add-computer-sheet" title="Add a computer" subtitle={payload?.displayName}>
-      <SheetScroll>
-        <QueryView
-          query={useInstallCommands()}
-          loading="Loading the command…"
-          failed="No command to show"
-          fits="content"
-        >
-          {(commands) => <Command commands={commands} known={payload?.system} />}
-        </QueryView>
-      </SheetScroll>
+      <QueryView
+        query={useInstallCommands()}
+        loading="Loading the command…"
+        failed="No command to show"
+        fits="content"
+      >
+        {(commands) => <Command commands={commands} known={payload?.system} />}
+      </QueryView>
     </BottomSheet>
   );
 }
