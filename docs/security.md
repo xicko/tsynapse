@@ -129,7 +129,7 @@ A command that somebody saved runs with one press or at its time (`jobs`, kind `
 - **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, at most 256 KiB each, and in the tmux of the node.
 - **Closing one ends everything in its session,** also what was started with `nohup`. A program with a session of its own, such as the owner's tmux, goes on.
 - **The tmux of the owner is not changed,** and what its panes show is never read. Sessions are chosen by id, never by name.
-- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal, and so does asking a computer for a file. No log has one of them.
+- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal, and so does asking a computer for a file. No log has one of them. The last list of programs stays on the hub, so that a new computer can get the same ones, and there each allowed login can read it.
 - **Folders and files for agents** need trust in `agent` and no login, so an allowed tagged machine gets them too.
 - **A list of programs that is set up on another computer has only names,** checked by the hub and the node, because a Brewfile is a program. Nothing is installed: the command waits in a terminal without Enter.
 - **The app does not trust what a terminal prints.** A link opens after a question with its real host. No escape sequence reaches the clipboard or types anything, and output cannot fill the memory of the app.

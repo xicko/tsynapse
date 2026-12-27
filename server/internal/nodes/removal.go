@@ -47,6 +47,9 @@ func (s *Service) remove(ctx context.Context, input *NodeInput) (*core.Empty, er
 		return nil, err
 	}
 	outcome = core.Succeeded
+	for capability := range permissions {
+		s.tellTrustEnded(ctx, input.NodeID, capability)
+	}
 	s.dependencies.Push.Withdraw(questionKey(input.NodeID))
 	s.tell(context.WithoutCancel(ctx), input.NodeID, nil)
 	s.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: input.NodeID})

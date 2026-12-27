@@ -78,6 +78,25 @@ func TestModulesHearWhatAComputerIsUsedFor(t *testing.T) {
 	}
 }
 
+func TestTheTrustInARemovedComputerEnds(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	module := watchingModule{changes: make(chan change, 8), ended: make(chan nodelink.Capability, 8)}
+	h.modules = []core.LinkModule{module}
+	h.restart()
+	h.link(laptop, everything...).unlink()
+	until.True(t, "the laptop is removed", func() bool {
+		status, _ := h.ask(phone, http.MethodDelete, laptop.DeviceID)
+		return status == http.StatusNoContent
+	})
+	for range permissions {
+		if ended := until.Received(t, module.ended); ended == nodelink.CapabilityAgent {
+			return
+		}
+	}
+	t.Fatal("whoever keeps rules for its agents did not hear that the computer is gone")
+}
+
 func TestANodeThatDoesNotHearOfAWithdrawalLinksAgain(t *testing.T) {
 	t.Parallel()
 	for name, testCase := range map[string]struct {
