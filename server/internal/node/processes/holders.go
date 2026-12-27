@@ -11,10 +11,6 @@ type Holder struct {
 	Program string
 }
 
-type Holders struct {
-	seen map[string]Holder
-}
-
 func inOrder(held []Holder) []Holder {
 	slices.SortFunc(held, func(a, b Holder) int { return cmp.Or(cmp.Compare(a.Port, b.Port), cmp.Compare(a.Program, b.Program)) })
 	return slices.CompactFunc(held, func(a, b Holder) bool { return a.Port == b.Port })

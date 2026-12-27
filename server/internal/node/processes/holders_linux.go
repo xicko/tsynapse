@@ -17,6 +17,10 @@ const (
 	ofAnAccount   = "user@"
 )
 
+type Holders struct {
+	seen map[string]Holder
+}
+
 func (h *Holders) Below(ctx context.Context, limit uint16) ([]Holder, error) {
 	open, err := portsBelow(limit)
 	if err != nil {

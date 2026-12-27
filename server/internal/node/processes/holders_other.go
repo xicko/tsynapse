@@ -9,7 +9,9 @@ import (
 	"github.com/shirou/gopsutil/v4/net"
 )
 
-func (h *Holders) Below(ctx context.Context, limit uint16) ([]Holder, error) {
+type Holders struct{}
+
+func (*Holders) Below(ctx context.Context, limit uint16) ([]Holder, error) {
 	connections, err := net.ConnectionsWithContext(ctx, "tcp")
 	if err != nil {
 		return nil, fmt.Errorf("list the open ports: %w", err)
