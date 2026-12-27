@@ -23,7 +23,7 @@ const (
 )
 
 type AgentWorkerNews struct {
-	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended" doc:"What happened to the worker. Message means that it wrote to the manager"`
+	Kind     string `json:"kind" enum:"message,failed,stopped,paused,limit,unanswered,ended" doc:"What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event"`
 	Worker   string `json:"worker" doc:"What the worker is called"`
 	Handle   string `json:"handle" doc:"The last characters of the id of its session"`
 	Computer string `json:"computer"`

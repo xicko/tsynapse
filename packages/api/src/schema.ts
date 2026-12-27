@@ -6474,7 +6474,7 @@ export interface components {
       /** @description The last characters of the id of its session */
       readonly handle: string;
       /**
-       * @description What happened to the worker. Message means that it wrote to the manager
+       * @description What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event
        * @enum {string}
        */
       readonly kind: 'message' | 'failed' | 'stopped' | 'paused' | 'limit' | 'unanswered' | 'ended';

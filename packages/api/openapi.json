@@ -4794,7 +4794,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "What happened to the worker. Message means that it wrote to the manager",
+            "description": "What happened to the worker. Message means that it wrote to the manager. A new kind can come, show the text of the event",
             "enum": [
               "message",
               "failed",

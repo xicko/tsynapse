@@ -1,3 +1,5 @@
+import type { AgentEvent } from '@tsynapse/api';
+
 import { workersIn } from './worker-news';
 
 const reviewer = { worker: 'Reviewer', handle: '1a2b3c', computer: 'desk' } as const;
@@ -41,4 +43,12 @@ test('without news from the hub the text is read', () => {
   const text = 'News.\n\nfix (4d5e6f) on attic failed: broken.';
   expect(workersIn({ text })).toMatchObject([{ name: 'fix', news: [{ note: 'Broken.' }] }]);
   expect(workersIn({ text: 'News.\n\nsomething else' })).toEqual([]);
+});
+
+test('news of a kind that only a newer hub knows are shown as text', () => {
+  const news = [
+    { ...reviewer, kind: 'ended' },
+    { ...fix, kind: 'praised' },
+  ] as unknown as AgentEvent['news'];
+  expect(workersIn({ text: 'News.', news })).toEqual([]);
 });

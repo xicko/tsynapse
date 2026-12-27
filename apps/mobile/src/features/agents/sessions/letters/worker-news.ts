@@ -52,7 +52,9 @@ export function workersIn({
   text = '',
 }: Pick<AgentEvent, 'news' | 'text'>): readonly Worker[] {
   const workers = new Map<string, OpenWorker>();
-  for (const told of news ?? newsFromText(text)) {
+  const all = news ?? newsFromText(text);
+  if (!all.every(({ kind }) => Object.hasOwn(states, kind))) return [];
+  for (const told of all) {
     const { handle, worker: name, computer, kind, said } = told;
     const worker = workers.get(handle) ?? { handle, name, computer, news: [] };
     worker.news.push({
