@@ -13,7 +13,7 @@ import (
 const (
 	nobodyIsAlwaysOn = "No other computer of yours is always on. Choose one yourself."
 	isNotConnected   = "It is not connected to the hub now."
-	isTooOld         = "The tsyn there is too old for this. It works after its next update."
+	isTooOld         = "tsynapse there is too old for this. It works after its next update."
 )
 
 type computer struct {
