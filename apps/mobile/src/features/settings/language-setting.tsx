@@ -21,7 +21,7 @@ export function LanguageSetting() {
   return (
     <ChoiceGroup
       label={t`Language`}
-      hint={t`Only a part of the app is translated so far`}
+      hint={t`Nobody has checked the Mongolian yet`}
       choices={choices}
       selected={languageChoice()}
       onSelect={choose}
