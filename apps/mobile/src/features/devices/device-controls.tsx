@@ -24,6 +24,7 @@ import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { RemoteDesktopRow } from './remote-desktop-row';
 import { RingRows } from './ring-rows';
+import { TellUseSwitch } from './tell-use-switch';
 import { WakeButton } from './wake-button';
 import { TileRow } from './waking/tile-row';
 
@@ -120,6 +121,7 @@ export function DeviceControls({ device }: ControlsProps) {
         ) : null}
       </Group>
       <ConfigSwitches device={device} />
+      <TellUseSwitch device={device} />
       {device.config.alwaysOn && isComputer(device) && !device.hostsHub ? (
         <ConfigChoice device={device} question={alwaysOn} selected={device.config.alwaysOn} />
       ) : null}

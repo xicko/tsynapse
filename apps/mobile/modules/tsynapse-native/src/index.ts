@@ -5,6 +5,7 @@ export type * from './types';
 export const tsynapseNative: TsynapseNative = {
   hubAddress: null,
   services: null,
+  use: null,
   tailscale: null,
   privacy: null,
   push: null,

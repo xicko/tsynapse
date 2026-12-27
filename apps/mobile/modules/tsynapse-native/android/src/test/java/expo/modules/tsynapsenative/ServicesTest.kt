@@ -176,4 +176,19 @@ class ServicesTest {
     checkConnection()
     assertEquals(1, shownNotices())
   }
+
+  @Test
+  fun `the hub hears that the phone is in use, and that phones ring as always`() {
+    services.settings.useHub(hub.url)
+    services.appIsInFront(true)
+    services.use.switch(true)
+    val told = { hub.requests.filter { it.path == "/api/v1/devices/phone-1/activity" } }
+    waitUntil("the hub hears it") { told().isNotEmpty() }
+    services.use.switch(false)
+    waitUntil("the hub hears the end") { told().size == 2 }
+    val (began, ended) = told().map { it.json }
+    assertTrue(began.getBoolean("inUse") && began.getBoolean("phonesRing"))
+    assertEquals(600, began.getInt("seconds"))
+    assertEquals(false, ended.getBoolean("inUse"))
+  }
 }

@@ -56,7 +56,18 @@ On Linux the node reads only the sensor of the processor, because reading the on
 
 **The history goes back 7 days.** The state is kept once a minute and read in steps, each the mean of its minutes. The room on the disks is kept when a computer tells it: once an hour, within 5 minutes when a hundredth of a disk came or went or when little is left. A longer silence means that the computer was off or away.
 
-**The largest programs are read only while somebody looks:** the ten that hold the most memory, and up to ten others that keep the processor busiest. All processes of one program count together, on macOS all of one app. A program has the name of its file, because its title can hold what it was started with. macOS tells only about the programs of the account that the node runs with.
+## Which device is in use
+
+`tsyn news` says when somebody begins and stops using its computer, and the hub shows it as `inUseSince` of the device. The app says "In use now" on its row and its page, there also since when. Two devices can be in use at once.
+
+- **Only that, and only now.** The hub keeps it in memory, without a history and without what is done there. Only the owner of the device reads it.
+- **In use** means a key or the mouse within the last 2 minutes, an open lock, and the screen in front of this account. A lock ends it at once.
+- **Input from another computer does not count.** macOS counts only what its own keyboards and mice do. On Windows and Linux a session that is shown elsewhere is not in use. What a program types into the session itself cannot be told apart there.
+- **A phone says it only after its owner turned that on,** with a switch on its own page. It then means a screen that is on and unlocked for more than 3 seconds. Android tells the app so while the app may read notifications, otherwise it counts only while the app is open. An iPhone does not say it.
+- **A phone that is controlled from elsewhere is not in use.** The hub ends it with the first command or when its screen opens elsewhere, and does not believe the phone until a minute after the end.
+- **A phone in use does not quiet the other phones.** It says so with `phonesRing`. Only a computer quiets them.
+- **Silence is not use.** A computer says it again every 2 minutes, and the hub forgets it 30 seconds after that. A phone says it again after 9 minutes and is forgotten after 10, so it sends nearly nothing.
+- **It waits instead of asking.** The system tells about a lock. The last input is read only when the answer can have changed: once in 2 minutes while somebody is there, every 10 seconds while nobody is and the screen is open.
 
 ## Waking computers
 

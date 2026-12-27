@@ -89,6 +89,11 @@ export type BackgroundServices = {
   readonly sendWaiting: () => void;
 };
 
+export type PhoneUse = {
+  readonly tells: () => boolean;
+  readonly tell: (enabled: boolean) => void;
+};
+
 export type TailnetState = 'ok' | 'off' | 'off-without-app';
 
 export type Tailscale = {
@@ -455,6 +460,7 @@ export type AppUpdates = {
 export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
+  readonly use: PhoneUse | null;
   readonly tailscale: Tailscale | null;
   readonly privacy: AppPrivacy | null;
   readonly push: PushMessages | null;

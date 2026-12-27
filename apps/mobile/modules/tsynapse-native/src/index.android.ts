@@ -38,6 +38,8 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   letLargeFilesUseMobileData(enabled: boolean): void;
   takeAnswersFromElsewhere(enabled: boolean): void;
   setFetchesFiles(enabled: boolean): void;
+  tellsUse(): boolean;
+  tellUse(enabled: boolean): void;
   askForNotifications(): Promise<{ readonly granted: boolean; readonly canAskAgain: boolean }>;
   openNotificationSettings(): boolean;
   openApprovalSettings(): boolean;
@@ -191,6 +193,10 @@ export const tsynapseNative: TsynapseNative = {
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),
     sendWaiting: () => android.sendWaiting(),
+  },
+  use: {
+    tells: () => android.tellsUse(),
+    tell: (enabled) => android.tellUse(enabled),
   },
   tailscale: {
     readState: () => android.getTailnet(),

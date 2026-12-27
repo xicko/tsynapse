@@ -80,6 +80,8 @@ class TsynapseNativeModule : Module() {
     Function("setConnectionNotices") { enabled: Boolean -> services.useConnectionNotices(enabled) }
     Function("letLargeFilesUseMobileData") { enabled: Boolean -> services.letLargeFilesUseMobileData(enabled) }
     Function("takeAnswersFromElsewhere") { enabled: Boolean -> services.takeAnswersFromElsewhere(enabled) }
+    Function("tellsUse") { services.settings.tellsUse }
+    Function("tellUse") { enabled: Boolean -> services.use.switch(enabled) }
     Function("setFetchesFiles") { enabled: Boolean -> services.fetchFiles(enabled) }
 
     AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }

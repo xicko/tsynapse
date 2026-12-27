@@ -27,6 +27,7 @@ internal object SettingName {
   const val SEND_TILE = "send-tile"
   const val TAKES_COPIES = "takes-copies"
   const val ANSWERS_FROM_ELSEWHERE = "answers-from-elsewhere"
+  const val TELLS_USE = "tells-use"
   const val LAST_ARRIVAL = "last-arrival"
   const val TOLD_ARRIVALS = "told-arrivals"
   const val TRUSTED_APPS = "trusted-apps"

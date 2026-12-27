@@ -35,6 +35,7 @@ import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
 import expo.modules.tsynapsenative.storage.SettingName.TAKES_COPIES
+import expo.modules.tsynapsenative.storage.SettingName.TELLS_USE
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_ARRIVALS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
@@ -68,6 +69,7 @@ private val perHub = listOf(
   LAST_ARRIVAL,
   TOLD_ARRIVALS,
   ANSWERS_FROM_ELSEWHERE,
+  TELLS_USE,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
@@ -169,6 +171,10 @@ internal class ServiceSettings(
   var takesAnswersFromElsewhere: Boolean
     get() = isOn(ANSWERS_FROM_ELSEWHERE, default = false)
     set(enabled) = write(ANSWERS_FROM_ELSEWHERE, enabled.toString())
+
+  var tellsUse: Boolean
+    get() = isOn(TELLS_USE, default = false)
+    set(enabled) = write(TELLS_USE, enabled.toString())
 
   var lastArrival: String?
     get() = database.readableDatabase.readSetting(LAST_ARRIVAL)

@@ -30,6 +30,9 @@ import expo.modules.tsynapsenative.hub.NetworkNews
 import expo.modules.tsynapsenative.hub.NetworkWatch
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.TailscaleTunnel
+import expo.modules.tsynapsenative.inuse.PhoneScreen
+import expo.modules.tsynapsenative.inuse.UseReporter
+import expo.modules.tsynapsenative.inuse.tellUse
 import expo.modules.tsynapsenative.locked.WaitingMark
 import expo.modules.tsynapsenative.mirror.AnswerApi
 import expo.modules.tsynapsenative.mirror.AnswersFromElsewhere
@@ -177,6 +180,7 @@ internal class Services(
   val atWork = AtWorkNotice(context, settings)
   val push = PushRegistration(settings, hub, pushTokens, showsWork = atWork::isOn)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
+  val use = UseReporter(settings, PhoneScreen(context), scope, MirrorListener::isConnected, hub::tellUse)
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
     settings = settings,
@@ -326,11 +330,13 @@ internal class Services(
     adbReports.start()
     transfers.look()
     screenshots.start()
+    use.look()
   }
 
   fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
     network.start()
     mirror.listenerConnected(active, isSilent)
+    use.look()
   }
 
   fun showMessage(message: PushedMessage) {
@@ -416,6 +422,7 @@ internal class Services(
   fun appIsInFront(inFront: Boolean) {
     updates.appIsInFront(inFront)
     transfers.appIsInFront(inFront)
+    use.appIsInFront(inFront)
     if (!inFront) return
     bubbles.appCameToFront()
     scope.launch { push.register() }

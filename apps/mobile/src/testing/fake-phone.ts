@@ -112,6 +112,7 @@ export const phone = {
   offersSending: undefined as boolean | undefined,
   hasSendTile: false,
   takesCopies: true,
+  tellsUse: false,
   trustedApps: [] as readonly TrustedApp[],
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
@@ -156,6 +157,7 @@ export function resetPhone() {
   phone.offersSending = undefined;
   phone.hasSendTile = false;
   phone.takesCopies = true;
+  phone.tellsUse = false;
   phone.trustedApps = [];
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
@@ -234,6 +236,12 @@ export const tsynapseNative: TsynapseNative = {
     turnOff: () => {
       phone.screenshots = null;
       return Promise.resolve();
+    },
+  },
+  use: {
+    tells: () => phone.tellsUse,
+    tell: (enabled) => {
+      phone.tellsUse = enabled;
     },
   },
   services: {

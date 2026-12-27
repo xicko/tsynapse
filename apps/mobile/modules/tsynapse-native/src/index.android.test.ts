@@ -41,6 +41,8 @@ jest.mock('expo', () => {
     share: jest.fn(() => Promise.resolve()),
     setTargets: jest.fn(() => Promise.resolve()),
     setFetchesFiles: jest.fn(),
+    tellsUse: jest.fn(() => false),
+    tellUse: jest.fn(),
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
     takeAnswersFromElsewhere: jest.fn(),
@@ -91,9 +93,12 @@ test('each switch reaches its own function of the phone', () => {
   tsynapseNative.services?.setConnectionNotices(false);
   tsynapseNative.services?.letLargeFilesUseMobileData(true);
   tsynapseNative.services?.setFetchesFiles(false);
+  tsynapseNative.use?.tell(true);
+  expect(tsynapseNative.use?.tells()).toBe(false);
   expect(called('setConnectionNotices')?.mock.calls).toEqual([[false]]);
   expect(called('letLargeFilesUseMobileData')?.mock.calls).toEqual([[true]]);
   expect(called('setFetchesFiles')?.mock.calls).toEqual([[false]]);
+  expect(called('tellUse')?.mock.calls).toEqual([[true]]);
 });
 
 test('stops listening for opened messages', () => {
