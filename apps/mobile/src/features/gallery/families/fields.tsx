@@ -5,6 +5,7 @@ import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { ComboboxOfSeveral } from '@tsynapse/ui/fields/combobox-of-several';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
+import { RangeSlider } from '@tsynapse/ui/fields/range-slider';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { SelectField } from '@tsynapse/ui/fields/select-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
@@ -84,6 +85,23 @@ function Numbers({ data }: ShownProps) {
 function Codes({ data }: ShownProps) {
   const [code, setCode] = useState(String(data.count));
   return <CodeField label="Code" hint={data.line} value={code} onChange={setCode} />;
+}
+
+const hourInWords = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const wholeDay = { least: 0, most: 24, step: 1, inWords: hourInWords } as const;
+const workingHours = [9, 17] as const;
+
+function Spans({ data }: ShownProps) {
+  const [hours, setHours] = useState<readonly [number, number]>(workingHours);
+  return (
+    <RangeSlider
+      {...wholeDay}
+      label={data.line}
+      hint={data.line}
+      value={hours}
+      onChoose={setHours}
+    />
+  );
 }
 
 const offeredIn = ({ items }: MockData) =>
@@ -385,6 +403,32 @@ export const fields: Family = {
             onChange={nothingHappens}
           />
         ),
+      },
+    },
+    {
+      name: 'RangeSlider',
+      Shown: Spans,
+      states: {
+        disabled: () => (
+          <RangeSlider
+            {...wholeDay}
+            disabled
+            label="Not now"
+            value={workingHours}
+            onChoose={nothingHappens}
+          />
+        ),
+        busy: 'what it changes shows the wait',
+        error: ({ data }) => (
+          <RangeSlider
+            {...wholeDay}
+            label="Wrong"
+            error={data.problem}
+            value={workingHours}
+            onChoose={nothingHappens}
+          />
+        ),
+        empty: 'a span always has two ends',
       },
     },
   ],
