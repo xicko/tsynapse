@@ -49,6 +49,7 @@ type session struct {
 	run int64
 
 	directory     string
+	copy          workingCopy
 	answerSeconds int64
 	attachments   *attachments
 	limits        *limitBoard
@@ -490,7 +491,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	}
 	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
-		Kind: asked.kind, Questions: asked.questions, Helper: asked.helper,
+		Kind: asked.kind, Questions: asked.questions, Helper: asked.helper, Command: s.copy.tells(asked.command),
 	})
 	if err == nil {
 		if decision.Expired {

@@ -98,6 +98,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-approval-rules': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the commands that agents may always run, newest first */
+    readonly get: operations['list-agent-approval-rules'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-approval-rules/{ruleId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Let a command ask again */
+    readonly delete: operations['remove-agent-approval-rule'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-approvals': {
     readonly parameters: {
       readonly query?: never;
@@ -4187,6 +4221,8 @@ export interface components {
     readonly AgentApproval: {
       /** @description One for each question */
       readonly answers?: readonly components['schemas']['AgentAnswer'][];
+      /** @description The plain command that waits for a yes. Missing for everything else, and from a node that is older */
+      readonly command?: components['schemas']['AgentApprovalCommand'];
       /** Format: date-time */
       readonly createdAt: string;
       /** Format: date-time */
@@ -4222,6 +4258,11 @@ export interface components {
        * @enum {string}
        */
       readonly role?: 'manager' | 'worker';
+      /**
+       * Format: uuid
+       * @description The approval rule that allowed it, or that the yes made
+       */
+      readonly ruleId?: string;
       /** Format: uuid */
       readonly sessionId: string;
       /** @enum {string} */
@@ -4229,49 +4270,46 @@ export interface components {
       readonly summary: string;
       readonly tool: string;
     };
-    readonly AgentArtifact: {
-      /** @description What to open it with when an answer names it */
-      readonly address?: string;
-      /** Format: date-time */
-      readonly at: string;
+    readonly AgentApprovalCommand: {
+      /** @description Where in it the command runs, with a dot for its top */
+      readonly folder: string;
+      /** @description The command, character for character. Without the shell that an agent puts around it */
+      readonly line: string;
       /**
-       * Format: uuid
-       * @description The page, document or picture on the hub. Missing until something that an answer only names was opened
-       */
-      readonly contentId?: string;
-      /** @description The name of the file on the computer. Missing for what never was a file */
-      readonly fileName?: string;
-      /**
-       * Format: uuid
-       * @description A new version of the same page or file has another one
-       */
-      readonly id: string;
-      /**
-       * @description An HTML page, a Markdown document, a picture, or a file that was sent to a device
+       * @description Why this command always asks. Missing when it can be allowed always
        * @enum {string}
        */
-      readonly kind: 'page' | 'document' | 'picture' | 'file';
-      /** @description The device that a file was sent to */
-      readonly recipient?: string;
-      /** @description True after somebody opened it on any device, or marked it */
-      readonly reviewed: boolean;
-      /**
-       * Format: int64
-       * @description Its place in the chat: the event with it, or the last one before it. 0 when the place is not known
-       */
-      readonly sequence: number;
-      /** Format: uuid */
-      readonly sessionId: string;
-      readonly title: string;
+      readonly never?: 'not_fixed' | 'runs_any' | 'may_delete' | 'sends_out';
+      /** @description The name of the repository, or of the folder when it has no address */
+      readonly place: string;
+      /** @description True when a rule can also name other computers, because the repository has an address */
+      readonly shared?: boolean;
     };
-    readonly AgentArtifactCount: {
-      /** Format: int64 */
-      readonly count: number;
+    readonly AgentApprovalRule: {
+      /** @description Where in it the command may run, with a dot for its top */
+      readonly folder: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description The one command that is allowed, character for character */
+      readonly line: string;
+      /** Format: date-time */
+      readonly madeAt: string;
+      readonly madeBy: string;
+      readonly nodeIds: readonly string[];
+      /** @description The name of the repository, or of the folder when it has no address */
+      readonly place: string;
+      /** @description The address of the repository */
+      readonly repository?: string;
       /**
-       * Format: int64
-       * @description How many of them nobody has opened yet
+       * Format: date-time
+       * @description When it allowed a command last. Missing when it never did
        */
-      readonly toReview?: number;
+      readonly usedAt?: string;
+      /** Format: int64 */
+      readonly uses: number;
+    };
+    readonly AgentApprovalRuleList: {
+      readonly items: readonly components['schemas']['AgentApprovalRule'][];
     };
     readonly AgentAsked: {
       /** @description One for each question */
@@ -6004,6 +6042,10 @@ export interface components {
        */
       readonly updatedAt: string;
     };
+    readonly AlwaysAllow: {
+      /** @description The computers where the command no longer asks. The one that asked is always among them */
+      readonly nodeIds: readonly string[];
+    };
     readonly Announcement: {
       /** Format: date-time */
       readonly announcedAt: string;
@@ -6528,6 +6570,8 @@ export interface components {
       readonly sizeBytes: number;
     };
     readonly DecideApprovalInputBody: {
+      /** @description Also allow exactly this command from now on. Only with allow, only for a request with a command that may, and only from a device that may trust computers */
+      readonly always?: components['schemas']['AlwaysAllow'];
       /** @description One for each question. Allow answers a question with them, and approves a plan. Deny lets the agent decide itself, or keeps it planning, with the reason as what it should change */
       readonly answers?: readonly components['schemas']['AgentAnswer'][];
       /** @enum {string} */
@@ -9600,8 +9644,9 @@ export type AgentAccountPlace = components['schemas']['AgentAccountPlace'];
 export type AgentAccountProblem = components['schemas']['AgentAccountProblem'];
 export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
-export type AgentArtifact = components['schemas']['AgentArtifact'];
-export type AgentArtifactCount = components['schemas']['AgentArtifactCount'];
+export type AgentApprovalCommand = components['schemas']['AgentApprovalCommand'];
+export type AgentApprovalRule = components['schemas']['AgentApprovalRule'];
+export type AgentApprovalRuleList = components['schemas']['AgentApprovalRuleList'];
 export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentBranch = components['schemas']['AgentBranch'];
@@ -9700,6 +9745,7 @@ export type AgentWholePullRequest = components['schemas']['AgentWholePullRequest
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
+export type AlwaysAllow = components['schemas']['AlwaysAllow'];
 export type Announcement = components['schemas']['Announcement'];
 export type AnswerInputBody = components['schemas']['AnswerInputBody'];
 export type AnswerResult = components['schemas']['AnswerResult'];
@@ -10141,6 +10187,64 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentAccountList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-approval-rules': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentApprovalRuleList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-agent-approval-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

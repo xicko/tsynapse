@@ -28,6 +28,22 @@ type AgentApproval struct {
 	Questions  []byte
 	Answers    []byte
 	Helper     []byte
+	Command    []byte
+	RuleID     *uuid.UUID
+}
+
+type AgentApprovalRule struct {
+	ID          uuid.UUID
+	Key         string
+	Line        string
+	Repository  string
+	Main        string
+	Folder      string
+	MadeBy      string
+	MadeByLogin string
+	MadeAt      time.Time
+	UsedAt      time.Time
+	Uses        int64
 }
 
 type AgentArtifact struct {

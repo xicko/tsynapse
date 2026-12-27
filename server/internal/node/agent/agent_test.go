@@ -184,7 +184,10 @@ func TestARequestSurvivesALostLink(t *testing.T) {
 	b.link()
 	b.waitForState(id, stateIdle)
 	asked := b.hub.requests()
-	want := nodelink.AgentApproval{ID: asked[0].ID, SessionID: id, Run: 1, Tool: "Bash", Summary: "command: make all\ndescription: Build", Repeatable: true}
+	want := nodelink.AgentApproval{
+		ID: asked[0].ID, SessionID: id, Run: 1, Tool: "Bash", Summary: "command: make all\ndescription: Build", Repeatable: true,
+		Command: &nodelink.AgentShellCommand{Line: "make all", Main: folder, Folder: "."},
+	}
 	if len(asked) != 2 || !reflect.DeepEqual(asked, []nodelink.AgentApproval{want, want}) {
 		t.Fatalf("the node asked %+v", asked)
 	}

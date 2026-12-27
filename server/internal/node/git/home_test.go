@@ -50,9 +50,11 @@ func TestAWorktreeBelongsToItsRepository(t *testing.T) {
 	b.repository(map[string]string{"app/a.txt": "one\n"})
 	beside := filepath.Join(filepath.Dir(b.folder), "beside")
 	b.git(b.folder, "worktree", "add", "-q", beside)
-	for folder, isApart := range map[string]bool{b.folder: false, filepath.Join(b.folder, "app"): false, beside: true, filepath.Join(beside, "app"): true} {
-		if home := b.homeOf(folder); home != (Home{Main: b.folder, IsApart: isApart}) {
-			t.Errorf("%s belongs to %+v", folder, home)
+	for top, isApart := range map[string]bool{b.folder: false, beside: true} {
+		for _, folder := range []string{top, filepath.Join(top, "app")} {
+			if home := b.homeOf(folder); home != (Home{Top: top, Main: b.folder, IsApart: isApart}) {
+				t.Errorf("%s belongs to %+v", folder, home)
+			}
 		}
 	}
 	b.git(b.folder, "remote", "add", "backup", "https://token@example.com/me/copy.git")
@@ -61,7 +63,7 @@ func TestAWorktreeBelongsToItsRepository(t *testing.T) {
 	}
 	b.git(b.folder, "config", "url.git@example.com:.insteadOf", "mine:")
 	b.git(b.folder, "remote", "add", "origin", "mine:me/shop")
-	if home := b.homeOf(b.folder); home != (Home{Main: b.folder, Remote: "example.com/me/shop"}) {
+	if home := b.homeOf(b.folder); home != (Home{Top: b.folder, Main: b.folder, Remote: "example.com/me/shop"}) {
 		t.Errorf("with its origin it belongs to %+v", home)
 	}
 }
@@ -74,7 +76,7 @@ func TestAWorktreeOfABareRepositoryBelongsToIt(t *testing.T) {
 	bare, tree := filepath.Join(base, "shop.git"), filepath.Join(base, "tree")
 	b.git(base, "clone", "-q", "--bare", b.folder, bare)
 	b.git(bare, "worktree", "add", "-q", tree, "main")
-	if home := b.homeOf(tree); home != (Home{Main: bare, IsApart: true}) {
+	if home := b.homeOf(tree); home != (Home{Top: tree, Main: bare, IsApart: true}) {
 		t.Errorf("it belongs to %+v", home)
 	}
 }

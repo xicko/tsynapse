@@ -20,6 +20,7 @@ type change struct {
 
 type watchingModule struct {
 	changes chan change
+	ended   chan nodelink.Capability
 }
 
 func (watchingModule) LinkHandlers(string) map[string]nodelink.Handler {
@@ -32,6 +33,10 @@ func (m watchingModule) NodeChanged(_ context.Context, nodeID string, used []nod
 		hasTerminals = hasTerminals || capability == nodelink.CapabilityTerminal
 	}
 	m.changes <- change{nodeID: nodeID, hasTerminals: hasTerminals}
+}
+
+func (m watchingModule) TrustEnded(_ context.Context, _ string, capability nodelink.Capability) {
+	m.ended <- capability
 }
 
 func (m watchingModule) want(t *testing.T, what string, hasTerminals bool) {
@@ -49,7 +54,7 @@ func (m watchingModule) want(t *testing.T, what string, hasTerminals bool) {
 func TestModulesHearWhatAComputerIsUsedFor(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)
-	module := watchingModule{changes: make(chan change, 8)}
+	module := watchingModule{changes: make(chan change, 8), ended: make(chan nodelink.Capability, 8)}
 	h.modules = []core.LinkModule{module}
 	h.restart()
 	node := h.link(laptop, everything...)
@@ -67,6 +72,10 @@ func TestModulesHearWhatAComputerIsUsedFor(t *testing.T) {
 	node.unlink()
 	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
 	module.want(t, "a right that was withdrawn while the computer is away", false)
+	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
+	if ended := <-module.ended; ended != nodelink.CapabilityTerminal || len(module.ended) != 0 {
+		t.Fatalf("the end of %s was told, and %d more", ended, len(module.ended))
+	}
 }
 
 func TestANodeThatDoesNotHearOfAWithdrawalLinksAgain(t *testing.T) {

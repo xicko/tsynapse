@@ -84,6 +84,7 @@ type Service struct {
 	pauses        core.Pauses
 	phones        core.TestPhones
 	givers        core.Givers
+	trust         core.Trust
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks
 	rooms         core.AgentRooms

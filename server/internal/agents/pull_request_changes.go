@@ -69,6 +69,10 @@ func (s *Service) UseGivers(givers core.Givers) {
 	s.givers = givers
 }
 
+func (s *Service) UseTrust(trust core.Trust) {
+	s.trust = trust
+}
+
 func (s *Service) registerGitHubChanges(api huma.API) {
 	huma.Register(api, core.Operation("allow-github-changes", http.MethodPut, "/agent-github-changes/{nodeId}", tag, "Choose whether comments and merges may go to GitHub through a computer", http.StatusNoContent), s.allowGitHubChanges)
 	huma.Register(api, core.Operation("merge-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/merge", tag, "Merge a pull request, unless a rule of GitHub or a newer commit holds it back", http.StatusOK), s.mergePullRequest)

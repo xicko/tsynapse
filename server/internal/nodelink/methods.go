@@ -493,6 +493,15 @@ type AgentApproval struct {
 	Questions []AgentQuestion `json:"questions,omitempty"`
 
 	Helper *AgentHelperName `json:"helper,omitempty"`
+
+	Command *AgentShellCommand `json:"command,omitempty"`
+}
+
+type AgentShellCommand struct {
+	Line       string `json:"line"`
+	Repository string `json:"repository,omitempty"`
+	Main       string `json:"main"`
+	Folder     string `json:"folder"`
 }
 
 type AgentDecision struct {

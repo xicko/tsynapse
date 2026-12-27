@@ -157,6 +157,7 @@ func (h *Hub) buildModules() []core.Module {
 	devicesService.UseGivers(nodesService)
 	settingsService.UseGivers(nodesService)
 	agentsService.UseGivers(nodesService)
+	agentsService.UseTrust(nodesService)
 	jobsService.UseGivers(nodesService)
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)

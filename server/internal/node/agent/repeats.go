@@ -31,6 +31,8 @@ type asking struct {
 	questions []nodelink.AgentQuestion
 
 	helper *nodelink.AgentHelperName
+
+	command plainCommand
 }
 
 func repeatKey(tool, folder string, fields []field) string {
@@ -53,7 +55,7 @@ func repeatKey(tool, folder string, fields []field) string {
 
 func claudeAsking(request permissionRequest) asking {
 	fields := fieldsOf(request.Input)
-	asked := asking{tool: request.Tool, summary: summarize(fields)}
+	asked := asking{tool: request.Tool, summary: summarize(fields), command: plainClaudeCommand(request, fields)}
 	if slices.Contains(claudeShells, request.Tool) {
 		asked.repeat = repeatKey(request.Tool, request.Folder, fields)
 	}
@@ -64,6 +66,7 @@ func codexAsking(tool string, request codexRequest, fields, extras []field) aski
 	asked := asking{tool: tool, summary: summarize(slices.Concat(fields, extras))}
 	if tool == codexCommand && len(extras) == 0 {
 		asked.repeat = repeatKey(tool, request.Folder, []field{{"command", request.Command}})
+		asked.command = plainCommand{line: request.Command, folder: request.Folder}
 	}
 	return asked
 }

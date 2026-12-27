@@ -1,6 +1,6 @@
 import { agentAnswers } from './agents.ts';
 import type { EveryAnswer } from './answer-types.ts';
-import { artifactAnswers } from './artifacts.ts';
+import { alwaysAnswers } from './always.ts';
 import { batteryAnswers } from './battery.ts';
 import { chatAnswers } from './chat.ts';
 import { conversationAnswers } from './conversations.ts';
@@ -23,7 +23,7 @@ export const answersOfOne: Readonly<Record<string, unknown>> = answersOfOneDevic
 
 export const everyAnswer: EveryAnswer = {
   ...agentAnswers,
-  ...artifactAnswers,
+  ...alwaysAnswers,
   ...batteryAnswers,
   ...chatAnswers,
   ...conversationAnswers,

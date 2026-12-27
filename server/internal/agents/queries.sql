@@ -364,15 +364,57 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper, command)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING *;
 
 -- name: DecideAgentApproval :one
 UPDATE agent_approvals
-SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7, rule_id = $8
 WHERE id = $1 AND status = 'pending'
 RETURNING *;
+
+-- name: FindAgentApprovalRule :one
+SELECT rule.* FROM agent_approval_rules AS rule
+JOIN agent_approval_rule_nodes AS place ON place.rule_id = rule.id
+WHERE rule.key = sqlc.arg('key') AND place.node_id = sqlc.arg('node_id') AND rule.used_at > sqlc.arg('used_after');
+
+-- name: UseAgentApprovalRule :execrows
+UPDATE agent_approval_rules SET used_at = sqlc.arg('used_at'), uses = uses + 1 WHERE id = sqlc.arg('id');
+
+-- name: CountAgentApprovalRules :one
+SELECT count(*) FROM agent_approval_rules WHERE key <> sqlc.arg('besides');
+
+-- name: KeepAgentApprovalRule :one
+INSERT INTO agent_approval_rules (id, key, line, repository, main, folder, made_by, made_by_login, made_at, used_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+ON CONFLICT (key) DO UPDATE
+SET made_by = excluded.made_by, made_by_login = excluded.made_by_login, made_at = excluded.made_at, used_at = excluded.used_at
+RETURNING *;
+
+-- name: ExtendAgentApprovalRule :exec
+INSERT INTO agent_approval_rule_nodes (rule_id, node_id)
+SELECT sqlc.arg('rule_id')::uuid, id FROM nodes WHERE id = ANY(sqlc.arg('node_ids')::text[])
+ON CONFLICT DO NOTHING;
+
+-- name: ListAgentApprovalRules :many
+SELECT sqlc.embed(rule), ARRAY(
+    SELECT place.node_id FROM agent_approval_rule_nodes AS place WHERE place.rule_id = rule.id ORDER BY place.node_id
+)::text[] AS node_ids
+FROM agent_approval_rules AS rule
+WHERE rule.used_at > sqlc.arg('used_after')
+ORDER BY rule.made_at DESC, rule.id;
+
+-- name: RemoveAgentApprovalRule :execrows
+DELETE FROM agent_approval_rules WHERE id = $1;
+
+-- name: RemoveNodeFromAgentApprovalRules :exec
+DELETE FROM agent_approval_rule_nodes WHERE node_id = $1;
+
+-- name: ForgetAgentApprovalRules :execrows
+DELETE FROM agent_approval_rules AS rule
+WHERE rule.used_at <= sqlc.arg('used_before')
+    OR NOT EXISTS (SELECT 1 FROM agent_approval_rule_nodes AS place WHERE place.rule_id = rule.id);
 
 -- name: ListPendingAgentApprovals :many
 SELECT * FROM agent_approvals

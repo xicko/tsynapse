@@ -222,6 +222,7 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 		ForSession: given.forSession,
 		DecidedAt:  &c.now,
 		Answers:    answers,
+		RuleID:     given.ruleID,
 	})
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("decide an agent approval: %w", err)

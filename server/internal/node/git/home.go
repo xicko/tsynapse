@@ -17,6 +17,7 @@ const (
 var remoteSchemes = []string{"ssh", "git", "https", "http", "git+ssh", "ssh+git"}
 
 type Home struct {
+	Top     string
 	Main    string
 	Remote  string
 	IsApart bool
@@ -52,7 +53,9 @@ func (p Program) placeOf(ctx context.Context, folder string) (Home, error) {
 		}
 		lines[index] = path
 	}
-	return Home{Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}, nil
+	home := Home{Top: lines[0], Main: mainFolder(lines[0], lines[1], lines[2]), IsApart: lines[1] != lines[2]}
+	home.Remote, err = p.remoteOf(ctx, folder)
+	return home, err
 }
 
 func mainFolder(top, own, common string) string {

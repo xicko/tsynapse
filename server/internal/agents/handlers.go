@@ -301,7 +301,11 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 		forSession: input.Body.ForSession,
 		reason:     strings.TrimSpace(storable(input.Body.Reason)),
 		answers:    answers,
+		always:     alwaysOn(input.Body.Always),
 	})
+	if refusal := notGiverError(""); errors.As(err, &refusal) {
+		return nil, huma.Error403Forbidden(refusal.Error())
+	}
 	if err != nil {
 		return nil, problem(err)
 	}
@@ -315,6 +319,13 @@ func (s *Service) recordOutcome(ctx context.Context, action string, sessionID uu
 	case !errors.Is(err, errUnknownSession):
 		s.record(ctx, action, sessionID.String(), core.Failed)
 	}
+}
+
+func alwaysOn(always *AlwaysAllow) []string {
+	if always == nil {
+		return nil
+	}
+	return always.NodeIDs
 }
 
 func callerOf(ctx context.Context) (identity.Caller, error) {
@@ -350,20 +361,20 @@ func problem(err error) error {
 	case errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
-		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo):
+		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo), errors.Is(err, errUnknownRule):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared), errors.Is(err, errWorktreeJudged),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
-		errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf),
+		errors.Is(err, errManyRules), errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf),
 		errors.Is(err, errOpinionAtWork), errors.Is(err, errNoSuchAgent), errors.Is(err, errJudgesAnOpinion), errors.As(err, new(cannotJudgeError)):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errNothingToPlan),
+	case errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errNothingToPlan),
 		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject), errors.Is(err, errTodoAnswer), errors.Is(err, errTodoLaterWhen):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping), errors.Is(err, errQuestionAway):
@@ -456,6 +467,12 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 	}
 	if approval.Helper, err = toHelperName(row.Helper); err != nil {
 		return AgentApproval{}, err
+	}
+	if approval.Command, err = toApprovalCommand(row); err != nil {
+		return AgentApproval{}, err
+	}
+	if row.RuleID != nil {
+		approval.RuleID = row.RuleID.String()
 	}
 	approval.Answers, err = read[AgentAnswer](row.Answers)
 	return approval, err

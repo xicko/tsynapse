@@ -401,6 +401,9 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	}
 	if opened != nil {
 		opened.attachments, opened.limits, opened.limit = e.attachments, e.limits, e.limit
+		if !request.Question {
+			opened.copy = e.workingCopyOf(ctx, directory)
+		}
 		e.limit.tell(opened)
 		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)

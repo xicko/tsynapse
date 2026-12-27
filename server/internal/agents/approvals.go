@@ -89,6 +89,10 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
+	command, encodedCommand, err := judged(asked.Command)
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
 	window := s.answerWindow(ctx)
 	if asked.AnswerSeconds > 0 {
 		window = min(window, time.Duration(min(asked.AnswerSeconds, int64(nodelink.LongestAnswer/time.Second)))*time.Second)
@@ -96,6 +100,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		window = min(window, olderAnswerWindow)
 	}
 	var approval store.AgentApproval
+	var rule *store.AgentApprovalRule
 	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		if made.session.NodeID != nodeID {
 			return errUnknownSession
@@ -113,13 +118,26 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
-		approval, err = made.ask(ctx, store.CreateAgentApprovalParams{
-			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper,
-		}, window)
+		request := store.CreateAgentApprovalParams{
+			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper, Command: encodedCommand,
+		}
+		if kind == kindPermission {
+			if rule, err = s.approvalRuleFor(ctx, made, command); err != nil {
+				return err
+			}
+		}
+		if rule != nil {
+			approval, err = made.allowBy(ctx, *rule, request)
+			return err
+		}
+		approval, err = made.ask(ctx, request, window)
 		return err
 	})
 	if errors.Is(err, errUnknownSession) {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeNotFound, "the session does not exist")
+	}
+	if err == nil && rule != nil {
+		s.record(ctx, allowByRuleAction, rule.ID.String()+" "+approvalID.String(), core.Succeeded)
 	}
 	return approval, err
 }
@@ -160,8 +178,13 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 		return store.AgentApproval{}, err
 	}
 	ctx = context.WithoutCancel(ctx)
-	given.deviceID, given.by = caller.DeviceID, core.CallerName(ctx, s.devices, caller)
-	approval, err = s.answer(ctx, approval, given)
+	given.deviceID, given.login, given.by = caller.DeviceID, caller.Login, core.CallerName(ctx, s.devices, caller)
+	if len(given.always) > 0 {
+		err = s.checkAlways(ctx, caller, approval, given.always)
+	}
+	if err == nil {
+		approval, err = s.answer(ctx, approval, given)
+	}
 	s.record(ctx, given.action(approval.Kind), approvalID.String(), outcomeOf(err))
 	s.noteUse(ctx, approval.SessionID, err)
 	return approval, err
@@ -172,7 +195,8 @@ func outcomeOf(err error) core.Outcome {
 	case err == nil:
 		return core.Succeeded
 	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
-		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords):
+		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords),
+		errors.Is(err, errNeverAlways), errors.Is(err, errOtherPlaces), errors.Is(err, errNotTrusted), errors.Is(err, errManyRules), errors.As(err, new(notGiverError)):
 		return core.Refused
 	default:
 		return core.Failed
@@ -185,8 +209,11 @@ type answer struct {
 	expired    bool
 	reason     string
 	deviceID   string
+	login      string
 	by         string
 	answers    []AgentAnswer
+	always     []string
+	ruleID     *uuid.UUID
 }
 
 func (a answer) action(kind string) string {
@@ -199,6 +226,8 @@ func (a answer) action(kind string) string {
 		return approvePlanAction
 	case a.forSession:
 		return allowForSessionAction
+	case len(a.always) > 0:
+		return allowAlwaysAction
 	default:
 		return allowAction
 	}
@@ -218,6 +247,9 @@ func (a answer) status() string {
 func (a answer) detail() string {
 	if a.forSession {
 		return "allowed from " + a.by + ", and the same command for the rest of the session"
+	}
+	if len(a.always) > 0 {
+		return "allowed from " + a.by + ", and the same command always from now on"
 	}
 	if a.allow {
 		return "allowed from " + a.by
@@ -263,6 +295,11 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		}
 		if err := s.attach(ctx, made.queries, asked.SessionID, attachmentsIn(given.answers)); err != nil {
 			return err
+		}
+		if len(given.always) > 0 {
+			if given.ruleID, err = made.keepRule(ctx, current, given); err != nil {
+				return err
+			}
 		}
 		approval, err = made.settle(ctx, current.ID, given)
 		if err != nil {

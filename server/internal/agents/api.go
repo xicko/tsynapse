@@ -240,6 +240,9 @@ type AgentApproval struct {
 
 	Helper *AgentHelperName `json:"helper,omitempty" doc:"The helper that asks. Missing when the agent itself does"`
 
+	Command *AgentApprovalCommand `json:"command,omitempty" doc:"The plain command that waits for a yes. Missing for everything else, and from a node that is older"`
+	RuleID  string                `json:"ruleId,omitempty" format:"uuid" doc:"The approval rule that allowed it, or that the yes made"`
+
 	ProjectID string `json:"projectId,omitempty" format:"uuid" doc:"The project of the session that asks"`
 	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What that session is in its project"`
 }
@@ -261,6 +264,8 @@ type DecideApprovalInput struct {
 		Reason     string `json:"reason,omitempty" maxLength:"1000"`
 		ForSession bool   `json:"forSession,omitempty" doc:"Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request"`
 
+		Always *AlwaysAllow `json:"always,omitempty" doc:"Also allow exactly this command from now on. Only with allow, only for a request with a command that may, and only from a device that may trust computers"`
+
 		Answers []AgentAnswer `json:"answers,omitempty" nullable:"false" maxItems:"10" doc:"One for each question. Allow answers a question with them, and approves a plan. Deny lets the agent decide itself, or keeps it planning, with the reason as what it should change"`
 	}
 }
@@ -277,6 +282,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
 	s.registerSteering(api)
+	s.registerApprovalRules(api)
 	s.registerSearch(api)
 	s.registerConversations(api)
 	s.registerSeen(api)

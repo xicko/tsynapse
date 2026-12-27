@@ -467,6 +467,10 @@
             },
             "type": "array"
           },
+          "command": {
+            "$ref": "#/components/schemas/AgentApprovalCommand",
+            "description": "The plain command that waits for a yes. Missing for everything else, and from a node that is older"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -530,6 +534,11 @@
             ],
             "type": "string"
           },
+          "ruleId": {
+            "description": "The approval rule that allowed it, or that the yes made",
+            "format": "uuid",
+            "type": "string"
+          },
           "sessionId": {
             "format": "uuid",
             "type": "string"
@@ -561,88 +570,113 @@
         ],
         "type": "object"
       },
-      "AgentArtifact": {
+      "AgentApprovalCommand": {
         "additionalProperties": false,
         "properties": {
-          "address": {
-            "description": "What to open it with when an answer names it",
+          "folder": {
+            "description": "Where in it the command runs, with a dot for its top",
             "type": "string"
           },
-          "at": {
-            "format": "date-time",
+          "line": {
+            "description": "The command, character for character. Without the shell that an agent puts around it",
             "type": "string"
           },
-          "contentId": {
-            "description": "The page, document or picture on the hub. Missing until something that an answer only names was opened",
-            "format": "uuid",
-            "type": "string"
-          },
-          "fileName": {
-            "description": "The name of the file on the computer. Missing for what never was a file",
-            "type": "string"
-          },
-          "id": {
-            "description": "A new version of the same page or file has another one",
-            "format": "uuid",
-            "type": "string"
-          },
-          "kind": {
-            "description": "An HTML page, a Markdown document, a picture, or a file that was sent to a device",
+          "never": {
+            "description": "Why this command always asks. Missing when it can be allowed always",
             "enum": [
-              "page",
-              "document",
-              "picture",
-              "file"
+              "not_fixed",
+              "runs_any",
+              "may_delete",
+              "sends_out"
             ],
             "type": "string"
           },
-          "recipient": {
-            "description": "The device that a file was sent to",
+          "place": {
+            "description": "The name of the repository, or of the folder when it has no address",
             "type": "string"
           },
-          "reviewed": {
-            "description": "True after somebody opened it on any device, or marked it",
+          "shared": {
+            "description": "True when a rule can also name other computers, because the repository has an address",
             "type": "boolean"
+          }
+        },
+        "required": [
+          "line",
+          "place",
+          "folder"
+        ],
+        "type": "object"
+      },
+      "AgentApprovalRule": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Where in it the command may run, with a dot for its top",
+            "type": "string"
           },
-          "sequence": {
-            "description": "Its place in the chat: the event with it, or the last one before it. 0 when the place is not known",
-            "format": "int64",
-            "type": "integer"
-          },
-          "sessionId": {
+          "id": {
             "format": "uuid",
             "type": "string"
           },
-          "title": {
+          "line": {
+            "description": "The one command that is allowed, character for character",
             "type": "string"
+          },
+          "madeAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "madeBy": {
+            "type": "string"
+          },
+          "nodeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "place": {
+            "description": "The name of the repository, or of the folder when it has no address",
+            "type": "string"
+          },
+          "repository": {
+            "description": "The address of the repository",
+            "type": "string"
+          },
+          "usedAt": {
+            "description": "When it allowed a command last. Missing when it never did",
+            "format": "date-time",
+            "type": "string"
+          },
+          "uses": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "id",
-          "sessionId",
-          "kind",
-          "title",
-          "sequence",
-          "at",
-          "reviewed"
+          "line",
+          "place",
+          "folder",
+          "nodeIds",
+          "madeBy",
+          "madeAt",
+          "uses"
         ],
         "type": "object"
       },
-      "AgentArtifactCount": {
+      "AgentApprovalRuleList": {
         "additionalProperties": false,
         "properties": {
-          "count": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "toReview": {
-            "description": "How many of them nobody has opened yet",
-            "format": "int64",
-            "type": "integer"
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentApprovalRule"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "count"
+          "items"
         ],
         "type": "object"
       },
@@ -4459,6 +4493,24 @@
         ],
         "type": "object"
       },
+      "AlwaysAllow": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeIds": {
+            "description": "The computers where the command no longer asks. The one that asked is always among them",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodeIds"
+        ],
+        "type": "object"
+      },
       "Announcement": {
         "additionalProperties": false,
         "properties": {
@@ -5872,6 +5924,10 @@
       "DecideApprovalInputBody": {
         "additionalProperties": false,
         "properties": {
+          "always": {
+            "$ref": "#/components/schemas/AlwaysAllow",
+            "description": "Also allow exactly this command from now on. Only with allow, only for a request with a command that may, and only from a device that may trust computers"
+          },
           "answers": {
             "description": "One for each question. Allow answers a question with them, and approves a plan. Deny lets the agent decide itself, or keeps it planning, with the reason as what it should change",
             "items": {
@@ -13772,6 +13828,72 @@
           }
         },
         "summary": "List the accounts of the coding agents with their limits, as the hub knows them",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-approval-rules": {
+      "get": {
+        "operationId": "list-agent-approval-rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentApprovalRuleList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the commands that agents may always run, newest first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-approval-rules/{ruleId}": {
+      "delete": {
+        "operationId": "remove-agent-approval-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a command ask again",
         "tags": [
           "agents"
         ]

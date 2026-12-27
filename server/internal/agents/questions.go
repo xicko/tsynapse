@@ -131,6 +131,9 @@ func (a answer) fits(asked store.AgentApproval) error {
 	if a.forSession && (!a.allow || !asked.Repeatable) {
 		return errNotRepeatable
 	}
+	if len(a.always) > 0 && (!a.allow || a.forSession || asked.Kind != kindPermission) {
+		return errNeverAlways
+	}
 	if asked.Kind != kindQuestion || !a.allow {
 		if len(a.answers) > 0 {
 			return errWrongAnswers
@@ -188,7 +191,7 @@ func (a AgentAnswer) fits(question AgentQuestion) error {
 }
 
 func (a answer) repeats(current store.AgentApproval) (bool, error) {
-	if current.Status != a.status() || (a.forSession && !current.ForSession) {
+	if current.Status != a.status() || (a.forSession && !current.ForSession) || (len(a.always) > 0 && current.RuleID == nil) {
 		return false, nil
 	}
 	answers, err := read[AgentAnswer](current.Answers)

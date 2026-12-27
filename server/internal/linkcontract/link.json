@@ -411,6 +411,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "command": {
+            "$ref": "#/components/schemas/AgentShellCommand"
+          },
           "helper": {
             "$ref": "#/components/schemas/AgentHelperName"
           },
@@ -2983,6 +2986,29 @@
         },
         "required": [
           "approvalPolicy"
+        ],
+        "type": "object"
+      },
+      "AgentShellCommand": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "main": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "main",
+          "folder"
         ],
         "type": "object"
       },

@@ -122,6 +122,7 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 	s.remember(ctx, row, input.Capability)
 	isFixed := s.trust.objectionOfSetting(node, capability) == ""
 	if removed > 0 {
+		s.tellTrustEnded(ctx, input.NodeID, capability)
 		node.granted = slices.DeleteFunc(node.granted, func(granted nodelink.Capability) bool { return granted == capability })
 		if !isFixed {
 			s.settle(ctx, node, row, capability)
@@ -135,6 +136,14 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 		return nil, s.refuse(ctx, withdrawAction, input, huma.Error409Conflict(trustSetting+" on the hub allows this, so it has to be changed there"))
 	}
 	return nil, nil
+}
+
+func (s *Service) tellTrustEnded(ctx context.Context, nodeID string, capability nodelink.Capability) {
+	for _, module := range s.modules {
+		if watcher, watches := module.(core.TrustWatcher); watches {
+			watcher.TrustEnded(context.WithoutCancel(ctx), nodeID, capability)
+		}
+	}
 }
 
 func (s *Service) TrustedWith(ctx context.Context, capability nodelink.Capability) ([]core.TrustedNode, error) {

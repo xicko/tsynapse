@@ -33,6 +33,10 @@ type NodeWatcher interface {
 	NodeChanged(ctx context.Context, nodeID string, used []nodelink.Capability)
 }
 
+type TrustWatcher interface {
+	TrustEnded(ctx context.Context, nodeID string, capability nodelink.Capability)
+}
+
 type Dependencies struct {
 	Config   config.Hub
 	Database *pgxpool.Pool
