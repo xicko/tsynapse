@@ -19,7 +19,7 @@ const saved = (): ShownWork =>
   workChoices.find(({ value }) => value === storage.getString(storageKeys.agentsShownWork))
     ?.value ?? 'steps';
 
-export const useShownWork = create<ShownWorkState>((set) => ({
+export const useShownWorkStore = create<ShownWorkState>((set) => ({
   shown: saved(),
   show: (shown) => {
     storage.set(storageKeys.agentsShownWork, shown);
@@ -27,10 +27,10 @@ export const useShownWork = create<ShownWorkState>((set) => ({
   },
 }));
 
-export const useOpensAll = () => useShownWork(({ shown }) => shown === 'everything');
+export const useOpensAll = () => useShownWorkStore(({ shown }) => shown === 'everything');
 
 export function afterShown(): (typeof workChoices)[number] {
-  const { shown } = useShownWork.getState();
+  const { shown } = useShownWorkStore.getState();
   const at = workChoices.findIndex(({ value }) => value === shown);
   return workChoices[(at + 1) % workChoices.length] ?? workChoices[0];
 }

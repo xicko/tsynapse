@@ -21,7 +21,7 @@ import { eventsOfHelper } from '../sessions/timeline-sources';
 import { useFollowEnd } from '../sessions/use-follow-end';
 import { useForgetEarlier } from '../sessions/use-forget-earlier';
 import { shownRows } from '../shown/shown-rows';
-import { useShownWork } from '../shown/shown-work';
+import { useShownWorkStore } from '../shown/shown-work';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
 import { PlainText } from '../text/plain-text-view';
@@ -68,7 +68,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
   const { list, following, moved, held, resized, jumpToEnd } = end;
   const now = useNow(dayChangeCheck);
   useForgetEarlier(earlier, end);
-  const shown = useShownWork((state) => state.shown);
+  const shown = useShownWorkStore((state) => state.shown);
   const rows = shownRows(timelineRows(events, { pageStarts }), shown);
   useKeepPlace(rows, end);
   useShownKey(useIsFocused());

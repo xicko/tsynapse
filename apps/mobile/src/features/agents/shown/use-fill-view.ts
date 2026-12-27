@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { EarlierEvents } from '../sessions/timeline';
 import type { ListSize, useFollowEnd } from '../sessions/use-follow-end';
 
-import { useShownWork } from './shown-work';
+import { useShownWorkStore } from './shown-work';
 
 const mostPages = 3;
 
@@ -11,7 +11,7 @@ export function useFillView(
   { available, failed, loading, load }: EarlierEvents,
   { resized }: ReturnType<typeof useFollowEnd>,
 ) {
-  const hidesWork = useShownWork(({ shown }) => shown === 'answers');
+  const hidesWork = useShownWorkStore(({ shown }) => shown === 'answers');
   const pages = useRef(0);
   useEffect(() => {
     pages.current = 0;

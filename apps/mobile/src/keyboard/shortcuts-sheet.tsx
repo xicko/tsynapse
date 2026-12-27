@@ -103,7 +103,11 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
       ],
     },
     {
-      title: t`In a text`,
+      title: 'In a session of an agent',
+      actions: [{ action: 'Show only the answers, the steps or everything', ways: held('o') }],
+    },
+    {
+      title: 'In a text',
       actions: [
         { action: t`Send a message`, ways: held('↵') },
         {

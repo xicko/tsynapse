@@ -15,7 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { useIsCramped } from '../room-for-field';
-import { useShownWork, type ShownWork } from '../shown/shown-work';
+import { useShownWorkStore, type ShownWork } from '../shown/shown-work';
 import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
@@ -123,7 +123,7 @@ type ActivityProps = Omit<WorkOptions, 'live'> & {
 };
 
 export function Activity({ live, ...options }: ActivityProps) {
-  const shown = useShownWork((state) => state.shown);
+  const shown = useShownWorkStore((state) => state.shown);
   const [turned, setTurned] = useState<{ readonly in: ShownWork; readonly isOpen: boolean }>();
   const isOpen = turned?.in === shown ? turned.isOpen : shown === 'everything';
   const work = useWork({ ...options, live: live.state });

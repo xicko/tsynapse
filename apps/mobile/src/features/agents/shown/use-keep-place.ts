@@ -4,7 +4,7 @@ import type { TimelineRow } from '../sessions/timeline-rows';
 import type { useFollowEnd } from '../sessions/use-follow-end';
 
 import { placeAfter, type Seen } from './shown-rows';
-import { useShownWork } from './shown-work';
+import { useShownWorkStore } from './shown-work';
 
 type Before = { readonly seen: readonly Seen[]; readonly rows: readonly TimelineRow[] };
 
@@ -12,14 +12,14 @@ export function useKeepPlace(
   rows: readonly TimelineRow[],
   { list, isFollowing, jumpToEnd }: ReturnType<typeof useFollowEnd>,
 ) {
-  const shown = useShownWork((state) => state.shown);
+  const shown = useShownWorkStore((state) => state.shown);
   const before = useRef<Before>(undefined);
   const again = useRef(0);
   const look = useEffectEvent(() => {
     before.current = { seen: list.current?.seen() ?? [], rows };
   });
 
-  useEffect(() => useShownWork.subscribe(() => look()), []);
+  useEffect(() => useShownWorkStore.subscribe(() => look()), []);
 
   const putBack = useEffectEvent(() => {
     const known = before.current;

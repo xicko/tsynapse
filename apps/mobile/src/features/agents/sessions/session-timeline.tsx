@@ -16,7 +16,7 @@ import { useLive } from '../live/use-live';
 import { NextMessage } from '../next-message/next-message';
 import { AnswerOpinionsOf } from '../opinions/answer-opinions';
 import { newestRunning, shownRows } from '../shown/shown-rows';
-import { useShownWork } from '../shown/shown-work';
+import { useShownWorkStore } from '../shown/shown-work';
 import { useFillView } from '../shown/use-fill-view';
 import { useKeepPlace } from '../shown/use-keep-place';
 import { useShownKey } from '../shown/use-shown-key';
@@ -87,7 +87,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   const hasHelpers = events.some(({ helperId }) => helperId);
   const { data: helpers } = useHelpers(session.id, hasHelpers);
 
-  const shown = useShownWork((state) => state.shown);
+  const shown = useShownWorkStore((state) => state.shown);
   const all = timelineRows(events, { newsAfter, pageStarts, live });
   const rows = shownRows(all, shown);
   const unseen = countNewer(rows, looked);

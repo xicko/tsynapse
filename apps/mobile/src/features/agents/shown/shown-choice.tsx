@@ -1,10 +1,11 @@
 import { Segments } from '@tsynapse/ui/choices/segments';
 import { View } from 'tamagui';
 
-import { useShownWork, workChoices } from './shown-work';
+import { useShownWorkStore, workChoices } from './shown-work';
 
 export function ShownChoice() {
-  const { shown, show } = useShownWork();
+  const shown = useShownWorkStore((state) => state.shown);
+  const show = useShownWorkStore((state) => state.show);
   return (
     <View pb="$3">
       <Segments
