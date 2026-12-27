@@ -13,16 +13,18 @@ export type SaveOutcome = {
 const olderVersion =
   'This is the version on the hub. The file on its computer may have changed since.';
 
+const notCompared =
+  'Name and size are the same. The content could not be compared, so it may be another version.';
+
 const single = {
   saved: ({ name, kept }: SavedArtifact): Words =>
     kept
       ? { title: 'Saved to Files', message: `${name}. ${olderVersion}`, tone: 'warning' }
       : { title: 'Saved to Files', message: name },
-  existing: ({ name }: SavedArtifact): Words => ({
-    title: 'It is in Files already',
-    message: name,
-    tone: 'info',
-  }),
+  existing: ({ name, kept }: SavedArtifact): Words =>
+    kept
+      ? { title: 'It is in Files already', message: `${name}. ${notCompared}`, tone: 'warning' }
+      : { title: 'It is in Files already', message: name, tone: 'info' },
   coming: ({ name }: SavedArtifact): Words => ({
     title: 'On its way to Files',
     message: `${name} comes from its computer.`,

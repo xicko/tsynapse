@@ -646,10 +646,10 @@ func (q *Queries) FindPreviewIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.U
 	return items, nil
 }
 
-const findSent = `-- name: FindSent :one
-SELECT sent.id, sent.is_group::boolean AS is_group
+const findSent = `-- name: FindSent :many
+SELECT sent.id, sent.sha256::bytea AS sha256, sent.is_group::boolean AS is_group
 FROM (
-    SELECT files.id, false AS is_group FROM files
+    SELECT files.id, files.sha256, false AS is_group FROM files
     WHERE files.device_id = $1
       AND files.name = $2
       AND files.size_bytes = $3::bigint
@@ -657,7 +657,7 @@ FROM (
       AND files.completed_at IS NOT NULL
       AND files.expires_at IS NULL
     UNION ALL
-    SELECT file_groups.id, true AS is_group FROM file_groups
+    SELECT file_groups.id, ''::bytea AS sha256, true AS is_group FROM file_groups
     JOIN files AS inside ON inside.group_id = file_groups.id
     WHERE file_groups.device_id = $1
       AND file_groups.name = $2
@@ -667,7 +667,7 @@ FROM (
     HAVING sum(inside.size_bytes) = $3::bigint
 ) AS sent
 ORDER BY sent.id DESC
-LIMIT 1
+LIMIT 20
 `
 
 type FindSentParams struct {
@@ -678,14 +678,28 @@ type FindSentParams struct {
 
 type FindSentRow struct {
 	ID      uuid.UUID
+	Sha256  []byte
 	IsGroup bool
 }
 
-func (q *Queries) FindSent(ctx context.Context, arg FindSentParams) (FindSentRow, error) {
-	row := q.db.QueryRow(ctx, findSent, arg.DeviceID, arg.Name, arg.SizeBytes)
-	var i FindSentRow
-	err := row.Scan(&i.ID, &i.IsGroup)
-	return i, err
+func (q *Queries) FindSent(ctx context.Context, arg FindSentParams) ([]FindSentRow, error) {
+	rows, err := q.db.Query(ctx, findSent, arg.DeviceID, arg.Name, arg.SizeBytes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FindSentRow{}
+	for rows.Next() {
+		var i FindSentRow
+		if err := rows.Scan(&i.ID, &i.Sha256, &i.IsGroup); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const forgetEmptyGroups = `-- name: ForgetEmptyGroups :exec

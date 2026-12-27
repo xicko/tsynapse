@@ -65,6 +65,14 @@ func openSource(ctx context.Context, parcel Parcel, reading func(done, size int6
 	return found, found.check()
 }
 
+func Sum(ctx context.Context, parcel Parcel) (string, error) {
+	source, err := openSource(ctx, parcel, func(int64, int64) {})
+	if err != nil {
+		return "", err
+	}
+	return source.sum, source.file.Close()
+}
+
 func Look(path string) (size int64, err error) {
 	if err := checkName(filepath.Base(path)); err != nil {
 		return 0, err

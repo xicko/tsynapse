@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -133,7 +134,7 @@ func TestAFileThatWasSentIsFound(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.callAs(maker)
-	h.store("app.apk", pattern(30, 1))
+	older := h.store("app.apk", pattern(30, 1))
 	newest := h.store("app.apk", pattern(30, 2))
 	h.store("app.apk", pattern(31, 3))
 	sender := map[string]any{"key": "folder-of-pages", "name": "pages", "count": 2}
@@ -142,19 +143,27 @@ func TestAFileThatWasSentIsFound(t *testing.T) {
 		upload := h.create(map[string]any{"name": name, "sizeBytes": len(content), "group": sender})
 		h.wantAppended(h.append(upload.ID, 0, content), int64(len(content)), "complete")
 	}
-	for sent, want := range map[core.SentFile]string{
-		{DeviceID: maker, Name: "app.apk", SizeBytes: 30}:    newest.ID,
-		{DeviceID: maker, Name: "app.apk", SizeBytes: 32}:    "",
-		{DeviceID: "nOTHER", Name: "app.apk", SizeBytes: 30}: "",
-		{DeviceID: maker, Name: "pages", SizeBytes: 20}:      "group",
-		{DeviceID: maker, Name: "one.html", SizeBytes: 10}:   "",
+	for sent, want := range map[core.SentFile][]string{
+		{DeviceID: maker, Name: "app.apk", SizeBytes: 30}:    {newest.ID + newest.SHA256, older.ID + older.SHA256},
+		{DeviceID: maker, Name: "app.apk", SizeBytes: 32}:    nil,
+		{DeviceID: "nOTHER", Name: "app.apk", SizeBytes: 30}: nil,
+		{DeviceID: maker, Name: "pages", SizeBytes: 20}:      {"group"},
+		{DeviceID: maker, Name: "one.html", SizeBytes: 10}:   nil,
 	} {
-		found, isThere, err := h.service.FindSent(t.Context(), sent)
+		found, err := h.service.FindSent(t.Context(), sent)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if isThere != (want != "") || found.IsGroup != (want == "group") || isThere && !found.IsGroup && found.ID.String() != want {
-			t.Errorf("%+v was found as %+v", sent, found)
+		var got []string
+		for _, one := range found {
+			if one.IsGroup {
+				got = append(got, "group"+one.SHA256)
+			} else {
+				got = append(got, one.ID.String()+one.SHA256)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%+v was found as %q, want %q", sent, got, want)
 		}
 	}
 }

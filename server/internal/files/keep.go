@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -116,13 +117,14 @@ func (s *Service) freeName(ctx context.Context, name string) (string, error) {
 	}
 }
 
-func (s *Service) FindSent(ctx context.Context, sent core.SentFile) (found core.StoredFile, isThere bool, err error) {
+func (s *Service) FindSent(ctx context.Context, sent core.SentFile) ([]core.StoredFile, error) {
 	known, err := s.queries.FindSent(ctx, store.FindSentParams{DeviceID: sent.DeviceID, Name: sent.Name, SizeBytes: sent.SizeBytes})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return found, false, nil
-	}
 	if err != nil {
-		return found, false, fmt.Errorf("look for a file that was sent: %w", err)
+		return nil, fmt.Errorf("look for a file that was sent: %w", err)
 	}
-	return core.StoredFile{ID: known.ID, Name: sent.Name, IsGroup: known.IsGroup, WasThere: true}, true, nil
+	found := make([]core.StoredFile, 0, len(known))
+	for _, one := range known {
+		found = append(found, core.StoredFile{ID: one.ID, Name: sent.Name, SHA256: hex.EncodeToString(one.Sha256), IsGroup: one.IsGroup, WasThere: true})
+	}
+	return found, nil
 }

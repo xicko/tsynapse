@@ -34,8 +34,8 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
 		nodelink.MethodAgentReadBuild: e.readBuild,
 		nodelink.MethodAgentPage:      e.page,
-		nodelink.MethodAgentFile: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return e.giveFile(node.HubOf(hub), body)
+		nodelink.MethodAgentFile: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.giveFile(ctx, node.HubOf(hub), body)
 		},
 		nodelink.MethodAgentSites:     e.listSites,
 		nodelink.MethodAgentOpenSite:  e.openSite,

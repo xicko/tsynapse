@@ -156,6 +156,9 @@ test('the message says what became of each', () => {
   const words = (...of: readonly SavedArtifact[]) => wordsFor({ saved: of, problems: [] });
   expect(words(coming)).toMatchObject({ message: 'app.apk comes from its computer.' });
   expect(words(saved({ kept: true })).message).toContain('the version on the hub');
+  expect(words(there)).toMatchObject({ message: there.name, tone: 'info' });
+  expect(words({ ...there, kept: true })).toMatchObject({ tone: 'warning' });
+  expect(words({ ...there, kept: true }).message).toContain('may be another version');
   expect(words(coming, coming)).toMatchObject({ title: '2 are on their way to Files' });
   expect(words(saved(), there, there, coming)).toMatchObject({
     title: '3 are in Files',

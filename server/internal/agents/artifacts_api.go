@@ -84,7 +84,7 @@ type SavedArtifact struct {
 	Name    string `json:"name" doc:"Its name in Files"`
 	FileID  string `json:"fileId,omitempty" format:"uuid" doc:"The file. Missing while it is coming, and for a folder"`
 	GroupID string `json:"groupId,omitempty" format:"uuid" doc:"The files of a folder that was sent"`
-	Kept    bool   `json:"kept,omitempty" doc:"True when the computer did not answer or no longer has the file, so the copy is of the version that the hub has"`
+	Kept    bool   `json:"kept,omitempty" doc:"True when the hub could not compare with the computer, because it did not answer or no longer has the file. The copy is then of the version that the hub has. A file that was sent had the same name and size, but maybe another content. This is so for a folder too"`
 }
 
 func (s *Service) registerArtifacts(api huma.API) {

@@ -9253,7 +9253,7 @@ export interface components {
        * @description The files of a folder that was sent
        */
       readonly groupId?: string;
-      /** @description True when the computer did not answer or no longer has the file, so the copy is of the version that the hub has */
+      /** @description True when the hub could not compare with the computer, because it did not answer or no longer has the file. The copy is then of the version that the hub has. A file that was sent had the same name and size, but maybe another content. This is so for a folder too */
       readonly kept?: boolean;
       /** @description Its name in Files */
       readonly name: string;

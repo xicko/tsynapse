@@ -32,6 +32,15 @@ type AgentPageFound struct {
 type AgentFileWanted struct {
 	Directory string `json:"directory"`
 	Path      string `json:"path"`
+
+	KnownBytes  int64    `json:"knownBytes,omitempty"`
+	KnownSha256 []string `json:"knownSha256,omitempty"`
+}
+
+type AgentFileGiven struct {
+	Name        string `json:"name"`
+	SizeBytes   int64  `json:"sizeBytes"`
+	KnownSha256 string `json:"knownSha256,omitempty"`
 }
 
 type AgentPageShown struct {

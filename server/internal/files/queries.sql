@@ -62,10 +62,10 @@ WHERE group_id IS NULL
   AND completed_at IS NOT NULL
   AND strpos(lower(name), lower(sqlc.arg('beginning')::text)) = 1;
 
--- name: FindSent :one
-SELECT sent.id, sent.is_group::boolean AS is_group
+-- name: FindSent :many
+SELECT sent.id, sent.sha256::bytea AS sha256, sent.is_group::boolean AS is_group
 FROM (
-    SELECT files.id, false AS is_group FROM files
+    SELECT files.id, files.sha256, false AS is_group FROM files
     WHERE files.device_id = sqlc.arg('device_id')
       AND files.name = sqlc.arg('name')
       AND files.size_bytes = sqlc.arg('size_bytes')::bigint
@@ -73,7 +73,7 @@ FROM (
       AND files.completed_at IS NOT NULL
       AND files.expires_at IS NULL
     UNION ALL
-    SELECT file_groups.id, true AS is_group FROM file_groups
+    SELECT file_groups.id, ''::bytea AS sha256, true AS is_group FROM file_groups
     JOIN files AS inside ON inside.group_id = file_groups.id
     WHERE file_groups.device_id = sqlc.arg('device_id')
       AND file_groups.name = sqlc.arg('name')
@@ -83,7 +83,7 @@ FROM (
     HAVING sum(inside.size_bytes) = sqlc.arg('size_bytes')::bigint
 ) AS sent
 ORDER BY sent.id DESC
-LIMIT 1;
+LIMIT 20;
 
 -- name: ContinueUpload :execrows
 UPDATE files SET updated_at = sqlc.arg('now') WHERE id = sqlc.arg('id') AND completed_at IS NULL;

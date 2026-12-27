@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -152,22 +153,42 @@ func (s *Service) projectNameOf(ctx context.Context, session store.AgentSession)
 }
 
 func (s *Service) saveSent(ctx context.Context, session store.AgentSession, left store.AgentArtifact) (SavedArtifact, error) {
+	wanted := nodelink.AgentFileWanted{Directory: workFolder(session), Path: left.Path}
+	var found []core.StoredFile
 	if left.SizeBytes > 0 {
-		sent := core.SentFile{DeviceID: session.NodeID, Name: nameAtEnd(left.Path), SizeBytes: left.SizeBytes}
-		found, isThere, err := s.files.FindSent(ctx, sent)
-		if err != nil || isThere {
-			return savedAs(found), err
+		var err error
+		if found, err = s.files.FindSent(ctx, core.SentFile{DeviceID: session.NodeID, Name: nameAtEnd(left.Path), SizeBytes: left.SizeBytes}); err != nil {
+			return SavedArtifact{}, err
 		}
+		wanted.KnownBytes = left.SizeBytes
 	}
-	var promised nodelink.FilePromised
-	err := s.call(ctx, fileTimeout, session.NodeID, nodelink.MethodAgentFile, nodelink.AgentFileWanted{Directory: workFolder(session), Path: left.Path}, &promised)
-	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+	for _, file := range found {
+		if file.IsGroup {
+			return notCompared(file), nil
+		}
+		wanted.KnownSha256 = append(wanted.KnownSha256, file.SHA256)
+	}
+	var given nodelink.AgentFileGiven
+	err := s.call(ctx, fileTimeout, session.NodeID, nodelink.MethodAgentFile, wanted, &given)
+	switch {
+	case err != nil && len(found) > 0:
+		s.logger.Info("a file that an agent sent was not compared with the one in Files", "session", session.ID, "error", err)
+		return notCompared(found[0]), nil
+	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return SavedArtifact{}, errCannotGiveFiles
-	}
-	if err != nil {
+	case err != nil:
 		return SavedArtifact{}, core.NodeError(err)
 	}
-	return SavedArtifact{State: comingState, Name: promised.Name}, nil
+	if index := slices.Index(wanted.KnownSha256, given.KnownSha256); index >= 0 {
+		return savedAs(found[index]), nil
+	}
+	return SavedArtifact{State: comingState, Name: given.Name}, nil
+}
+
+func notCompared(file core.StoredFile) SavedArtifact {
+	saved := savedAs(file)
+	saved.Kept = true
+	return saved
 }
 
 func savedAs(file core.StoredFile) SavedArtifact {

@@ -2,6 +2,7 @@ package agents
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -114,11 +115,11 @@ func TestASentFileIsFoundInFilesOrComesFromItsComputer(t *testing.T) {
 	b, _ := newDeviceBench(t)
 	b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: "out/report.pdf", SizeBytes: 10})
 	left := map[string]any{"id": b.wantLeft(b.manager.ID, "file report.pdf new")[0].ID}
-	asked := b.answerWith(nodelink.MethodAgentFile, nodelink.FilePromised{Name: "report.pdf", SizeBytes: 10}, nil)
+	asked := b.answerWith(nodelink.MethodAgentFile, nodelink.AgentFileGiven{Name: "report.pdf", SizeBytes: 10}, nil)
 	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: comingState, Name: "report.pdf"}) {
 		t.Fatalf("the file was saved as %+v", saved)
 	}
-	if want := (nodelink.AgentFileWanted{Directory: b.manager.Directory, Path: "out/report.pdf"}); len(*asked) != 1 || (*asked)[0] != want {
+	if want := (nodelink.AgentFileWanted{Directory: b.manager.Directory, Path: "out/report.pdf", KnownBytes: 10}); len(*asked) != 1 || !reflect.DeepEqual((*asked)[0], want) {
 		t.Fatalf("the computer was asked for %+v, want %+v", *asked, want)
 	}
 	for failure, status := range map[error]int{
@@ -129,14 +130,37 @@ func TestASentFileIsFoundInFilesOrComesFromItsComputer(t *testing.T) {
 		b.answerWith(nodelink.MethodAgentFile, nil, failure)
 		b.saves(left, status)
 	}
-	file, folder := uuid.New(), uuid.New()
-	sent := core.SentFile{DeviceID: workshop, Name: "report.pdf", SizeBytes: 10}
-	b.fixture.Files.Sent = map[core.SentFile]core.StoredFile{sent: {ID: file, Name: "report.pdf", WasThere: true}}
-	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: existingState, Name: "report.pdf", FileID: file.String()}) {
-		t.Fatalf("a file that Files has was saved as %+v", saved)
+}
+
+func TestAFileInFilesCountsOnlyWithTheSameContent(t *testing.T) {
+	t.Parallel()
+	b, _ := newDeviceBench(t)
+	b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: "status.txt", SizeBytes: 10})
+	left := map[string]any{"id": b.wantLeft(b.manager.ID, "file status.txt new")[0].ID}
+	newer, older := core.StoredFile{ID: uuid.New(), Name: "status.txt", SHA256: "bb", WasThere: true}, core.StoredFile{ID: uuid.New(), Name: "status.txt", SHA256: "aa", WasThere: true}
+	sent := core.SentFile{DeviceID: workshop, Name: "status.txt", SizeBytes: 10}
+	b.fixture.Files.Sent = map[core.SentFile][]core.StoredFile{sent: {newer, older}}
+
+	asked := b.answerWith(nodelink.MethodAgentFile, nodelink.AgentFileGiven{Name: "status.txt", SizeBytes: 10}, nil)
+	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: comingState, Name: "status.txt"}) {
+		t.Fatalf("other content of the same size was saved as %+v", saved)
 	}
-	b.fixture.Files.Sent[sent] = core.StoredFile{ID: folder, Name: "report.pdf", WasThere: true, IsGroup: true}
-	if saved := b.saves(left, http.StatusOK); saved.GroupID != folder.String() || saved.FileID != "" {
+	if want := (nodelink.AgentFileWanted{Directory: b.manager.Directory, Path: "status.txt", KnownBytes: 10, KnownSha256: []string{"bb", "aa"}}); len(*asked) != 1 || !reflect.DeepEqual((*asked)[0], want) {
+		t.Fatalf("the computer was asked for %+v, want %+v", *asked, want)
+	}
+	b.answerWith(nodelink.MethodAgentFile, nodelink.AgentFileGiven{Name: "status.txt", SizeBytes: 10, KnownSha256: "aa"}, nil)
+	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: existingState, Name: "status.txt", FileID: older.ID.String()}) {
+		t.Fatalf("the same content was saved as %+v", saved)
+	}
+	for _, failure := range []error{nodelink.ErrDisconnected, nodelink.Errorf(nodelink.CodeNotFound, "gone"), nodelink.Errorf(nodelink.CodeUnknownMethod, "older")} {
+		b.answerWith(nodelink.MethodAgentFile, nil, failure)
+		if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: existingState, Name: "status.txt", FileID: newer.ID.String(), Kept: true}) {
+			t.Fatalf("after %v the file was saved as %+v", failure, saved)
+		}
+	}
+	folder := uuid.New()
+	b.fixture.Files.Sent[sent] = []core.StoredFile{{ID: folder, Name: "status.txt", WasThere: true, IsGroup: true}}
+	if saved := b.saves(left, http.StatusOK); saved != (SavedArtifact{State: existingState, Name: "status.txt", GroupID: folder.String(), Kept: true}) {
 		t.Fatalf("a folder that Files has was saved as %+v", saved)
 	}
 }
@@ -146,8 +170,9 @@ func TestAFileThatWindowsSentIsFoundInFiles(t *testing.T) {
 	b, _ := newDeviceBench(t)
 	b.use(workshop, b.manager, nodelink.DeviceSend, nodelink.DeviceSendAsk{Device: "phone", Path: `out\report.pdf`, SizeBytes: 10})
 	left := map[string]any{"id": b.wantLeft(b.manager.ID, "file report.pdf new")[0].ID}
-	file := core.StoredFile{ID: uuid.New(), Name: "report.pdf", WasThere: true}
-	b.fixture.Files.Sent = map[core.SentFile]core.StoredFile{{DeviceID: workshop, Name: "report.pdf", SizeBytes: 10}: file}
+	file := core.StoredFile{ID: uuid.New(), Name: "report.pdf", SHA256: "aa", WasThere: true}
+	b.fixture.Files.Sent = map[core.SentFile][]core.StoredFile{{DeviceID: workshop, Name: "report.pdf", SizeBytes: 10}: {file}}
+	b.answerWith(nodelink.MethodAgentFile, nodelink.AgentFileGiven{Name: "report.pdf", SizeBytes: 10, KnownSha256: "aa"}, nil)
 	if saved := b.saves(left, http.StatusOK); saved.State != existingState || saved.FileID != file.ID.String() {
 		t.Fatalf("a file that Files has was saved as %+v", saved)
 	}

@@ -10,7 +10,7 @@ import (
 type Files struct {
 	mutex  sync.Mutex
 	copies []core.Copy
-	Sent   map[core.SentFile]core.StoredFile
+	Sent   map[core.SentFile][]core.StoredFile
 }
 
 func (f *Files) Keep(_ context.Context, wanted core.Copy) (core.StoredFile, error) {
@@ -25,9 +25,8 @@ func (f *Files) Keep(_ context.Context, wanted core.Copy) (core.StoredFile, erro
 	return core.StoredFile{ID: wanted.ContentID, Name: wanted.Name}, nil
 }
 
-func (f *Files) FindSent(_ context.Context, sent core.SentFile) (found core.StoredFile, isThere bool, err error) {
-	found, isThere = f.Sent[sent]
-	return found, isThere, nil
+func (f *Files) FindSent(_ context.Context, sent core.SentFile) ([]core.StoredFile, error) {
+	return f.Sent[sent], nil
 }
 
 func (f *Files) Copies() []core.Copy {

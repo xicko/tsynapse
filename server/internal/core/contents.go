@@ -44,13 +44,14 @@ type SentFile struct {
 type StoredFile struct {
 	ID       uuid.UUID
 	Name     string
+	SHA256   string
 	IsGroup  bool
 	WasThere bool
 }
 
 type Files interface {
 	Keep(ctx context.Context, wanted Copy) (StoredFile, error)
-	FindSent(ctx context.Context, sent SentFile) (found StoredFile, isThere bool, err error)
+	FindSent(ctx context.Context, sent SentFile) ([]StoredFile, error)
 }
 
 type ContentOwner interface {
