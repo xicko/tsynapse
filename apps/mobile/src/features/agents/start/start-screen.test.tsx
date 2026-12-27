@@ -298,6 +298,7 @@ describe('what is missing or wrong', () => {
         withheldCapabilities: [{ capability: 'agent', reason }],
       }),
       computer('media', { capabilities: ['battery'] }),
+      computer('attic', { capabilities: ['battery'] }),
       computer('bare', {
         capabilities: ['battery'],
         unavailableCapabilities: [{ capability: 'agent', reason: 'no coding agent is installed' }],
@@ -315,13 +316,14 @@ describe('what is missing or wrong', () => {
       'Not connected',
       'Not trusted by the hub',
       'Run ~/tsynapse/hub.sh trust agent:server on the computer of the hub.',
-      'Does not offer agents',
       'No coding agent is installed.',
       'No agent installed',
       'It said: the computer did not answer in time.',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
+    expect(screen.getAllByText('Does not offer agents')).toHaveLength(2);
+    expect(screen.getAllByText(/^Turn on "Agents on this computer" in the app/)).toHaveLength(1);
     const usable = screen
       .getAllByRole('checkbox')
       .map(({ props }) => props['aria-label'] as string);

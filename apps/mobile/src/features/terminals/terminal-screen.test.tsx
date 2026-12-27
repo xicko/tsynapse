@@ -52,6 +52,7 @@ describe('without a terminal', () => {
       items: [
         { ...desk, id: 'off', displayName: 'off', connected: false },
         { ...desk, id: 'plain', displayName: 'plain', capabilities: [] },
+        { ...desk, id: 'bare', displayName: 'bare', capabilities: [] },
         {
           ...desk,
           id: 'lacks',
@@ -75,7 +76,17 @@ describe('without a terminal', () => {
     );
     expect(screen.getByText('desk')).toHaveStyle({ flexGrow: 1 });
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
-    expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();
+    expect(screen.getAllByText('Does not offer terminals')).toHaveLength(2);
+    expect(screen.getAllByText(/^Turn on "Shell on this computer" in the app/)).toHaveLength(1);
+    const names = screen.getAllByText(/^(off|plain|bare|lacks|strange|desk)$/);
+    expect(names.map(({ props }) => props.children as string)).toEqual([
+      'desk',
+      'off',
+      'lacks',
+      'strange',
+      'plain',
+      'bare',
+    ]);
     expect(screen.getByText('No shell was found.')).toBeOnTheScreen();
     expect(
       screen.getByText(/hub\.sh trust terminal:n-strange on the computer of the hub/),

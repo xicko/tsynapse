@@ -4,9 +4,10 @@ import { View, YStack } from 'tamagui';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { QueryView } from '@/queries/query-view';
 
-import { hostsOf, newestFirst } from './hosts';
+import { hostsOf, newestFirst, notOffered } from './hosts';
 import { usePlaceName } from './places';
 import { StartRow } from './start-row';
 import { TerminalRow } from './terminal-row';
@@ -71,12 +72,16 @@ export function TerminalChoices({
         failed="Could not load your computers"
         fits="content"
       >
-        {(nodes) =>
-          nodes.length === 0 ? (
-            <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
-          ) : (
+        {(nodes) => {
+          if (nodes.length === 0) {
+            return (
+              <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
+            );
+          }
+          const hosts = hostsOf(nodes, sleepers.mayWake);
+          return (
             <Section label="Open a new one on">
-              {hostsOf(nodes, sleepers.mayWake).map((host) => (
+              {hosts.map((host) => (
                 <View key={host.node.id}>
                   <StartRow
                     host={host}
@@ -94,9 +99,10 @@ export function TerminalChoices({
                   />
                 </View>
               ))}
+              <HowToOffer offers={hosts} notOffered={notOffered} />
             </Section>
-          )
-        }
+          );
+        }}
       </QueryView>
     </YStack>
   );

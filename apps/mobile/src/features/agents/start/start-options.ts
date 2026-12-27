@@ -1,6 +1,11 @@
 import type { AgentProvider, AgentProviderList, Node } from '@tsynapse/api';
 
-import { obstacleTo, offersOnceOn, type Obstacle } from '@/features/nodes/capabilities';
+import {
+  obstacleTo,
+  offersOnceOn,
+  usefulFirst,
+  type Obstacle,
+} from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
 export type StartOption = {
@@ -10,7 +15,7 @@ export type StartOption = {
   readonly sleeps?: boolean;
 };
 
-const notOffered: Obstacle = {
+export const notOffered: Obstacle = {
   title: 'Does not offer agents',
   help:
     'Turn on "Agents on this computer" in the app there. ' +
@@ -48,6 +53,5 @@ export function startOptions(
     if (!obstacle) return { node, agents };
     return { node, agents: [], obstacle, sleeps: offersOnceOn(node, 'agent') && mayWake(node.id) };
   });
-  const isUseful = ({ obstacle, sleeps }: StartOption) => !obstacle || sleeps === true;
-  return [...options.filter(isUseful), ...options.filter((option) => !isUseful(option))];
+  return usefulFirst(options, notOffered);
 }

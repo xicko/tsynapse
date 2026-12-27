@@ -56,6 +56,19 @@ export function obstacleTo(
   return lack ? { title: 'Not available now', help: sentence(lack.reason) } : notOffered;
 }
 
+type Offer = { readonly obstacle?: Obstacle; readonly sleeps?: boolean };
+
+export function usefulFirst<Kind extends Offer>(
+  offers: readonly Kind[],
+  notOffered: Obstacle,
+): readonly Kind[] {
+  const placeOf = ({ obstacle, sleeps }: Kind) => {
+    if (!obstacle || sleeps) return 0;
+    return obstacle === notOffered ? 2 : 1;
+  };
+  return [...offers].sort((one, other) => placeOf(one) - placeOf(other));
+}
+
 export function offersOnceOn(
   { connected, capabilities, withheldCapabilities }: Node,
   capability: WithheldCapability['capability'],

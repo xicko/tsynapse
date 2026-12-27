@@ -1,14 +1,15 @@
-import type { AgentProvider, Node } from '@tsynapse/api';
+import type { AgentProvider } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, Card, FadeIn, Reveal, Text } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Notice } from '@/components/notice';
 import { ComputerMark } from '@/features/devices/computer-mark';
-import { sentence, type Obstacle } from '@/features/nodes/capabilities';
+import { sentence } from '@/features/nodes/capabilities';
+import { UnusableComputer } from '@/features/nodes/unusable-computer';
 import type { Answer } from '@/hub/unwrap';
 
 import { LimitsHere } from '../accounts/limits-here';
@@ -22,7 +23,7 @@ import { firstChoice, withBranch, type ComputerChoice } from './choices';
 import { EffortChoice } from './effort-choice';
 import { FolderFinder } from './folder-finder';
 import { ModelChoice } from './model-choice';
-import type { StartOption } from './start-options';
+import { notOffered, type StartOption } from './start-options';
 
 type ChoiceProps = {
   readonly choice: ComputerChoice;
@@ -140,37 +141,19 @@ function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProp
 
 type ComputerCardProps = {
   readonly option: StartOption;
+  readonly outlook: string | undefined;
   readonly recent: readonly string[];
   readonly choice: ComputerChoice | undefined;
   readonly onChange: (choice: ComputerChoice | undefined) => void;
 };
 
-type UnusableComputerProps = { readonly node: Node; readonly obstacle: Obstacle };
-
-function UnusableComputer({ node, obstacle }: UnusableComputerProps) {
-  return (
-    <Card>
-      <XStack gap="$3" items="center">
-        <ComputerMark id={node.id} os={node.os} />
-        <YStack flex={1} minW={0}>
-          <Text fontWeight="600" color="$textMuted">
-            {node.displayName}
-          </Text>
-          <Text fontSize="$2" fontWeight="500" color="$warningText">
-            {obstacle.title}
-          </Text>
-        </YStack>
-      </XStack>
-      <PlainText fontSize="$2" color="$textMuted">
-        {obstacle.help}
-      </PlainText>
-    </Card>
-  );
-}
-
-export function ComputerCard({ option, recent, choice, onChange }: ComputerCardProps) {
+export function ComputerCard({ option, outlook, recent, choice, onChange }: ComputerCardProps) {
   const { node, agents, obstacle } = option;
-  if (obstacle) return <UnusableComputer node={node} obstacle={obstacle} />;
+  if (obstacle) {
+    return (
+      <UnusableComputer node={node} obstacle={obstacle} notOffered={notOffered} outlook={outlook} />
+    );
+  }
   const agent = agents.find(({ name }) => name === choice?.provider) ?? agents[0];
   return (
     <Card p="$2" borderColor={choice ? '$infoBorder' : '$borderColor'}>

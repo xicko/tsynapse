@@ -2,39 +2,16 @@ import { FolderOpen } from '@tamagui/lucide-icons';
 import { Button, Card, SmoothHeight, Swap, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { PlainText } from '@/features/agents/text/plain-text-view';
 import { ComputerMark } from '@/features/devices/computer-mark';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
 import { WakingNote } from '@/features/devices/waking/waking-note';
-import type { Obstacle } from '@/features/nodes/capabilities';
+import { UnusableComputer } from '@/features/nodes/unusable-computer';
 
-import type { Host } from './hosts';
+import { notOffered, type Host } from './hosts';
 
 type OffHostProps = Pick<Host, 'node'> & { readonly outlook: string | undefined };
-type UnusableHostProps = OffHostProps & { readonly obstacle: Obstacle };
 type SleepingHostProps = OffHostProps & { readonly waking: Waking };
-
-function UnusableHost({ node, obstacle, outlook }: UnusableHostProps) {
-  return (
-    <Card p="$3">
-      <XStack gap="$3" items="center">
-        <ComputerMark id={node.id} os={node.os} />
-        <YStack flex={1} minW={0}>
-          <Text fontWeight="600" color="$textMuted" numberOfLines={1}>
-            {node.displayName}
-          </Text>
-          <Text fontSize="$2" fontWeight="500" color="$warningText">
-            {obstacle.title}
-          </Text>
-        </YStack>
-      </XStack>
-      <PlainText fontSize="$2" color="$textMuted">
-        {outlook ? `${obstacle.help} ${outlook}.` : obstacle.help}
-      </PlainText>
-    </Card>
-  );
-}
 
 function SleepingHost({ node, outlook, waking }: SleepingHostProps) {
   return (
@@ -123,7 +100,12 @@ export function StartRow({ here, outlook, ...rest }: StartRowProps) {
           {shown === 'asleep' ? (
             <SleepingHost node={node} outlook={outlook} waking={waking} />
           ) : obstacle ? (
-            <UnusableHost node={node} obstacle={obstacle} outlook={outlook} />
+            <UnusableComputer
+              node={node}
+              obstacle={obstacle}
+              notOffered={notOffered}
+              outlook={outlook}
+            />
           ) : (
             <UsableHost {...rest} />
           )}

@@ -12,6 +12,7 @@ import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { explains } from '@/explained/explained-sheet';
 import { WakingNote } from '@/features/devices/waking/waking-note';
+import { HowToOffer } from '@/features/nodes/unusable-computer';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
@@ -48,7 +49,7 @@ import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
 import { PolicyForAll } from './policy-for-all';
 import { StartComputer } from './start-computer';
-import type { StartOption } from './start-options';
+import { notOffered, type StartOption } from './start-options';
 import {
   agentsOf,
   allowedPolicies,
@@ -311,6 +312,7 @@ export function StartForm({
                     onChange={(choice) => choose(option.node.id, choice)}
                   />
                 ))}
+                <HowToOffer offers={options} notOffered={notOffered} />
               </YStack>
             </Section>
             <PolicyChoice

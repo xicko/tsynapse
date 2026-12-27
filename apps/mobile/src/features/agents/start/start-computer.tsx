@@ -42,12 +42,6 @@ function worktreeOf({ branches }: ComputerChoice, folder: string) {
   return branch ? `In a new worktree from ${revealHidden(branch)}` : undefined;
 }
 
-function withOutlook(option: StartOption, outlook: string | undefined): StartOption {
-  const { obstacle } = option;
-  if (!obstacle || !outlook) return option;
-  return { ...option, obstacle: { ...obstacle, help: `${obstacle.help} ${outlook}.` } };
-}
-
 function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLastTimeProps) {
   const { node } = option;
   const chosen = choice ?? last;
@@ -147,7 +141,8 @@ export function StartComputer(props: StartComputerProps) {
         <Swap at={isOff ? 'off' : 'on'}>
           {!isOff ? (
             <ComputerCard
-              option={withOutlook(option, outlook)}
+              option={option}
+              outlook={outlook}
               recent={recent}
               choice={choice}
               onChange={onChange}
