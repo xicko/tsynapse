@@ -44,6 +44,9 @@ internal class NetworkWatch(context: Context, private val news: NetworkNews) {
       true
     }
 
+  val hasInternet: Boolean
+    get() = networks?.allNetworks.orEmpty().any { networks?.getNetworkCapabilities(it)?.reachesTheInternet == true }
+
   fun start() {
     val networks = networks ?: return
     if (!started.compareAndSet(false, true)) return
@@ -69,6 +72,9 @@ internal class NetworkWatch(context: Context, private val news: NetworkNews) {
 
     else -> true
   }
+
+  private val NetworkCapabilities.reachesTheInternet: Boolean
+    get() = !hasTransport(NetworkCapabilities.TRANSPORT_VPN) && hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
   private val NetworkCapabilities.isFree: Boolean
     get() = hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)

@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
+import { changeTailnet, phone, resetPhone, rootIs } from '@/testing/fake-phone';
 import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
+import { clockTime } from '@/time/format-time';
 
 import { ServicesScreen } from './services-screen';
 
@@ -153,6 +154,17 @@ test.each([
   fireEvent.press(await screen.findByRole('button', { name: `About ${label}` }));
   expect(await screen.findByText(fact)).toBeOnTheScreen();
   expect(phone.calls).toEqual([]);
+});
+
+test('says when Tailscale was last started again', async () => {
+  const at = Date.now() - 60_000;
+  const deed = 'tailscale-started';
+  const root = rootIs('on', { done: [{ deed, at, detail: null }] });
+  phone.state = { ...phone.state, root };
+  open();
+  expect(
+    await screen.findByText(`Tailscale started again, ${clockTime(at, Date.now())}`),
+  ).toBeOnTheScreen();
 });
 
 test('an old Android that cannot save into the folders does not offer to fetch', async () => {

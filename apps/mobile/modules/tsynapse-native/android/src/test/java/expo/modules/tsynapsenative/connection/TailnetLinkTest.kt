@@ -1,12 +1,10 @@
 package expo.modules.tsynapsenative.connection
 
 import android.app.Application
-import android.content.ComponentName
-import android.content.Intent
-import android.content.IntentFilter
 import android.net.NetworkCapabilities
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installTailscale
 import expo.modules.tsynapsenative.testing.tunnelOfTheAppAlone
 import expo.modules.tsynapsenative.testing.useNetwork
 import org.junit.After
@@ -39,15 +37,6 @@ class TailnetLinkTest {
   private fun useWifi() = useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
 
   private fun useTailnet() = useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2")
-
-  private fun installTailscale() {
-    val screen = ComponentName(APP, "$APP.MainActivity")
-    val launcher = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-    shadowOf(context.packageManager).apply {
-      addActivityIfNotPresent(screen)
-      addIntentFilterForActivity(screen, launcher)
-    }
-  }
 
   private fun asked(): List<String> = shadowOf(context as Application).broadcastIntents
     .mapNotNull { it.action?.takeIf { action -> action.startsWith(APP) } }

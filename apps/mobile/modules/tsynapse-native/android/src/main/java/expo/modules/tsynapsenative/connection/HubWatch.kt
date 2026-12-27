@@ -15,13 +15,14 @@ internal interface Notice {
 }
 
 private val reconnectPauses = listOf(3_000L, 7_000L)
-private val outages = setOf(Connection.LOST, Connection.AWAY)
+private val rescuePauses = listOf(5_000L, 10_000L, 15_000L)
 
 internal class HubWatch(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val reconnect: () -> Unit,
   private val notice: Notice,
+  private val rescue: Rescue,
 ) {
   private val turn = Mutex()
 
@@ -52,13 +53,25 @@ internal class HubWatch(
 
   private suspend fun find(hubUrl: String): Connection {
     var found = look(hubUrl)
-    for (pause in reconnectPauses) {
-      if (found != Connection.LOST) break
-      reconnect()
-      delay(pause)
-      found = look(hubUrl)
+    if (found == Connection.LOST) found = lookAgain(hubUrl, reconnectPauses, reconnect)
+    if (found == Connection.LOST && rescue.start()) {
+      found = lookAgain(hubUrl, rescuePauses)
+      if (found != Connection.LOST) rescue.helped()
     }
+    if (found == Connection.OK) rescue.hubAnswered(hubUrl)
+    if (settings.hubUrl != hubUrl || !settings.connectionServiceEnabled) return null
+    announce(found)
     return found
+  }
+
+  private suspend fun lookAgain(hubUrl: String, pauses: List<Long>, before: () -> Unit = {}): Connection {
+    for (pause in pauses) {
+      before()
+      delay(pause)
+      val found = look(hubUrl)
+      if (found != Connection.LOST) return found
+    }
+    return Connection.LOST
   }
 
   private fun announce(found: Connection) {

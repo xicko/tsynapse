@@ -31,6 +31,7 @@ internal enum class RootDeed(val value: String) {
   ADB_CLOSED("adb-closed"),
   MODULE_INSTALLED("module-installed"),
   BUBBLES_ALLOWED("bubbles-allowed"),
+  TAILSCALE_STARTED("tailscale-started"),
 }
 
 internal data class DoneWithRoot(val deed: RootDeed, val at: Long, val detail: String?)

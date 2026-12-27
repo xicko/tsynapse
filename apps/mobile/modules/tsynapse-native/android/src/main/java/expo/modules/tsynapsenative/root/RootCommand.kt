@@ -18,6 +18,13 @@ private const val BIND_AGAIN = """cmd notification disallow_listener "$@"; cmd n
 
 private const val KEEP_AWAKE = """cmd appops set --user "$1" "$2" RUN_ANY_IN_BACKGROUND allow && cmd deviceidle whitelist "+$2""""
 
+private const val START_AGAIN = """
+  am force-stop --user "$1" "$2"
+  case "$(am start --user "$1" -p "$2" -a "$3" 2>&1)" in
+    *Error*) am broadcast --user "$1" --include-stopped-packages -p "$2" -a "$3" ;;
+  esac
+"""
+
 private const val INSTALL = """
   found=$(sha256sum "$1") || exit 3
   [ "${'$'}{found%% *}" = "$3" ] || { echo 'the file changed'; exit 3; }
@@ -69,6 +76,11 @@ internal class RootCommand private constructor(
       RootCommand(listOf("cmd", "deviceidle", "whitelist", "+${app.packageName}"))
 
     fun keepAwake(app: AppOnPhone) = RootCommand(listOf("sh", "-c", KEEP_AWAKE, "sh", app.user, app.packageName))
+
+    fun startAgain(app: AppOnPhone, action: String): RootCommand {
+      require(packageShape.matches(action)) { "this is not the name of an action" }
+      return RootCommand(listOf("sh", "-c", START_AGAIN.trimIndent(), "sh", app.user, app.packageName, action))
+    }
 
     fun allowBackgroundData(app: AppOnPhone) =
       RootCommand(listOf("cmd", "netpolicy", "add", "restrict-background-whitelist", app.uid.toString()))

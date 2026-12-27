@@ -48,6 +48,7 @@ class RootCommandTest {
       { AppOnPhone("app", 10_354) },
       { AppOnPhone("com.example.app", -1) },
       { RootCommand.allowListener(app, "Listener") },
+      { RootCommand.startAgain(app, "com.example.app.CONNECT; reboot") },
       { RootCommand.install(app, File("/data/app.apk"), 0, "a".repeat(64)) },
       { RootCommand.install(app, File("/data/app.apk"), 6, "A".repeat(64)) },
       { RootCommand.lookForCard("100.64.0.3", "192.168.0.256", 41_641, "wlan0") },

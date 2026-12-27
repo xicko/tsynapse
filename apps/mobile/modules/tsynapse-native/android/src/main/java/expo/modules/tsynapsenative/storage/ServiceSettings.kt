@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.storage
 import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import androidx.core.database.sqlite.transaction
+import expo.modules.tsynapsenative.connection.RescueRecord
 import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
 import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
 import expo.modules.tsynapsenative.storage.SettingName.ANSWERS_FROM_ELSEWHERE
@@ -30,6 +31,7 @@ import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SEAL
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
+import expo.modules.tsynapsenative.storage.SettingName.RESCUE
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOTS
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOT_OBSTACLE
 import expo.modules.tsynapsenative.storage.SettingName.SEND_TILE
@@ -85,6 +87,7 @@ private val perHub = listOf(
   SCREENSHOTS,
   SCREENSHOT_OBSTACLE,
   WORK_PUT_AWAY,
+  RESCUE,
 )
 
 private val goesAlong = setOf(
@@ -121,6 +124,10 @@ internal class ServiceSettings(
   var tailnetLeftOff: Boolean
     get() = isOn(TAILNET_LEFT_OFF, default = false)
     set(leftOff) = write(TAILNET_LEFT_OFF, leftOff.toString())
+
+  var rescue: RescueRecord
+    get() = RescueRecord.read(database.readableDatabase.readSetting(RESCUE))
+    set(record) = write(RESCUE, record.write())
 
   var largeFilesOverMobileData: Boolean
     get() = isOn(LARGE_FILES_OVER_MOBILE_DATA, default = false)

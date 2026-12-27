@@ -3,7 +3,6 @@ package expo.modules.tsynapsenative.connection
 import android.content.Context
 import android.content.Intent
 
-private const val CONNECT = "com.tailscale.ipn.CONNECT_VPN"
 private const val DISCONNECT = "com.tailscale.ipn.DISCONNECT_VPN"
 
 internal class Tailscale(private val context: Context) {
@@ -28,5 +27,6 @@ internal class Tailscale(private val context: Context) {
 
   companion object {
     const val PACKAGE = "com.tailscale.ipn"
+    const val CONNECT = "$PACKAGE.CONNECT_VPN"
   }
 }

@@ -23,6 +23,12 @@ internal class TailnetLink(
     else -> TailnetState.OFF_WITHOUT_APP
   }
 
+  val isUp: Boolean
+    get() = tunnel.isUp
+
+  val isWanted: Boolean
+    get() = isKeptUp() && !settings.tailnetLeftOff && !tunnel.otherVpnIsActive
+
   fun isKeptUp(): Boolean = settings.connectionServiceEnabled && settings.hubIsOnTailnet && tailscale.isInstalled
 
   fun connect() {

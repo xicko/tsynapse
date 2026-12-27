@@ -17,6 +17,8 @@ import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
+import expo.modules.tsynapsenative.connection.TailscaleRescue
+import expo.modules.tsynapsenative.connection.answersOnTailnet
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.documents.Documents
@@ -221,7 +223,6 @@ internal class Services(
   )
   val neighbours = NeighbourReporter(settings, hub, root, LocalNetworks(context)::now)
   val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
-  val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice)
   private val reader = NotificationReader(context.packageManager, offers = settings::takesAnswersFromElsewhere)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
@@ -234,6 +235,17 @@ internal class Services(
     deliverLater = schedule::deliver,
   )
   private val network: NetworkWatch = NetworkWatch(context, News())
+  private val rescue = TailscaleRescue(
+    settings = settings,
+    hub = hub,
+    tailnet = tailnet,
+    root = root,
+    memory = rootMemory,
+    tailscale = AppOnPhone(Tailscale.PACKAGE, thisApp.uid),
+    hasInternet = network::hasInternet,
+    answers = ::answersOnTailnet,
+  )
+  val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice, rescue)
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   private val screenshotMemory = ScreenshotMemory(database)
   val transfers: Transfers = Transfers(
