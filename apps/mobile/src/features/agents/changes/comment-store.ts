@@ -68,6 +68,9 @@ export const useCommentStore = create<CommentState>((set) => ({
   },
 }));
 
+export const hasComments = (session: string) =>
+  useCommentStore.getState().bySession[session] !== undefined;
+
 type FileLine = LinePlace & Pick<LineComment, 'path' | 'view'>;
 
 export function isSameLine(one: FileLine, other: FileLine) {

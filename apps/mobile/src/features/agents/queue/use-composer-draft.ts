@@ -1,9 +1,10 @@
-import { addToDraft, keepKeyOfDraft } from '@/drafts/use-draft';
+import { addToDraft, hasDraft, keepKeyOfDraft } from '@/drafts/use-draft';
 import { useHub, type HubSession } from '@/hub/hub-session';
 
 import { mostAttachments, type Attached } from '../attachments/attachment';
 import { useAttachmentStore } from '../attachments/attachment-store';
 import { attachedIn, placeOf } from '../attachments/uploads';
+import { hasComments } from '../changes/comment-store';
 import { extrasOf } from '../sessions/message-request';
 import { sessionDraft } from '../sessions/session-draft';
 
@@ -13,8 +14,19 @@ type Returned = {
   readonly sentAs?: string;
 };
 
+type Hub = Pick<HubSession, 'api' | 'hubUrl'>;
+
+export function isComposerEmpty(hub: Hub, sessionId: string): boolean {
+  const name = sessionDraft(sessionId);
+  return (
+    !hasDraft(hub.hubUrl, name) &&
+    attachedIn(placeOf(hub, name)).length === 0 &&
+    !hasComments(`${hub.hubUrl}/${sessionId}`)
+  );
+}
+
 export function returnToComposer(
-  hub: Pick<HubSession, 'api' | 'hubUrl'>,
+  hub: Hub,
   sessionId: string,
   { text, attached, sentAs }: Returned,
 ): void {

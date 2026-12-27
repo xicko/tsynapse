@@ -2,6 +2,8 @@ import { act, waitFor } from '@testing-library/react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { addToDraft } from '@/drafts/use-draft';
+import { useAttachmentStore } from '@/features/agents/attachments/attachment-store';
+import { useCommentStore } from '@/features/agents/changes/comment-store';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
@@ -21,6 +23,8 @@ beforeEach(() => {
   resetPhone();
   useHubStore.setState({ hubUrl: hub.url });
 });
+
+afterEach(() => jest.useRealTimers());
 
 const draft = (name: string) => useDraftStore.getState().texts[`${hub.url}/${name}`];
 const keyOf = (name: string, text: string) =>
@@ -73,6 +77,39 @@ test('an answer that may have arrived already keeps its key and waits for an emp
   await allTaken();
   expect(draft('agent/one')).toBe('run it again');
   expect(keyOf('agent/one', 'run it again')).toBe('sent-before-1');
+});
+
+test('it also waits for pictures and comments, and comes when the field stays empty', async () => {
+  jest.useFakeTimers();
+  const pass = (millis: number) => act(() => jest.advanceTimersByTimeAsync(millis));
+  const name = `${hub.url}/agent/one`;
+  const picture = { key: 'p', name: 'a.png', mediaType: 'image/png', sizeBytes: 1, id: 'p-1' };
+  const comment = { path: 'a.ts', side: 'new', line: 1, content: 'a', note: 'why?' } as const;
+  useAttachmentStore.getState().keep(name, [picture]);
+  useCommentStore.getState().keep(`${hub.url}/one`, [comment]);
+  phone.unsentAnswers = [
+    { name: 'one/shade/1', text: 'run it again', key: 'sent-before-1', sessionId: 'one' },
+    { name: 'one/shade', text: 'and push it', key: 'sent-before-2', sessionId: 'one' },
+  ];
+  open();
+  await pass(0);
+  act(() => useAttachmentStore.getState().forget(name));
+  await pass(5_000);
+  expect(phone.unsentAnswers).toHaveLength(2);
+
+  act(() => useCommentStore.getState().keep(`${hub.url}/one`, []));
+  await pass(500);
+  act(() => useDraftStore.getState().write(name, 'typed at once'));
+  await pass(5_000);
+  expect(draft('agent/one')).toBe('typed at once');
+
+  act(() => useDraftStore.getState().forget(name));
+  await pass(1_000);
+  expect(draft('agent/one')).toBe('run it again');
+  act(() => useDraftStore.getState().forget(name));
+  await pass(1_000);
+  expect(draft('agent/one')).toBe('and push it');
+  expect(phone.unsentAnswers).toEqual([]);
 });
 
 test('an answer stays on the phone when a newer one took its place or the hub changed', async () => {
