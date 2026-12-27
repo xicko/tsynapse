@@ -38,6 +38,11 @@ msgstr "“{name}” хабаас бүх төхөөрөмжид устана."
 msgid "“{title}” pressed on {place}"
 msgstr "{place} дээр “{title}”-г дарсан"
 
+#: apps/mobile/src/features/files/on-device/shell-files.web.ts
+#, fuzzy
+msgid "\"{unread}\" could not be read."
+msgstr "“{unread}”-г уншиж чадсангүй."
+
 #: apps/mobile/src/features/agents/always/always-words.ts
 #, fuzzy
 msgid "“Always” is not possible: in Auto only what looks risky comes to you."
@@ -393,6 +398,11 @@ msgstr "{atWork, plural, one {# агент ажиллаж байна} other {# �
 #, fuzzy
 msgid "{atWork} at work"
 msgstr "{atWork} ажиллаж байна"
+
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "{available} free of {total}"
+msgstr "{total}-с {available} сул"
 
 #: apps/mobile/src/features/agents/session-state.tsx
 #, fuzzy
@@ -992,6 +1002,11 @@ msgstr "{count} нээлттэй, {failing} буюу түүнээс олон н�
 msgid "{count} open, {failing} with a problem"
 msgstr "{count} нээлттэй, {failing} нь асуудалтай"
 
+#: apps/mobile/src/features/later/planned-prompts.tsx
+#, fuzzy
+msgid "{count} planned, next: {moment}"
+msgstr "{count} төлөвлөсөн, дараагийнх нь: {moment}"
+
 #: apps/mobile/src/selection/selection-bar.tsx
 #, fuzzy
 msgid "{count} selected"
@@ -1038,6 +1053,11 @@ msgstr "{days, plural, one {# өдөр} other {# өдөр}}"
 #, fuzzy
 msgid "{days} at {time}"
 msgstr "{days}, {time} цагт"
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "{days} days"
+msgstr "{days} өдөр"
 
 #: apps/mobile/src/features/agents/approvals/decided.ts
 #, fuzzy
@@ -1133,6 +1153,11 @@ msgstr "{displayName} асаалттай хэвээр байна. {why}"
 #, fuzzy
 msgid "{displayName} is unlocked"
 msgstr "{displayName}-ийн түгжээг тайллаа"
+
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "{displayName} sends {name}"
+msgstr "{displayName} {name}-г илгээж байна"
 
 #: apps/mobile/src/features/devices/ring-rows.tsx
 #, fuzzy
@@ -1270,6 +1295,11 @@ msgstr "{total}-с {free} сул"
 msgid "{free} of {all}"
 msgstr "{all}-аас {free}"
 
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "{free}. {used}. Show the largest first"
+msgstr "{free}. {used}. Хамгийн томыг эхэнд харуулах"
+
 #: packages/ui/src/dates/parts/spans.ts
 #, fuzzy
 msgid "{from} – {to}, next day"
@@ -1382,6 +1412,11 @@ msgstr "{ignoredCount, plural, =0 {} one {Git-ийн алгасдаг # файл
 msgid "{ignoredCount, plural, one {Git ignores {names}, so it is in no commit.} other {Git ignores {names}, so they are in no commit.}}"
 msgstr "{ignoredCount, plural, one {Git {names}-г алгасдаг тул ямар ч commit дотор байхгүй.} other {Git {names}-г алгасдаг тул ямар ч commit дотор байхгүй.}}"
 
+#: apps/mobile/src/features/pages/page-computer-rows.tsx
+#, fuzzy
+msgid "{inUseNow}, a message opens it"
+msgstr "{inUseNow}, мессеж үүнийг нээнэ"
+
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "{job} fails"
@@ -1461,6 +1496,11 @@ msgstr "{left, plural, other {(# үлдсэн)}}"
 #, fuzzy
 msgid "{left} left"
 msgstr "{left} үлдсэн"
+
+#: apps/mobile/src/features/panel/now-part.tsx
+#, fuzzy
+msgid "{left} more are working"
+msgstr "Дахиад {left} ажиллаж байна"
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 #, fuzzy
@@ -1686,6 +1726,7 @@ msgstr "{name}-г үүсгэлээ"
 
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 #: apps/mobile/src/features/rules/rules-queries.ts
+#: apps/mobile/src/features/tags/tags-queries.ts
 #, fuzzy
 msgid "{name} deleted"
 msgstr "{name}-г устгалаа"
@@ -1721,6 +1762,16 @@ msgstr "чармайлт: {name}"
 msgid "{name} enabled"
 msgstr "{name} асаалттай"
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "{name} fetches it from the hub by itself."
+msgstr "{name} хабаас өөрөө татна."
+
+#: apps/mobile/src/features/folders/add-again.tsx
+#, fuzzy
+msgid "{name} gets the files of the other computers. Files that lie at {path} there go to the others, too. Nothing is deleted."
+msgstr "{name} бусад компьютерийн файлуудыг авна. Тэндхийн {path} дахь файлууд бусад руу бас очно. Юу ч устахгүй."
+
 #: apps/mobile/src/features/files/file-facts.ts
 #, fuzzy
 msgid "{name} has it since {time} ({passed})"
@@ -1747,10 +1798,30 @@ msgstr "{name} таны tailnet-д байхаа больсон."
 msgid "{name} is not connected"
 msgstr "{name} холбогдоогүй байна"
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "{name} is not connected. The hub keeps the file for it until it is back, for at most {kept}."
+msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална, дээд тал нь {kept}."
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "{name} is not connected. The hub keeps the file for it until it is back, for at most {longest}, and then for {kept} more."
+msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална, дээд тал нь {longest}, дараа нь дахиад {kept}."
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "{name} is not connected. The hub keeps the file for it until it is back."
+msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална."
+
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 #, fuzzy
 msgid "{name} is now a part of {target}."
 msgstr "{name} одоо {target}-ийн хэсэг боллоо."
+
+#: apps/mobile/src/features/pages/offer-page.ts
+#, fuzzy
+msgid "{name} is off now"
+msgstr "{name} одоо унтраалттай"
 
 #: apps/mobile/src/features/devices/wake-help.ts
 #, fuzzy
@@ -1766,6 +1837,11 @@ msgstr "{phone} дээр {name} нээгдлээ"
 #, fuzzy
 msgid "{name} is still running"
 msgstr "{name} ажилласаар байна"
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "{name} is turned on"
+msgstr "{name} аслаа"
 
 #: apps/mobile/src/features/agents/opinions/opinion-words.ts
 #, fuzzy
@@ -1809,6 +1885,7 @@ msgstr "{name} компьютер нь холбогдмогц ажиллана"
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/rules/rule-sheet.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "{name} saved"
 msgstr "{name}-г хадгаллаа"
@@ -1843,24 +1920,39 @@ msgstr "{name}-г буцаасан"
 msgid "{name} wants changes"
 msgstr "{name} өөрчлөлт хүссэн"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "{name} was changed"
+msgstr "{name} өөрчлөгдлөө"
+
 #: apps/mobile/src/features/jobs/command-yes.tsx
 #, fuzzy
 msgid "{name} was not allowed"
 msgstr "{name}-г зөвшөөрсөнгүй"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 #: apps/mobile/src/features/rules/rule-sheet.tsx
 #: apps/mobile/src/features/rules/rules-queries.ts
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "{name} was not changed"
 msgstr "{name}-г өөрчилж чадсангүй"
 
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/jobs/jobs-queries.ts
 #: apps/mobile/src/features/rules/rules-queries.ts
+#: apps/mobile/src/features/tags/tags-queries.ts
 #, fuzzy
 msgid "{name} was not deleted"
 msgstr "{name}-г устгаж чадсангүй"
+
+#: apps/mobile/src/features/files/use-chosen-entries.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#, fuzzy
+msgid "{name} was not downloaded"
+msgstr "{name}-г татаж чадсангүй"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
@@ -1976,6 +2068,11 @@ msgstr "{open} {old}."
 #, fuzzy
 msgid "{over, plural, one {The oldest one goes at the next backup and cannot come back.} other {The # oldest ones go at the next backup and cannot come back.}}"
 msgstr "{over, plural, one {Хамгийн хуучин нь дараагийн нөөцлөлтөөр устаж, буцаж ирэхгүй.} other {Хамгийн хуучин # нь дараагийн нөөцлөлтөөр устаж, буцаж ирэхгүй.}}"
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "{page} of {pages}"
+msgstr "{pages}-с {page}"
 
 #: apps/mobile/src/features/rules/rule-targets.ts
 #, fuzzy
@@ -2240,6 +2337,11 @@ msgstr "Дахин: {text}"
 msgid "{text}. Review"
 msgstr "{text}. Хянах"
 
+#: apps/mobile/src/features/files/news-line.tsx
+#, fuzzy
+msgid "{text}. Show them"
+msgstr "{text}. Харуулах"
+
 #: apps/mobile/src/navigation/connection-title.tsx
 #, fuzzy
 msgid "{text}. Show what to do"
@@ -2451,6 +2553,11 @@ msgstr "{year} оны {month}ын {date}, {weekday}"
 msgid "{what} copied"
 msgstr "{what} хуулагдлаа"
 
+#: apps/mobile/src/features/clipboard/clip-queries.ts
+#, fuzzy
+msgid "{what} deleted"
+msgstr "{what}: устгалаа"
+
 #: apps/mobile/src/features/devices/history/periods.ts
 #, fuzzy
 msgid "{what} in the last 7 days"
@@ -2476,6 +2583,11 @@ msgstr "{what}: амжилтгүй боллоо"
 msgid "{what}: not confirmed"
 msgstr "{what}: баталгаажаагүй"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "{when}, first {moment}"
+msgstr "{when}, эхнийх нь {moment}"
+
 #: apps/mobile/src/features/agents/morning/morning-parts.ts
 #, fuzzy
 msgid "{working} not done yet"
@@ -2492,6 +2604,26 @@ msgstr "#{number}-г {0} руу merge хийлээ"
 msgid "<1% used"
 msgstr "<1% ашигласан"
 
+#: apps/mobile/src/features/folders/folder-computers.tsx
+#, fuzzy
+msgid "~ is the home folder. A place that you leave empty stays as it is shown."
+msgstr "~ нь home фолдер. Хоосон орхисон байрлал харагдаж байгаагаараа үлдэнэ."
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "1 day"
+msgstr "1 өдөр"
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "1 hour"
+msgstr "1 цаг"
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "1 week"
+msgstr "1 долоо хоног"
+
 #: apps/mobile/src/features/settings/history-time.tsx
 #, fuzzy
 msgid "1 year"
@@ -2501,6 +2633,16 @@ msgstr "1 жил"
 #, fuzzy
 msgid "100% is the whole computer with every processor at work."
 msgstr "100% гэдэг нь бүх процессор нь ажиллаж буй бүтэн компьютер."
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "3 days"
+msgstr "3 өдөр"
+
+#: apps/mobile/src/features/files/keep-for.tsx
+#, fuzzy
+msgid "30 days"
+msgstr "30 өдөр"
 
 #: apps/mobile/src/features/devices/history/periods.ts
 #: apps/mobile/src/features/notifications/time-range.ts
@@ -2585,6 +2727,12 @@ msgstr "Устсан бүртгэл"
 msgid "A deleted or replaced file stays 30 days on the other computers, in .stversions in the same folder."
 msgstr "Устгасан эсвэл сольсон файл бусад компьютер дээр ижил фолдерын .stversions дотор 30 өдөр хадгалагдана."
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#: apps/mobile/src/features/folders/not-a-backup.tsx
+#, fuzzy
+msgid "A deletion on one computer deletes the file on all."
+msgstr "Нэг компьютер дээр устгавал файл бүгдээс нь устана."
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "A device goes off"
@@ -2624,6 +2772,11 @@ msgstr "Ноорогийг хараахан merge хийх боломжгүй."
 #, fuzzy
 msgid "A failed check, or a comment of somebody who may write to the repository, goes to the agent that made the pull request."
 msgstr "Амжилтгүй шалгалт эсвэл repository-д бичих эрхтэй хүний сэтгэгдэл pull request-ийг хийсэн агентад очно."
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "A file can have up to {bytes}. \"{name}\" is larger."
+msgstr "Файл {bytes} хүртэл байж болно. “{name}” түүнээс том байна."
 
 #: apps/mobile/src/features/agents/attachments/prepare.ts
 #, fuzzy
@@ -2690,6 +2843,11 @@ msgstr "алга болсон ажил амжилтгүй болоход"
 msgid "a job that is gone is done"
 msgstr "алга болсон ажил дуусахад"
 
+#: apps/mobile/src/features/clipboard/secret-names.ts
+#, fuzzy
+msgid "a key"
+msgstr "түлхүүр"
+
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "A kind of login sends at most 3 messages a day for each computer. The list has all of them."
@@ -2735,6 +2893,11 @@ msgstr "{app}-ийн мэдэгдэл ирэхэд"
 msgid "a message of {app} with “{words}” comes"
 msgstr "{app}-с “{words}” гэсэн мэдэгдэл ирэхэд"
 
+#: apps/mobile/src/features/pages/page-computer-rows.tsx
+#, fuzzy
+msgid "A message there opens it"
+msgstr "Тэнд ирсэн мессеж үүнийг нээнэ"
+
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
 msgid "a message with “{words}” comes"
@@ -2760,11 +2923,27 @@ msgstr "Шинэ компьютерийг энэ утасны дэлгэц дэ�
 msgid "A new worktree with the files as they are now, without what Git ignores, such as .env."
 msgstr "Одоогийн файлуудтай шинэ worktree. .env зэрэг Git-ийн алгасдаг зүйл орохгүй."
 
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "A number of times"
+msgstr "Тодорхой удаа"
+
+#: apps/mobile/src/features/clipboard/secret-names.ts
+#, fuzzy
+msgid "a one-time code"
+msgstr "нэг удаагийн код"
+
 #: apps/mobile/src/features/agents/worktrees/worktree-choice.tsx
 #, fuzzy
 msgid "A part of its name"
 msgstr "Нэрийн хэсэг"
 
+#: apps/mobile/src/features/clipboard/secret-names.ts
+#, fuzzy
+msgid "a password"
+msgstr "нууц үг"
+
+#: apps/mobile/src/features/clipboard/share-switch.tsx
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "A password of plain words goes along"
@@ -2784,6 +2963,11 @@ msgstr "Утсыг компьютерээр дамжуулан удирддаг.
 #, fuzzy
 msgid "A picture stays an hour in memory. Nobody looks for a password in it."
 msgstr "Зураг санах ойд нэг цаг хадгалагдана. Дотор нь нууц үг байгаа эсэхийг хэн ч шалгадаггүй."
+
+#: apps/mobile/src/features/clipboard/pin-note.ts
+#, fuzzy
+msgid "A pinned text stays on the disk of the hub and in its backups."
+msgstr "Бэхэлсэн текст хабын диск болон нөөцлөлтөд үлдэнэ."
 
 #: apps/mobile/src/features/agents/approvals/asked-kind.ts
 #, fuzzy
@@ -2840,10 +3024,20 @@ msgstr "Дүрэм нь аппын эсвэл тодорхой тексттэй 
 msgid "A rule of the repository holds the merge back, for example a review or a check that is missing."
 msgstr "Repository-ийн дүрэм merge хийхийг саатуулж байна, жишээ нь хийгдээгүй хяналт эсвэл шалгалт."
 
+#: apps/mobile/src/features/clipboard/secret-names.ts
+#, fuzzy
+msgid "a secret"
+msgstr "нууц мэдээлэл"
+
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "A session that exists keeps what it has. You can choose something else for each new one."
 msgstr "Байгаа session хэвээрээ үлдэнэ. Шинэ session бүрд өөр зүйл сонгож болно."
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "A session that is there already"
+msgstr "Аль хэдийн байгаа session"
 
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-words.ts
 #, fuzzy
@@ -2869,6 +3063,11 @@ msgstr "алга болсон тагт хүргэхэд"
 #, fuzzy
 msgid "A test build brings none. THIRD_PARTY.md in the source names the libraries."
 msgstr "Туршилтын хувилбарт байдаггүй. Эх код дахь THIRD_PARTY.md-д сангууд нэрлэгдсэн."
+
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#, fuzzy
+msgid "A text has at most 100 KB. Send it as a file."
+msgstr "Текст дээд тал нь 100 KB байна. Файлаар илгээнэ үү."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
@@ -2955,6 +3154,16 @@ msgstr "ADB портыг хадгаллаа"
 msgid "Add"
 msgstr "Нэмэх"
 
+#: apps/mobile/src/features/folders/add-again.tsx
+#, fuzzy
+msgid "Add {name} to {folder} again"
+msgstr "{name}-г {folder} дээр дахин нэмэх"
+
+#: apps/mobile/src/features/folders/add-again.tsx
+#, fuzzy
+msgid "Add {name} to {folder} again?"
+msgstr "{name}-г {folder} дээр дахин нэмэх үү?"
+
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 #, fuzzy
 msgid "Add a block rule"
@@ -2987,12 +3196,18 @@ msgstr "Дүрэм нэмэх"
 msgid "Add a widget"
 msgstr "Виджет нэмэх"
 
+#: apps/mobile/src/features/folders/add-again.tsx
+#, fuzzy
+msgid "Add again"
+msgstr "Дахин нэмэх"
+
 #: apps/mobile/src/features/devices/programs/programs-words.ts
 #, fuzzy
 msgid "Add it with the plus under Devices."
 msgstr "Төхөөрөмж доторх нэмэх тэмдгээр нэмнэ үү."
 
 #: apps/mobile/src/features/agents/start/start-screen.tsx
+#: apps/mobile/src/features/files/search/search-screen.tsx
 #, fuzzy
 msgid "Add one with the plus under Devices."
 msgstr "Төхөөрөмж доторх нэмэх тэмдгээр нэгийг нэмнэ үү."
@@ -3027,6 +3242,12 @@ msgstr "Хүлээж буй агентын виджет нэмэх"
 msgid "Add the widget for commands"
 msgstr "Command-ын виджет нэмэх"
 
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Added"
+msgstr "Нэмсэн"
+
 #: apps/mobile/src/features/connect/add-device-sheet.tsx
 #, fuzzy
 msgid "Address"
@@ -3041,6 +3262,11 @@ msgstr "Bark-ийн хаяг"
 #, fuzzy
 msgid "Address to check"
 msgstr "Шалгах хаяг"
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "After 3 failed runs in a row it stops and tells you."
+msgstr "Дараалан 3 удаа амжилтгүй болбол зогсоод танд мэдэгдэнэ."
 
 #: apps/mobile/src/features/problems/problem-topics.ts
 #, fuzzy
@@ -3134,6 +3360,7 @@ msgstr "агентууд"
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
 #: apps/mobile/src/navigation/tabs.ts
 #, fuzzy
 msgid "Agents"
@@ -3620,6 +3847,11 @@ msgstr "Android үүнийг суулгасангүй: {detail}."
 msgid "Android did not install it."
 msgstr "Android үүнийг суулгасангүй."
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Android did not let the app write. Cancel and try again."
+msgstr "Android аппад бичихийг зөвшөөрсөнгүй. Цуцлаад дахин оролдоно уу."
+
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 #, fuzzy
 msgid "Android did not show the bubble"
@@ -3650,10 +3882,20 @@ msgstr "Android одоо англи хэлийг татаж байна"
 msgid "Android hides one-time codes. The hub gets only the sender."
 msgstr "Android нэг удаагийн кодыг нуудаг. Хаб зөвхөн илгээгчийг авна."
 
+#: apps/mobile/src/features/clipboard/send-tile-row.tsx
+#, fuzzy
+msgid "Android lets you add it yourself"
+msgstr "Android дээр та өөрөө нэмж болно"
+
 #: apps/mobile/src/features/services/phone-troubles.ts
 #, fuzzy
 msgid "Android may stop tsynapse in the background"
 msgstr "Android арын горимд ажиллаж буй tsynapse-г зогсоож магадгүй"
+
+#: apps/mobile/src/features/share/share-receiver.tsx
+#, fuzzy
+msgid "Android passes on at most 100,000 characters of a text. Share a longer one as a file."
+msgstr "Android текстээс дээд тал нь 100,000 тэмдэгт дамжуулдаг. Үүнээс урт бол файлаар хуваалцана уу."
 
 #: apps/mobile/src/features/remote/shell-screen.tsx
 #, fuzzy
@@ -3690,6 +3932,11 @@ msgstr "Энэ портыг ADB биш, энэ утасны өөр апп аши
 msgid "another computer"
 msgstr "өөр компьютер"
 
+#: apps/mobile/src/features/folders/folder-card.tsx
+#, fuzzy
+msgid "Another computer"
+msgstr "Өөр компьютер"
+
 #: apps/mobile/src/features/devices/wake-help.ts
 #, fuzzy
 msgid "Another computer will try"
@@ -3701,6 +3948,7 @@ msgid "Another day and time…"
 msgstr "Өөр өдөр, цаг…"
 
 #: apps/mobile/src/features/agents/use-computers.ts
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
 #, fuzzy
 msgid "another device"
 msgstr "өөр төхөөрөмж"
@@ -3908,6 +4156,11 @@ msgstr "Аппууд"
 msgid "Apps for agents"
 msgstr "Агентуудад нээлттэй аппууд"
 
+#: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
+#, fuzzy
+msgid "Apps that send without asking"
+msgstr "Асуухгүй илгээдэг аппууд"
+
 #: packages/ui/src/dates/names.ts
 #, fuzzy
 msgid "Apr"
@@ -3939,6 +4192,11 @@ msgstr "Архивласан"
 #, fuzzy
 msgid "Archived: not in the list. It comes back with the next message."
 msgstr "Архивласан: жагсаалтад байхгүй. Дараагийн мессежээр буцаж ирнэ."
+
+#: apps/mobile/src/features/files/files-screen.tsx
+#, fuzzy
+msgid "Arrived"
+msgstr "Ирсэн"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #, fuzzy
@@ -3998,6 +4256,7 @@ msgstr "Асмагц нь"
 
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
 #, fuzzy
 msgid "Ask"
 msgstr "Асуух"
@@ -4019,6 +4278,7 @@ msgid "Ask {displayName} again"
 msgstr "{displayName}-с дахин асуух"
 
 #: apps/mobile/src/features/agents/unpushed/computer-work.tsx
+#: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
 #: apps/mobile/src/features/nodes/computer-answer.tsx
 #, fuzzy
 msgid "Ask again"
@@ -4028,6 +4288,11 @@ msgstr "Дахин асуух"
 #, fuzzy
 msgid "Ask again about {line}"
 msgstr "{line}: дахин асуудаг болгох"
+
+#: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
+#, fuzzy
+msgid "Ask again for {name}"
+msgstr "{name}: дахин асуудаг болгох"
 
 #: apps/mobile/src/features/settings/lock-setting.tsx
 #, fuzzy
@@ -4150,6 +4415,7 @@ msgstr "Компьютерээс асууж байна…"
 
 #: apps/mobile/src/features/devices/presence-sheet.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
+#: apps/mobile/src/features/panel/now-part.tsx
 #: apps/mobile/src/features/services/iphone-messages.tsx
 #, fuzzy
 msgid "Asking the hub…"
@@ -4166,6 +4432,7 @@ msgid "Asking what it can do"
 msgstr "Юу хийж чадахыг нь асууж байна"
 
 #: apps/mobile/src/features/agents/accounts/accounts-screen.tsx
+#: apps/mobile/src/features/panel/limits-part.tsx
 #, fuzzy
 msgid "Asking your computers…"
 msgstr "Таны компьютеруудаас асууж байна…"
@@ -4360,6 +4627,7 @@ msgid "Axolotl"
 msgstr "Аксолотль"
 
 #: apps/mobile/src/features/agents/approvals/plan-bar.tsx
+#: apps/mobile/src/features/panel/panel.web.tsx
 #: apps/mobile/src/features/remote/quick-actions.ts
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #: apps/mobile/src/navigation/back-button.tsx
@@ -4394,6 +4662,11 @@ msgstr "Өөрийнх нь төсөл рүү буцаах"
 #, fuzzy
 msgid "Back to the agent"
 msgstr "Агент руу буцах"
+
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "Back to the file"
+msgstr "Файл руу буцах"
 
 #: apps/mobile/src/features/agents/helpers/helper-screen.tsx
 #, fuzzy
@@ -4506,6 +4779,11 @@ msgstr "Батарейны хэрэглээ"
 #, fuzzy
 msgid "Battery: {battery}"
 msgstr "Батарей: {battery}"
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "because you stopped the app"
+msgstr "та аппыг зогсоосон тул"
 
 #: apps/mobile/src/features/agents/helpers/helper-row.tsx
 #, fuzzy
@@ -4691,6 +4969,9 @@ msgstr "Хуулбар хадгалах боломжтой"
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/panel/panel-question.tsx
+#: apps/mobile/src/features/tags/write-sticker.tsx
 #, fuzzy
 msgid "Cancel"
 msgstr "Цуцлах"
@@ -4715,6 +4996,11 @@ msgstr "Одоо хариулж чадахгүй. Чадах хүртэл нь �
 msgid "Cannot be opened now: {missing}"
 msgstr "Одоо нээх боломжгүй: {missing}"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Cannot reach {names}."
+msgstr "{names} руу холбогдож чадахгүй байна."
+
 #: apps/mobile/src/features/devices/characters/characters.ts
 #, fuzzy
 msgid "Capybara"
@@ -4726,6 +5012,7 @@ msgid "Caracal"
 msgstr "Каракал"
 
 #: apps/mobile/src/features/agents/steering/session-settings-sheet.tsx
+#: apps/mobile/src/features/folders/folder-card.tsx
 #, fuzzy
 msgid "Change"
 msgstr "Өөрчлөх"
@@ -4734,6 +5021,17 @@ msgstr "Өөрчлөх"
 #, fuzzy
 msgid "Change {label}"
 msgstr "{label}-г өөрчлөх"
+
+#: apps/mobile/src/features/folders/folder-card.tsx
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Change {name}"
+msgstr "{name}-г өөрчлөх"
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Change a planned prompt"
+msgstr "Төлөвлөсөн prompt-ыг өөрчлөх"
 
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 #, fuzzy
@@ -4804,6 +5102,7 @@ msgstr "Хэн хариулахыг өөрчлөх. {words}"
 #: apps/mobile/src/features/agents/changes/changed-files.tsx
 #: apps/mobile/src/features/agents/changes/file-fold.tsx
 #: apps/mobile/src/features/agents/sessions/steps/diff-view.tsx
+#: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #, fuzzy
 msgid "Changed"
 msgstr "Өөрчлөгдсөн"
@@ -4839,6 +5138,11 @@ msgstr "Юу ч өөрчлөөгүй · {time}"
 #, fuzzy
 msgid "Changes"
 msgstr "Өөрчлөлтүүд"
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Changes are noticed here only once a day. This computer cannot watch more files."
+msgstr "Энд өөрчлөлтийг өдөрт нэг л удаа мэднэ. Энэ компьютер үүнээс олон файл хянаж чадахгүй."
 
 #: apps/mobile/src/features/agents/names.ts
 #, fuzzy
@@ -4916,6 +5220,7 @@ msgstr "чат"
 #: apps/mobile/src/features/devices/device-now.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
 #: apps/mobile/src/features/hub-status/status-facts.ts
+#: apps/mobile/src/features/share/share-sheet.tsx
 #: apps/mobile/src/navigation/tabs.ts
 #, fuzzy
 msgid "Chat"
@@ -5013,6 +5318,11 @@ msgstr "“Бүх яриа бөмбөлөг болж болно”-г сонго
 msgid "Choose “Always…” when an agent asks for one, and it comes here."
 msgstr "Агент асуухад “Үргэлж…”-г сонговол энд орно."
 
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Choose {name} again"
+msgstr "{name}-г дахин сонгох"
+
 #: apps/mobile/src/features/notes/notes-screen.tsx
 #, fuzzy
 msgid "Choose a chat"
@@ -5034,7 +5344,13 @@ msgstr "Компьютер сонгох"
 msgid "Choose a computer."
 msgstr "Компьютер сонгоно уу."
 
+#: apps/mobile/src/features/later/later-draft.ts
+#, fuzzy
+msgid "Choose a day and a time."
+msgstr "Өдөр, цагаа сонгоно уу."
+
 #: apps/mobile/src/features/jobs/job-draft.ts
+#: apps/mobile/src/features/later/later-draft.ts
 #, fuzzy
 msgid "Choose a day."
 msgstr "Өдөр сонгоно уу."
@@ -5048,6 +5364,16 @@ msgstr "Төхөөрөмж сонгоно уу"
 #, fuzzy
 msgid "Choose a device."
 msgstr "Төхөөрөмж сонгоно уу."
+
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Choose a file"
+msgstr "Файл сонгоно уу"
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Choose a folder"
+msgstr "Фолдер сонгох"
 
 #: apps/mobile/src/features/jobs/jobs-screen.tsx
 #, fuzzy
@@ -5074,6 +5400,11 @@ msgstr "Утас сонгоно уу."
 msgid "Choose a rule"
 msgstr "Дүрэм сонгоно уу"
 
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "Choose a small folder and the computers that hold it."
+msgstr "Жижиг фолдер болон түүнийг хадгалах компьютеруудыг сонгоно уу."
+
 #: apps/mobile/src/features/rules/rule-draft.ts
 #, fuzzy
 msgid "Choose a tag."
@@ -5099,10 +5430,41 @@ msgstr "Агент сонгоно уу"
 msgid "Choose another"
 msgstr "Өөр сонголт хийх"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Choose at least one computer."
+msgstr "Дор хаяж нэг компьютер сонгоно уу."
+
 #: apps/mobile/src/features/jobs/schedule/schedule.ts
 #, fuzzy
 msgid "Choose at least one day."
 msgstr "Дор хаяж нэг өдөр сонгоно уу."
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Choose at least two computers."
+msgstr "Дор хаяж хоёр компьютер сонгоно уу."
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Choose file"
+msgstr "Файл сонгох"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Choose files"
+msgstr "Файл сонгох"
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Choose files or drop them here"
+msgstr "Файл сонгоно уу, эсвэл энд чирж оруулна уу"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Choose folder"
+msgstr "Фолдер сонгох"
 
 #: apps/mobile/src/features/settings/new-agents.tsx
 #, fuzzy
@@ -5114,10 +5476,20 @@ msgstr "Компьютерт сонгох"
 msgid "Choose it when it is on"
 msgstr "Асмагц нь сонгох"
 
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Choose more files"
+msgstr "Дахиад файл сонгох"
+
 #: apps/mobile/src/features/devices/programs/set-up/offer-list.tsx
 #, fuzzy
 msgid "Choose none"
 msgstr "Алийг нь ч сонгохгүй"
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Choose other places"
+msgstr "Өөр байрлал сонгох"
 
 #: apps/mobile/src/features/services/screenshots/screenshots-section.tsx
 #, fuzzy
@@ -5148,6 +5520,11 @@ msgstr "{done}-с үргэлжлүүлэхийн тулд ижил файлыг 
 #, fuzzy
 msgid "Choose the time on the next page, with the calendar button."
 msgstr "Дараагийн хуудсан дээр хуанлийн товчоор цагаа сонгоно уу."
+
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "Choose this tag in a rule, under Schedules, Rules."
+msgstr "Хуваарь, Дүрэм дотор дүрэмдээ энэ тагийг сонгоно уу."
 
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 #, fuzzy
@@ -5184,10 +5561,21 @@ msgstr "Зөвхөн Claude, таны хязгаарт тооцогдоно"
 msgid "Clean up"
 msgstr "Цэвэрлэгээ"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Clear"
+msgstr "Арилгах"
+
+#: apps/mobile/src/features/files/list-caption.tsx
 #: apps/mobile/src/features/notifications/active-filters.tsx
 #, fuzzy
 msgid "Clear all"
 msgstr "Бүгдийг арилгах"
+
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+#, fuzzy
+msgid "Clear all files that arrived"
+msgstr "Ирсэн бүх файлыг арилгах"
 
 #: apps/mobile/src/features/remote/command-history-sheet.tsx
 #, fuzzy
@@ -5199,13 +5587,35 @@ msgstr "Түүхийг арилгах"
 msgid "Clear output"
 msgstr "Гаралтыг арилгах"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Clear the list of what was sent"
+msgstr "Илгээсэн зүйлсийн жагсаалтыг арилгах"
+
 #: apps/mobile/src/selection/selection-bar.tsx
 #, fuzzy
 msgid "Clear the selection"
 msgstr "Сонголтыг арилгах"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Clear this list?"
+msgstr "Энэ жагсаалтыг арилгах уу?"
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Clear…"
+msgstr "Арилгах…"
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "Clipboard"
+msgstr "Clipboard"
+
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
+#: apps/mobile/src/features/files/view/picture-viewer.tsx
 #: apps/mobile/src/releases/update-sheet.tsx
 #, fuzzy
 msgid "Close"
@@ -5482,6 +5892,11 @@ msgstr "Commit хийх…"
 msgid "commits not counted"
 msgstr "commit-ыг тоолоогүй"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Comparing the files…"
+msgstr "Файлуудыг харьцуулж байна…"
+
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
 #, fuzzy
@@ -5505,6 +5920,7 @@ msgstr "Бүрэлдэхүүн хэсгүүд"
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #: apps/mobile/src/features/services/screenshots/screenshots-section.tsx
 #: apps/mobile/src/features/settings/computer-policy-sheet.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #: apps/mobile/src/palette/entry-row.web.tsx
 #, fuzzy
 msgid "Computer"
@@ -5528,6 +5944,7 @@ msgid "computers"
 msgstr "компьютерууд"
 
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
+#: apps/mobile/src/features/folders/folder-computers.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
@@ -5538,6 +5955,16 @@ msgstr "Компьютерууд"
 #, fuzzy
 msgid "Computers of your tailnet can control this phone."
 msgstr "Таны tailnet-ийн компьютерууд энэ утсыг удирдаж чадна."
+
+#: apps/mobile/src/features/clipboard/pictures-switch.tsx
+#, fuzzy
+msgid "Computers send them by themselves"
+msgstr "Компьютерууд өөрсдөө илгээнэ"
+
+#: apps/mobile/src/features/folders/not-ready.tsx
+#, fuzzy
+msgid "Computers that cannot hold one yet"
+msgstr "Одоогоор хадгалж чадахгүй компьютерууд"
 
 #: apps/mobile/src/features/devices/devices-screen.tsx
 #, fuzzy
@@ -5681,6 +6108,16 @@ msgstr "Холболт тасарлаа, дахин оролдож байна…
 msgid "Connects with the next action"
 msgstr "Дараагийн үйлдлээр холбогдоно"
 
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Continue"
+msgstr "Үргэлжлүүлэх"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Continue {name}"
+msgstr "{name}-г үргэлжлүүлэх"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Control phones"
@@ -5702,16 +6139,45 @@ msgstr "tsynapse-с гадуур, жишээ нь терминалд эхлүү�
 msgid "Copied"
 msgstr "Хууллаа"
 
+#: apps/mobile/src/features/panel/panel-list.web.tsx
+#: apps/mobile/src/features/panel/panel.web.tsx
 #: apps/mobile/src/navigation/tabs.ts
 #, fuzzy
 msgctxt "the page with what was copied"
 msgid "Copied"
 msgstr "Хуулсан"
 
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "Copied for your other devices"
+msgstr "Бусад төхөөрөмжид тань зориулж хууллаа"
+
+#: apps/mobile/src/features/clipboard/picture-row.tsx
+#, fuzzy
+msgid "Copied picture"
+msgstr "Хуулсан зураг"
+
+#: apps/mobile/src/features/clipboard/clip-queries.ts
+#: apps/mobile/src/features/clipboard/clip-row.tsx
+#, fuzzy
+msgid "Copied text"
+msgstr "Хуулсан текст"
+
+#: apps/mobile/src/features/panel/use-panel-lists.ts
+#, fuzzy
+msgid "copied texts"
+msgstr "хуулсан текстүүд"
+
 #: apps/mobile/src/features/settings/panel-shortcut.web.tsx
 #, fuzzy
 msgid "Copied texts"
 msgstr "Хуулсан текстүүд"
+
+#: apps/mobile/src/features/clipboard/copy-clip.ts
+#: apps/mobile/src/features/clipboard/use-copy-picture.ts
+#, fuzzy
+msgid "Copied. You can paste it here now"
+msgstr "Хууллаа. Одоо энд буулгаж болно"
 
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 #, fuzzy
@@ -5740,9 +6206,13 @@ msgstr "Мессежийг хуулна"
 
 #: apps/mobile/src/components/app-error-boundary.tsx
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
+#: apps/mobile/src/features/clipboard/clip-row.tsx
+#: apps/mobile/src/features/clipboard/picture-row.tsx
+#: apps/mobile/src/features/clipboard/pin-row.tsx
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
 #: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/notes/note-menu.ts
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
 #, fuzzy
 msgid "Copy"
 msgstr "Хуулах"
@@ -5788,6 +6258,11 @@ msgstr "Баримтыг хуулах"
 msgid "Copy IP"
 msgstr "IP хуулах"
 
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "Copy it"
+msgstr "Хуулах"
+
 #: apps/mobile/src/features/notes/note-row.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #, fuzzy
@@ -5795,6 +6270,7 @@ msgid "Copy message"
 msgstr "Мессежийг хуулах"
 
 #: apps/mobile/src/features/devices/use-device-menu.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #, fuzzy
 msgid "Copy name"
 msgstr "Нэрийг хуулах"
@@ -5808,6 +6284,11 @@ msgstr "Саналыг хуулах"
 #, fuzzy
 msgid "Copy output"
 msgstr "Гаралтыг хуулах"
+
+#: apps/mobile/src/features/clipboard/send-tile-row.tsx
+#, fuzzy
+msgid "Copy something, pull them down and press “Send what I copied”."
+msgstr "Ямар нэг юм хуулаад, шуурхай тохиргоог доош татаж, “Хуулснаа илгээх”-г дарна уу."
 
 #: apps/mobile/src/features/notifications/notification-details.tsx
 #: apps/mobile/src/features/notifications/notification-menu.ts
@@ -5853,6 +6334,7 @@ msgstr "Холбоосыг хуулах"
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
+#: apps/mobile/src/features/files/search/use-found-file-menu.ts
 #, fuzzy
 msgid "Copy the path"
 msgstr "Замыг хуулах"
@@ -5861,6 +6343,11 @@ msgstr "Замыг хуулах"
 #, fuzzy
 msgid "Copy the pushed branch"
 msgstr "Push хийсэн branch-ийг хуулах"
+
+#: apps/mobile/src/features/clipboard/take-copies-row.tsx
+#, fuzzy
+msgid "Copy to this phone"
+msgstr "Энэ утсанд хуулах"
 
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 #, fuzzy
@@ -5913,10 +6400,17 @@ msgid "Could not compare the folder"
 msgstr "Фолдерыг харьцуулж чадсангүй"
 
 #: apps/mobile/src/components/copy-text.ts
+#: apps/mobile/src/features/clipboard/copy-clip.ts
+#: apps/mobile/src/features/clipboard/use-copy-picture.ts
 #: apps/mobile/src/features/devices/copy-button.tsx
 #, fuzzy
 msgid "Could not copy"
 msgstr "Хуулж чадсангүй"
+
+#: apps/mobile/src/features/page-view/page-file.web.ts
+#, fuzzy
+msgid "Could not download the page"
+msgstr "Хуудсыг татаж чадсангүй"
 
 #: apps/mobile/src/features/devices/running/end-program.ts
 #, fuzzy
@@ -5939,12 +6433,18 @@ msgstr "Хэнээс асууж болохыг мэдэж чадсангүй"
 msgid "Could not forget the list"
 msgstr "Жагсаалтыг мартаж чадсангүй"
 
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "Could not get {name}"
+msgstr "{name}-г авч чадсангүй"
+
 #: apps/mobile/src/features/agents/pages/document-of-agent.tsx
 #, fuzzy
 msgid "Could not get the document"
 msgstr "Баримтыг авч чадсангүй"
 
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
+#: apps/mobile/src/features/files/page/file-page.tsx
 #, fuzzy
 msgid "Could not get the page"
 msgstr "Хуудсыг авч чадсангүй"
@@ -5974,6 +6474,11 @@ msgstr "Бүртгэлүүдийг ачаалж чадсангүй"
 #, fuzzy
 msgid "Could not load agents"
 msgstr "Агентуудыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Could not load files"
+msgstr "Файлуудыг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/rules/rule-screen.tsx
 #, fuzzy
@@ -6049,6 +6554,16 @@ msgstr "Төхөөрөмжийг ачаалж чадсангүй"
 #, fuzzy
 msgid "Could not load the file"
 msgstr "Файлыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Could not load the files in it"
+msgstr "Доторх файлуудыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "Could not load the folders"
+msgstr "Фолдеруудыг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/agents/helpers/helper-screen.tsx
 #, fuzzy
@@ -6151,10 +6666,25 @@ msgstr "Тохиргоог ачаалж чадсангүй"
 msgid "Could not load the terminal"
 msgstr "Терминалыг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Could not load these files"
+msgstr "Эдгээр файлыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/files/file-details.tsx
+#, fuzzy
+msgid "Could not load this file"
+msgstr "Энэ файлыг ачаалж чадсангүй"
+
 #: apps/mobile/src/features/notifications/notification-view.tsx
 #, fuzzy
 msgid "Could not load this notification"
 msgstr "Энэ мэдэгдлийг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/panel/now-part.tsx
+#, fuzzy
+msgid "Could not load what goes on"
+msgstr "Юу болж байгааг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/security/security-screen.tsx
 #, fuzzy
@@ -6186,6 +6716,21 @@ msgstr "Агентын хийсэн зүйлсийг ачаалж чадсанг
 msgid "Could not load what was said next."
 msgstr "Дараа юу хэлснийг ачаалж чадсангүй."
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Could not load what was sent"
+msgstr "Илгээсэн зүйлсийг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "Could not load what you copied"
+msgstr "Хуулсан зүйлсийг тань ачаалж чадсангүй"
+
+#: apps/mobile/src/features/panel/panel-list.web.tsx
+#, fuzzy
+msgid "Could not load what you copied."
+msgstr "Хуулсан зүйлсийг ачаалж чадсангүй."
+
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
 #, fuzzy
 msgid "Could not load what your agents made"
@@ -6196,13 +6741,25 @@ msgstr "Агентуудын тань хийсэн зүйлсийг ачаалж
 msgid "Could not load where you are"
 msgstr "Та хаана байгааг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#: apps/mobile/src/features/panel/copied-part.web.tsx
+#, fuzzy
+msgid "Could not load your clipboard"
+msgstr "Clipboard-ыг тань ачаалж чадсангүй"
+
 #: apps/mobile/src/features/agents/skills/skills-screen.tsx
 #: apps/mobile/src/features/agents/start/start-screen.tsx
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
+#: apps/mobile/src/features/files/search/search-screen.tsx
 #: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #, fuzzy
 msgid "Could not load your computers"
 msgstr "Компьютеруудыг тань ачаалж чадсангүй"
+
+#: apps/mobile/src/features/tags/tags-screen.tsx
+#, fuzzy
+msgid "Could not load your tags"
+msgstr "Тагуудыг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/agents/start/start-screen.tsx
 #, fuzzy
@@ -6295,6 +6852,21 @@ msgstr "Хадгалж чадсангүй"
 msgid "Could not search"
 msgstr "Хайж чадсангүй"
 
+#: apps/mobile/src/features/page-view/page-file.ts
+#, fuzzy
+msgid "Could not share the page"
+msgstr "Хуудсыг хуваалцаж чадсангүй"
+
+#: apps/mobile/src/features/page-view/page-frame.tsx
+#, fuzzy
+msgid "Could not show the page"
+msgstr "Хуудсыг харуулж чадсангүй"
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "Could not show the PDF"
+msgstr "PDF-г харуулж чадсангүй"
+
 #: apps/mobile/src/features/devices/not-back/not-back-queries.ts
 #, fuzzy
 msgid "Could not start {name}"
@@ -6372,6 +6944,11 @@ msgstr "Өдөр"
 msgid "Day {dayOfMonth} of every month at {time}"
 msgstr "Сар бүрийн {dayOfMonth}-нд {time} цагт"
 
+#: apps/mobile/src/features/later/when-fields.tsx
+#, fuzzy
+msgid "Day and time"
+msgstr "Өдөр, цаг"
+
 #: apps/mobile/src/features/jobs/job-text.ts
 #, fuzzy
 msgid "Day count"
@@ -6425,6 +7002,12 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/clipboard/clip-row.tsx
+#: apps/mobile/src/features/clipboard/picture-row.tsx
+#: apps/mobile/src/features/clipboard/search-row.tsx
+#: apps/mobile/src/features/files/entry-actions.tsx
+#: apps/mobile/src/features/files/use-chosen-entries.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/jobs/job-card.tsx
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 #: apps/mobile/src/features/notes/note-row.tsx
@@ -6432,9 +7015,12 @@ msgstr "Үндсэн модель"
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #: apps/mobile/src/features/notifications/notification-row.tsx
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
+#: apps/mobile/src/features/panel/panel-row.web.tsx
+#: apps/mobile/src/features/panel/use-panel-actions.ts
 #: apps/mobile/src/features/rules/rule-card.tsx
 #: apps/mobile/src/features/rules/use-rule-menu.ts
 #: apps/mobile/src/features/settings/history-time.tsx
+#: apps/mobile/src/features/tags/tag-row.tsx
 #, fuzzy
 msgid "Delete"
 msgstr "Устгах"
@@ -6461,10 +7047,30 @@ msgstr "{name}-г устгах уу?"
 msgid "Delete {over}"
 msgstr "{over}-г устгах"
 
+#: apps/mobile/src/features/clipboard/search-row.tsx
+#, fuzzy
+msgid "Delete all"
+msgstr "Бүгдийг устгах"
+
+#: apps/mobile/src/features/clipboard/search-row.tsx
+#, fuzzy
+msgid "Delete all of it?"
+msgstr "Бүгдийг устгах уу?"
+
+#: apps/mobile/src/features/panel/use-panel-actions.ts
+#, fuzzy
+msgid "Delete everything that is not pinned, on all your devices?"
+msgstr "Бэхлээгүй бүгдийг бүх төхөөрөмжөөсөө устгах уу?"
+
 #: apps/mobile/src/features/notes/note-row.tsx
 #, fuzzy
 msgid "Delete for both"
 msgstr "Хоёуланд нь устгах"
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "Delete from the hub after"
+msgstr "Хабаас устгах хугацаа"
 
 #: apps/mobile/src/features/notes/note-row.tsx
 #, fuzzy
@@ -6538,6 +7144,12 @@ msgstr "remote дээр устсан"
 msgid "delivered"
 msgstr "хүргэсэн"
 
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Delivery"
+msgstr "Хүргэлт"
+
 #: apps/mobile/src/features/agents/approvals/decided.ts
 #, fuzzy
 msgid "Denied"
@@ -6562,10 +7174,16 @@ msgstr "Компьютерийн апп"
 
 #: apps/mobile/src/components/app-error-boundary.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #, fuzzy
 msgid "Details"
 msgstr "Дэлгэрэнгүй"
+
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "Details, download and share"
+msgstr "Дэлгэрэнгүй, татах, хуваалцах"
 
 #: apps/mobile/src/features/services/wireless-adb/wireless-adb-section.tsx
 #, fuzzy
@@ -6609,6 +7227,7 @@ msgstr "төхөөрөмжүүд"
 
 #: apps/mobile/src/features/hub-status/status-facts.ts
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
+#: apps/mobile/src/features/panel/devices-part.tsx
 #: apps/mobile/src/features/remote/obstacles.ts
 #: apps/mobile/src/features/services/widgets-section.tsx
 #: apps/mobile/src/navigation/tabs.ts
@@ -6666,6 +7285,11 @@ msgstr "Эхэлсэнгүй: шалтгааныг хэлээгүй"
 msgid "Direct"
 msgstr "Шууд"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "directly"
+msgstr "шууд"
+
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #, fuzzy
 msgid "Discard"
@@ -6707,6 +7331,11 @@ msgstr "Хабын диск"
 #, fuzzy
 msgid "Dismiss {name}"
 msgstr "{name}-г хаах"
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Do not ignore the next copy"
+msgstr "Дараагийн хуулалтыг алгасахгүй"
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
@@ -6793,6 +7422,7 @@ msgstr "Өөрөө шинэчлэгдэхгүй"
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/jobs/prompt-text.ts
 #: apps/mobile/src/features/rules/rule-words.ts
+#: apps/mobile/src/features/tags/write-sticker.tsx
 #, fuzzy
 msgid "Done"
 msgstr "Дууссан"
@@ -6827,15 +7457,35 @@ msgstr "Болсон: {text}"
 msgid "Down"
 msgstr "Доош"
 
+#: apps/mobile/src/features/files/entry-actions.tsx
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
+#: apps/mobile/src/features/files/use-chosen-entries.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/jobs/commands.ts
 #, fuzzy
 msgid "Download"
 msgstr "Татах"
 
+#: apps/mobile/src/features/files/entry-actions.tsx
+#, fuzzy
+msgid "Download as a zip"
+msgstr "Zip болгож татах"
+
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "Download finished"
+msgstr "Татаж дууслаа"
+
 #: apps/mobile/src/releases/update-sheet.tsx
 #, fuzzy
 msgid "Download of the new version"
 msgstr "Шинэ хувилбарын таталт"
+
+#: apps/mobile/src/features/page-view/page-file.web.ts
+#, fuzzy
+msgid "Download the page"
+msgstr "Хуудсыг татах"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #, fuzzy
@@ -6846,6 +7496,12 @@ msgstr "Энэ төхөөрөмжид татлаа"
 #, fuzzy
 msgid "Downloading"
 msgstr "Татаж байна"
+
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Downloading…"
+msgstr "Татаж байна…"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -6862,10 +7518,31 @@ msgstr "Ноорог"
 msgid "Dragon"
 msgstr "Луу"
 
+#: apps/mobile/src/features/files/offer-files-to-send.web.ts
+#, fuzzy
+msgid "Drop them into this window instead."
+msgstr "Оронд нь файлуудыг энэ цонхонд чирж тавина уу."
+
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 #, fuzzy
 msgid "Drop to add it to {to}"
 msgstr "Нэмэхийн тулд энд тавина уу: {to}"
+
+#: apps/mobile/src/features/files/drop-anywhere/drop-frame.web.tsx
+#: apps/mobile/src/features/files/drop-zone.web.tsx
+#, fuzzy
+msgid "Drop to upload"
+msgstr "Байршуулахын тулд энд тавина уу"
+
+#: apps/mobile/src/features/files/drop-anywhere/drop-frame.web.tsx
+#, fuzzy
+msgid "Drop to upload. {name} takes no files itself"
+msgstr "Байршуулахын тулд энд тавина уу. {name} өөрөө файл авдаггүй"
+
+#: apps/mobile/src/features/files/search/search-screen.tsx
+#, fuzzy
+msgid "Each computer that is on searches its own files."
+msgstr "Асаалттай компьютер бүр өөрийн файлаас хайна."
 
 #: apps/mobile/src/features/nodes/not-searched.tsx
 #, fuzzy
@@ -6897,6 +7574,7 @@ msgstr "Энэ чатын өмнөх мессеж"
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/rules/rule-card.tsx
 #: apps/mobile/src/features/rules/use-rule-menu.ts
+#: apps/mobile/src/features/tags/tag-row.tsx
 #, fuzzy
 msgid "Edit"
 msgstr "Засах"
@@ -6927,10 +7605,20 @@ msgstr "Ажил засах"
 msgid "Edit rule"
 msgstr "Дүрэм засах"
 
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "Edit tag"
+msgstr "Таг засах"
+
 #: apps/mobile/src/features/agents/queue/queued-messages.tsx
 #, fuzzy
 msgid "Edit: {name}"
 msgstr "Засах: {name}"
+
+#: apps/mobile/src/features/later/planned-prompts.tsx
+#, fuzzy
+msgid "Edit: {name}, {when}"
+msgstr "Засах: {name}, {when}"
 
 #: apps/mobile/src/features/agents/start/effort-choice.tsx
 #, fuzzy
@@ -7031,6 +7719,11 @@ msgstr "Нэр оруулна уу."
 msgid "Enter a number from 1 to {mostPerHour}."
 msgstr "1-с {mostPerHour} хүртэлх тоо оруулна уу."
 
+#: apps/mobile/src/features/later/later-draft.ts
+#, fuzzy
+msgid "Enter a number from 1 to {mostRuns}."
+msgstr "1-с {mostRuns} хүртэлх тоо оруулна уу."
+
 #: apps/mobile/src/features/devices/adb-port-sheet.tsx
 #, fuzzy
 msgid "Enter a port from 1 to 65535."
@@ -7042,6 +7735,7 @@ msgid "Enter a text."
 msgstr "Текст оруулна уу."
 
 #: apps/mobile/src/features/jobs/job-draft.ts
+#: apps/mobile/src/features/later/later-draft.ts
 #, fuzzy
 msgid "Enter a time zone, such as Europe/London."
 msgstr "Цагийн бүс оруулна уу, жишээ нь Europe/London."
@@ -7107,6 +7801,11 @@ msgstr "Энэ компьютер дээрх бүх агент шууд дуус
 msgid "Every agent on this computer ends at once."
 msgstr "Энэ компьютер дээрх бүх агент шууд дуусна."
 
+#: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
+#, fuzzy
+msgid "Every app asks again."
+msgstr "Бүх апп дахин асууна."
+
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #, fuzzy
 msgid "Every command asks"
@@ -7137,6 +7836,7 @@ msgstr "Өдөр бүр {time} цагт ({timeZone}), {kept} хадгална"
 msgid "Every day at {time}, keeps {kept}"
 msgstr "Өдөр бүр {time} цагт, {kept} хадгална"
 
+#: apps/mobile/src/features/files/send-to.tsx
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 #, fuzzy
@@ -7230,6 +7930,11 @@ msgstr "{lastLook}-р ээлжээс хойшхи бүх зүйл"
 msgid "Everything else"
 msgstr "Бусад бүх зүйл"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Everything is here. Another computer is not done yet."
+msgstr "Энд бүгд байна. Өөр нэг компьютер хараахан дуусаагүй."
+
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 #, fuzzy
 msgid "everything is pushed"
@@ -7274,6 +7979,12 @@ msgstr "Гаралтын код {exitCode}"
 #, fuzzy
 msgid "Exit node"
 msgstr "Exit node"
+
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Expires"
+msgstr "Дуусах хугацаа"
 
 #: apps/mobile/src/features/files/file-facts.ts
 #, fuzzy
@@ -7379,20 +8090,34 @@ msgid "Fetching devices…"
 msgstr "Төхөөрөмжүүдийг авч байна…"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-words.ts
+#: apps/mobile/src/features/files/file-sheet.tsx
+#: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/palette/entry-row.web.tsx
 #, fuzzy
 msgid "File"
 msgstr "Файл"
+
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#, fuzzy
+msgid "File deleted"
+msgstr "Файлыг устгалаа"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-words.ts
 #, fuzzy
 msgid "File for {recipient}"
 msgstr "{recipient}-д зориулсан файл"
 
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "File uploaded"
+msgstr "Файлыг байршууллаа"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-choice.ts
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
 #: apps/mobile/src/features/agents/suggestions/use-suggestions.ts
+#: apps/mobile/src/features/files/files-screen.tsx
 #: apps/mobile/src/features/hub-status/status-facts.ts
+#: apps/mobile/src/features/share/share-sheet.tsx
 #: apps/mobile/src/navigation/tabs.ts
 #, fuzzy
 msgid "Files"
@@ -7408,6 +8133,11 @@ msgstr "Файлуудыг буцаахгүй"
 msgid "Files arrive by themselves, also with the app closed."
 msgstr "Апп хаалттай байсан ч файлууд автоматаар ирнэ."
 
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#, fuzzy
+msgid "Files deleted"
+msgstr "Файлуудыг устгалаа"
+
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 #, fuzzy
 msgid "files not counted"
@@ -7418,10 +8148,45 @@ msgstr "файлыг тоолоогүй"
 msgid "Files of the hub"
 msgstr "Хабын файлууд"
 
+#: apps/mobile/src/features/files/group-sheet.tsx
+#, fuzzy
+msgid "Files sent together"
+msgstr "Хамт илгээсэн файлууд"
+
 #: apps/mobile/src/features/services/setup/first-steps.ts
 #, fuzzy
 msgid "Files that arrive, reminders and requests of agents appear as notifications."
 msgstr "Ирсэн файл, сануулга, агентын хүсэлт мэдэгдэл болж гарна."
+
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+#, fuzzy
+msgid "Files that arrived"
+msgstr "Ирсэн файлууд"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Files that arrived elsewhere are listed here."
+msgstr "Өөр газар ирсэн файлууд энд жагсана."
+
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+#, fuzzy
+msgid "Files that were sent to this device, or that you download here, are listed here."
+msgstr "Энэ төхөөрөмж рүү илгээсэн эсвэл эндээс татсан файлууд энд жагсана."
+
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "Files uploaded"
+msgstr "Файлуудыг байршууллаа"
+
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "Files: {files}"
+msgstr "Файл: {files}"
+
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "Files: {files} · Unfinished: {unfinished}"
+msgstr "Файл: {files} · Дуусаагүй: {unfinished}"
 
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 #, fuzzy
@@ -7477,7 +8242,13 @@ msgstr "Firebase мэдэгдлийг хүлээж авлаа. Нэг минут
 msgid "First message"
 msgstr "Эхний мессеж"
 
+#: apps/mobile/src/features/files/view/zoom-picture.web.tsx
+#, fuzzy
+msgid "Fit into the window"
+msgstr "Цонхонд багтаах"
+
 #: apps/mobile/src/features/agents/folder-fact.tsx
+#: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
 #, fuzzy
 msgid "Folder"
@@ -7545,6 +8316,21 @@ msgstr "Нэг төхөөрөмжид"
 msgid "For tests by agents"
 msgstr "Агентуудын туршилтад"
 
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "For your devices"
+msgstr "Төхөөрөмжүүдэд тань"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "For your other devices"
+msgstr "Бусад төхөөрөмжид тань"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "For your other devices, no title"
+msgstr "Бусад төхөөрөмжид тань, гарчиггүй"
+
 #: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
 #, fuzzy
 msgid "Forget"
@@ -7565,6 +8351,7 @@ msgstr "{name}-ийн жагсаалтыг мартах"
 msgid "Forget the programs of {name}?"
 msgstr "{name}-ийн програмуудыг мартах уу?"
 
+#: apps/mobile/src/features/panel/panel-list.web.tsx
 #: apps/mobile/src/palette/palette.web.tsx
 #, fuzzy
 msgid "Found"
@@ -7622,6 +8409,8 @@ msgstr "Баасан"
 msgid "Frog"
 msgstr "Мэлхий"
 
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/group-details.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "From"
@@ -7641,6 +8430,11 @@ msgstr "Homebrew биш, {tap}-с. Итгэмжлэгдэнэ."
 #, fuzzy
 msgid "From a project"
 msgstr "Төслөөс"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "From here"
+msgstr "Эндээс"
 
 #: apps/mobile/src/features/agents/sessions/event-row.tsx
 #, fuzzy
@@ -7662,6 +8456,11 @@ msgstr "Бүтэн нэр"
 msgid "General"
 msgstr "Ерөнхий"
 
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "Get {name}?"
+msgstr "{name}-г авах уу?"
+
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 #, fuzzy
 msgid "Get Bark"
@@ -7677,6 +8476,12 @@ msgstr "App Store дахь дугаар нь мэдэгдэхгүй тул га�
 msgid "Get English"
 msgstr "Англи хэл авах"
 
+#: apps/mobile/src/features/files/search/use-found-file-menu.ts
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "Get it here"
+msgstr "Энд авах"
+
 #: apps/mobile/src/features/settings/android-app.tsx
 #, fuzzy
 msgid "Get the Android app"
@@ -7687,12 +8492,18 @@ msgstr "Android аппыг авах"
 msgid "Get the picture again: {about}"
 msgstr "Зургийг дахин авах: {about}"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Getting ready…"
+msgstr "Бэлтгэж байна…"
+
 #: apps/mobile/src/features/agents/pages/document-of-agent.tsx
 #, fuzzy
 msgid "Getting the document…"
 msgstr "Баримтыг авч байна…"
 
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
+#: apps/mobile/src/features/files/page/file-page.tsx
 #, fuzzy
 msgid "Getting the page…"
 msgstr "Хуудсыг авч байна…"
@@ -7813,6 +8624,8 @@ msgstr "Харуулж буй зүйл рүү орох"
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Go on"
 msgstr "Үргэлжлүүлэх"
@@ -7842,6 +8655,11 @@ msgstr "Хөтчөөр үргэлжлүүлэх"
 #, fuzzy
 msgid "Go on recording"
 msgstr "Үргэлжлүүлэн бичих"
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Go on sharing"
+msgstr "Үргэлжлүүлэн хуваалцах"
 
 #: apps/mobile/src/features/agents/conversations/go-on-bar.tsx
 #, fuzzy
@@ -7915,6 +8733,11 @@ msgstr "Хуулбараар нь шинэ session-д үргэлжилнэ. Эн
 msgid "Goes on now"
 msgstr "Одоо үргэлжилж байна"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Goes out {moment}"
+msgstr "{moment} илгээнэ"
+
 #: apps/mobile/src/features/agents/approvals/use-asker.ts
 #, fuzzy
 msgid "Goes out when {name} is back."
@@ -7924,6 +8747,11 @@ msgstr "{name} дахин холбогдмогц илгээнэ."
 #, fuzzy
 msgid "Going to sleep…"
 msgstr "Унтаж байна…"
+
+#: apps/mobile/src/features/clipboard/clip-text.ts
+#, fuzzy
+msgid "gone in {span}"
+msgstr "{span} үлдсэн"
 
 #: apps/mobile/src/features/services/root/root-texts.ts
 #, fuzzy
@@ -8018,6 +8846,7 @@ msgstr "нуусан төслүүд"
 msgid "Hidden projects"
 msgstr "Нуусан төслүүд"
 
+#: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/panel/panel-row.web.tsx
 #, fuzzy
 msgid "Hidden text"
@@ -8025,6 +8854,7 @@ msgstr "Нуусан текст"
 
 #: apps/mobile/src/features/agents/approvals/request-line.tsx
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
+#: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/releases/update-sheet.tsx
 #, fuzzy
 msgid "Hide"
@@ -8088,10 +8918,25 @@ msgstr "Түүх"
 msgid "Hold the home screen and choose Widgets."
 msgstr "Нүүр дэлгэц дээр удаан дараад “Виджет”-г сонгоно уу."
 
+#: apps/mobile/src/features/tags/tags-screen.tsx
+#, fuzzy
+msgid "Hold the phone on a sticker to wake a computer or run a job."
+msgstr "Компьютер асаах эсвэл ажил эхлүүлэхийн тулд утсаа наалт дээр барина уу."
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Hold the phone on the sticker"
+msgstr "Утсаа наалт дээр барина уу"
+
 #: apps/mobile/src/features/notes/note-text-sheet.tsx
 #, fuzzy
 msgid "Hold the text to begin"
 msgstr "Эхлэхийн тулд текст дээр удаан дарна уу"
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Hold the unlocked phone on it to try it. The app can stay closed."
+msgstr "Туршихын тулд түгжээг нь тайлсан утсаа дээр нь барина уу. Апп хаалттай байж болно."
 
 #: apps/mobile/src/features/remote/quick-actions.ts
 #, fuzzy
@@ -8160,6 +9005,16 @@ msgstr "сүлжээнд яаж холбогдсон"
 #, fuzzy
 msgid "How load and limits work"
 msgstr "Ачаалал, хязгаар яаж ажилладаг вэ"
+
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "How long"
+msgstr "Хэр удаан"
+
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "How many times"
+msgstr "Хэдэн удаа"
 
 #: apps/mobile/src/features/jobs/schedule/schedule-fields.tsx
 #, fuzzy
@@ -8234,12 +9089,22 @@ msgstr "Сул, ойрын дамжуулагч {relay}"
 msgid "If a firewall app runs there, let it accept port {port} from your tailnet."
 msgstr "Тэнд галт ханын апп ажиллаж байвал таны tailnet-ээс {port} портыг зөвшөөрүүлнэ үү."
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "If it goes through the hub, delete it there after"
+msgstr "Хабаар дамжвал тэндээс устгах хугацаа"
+
 #. placeholder {0}: providerName(provider)
 #. placeholder {1}: policyInShort(policy)
 #: apps/mobile/src/features/agents/pulls/repair-words.ts
 #, fuzzy
 msgid "If that one cannot go on, {0} starts in a new worktree on {computer}. It {1}."
 msgstr "Тэр нь үргэлжилж чадахгүй бол {0} {computer} дээр шинэ worktree-д эхэлнэ. Эрх нь: {1}."
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Ignore the next copy"
+msgstr "Дараагийн хуулалтыг алгасах"
 
 #: apps/mobile/src/features/jobs/command-yes.tsx
 #, fuzzy
@@ -8311,6 +9176,11 @@ msgstr "{computer} дээрх {place}-ийн бүх хуулбарын {folder} 
 msgid "In every copy of {place} on {computer}."
 msgstr "{computer} дээрх {place}-ийн бүх хуулбар дотор."
 
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "In its first prompt"
+msgstr "Эхний prompt-д нь"
+
 #: apps/mobile/src/time/format-time.ts
 #, fuzzy
 msgid "in less than a minute"
@@ -8325,6 +9195,16 @@ msgstr "Нэг цаг хүрэхгүй хугацаанд"
 #, fuzzy
 msgid "in no folder"
 msgstr "ямар ч фолдерт байхгүй"
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "In sync"
+msgstr "Синк хийгдсэн"
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "In sync with {names}"
+msgstr "{names}-тэй синк хийгдсэн"
 
 #: apps/mobile/src/features/settings/morning-time.tsx
 #, fuzzy
@@ -8371,6 +9251,11 @@ msgstr "Одоо ашиглаж байна"
 #, fuzzy
 msgid "In use since"
 msgstr "Ашиглаж эхэлсэн"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "In your next message"
+msgstr "Дараагийн мессежид тань"
 
 #: apps/mobile/src/features/agents/approvals/question-fields.tsx
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
@@ -8479,6 +9364,11 @@ msgstr "Аль хэдийн агентад очсон байна"
 msgid "It applies to new notifications."
 msgstr "Шинэ мэдэгдлүүдэд үйлчилнэ."
 
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "It arrives here by itself."
+msgstr "Энд өөрөө ирнэ."
+
 #: apps/mobile/src/features/agents/sessions/ask-again.tsx
 #, fuzzy
 msgid "It asked to use {tool} and did nothing else after that."
@@ -8493,6 +9383,11 @@ msgstr "Танаас асуулт асууснаас хойш өөр юу ч х�
 #, fuzzy
 msgid "It asks again after {days} days."
 msgstr "{days} өдрийн дараа дахин асууна."
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "It asks for a password. Another app may be able to show it."
+msgstr "Нууц үг асууж байна. Өөр апп харуулж чадаж магадгүй."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -8513,6 +9408,11 @@ msgstr "Одоо {project}-ийн менежер боллоо."
 #, fuzzy
 msgid "It belongs to {project} now."
 msgstr "Одоо {project}-д харьяалагдана."
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "It belongs to another tag of tsynapse. That tag does nothing any more when you write over it."
+msgstr "Энэ нь tsynapse-ийн өөр тагийнх. Дээр нь бичвэл тэр таг цаашид юу ч хийхгүй."
 
 #: apps/mobile/src/features/agents/projects/move-session-sheet.tsx
 #, fuzzy
@@ -8614,6 +9514,11 @@ msgstr "{until} хүртэл, дараа нь энэ session-д үйлчилнэ
 msgid "It counts until {until}."
 msgstr "{until} хүртэл үйлчилнэ."
 
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "It did not open in time. Another app may be able to show it."
+msgstr "Хугацаандаа нээгдсэнгүй. Өөр апп харуулж чадаж магадгүй."
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
 msgid "It did not say when it starts again"
@@ -8644,6 +9549,11 @@ msgstr "шалтгаанаа хэлээгүй"
 msgid "It gets everything on the hub, not encrypted. Whoever can read its disk can read it all."
 msgstr "Хаб дээрх бүх зүйлийг шифрлээгүй авна. Дискийг нь уншиж чадах хүн бүгдийг уншиж чадна."
 
+#: apps/mobile/src/features/pages/offer-page.ts
+#, fuzzy
+msgid "It gets the message when it is on again within a day."
+msgstr "Нэг өдрийн дотор асвал мессежийг хүлээж авна."
+
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 #, fuzzy
 msgid "It goes into the pull request that is open."
@@ -8664,6 +9574,16 @@ msgstr "Хязгаар шинэчлэгдэхэд өөрөө үргэлжилн�
 msgid "It goes on by itself."
 msgstr "Өөрөө үргэлжилнэ."
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "It goes straight to {name}, or through the hub if that fails."
+msgstr "{name} руу шууд, болохгүй бол хабаар дамжина."
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "It goes to {name} through the hub."
+msgstr "{name} руу хабаар дамжина."
+
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #, fuzzy
 msgid "It goes to {taker}."
@@ -8683,6 +9603,11 @@ msgstr "Нэг цагийн дотор устаж, буцаж ирэхгүй. Т
 #, fuzzy
 msgid "It happens once every check passed and no review or discussion is open."
 msgstr "Бүх шалгалт амжилттай болж, нээлттэй хяналт, хэлэлцүүлэг үлдээгүй үед хийгдэнэ."
+
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "It has {bytes}."
+msgstr "Хэмжээ нь {bytes}."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -8725,6 +9650,11 @@ msgstr "Шинэчлэлтээ асуухгүйгээр суулгадаг."
 #, fuzzy
 msgid "It is compared from your next message on."
 msgstr "Таны дараагийн мессежээс эхлэн харьцуулна."
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "It is damaged, or it needs more memory than this phone gives it."
+msgstr "Гэмтэлтэй эсвэл энэ утасны өгдгөөс их санах ой хэрэгтэй байна."
 
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 #, fuzzy
@@ -8781,6 +9711,11 @@ msgstr "Wi-Fi-аар холбогдсон"
 msgid "It is on. To do this from here, {displayName} needs tsynapse, which takes one command there."
 msgstr "Асаалттай байна. Үүнийг эндээс хийхэд {displayName} дээр tsynapse хэрэгтэй, тэнд нэг command л орно."
 
+#: apps/mobile/src/features/folders/not-ready.tsx
+#, fuzzy
+msgid "It is ready and waits for your yes."
+msgstr "Бэлэн, таны зөвшөөрлийг хүлээж байна."
+
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 #: apps/mobile/src/palette/work-entries.ts
 #, fuzzy
@@ -8808,6 +9743,11 @@ msgstr "Асаалттай хэвээр"
 msgid "It is the manager now"
 msgstr "Одоо энэ менежер боллоо"
 
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "It is too large, or it holds no text. Download it instead."
+msgstr "Хэт том эсвэл текст агуулаагүй байна. Оронд нь татаж авна уу."
+
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #, fuzzy
 msgid "It is too long to show here in full, so it can only be denied."
@@ -8833,6 +9773,11 @@ msgstr "Асаж байна"
 #, fuzzy
 msgid "It keeps ADB open if you open it here, and finds the network cards of computers nearby."
 msgstr "Та ADB-г эндээс нээвэл нээлттэй байлгаж, ойролцоох компьютеруудын сүлжээний картыг олдог."
+
+#: apps/mobile/src/features/folders/folder-computers.tsx
+#, fuzzy
+msgid "It keeps its files and gets no more changes."
+msgstr "Файлууд нь үлдэнэ, цаашид өөрчлөлт авахгүй."
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 #, fuzzy
@@ -8873,6 +9818,11 @@ msgstr "Асаах дохиог сонсохгүй байж магадгүй: {t
 #, fuzzy
 msgid "It needs root, USB debugging and Tailscale."
 msgstr "Үүнд root, USB дебаг, Tailscale хэрэгтэй."
+
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "It needs two computers that you allow to do this. They are below."
+msgstr "Үүнд таны зөвшөөрсөн хоёр компьютер хэрэгтэй. Доор байна."
 
 #: apps/mobile/src/features/rules/rule-screen.tsx
 #, fuzzy
@@ -8946,6 +9896,11 @@ msgstr "Хэлсэн нь: {detail}."
 msgid "It sees the screen and can press everything"
 msgstr "Дэлгэцийг харж, бүгдийг дарж чадна"
 
+#: apps/mobile/src/features/page-view/noisy-page.tsx
+#, fuzzy
+msgid "It sent messages to the app without a pause. A page may offer a text now and then."
+msgstr "Хуудас апп руу зогсоо зайгүй мессеж илгээсэн. Хуудас хааяа нэг текст санал болгож болно."
+
 #: apps/mobile/src/features/agents/sessions/ask-again.tsx
 #, fuzzy
 msgid "It showed you a plan and changed nothing."
@@ -8960,6 +9915,11 @@ msgstr "Унтаж байна"
 #, fuzzy
 msgid "It stays off until you connect it again."
 msgstr "Та дахин холбох хүртэл унтраалттай байна."
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "It takes a moment until the computers found each other."
+msgstr "Компьютерууд бие биеэ олтол хэсэг хугацаа орно."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -9001,6 +9961,7 @@ msgstr "Зөвхөн цэнэглэгчтэй үед асна"
 msgid "It was closed, or its computer started again."
 msgstr "Хаагдсан эсвэл компьютер нь дахин ассан."
 
+#: apps/mobile/src/features/files/file-details.tsx
 #: apps/mobile/src/features/notifications/notification-view.tsx
 #, fuzzy
 msgid "It was deleted or it expired."
@@ -9037,6 +9998,11 @@ msgstr "{computer} дээр зөөсөн эсвэл устгасан."
 msgid "It was moved or deleted on the computer."
 msgstr "Компьютер дээр зөөсөн эсвэл устгасан."
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "It was never reached."
+msgstr "Хэзээ ч холбогдож байгаагүй."
+
 #: apps/mobile/src/features/agents/pulls/pull-changes.ts
 #, fuzzy
 msgid "It was not allowed"
@@ -9046,6 +10012,11 @@ msgstr "Зөвшөөрсөнгүй"
 #, fuzzy
 msgid "It was not merged"
 msgstr "Merge хийж чадсангүй"
+
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#, fuzzy
+msgid "It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes."
+msgstr "Хуваалцаагүй. Та үүнийг илгээж болно: жагсаалтад нуугдмал байх бөгөөд хаб 10 минутын дараа мартана."
 
 #: apps/mobile/src/features/agents/approvals/kept-bar.tsx
 #, fuzzy
@@ -9077,6 +10048,11 @@ msgstr "Branch нь эхлээд хамгийн сүүлийн өөрчлөлт�
 #, fuzzy
 msgid "Its computer did not give the file. Open it later, then the hub keeps it."
 msgstr "Компьютер нь файлыг өгөөгүй. Дараа нээвэл хаб хадгална."
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Its computer is gone"
+msgstr "Компьютер нь алга болсон"
 
 #: apps/mobile/src/features/agents/start/model-choice.tsx
 #, fuzzy
@@ -9112,6 +10088,11 @@ msgstr "Git repository-д нь хараахан commit алга."
 #, fuzzy
 msgid "Its history goes too."
 msgstr "Түүх нь бас устана."
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Its job is gone"
+msgstr "Ажил нь алга болсон"
 
 #: apps/mobile/src/events/hub-away.tsx
 #, fuzzy
@@ -9179,6 +10160,11 @@ msgstr "Дахин асахад ур чадвар нь энд гарна. Тан
 msgid "Its Tailscale name or address"
 msgstr "Түүний Tailscale нэр эсвэл хаяг"
 
+#: apps/mobile/src/features/later/planned-prompts.tsx
+#, fuzzy
+msgid "Its text is deleted: {name}"
+msgstr "Текст нь устана: {name}"
+
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
 #, fuzzy
 msgid "Its whole text appears here. The arrow keys move through the list."
@@ -9200,6 +10186,7 @@ msgid "January"
 msgstr "1-р сар"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Job"
 msgstr "Ажил"
@@ -9224,6 +10211,11 @@ msgstr "Нэгтгэх"
 #, fuzzy
 msgid "Join {name} with {target}?"
 msgstr "{name}-г {target}-тэй нэгтгэх үү?"
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Join the files"
+msgstr "Файлуудыг нэгтгэх"
 
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
@@ -9278,6 +10270,11 @@ msgstr "Хуулбар хадгалах"
 msgid "Keep it here with a star"
 msgstr "Одоор тэмдэглэж энд хадгалах"
 
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Keep it still until the phone says that the tag is ready. Usual stickers do not work on metal."
+msgstr "Утас таг бэлэн гэж хэлтэл хөдөлгөөнгүй барина уу. Энгийн наалт металл дээр ажилладаггүй."
+
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy
 msgid "Keep the adapter connected, or choose \"Always\" for \"Wake for network access\" under Battery > Options."
@@ -9329,6 +10326,11 @@ msgstr "Гарын товчлол"
 msgid "Kind"
 msgstr "Төрөл"
 
+#: apps/mobile/src/features/files/files-screen.tsx
+#, fuzzy
+msgid "Kinds of files"
+msgstr "Файлын төрлүүд"
+
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 #, fuzzy
 msgid "Known by the name, the publisher or the category in Google Play."
@@ -9348,6 +10350,11 @@ msgstr "Хэл"
 #, fuzzy
 msgid "Large files anywhere"
 msgstr "Том файлыг хаана ч татах"
+
+#: apps/mobile/src/features/files/order-choice.tsx
+#, fuzzy
+msgid "Largest"
+msgstr "Хамгийн том"
 
 #: apps/mobile/src/features/devices/running/largest-programs.tsx
 #: apps/mobile/src/features/devices/vitals/vital-section.tsx
@@ -9390,6 +10397,11 @@ msgstr "Сүүлийн хуулбар: {copied}"
 #, fuzzy
 msgid "Last copy: {copied}. Not connected now"
 msgstr "Сүүлийн хуулбар: {copied}. Одоо холболтгүй"
+
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "Last day"
+msgstr "Сүүлийн өдөр"
 
 #: apps/mobile/src/features/notifications/time-range.ts
 #, fuzzy
@@ -9460,6 +10472,11 @@ msgstr "Сүүлийнх рүү"
 msgid "Leave"
 msgstr "Гарах"
 
+#: apps/mobile/src/features/page-view/reply-strip.tsx
+#, fuzzy
+msgid "Leave it"
+msgstr "Орхих"
+
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 #, fuzzy
 msgid "Leave it empty, and the name says what the worker does now."
@@ -9469,6 +10486,11 @@ msgstr "Хоосон орхивол нэр нь ажилтан одоо юу х�
 #, fuzzy
 msgid "Leave off"
 msgstr "Унтраалттай үлдээх"
+
+#: apps/mobile/src/features/files/chosen-list.tsx
+#, fuzzy
+msgid "Leave out {name}"
+msgstr "{name}-г оруулахгүй"
 
 #: apps/mobile/src/hub/address.ts
 #, fuzzy
@@ -9658,6 +10680,7 @@ msgid "Limit the port"
 msgstr "Портыг хязгаарлах"
 
 #: apps/mobile/src/features/agents/overview/agents-screen.tsx
+#: apps/mobile/src/features/panel/limits-part.tsx
 #, fuzzy
 msgid "Limits"
 msgstr "Хязгаар"
@@ -9749,6 +10772,16 @@ msgstr "Агентуудыг ачаалж байна…"
 msgid "Loading apps…"
 msgstr "Аппуудыг ачаалж байна…"
 
+#: apps/mobile/src/features/panel/limits-and-devices.tsx
+#, fuzzy
+msgid "Loading devices…"
+msgstr "Төхөөрөмжүүдийг ачаалж байна…"
+
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Loading files…"
+msgstr "Файлуудыг ачаалж байна…"
+
 #: apps/mobile/src/features/rules/rule-screen.tsx
 #, fuzzy
 msgid "Loading its history…"
@@ -9763,6 +10796,11 @@ msgstr "Алхмуудыг нь ачаалж байна…"
 #, fuzzy
 msgid "Loading jobs…"
 msgstr "Ажлуудыг ачаалж байна…"
+
+#: apps/mobile/src/features/panel/limits-and-devices.tsx
+#, fuzzy
+msgid "Loading limits and devices…"
+msgstr "Хязгаар, төхөөрөмжүүдийг ачаалж байна…"
 
 #: apps/mobile/src/features/notes/chat-view.tsx
 #, fuzzy
@@ -9796,6 +10834,11 @@ msgstr "Дүрмүүдийг ачаалж байна…"
 msgid "Loading settings…"
 msgstr "Тохиргоог ачаалж байна…"
 
+#: apps/mobile/src/features/tags/tags-screen.tsx
+#, fuzzy
+msgid "Loading tags…"
+msgstr "Тагуудыг ачаалж байна…"
+
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
 #, fuzzy
 msgid "Loading the allowed commands…"
@@ -9827,6 +10870,7 @@ msgid "Loading the device…"
 msgstr "Төхөөрөмжийг ачаалж байна…"
 
 #: apps/mobile/src/features/agents/changes/changed-file.tsx
+#: apps/mobile/src/features/files/file-details.tsx
 #, fuzzy
 msgid "Loading the file…"
 msgstr "Файлыг ачаалж байна…"
@@ -9835,6 +10879,16 @@ msgstr "Файлыг ачаалж байна…"
 #, fuzzy
 msgid "Loading the files"
 msgstr "Файлуудыг ачаалж байна"
+
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Loading the files…"
+msgstr "Файлуудыг ачаалж байна…"
+
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "Loading the folders…"
+msgstr "Фолдеруудыг ачаалж байна…"
 
 #: apps/mobile/src/features/agents/helpers/helper-screen.tsx
 #, fuzzy
@@ -9920,6 +10974,11 @@ msgstr "Session-ийг ачаалж байна…"
 msgid "Loading the settings…"
 msgstr "Тохиргоог ачаалж байна…"
 
+#: apps/mobile/src/features/files/view/text-view.tsx
+#, fuzzy
+msgid "Loading the text…"
+msgstr "Текстийг ачаалж байна…"
+
 #: apps/mobile/src/features/agents/sessions/earlier-header.tsx
 #, fuzzy
 msgid "Loading what happened before"
@@ -9950,6 +11009,16 @@ msgstr "Агентын хийсэн зүйлсийг ачаалж байна…"
 msgid "Loading what was said next"
 msgstr "Дараа юу хэлснийг ачаалж байна"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Loading what was sent…"
+msgstr "Илгээсэн зүйлсийг ачаалж байна…"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "Loading what you copied…"
+msgstr "Хуулсан зүйлсийг тань ачаалж байна…"
+
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
 #, fuzzy
 msgid "Loading what your agents made…"
@@ -9961,6 +11030,7 @@ msgid "Loading where it asks…"
 msgstr "Хаана асууж байгааг ачаалж байна…"
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
+#: apps/mobile/src/features/files/search/search-screen.tsx
 #, fuzzy
 msgid "Loading your computers…"
 msgstr "Компьютеруудыг тань ачаалж байна…"
@@ -10153,6 +11223,11 @@ msgstr "Төхөөрөмжүүдийг харж байна"
 msgid "Looking at the files…"
 msgstr "Файлуудыг шалгаж байна…"
 
+#: apps/mobile/src/features/folders/folder-computers.tsx
+#, fuzzy
+msgid "Looking at the place…"
+msgstr "Байрлалыг шалгаж байна…"
+
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 #, fuzzy
 msgid "Looking at the workers"
@@ -10162,6 +11237,17 @@ msgstr "Ажилтнуудыг харж байна"
 #, fuzzy
 msgid "Looking at what is left for you"
 msgstr "Танд үлдээснийг харж байна"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#: apps/mobile/src/features/panel/copied-part.web.tsx
+#, fuzzy
+msgid "Looking at your clipboard…"
+msgstr "Clipboard-ыг тань шалгаж байна…"
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Looking for {names}…"
+msgstr "{names}-г хайж байна…"
 
 #: apps/mobile/src/features/agents/start/start-screen.tsx
 #, fuzzy
@@ -10221,6 +11307,11 @@ msgstr "Компьютеруудыг тань хайж байна…"
 msgid "Looking for your hub on the tailnet…"
 msgstr "Tailnet-ээс таны хабыг хайж байна…"
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "Looking for your other devices…"
+msgstr "Бусад төхөөрөмжийг тань хайж байна…"
+
 #: apps/mobile/src/features/agents/approvals/permission-request.tsx
 #: apps/mobile/src/features/agents/approvals/use-asker.ts
 #, fuzzy
@@ -10238,6 +11329,7 @@ msgid "Looking who has room…"
 msgstr "Аль агентын хязгаарт зай байгааг шалгаж байна…"
 
 #: apps/mobile/src/features/agents/unpushed/computer-work.tsx
+#: apps/mobile/src/features/panel/panel-list.web.tsx
 #: apps/mobile/src/palette/palette.web.tsx
 #, fuzzy
 msgid "Looking…"
@@ -10597,6 +11689,11 @@ msgstr "Цагийн минут"
 msgid "Minute, hour, day of the month, month, day of the week."
 msgstr "Минут, цаг, сарын өдөр, сар, долоо хоногийн өдөр."
 
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "Missing"
+msgstr "Дутуу"
+
 #: apps/mobile/src/features/problems/problem-topics.ts
 #, fuzzy
 msgid "Missing computers"
@@ -10633,6 +11730,7 @@ msgstr "Даваа"
 msgid "Months without this day are skipped."
 msgstr "Ийм өдөргүй сарыг алгасна."
 
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #, fuzzy
 msgid "More"
@@ -10748,7 +11846,10 @@ msgstr "Миний сануулга"
 #: apps/mobile/src/features/devices/device-name-sheet.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #: apps/mobile/src/features/devices/use-device-menu.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-draft.ts
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Name"
 msgstr "Нэр"
@@ -10807,6 +11908,7 @@ msgstr "Root хэрэгтэй"
 #: apps/mobile/src/features/agents/morning/morning-parts.ts
 #: apps/mobile/src/features/agents/overview/overview-rows.ts
 #: apps/mobile/src/features/agents/projects/project-screen.tsx
+#: apps/mobile/src/features/panel/now-part.tsx
 #, fuzzy
 msgid "Needs your answer"
 msgstr "Таны хариу хэрэгтэй"
@@ -10829,6 +11931,7 @@ msgstr "Сүлжээний хаягууд"
 
 #: apps/mobile/src/features/devices/device-facts-tab.tsx
 #: apps/mobile/src/features/devices/tailnet-section.tsx
+#: apps/mobile/src/features/files/keep-for.tsx
 #: apps/mobile/src/features/settings/history-time.tsx
 #: apps/mobile/src/features/settings/morning-time.tsx
 #, fuzzy
@@ -10851,6 +11954,11 @@ msgstr "Хэзээ ч ажиллаагүй"
 msgid "Never seen"
 msgstr "Хэзээ ч харагдаагүй"
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "never tapped"
+msgstr "хэзээ ч хүргээгүй"
+
 #: apps/mobile/src/features/agents/projects/project-card.tsx
 #, fuzzy
 msgid "new"
@@ -10864,6 +11972,12 @@ msgstr "шинэ"
 #, fuzzy
 msgid "New"
 msgstr "Шинэ"
+
+#: apps/mobile/src/features/panel/now-part.tsx
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "New agent"
+msgstr "Шинэ агент"
 
 #: apps/mobile/src/features/settings/new-agents.tsx
 #, fuzzy
@@ -10890,6 +12004,11 @@ msgstr "Шинэ төхөөрөмж, нэвтрэлт, терминал, ута�
 msgid "New file"
 msgstr "Шинэ файл"
 
+#: apps/mobile/src/features/folders/folders-tab.tsx
+#, fuzzy
+msgid "New folder"
+msgstr "Шинэ фолдер"
+
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 #, fuzzy
 msgid "New input"
@@ -10907,6 +12026,16 @@ msgstr "Шинэ ажил"
 msgid "new message"
 msgstr "шинэ мессеж"
 
+#: apps/mobile/src/features/panel/messages-part.tsx
+#, fuzzy
+msgid "New messages"
+msgstr "Шинэ мессежүүд"
+
+#: apps/mobile/src/features/clipboard/pictures-switch.tsx
+#, fuzzy
+msgid "New pictures, too"
+msgstr "Шинэ зургийг ч мөн"
+
 #: apps/mobile/src/features/rules/rule-sheet.tsx
 #: apps/mobile/src/features/rules/rules-tab.tsx
 #: apps/mobile/src/palette/page-entries.ts
@@ -10919,6 +12048,12 @@ msgstr "Шинэ дүрэм"
 msgid "New sessions on one computer"
 msgstr "Нэг компьютерийн шинэ session"
 
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#: apps/mobile/src/features/tags/tags-screen.tsx
+#, fuzzy
+msgid "New tag"
+msgstr "Шинэ таг"
+
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
@@ -10929,6 +12064,11 @@ msgstr "Шинэ терминал"
 #, fuzzy
 msgid "New terminal on {computer}"
 msgstr "{computer} дээр шинэ терминал"
+
+#: apps/mobile/src/features/files/order-choice.tsx
+#, fuzzy
+msgid "Newest"
+msgstr "Хамгийн шинэ"
 
 #: apps/mobile/src/features/agents/sessions/letters/letter.ts
 #, fuzzy
@@ -10970,6 +12110,11 @@ msgstr "Дараагийн ажиллалт: {time}"
 msgid "Next: {time}, {span}"
 msgstr "Дараагийнх: {time}, {span}"
 
+#: apps/mobile/src/features/tags/nfc-off.tsx
+#, fuzzy
+msgid "NFC is off"
+msgstr "NFC унтраалттай"
+
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #, fuzzy
@@ -10987,6 +12132,11 @@ msgstr "Үгүй"
 #, fuzzy
 msgid "No 5-hour limit is known."
 msgstr "5 цагийн хязгаар мэдэгдэхгүй байна."
+
+#: apps/mobile/src/features/panel/limits-part.tsx
+#, fuzzy
+msgid "No account with limits is known."
+msgstr "Хязгаартай бүртгэл мэдэгдэхгүй байна."
 
 #: apps/mobile/src/features/agents/accounts/accounts-screen.tsx
 #, fuzzy
@@ -11028,6 +12178,11 @@ msgstr "Энэ компьютер дээр ямар ч агент ажиллаа
 msgid "No agent used tokens in the last 7 days."
 msgstr "Сүүлийн 7 өдөрт ямар ч агент токен ашиглаагүй."
 
+#: apps/mobile/src/features/panel/now-part.tsx
+#, fuzzy
+msgid "No agent works right now."
+msgstr "Яг одоо ямар ч агент ажиллахгүй байна."
+
 #: apps/mobile/src/features/devices/power/what-ends.ts
 #, fuzzy
 msgid "No agent, terminal or transfer runs there."
@@ -11064,6 +12219,16 @@ msgstr "Хариу алга"
 msgid "No app has this name."
 msgstr "Ийм нэртэй апп алга."
 
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "No app on this phone opens this file from the hub. Download it first."
+msgstr "Энэ утсанд хаб дээрх энэ файлыг нээх апп алга. Эхлээд татаж авна уу."
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "No app on this phone opens this file."
+msgstr "Энэ утсанд энэ файлыг нээх апп алга."
+
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 #, fuzzy
 msgid "No apps to choose yet."
@@ -11090,6 +12255,7 @@ msgid "No command to show"
 msgstr "Харуулах command алга"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "No computer here can be woken. The computer of the hub always stays on."
 msgstr "Энд асааж болох компьютер алга. Хабын компьютер үргэлж асаалттай байдаг."
@@ -11160,6 +12326,7 @@ msgid "No computer with an agent is connected."
 msgstr "Агенттай компьютер холбогдоогүй байна."
 
 #: apps/mobile/src/features/agents/start/start-screen.tsx
+#: apps/mobile/src/features/files/search/search-screen.tsx
 #, fuzzy
 msgid "No computers yet"
 msgstr "Одоогоор компьютер алга"
@@ -11221,10 +12388,20 @@ msgstr "Одоогоор төхөөрөмж алга"
 msgid "No earlier one"
 msgstr "Өмнөх нь алга"
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "No file found"
+msgstr "Файл олдсонгүй"
+
 #: apps/mobile/src/features/folders/folder-text.ts
 #, fuzzy
 msgid "No files there yet"
 msgstr "Тэнд одоогоор файл алга"
+
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "No files yet"
+msgstr "Одоогоор файл алга"
 
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 #, fuzzy
@@ -11302,6 +12479,11 @@ msgstr "Одоогоор мессеж алга"
 msgid "No network card of it is known"
 msgstr "Сүлжээний карт нь мэдэгдэхгүй байна"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "No network leads there now."
+msgstr "Одоо тийш хүрэх сүлжээ алга."
+
 #: apps/mobile/src/features/jobs/job-card.tsx
 #, fuzzy
 msgid "No next run"
@@ -11322,6 +12504,11 @@ msgstr "Нээлттэй pull request алга"
 msgid "No other computer is on that can wake it"
 msgstr "Үүнийг асааж чадах өөр асаалттай компьютер алга"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "No other computer of this folder is on."
+msgstr "Энэ фолдерын өөр асаалттай компьютер алга."
+
 #: apps/mobile/src/features/settings/computer-policy-sheet.tsx
 #, fuzzy
 msgid "No other computer offers agents."
@@ -11337,6 +12524,11 @@ msgstr "Одоо сүлжээнд нь асаалттай өөр компьют�
 msgid "No other connected computer can wake it again."
 msgstr "Холбогдсон өөр ямар ч компьютер түүнийг дахин асааж чадахгүй."
 
+#: apps/mobile/src/features/panel/devices-part.tsx
+#, fuzzy
+msgid "No other device is in your tailnet."
+msgstr "Таны tailnet-д өөр төхөөрөмж алга."
+
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 #, fuzzy
 msgid "No other folder with a Git repository. Type the full path of one."
@@ -11346,6 +12538,11 @@ msgstr "Git repository-той өөр фолдер алга. Нэгнийх нь 
 #, fuzzy
 msgid "No other project yet"
 msgstr "Одоогоор өөр төсөл алга"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "No other texts"
+msgstr "Өөр текст алга"
 
 #: apps/mobile/src/components/printed-text.tsx
 #, fuzzy
@@ -11431,6 +12628,16 @@ msgstr "{computer} дээр ур чадвар алга"
 #, fuzzy
 msgid "No subscription, so no limits."
 msgstr "Захиалгагүй тул хязгааргүй."
+
+#: apps/mobile/src/features/tags/tags-screen.tsx
+#, fuzzy
+msgid "No tags yet"
+msgstr "Одоогоор таг алга"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "No text here has \"{search}\" in it."
+msgstr "Эндхийн нэг ч текстэд “{search}” алга."
 
 #: apps/mobile/src/features/agents/overview/use-agent-rows.ts
 #, fuzzy
@@ -11518,6 +12725,16 @@ msgstr "Алга"
 msgid "None is open"
 msgstr "Нээлттэй нь алга"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "None of the two can be called. One of them needs macOS 13 or newer."
+msgstr "Хоёрын аль нь ч холболт хүлээж авч чадахгүй. Нэгэнд нь macOS 13 буюу түүнээс шинэ хувилбар хэрэгтэй."
+
+#: apps/mobile/src/features/files/transfers/choose-again.ts
+#, fuzzy
+msgid "None of them belongs to \"{name}\"."
+msgstr "Аль нь ч “{name}”-д хамаарахгүй."
+
 #: apps/mobile/src/features/devices/network-section.tsx
 #, fuzzy
 msgid "None of your devices"
@@ -11553,6 +12770,11 @@ msgstr "Алга. Дараа нь эхлүүлэх агент тань төсл�
 #, fuzzy
 msgid "Not a backup. Deletions sync too"
 msgstr "Нөөцлөлт биш. Устгасан нь ч синк хийгдэнэ"
+
+#: apps/mobile/src/features/files/use-chosen-entries.ts
+#, fuzzy
+msgid "Not all files are downloaded"
+msgstr "Бүх файл татагдаагүй"
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 #, fuzzy
@@ -11614,6 +12836,8 @@ msgid "Not available: {capabilityName}"
 msgstr "Боломжгүй: {capabilityName}"
 
 #: apps/mobile/src/features/nodes/updates.tsx
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#: apps/mobile/src/features/panel/panel-strips.tsx
 #: apps/mobile/src/features/settings/panel-shortcut.web.tsx
 #, fuzzy
 msgid "Not changed"
@@ -11623,6 +12847,11 @@ msgstr "Өөрчилж чадсангүй"
 #, fuzzy
 msgid "Not checked in Google Play yet"
 msgstr "Google Play дээр хараахан шалгаагүй"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Not cleared"
+msgstr "Арилгаж чадсангүй"
 
 #. placeholder {0}: nested.join(', ')
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
@@ -11669,6 +12898,11 @@ msgstr "Холбогдоогүй. Асахад нь асууна."
 msgid "not counted in time"
 msgstr "амжиж тоолоогүй"
 
+#: apps/mobile/src/features/clipboard/clip-queries.ts
+#, fuzzy
+msgid "Not deleted"
+msgstr "Устгаж чадсангүй"
+
 #: apps/mobile/src/features/agents/text/answer/answer-blocks.tsx
 #, fuzzy
 msgid "Not done"
@@ -11689,6 +12923,11 @@ msgstr "Дуусгаж чадсангүй"
 #, fuzzy
 msgid "Not every picture or file is uploaded yet."
 msgstr "Зарим зураг, файл хараахан байршаагүй байна."
+
+#: apps/mobile/src/features/files/open-upload-sheet.ts
+#, fuzzy
+msgid "Not everything can be sent"
+msgstr "Бүгдийг илгээх боломжгүй"
 
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 #, fuzzy
@@ -11766,6 +13005,11 @@ msgstr "Одоо биш"
 msgid "Not paired"
 msgstr "Хослуулж чадсангүй"
 
+#: apps/mobile/src/features/clipboard/pin-queries.ts
+#, fuzzy
+msgid "Not pinned"
+msgstr "Бэхэлж чадсангүй"
+
 #: apps/mobile/src/features/devices/power/power-view.ts
 #, fuzzy
 msgid "Not possible here"
@@ -11792,6 +13036,11 @@ msgstr "Хараахан боломжгүй: {names}. Тэнд tsynapse-г ши�
 msgid "Not pushed"
 msgstr "Push хийгээгүй"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Not reached since {time}."
+msgstr "{time}-с хойш холбогдоогүй."
+
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #, fuzzy
 msgid "Not read yet"
@@ -11802,6 +13051,7 @@ msgstr "Хараахан уншаагүй"
 msgid "Not ready to wake"
 msgstr "Асаахад бэлэн биш"
 
+#: apps/mobile/src/features/clipboard/pin-queries.ts
 #: apps/mobile/src/features/nodes/remove-computer.tsx
 #, fuzzy
 msgid "Not removed"
@@ -11861,6 +13111,17 @@ msgstr "Илгээгдсэнгүй"
 msgid "Not sent to {left}"
 msgstr "{left}-д илгээгээгүй"
 
+#: apps/mobile/src/features/pages/offer-page.ts
+#, fuzzy
+msgid "Not sent to {name}"
+msgstr "{name} руу илгээж чадсангүй"
+
+#: apps/mobile/src/features/clipboard/kept-here.tsx
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#, fuzzy
+msgid "Not sent, because it looks like {secret}"
+msgstr "Илгээсэнгүй, {secret} шиг харагдаж байна"
+
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 #, fuzzy
 msgid "Not sent: {left}."
@@ -11881,6 +13142,14 @@ msgstr "Тохируулаагүй"
 #, fuzzy
 msgid "Not set, Wake on LAN needs it"
 msgstr "Тохируулаагүй, Wake on LAN-д хэрэгтэй"
+
+#: apps/mobile/src/features/clipboard/kept-here.tsx
+#: apps/mobile/src/features/clipboard/use-share-picture.ts
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#, fuzzy
+msgid "Not shared"
+msgstr "Хуваалцаж чадсангүй"
 
 #: apps/mobile/src/features/agents/left-out.tsx
 #, fuzzy
@@ -11903,6 +13172,11 @@ msgstr "хараахан аваагүй"
 msgid "Not trusted by the hub"
 msgstr "Хаб итгэмжлээгүй"
 
+#: apps/mobile/src/features/folders/folder-text.ts
+#, fuzzy
+msgid "Not turned on there"
+msgstr "Тэнд асаагаагүй байна"
+
 #: apps/mobile/src/features/remote/unlock.ts
 #, fuzzy
 msgid "Not unlocked"
@@ -11924,6 +13198,16 @@ msgstr "Хараахан ашиглаагүй"
 msgid "Nothing"
 msgstr "Юу ч үгүй"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Nothing answers there. Often a firewall blocks Syncthing."
+msgstr "Тэнд юу ч хариулахгүй байна. Ихэвчлэн галт хана Syncthing-ийг хаадаг."
+
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+#, fuzzy
+msgid "Nothing arrived"
+msgstr "Юу ч ирээгүй"
+
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 #, fuzzy
 msgid "Nothing can tell from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there."
@@ -11936,6 +13220,7 @@ msgstr "Юу ч асааж чадахгүй: карт нь мэдэгдэхгү�
 
 #: apps/mobile/src/features/agents/load/use-pause-all.ts
 #: apps/mobile/src/features/jobs/job-sheet.tsx
+#: apps/mobile/src/features/later/later-sheet.tsx
 #, fuzzy
 msgid "Nothing changed"
 msgstr "Юу ч өөрчлөгдөөгүй"
@@ -11952,11 +13237,18 @@ msgstr "Өөр ялгаа алга"
 
 #: apps/mobile/src/features/agents/artifacts/artifacts-screen.tsx
 #: apps/mobile/src/features/agents/conversations/conversation-words.ts
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
 #: apps/mobile/src/features/files/search/search-words.ts
+#: apps/mobile/src/features/panel/panel-list.web.tsx
 #: apps/mobile/src/palette/palette.web.tsx
 #, fuzzy
 msgid "Nothing found"
 msgstr "Юу ч олдсонгүй"
+
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "Nothing goes out after this day."
+msgstr "Энэ өдрөөс хойш юу ч илгээхгүй."
 
 #: apps/mobile/src/features/security/security-screen.tsx
 #, fuzzy
@@ -11978,10 +13270,20 @@ msgstr "{time}-с хойш юу ч ирээгүй"
 msgid "Nothing here fits the search and the filter."
 msgstr "Хайлт, шүүлтүүрт тохирох зүйл энд алга."
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Nothing here has \"{search}\" in its name."
+msgstr "Энд нэрэндээ “{search}” агуулсан зүйл алга."
+
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 #, fuzzy
 msgid "Nothing here is deleted by itself."
 msgstr "Энд юу ч өөрөө устдаггүй."
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "Nothing here yet"
+msgstr "Одоогоор энд юу ч алга"
 
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 #, fuzzy
@@ -12033,10 +13335,20 @@ msgstr "Эдгээр өдрийн мэдээлэл хараахан алга."
 msgid "Nothing is left for you"
 msgstr "Танд үлдээсэн зүйл алга"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Nothing is planned"
+msgstr "Төлөвлөж чадсангүй"
+
 #: apps/mobile/src/features/agents/publish/publish-text.ts
 #, fuzzy
 msgid "Nothing leaves the computer."
 msgstr "Компьютерээс юу ч гарахгүй."
+
+#: apps/mobile/src/features/clipboard/pictures-switch.tsx
+#, fuzzy
+msgid "Nothing looks for a password in them"
+msgstr "Дотроос нь нууц үг хайхгүй"
 
 #: apps/mobile/src/features/notifications/notification-list.tsx
 #, fuzzy
@@ -12073,6 +13385,11 @@ msgstr "Одоогоор юу ч илгээгээгүй"
 msgid "Nothing that is on can wake it again"
 msgstr "Асаалттай юу ч түүнийг дахин асааж чадахгүй"
 
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Nothing to clear"
+msgstr "Арилгах зүйл алга"
+
 #: apps/mobile/src/features/agents/pulls/repair-words.ts
 #, fuzzy
 msgid "Nothing to repair now"
@@ -12087,6 +13404,11 @@ msgstr "Хянах зүйл алга"
 #, fuzzy
 msgid "Nothing was added"
 msgstr "Юу ч нэмээгүй"
+
+#: apps/mobile/src/features/folders/folder-queries.ts
+#, fuzzy
+msgid "Nothing was changed"
+msgstr "Юу ч өөрчлөгдөөгүй"
 
 #: apps/mobile/src/features/settings/use-desktop-action.ts
 #, fuzzy
@@ -12103,6 +13425,7 @@ msgstr "{name} дээр юу ч хийгээгүй"
 msgid "Nothing was recorded"
 msgstr "Юу ч бичигдээгүй"
 
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
 #: apps/mobile/src/features/notifications/answer-area.tsx
 #: apps/mobile/src/features/notifications/answer-words.ts
 #, fuzzy
@@ -12193,6 +13516,7 @@ msgstr "одоо"
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #: apps/mobile/src/features/agents/tasks/session-tasks.tsx
 #: apps/mobile/src/features/devices/device-details.tsx
+#: apps/mobile/src/features/panel/panel.web.tsx
 #, fuzzy
 msgid "Now"
 msgstr "Одоо"
@@ -12232,6 +13556,26 @@ msgstr "10-р сар"
 #, fuzzy
 msgid "Off"
 msgstr "Унтраалттай"
+
+#: apps/mobile/src/features/clipboard/share-switch.tsx
+#, fuzzy
+msgid "Off deletes what is not pinned"
+msgstr "Унтраавал бэхлээгүй нь устана"
+
+#: apps/mobile/src/features/pages/page-computer-rows.tsx
+#, fuzzy
+msgid "Off now, the message waits a day"
+msgstr "Одоо унтраалттай, мессеж нэг өдөр хүлээнэ"
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Off now. It begins when it is on again."
+msgstr "Одоо унтраалттай. Дахин асахад эхэлнэ."
+
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Off now. It gets the changes when it is on again."
+msgstr "Одоо унтраалттай. Дахин асахад өөрчлөлтүүдийг авна."
 
 #: apps/mobile/src/features/folders/folder-text.ts
 #, fuzzy
@@ -12289,11 +13633,17 @@ msgstr "Хуучин утга, {ago} уншсан"
 msgid "Older ones go when the disk gets full. The last two good ones always stay."
 msgstr "Диск дүүрэхэд хуучин нь устана. Сүүлийн хоёр бүрэн нөөцлөлт үргэлж үлдэнэ."
 
+#: apps/mobile/src/features/files/order-choice.tsx
+#, fuzzy
+msgid "Oldest"
+msgstr "Хамгийн хуучин"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
 msgid "on"
 msgstr "асаалттай"
 
+#: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "On"
@@ -12394,6 +13744,11 @@ msgstr "{name}-д шууд хүрч чадаагүй тул хаб дээр ба
 msgid "On the hub. {name} takes it from there."
 msgstr "Хаб дээр байна. {name} тэндээс авна."
 
+#: apps/mobile/src/features/files/arrived/arrived-tab.tsx
+#, fuzzy
+msgid "On this device"
+msgstr "Энэ төхөөрөмж дээр"
+
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
 msgid "On this phone ADB lets every computer in without asking you, so tsynapse does not open the port."
@@ -12418,6 +13773,16 @@ msgstr "Компьютер бүр ажил нь гарцаагүй дуусса�
 #, fuzzy
 msgid "Once checks and reviews are done"
 msgstr "Шалгалт, хяналт дууссаны дараа"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "One clipboard for all your devices"
+msgstr "Бүх төхөөрөмжид тань нэг clipboard"
+
+#: apps/mobile/src/features/panel/copied-part.web.tsx
+#, fuzzy
+msgid "One clipboard for your devices"
+msgstr "Бүх төхөөрөмжид тань нэг clipboard"
 
 #: apps/mobile/src/features/settings/lookout.tsx
 #, fuzzy
@@ -12575,6 +13940,16 @@ msgstr "Зөвхөн уншина"
 msgid "Only repositories on github.com can be shown."
 msgstr "Зөвхөн github.com дээрх repository-г харуулж чадна."
 
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "Only start rules"
+msgstr "Зөвхөн дүрэм эхлүүлэх"
+
+#: apps/mobile/src/features/share/share-receiver.tsx
+#, fuzzy
+msgid "Only the beginning arrived"
+msgstr "Зөвхөн эхний хэсэг ирлээ"
+
 #: apps/mobile/src/features/agents/text/quote/quote-sheet.tsx
 #, fuzzy
 msgid "Only the first {mostParts} parts are listed. Copy the answer to take a later one."
@@ -12626,7 +14001,9 @@ msgstr "Зөвхөн та дуудаж болно. Гэтэл Codex үүнийг
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
 #: apps/mobile/src/features/agents/start/start-results.tsx
 #: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
+#: apps/mobile/src/features/files/view/file-view.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
 #, fuzzy
 msgid "Open"
@@ -12659,6 +14036,11 @@ msgstr "{name}-г нээх"
 msgid "Open {name} in another app"
 msgstr "{name}-г өөр аппаар нээх"
 
+#: apps/mobile/src/features/files/file-details.tsx
+#, fuzzy
+msgid "Open {name}, {count}"
+msgstr "{name}-г нээх, {count}"
+
 #: apps/mobile/src/features/agents/beside/terminal-beside.tsx
 #, fuzzy
 msgid "Open a new one"
@@ -12676,6 +14058,7 @@ msgstr "Терминал нээх"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
+#: apps/mobile/src/features/files/search/use-found-file-menu.ts
 #, fuzzy
 msgid "Open a terminal here"
 msgstr "Энд терминал нээх"
@@ -12750,7 +14133,9 @@ msgstr "терминалд нээлттэй"
 msgid "Open in a terminal"
 msgstr "Терминалд нээх"
 
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
+#: apps/mobile/src/features/files/view/open-elsewhere.tsx
 #, fuzzy
 msgid "Open in another app"
 msgstr "Өөр аппаар нээх"
@@ -12761,6 +14146,7 @@ msgid "Open in the app"
 msgstr "Аппаар нээх"
 
 #: apps/mobile/src/features/agents/pages/page-actions.tsx
+#: apps/mobile/src/features/page-view/open-in-browser.tsx
 #, fuzzy
 msgid "Open in the browser"
 msgstr "Хөтчөөр нээх"
@@ -12769,6 +14155,11 @@ msgstr "Хөтчөөр нээх"
 #, fuzzy
 msgid "Open it again from the answer of the agent."
 msgstr "Агентын хариунаас дахин нээнэ үү."
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "Open it on"
+msgstr "Нээх төхөөрөмж"
 
 #: apps/mobile/src/features/services/bark/bark-messages.tsx
 #, fuzzy
@@ -12790,6 +14181,17 @@ msgstr "Хуудсыг нь нээх"
 msgid "Open its session"
 msgstr "Session-ийг нь нээх"
 
+#: apps/mobile/src/features/pages/use-page-entries.ts
+#, fuzzy
+msgid "Open on {name}"
+msgstr "{name} дээр нээх"
+
+#: apps/mobile/src/features/pages/page-sheet.tsx
+#: apps/mobile/src/features/pages/use-page-entries.ts
+#, fuzzy
+msgid "Open on a computer"
+msgstr "Компьютер дээр нээх"
+
 #: apps/mobile/src/features/terminals/tmux/tmux-text.ts
 #, fuzzy
 msgid "open on another screen"
@@ -12810,6 +14212,7 @@ msgstr "Нэгийг нөгөөгийн хажууд нээх"
 msgid "Open one of its notifications to block it without typing."
 msgstr "Бичихгүйгээр хаахын тулд түүний нэг мэдэгдлийг нээнэ үү."
 
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 #, fuzzy
 msgid "Open or share"
@@ -12867,16 +14270,27 @@ msgstr "Аппыг нээх"
 msgid "Open the app again to see the window"
 msgstr "Цонхыг харахын тулд аппыг дахин нээнэ үү"
 
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "Open the copy on this phone"
+msgstr "Энэ утасны хуулбарыг нээх"
+
 #: apps/mobile/src/features/settings/receive-folder.tsx
 #, fuzzy
 msgid "Open the folder"
 msgstr "Фолдерыг нээх"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "Open the folder for files"
+msgstr "Файлын фолдерыг нээх"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #, fuzzy
 msgid "Open the last agent here"
 msgstr "Энд ажилласан сүүлийн агентыг нээх"
 
+#: apps/mobile/src/features/clipboard/text-actions.ts
 #: apps/mobile/src/features/notes/note-menu.ts
 #, fuzzy
 msgid "Open the link"
@@ -12891,6 +14305,13 @@ msgstr "Жагсаалтыг нээх"
 #, fuzzy
 msgid "Open the menu of a row"
 msgstr "Мөрийн цэсийг нээх"
+
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#: apps/mobile/src/features/files/view/file-view.tsx
+#, fuzzy
+msgid "Open the page"
+msgstr "Хуудсыг нээх"
 
 #: apps/mobile/src/features/agents/attachments/attachment-tile.tsx
 #, fuzzy
@@ -12921,6 +14342,11 @@ msgstr "Самбарыг нээх"
 #, fuzzy
 msgid "Open the port"
 msgstr "Портыг нээх"
+
+#: apps/mobile/src/features/clipboard/send-tile-row.tsx
+#, fuzzy
+msgid "Open the quick settings, press the pencil and add the tile “Send what I copied”."
+msgstr "Шуурхай тохиргоог нээгээд, харандааг дарж, “Хуулснаа илгээх” хавтанг нэмнэ үү."
 
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #, fuzzy
@@ -12986,6 +14412,13 @@ msgstr "Энэ хуудсыг утсан дээрээ нээгээд файлы�
 msgid "Open to your tailnet"
 msgstr "Таны tailnet-д нээлттэй"
 
+#: apps/mobile/src/features/panel/copied-part.web.tsx
+#: apps/mobile/src/features/panel/now-part.tsx
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Open tsynapse"
+msgstr "tsynapse-г нээх"
+
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
 msgid "Open tsynapse on {phone}."
@@ -13022,9 +14455,20 @@ msgid "Opening a page"
 msgstr "Хуудас нээж байна"
 
 #: apps/mobile/src/features/agents/sites/new-tab.web.ts
+#: apps/mobile/src/features/page-view/page-frame.tsx
 #, fuzzy
 msgid "Opening the page…"
 msgstr "Хуудсыг нээж байна…"
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
+#, fuzzy
+msgid "Opening the PDF…"
+msgstr "PDF-г нээж байна…"
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Opening…"
+msgstr "Нээж байна…"
 
 #: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
 #, fuzzy
@@ -13130,6 +14574,7 @@ msgstr "Эзэмшигч"
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/artifacts/artifact-words.ts
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
+#: apps/mobile/src/features/files/page/file-page.tsx
 #: apps/mobile/src/features/page-view/locked-file.ts
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #: apps/mobile/src/palette/entry-row.web.tsx
@@ -13210,6 +14655,11 @@ msgstr "{displayName}: хэсгүүд"
 msgid "Parts of agents"
 msgstr "Агентын хэсгүүд"
 
+#: apps/mobile/src/features/panel/panel.web.tsx
+#, fuzzy
+msgid "Parts of the panel"
+msgstr "Самбарын хэсгүүд"
+
 #: apps/mobile/src/features/agents/pulls/pull-parts.tsx
 #, fuzzy
 msgid "Passed"
@@ -13220,6 +14670,11 @@ msgstr "Амжилттай"
 msgid "Past 7 days"
 msgstr "Сүүлийн 7 өдөр"
 
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Paste"
+msgstr "Буулгах"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Paste when chosen"
@@ -13228,6 +14683,8 @@ msgstr "Сонгомогц буулгах"
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
 #: apps/mobile/src/features/devices/left-by-agents/removed-worktrees.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-left-menu.ts
+#: apps/mobile/src/features/files/search/found-file-sheet.tsx
+#: apps/mobile/src/features/files/search/use-found-file-menu.ts
 #, fuzzy
 msgid "Path"
 msgstr "Зам"
@@ -13242,6 +14699,11 @@ msgstr "Түр зогсоох"
 #, fuzzy
 msgid "pause {agents}"
 msgstr "түр зогсоох: {agents}"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Pause {name}"
+msgstr "{name}-г түр зогсоох"
 
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 #, fuzzy
@@ -13259,6 +14721,11 @@ msgstr "бүх агентыг түр зогсоох"
 msgid "Pause all agents"
 msgstr "Бүх агентыг түр зогсоох"
 
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#, fuzzy
+msgid "Pause on this computer"
+msgstr "Энэ компьютер дээр түр зогсоох"
+
 #: apps/mobile/src/features/rules/rule-draft.ts
 #, fuzzy
 msgid "Pause the agents or let them go on, not both."
@@ -13267,10 +14734,17 @@ msgstr "Агентуудыг түр зогсоох эсвэл үргэлжлүү
 #: apps/mobile/src/features/agents/load/limit-words.ts
 #: apps/mobile/src/features/files/transfers/group-text.ts
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
+#: apps/mobile/src/features/folders/folder-state.ts
 #: apps/mobile/src/features/jobs/job-card.tsx
 #, fuzzy
 msgid "Paused"
 msgstr "Түр зогссон"
+
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#, fuzzy
+msgid "Paused on this computer"
+msgstr "Энэ компьютер дээр түр зогссон"
 
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 #, fuzzy
@@ -13390,6 +14864,11 @@ msgstr "Command-уудыг нь харахын тулд доороос фолд�
 msgid "Pick a folder below to see its files."
 msgstr "Файлуудыг нь харахын тулд доороос фолдер сонгоно уу."
 
+#: apps/mobile/src/features/later/when-fields.tsx
+#, fuzzy
+msgid "Pick a time"
+msgstr "Цаг сонгох"
+
 #: apps/mobile/src/features/agents/start/start-form.tsx
 #, fuzzy
 msgid "Pick at most {targetLimit} folders at a time."
@@ -13415,6 +14894,11 @@ msgstr "Агентын зураг"
 #, fuzzy
 msgid "Picture from the agent, no longer on the hub"
 msgstr "Агентын зураг, хаб дээр байхгүй болсон"
+
+#: apps/mobile/src/features/clipboard/clip-text.ts
+#, fuzzy
+msgid "Picture, {bytes}"
+msgstr "Зураг, {bytes}"
 
 #: apps/mobile/src/features/agents/text/markdown/inline.ts
 #, fuzzy
@@ -13442,16 +14926,40 @@ msgstr "Зураг, файлыг хойшлуулж илгээх боломжг�
 msgid "Pictures go to Pictures/tsynapse, videos to Movies/tsynapse and everything else to Download/tsynapse."
 msgstr "Зураг Pictures/tsynapse руу, видео Movies/tsynapse руу, бусад бүх зүйл Download/tsynapse руу орно."
 
+#: apps/mobile/src/features/clipboard/pictures-switch.tsx
+#, fuzzy
+msgid "Pictures, too"
+msgstr "Зургийг ч мөн"
+
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
+#: apps/mobile/src/features/clipboard/clip-row.tsx
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
+#: apps/mobile/src/features/panel/panel-row.web.tsx
 #, fuzzy
 msgid "Pin"
+msgstr "Бэхлэх"
+
+#: apps/mobile/src/features/clipboard/use-ask-to-pin.ts
+#: apps/mobile/src/features/panel/use-panel-actions.ts
+#, fuzzy
+msgid "Pin it"
 msgstr "Бэхлэх"
 
 #: apps/mobile/src/features/remote/unlock-card.tsx
 #, fuzzy
 msgid "PIN or password"
 msgstr "PIN эсвэл нууц үг"
+
+#: apps/mobile/src/features/clipboard/pin-queries.ts
+#, fuzzy
+msgid "Pin removed"
+msgstr "Бэхэлгээг хаслаа"
+
+#: apps/mobile/src/features/clipboard/use-ask-to-pin.ts
+#, fuzzy
+msgid "Pin this text?"
+msgstr "Энэ текстийг бэхлэх үү?"
 
 #: apps/mobile/src/theme/theme-store.ts
 #, fuzzy
@@ -13464,9 +14972,24 @@ msgid "pinned"
 msgstr "бэхэлсэн"
 
 #: apps/mobile/src/features/agents/overview/overview-rows.ts
+#: apps/mobile/src/features/clipboard/copied-groups.ts
+#: apps/mobile/src/features/clipboard/pinned-group.tsx
+#: apps/mobile/src/features/panel/panel-list.web.tsx
 #, fuzzy
 msgid "Pinned"
 msgstr "Бэхэлсэн"
+
+#: apps/mobile/src/features/clipboard/pin-row.tsx
+#, fuzzy
+msgid "Pinned text"
+msgstr "Бэхэлсэн текст"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#: apps/mobile/src/features/clipboard/pinned-group.tsx
+#: apps/mobile/src/features/panel/use-panel-lists.ts
+#, fuzzy
+msgid "pinned texts"
+msgstr "бэхэлсэн текстүүд"
 
 #: apps/mobile/src/features/agents/sessions/session-actions.tsx
 #, fuzzy
@@ -13478,6 +15001,11 @@ msgstr "Бэхэлсэн: жагсаалтын дээр байх бөгөөд х
 #, fuzzy
 msgid "Place"
 msgstr "Байршил"
+
+#: apps/mobile/src/features/folders/folder-computers.tsx
+#, fuzzy
+msgid "Place on {displayName}"
+msgstr "{displayName} дээрх байрлал"
 
 #: apps/mobile/src/features/devices/place-sheet.tsx
 #, fuzzy
@@ -13520,11 +15048,27 @@ msgstr "Эхлээд төлөвлөх: {noPlan}"
 msgid "Plan for later"
 msgstr "Дараа эхлүүлэх"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Plan it"
+msgstr "Төлөвлөх"
+
 #: apps/mobile/src/features/agents/approvals/asked-row.tsx
 #, fuzzy
 msgid "Plan rejected"
 msgstr "Төлөвлөгөөг зөвшөөрөөгүй"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Planned"
+msgstr "Төлөвлөлөө"
+
+#: apps/mobile/src/features/later/planned-prompts.tsx
+#, fuzzy
+msgid "planned messages"
+msgstr "төлөвлөсөн мессежүүд"
+
+#: apps/mobile/src/features/files/view/file-view.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #, fuzzy
 msgid "Play"
@@ -13601,10 +15145,20 @@ msgstr "“Хослуулах кодоор төхөөрөмжийг хослуу
 msgid "Press a program to end it."
 msgstr "Дуусгахын тулд програмыг дарна уу."
 
+#: apps/mobile/src/features/tags/nfc-off.tsx
+#, fuzzy
+msgid "Press here to turn it on"
+msgstr "Асаахын тулд энд дарна уу"
+
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #, fuzzy
 msgid "Press it again, it is asked only once."
 msgstr "Дахин дарна уу, ганцхан удаа асууна."
+
+#: apps/mobile/src/features/pages/offer-page.ts
+#, fuzzy
+msgid "Press the message there to open it."
+msgstr "Нээхийн тулд тэнд ирсэн мессежийг дарна уу."
 
 #: apps/mobile/src/features/settings/panel-shortcut.web.tsx
 #, fuzzy
@@ -13628,6 +15182,11 @@ msgstr "Програм"
 #, fuzzy
 msgid "programs of other computers"
 msgstr "бусад компьютерийн програмууд"
+
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
+#, fuzzy
+msgid "Progress of {name}"
+msgstr "{name}: явц"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
@@ -13928,6 +15487,11 @@ msgstr "Файлыг уншиж байна, {percent}%"
 msgid "Reading the files, {files}"
 msgstr "Файлуудыг уншиж байна, {files}"
 
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "Reading the free space on the hub…"
+msgstr "Хабын сул зайг уншиж байна…"
+
 #: apps/mobile/src/features/services/services-screen.tsx
 #, fuzzy
 msgid "Reading the services…"
@@ -13983,6 +15547,11 @@ msgstr "Авч байна {received}, илгээж байна {sent}"
 #, fuzzy
 msgid "receiving files"
 msgstr "файл хүлээн авах"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "recent agents"
+msgstr "сүүлийн агентууд"
 
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #, fuzzy
@@ -14054,6 +15623,7 @@ msgstr "Зайнаас түгжээ тайлах"
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 #: apps/mobile/src/features/devices/config-form.tsx
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
+#: apps/mobile/src/features/later/planned-prompts.tsx
 #: apps/mobile/src/features/nodes/remove-computer.tsx
 #, fuzzy
 msgid "Remove"
@@ -14091,6 +15661,11 @@ msgstr "Бүгдийг устгах"
 msgid "Remove filter {label}"
 msgstr "{label} шүүлтүүрийг хасах"
 
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
+#, fuzzy
+msgid "Remove from this list"
+msgstr "Энэ жагсаалтаас хасах"
+
 #: apps/mobile/src/features/services/wireless-adb/hub-port.tsx
 #, fuzzy
 msgid "Remove it from the hub"
@@ -14111,6 +15686,12 @@ msgstr "{phone}-с ямар нэг зүйл устгах уу?"
 msgid "Remove the comment on {place}"
 msgstr "{place} дээрх сэтгэгдлийг хасах"
 
+#: apps/mobile/src/features/clipboard/pin-row.tsx
+#: apps/mobile/src/features/panel/panel-row.web.tsx
+#, fuzzy
+msgid "Remove the pin"
+msgstr "Бэхэлгээг хасах"
+
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
 #, fuzzy
 msgid "Remove the worktree"
@@ -14127,7 +15708,13 @@ msgstr "Worktree-г устгах уу?"
 msgid "Remove them first. A prompt for later is only text."
 msgstr "Эхлээд тэдгээрийг хасна уу. Дараа илгээх prompt зөвхөн текст байдаг."
 
+#: apps/mobile/src/features/later/planned-prompts.tsx
+#, fuzzy
+msgid "Remove this planned prompt?"
+msgstr "Энэ төлөвлөсөн prompt-ыг хасах уу?"
+
 #: apps/mobile/src/features/agents/queue/queued-messages.tsx
+#: apps/mobile/src/features/later/planned-prompts.tsx
 #, fuzzy
 msgid "Remove: {name}"
 msgstr "Хасах: {name}"
@@ -14206,6 +15793,11 @@ msgstr "#{number}-г автоматаар засах уу?"
 #, fuzzy
 msgid "Repair by itself"
 msgstr "Автоматаар засах"
+
+#: apps/mobile/src/features/later/when-fields.tsx
+#, fuzzy
+msgid "Repeat"
+msgstr "Давтах"
 
 #: apps/mobile/src/features/devices/mac-address.ts
 #, fuzzy
@@ -14445,6 +16037,7 @@ msgid "Run a command"
 msgstr "Command ажиллуулах"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Run a job"
 msgstr "Ажил эхлүүлэх"
@@ -14547,6 +16140,11 @@ msgstr "Ажиллаж байна…"
 msgid "Runs"
 msgstr "Ажиллаж байна"
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Runs {target}"
+msgstr "{target}-г эхлүүлнэ"
+
 #: apps/mobile/src/features/agents/names.ts
 #, fuzzy
 msgid "Runs commands without asking. Its safety check can be wrong."
@@ -14619,9 +16217,12 @@ msgstr "Бямба"
 #: apps/mobile/src/features/agents/queue/queued-message-sheet.tsx
 #: apps/mobile/src/features/devices/config-form.tsx
 #: apps/mobile/src/features/devices/place-sheet.tsx
+#: apps/mobile/src/features/folders/folder-sheet.tsx
 #: apps/mobile/src/features/jobs/job-sheet.tsx
+#: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/rules/rule-sheet.tsx
 #: apps/mobile/src/features/settings/computer-policy-sheet.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Save"
 msgstr "Хадгалах"
@@ -14641,11 +16242,13 @@ msgstr "{name}-г фолдерт хадгалах"
 msgid "Save it once, then run it with one press"
 msgstr "Нэг удаа хадгалаад нэг даралтаар ажиллуулна"
 
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 #, fuzzy
 msgid "Save somewhere else"
 msgstr "Өөр газар хадгалах"
 
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 #, fuzzy
 msgid "Save to a folder"
@@ -14656,6 +16259,11 @@ msgstr "Фолдерт хадгалах"
 msgid "Save to Files"
 msgstr "Файл руу хадгалах"
 
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Saved"
+msgstr "Хадгаллаа"
+
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #, fuzzy
 msgid "Saved in {place}"
@@ -14665,6 +16273,11 @@ msgstr "{place} дотор хадгаллаа"
 #, fuzzy
 msgid "Saved to Files"
 msgstr "Файл руу хадгаллаа"
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "Saved to the folder."
+msgstr "Фолдерт хадгаллаа."
 
 #: apps/mobile/src/features/agents/artifacts/save-to-files.ts
 #, fuzzy
@@ -14721,6 +16334,7 @@ msgstr "Дэлгэц эсвэл терминал"
 msgid "Screenshots go to the folder Screenshots on the computer. Deleting one here keeps it there."
 msgstr "Дэлгэцийн зургууд компьютерийн Screenshots фолдерт орно. Эндээс устгасан ч тэнд үлдэнэ."
 
+#: apps/mobile/src/features/clipboard/search-row.tsx
 #: apps/mobile/src/navigation/sidebar.tsx
 #: apps/mobile/src/palette/palette.web.tsx
 #, fuzzy
@@ -14757,6 +16371,12 @@ msgstr "Апп хайх"
 msgid "Search by title"
 msgstr "Гарчгаар хайх"
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Search files"
+msgstr "Файл хайх"
+
+#: apps/mobile/src/features/files/search/search-screen.tsx
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
 msgid "Search files on all computers"
@@ -14772,6 +16392,11 @@ msgstr "Дотроос нь хайх"
 msgid "Search notifications"
 msgstr "Мэдэгдлээс хайх"
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Search on all computers"
+msgstr "Бүх компьютерээс хайх"
+
 #: apps/mobile/src/palette/palette.web.tsx
 #, fuzzy
 msgid "Search pages, devices, files and actions"
@@ -14781,6 +16406,11 @@ msgstr "Хуудас, төхөөрөмж, файл, үйлдэл хайх"
 #, fuzzy
 msgid "Search skills"
 msgstr "Ур чадвар хайх"
+
+#: apps/mobile/src/features/panel/panel-list.web.tsx
+#, fuzzy
+msgid "Search what you copied"
+msgstr "Хуулсан зүйлсээс хайх"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 #, fuzzy
@@ -14882,11 +16512,13 @@ msgid "Seen {timeAgo}"
 msgstr "{timeAgo} харагдсан"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
+#: apps/mobile/src/features/files/use-entry-menu.ts
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #, fuzzy
 msgid "Select"
 msgstr "Сонгох"
 
+#: apps/mobile/src/features/clipboard/text-actions.ts
 #: apps/mobile/src/features/notes/note-menu.ts
 #: apps/mobile/src/features/notes/note-text-sheet.tsx
 #, fuzzy
@@ -14922,6 +16554,8 @@ msgstr "Сонголт"
 #: apps/mobile/src/features/agents/approvals/plan-bar.tsx
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
+#: apps/mobile/src/features/clipboard/clip-composer.tsx
+#: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/notes/note-composer.tsx
 #: apps/mobile/src/features/remote/send-text-card.tsx
 #, fuzzy
@@ -14932,6 +16566,11 @@ msgstr "Илгээх"
 #, fuzzy
 msgid "send “{text}”"
 msgstr "“{text}” гэж илгээх"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Send {name} through the hub"
+msgstr "{name}-г хабаар илгээх"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
@@ -14994,9 +16633,15 @@ msgstr "Илгээх"
 msgid "Send it again, it arrives only once."
 msgstr "Дахин илгээнэ үү, ганцхан удаа очно."
 
+#: apps/mobile/src/features/clipboard/use-share-picture.ts
+#, fuzzy
+msgid "Send it as a file."
+msgstr "Файлаар илгээнэ үү."
+
 #: apps/mobile/src/features/agents/queue/when-choice.tsx
 #: apps/mobile/src/features/agents/sessions/session-actions.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
+#: apps/mobile/src/features/later/later-sheet.tsx
 #, fuzzy
 msgid "Send later"
 msgstr "Дараа илгээх"
@@ -15056,15 +16701,52 @@ msgstr "Мессежийг илгээх"
 msgid "Send the notifications of this phone"
 msgstr "Энэ утасны мэдэгдлийг илгээх"
 
+#: apps/mobile/src/features/clipboard/kept-here.tsx
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#, fuzzy
+msgid "Send this one"
+msgstr "Үүнийг илгээх"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Send through the hub instead"
+msgstr "Оронд нь хабаар илгээх"
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "Send to"
+msgstr "Хаашаа илгээх"
+
+#: apps/mobile/src/features/files/drop-anywhere/drop-frame.web.tsx
+#, fuzzy
+msgid "Send to {name}"
+msgstr "{name} руу илгээх"
+
+#: apps/mobile/src/features/files/drop-anywhere/drop-frame.web.tsx
+#, fuzzy
+msgid "Send to {name}, as soon as it is back"
+msgstr "{name} холбогдмогц илгээх"
+
 #: apps/mobile/src/features/services/permission-sections.tsx
 #, fuzzy
 msgid "Send to the hub"
 msgstr "Хаб руу илгээх"
 
+#: apps/mobile/src/features/clipboard/clip-composer.tsx
+#, fuzzy
+msgid "Send what I copied here"
+msgstr "Энд хуулснаа илгээх"
+
 #: apps/mobile/src/features/files/wake-offer.tsx
 #, fuzzy
 msgid "Send when it is on"
 msgstr "Асахад нь илгээх"
+
+#: apps/mobile/src/features/clipboard/trusted-apps-row.tsx
+#, fuzzy
+msgid "Send without asking"
+msgstr "Асуухгүйгээр илгээх"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 #, fuzzy
@@ -15126,6 +16808,7 @@ msgstr "Хариулахаа болиход болон дахин хариула
 
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/devices/vitals/vital-line.ts
+#: apps/mobile/src/features/files/files-screen.tsx
 #, fuzzy
 msgid "Sent"
 msgstr "Илгээсэн"
@@ -15174,6 +16857,21 @@ msgstr "Хэрэглээний хязгаарт хаб илгээсэн"
 #, fuzzy
 msgid "Sent by the hub, as you asked"
 msgstr "Таны хүссэнээр хаб илгээсэн"
+
+#: apps/mobile/src/features/files/file-details.tsx
+#, fuzzy
+msgid "Sent in"
+msgstr "Хамт илгээсэн"
+
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "Sent straight to {recipientName}"
+msgstr "{recipientName} руу шууд илгээлээ"
+
+#: apps/mobile/src/features/pages/offer-page.ts
+#, fuzzy
+msgid "Sent to {name}"
+msgstr "{name} руу илгээлээ"
 
 #: apps/mobile/src/features/jobs/delivery-text.ts
 #, fuzzy
@@ -15270,6 +16968,7 @@ msgstr "Энэ утсыг тохируулах"
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 #: apps/mobile/src/features/devices/device-details.tsx
+#: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #: apps/mobile/src/navigation/places.ts
 #: apps/mobile/src/navigation/settings-button.tsx
@@ -15283,6 +16982,8 @@ msgstr "Тохиргоо"
 msgid "Settings for agents"
 msgstr "Агентуудын тохиргоо"
 
+#: apps/mobile/src/features/clipboard/text-actions.ts
+#: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/files/transfers/download-actions.tsx
 #: apps/mobile/src/features/notes/note-menu.ts
 #, fuzzy
@@ -15294,10 +16995,16 @@ msgstr "Хуваалцах"
 msgid "Share {name}"
 msgstr "{name}-г хуваалцах"
 
+#: apps/mobile/src/features/clipboard/share-switch.tsx
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Share clipboard"
 msgstr "Clipboard хуваалцах"
+
+#: apps/mobile/src/features/page-view/page-file.ts
+#, fuzzy
+msgid "Share the page"
+msgstr "Хуудсыг хуваалцах"
 
 #: apps/mobile/src/features/nodes/capabilities.ts
 #, fuzzy
@@ -15323,6 +17030,12 @@ msgstr "Шиба"
 #, fuzzy
 msgid "Short name"
 msgstr "Богино нэр"
+
+#: apps/mobile/src/features/clipboard/clip-row.tsx
+#: apps/mobile/src/features/clipboard/picture-row.tsx
+#, fuzzy
+msgid "Show"
+msgstr "Харуулах"
 
 #: apps/mobile/src/features/remote/phone-connection.ts
 #, fuzzy
@@ -15358,6 +17071,11 @@ msgstr "Амжилттай болсон {hidden}-ийг нэмж харуула�
 #, fuzzy
 msgid "Show {hidden} older ones"
 msgstr "Хуучин {hidden}-г харуулах"
+
+#: apps/mobile/src/features/files/view/file-view.tsx
+#, fuzzy
+msgid "Show {name} large"
+msgstr "{name}-г томоор харуулах"
 
 #: apps/mobile/src/features/agents/conversations/on-computers.tsx
 #, fuzzy
@@ -15398,6 +17116,16 @@ msgstr "Бүгдийг хэвийн хэмжээгээр харуулах"
 #, fuzzy
 msgid "Show everything that agents made"
 msgstr "Агентуудын хийсэн бүхнийг харуулах"
+
+#: apps/mobile/src/features/files/order-choice.tsx
+#, fuzzy
+msgid "Show first"
+msgstr "Эхэнд харуулах"
+
+#: apps/mobile/src/features/files/view/zoom-picture.web.tsx
+#, fuzzy
+msgid "Show in its own size"
+msgstr "Өөрийн хэмжээгээр харуулах"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 #, fuzzy
@@ -15654,6 +17382,11 @@ msgstr "Ур чадвар компьютерт хамаардаг. Төхөөр�
 msgid "Skills in the folder .claude/skills of this computer appear here."
 msgstr "Энэ компьютерийн .claude/skills фолдер доторх ур чадвар энд гарна."
 
+#: apps/mobile/src/features/later/when-off-choice.tsx
+#, fuzzy
+msgid "Skip it when the computer is off"
+msgstr "Компьютер унтраалттай бол алгасах"
+
 #: apps/mobile/src/features/devices/power/power-words.ts
 #, fuzzy
 msgid "Sleep"
@@ -15709,6 +17442,11 @@ msgstr "Бусад зүйл"
 #, fuzzy
 msgid "Something else is at its place"
 msgstr "Байранд нь өөр зүйл байна"
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Something else is stored on it, and it is gone when you write over it."
+msgstr "Дээр нь өөр зүйл хадгалагдсан байна. Дарж бичвэл тэр нь устана."
 
 #: apps/mobile/src/features/services/wireless-adb/open-to-everyone.tsx
 #, fuzzy
@@ -15768,7 +17506,13 @@ msgstr "Хөдөлгөөнгүй байна"
 msgid "Start"
 msgstr "Эхлүүлэх"
 
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Start {name} again"
+msgstr "{name}-г дахин эхлүүлэх"
+
 #: apps/mobile/src/features/agents/worktrees/worktree-details.tsx
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 #, fuzzy
 msgid "Start again"
 msgstr "Дахин эхлүүлэх"
@@ -15787,6 +17531,7 @@ msgid "Start an agent"
 msgstr "Агент эхлүүлэх"
 
 #: apps/mobile/src/features/agents/unpushed/use-work-menu.ts
+#: apps/mobile/src/features/files/search/use-found-file-menu.ts
 #, fuzzy
 msgid "Start an agent here"
 msgstr "Энд агент эхлүүлэх"
@@ -15805,6 +17550,11 @@ msgstr "Нэвтрэхэд эхлэх"
 #, fuzzy
 msgid "Start Claude Code or Codex on any of your computers and follow it from here."
 msgstr "Аль ч компьютер дээрээ Claude Code эсвэл Codex эхлүүлээд, явцыг нь эндээс харна уу."
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "Start later"
+msgstr "Дараа эхлүүлэх"
 
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 #: apps/mobile/src/features/agents/start/start-results.tsx
@@ -16079,6 +17829,11 @@ msgstr "Ажилтан эхлүүлж байна"
 msgid "Starting the worker {worker}"
 msgstr "{worker} ажилтныг эхлүүлж байна"
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Starts {target}"
+msgstr "{target}-г эхлүүлнэ"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
 msgid "starts again {again}"
@@ -16098,6 +17853,11 @@ msgstr "{time} дахин эхэлнэ"
 #, fuzzy
 msgid "Starts again {when}."
 msgstr "Дахин эхлэх нь: {when}."
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Starts its rules"
+msgstr "Дүрмүүдээ эхлүүлнэ"
 
 #: apps/mobile/src/features/devices/computer-section.tsx
 #: apps/mobile/src/features/devices/sender-section.tsx
@@ -16132,6 +17892,7 @@ msgstr "Нээлттэй байгаа"
 
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/folders/folder-card.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/jobs/use-stop-run.ts
@@ -16171,6 +17932,7 @@ msgid "Stop copies of the backups from {0}"
 msgstr "{0}-ийн нөөцлөлтийн хуулбарыг зогсоох"
 
 #: apps/mobile/src/features/files/transfers/group-row.tsx
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
 #, fuzzy
 msgid "Stop download"
 msgstr "Таталтыг зогсоох"
@@ -16179,6 +17941,16 @@ msgstr "Таталтыг зогсоох"
 #, fuzzy
 msgid "Stop ringing"
 msgstr "Дуугаргахаа зогсоох"
+
+#: apps/mobile/src/features/folders/folder-card.tsx
+#, fuzzy
+msgid "Stop syncing {name}"
+msgstr "{name}-ийн синкийг зогсоох"
+
+#: apps/mobile/src/features/folders/folder-card.tsx
+#, fuzzy
+msgid "Stop syncing {name}?"
+msgstr "{name}-ийн синкийг зогсоох уу?"
 
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
 #, fuzzy
@@ -16221,6 +17993,7 @@ msgid "Stop the simulated phone"
 msgstr "Загварчилсан утсыг зогсоох"
 
 #: apps/mobile/src/features/files/transfers/group-row.tsx
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
 #, fuzzy
 msgid "Stop this download?"
 msgstr "Энэ таталтыг зогсоох уу?"
@@ -16231,11 +18004,13 @@ msgid "Stop this turn"
 msgstr "Энэ ээлжийг зогсоох"
 
 #: apps/mobile/src/features/files/transfers/group-row.tsx
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
 #, fuzzy
 msgid "Stop this upload?"
 msgstr "Энэ байршуулалтыг зогсоох уу?"
 
 #: apps/mobile/src/features/files/transfers/group-row.tsx
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
 #, fuzzy
 msgid "Stop upload"
 msgstr "Зогсоох"
@@ -16418,6 +18193,16 @@ msgstr "Шудрах"
 msgid "Switched off on this device"
 msgstr "Энэ төхөөрөмж дээр унтраасан"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Sync a folder"
+msgstr "Фолдер синк хийх"
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "Sync folder"
+msgstr "Фолдер синк хийх"
+
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 #, fuzzy
 msgid "Sync folders"
@@ -16429,6 +18214,7 @@ msgid "synced folders"
 msgstr "синк хийдэг фолдерууд"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/files/files-screen.tsx
 #: apps/mobile/src/features/problems/problem-topics.ts
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
@@ -16504,6 +18290,11 @@ msgstr "Тэндхийн Tailscale өөрийн серверээсээ таса�
 #, fuzzy
 msgid "Tailscale while the phone sleeps"
 msgstr "Утас унтаж байхад Tailscale"
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Take another"
+msgstr "Өөр наалт авах"
 
 #: apps/mobile/src/features/agents/sessions/waiting-list.tsx
 #: apps/mobile/src/features/agents/voice/dictation.ts
@@ -16620,6 +18411,11 @@ msgstr "Өмнөх шигээ {0} орчим зарцуулна."
 msgid "Taking back"
 msgstr "Буцааж авч байна"
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "tapped {ago}"
+msgstr "{ago} хүргэсэн"
+
 #: apps/mobile/src/features/agents/sessions/letters/letter.ts
 #, fuzzy
 msgid "Task from the manager"
@@ -16681,6 +18477,7 @@ msgid "Terminals and agents that this app runs on this computer end."
 msgstr "Энэ аппын энэ компьютер дээр ажиллуулж буй терминал, агентууд дуусна."
 
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
+#: apps/mobile/src/features/files/page/file-page.tsx
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
@@ -16693,6 +18490,11 @@ msgstr "Текст"
 msgid "Text after the number (optional)"
 msgstr "Тооны дараах текст (заавал биш)"
 
+#: apps/mobile/src/features/clipboard/clip-composer.tsx
+#, fuzzy
+msgid "Text for your devices"
+msgstr "Төхөөрөмжүүдэд тань зориулсан текст"
+
 #: apps/mobile/src/features/notifications/notification-rule-sheet.tsx
 #, fuzzy
 msgid "Text to block"
@@ -16703,10 +18505,45 @@ msgstr "Хаах текст"
 msgid "Text to type"
 msgstr "Бичих текст"
 
+#: apps/mobile/src/features/panel/use-panel-actions.ts
+#, fuzzy
+msgid "That did not work"
+msgstr "Болсонгүй"
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "That folder already has a file with this name."
+msgstr "Тэр фолдерт ийм нэртэй файл аль хэдийн байна."
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "That folder did not take the file, or it is full."
+msgstr "Тэр фолдер файлыг хүлээж авсангүй эсвэл дүүрсэн байна."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "That is a different file."
+msgstr "Энэ өөр файл байна."
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "That is a lot of files"
+msgstr "Маш олон файл байна"
+
 #: apps/mobile/src/features/services/screenshots/use-screenshots.ts
 #, fuzzy
 msgid "That was another folder"
 msgstr "Энэ өөр фолдер байна"
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "That was too short. Hold the phone still on the sticker."
+msgstr "Хэтэрхий богино байлаа. Утсаа наалт дээр хөдөлгөөнгүй барина уу."
+
+#: apps/mobile/src/features/files/transfers/group-row.tsx
+#, fuzzy
+msgid "The {count} files"
+msgstr "{count} файл"
 
 #: apps/mobile/src/hub/address.ts
 #, fuzzy
@@ -16948,6 +18785,11 @@ msgstr "компьютер"
 msgid "The computer"
 msgstr "Компьютер"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "The computer answers, but Syncthing does not listen there."
+msgstr "Компьютер хариулж байгаа ч Syncthing тэнд сонсохгүй байна."
+
 #: apps/mobile/src/features/agents/pulls/keep-known.ts
 #, fuzzy
 msgid "The computer did not answer in time."
@@ -16973,6 +18815,11 @@ msgstr "Компьютер асаалттай"
 msgid "The computer no longer has everything that this turn replaced."
 msgstr "Энэ ээлжийн сольсон зүйлсийн зарим нь компьютерт байхгүй болсон."
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "The connection begins and breaks off."
+msgstr "Холболт эхлээд тасарч байна."
+
 #: apps/mobile/src/features/remote/screen/screen-connection.ts
 #, fuzzy
 msgid "The connection to the phone was lost."
@@ -16987,6 +18834,11 @@ msgstr "Энэ session-ийн яриа {computer} дээр байхгүй бол
 #, fuzzy
 msgid "The default of the agent"
 msgstr "Агентын үндсэн модель"
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "The device that sends it is away. It goes on by itself when that one is back."
+msgstr "Илгээж буй төхөөрөмж холбогдоогүй байна. Дахин холбогдоход нь өөрөө үргэлжилнэ."
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
@@ -17003,6 +18855,21 @@ msgstr "Энэ Linux-ийн дискийн файл {name} дээр байна. 
 msgid "The end of the conversation"
 msgstr "Ярианы төгсгөл"
 
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "The file could not be opened."
+msgstr "Файлыг нээж чадсангүй."
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "The file could not be shared."
+msgstr "Файлыг хуваалцаж чадсангүй."
+
+#: apps/mobile/src/features/files/transfers/download-deeds.ts
+#, fuzzy
+msgid "The file is no longer on this phone."
+msgstr "Файл энэ утсанд байхгүй болсон."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
 msgid "The files are as they were before this turn, apart from those that stay."
@@ -17012,6 +18879,16 @@ msgstr "Үлдэх файлуудаас бусад нь энэ ээлжийн ө
 #, fuzzy
 msgid "The files could not be loaded."
 msgstr "Файлуудыг ачаалж чадсангүй."
+
+#: apps/mobile/src/features/files/offer-files-to-send.web.ts
+#, fuzzy
+msgid "The files could not be opened"
+msgstr "Файлуудыг нээж чадсангүй"
+
+#: apps/mobile/src/features/files/use-chosen-files.ts
+#, fuzzy
+msgid "The files could not be opened."
+msgstr "Файлуудыг нээж чадсангүй."
 
 #: apps/mobile/src/features/agents/take-back/take-back-sheet.tsx
 #, fuzzy
@@ -17028,6 +18905,16 @@ msgstr "Өөрчилсөн файлууд нь хэвээрээ үлдэнэ."
 msgid "The files of the folder are the same after it."
 msgstr "Дараа нь фолдерын файлууд ижил хэвээр байна."
 
+#: apps/mobile/src/features/folders/folder-card.tsx
+#, fuzzy
+msgid "The files stay on every computer. From then on a change stays on the computer where it is made."
+msgstr "Файлууд бүх компьютер дээр үлдэнэ. Түүнээс хойш өөрчлөлт бүр зөвхөн хийсэн компьютер дээрээ үлдэнэ."
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "The files stay where they are. The list is cleared for every device."
+msgstr "Файлууд байрандаа үлдэнэ. Жагсаалт бүх төхөөрөмжид арилна."
+
 #: apps/mobile/src/features/services/queue-text.ts
 #, fuzzy
 msgid "The first is from {time}."
@@ -17042,6 +18929,16 @@ msgstr "Эхнийх нь {soon} хийгдэнэ"
 #, fuzzy
 msgid "The folder and its branch stay as they are."
 msgstr "Фолдер болон branch нь хэвээрээ үлдэнэ."
+
+#: apps/mobile/src/features/files/use-chosen-files.ts
+#, fuzzy
+msgid "The folder could not be opened."
+msgstr "Фолдерыг нээж чадсангүй."
+
+#: apps/mobile/src/features/files/on-device/dropped-files.ts
+#, fuzzy
+msgid "The folder could not be read."
+msgstr "Фолдерыг уншиж чадсангүй."
 
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 #, fuzzy
@@ -17070,6 +18967,16 @@ msgstr "Фолдер session эхлэх үеийнх шигээ байна."
 msgid "The folder is gone"
 msgstr "Фолдер алга болсон"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "The folder is not synced"
+msgstr "Фолдер синк хийгдээгүй байна"
+
+#: apps/mobile/src/features/folders/folder-queries.ts
+#, fuzzy
+msgid "The folder is still synced"
+msgstr "Фолдер синк хийгдсээр байна"
+
 #: apps/mobile/src/features/agents/changes/obstacles.ts
 #, fuzzy
 msgid "The folder is too large to compare"
@@ -17084,6 +18991,11 @@ msgstr "Энэ асуултад зориулж үүсгэсэн фолдер д�
 #, fuzzy
 msgid "The folders did not load. Type the full path of one."
 msgstr "Фолдерууд ачаалагдсангүй. Нэгнийх нь бүтэн замыг бичнэ үү."
+
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "The free space on the hub is unknown."
+msgstr "Хабын сул зай мэдэгдэхгүй байна."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -17155,6 +19067,12 @@ msgstr "Хаб таны утсыг түүгээр дамжуулан удирд�
 msgid "The hub did not answer for 24 hours."
 msgstr "Хаб 24 цаг хариулсангүй."
 
+#: apps/mobile/src/features/page-view/page-frame.tsx
+#, fuzzy
+msgid "The hub did not answer, or the page needs more memory than this phone gives it."
+msgstr "Хаб хариулсангүй, эсвэл хуудсанд энэ утасны өгдгөөс их санах ой хэрэгтэй."
+
+#: apps/mobile/src/features/files/view/document/document-pages.tsx
 #: apps/mobile/src/hub/hub-fetch.ts
 #, fuzzy
 msgid "The hub did not answer."
@@ -17210,6 +19128,11 @@ msgstr "Хаб ашигладаггүй"
 msgid "The hub does not use ADB on {computer}: {reason}."
 msgstr "Хаб {computer} дээрх ADB-г ашиглахгүй байна: {reason}."
 
+#: apps/mobile/src/features/clipboard/search-row.tsx
+#, fuzzy
+msgid "The hub forgets every text that is not pinned. What a device took already stays there."
+msgstr "Хаб бэхлээгүй бүх текстийг мартана. Төхөөрөмж аль хэдийн авсан нь тэндээ үлдэнэ."
+
 #: apps/mobile/src/features/devices/device-facts.ts
 #, fuzzy
 msgid "The hub found it, because it answers"
@@ -17224,6 +19147,11 @@ msgstr "Хабад асуудал гарлаа: {message}."
 #, fuzzy
 msgid "The hub has no newer app for this system."
 msgstr "Хабад энэ системд зориулсан шинэ апп алга."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "The hub has no room for this file. Delete something there, then continue."
+msgstr "Хабад энэ файлд хүрэлцэх зай алга. Тэндээс ямар нэг юм устгаад үргэлжлүүлнэ үү."
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
@@ -17245,6 +19173,11 @@ msgstr "Хаб үүнийг файлын хугацаа дуустал тэр т
 msgid "The hub keeps it for that device."
 msgstr "Хаб үүнийг тэр төхөөрөмжид хадгална."
 
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "The hub keeps it, and every device can download it."
+msgstr "Хаб хадгална, төхөөрөмж бүр татаж чадна."
+
 #: apps/mobile/src/features/devices/devices-screen.tsx
 #, fuzzy
 msgid "The hub lists every device on your tailnet once it can reach Tailscale."
@@ -17259,6 +19192,16 @@ msgstr "Хабыг шинэчлэх хэрэгтэй"
 #, fuzzy
 msgid "The hub needs an update for this."
 msgstr "Үүний тулд хабыг шинэчлэх хэрэгтэй."
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "The hub needs an update to wake the computer."
+msgstr "Компьютерийг асаахын тулд хабыг шинэчлэх хэрэгтэй."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space."
+msgstr "Хабад энэ байршуулалт байхгүй болсон. Дуусаагүйг долоо хоног, зай хэрэгтэй бол түүнээс бага хугацаанд хадгалдаг."
 
 #: apps/mobile/src/hub/check-hub.ts
 #, fuzzy
@@ -17285,6 +19228,7 @@ msgstr "Хаб энд ажилладаг"
 msgid "The hub runs on this computer. If it needs this program, it goes offline."
 msgstr "Хаб энэ компьютер дээр ажилладаг. Хабад энэ програм хэрэгтэй бол хаб холболтгүй болно."
 
+#: apps/mobile/src/features/files/transfers/problems.ts
 #: apps/mobile/src/hub/failure.ts
 #, fuzzy
 msgid "The hub sent an answer this app does not understand."
@@ -17344,6 +19288,11 @@ msgstr "Ажлыг үүсгэж чадсангүй"
 #, fuzzy
 msgid "The largest that agents left there: {largest}."
 msgstr "Агентуудын тэнд үлдээсэн хамгийн том нь: {largest}."
+
+#: apps/mobile/src/features/clipboard/pictures-switch.tsx
+#, fuzzy
+msgid "The last 5, each for an hour"
+msgstr "Сүүлийн 5, тус бүр нэг цаг"
 
 #: apps/mobile/src/features/devices/device-now.tsx
 #: apps/mobile/src/features/devices/vitals/vital-section.tsx
@@ -17509,6 +19458,11 @@ msgstr "Шинэ хувилбар ирж байна"
 msgid "The next commit takes the changes out again."
 msgstr "Дараагийн commit өөрчлөлтүүдийг буцаан хасна."
 
+#: apps/mobile/src/features/panel/panel-strips.tsx
+#, fuzzy
+msgid "The next copy is ignored"
+msgstr "Дараагийн хуулалтыг алгасна"
+
 #: apps/mobile/src/features/agents/pulls/pull-screen.tsx
 #, fuzzy
 msgid "The number may belong to an issue, or the project is gone."
@@ -17555,10 +19509,20 @@ msgstr "Бусад утас мэдэгдлийг дуугүй харуулна."
 msgid "The output was too long. A part of it is left out."
 msgstr "Гаралт хэт урт байсан. Нэг хэсгийг нь орхисон."
 
+#: apps/mobile/src/features/page-view/page-head.tsx
+#, fuzzy
+msgid "the page"
+msgstr "хуудас"
+
 #: apps/mobile/src/features/agents/pages/page-card.tsx
 #, fuzzy
 msgid "The page {title} is no longer on the hub"
 msgstr "{title} хуудас хаб дээр байхгүй болсон"
+
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "The page offers this text"
+msgstr "Хуудас энэ текстийг санал болгож байна"
 
 #: apps/mobile/src/features/agents/pages/page-screen.tsx
 #, fuzzy
@@ -17569,6 +19533,11 @@ msgstr "Хуудас таны мессежид энэ текстийг сана�
 #, fuzzy
 msgid "The page shows what was known at {known}, {ago}."
 msgstr "Хуудас {known} ({ago}) үеийн мэдээллийг харуулж байна."
+
+#: apps/mobile/src/features/page-view/noisy-page.tsx
+#, fuzzy
+msgid "The page was closed"
+msgstr "Хуудсыг хаасан"
 
 #: apps/mobile/src/navigation/tab-order-sheet.tsx
 #, fuzzy
@@ -17630,6 +19599,11 @@ msgstr "Зураг хэт том байна"
 msgid "The place was not saved"
 msgstr "Байршлыг хадгалж чадсангүй"
 
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "The places could not be looked at. The hub tries again before anything begins."
+msgstr "Байрлалуудыг шалгаж чадсангүй. Ямар нэг зүйл эхлэхээс өмнө хаб дахин оролдоно."
+
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
 msgid "The port could not be closed. Try again, or restart the phone."
@@ -17644,6 +19618,11 @@ msgstr "Порт зөвхөн таны tailnet дэх энэ утасны хая
 #, fuzzy
 msgid "The port under Wireless debugging on the device, or 5555 after adb tcpip 5555."
 msgstr "Төхөөрөмж дээрх Wireless debugging доторх порт, эсвэл adb tcpip 5555-ын дараа 5555."
+
+#: apps/mobile/src/features/later/later-sheet.tsx
+#, fuzzy
+msgid "The prompt was not changed"
+msgstr "Prompt-ыг өөрчилж чадсангүй"
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -17701,6 +19680,7 @@ msgid "The same as the session"
 msgstr "Session-тэй адил"
 
 #: apps/mobile/src/features/folders/folder-text.ts
+#: apps/mobile/src/features/folders/folders-tab.tsx
 #, fuzzy
 msgid "The same files on several computers"
 msgstr "Хэд хэдэн компьютер дээр ижил файлууд"
@@ -17791,10 +19771,20 @@ msgstr "Туслахын эхлэл"
 msgid "The start of the session"
 msgstr "Session-ийн эхлэл"
 
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "The sticker stays as it is."
+msgstr "Наалт хэвээрээ үлдэнэ."
+
 #: apps/mobile/src/features/notifications/sender-text.ts
 #, fuzzy
 msgid "The system hands over no notifications since {time}"
 msgstr "{time}-с хойш систем мэдэгдэл дамжуулахгүй байна"
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "The tag is ready"
+msgstr "Таг бэлэн боллоо"
 
 #: apps/mobile/src/features/rules/rule-words.ts
 #, fuzzy
@@ -17831,6 +19821,11 @@ msgstr "Текст нь Anthropic эсвэл OpenAI руу очно"
 msgid "The tile is for {name} now"
 msgstr "Хавтан одоо {name}-д зориулагдсан"
 
+#: apps/mobile/src/features/clipboard/send-tile-row.tsx
+#, fuzzy
+msgid "The tile is in the quick settings"
+msgstr "Хавтан шуурхай тохиргоонд байна"
+
 #: apps/mobile/src/features/jobs/time-zones.ts
 #, fuzzy
 msgid "The time zone of this device"
@@ -17841,6 +19836,11 @@ msgstr "Энэ төхөөрөмжийн цагийн бүс"
 msgid "The title and the result stay for a year."
 msgstr "Гарчиг ба үр дүн нь нэг жил үлдэнэ."
 
+#: apps/mobile/src/features/tags/tags-queries.ts
+#, fuzzy
+msgid "The unfinished tag is still in the list"
+msgstr "Дуусаагүй таг жагсаалтад хэвээр байна"
+
 #: apps/mobile/src/releases/update-sheet.tsx
 #, fuzzy
 msgid "The update did not work"
@@ -17850,6 +19850,11 @@ msgstr "Шинэчилж чадсангүй"
 #, fuzzy
 msgid "The upload did not reach the hub."
 msgstr "Байршуулсан зүйл хабад хүрсэнгүй."
+
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "The upload had already finished"
+msgstr "Байршуулалт аль хэдийн дууссан байна"
 
 #: apps/mobile/src/features/agents/attachments/use-attachments.ts
 #, fuzzy
@@ -17971,6 +19976,16 @@ msgstr "Дараа нь агентууд өөрсдөө эхэлнэ."
 msgid "Then the changes show up here."
 msgstr "Дараа нь өөрчлөлтүүд энд гарна."
 
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Then the file goes there by itself."
+msgstr "Дараа нь файл тийшээ өөрөө очно."
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "Then the files go there by themselves."
+msgstr "Дараа нь файлууд тийшээ автоматаар очно."
+
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 #, fuzzy
 msgid "Then the new session can start."
@@ -18001,10 +20016,20 @@ msgstr "асуудал гарахад"
 msgid "There is a problem"
 msgstr "Асуудал гарахад"
 
+#: apps/mobile/src/features/files/on-device/dropped-files.ts
+#, fuzzy
+msgid "There is no file in this folder."
+msgstr "Энэ фолдерт файл алга."
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "There is no job yet. Make one under Jobs first."
 msgstr "Одоогоор ажил алга. Эхлээд Ажил дотор нэгийг үүсгэнэ үү."
+
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "There is no job yet. Make one under Schedules first."
+msgstr "Одоогоор ажил алга. Эхлээд Хуваарь дотор нэгийг үүсгэнэ үү."
 
 #: apps/mobile/src/features/agents/sides/use-beside-item.ts
 #, fuzzy
@@ -18076,6 +20101,11 @@ msgstr "Бүгдийг харах хугацаа хүрсэнгүй."
 msgid "These are the best {mostFound}. Type more of the name to find others."
 msgstr "Эдгээр нь хамгийн тохирох {mostFound}. Бусдыг олохын тулд нэрийг илүү бичнэ үү."
 
+#: apps/mobile/src/features/files/view/text-view.tsx
+#, fuzzy
+msgid "These are the first {bytes}. Download the file to see the rest."
+msgstr "Эдгээр нь эхний {bytes}. Үлдсэнийг харахын тулд файлыг татна уу."
+
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
 #, fuzzy
 msgid "These are the Git worktrees in its folders for agents."
@@ -18085,6 +20115,11 @@ msgstr "Эдгээр нь агентын фолдерууд дахь Git worktre
 #, fuzzy
 msgid "These came without a package manager, so the command below leaves them out."
 msgstr "Эдгээр нь багц менежергүйгээр суусан тул доорх command-д ороогүй."
+
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "These files are gone"
+msgstr "Эдгээр файл алга болсон"
 
 #: apps/mobile/src/features/files/entry-text.ts
 #, fuzzy
@@ -18105,6 +20140,11 @@ msgstr "Тэдгээр нь бусад компьютер руу бас очно
 #, fuzzy
 msgid "They may then wake it and send files to it without asking you."
 msgstr "Ингэснээр агентууд танаас асуухгүйгээр түүнийг асааж, файл илгээж болно."
+
+#: apps/mobile/src/features/files/group-details.tsx
+#, fuzzy
+msgid "They were deleted or they expired."
+msgstr "Устгагдсан эсвэл хугацаа нь дууссан."
 
 #: apps/mobile/src/features/agents/live/use-work.ts
 #, fuzzy
@@ -18172,6 +20212,11 @@ msgstr "Энэ command {phone}-с апп эсвэл өгөгдлийг нь ус
 msgid "this computer"
 msgstr "энэ компьютер"
 
+#: apps/mobile/src/features/clipboard/kept-here.tsx
+#, fuzzy
+msgid "This computer · {since}"
+msgstr "Энэ компьютер · {since}"
+
 #: apps/mobile/src/features/agents/auto-at-night.ts
 #, fuzzy
 msgid "This computer has no Auto."
@@ -18197,6 +20242,11 @@ msgstr "Энэ компьютерийг суулгах command-ын tsynapse {hu
 msgid "This computer is connected by tsynapse from the install command."
 msgstr "Энэ компьютерийг суулгах command-ын tsynapse холбосон."
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "This computer is not known any more."
+msgstr "Энэ компьютер бүртгэлд байхгүй болсон."
+
 #: apps/mobile/src/features/settings/node-status.tsx
 #, fuzzy
 msgid "This computer offers nothing to the hub."
@@ -18206,6 +20256,16 @@ msgstr "Энэ компьютер дээр хабын ашиглах зүйл а
 #, fuzzy
 msgid "This copy cannot update itself. Install the app of the hub once."
 msgstr "Энэ хуулбар өөрийгөө шинэчилж чадахгүй. Хабын аппыг нэг удаа суулгана уу."
+
+#: apps/mobile/src/features/files/transfers/choose-again.ts
+#, fuzzy
+msgid "This could not be opened"
+msgstr "Үүнийг нээж чадсангүй"
+
+#: apps/mobile/src/features/later/later-draft.ts
+#, fuzzy
+msgid "This day is over."
+msgstr "Энэ өдөр өнгөрсөн байна."
 
 #: apps/mobile/src/features/agents/use-computers.ts
 #, fuzzy
@@ -18233,6 +20293,11 @@ msgstr "Энэ төхөөрөмж хуулбарыг нь хадгалж чад�
 #, fuzzy
 msgid "This device could not open what you chose."
 msgstr "Энэ төхөөрөмж таны сонгосныг нээж чадсангүй."
+
+#: apps/mobile/src/features/files/search/use-get-here.ts
+#, fuzzy
+msgid "This device does not receive files by itself. It comes to Files and stays there for a week."
+msgstr "Энэ төхөөрөмж файлыг өөрөө хүлээж авдаггүй. “Файл” хэсэгт ирж, тэнд нэг долоо хоног байна."
 
 #: apps/mobile/src/features/agents/text/answer/ask-to-open.ts
 #: apps/mobile/src/features/notes/open-address.ts
@@ -18271,6 +20336,11 @@ msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байн�
 msgid "This did not work. The switches show what is true now."
 msgstr "Болсонгүй. Сэлгүүрүүд одоогийн бодит байдлыг харуулж байна."
 
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "This document could not be shown here. A download still works."
+msgstr "Энэ баримтыг энд харуулж чадсангүй. Татаж авч болно."
+
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
 #, fuzzy
 msgid "This ends the agent, not only its turn. A message can start it again later."
@@ -18281,10 +20351,40 @@ msgstr "Энэ нь зөвхөн ээлжийг биш, агентыг дуус�
 msgid "This ends there: {all}."
 msgstr "Тэнд дуусах зүйлс: {all}."
 
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "This file cannot be read right now. Is the place where it lies connected?"
+msgstr "Энэ файлыг яг одоо унших боломжгүй. Байрлаж буй газар нь холбогдсон уу?"
+
+#: apps/mobile/src/features/files/page/file-page.tsx
+#, fuzzy
+msgid "This file cannot be shown as a page"
+msgstr "Энэ файлыг хуудас хэлбэрээр харуулах боломжгүй"
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "This file changed or is gone since you chose it."
+msgstr "Та сонгосноос хойш энэ файл өөрчлөгдсөн эсвэл алга болсон."
+
+#: apps/mobile/src/features/files/file-details.tsx
+#, fuzzy
+msgid "This file is gone"
+msgstr "Энэ файл алга болсон"
+
 #: apps/mobile/src/features/agents/changes/changed-file.tsx
 #, fuzzy
 msgid "This file is larger than 5 MB, so its lines are not compared."
 msgstr "Энэ файл 5 MB-аас том тул мөрүүдийг нь харьцуулаагүй."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "This file is no longer on the hub."
+msgstr "Энэ файл хаб дээр байхгүй болсон."
+
+#: apps/mobile/src/features/folders/folder-sheet.tsx
+#, fuzzy
+msgid "This folder is not synced any more."
+msgstr "Энэ фолдерыг синк хийхээ больсон."
 
 #: apps/mobile/src/features/agents/queue/when-choice.tsx
 #, fuzzy
@@ -18305,6 +20405,11 @@ msgstr "Энэ хаб аппаас хуучин байна"
 #, fuzzy
 msgid "This is a test build, so it cannot take the app of the hub. {howToMove}"
 msgstr "Энэ туршилтын хувилбар тул хабын аппыг авч чадахгүй. {howToMove}"
+
+#: apps/mobile/src/features/folders/not-a-backup.tsx
+#, fuzzy
+msgid "This is not a backup"
+msgstr "Энэ нөөцлөлт биш"
 
 #: apps/mobile/src/hub/address.ts
 #, fuzzy
@@ -18382,6 +20487,11 @@ msgstr "Энэ жагсаалтыг {time} уншсан."
 msgid "This live view is gone"
 msgstr "Энэ шууд дүрс алга болсон"
 
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#, fuzzy
+msgid "This looks like {secret}"
+msgstr "Энэ нь {secret} шиг харагдаж байна"
+
 #: apps/mobile/src/features/notes/note-composer.tsx
 #, fuzzy
 msgid "This message has {written} characters. The limit is {limit}."
@@ -18401,6 +20511,11 @@ msgstr "энэ модельд Автомат горим алга"
 #, fuzzy
 msgid "This model has no Auto."
 msgstr "Энэ модельд Автомат горим алга."
+
+#: apps/mobile/src/features/files/upload-sheet.tsx
+#, fuzzy
+msgid "This needs {needed}, and the hub has {free} free."
+msgstr "Үүнд {needed} хэрэгтэй, хабад {free} сул байна."
 
 #: apps/mobile/src/features/services/wireless-adb/root-results.ts
 #, fuzzy
@@ -18447,6 +20562,11 @@ msgstr "Энэ утас портыг таны tailnet-ээр хязгаарла�
 msgid "This phone does not send its notifications"
 msgstr "Энэ утас мэдэгдлээ илгээхгүй байна"
 
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "This phone has no room for the file. Free some space, then continue."
+msgstr "Энэ утсанд файлын зай алга. Зай гаргаад үргэлжлүүлнэ үү."
+
 #: apps/mobile/src/features/services/phone-troubles.ts
 #, fuzzy
 msgid "This phone has no root any more"
@@ -18481,6 +20601,11 @@ msgstr "Энэ зургийг энд уншиж чадахгүй. JPEG эсвэ�
 #, fuzzy
 msgid "This picture could not be made smaller."
 msgstr "Энэ зургийг багасгаж чадсангүй."
+
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "This picture could not be shown here. A download still works."
+msgstr "Энэ зургийг энд харуулж чадсангүй. Татаж авч болно."
 
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
@@ -18542,10 +20667,35 @@ msgstr "Энэ session"
 msgid "This session cannot go on without it. A new one can begin with the same prompt."
 msgstr "Энэ session түүнгүйгээр үргэлжлэх боломжгүй. Ижил prompt-оор шинийг эхлүүлж болно."
 
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "This sound could not be shown here. A download still works."
+msgstr "Энэ дууг энд тоглуулж чадсангүй. Татаж авч болно."
+
 #: apps/mobile/src/features/devices/power/what-ends.ts
 #, fuzzy
 msgid "This stands still until it wakes: {all}."
 msgstr "Асах хүртлээ зогсох зүйлс: {all}."
+
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "This sticker is in use"
+msgstr "Энэ наалт ашиглагдаж байна"
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "This sticker is locked, so nothing can be written on it. Take another one."
+msgstr "Энэ наалт түгжигдсэн тул юу ч бичих боломжгүй. Өөр наалт авна уу."
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "This sticker is too small. Take one of the kind NTAG213, NTAG215 or NTAG216."
+msgstr "Энэ наалт хэт бага багтаамжтай. NTAG213, NTAG215 эсвэл NTAG216 төрлийнхийг авна уу."
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "This tag cannot be used. Take one of the kind NTAG213, NTAG215 or NTAG216."
+msgstr "Энэ тагийг ашиглах боломжгүй. NTAG213, NTAG215 эсвэл NTAG216 төрлийнхийг авна уу."
 
 #: apps/mobile/src/queries/waiting-state.tsx
 #, fuzzy
@@ -18558,10 +20708,25 @@ msgstr "Ердийнхөөс удаж байна."
 msgid "This terminal is gone"
 msgstr "Энэ терминал алга болсон"
 
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "This text could not be shown here. A download still works."
+msgstr "Энэ текстийг энд харуулж чадсангүй. Татаж авч болно."
+
+#: apps/mobile/src/features/later/later-draft.ts
+#, fuzzy
+msgid "This time is over. Pick a later one."
+msgstr "Энэ цаг өнгөрсөн байна. Илүү хожуу цаг сонгоно уу."
+
 #: apps/mobile/src/features/agents/changes/range-text.ts
 #, fuzzy
 msgid "This turn changed nothing"
 msgstr "Энэ ээлж юу ч өөрчлөөгүй"
+
+#: apps/mobile/src/features/files/view/not-shown.tsx
+#, fuzzy
+msgid "This video could not be shown here. A download still works."
+msgstr "Энэ видеог энд харуулж чадсангүй. Татаж авч болно."
 
 #: apps/mobile/src/features/rules/rule-trial.tsx
 #, fuzzy
@@ -18572,6 +20737,11 @@ msgstr "Одоо бол ажиллахгүй"
 #, fuzzy
 msgid "This would work now"
 msgstr "Одоо бол ажиллана"
+
+#: apps/mobile/src/features/files/transfers/choose-again.ts
+#, fuzzy
+msgid "Those are other files"
+msgstr "Тэдгээр нь өөр файлууд байна"
 
 #. placeholder {0}: nameOf(nodeId)
 #: apps/mobile/src/features/agents/pulls/pull-parts.tsx
@@ -18593,6 +20763,11 @@ msgstr "Таны өөр төхөөрөмжөөр дамжиж"
 #, fuzzy
 msgid "Through Bark"
 msgstr "Bark-аар"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "through the hub"
+msgstr "хабаар дамжиж"
 
 #: apps/mobile/src/features/devices/device-place.ts
 #, fuzzy
@@ -18644,6 +20819,11 @@ msgstr "Бар"
 msgid "Tile in the quick settings"
 msgstr "Шуурхай тохиргооны хавтан"
 
+#: apps/mobile/src/features/clipboard/send-tile-row.tsx
+#, fuzzy
+msgid "Tile to send copied texts"
+msgstr "Хуулсан текст илгээх хавтан"
+
 #: apps/mobile/src/features/jobs/job-draft.ts
 #: apps/mobile/src/features/jobs/schedule/schedule-fields.tsx
 #: apps/mobile/src/features/settings/backups/backup-sheet.tsx
@@ -18687,6 +20867,11 @@ msgstr "Хаашаа"
 #, fuzzy
 msgid "To {computer}"
 msgstr "{computer} руу"
+
+#: apps/mobile/src/features/files/sent/sent-tab.tsx
+#, fuzzy
+msgid "To all devices, in the last 30 days"
+msgstr "Бүх төхөөрөмж рүү, сүүлийн 30 өдөр"
 
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 #, fuzzy
@@ -18796,6 +20981,11 @@ msgstr "Хадгалахад хэт том"
 #, fuzzy
 msgid "Too late"
 msgstr "Хэтэрхий оройтсон"
+
+#: apps/mobile/src/features/clipboard/use-share-text.ts
+#, fuzzy
+msgid "Too long to share"
+msgstr "Хуваалцахад хэт урт байна"
 
 #: apps/mobile/src/features/agents/hand-over/session-hand-over.tsx
 #, fuzzy
@@ -19072,6 +21262,7 @@ msgstr "{name}-г турших"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/files/view/not-shown.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/remote/obstacles.ts
 #: apps/mobile/src/features/remote/pairing-computer.tsx
@@ -19196,6 +21387,11 @@ msgstr "Энэ компьютер дээрх tsynapse"
 #, fuzzy
 msgid "tsynapse on this computer needs an update for Auto"
 msgstr "Автомат ашиглахын тулд энэ компьютерийн tsynapse-г шинэчлэх хэрэгтэй"
+
+#: apps/mobile/src/features/share/share-receiver.tsx
+#, fuzzy
+msgid "tsynapse takes up to 100 files at a time that it can read."
+msgstr "tsynapse уншиж чадах файлаа нэг удаад 100 хүртэл авна."
 
 #: apps/mobile/src/features/services/root/use-root.ts
 #, fuzzy
@@ -19322,6 +21518,11 @@ msgstr "{displayName} дээрх аппаас “Унтуулах ба унтр�
 msgid "Turn on \"Sleep and shut down\" in the app on {displayName}. Or run this command there."
 msgstr "{displayName} дээрх аппаас “Унтуулах ба унтраах”-г асаана уу. Эсвэл энэ command-ыг тэнд ажиллуулна уу."
 
+#: apps/mobile/src/features/folders/folder-text.ts
+#, fuzzy
+msgid "Turn on \"Sync folders\" in the app there. Without the app, run the install command again with the folders."
+msgstr "Тэндхийн апп дотор “Фолдер синк хийх”-г асаана уу. Аппгүй бол суулгах command-ыг фолдеруудтай нь дахин ажиллуулна уу."
+
 #: apps/mobile/src/features/settings/backups/backup-facts.ts
 #, fuzzy
 msgid "Turn on {name}."
@@ -19367,6 +21568,11 @@ msgstr "Wi-Fi эсвэл мобайл датаг асаана уу. Мэдээл
 msgid "Turn the screen"
 msgstr "Дэлгэцийг эргүүлэх"
 
+#: apps/mobile/src/features/folders/folder-state.ts
+#, fuzzy
+msgid "Turned on"
+msgstr "Асаалттай"
+
 #: apps/mobile/src/features/agents/pulls/merge-words.ts
 #, fuzzy
 msgid "Turned on by {name}, {when}"
@@ -19391,6 +21597,21 @@ msgstr "Хоёр агент зэрэгцүүлэн"
 #, fuzzy
 msgid "Two different files with the same name both stay."
 msgstr "Ижил нэртэй хоёр өөр файл хоёулаа үлдэнэ."
+
+#: apps/mobile/src/features/files/file-details.tsx
+#, fuzzy
+msgid "Type"
+msgstr "Төрөл"
+
+#: apps/mobile/src/features/files/search/search-screen.tsx
+#, fuzzy
+msgid "Type a part of the name"
+msgstr "Нэрийн хэсгийг бичнэ үү"
+
+#: apps/mobile/src/features/clipboard/clip-composer.tsx
+#, fuzzy
+msgid "Type or paste a text for your devices"
+msgstr "Текст бичих эсвэл буулгах"
 
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 #, fuzzy
@@ -19423,6 +21644,7 @@ msgstr "Power Management дотор “Allow this device to wake the computer”
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
+#: apps/mobile/src/features/panel/panel-strips.tsx
 #, fuzzy
 msgid "Undo"
 msgstr "Буцаах"
@@ -19496,6 +21718,16 @@ msgstr "Бэхэлгээг авах"
 msgid "Until {day}"
 msgstr "{day} хүртэл"
 
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "Until a day"
+msgstr "Тодорхой өдөр хүртэл"
+
+#: apps/mobile/src/features/later/end-fields.tsx
+#, fuzzy
+msgid "Until I stop it"
+msgstr "Намайг зогсоох хүртэл"
+
 #: apps/mobile/src/features/agents/skills/skill-words.ts
 #, fuzzy
 msgid "Until then it works without your skills."
@@ -19515,6 +21747,16 @@ msgstr "Нэг удаад {mostAttachments} хүртэл явна"
 #, fuzzy
 msgid "Up to {mostAttachments} pictures and files go at once"
 msgstr "Нэг удаад {mostAttachments} хүртэл зураг, файл явна"
+
+#: apps/mobile/src/features/files/on-device/dropped-files.ts
+#, fuzzy
+msgid "Up to {mostFiles} files go at once, and these are {files}. Make an archive of them and send that."
+msgstr "Нэг удаад {mostFiles} хүртэл файл явна, энэ нь {files} байна. Архив болгоод түүнийгээ илгээнэ үү."
+
+#: apps/mobile/src/features/files/on-device/dropped-files.ts
+#, fuzzy
+msgid "Up to {mostFiles} files go at once, and these are more than {files}. Make an archive of them and send that."
+msgstr "Нэг удаад {mostFiles} хүртэл файл явна, энэ нь {files}-аас олон байна. Архив болгоод түүнийгээ илгээнэ үү."
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
@@ -19579,6 +21821,11 @@ msgstr "Эхлэхээс өмнө файлуудыг харахын тулд х�
 msgid "Update the system, or open tsynapse in another browser."
 msgstr "Системээ шинэчлэх эсвэл tsynapse-г өөр хөтчөөр нээнэ үү."
 
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Update this app to see what it does"
+msgstr "Юу хийдгийг харахын тулд энэ аппыг шинэчилнэ үү"
+
 #: apps/mobile/src/features/agents/start/standing-policy.ts
 #, fuzzy
 msgid "Update tsynapse and {lacking} for this. Until then the agent asks first."
@@ -19619,6 +21866,7 @@ msgstr "Тэнд юу ч ажиллахгүй үед шинэчлэгдэнэ"
 msgid "Updating"
 msgstr "Шинэчилж байна"
 
+#: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #, fuzzy
 msgid "Upload"
@@ -19629,6 +21877,13 @@ msgstr "Байршуулах"
 msgid "Upload {name} again"
 msgstr "{name}-г дахин байршуулах"
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Upload a file, and every device on your tailnet can download it here."
+msgstr "Файл байршуулбал таны tailnet дэх бүх төхөөрөмж эндээс татаж чадна."
+
+#: apps/mobile/src/features/files/upload-button.tsx
+#: apps/mobile/src/features/files/upload-sheet.tsx
 #: apps/mobile/src/palette/page-entries.ts
 #, fuzzy
 msgid "Upload files"
@@ -19638,6 +21893,11 @@ msgstr "Файл байршуулах"
 #, fuzzy
 msgid "Upload of {name}"
 msgstr "{name}: байршуулалт"
+
+#: apps/mobile/src/features/files/transfers/use-transfers.ts
+#, fuzzy
+msgid "Uploaded for {recipientName}"
+msgstr "{recipientName}-д зориулж байршууллаа"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #, fuzzy
@@ -19729,6 +21989,16 @@ msgstr "Байгаагаар нь ашиглах"
 msgid "Use it without asking"
 msgstr "Асуухгүйгээр ашиглах"
 
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Use mobile data"
+msgstr "Мобайл дата ашиглах"
+
+#: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
+#, fuzzy
+msgid "Use mobile data for {name}"
+msgstr "{name}-д мобайл дата ашиглах"
+
 #: apps/mobile/src/features/services/iphone-messages.tsx
 #, fuzzy
 msgid "Use only one of ntfy and Bark, or each message comes twice."
@@ -19784,6 +22054,11 @@ msgstr "Сүүлд ашигласан"
 #, fuzzy
 msgid "Used of the limits on each day"
 msgstr "Өдөр бүрийн хязгаарын ашиглалт"
+
+#: apps/mobile/src/features/files/file-space.tsx
+#, fuzzy
+msgid "Used space on the hub"
+msgstr "Хабын ашигласан зай"
 
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
@@ -19937,6 +22212,11 @@ msgstr "Шинэчлэгдэхийг хүлээх"
 #, fuzzy
 msgid "Wait until its turn has ended, or stop it."
 msgstr "Ээлж нь дуустал хүлээх эсвэл зогсооно уу."
+
+#: apps/mobile/src/features/later/when-off-choice.tsx
+#, fuzzy
+msgid "Wait up to {count} h"
+msgstr "{count} цаг хүртэл хүлээх"
 
 #: apps/mobile/src/features/jobs/when-away.tsx
 #, fuzzy
@@ -20253,6 +22533,7 @@ msgstr "{names}-г асаагаад илгээх"
 
 #: apps/mobile/src/features/devices/waking/tile-row.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "Wake a computer"
 msgstr "Компьютер асаах"
@@ -20276,6 +22557,11 @@ msgstr "Асаагаад дэлгэцийг нээх"
 #, fuzzy
 msgid "Wake for network access is off"
 msgstr "Wake for network access унтраалттай"
+
+#: apps/mobile/src/features/later/wake-first.tsx
+#, fuzzy
+msgid "Wake it first"
+msgstr "Эхлээд асаах"
 
 #: apps/mobile/src/features/devices/use-wake.ts
 #, fuzzy
@@ -20314,6 +22600,11 @@ msgstr "Бусдыг асаах"
 #, fuzzy
 msgid "Wake screen"
 msgstr "Дэлгэц асаах"
+
+#: apps/mobile/src/features/tags/tag-words.ts
+#, fuzzy
+msgid "Wakes {target}"
+msgstr "{target}-г асаана"
 
 #: apps/mobile/src/features/devices/remote-desktop-row.tsx
 #, fuzzy
@@ -20685,6 +22976,21 @@ msgstr "Агентууд юу зарцуулдаг вэ"
 msgid "What an agent started counts as its own, also builds. What runs in Docker does not, and a pause does not stop it."
 msgstr "Агентын эхлүүлсэн зүйл, түүн дотор build ч агентынх гэж тооцогдоно. Docker дотор ажиллаж буй зүйл тооцогдохгүй, түр зогсоолт ч түүнийг зогсоохгүй."
 
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "What arrived is damaged, so it was thrown away."
+msgstr "Ирсэн нь гэмтэлтэй тул хаясан."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "What arrived is not the same as the file, so the hub threw it away."
+msgstr "Ирсэн нь файлтай адил биш тул хаб хаясан."
+
+#: apps/mobile/src/features/files/transfers/transfer-row.tsx
+#, fuzzy
+msgid "What arrived of \"{name}\" is thrown away."
+msgstr "“{name}”-с ирсэн хэсгийг хаяна."
+
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 #, fuzzy
 msgid "What came without a package manager is not in the list."
@@ -20735,6 +23041,11 @@ msgstr "батарейгаар ажиллах үед юу үйлчилдэг"
 msgid "What is different since turn {number} ended, {from}, also what you or another program changed there. Press a line to comment on it."
 msgstr "{number}-р ээлж дууссанаас ({from}) хойшхи ялгаа, таны эсвэл өөр програмын өөрчилснийг оруулаад. Сэтгэгдэл бичихийн тулд мөр дээр дарна уу."
 
+#: apps/mobile/src/features/folders/folder-queries.ts
+#, fuzzy
+msgid "what is in sync"
+msgstr "юу синк хийгдэж байна"
+
 #: apps/mobile/src/features/agents/todos/todo-queries.ts
 #, fuzzy
 msgid "what is left for you"
@@ -20777,6 +23088,7 @@ msgid "What it did, and why it did nothing, appears here."
 msgstr "Юу хийсэн, яагаад юу ч хийгээгүй нь энд гарна."
 
 #: apps/mobile/src/features/jobs/job-sheet.tsx
+#: apps/mobile/src/features/tags/tag-sheet.tsx
 #, fuzzy
 msgid "What it does"
 msgstr "Юу хийдэг"
@@ -20810,6 +23122,11 @@ msgstr "Хамгийн ихдээ юу хийж болох"
 #, fuzzy
 msgid "What it may do: {title}."
 msgstr "Юу хийж болох: {title}."
+
+#: apps/mobile/src/features/files/transfers/problems.ts
+#, fuzzy
+msgid "What it was sent with was deleted on the hub, so this file is not sent either."
+msgstr "Хамт илгээсэн зүйл нь хаб дээр устсан тул энэ файлыг ч илгээхгүй."
 
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
@@ -20847,6 +23164,7 @@ msgid "What should change?"
 msgstr "Юуг өөрчлөх вэ?"
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "What should it do?"
@@ -20887,6 +23205,11 @@ msgstr "Юуг блоклох вэ"
 msgid "What to show"
 msgstr "Юуг харуулах"
 
+#: apps/mobile/src/features/share/share-receiver.tsx
+#, fuzzy
+msgid "What was shared could not be opened"
+msgstr "Хуваалцсан зүйлийг нээж чадсангүй"
+
 #: apps/mobile/src/features/agents/start/policy-choice.tsx
 #, fuzzy
 msgid "What you allowed in the settings of the agent on that computer does not ask, unless it may only read."
@@ -20901,6 +23224,31 @@ msgstr "Түүнд өгсөн зөвшөөрлийг буцааж авна. Тэ
 #, fuzzy
 msgid "What you changed is in the message field."
 msgstr "Таны өөрчилсөн нь мессежийн талбарт байна."
+
+#: apps/mobile/src/features/panel/panel-list.web.tsx
+#, fuzzy
+msgid "What you copied"
+msgstr "Таны хуулсан зүйлс"
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "What you copy is here for a day."
+msgstr "Таны хуулсан зүйл энд нэг өдөр байна."
+
+#: apps/mobile/src/features/clipboard/copied-screen.tsx
+#, fuzzy
+msgid "What you copy on a computer goes to all your devices."
+msgstr "Компьютер дээр хуулсан зүйл тань бүх төхөөрөмж рүү тань очно."
+
+#: apps/mobile/src/features/panel/panel-list.web.tsx
+#, fuzzy
+msgid "What you copy on any of your devices is here for a day."
+msgstr "Аль ч төхөөрөмж дээрээ хуулсан зүйл тань энд нэг өдөр байна."
+
+#: apps/mobile/src/features/panel/copied-part.web.tsx
+#, fuzzy
+msgid "What you copy on one device is here on all of them."
+msgstr "Нэг төхөөрөмж дээр хуулсан зүйл бүгд дээр нь гарна."
 
 #: apps/mobile/src/features/remote/screen/screen-notice.tsx
 #, fuzzy
@@ -20932,6 +23280,7 @@ msgstr "Android-ын тохиргооноос хассан зүйл тань х�
 msgid "What you write here reaches every device on your tailnet."
 msgstr "Энд бичсэн зүйл tailnet дэх бүх төхөөрөмжид тань хүрнэ."
 
+#: apps/mobile/src/features/later/when-fields.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "When"
@@ -20941,6 +23290,11 @@ msgstr "Хэзээ"
 #, fuzzy
 msgid "When {happens}, {deeds}"
 msgstr "{happens} {deeds}"
+
+#: apps/mobile/src/features/files/send-to.tsx
+#, fuzzy
+msgid "When {name} has it, delete it from the hub after"
+msgstr "{name} авсны дараа хабаас устгах хугацаа"
 
 #: apps/mobile/src/features/agents/hand-over/hand-over-settings.tsx
 #, fuzzy
@@ -20967,6 +23321,11 @@ msgstr "Намайг дарахад"
 msgid "When it comes or goes"
 msgstr "Холбогдох, салах үед"
 
+#: apps/mobile/src/features/later/wake-first.tsx
+#, fuzzy
+msgid "When it is off at that time"
+msgstr "Тэр үед унтраалттай байвал"
+
 #: apps/mobile/src/features/jobs/job-sheet.tsx
 #, fuzzy
 msgid "When it is off or sleeps"
@@ -20987,10 +23346,25 @@ msgstr "Агент мессежийг хэзээ авах вэ"
 msgid "When the computer is away"
 msgstr "Компьютер холболтгүй үед"
 
+#: apps/mobile/src/features/later/when-off-choice.tsx
+#, fuzzy
+msgid "When the computer is off, or another agent works in the folder"
+msgstr "Компьютер унтраалттай эсвэл фолдерт өөр агент ажиллаж байвал"
+
+#: apps/mobile/src/features/later/moments.ts
+#, fuzzy
+msgid "When the limit resets, {words}"
+msgstr "Хязгаар шинэчлэгдэхэд, {words}"
+
 #: apps/mobile/src/explained/facts.ts
 #, fuzzy
 msgid "When you change the hub, everything that the old one could do here turns off."
 msgstr "Хабаа солиход хуучин хабын энд хийж чаддаг байсан бүх зүйл унтарна."
+
+#: apps/mobile/src/features/later/moments.ts
+#, fuzzy
+msgid "When you press it"
+msgstr "Та дарахад"
 
 #: apps/mobile/src/features/jobs/job-text.ts
 #, fuzzy
@@ -21003,10 +23377,20 @@ msgstr "Та дарахад"
 msgid "Where"
 msgstr "Хаана"
 
+#: apps/mobile/src/features/files/files-tab.tsx
+#, fuzzy
+msgid "Where it comes from and what you can do with it appear here."
+msgstr "Хаанаас ирсэн, юу хийж болох нь энд гарна."
+
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
 msgid "Where it fits"
 msgstr "Тохирох газарт нь"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "Where should it go?"
+msgstr "Хаашаа илгээх вэ?"
 
 #: apps/mobile/src/features/devices/waking/readiness.ts
 #, fuzzy
@@ -21063,6 +23447,11 @@ msgstr "Хэн хариулах"
 #, fuzzy
 msgid "Who is asked"
 msgstr "Хэнээс асуух"
+
+#: apps/mobile/src/features/share/share-sheet.tsx
+#, fuzzy
+msgid "Whoever has room answers"
+msgstr "Чөлөөтэй нь хариулна"
 
 #: apps/mobile/src/features/agents/questions/who-answers-sheet.tsx
 #, fuzzy
@@ -21144,6 +23533,11 @@ msgstr "Magisk байвал таныг утасны түгжээг тайлах�
 #, fuzzy
 msgid "With root"
 msgstr "Root-тэй"
+
+#: apps/mobile/src/features/tags/tag-sheet.tsx
+#, fuzzy
+msgid "With the app lock on, a job for an agent asks for the lock first."
+msgstr "Аппын түгжээ асаалттай бол агентын ажил эхлээд түгжээ тайлахыг хүснэ."
 
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 #, fuzzy
@@ -21280,6 +23674,7 @@ msgid "Working"
 msgstr "Ажиллаж байна"
 
 #: apps/mobile/src/features/agents/overview/overview-rows.ts
+#: apps/mobile/src/features/panel/now-part.tsx
 #, fuzzy
 msgid "Working now"
 msgstr "Одоо ажиллаж байна"
@@ -21315,6 +23710,11 @@ msgstr "Текст бичих эсвэл зураг нэмнэ үү."
 msgid "Write in your own words: {text}"
 msgstr "Өөрийн үгээр бичих: {text}"
 
+#: apps/mobile/src/features/tags/write-sticker.tsx
+#, fuzzy
+msgid "Write over it"
+msgstr "Дарж бичих"
+
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 #, fuzzy
 msgid "Write something first."
@@ -21331,6 +23731,7 @@ msgid "Write what the agent does next."
 msgstr "Агент дараа юу хийхийг бичнэ үү."
 
 #: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/later/later-draft.ts
 #, fuzzy
 msgid "Write what the agent should do."
 msgstr "Агент юу хийхийг бичнэ үү."
@@ -21568,6 +23969,16 @@ msgstr "Таны хариу батлагдаагүй"
 #, fuzzy
 msgid "Your answer was not needed any more"
 msgstr "Таны хариу хэрэггүй болсон"
+
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#, fuzzy
+msgid "Your browser downloads the file"
+msgstr "Хөтөч файлыг татаж байна"
+
+#: apps/mobile/src/features/files/use-entry-menu.ts
+#, fuzzy
+msgid "Your browser downloads the files as a zip"
+msgstr "Хөтөч файлуудыг zip болгож татаж байна"
 
 #: apps/mobile/src/features/agents/approvals/kept-answer.ts
 #, fuzzy
