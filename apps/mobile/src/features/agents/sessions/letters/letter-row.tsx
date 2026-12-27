@@ -23,7 +23,7 @@ export function LetterRow({ id, event, letter, now }: LetterRowProps) {
   const { from, title, failed } = letter;
   const Icon = from === 'workers' ? UsersRound : UserRound;
   const time = clockTime(event.at, now);
-  const label = [`${title.word} ${revealHidden(title.about)}`, failed, time];
+  const label = [title.say(revealHidden(title.about)), failed, time];
   return (
     <YStack mx="$-2">
       <FlatRow

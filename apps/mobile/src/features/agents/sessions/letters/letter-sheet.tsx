@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { BottomSheet, Text, TextPart } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
@@ -98,14 +99,17 @@ function LetterBody({ id, letter: { workers, said, text } }: Omit<LetterRequest,
 
 function OpenedLetter({ id, at, letter }: LetterRequest) {
   const now = useNow();
-  const { word, about } = letter.title;
-  const whom = letter.workers.length === 1 ? 'one worker' : about;
-  const by = letter.from === 'workers' ? 'Put together by tsynapse' : 'Written by another agent';
+  const { from, title, workers } = letter;
+  const time = clockTime(at, now);
   return (
     <BottomSheet
       id={sheetId}
-      title={`${word} ${whom}`}
-      subtitle={`${by}, ${clockTime(at, now)}`}
+      title={workers.length === 1 ? t`News from one worker` : title.say(title.about)}
+      subtitle={
+        from === 'workers'
+          ? t`Put together by tsynapse, ${time}`
+          : t`Written by another agent, ${time}`
+      }
       inWideWindow="wide"
     >
       <LetterBody id={id} letter={letter} />

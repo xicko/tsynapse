@@ -15,8 +15,15 @@ const looks = {
   code: { color: '$color', style: codeStyle, fontSize: '$1' },
 } as const satisfies RollingProps['looks'];
 
-export function titleParts({ word, about, isCode }: StepTitle) {
-  return [{ text: `${word} ` }, { text: revealHidden(about), look: isCode ? 'code' : 'about' }];
+const placeOfAbout = '\uFFFC';
+
+export function titleParts({ say, about, isCode }: StepTitle) {
+  const [before = '', after = ''] = say(about && placeOfAbout).split(placeOfAbout);
+  return [
+    { text: before },
+    { text: revealHidden(about), look: isCode ? 'code' : 'about' },
+    { text: after },
+  ].filter(({ text }) => text !== '');
 }
 
 type TitleLineProps = Pick<RollingProps, 'parts' | 'lines'> & { readonly small?: boolean };

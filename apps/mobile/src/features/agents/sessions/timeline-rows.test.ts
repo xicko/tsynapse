@@ -55,8 +55,8 @@ function texts(events: readonly Written[]) {
   return {
     summary: summaryOf(steps),
     titles: steps.map((step) => {
-      const { word, about } = titleOf(step);
-      return `${word} ${about}`;
+      const { say, about } = titleOf(step);
+      return say(about);
     }),
   };
 }

@@ -44,11 +44,10 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
   const isOpen = needsItsLine(helper);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen && !wasOpen) setWasOpen(true);
-  const title = {
-    word: revealHidden(kindOfHelper(named)),
-    about: named.description ?? '',
-    isCode: false,
-  };
+  const title = [
+    { text: `${revealHidden(kindOfHelper(named))} ` },
+    { text: revealHidden(named.description ?? ''), look: 'about' },
+  ];
   return (
     <Button
       look="ghost"
@@ -66,7 +65,7 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
         <YStack flex={1} minW={0}>
           <XStack height={lineHeight} items="center" gap="$2">
             <Bot size="$icon.standard" color="$textMuted" />
-            <TitleLine key={helper ? 'known' : 'asked for'} parts={titleParts(title)} />
+            <TitleLine key={helper ? 'known' : 'asked for'} parts={title} />
             {helper && !isOpen ? (
               <FadeIn still={!wasOpen}>
                 <WorkOf helper={helper} />

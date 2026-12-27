@@ -1,49 +1,15 @@
-import type { AgentChange } from '@tsynapse/api';
+import { plural } from '@lingui/core/macro';
 
-import { crewStepOf, whomOf, type Verb } from './crew-steps';
-import { searchesTheWeb, type StepAction } from './step-actions';
+import { crewSentencesOf } from './crew-steps';
 import { changesOf, describe, statusOf, type Step } from './step';
-
-const verbs: Readonly<Record<StepAction, Verb>> = {
-  run: ['Running', 'Ran', 'run'],
-  read: ['Reading', 'Read', 'read'],
-  edit: ['Changing', 'Changed', 'change'],
-  search: ['Searching for', 'Searched for', 'search for'],
-  fetch: ['Opening', 'Opened', 'open'],
-  task: ['A helper works:', 'A helper finished:', 'give a helper:'],
-  other: ['Using', 'Used', 'use'],
-};
-
-const searchTheWeb: Verb = ['Searching the web for', 'Searched the web for', 'search the web for'];
-
-const somethingOf: Readonly<Record<StepAction, string>> = {
-  run: 'a command',
-  read: 'a file',
-  edit: 'a file',
-  search: 'something',
-  fetch: 'a page',
-  task: 'a part of the work',
-  other: 'a tool',
-};
-
-export function doingOf(step: Step): string | undefined {
-  const { action, event, tool } = describe(step);
-  if (action === 'task') return undefined;
-  const crew = crewStepOf(tool);
-  if (crew) return `${crew.verb[0]} ${crew.whom}`;
-  if (action === 'search') {
-    return event && searchesTheWeb(event) ? 'Searching the web' : 'Searching';
-  }
-  const [now] = verbs[action];
-  return `${now} ${somethingOf[action]}`;
-}
-
-const changed: Readonly<Record<AgentChange['kind'], string>> = {
-  create: 'Created',
-  change: 'Changed',
-  delete: 'Deleted',
-  move: 'Moved',
-};
+import { searchesTheWeb, type StepAction } from './step-actions';
+import {
+  changed,
+  searchOfTheWeb,
+  sentences,
+  type Sentence,
+  type Sentences,
+} from './step-sentences';
 
 const exitCode = /(?:^exit code \d+|\nexit code \d+$)/i;
 
@@ -52,63 +18,53 @@ function hasRun(step: Step): boolean {
   return action === 'run' && exitCode.test(step.ended?.text ?? '');
 }
 
-function verbFor(step: Step): Verb {
+function sentencesOf(step: Step): Sentences {
   const { action, event, tool } = describe(step);
-  if (event && searchesTheWeb(event) && action === 'search') return searchTheWeb;
-  return crewStepOf(tool)?.verb ?? verbs[action];
+  if (action === 'search' && event && searchesTheWeb(event)) return searchOfTheWeb;
+  return crewSentencesOf(tool) ?? sentences[action];
 }
 
-function wordFor(step: Step): string {
-  const { action } = describe(step);
-  const [now, done, plain] = verbFor(step);
-  switch (statusOf(step)) {
-    case 'running':
-      return now;
-    case 'waiting':
-      return `Wants to ${plain}`;
-    case 'unknown':
-      return `Started to ${plain}`;
-    case 'failed':
-      return hasRun(step) ? done : `Tried to ${plain}`;
-    case 'done': {
-      const kinds = new Set(changesOf(step).map(({ kind }) => kind));
-      const [kind] = kinds;
-      return action === 'edit' && kind && kinds.size === 1 ? changed[kind] : done;
-    }
-  }
+function changedOf(step: Step): Sentence | undefined {
+  const [kind, ...others] = new Set(changesOf(step).map((change) => change.kind));
+  return kind && others.length === 0 ? changed[kind] : undefined;
 }
 
-export type StepTitle = { readonly word: string; readonly about: string; readonly isCode: boolean };
+function sentenceOf(step: Step): Sentence {
+  const said = sentencesOf(step);
+  const status = statusOf(step);
+  if (status === 'failed' && hasRun(step)) return said.done;
+  const isEdit = status === 'done' && describe(step).action === 'edit';
+  return (isEdit ? changedOf(step) : undefined) ?? said[status];
+}
+
+export function doingOf(step: Step): string | undefined {
+  return describe(step).action === 'task' ? undefined : sentencesOf(step).running('');
+}
+
+export type StepTitle = {
+  readonly say: Sentence;
+  readonly about: string;
+  readonly isCode: boolean;
+};
 
 export function titleOf(step: Step): StepTitle {
   const { action, about, tool } = describe(step);
-  const word = wordFor(step);
-  const crew = crewStepOf(tool);
-  if (crew) return { word, about: whomOf(crew, about), isCode: false };
-  if (action === 'other') {
-    return {
-      word,
-      about: [tool, about].filter(Boolean).join(': ') || somethingOf.other,
-      isCode: true,
-    };
-  }
-  return { word, about: about || somethingOf[action], isCode: about !== '' && action !== 'task' };
+  const say = sentenceOf(step);
+  if (crewSentencesOf(tool)) return { say, about, isCode: false };
+  if (action !== 'other') return { say, about, isCode: action !== 'task' };
+  return { say, about: [tool, about].filter(Boolean).join(': '), isCode: true };
 }
 
 type Counted = Readonly<Record<StepAction, number>>;
 
-function countOf(count: number, one: string, many: string): string {
-  return `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
-}
-
 const summaries: readonly (readonly [StepAction, (count: number) => string])[] = [
-  ['run', (count) => `ran ${countOf(count, 'command', 'commands')}`],
-  ['edit', (count) => `changed ${countOf(count, 'file', 'files')}`],
-  ['read', (count) => `read ${countOf(count, 'file', 'files')}`],
-  ['search', (count) => `searched ${countOf(count, 'time', 'times')}`],
-  ['fetch', (count) => `opened ${countOf(count, 'page', 'pages')}`],
-  ['task', (count) => `had help ${countOf(count, 'time', 'times')}`],
-  ['other', (count) => `used ${countOf(count, 'other tool', 'other tools')}`],
+  ['run', (count) => plural(count, { one: 'ran # command', other: 'ran # commands' })],
+  ['edit', (count) => plural(count, { one: 'changed # file', other: 'changed # files' })],
+  ['read', (count) => plural(count, { one: 'read # file', other: 'read # files' })],
+  ['search', (count) => plural(count, { one: 'searched # time', other: 'searched # times' })],
+  ['fetch', (count) => plural(count, { one: 'opened # page', other: 'opened # pages' })],
+  ['task', (count) => plural(count, { one: 'had help # time', other: 'had help # times' })],
+  ['other', (count) => plural(count, { one: 'used # other tool', other: 'used # other tools' })],
 ];
 
 function countSteps(steps: readonly Step[]): Counted {
@@ -138,10 +94,11 @@ export function summaryOf(steps: readonly Step[]): string {
   const parts = summaries.flatMap(([action, say]) =>
     counted[action] > 0 ? [say(counted[action])] : [],
   );
-  const failed = steps.some((step) => statusOf(step) === 'failed');
   const [first, ...others] = parts;
   if (first === undefined) {
-    return `${failed ? 'Tried' : 'Started'} ${countOf(steps.length, 'step', 'steps')}`;
+    return steps.some((step) => statusOf(step) === 'failed')
+      ? plural({ count: steps.length }, { one: 'Tried # step', other: 'Tried # steps' })
+      : plural({ count: steps.length }, { one: 'Started # step', other: 'Started # steps' });
   }
   return [first.charAt(0).toUpperCase() + first.slice(1), ...others].join(', ');
 }
