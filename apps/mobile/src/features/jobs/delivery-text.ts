@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { DeliveryTarget, JobRun } from '@tsynapse/api';
 
-import { firstInAList } from '@/language/in-a-list';
+import { firstInAList } from '@/sentences/in-a-list';
 
 const justStarted = 10_000;
 const mostNamed = 3;

@@ -1721,6 +1721,10 @@ msgstr "{year} оны {month}"
 msgid "{more, plural, one {# more agent} other {# more agents}}"
 msgstr "{more, plural, one {дахиад # агент} other {дахиад # агент}}"
 
+#: apps/mobile/src/sentences/in-a-list.ts
+msgid "{more, plural, one {# more} other {# more}}"
+msgstr ""
+
 #: apps/mobile/src/features/agents/load/load-words.ts
 #, fuzzy
 msgid "{more} more"
@@ -2150,6 +2154,10 @@ msgstr "{count}-с {online} холбогдсон"
 #, fuzzy
 msgid "{open} {old}."
 msgstr "{open} {old}."
+
+#: apps/mobile/src/sentences/in-a-list.ts
+msgid "{others} and {last}"
+msgstr ""
 
 #: apps/mobile/src/features/settings/backups/backup-sheet.tsx
 #, fuzzy

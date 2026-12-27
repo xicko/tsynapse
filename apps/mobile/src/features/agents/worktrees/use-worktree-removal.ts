@@ -2,7 +2,7 @@ import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, AgentWorktreeRemoval } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import { namedFirst } from '../text/named-first';
 

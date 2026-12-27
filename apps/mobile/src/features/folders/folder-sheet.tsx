@@ -18,7 +18,7 @@ import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNodes } from '@/features/nodes/nodes-queries';
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import { FolderComputers, FolderPlaces } from './folder-computers';
 import {

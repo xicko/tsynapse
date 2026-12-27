@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Rule, RuleAction, RuleRun, RuleTrigger } from '@tsynapse/api';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 import { exactTime, timeAgo } from '@/time/format-time';
 
 export type TriggerKind = RuleTrigger['kind'];

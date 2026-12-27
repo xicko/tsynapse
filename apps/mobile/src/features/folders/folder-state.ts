@@ -4,7 +4,7 @@ import type { BadgeTone } from '@tsynapse/ui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { sentence } from '@/features/nodes/capabilities';
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 import { sinceTime } from '@/time/format-time';
 
 export type ComputerState = { readonly tone: BadgeTone; readonly words: string };

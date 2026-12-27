@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { UnfinishedCodePush } from '@tsynapse/api';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import { filesText } from '../changes/counts';
 import { namedFirst } from '../text/named-first';

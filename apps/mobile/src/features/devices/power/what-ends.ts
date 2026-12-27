@@ -4,7 +4,7 @@ import type { Api, Device } from '@tsynapse/api';
 import { isRunning, type Transfer } from '@/features/files/transfers/transfer';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import type { PowerAction } from './power-words';
 

@@ -1,4 +1,4 @@
-import { firstInAList } from '@/language/in-a-list';
+import { firstInAList } from '@/sentences/in-a-list';
 
 import { revealHidden } from './plain-text';
 

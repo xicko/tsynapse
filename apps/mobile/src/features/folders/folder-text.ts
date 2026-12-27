@@ -3,7 +3,7 @@ import type { Folder, FolderCheck, FolderComputer, Node } from '@tsynapse/api';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;

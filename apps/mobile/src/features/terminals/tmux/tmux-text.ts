@@ -3,7 +3,7 @@ import type { TmuxSession, TmuxWindow } from '@tsynapse/api';
 
 import { providerName } from '@/features/agents/names';
 import { revealHidden } from '@/features/agents/text/plain-text';
-import { firstInAList } from '@/language/in-a-list';
+import { firstInAList } from '@/sentences/in-a-list';
 import { timeAgo } from '@/time/format-time';
 
 const shells = new Set([

@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import { Platform } from 'react-native';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import { partOf } from '../entry-text';
 import { progressOf } from './grouped-transfers';

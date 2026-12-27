@@ -1,7 +1,7 @@
 import { plural } from '@lingui/core/macro';
 import { showToast } from '@tsynapse/ui';
 
-import { firstInAList } from '@/language/in-a-list';
+import { firstInAList } from '@/sentences/in-a-list';
 
 import { bundlesOf } from './bundles';
 import type { KeepSeconds } from './keep-for';

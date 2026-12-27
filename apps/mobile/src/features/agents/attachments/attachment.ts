@@ -1,7 +1,7 @@
 import { plural } from '@lingui/core/macro';
 import { apiUrl, type AgentAttachment } from '@tsynapse/api';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 export const mostAttachments = 20;
 export const largestFile = 50 << 20;

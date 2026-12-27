@@ -1,7 +1,7 @@
 import { plural } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
 
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 type Named = Pick<Device, 'id' | 'displayName'>;
 

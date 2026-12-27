@@ -4,7 +4,7 @@ import { Button, Swap, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { useChangeSettings } from '@/features/settings/settings-queries';
-import { inAList } from '@/language/in-a-list';
+import { inAList } from '@/sentences/in-a-list';
 
 import { providerName, type ApprovalPolicy } from '../names';
 import type { PoliciesForNew } from '../policies-for-new';
