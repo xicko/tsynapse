@@ -7,7 +7,15 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/security/store"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
+
+func wantOnALockScreen(t *testing.T, where, title, body wording.Text) {
+	t.Helper()
+	for _, spoken := range wording.Languages {
+		coretest.WantOnALockScreen(t, where.In(spoken), title.In(spoken), body.In(spoken))
+	}
+}
 
 func TestEverySecurityMessageFitsALockScreen(t *testing.T) {
 	t.Parallel()
@@ -20,15 +28,15 @@ func TestEverySecurityMessageFitsALockScreen(t *testing.T) {
 		further.Address = furtherAddresses
 		for _, one := range []store.SecurityEvent{event, laptop, stranger, further} {
 			title, body := say(one)
-			coretest.WantOnALockScreen(t, known.label, title, body)
+			wantOnALockScreen(t, known.label, title, body)
 		}
 		if known.sayAll != nil {
 			title, body := known.sayAll([]store.SecurityEvent{laptop, stranger, further})
-			coretest.WantOnALockScreen(t, known.label, title, body)
+			wantOnALockScreen(t, known.label, title, body)
 		}
 		for _, change := range []core.SecurityKind{core.KindTurnedOff, core.KindMuted} {
 			title, body := say(store.SecurityEvent{Kind: string(change), TurnedOff: string(known.id), DeviceName: computer})
-			coretest.WantOnALockScreen(t, known.label, title, body)
+			wantOnALockScreen(t, known.label, title, body)
 		}
 	}
 }

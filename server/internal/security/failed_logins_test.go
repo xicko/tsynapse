@@ -139,7 +139,7 @@ func TestInventedAddressesOfFailedLoginsRingThreeTimesADay(t *testing.T) {
 		t.Errorf("%d failures in %d rows", counted, len(items))
 	}
 	bench.wantTold("Failed logins on server", "Failed logins on server", "Failed logins on server")
-	if last := bench.Push.Sent()[mostMessages-1]; !strings.HasSuffix(last.Body.String(), lastToday) {
+	if last := bench.Push.Sent()[mostMessages-1]; !strings.HasSuffix(last.Body.String(), lastToday.String()) {
 		t.Errorf("the last message = %+v", last)
 	}
 }

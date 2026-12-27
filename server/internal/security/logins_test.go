@@ -195,7 +195,7 @@ func TestEachNewStrangerRingsUpToThreeTimesADay(t *testing.T) {
 		} else {
 			bench.wantTold("Unknown login on server")
 			last := bench.Push.Sent()[bench.told-1]
-			if !strings.Contains(last.Body.String(), step.address) || !strings.HasSuffix(last.Key, step.address) || strings.HasSuffix(last.Body.String(), lastToday) != step.isLast {
+			if !strings.Contains(last.Body.String(), step.address) || !strings.HasSuffix(last.Key, step.address) || strings.HasSuffix(last.Body.String(), lastToday.String()) != step.isLast {
 				t.Errorf("the message about %s = %+v", step.address, last)
 			}
 		}
@@ -231,7 +231,7 @@ func TestTheThirdMessageSaysSoAmongOthers(t *testing.T) {
 		bench.now = bench.now.Add(time.Minute)
 	}
 	bench.note(stranger(mostMessages), newDevice("n4", "tablet"))
-	if last := bench.Push.Sent()[mostMessages-1]; last.Body.String() != "New device: tablet\nUnknown login on server. "+lastToday {
+	if last := bench.Push.Sent()[mostMessages-1]; last.Body.String() != "New device: tablet\nUnknown login on server. "+lastToday.String() {
 		t.Errorf("message = %+v", last)
 	}
 }

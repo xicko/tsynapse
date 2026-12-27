@@ -19,9 +19,9 @@ const (
 	keyPrefix = "security"
 	usefulFor = 3 * 24 * time.Hour
 	mostLines = 10
-
-	lastToday = "Further ones today are only in the list."
 )
+
+var lastToday = wording.Say("Further ones today are only in the list.")
 
 type matter struct {
 	about  kind
@@ -62,14 +62,14 @@ func (m matter) ids() []uuid.UUID {
 	return ids
 }
 
-func (m matter) say() (title, detail string) {
+func (m matter) say() (title, detail wording.Text) {
 	if len(m.events) == 1 {
 		title, detail = say(m.events[0])
 	} else {
 		title, detail = m.about.sayAll(m.events)
 	}
 	if m.isLast {
-		detail += " " + lastToday
+		detail = sentences(detail, lastToday)
 	}
 	return title, detail
 }
@@ -89,27 +89,26 @@ func messageAbout(matters []matter) core.Message {
 	message := core.Message{Category: category, Key: keyPrefix, Urgent: true, OnlyPushed: true}
 	if len(matters) == 1 {
 		only := matters[0]
-		title, detail := only.say()
-		message.Title, message.Body = wording.AsIs(title), wording.AsIs(detail)
+		message.Title, message.Body = only.say()
 		message.Key = only.key()
 		message.Data = map[string]string{"deviceId": only.events[0].DeviceID}
 		message.ExcludeDeviceID = only.source()
 		return message
 	}
-	titles := make([]string, 0, len(matters))
+	titles := make([]wording.Text, 0, len(matters))
 	for _, one := range matters {
 		title, _ := one.say()
 		if one.isLast {
-			title += ". " + lastToday
+			title = wording.Join([]wording.Text{title, lastToday}, ". ")
 		}
 		titles = append(titles, title)
 	}
-	slices.Sort(titles)
+	slices.SortFunc(titles, func(one, other wording.Text) int { return strings.Compare(one.String(), other.String()) })
 	if further := len(titles) - mostLines; further > 0 {
-		titles = append(titles[:mostLines], fmt.Sprintf("and %d more", further))
+		titles = append(titles[:mostLines], wording.Say("and %d more", further))
 	}
 	message.Title = wording.Say("%d security events", len(matters))
-	message.Body = wording.AsIs(strings.Join(titles, "\n"))
+	message.Body = wording.Join(titles, "\n")
 	return message
 }
 
