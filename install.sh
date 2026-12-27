@@ -57,7 +57,7 @@ find_system() {
         processor=arm64
       fi
       ;;
-    *) fail "there is no tsynapse for $(uname -s) in this script. For Windows the hub shows a command under Settings > Computers" ;;
+    *) fail "there is no tsynapse for $(uname -s) in this script. For Windows the hub shows a command under Devices > Add a computer" ;;
   esac
   case $processor in
     x86_64 | amd64) processor=amd64 ;;

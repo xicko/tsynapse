@@ -17706,6 +17706,8 @@ msgstr "хоёр дахь саналууд"
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/settings/settings-screen.tsx
 #: apps/mobile/src/features/settings/this-device/lock-setting.tsx
+#: apps/mobile/src/palette/page-entries.ts
+#, fuzzy
 msgid "Security"
 msgstr "Аюулгүй байдал"
 

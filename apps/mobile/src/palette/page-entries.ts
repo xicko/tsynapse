@@ -48,6 +48,7 @@ import {
   wordsOfCopied,
   wordsOfHub,
   wordsOfMessages,
+  wordsOfSecurity,
   wordsOfThisDevice,
 } from './words-of-settings';
 
@@ -169,6 +170,14 @@ export function useActionEntries(): readonly Entry[] {
       words: wordsOfHub,
       icon: pictures.hub,
       run: () => router.push('/hub'),
+    },
+    {
+      id: 'security',
+      kind: 'Action',
+      label: t`Security`,
+      words: wordsOfSecurity,
+      icon: pictures.security,
+      run: () => router.push('/settings/security'),
     },
     {
       id: 'new terminal',

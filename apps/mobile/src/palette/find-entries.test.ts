@@ -9,6 +9,7 @@ import {
   wordsOfCopied,
   wordsOfHub,
   wordsOfMessages,
+  wordsOfSecurity,
   wordsOfThisDevice,
 } from './words-of-settings';
 
@@ -71,6 +72,9 @@ test.each([
   ['Backups', 'Hub'],
   ['Wake on LAN', 'Hub'],
   ['Licenses', 'About'],
+  ['What is noted', 'Security'],
+  ['Background services', 'This device'],
+  ['NFC tags', 'This device'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [
     entry('This device', { words: wordsOfThisDevice }),
@@ -80,6 +84,7 @@ test.each([
     entry('Copied', { words: wordsOfCopied }),
     entry('Hub', { words: wordsOfHub }),
     entry('Messages', { words: wordsOfMessages }),
+    entry('Security', { words: wordsOfSecurity }),
   ];
   expect(findEntries(places, typed).map(({ label }) => label)).toEqual([page]);
 });

@@ -40,7 +40,9 @@ const changedTwice = {
 const wayInAText = /(?<!System )\bSettings((?:, | > )[^`\n]+)/g;
 const wayInADocument = /(?<!System )\bSettings( > [^\n]+)/g;
 const toldOutside = [
-  'README.md',
+  '*.md',
+  '.github/**/*.{md,yml}',
+  'install.sh',
   'docs/**/*.md',
   'server/**/*.go',
   'apps/desktop/src-tauri/src/**/*.rs',

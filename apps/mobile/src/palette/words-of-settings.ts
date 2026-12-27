@@ -1,5 +1,6 @@
 export const wordsOfThisDevice = [
   'theme light dark color of the app bottom bar order biometric lock permissions',
+  'background services nfc tags wireless adb',
   'connect this computer to the hub receive files folder',
   'wake others control phones through this computer',
   'sleep and shut down from other devices shell on this computer agents sync folders',
@@ -15,6 +16,8 @@ export const wordsOfMessages = [
   'quiet while at a computer is in use ring only where i am on the phone in use',
   'watch the hub is away in the morning what agents did problems blocked apps and words push',
 ].join(' ');
+
+export const wordsOfSecurity = 'logins new devices let in what is noted';
 
 export const wordsOfHub = [
   'needs attention problems change address connect another device code',
