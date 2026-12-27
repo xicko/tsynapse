@@ -73,8 +73,16 @@ export function NoteBubble({
   const side = own ? 'flex-end' : 'flex-start';
   const near = own ? 'borderBottomRightRadius' : 'borderBottomLeftRadius';
   const beside = own ? 0 : room.face + besideGap;
+  const from = own ? t`Your message` : t`Message from ${sender}`;
   return (
-    <YStack px={room.edge} pt={startsRun ? '$3' : '$1'} items={side} gap="$1" {...watch}>
+    <YStack
+      px={room.edge}
+      pt={startsRun ? '$3' : '$1'}
+      items={side}
+      gap="$1"
+      {...(onWeb ? { role: 'group', 'aria-label': from } : {})}
+      {...watch}
+    >
       {startsRun && !own ? (
         <View pl={beside} maxW="100%">
           <SenderName name={sender} device={device} />
@@ -93,7 +101,7 @@ export function NoteBubble({
           {...(endsRun ? { [near]: tight } : {})}
           bg={own ? '$accentSurface' : '$control'}
           {...pressable(own ? t`You: ${body}` : `${sender}: ${body}`, body)}
-          {...menuTrigger(own ? t`Your message` : t`Message from ${sender}`, menu)}
+          {...menuTrigger(from, menu)}
         >
           <Text
             fontSize="$3"
