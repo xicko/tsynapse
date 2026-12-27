@@ -25,6 +25,7 @@ const (
 	ownerLeavesFor  = 5 * time.Minute
 	ownerLook       = 30 * time.Second
 	limitAskPatient = 20 * time.Second
+	limitAskAgain   = time.Minute
 )
 
 type limitKeeper struct {
@@ -35,6 +36,7 @@ type limitKeeper struct {
 	pause    func(paused bool)
 	working  context.Context
 	stop     context.CancelFunc
+	askAgain time.Duration
 
 	learning sync.Mutex
 
@@ -56,6 +58,7 @@ func newLimitKeeper(isOn bool, logger *slog.Logger) *limitKeeper {
 		pause:    func(bool) {},
 		working:  working,
 		stop:     stop,
+		askAgain: limitAskAgain,
 		percent:  throttle.Unlimited,
 	}
 }
@@ -78,9 +81,13 @@ func (k *limitKeeper) open(folder *os.Root) {
 
 func (k *limitKeeper) choose(ctx context.Context, percent *int) {
 	ctx = context.WithoutCancel(ctx)
+	wanted := bounded(percent)
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	k.chosen = bounded(percent)
+	if isSamePercent(k.chosen, wanted) {
+		return
+	}
+	k.chosen = wanted
 	if err := k.save(); err != nil {
 		k.logger.Warn("the limit of the agents is forgotten at the next start", "error", withoutPath(err))
 	}
@@ -94,6 +101,13 @@ func bounded(percent *int) *int {
 	}
 	inside := max(throttle.Paused, min(throttle.Unlimited, *percent))
 	return &inside
+}
+
+func isSamePercent(one, other *int) bool {
+	if one == nil || other == nil {
+		return one == other
+	}
+	return *one == *other
 }
 
 func (k *limitKeeper) save() error {
@@ -206,19 +220,38 @@ func (e *Executor) setLimit(ctx context.Context, body json.RawMessage, _ *nodeli
 	return e.limit.state(ctx), nil
 }
 
-func (e *Executor) learnLimit(ctx context.Context, hub node.Caller) {
+func (e *Executor) followLimit(ctx context.Context, hub node.Caller) {
+	delay := firstRetry
+	for {
+		wait, err := e.limit.askAgain, e.learnLimit(ctx, hub)
+		switch {
+		case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
+			return
+		case err == nil:
+			delay = firstRetry
+		case ctx.Err() == nil:
+			e.logger.Warn("the hub does not tell the limit of the agents, the last one stays for now", "error", err)
+			wait, delay = delay, min(delay*2, longestRetry)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
+func (e *Executor) learnLimit(ctx context.Context, hub node.Caller) error {
 	e.limit.learning.Lock()
 	defer e.limit.learning.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, limitAskPatient)
 	defer cancel()
 	var wanted nodelink.AgentLimitChoice
 	if err := hub.Call(ctx, nodelink.MethodAgentLimitWanted, struct{}{}, &wanted); err != nil {
-		if !nodelink.HasCode(err, nodelink.CodeUnknownMethod) && ctx.Err() == nil {
-			e.logger.Warn("the hub does not tell the limit of the agents, the last one stays", "error", err)
-		}
-		return
+		return err
 	}
 	e.limit.choose(ctx, wanted.Percent)
+	return nil
 }
 
 func (e *Executor) pauseSessions(paused bool) {

@@ -128,7 +128,7 @@ The short number leaves out what was read from the cache, about 96 % of all toke
 
 A process belongs to an agent when it carries the mark of the agent, when its parent does, or when it is in a session or a group of the system that a process of the agent began. The kernel keeps the last two also after the parent has ended. What an agent asks another service to do, such as Docker, is not counted.
 
-Each computer has one limit for all its agents together. Without a choice it is 70 percent while somebody uses the computer, and none otherwise. At 0 agents are paused: nothing is ended. Projects share the limit evenly while they work.
+Each computer has one limit for all its agents together. Without a choice it is 70 percent while somebody uses the computer, and none otherwise. At 0 agents are paused: nothing is ended. The hub tells a computer its limit at once, and the computer also asks once a minute, so no pause stays because one word was lost. Projects share the limit evenly while they work.
 
 | | Linux with systemd | macOS, Linux without it | Windows |
 | --- | --- | --- | --- |

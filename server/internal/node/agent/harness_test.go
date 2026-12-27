@@ -40,6 +40,7 @@ type standInHub struct {
 	contents  contentServer
 	accounts  chan nodelink.AgentAccounts
 	limit     *nodelink.AgentLimitChoice
+	noLimit   int
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	crew      func(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error)
 	failing   error
@@ -61,8 +62,8 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 	if h.refuses() {
 		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
 	}
-	if h.limit != nil && method == nodelink.MethodAgentLimitWanted {
-		return convert(h.limit, result)
+	if method == nodelink.MethodAgentLimitWanted {
+		return h.tellLimit(result)
 	}
 	switch request := parameters.(type) {
 	case nodelink.AgentAccounts:
@@ -103,6 +104,20 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 		return convert(nodelink.AgentSyncResult{Stop: h.unwanted, Forget: h.unneeded, Gone: h.deleted}, result)
 	}
 	return nodelink.Errorf(nodelink.CodeUnknownMethod, "%s is not supported here", method)
+}
+
+func (h *standInHub) tellLimit(result any) error {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	switch {
+	case h.limit == nil:
+		return nodelink.Errorf(nodelink.CodeUnknownMethod, "the limit is not known here")
+	case h.noLimit > 0:
+		h.noLimit--
+		return nodelink.Errorf(nodelink.CodeInternal, "the limit was not found")
+	default:
+		return convert(h.limit, result)
+	}
 }
 
 type hubConnection struct {
