@@ -1,3 +1,5 @@
+import { oneOff } from '@tsynapse/ui';
+
 export type Direction = 'right' | 'down';
 
 type Halves = {
@@ -21,7 +23,7 @@ export type Line = {
 export type Arrow = 'left' | 'right' | 'up' | 'down';
 
 export const mostShown = 4;
-export const titleHeight = 36;
+export const titleHeight = oneOff(36, 'a lower head leaves more lines to a terminal');
 const half = 50;
 const whole: Area = { left: 0, top: 0, width: 100, height: 100 };
 const letters = { right: 'r', down: 'd' } as const;

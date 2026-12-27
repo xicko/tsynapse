@@ -76,8 +76,8 @@ function Pages() {
       flex={1}
       width="100%"
       minW={railWidth}
-      pt={insets.top + 8}
-      pb={insets.bottom + 8}
+      pt={insets.top + scale.space[2]}
+      pb={insets.bottom + scale.space[2]}
       pl={insets.left}
       bg="$surface"
       borderRightWidth="$line.hairline"

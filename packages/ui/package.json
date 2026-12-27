@@ -17,6 +17,7 @@
     "./dates/names": "./src/dates/names.ts",
     "./dates/*": "./src/dates/*.tsx",
     "./fields/*": "./src/fields/*.tsx",
+    "./plain": "./src/theme/plain.ts",
     "./popover/*": "./src/popover/*.tsx",
     "./sheets": "./src/sheets/index.ts",
     "./show/*": "./src/show/*.tsx"

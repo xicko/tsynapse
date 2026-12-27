@@ -1,8 +1,10 @@
+import { oneOff } from '../theme/one-off';
+
 export type RingState = 'waiting' | 'working' | 'done' | 'failed' | 'stopped';
 
 export const canvas = 16;
-export const line = 1.75;
-export const radius = 6.6;
+export const line = oneOff(1.75, 'a part of the drawing on its canvas of 16');
+export const radius = oneOff(6.6, 'a part of the drawing on its canvas of 16');
 export const around = 2 * Math.PI * radius;
 export const openShare = 0.26;
 export const oneTurn = 950;

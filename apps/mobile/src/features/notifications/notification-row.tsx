@@ -7,6 +7,7 @@ import {
   GroupPart,
   type MenuItem,
   RowButton,
+  scale,
   SwipeAway,
   Text,
 } from '@tsynapse/ui';
@@ -25,6 +26,7 @@ import { oneTimeCodeOf, spacedCode } from './one-time-code';
 import { dismissedAtOf } from './same-message';
 import { idsOf } from './use-notification-rows';
 
+const besideIcon = scale.space[4] + appIconSize + scale.space[3];
 const touchBeyond = { top: 4, bottom: 4 } as const;
 
 function SmallButton(props: ButtonProps) {
@@ -139,7 +141,7 @@ export const NotificationRow = memo(function NotificationRow({
             </YStack>
           </RowButton>
           {code || folded.length > 0 || canFold ? (
-            <XStack pl={appIconSize + 28} pr="$4" py="$1" pb="$2" gap="$2" flexWrap="wrap">
+            <XStack pl={besideIcon} pr="$4" py="$1" pb="$2" gap="$2" flexWrap="wrap">
               {code ? <CopyCode code={code} /> : null}
               {folded.length > 0 ? (
                 <SmallButton icon={ChevronDown} onPress={() => onUnfold(id)}>

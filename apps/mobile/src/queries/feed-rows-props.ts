@@ -1,10 +1,11 @@
+import { scale } from '@tsynapse/ui';
 import type { ReactElement, RefObject } from 'react';
 
 import type { ColumnKind } from '@/components/page-column';
 
 import type { MovingRow } from './moving-rows';
 
-export const besideField = 12;
+export const besideField = scale.space[3];
 
 export type FeedScroller = {
   readonly scrollToOffset: (to: { readonly offset: number; readonly animated: boolean }) => void;

@@ -1,3 +1,4 @@
+import { motion } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -5,7 +6,7 @@ const hiddenAfterFading = {
   visibility: 'hidden',
   contentVisibility: 'hidden',
   transitionProperty: 'visibility, content-visibility',
-  transitionDelay: '200ms',
+  transitionDelay: `${motion.standard}ms`,
   transitionBehavior: 'allow-discrete',
 } as object;
 

@@ -10,10 +10,11 @@ import { openShare } from '../motion/ring-marks';
 import { Turning } from '../motion/turning';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
+import { scale } from '../theme/scale';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const whole = 100;
-const thinnest = 2;
+const thinnest = scale.line.strong;
 const thickness = 0.1;
 
 const colors = { accent: 'accent', success: 'success', danger: 'danger' } as const;

@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { useRef, type ReactElement, type Ref } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -5,7 +6,7 @@ import { columnStyle, pageEdge } from '@/components/page-column';
 
 import type { ListHandle, ListSize, ScrollPlace } from './use-follow-end';
 
-export const gap = 12;
+export const gap = scale.space[3];
 
 export const listContent = { ...columnStyle('text'), paddingTop: pageEdge } as const;
 

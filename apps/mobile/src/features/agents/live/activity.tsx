@@ -104,7 +104,7 @@ function LastOutput({ blocks, id }: TextOfProps) {
   return (
     <YStack
       pl="$3"
-      maxH={shownLines * 20}
+      maxH={shownLines * scale.lineHeight[2]}
       overflow="hidden"
       justify="flex-end"
       borderLeftWidth="$line.strong"

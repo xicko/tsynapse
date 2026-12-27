@@ -156,7 +156,7 @@ export function PageTabs<Name extends string>({
       onValueChange={choose}
     >
       <Reveal open={isRowShown}>
-        <View height={rowHeight + 1} justify="flex-end">
+        <View height={rowHeight + scale.line.hairline} justify="flex-end">
           <View
             position="absolute"
             b={0}

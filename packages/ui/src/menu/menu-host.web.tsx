@@ -14,7 +14,7 @@ import { partsOf } from './parts';
 
 const widest = oneOff(320, 'it fits on the smallest phone');
 const edge = 8;
-const tallest = 560;
+const tallest = oneOff(560, 'a longer menu scrolls instead of filling a window');
 const apart = {
   mt: '$1',
   pt: '$1',

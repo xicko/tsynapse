@@ -4,7 +4,7 @@ import { Platform, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
-const widest = 96;
+const widest = scale.size[11];
 const widthOfLetter = 0.32;
 const belowBaseline = 0.27;
 const restsAfter = 60;

@@ -1,6 +1,7 @@
 import { RuleTester } from 'eslint';
 import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
+import typescript from 'typescript';
 import { parser } from 'typescript-eslint';
 
 import { noBareValues } from './no-bare-values.mjs';
@@ -41,6 +42,9 @@ check('space', {
     'const answer = { top: 12, left: 40 };',
     "const room = oneOff(100, 'a list ends with room for the thumb');\n<View pb={room} />",
     '<View pl={indent * 2} />',
+    '<View pt={insets.top + 2 * edge} />',
+    '<View pt={insets.top + scale.space[2]} />',
+    '<View pl={place[2] - scroll} />',
   ],
   wrong: [
     ['<View p={12} />', '12 has a name for "p": $3.', '<View p="$3" />'],
@@ -51,6 +55,9 @@ check('space', {
       "<View gap={isWide ? '$2' : 0} />",
     ],
     ['const room = 12;\n<View p={room} />', '12 has a name for "p": $3.'],
+    ['<View pt={insets.top + 8} />', '8 has a name for "pt": scale.space[2].'],
+    ['<View pb={16 + (isLast ? bottom : 0)} />', '16 has a name for "pb": scale.space[4].'],
+    ['<View pb={Math.max(bottom, 12)} />', '12 has a name for "pb": scale.space[3].'],
     ['<View pr={44} />', isNoStep(44, 'pr', '$7 (40) and $8 (48)')],
     [
       "const Frame = styled(View, { px: 16, name: 'Frame' });",
@@ -141,3 +148,32 @@ check('one-off', {
     ["withoutPicture('none');", 'Say in a few words why withoutPicture is needed here.'],
   ],
 });
+
+const sizes = "export const beside = 12;\nexport const head = oneOff(36, 'lines need the room');";
+
+function checkAcross(name, errors) {
+  const filename = '/page.tsx';
+  const code = drawn(`import { ${name} } from './sizes';\n<View pt={${name}} />`);
+  const files = { [filename]: code, '/sizes.ts': sizes };
+  const host = {
+    ...typescript.createCompilerHost({}),
+    fileExists: (file) => file in files,
+    getSourceFile: (file, target) =>
+      files[file] && typescript.createSourceFile(file, files[file], target, true),
+  };
+  const options = {
+    jsx: typescript.JsxEmit.Preserve,
+    module: typescript.ModuleKind.ESNext,
+    moduleResolution: typescript.ModuleResolutionKind.Bundler,
+    noLib: true,
+  };
+  const programs = [typescript.createProgram(Object.keys(files), options, host)];
+  const page = { code, filename, languageOptions: { parserOptions: { programs } } };
+  tester.run(`space of ${name}`, rules.space, {
+    valid: errors.length === 0 ? [page] : [],
+    invalid: errors.length > 0 ? [{ ...page, errors }] : [],
+  });
+}
+
+checkAcross('beside', [{ message: '12 has a name for "pt": $3.' }]);
+checkAcross('head', []);

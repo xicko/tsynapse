@@ -1,4 +1,4 @@
-import { Text, TextPart } from '@tsynapse/ui';
+import { scale, Text, TextPart } from '@tsynapse/ui';
 import { memo, useMemo, useState } from 'react';
 import { Link } from '@tsynapse/ui/show/link';
 
@@ -18,10 +18,10 @@ import { runGroups, type Run, type RunGroup } from './runs';
 import { SoftEdge } from './soft-edge';
 
 const sizes = {
-  small: { size: '$2', code: '$1', line: 20 },
-  normal: { size: '$4', code: '$2', line: 24 },
-  large: { size: '$5', code: '$4', line: 26 },
-  largest: { size: '$6', code: '$5', line: 28 },
+  small: { size: '$2', code: '$1', line: scale.lineHeight[2] },
+  normal: { size: '$4', code: '$2', line: scale.lineHeight[4] },
+  large: { size: '$5', code: '$4', line: scale.lineHeight[5] },
+  largest: { size: '$6', code: '$5', line: scale.lineHeight[6] },
 } as const;
 
 export type InlineSize = keyof typeof sizes;

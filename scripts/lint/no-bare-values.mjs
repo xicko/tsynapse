@@ -121,9 +121,9 @@ function takeFromScale({ of, scales }, scale) {
       '{{value}} is no step of the scale for "{{name}}". The nearest are {{near}}. If it has to be {{value}}, write oneOff({{value}}, \'why it has to be this\').',
   };
   const create = (context) =>
-    onEachValue(of, context, ({ at, value, direct, name, inTokens }) => {
+    onEachValue(of, context, ({ at, value, direct, inSum, name, inTokens }) => {
       if (typeof value !== 'number' || value === 0) return;
-      const write = inTokens ? asToken : inCode;
+      const write = inTokens && !inSum ? asToken : inCode;
       const step = steps.find((one) => one.value === value);
       if (!step) {
         const near = nearestTo(value, steps, write);

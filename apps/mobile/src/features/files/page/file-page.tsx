@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { ExternalLink, Info } from '@tamagui/lucide-icons';
 import type { File as HubFile } from '@tsynapse/api';
-import { Button, EmptyState, IconButton, Reveal, Text } from '@tsynapse/ui';
+import { Button, EmptyState, IconButton, Reveal, scale, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,7 +61,7 @@ function CopyButton({ onPress, isLast }: CopyButtonProps) {
   const { bottom } = useSafeAreaInsets();
   return (
     <Reveal open={onPress !== undefined}>
-      <View items="center" px="$4" pt="$2" pb={16 + (isLast ? bottom : 0)}>
+      <View items="center" px="$4" pt="$2" pb={scale.space[4] + (isLast ? bottom : 0)}>
         <Button
           icon={ExternalLink}
           disabled={!onPress}

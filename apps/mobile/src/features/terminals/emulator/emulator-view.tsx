@@ -2,6 +2,7 @@
 
 import '@xterm/xterm/css/xterm.css';
 
+import { focusRing, motion, scale, thumbWidth } from '@tsynapse/ui/plain';
 import { useDOMImperativeHandle } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
@@ -9,14 +10,16 @@ import { createEmulator } from './emulator';
 import { measureWithElements } from './measure-with-elements';
 import type { EmulatorCommand, EmulatorHandle, EmulatorViewProps } from './emulator-types';
 
+const { space } = scale;
+const around = [space['1.5'], space[1], space[1], space[2]].map((side) => `${side}px`).join(' ');
 const scrollbarLikeOthers = `
   .tsyn-terminal .xterm-scrollable-element > .scrollbar.vertical > .slider {
-    left: 4px !important;
-    width: 6px !important;
-    border-radius: 3px;
+    left: ${space[1]}px !important;
+    width: ${thumbWidth}px !important;
+    border-radius: ${thumbWidth / 2}px;
   }
-  .tsyn-terminal .xterm-scrollable-element > .visible { transition-duration: 200ms; }
-  .tsyn-terminal .xterm-scrollable-element > .invisible.fade { transition-duration: 280ms; }
+  .tsyn-terminal .xterm-scrollable-element > .visible { transition-duration: ${motion.standard}ms; }
+  .tsyn-terminal .xterm-scrollable-element > .invisible.fade { transition-duration: ${motion.relaxed}ms; }
   @media (prefers-reduced-motion: reduce) {
     .tsyn-terminal .xterm-scrollable-element > .scrollbar.scrollbar { transition: none; }
   }
@@ -90,11 +93,11 @@ export default function EmulatorView({ ref, settings, fillsWindow, ...events }: 
         {`
           .tsyn-terminal .xterm { touch-action: none; -webkit-touch-callout: none; }
           .tsyn-terminal .xterm-viewport { background-color: transparent; }
-          ${touch ? '' : `.tsyn-terminal:focus-within { box-shadow: inset 0 0 0 2px ${focusColor}; }`}
+          ${touch ? '' : `.tsyn-terminal:focus-within { box-shadow: inset 0 0 0 ${focusRing.outlineWidth}px ${focusColor}; }`}
           ${touch ? '' : scrollbarLikeOthers}
         `}
       </style>
-      <div ref={host} style={{ position: 'absolute', inset: '6px 4px 4px 8px' }} />
+      <div ref={host} style={{ position: 'absolute', inset: around }} />
     </div>
   );
 }

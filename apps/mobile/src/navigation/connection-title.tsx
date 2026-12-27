@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { focusRing, fullTarget, motion, reachable, Spoken } from '@tsynapse/ui';
+import { focusRing, fullTarget, motion, reachable, scale, Spoken } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
@@ -15,7 +15,7 @@ import { headerOptions } from '@/theme/app-theme';
 
 import { useHasSidebar } from './layout-store';
 
-const besideTheTitle = 128;
+const besideTheTitle = scale.size[12];
 const leavesWithin = 2 * motion.standard;
 function ShowWhatToDo() {
   const text = useConnectionText();

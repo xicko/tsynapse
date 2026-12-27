@@ -30,8 +30,8 @@ const looks = {
   error: { icon: CircleAlert, color: '$dangerText', live: 'assertive' },
 } as const;
 
-const aboveTabs = 96;
-const belowStatusBar = 8;
+const aboveTabs = scale.space[11];
+const belowStatusBar = scale.space[2];
 const roomForWords = scale.size[12];
 const moves = {
   bottom: {

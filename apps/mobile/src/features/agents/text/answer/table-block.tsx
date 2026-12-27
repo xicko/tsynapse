@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { memo } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
@@ -7,7 +8,7 @@ import type { Table } from '../markdown/blocks';
 import { columnWidths } from './column-widths';
 import { InlineText } from './inline-text';
 
-const cellPadding = 24;
+const besideText = scale.space[3];
 const inside = { flexGrow: 1 } as const;
 
 type CellsProps = {
@@ -39,8 +40,8 @@ const Cells = memo(function Cells({ cells, widths, alignments, isHeader = false 
           role={isHeader ? 'columnheader' : 'cell'}
           grow={1}
           shrink={0}
-          width={(widths[column] ?? 0) + cellPadding}
-          px="$3"
+          width={(widths[column] ?? 0) + 2 * besideText}
+          px={besideText}
           py="$2"
         >
           <InlineText

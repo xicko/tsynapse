@@ -3,7 +3,7 @@ import { motion, settle } from '../theme/motion';
 export const thickness = 14;
 export const besideEnds = 4;
 
-const bar = 6;
+export const thumbWidth = 6;
 const besideEdge = 3;
 const curve = `cubic-bezier(${settle.join(',')})`;
 
@@ -30,13 +30,13 @@ export const scrollbarLook = `
 [data-scrollbar='y'] { width: ${thickness}px; }
 [data-scrollbar] > div {
   position: absolute;
-  border-radius: ${bar / 2}px;
+  border-radius: ${thumbWidth / 2}px;
   background-color: var(--borderStrong);
   pointer-events: none;
   transition: background-color ${motion.quick}ms ${curve};
 }
-[data-scrollbar='x'] > div { left: 0; bottom: ${besideEdge}px; height: ${bar}px; }
-[data-scrollbar='y'] > div { top: 0; right: ${besideEdge}px; width: ${bar}px; }
+[data-scrollbar='x'] > div { left: 0; bottom: ${besideEdge}px; height: ${thumbWidth}px; }
+[data-scrollbar='y'] > div { top: 0; right: ${besideEdge}px; width: ${thumbWidth}px; }
 [data-scrollbar]:hover > div, [data-scrollbar][data-held] > div {
   background-color: var(--textFaint);
 }

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { File, FileImage } from '@tamagui/lucide-icons';
-import { reachable, readAsOne, Text } from '@tsynapse/ui';
+import { reachable, readAsOne, scale, Text } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -13,7 +13,7 @@ import { PlainText } from '../text/plain-text-view';
 
 import { isShown, type Attached } from './attachment';
 
-const tallestFile = 80;
+const tallestFile = scale.size[10];
 
 type AttachmentTileProps = {
   readonly attachment: Omit<Attached, 'key' | 'id'>;

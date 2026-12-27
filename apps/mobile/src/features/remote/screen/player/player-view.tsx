@@ -1,5 +1,6 @@
 'use dom';
 
+import { focusRing } from '@tsynapse/ui/plain';
 import { useDOMImperativeHandle } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
@@ -62,7 +63,7 @@ export default function PlayerView({ ref, settings, fillsWindow, ...events }: Pl
       <style>
         {`
           .tsyn-screen-frame { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-          ${settings.touch ? '' : `.tsyn-screen-frame:focus-within { box-shadow: 0 0 0 2px ${settings.focusColor}; }`}
+          ${settings.touch ? '' : `.tsyn-screen-frame:focus-within { box-shadow: 0 0 0 ${focusRing.outlineWidth}px ${settings.focusColor}; }`}
           @media (prefers-reduced-motion: reduce) { .tsyn-screen-frame > * { transition: none !important; } }
         `}
       </style>

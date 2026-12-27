@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { createContext, use } from 'react';
 import { Dimensions, useWindowDimensions } from 'react-native';
 import { create } from 'zustand';
@@ -7,7 +8,7 @@ import { storage, storageKeys } from '@/storage/storage';
 const sidebarFrom = 700;
 const namesFrom = 1080;
 const detailsFrom = 1080;
-export const railWidth = 64;
+export const railWidth = scale.size[9];
 export const sidebarWidth = 232;
 
 export type ChosenWidth = 'listWidth' | 'panelWidth';

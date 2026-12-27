@@ -1,3 +1,5 @@
+import { motion } from '@tsynapse/ui/plain';
+
 import { decodeBase64, encodeBase64, type Bytes } from '@/features/terminals/connection/bytes';
 
 import { readPacket, type Packet } from '../packets';
@@ -18,7 +20,7 @@ const pictureStyle = {
   objectFit: 'fill',
   pointerEvents: 'none',
   opacity: '0',
-  transition: 'opacity 160ms ease-out',
+  transition: `opacity ${motion.standard}ms ease-out`,
 } as const satisfies Partial<CSSStyleDeclaration>;
 
 export function createStage(

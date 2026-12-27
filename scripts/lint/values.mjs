@@ -1,3 +1,5 @@
+import typescript from 'typescript';
+
 const styleMakers = /^(styled|create|useAnimatedStyle)$/;
 const statesOfTamagui = /^(hover|press|focus|focusVisible|focusWithin|disabled|enter|exit)Style$/;
 const drawnWithTokens = new Set(['tamagui', '@tsynapse/ui', '@tamagui/lucide-icons']);
@@ -14,6 +16,27 @@ function constantOf(node, sourceCode) {
   const definition = definitionOf(node, sourceCode);
   const isConstant = definition?.type === 'Variable' && definition.parent.kind === 'const';
   return isConstant && definition.node.id.type === 'Identifier' ? definition.node.init : undefined;
+}
+
+function importedNumber(node, sourceCode) {
+  const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices;
+  if (!program || definitionOf(node, sourceCode)?.type !== 'ImportBinding') return undefined;
+  const checker = program.getTypeChecker();
+  const binding = checker.getSymbolAtLocation(esTreeNodeToTSNodeMap.get(node));
+  const isAlias = binding && binding.flags & typescript.SymbolFlags.Alias;
+  const { valueDeclaration } = (isAlias ? checker.getAliasedSymbol(binding) : binding) ?? {};
+  const written = valueDeclaration?.initializer;
+  return written && typescript.isNumericLiteral(written) ? Number(written.text) : undefined;
+}
+
+const limits = /^(max|min)$/;
+
+function partsOfASum(node) {
+  if (node.type === 'BinaryExpression') {
+    return /^[+-]$/.test(node.operator) ? [node.left, node.right] : [];
+  }
+  const { object, property } = node.callee;
+  return object?.name === 'Math' && limits.test(property.name) ? node.arguments : [];
 }
 
 export function valuesOf(node, sourceCode, at = node) {
@@ -34,8 +57,16 @@ export function valuesOf(node, sourceCode, at = node) {
     case 'TSAsExpression':
     case 'TSSatisfiesExpression':
       return inside([node.expression]);
-    case 'Identifier':
+    case 'BinaryExpression':
+    case 'CallExpression':
+      return inside(partsOfASum(node))
+        .filter(({ value }) => typeof value === 'number')
+        .map((found) => ({ ...found, direct: false, inSum: true }));
+    case 'Identifier': {
+      const value = importedNumber(node, sourceCode);
+      if (value !== undefined) return [{ at, value, direct: false }];
       return valuesOf(constantOf(node, sourceCode), sourceCode, at);
+    }
     default:
       return [];
   }

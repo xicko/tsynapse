@@ -23,6 +23,7 @@ export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
 
 const size = scale.size[7];
 const systemSize = scale.icon.small;
+const aroundSystem = systemSize + scale.size['1.5'];
 
 type DeviceProps = { readonly device: Device };
 
@@ -50,8 +51,8 @@ function SystemMark({ device }: DeviceProps) {
       position="absolute"
       r="$-1"
       b="$-1"
-      width={systemSize + 6}
-      height={systemSize + 6}
+      width={aroundSystem}
+      height={aroundSystem}
       items="center"
       justify="center"
       rounded="$round"
