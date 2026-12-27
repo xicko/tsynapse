@@ -253,6 +253,7 @@ type AgentPullRepair struct {
 	ReadThrough    time.Time
 	Repairs        int32
 	RepairedHead   string
+	AnsweredHead   string
 	SessionID      *uuid.UUID
 	RunID          *uuid.UUID
 	RunText        string

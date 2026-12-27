@@ -17,7 +17,10 @@ import (
 //go:embed talk.graphql
 var talkQuestion string
 
-const person = "User"
+const (
+	person   = "User"
+	notFound = "404"
+)
 
 var mayPush = []string{"admin", "write"}
 
@@ -158,7 +161,7 @@ func (p Program) mayWrite(ctx context.Context, repository Repository, login stri
 		return slices.Contains(mayPush, received.Permission), nil
 	}
 	refused := cmp.Or(refusalIn(output), ErrUnreachable)
-	if errors.Is(refused, ErrNoAccess) {
+	if answer, isAnswer := errors.AsType[*refusal](refused); isAnswer && answer.Status == notFound {
 		return false, nil
 	}
 	return false, fmt.Errorf("find out who may write to the repository: %w", refused)

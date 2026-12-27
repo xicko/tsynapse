@@ -72,7 +72,7 @@ func TestOnlyNewWordsOfPeopleWhoMayWriteCount(t *testing.T) {
 func TestWordsAreNotLostWhenNobodyKnowsWhoWroteThem(t *testing.T) {
 	t.Parallel()
 	since := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
-	for name, answer := range map[string]string{"an error": `{"message":"Server Error","status":"500"}`, "no answer": ``} {
+	for name, answer := range map[string]string{"too many questions": `{"message":"API rate limit exceeded","status":"403"}`, "an error": `{"message":"Server Error","status":"500"}`, "no answer": ``} {
 		if wishes, through, err := talking(t, answer, answer).Wishes(t.Context(), shop, 12, since); err == nil || !through.Equal(since) {
 			t.Errorf("after %s there is %+v through %s, %v", name, wishes, through, err)
 		}

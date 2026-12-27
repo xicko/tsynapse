@@ -87,8 +87,8 @@ The switch needs **Comment and merge through** that computer, below the comments
 The switch **Repair by itself** on the same page sends an agent what the pull request needs, without another press: checks that failed, once none runs any more, and comments that came after the switch was turned on. It is off at first and belongs to that pull request.
 
 - **Who hears of it:** the agent of the last repair, then the last session in the folder where the branch or its newest commit is checked out. When none of them can go on, a new agent starts in a worktree from that branch, with the agent and model that this device used last. An agent that is in the middle of a turn is left alone until it ends.
-- **Which comments count:** those of people who may write to the repository, which `agent.pullRequestWishes` asks GitHub for each writer. A line comment counts from the moment its review was sent. Bots, approvals and settled discussions do not count.
-- **When it ends:** after three repairs, when the agent ended its turn without a push and the checks still fail, or when the agent failed. A message says why. It ends silently with the pull request.
+- **Which comments count:** those of people who may write to the repository, which `agent.pullRequestWishes` asks GitHub for each writer. A line comment counts from the moment its review was sent. Bots, approvals and settled discussions do not count. What does not fit into one message comes with the next repair, and a review is never sent in parts.
+- **When it ends:** after three repairs, when the agent failed, or when it ended its turn without a push while the checks still fail or a comment asked for something. **It then ends "Merge when ready" too,** because nobody took care of what was asked. One message says why. It ends silently with the pull request.
 
 The hub sends it like a planned message, with one id for each repair, so a restart of the hub sends nothing twice. It looks as often as for the merge, and asks GitHub for the comments only when something changed. **A merge waits** until the agent is done and each comment was read. The automatic merge on GitHub is taken back for that time.
 

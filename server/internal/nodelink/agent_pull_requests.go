@@ -134,6 +134,7 @@ type AgentPullWishes struct {
 	Obstacle string          `json:"obstacle,omitempty"`
 	Items    []AgentPullWish `json:"items,omitempty"`
 	Through  time.Time       `json:"through"`
+	More     bool            `json:"more,omitempty"`
 	Folder   string          `json:"folder,omitempty"`
 	From     string          `json:"from,omitempty"`
 }
@@ -144,6 +145,7 @@ type AgentPullWish struct {
 	Path   string    `json:"path,omitempty"`
 	Line   int64     `json:"line,omitempty"`
 	URL    string    `json:"url,omitempty"`
+	Cut    bool      `json:"cut,omitempty"`
 	At     time.Time `json:"at"`
 }
 

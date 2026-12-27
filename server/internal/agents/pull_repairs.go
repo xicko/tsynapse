@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -21,6 +22,7 @@ const (
 	repairByHandAction   = "agent.pull.repair_by_hand"
 
 	mostRepairs = 3
+	mayNotWrite = "no_right"
 )
 
 var errOlderRepair = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot tell what a pull request needs. Update it.")
@@ -54,7 +56,7 @@ func (s *Service) registerRepairs(api huma.API) {
 }
 
 func (s *Service) repairOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentRepairByItself, error) {
-	if found.State != nodelink.PullRequestOpen || found.Fork || found.Merge.OpenDiscussions == nil {
+	if found.State != nodelink.PullRequestOpen || found.Fork || found.Merge.OpenDiscussions == nil || found.Merge.Hindrance == mayNotWrite {
 		return nil, nil
 	}
 	projectID, err := projectIDFrom(input.ProjectID)
@@ -101,7 +103,7 @@ func (s *Service) repairStandingOf(ctx context.Context, projectID uuid.UUID, fou
 	switch {
 	case err != nil || !isOn:
 		return nothingToRepair, err
-	case row.RunID != nil:
+	case row.RunID != nil, slices.Contains([]string{row.RepairedHead, row.AnsweredHead}, found.Head):
 		return repairRuns, nil
 	case row.ReadThrough.Before(found.ChangedAt):
 		return notReadYet, nil
@@ -138,6 +140,8 @@ func (s *Service) repairByItself(ctx context.Context, input *RepairPullRequestIn
 		return nil, huma.Error409Conflict("it was merged or closed in the meantime")
 	case read.PullRequest.Fork:
 		return nil, huma.Error409Conflict("it comes from another repository, where agents cannot push")
+	case read.PullRequest.Merge.Hindrance == mayNotWrite:
+		return nil, huma.Error409Conflict("the login of the GitHub CLI on this computer may not write to the repository")
 	}
 	_, err = s.wishesOf(ctx, asked.NodeID, asked.Directory, read.PullRequest, s.now())
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {

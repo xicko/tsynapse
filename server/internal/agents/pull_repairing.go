@@ -18,16 +18,17 @@ const (
 	oneRepairTimeout = 2 * time.Minute
 
 	noLongerRepaired = "No longer repaired by itself: "
+	noLongerCaredFor = "No longer repaired or merged by itself: "
 )
 
 type repairLook struct {
-	again  time.Duration
-	isOver bool
-	told   string
+	again   time.Duration
+	isOver  bool
+	because string
 }
 
 func repairEnds(because string) repairLook {
-	return repairLook{isOver: true, told: noLongerRepaired + because}
+	return repairLook{isOver: true, because: because}
 }
 
 func (s *Service) repairWhatNeedsIt(ctx context.Context) (next time.Duration, isAny bool, err error) {
@@ -57,12 +58,16 @@ func (s *Service) careForRepair(ctx context.Context, listed store.AgentPullRepai
 		return err
 	}
 	if look.isOver {
-		return s.endRepair(context.WithoutCancel(ctx), &row, look.told)
+		isEnded, err := s.endRepair(ctx, &row, look.because)
+		if err != nil || isEnded {
+			return err
+		}
+		look.again = looksSoon
 	}
 	err = s.queries.SaveAgentPullRepair(context.WithoutCancel(ctx), store.SaveAgentPullRepairParams{
 		ProjectID: row.ProjectID, Number: row.Number, LookAt: s.now().Add(look.again), SeenAt: row.SeenAt, ReadThrough: row.ReadThrough,
 		Repairs: row.Repairs, RepairedHead: row.RepairedHead, SessionID: row.SessionID,
-		RunID: row.RunID, RunText: row.RunText, RunFrom: row.RunFrom, RunBegun: row.RunBegun,
+		RunID: row.RunID, RunText: row.RunText, RunFrom: row.RunFrom, RunBegun: row.RunBegun, AnsweredHead: row.AnsweredHead,
 	})
 	if err != nil {
 		return fmt.Errorf("plan the next look at a repair: %w", err)
@@ -70,16 +75,39 @@ func (s *Service) careForRepair(ctx context.Context, listed store.AgentPullRepai
 	return nil
 }
 
-func (s *Service) endRepair(ctx context.Context, row *store.AgentPullRepair, told string) error {
-	if err := s.queries.EndAgentPullRepair(ctx, store.EndAgentPullRepairParams{ProjectID: row.ProjectID, Number: row.Number}); err != nil {
-		return fmt.Errorf("end the repairs of a pull request: %w", err)
+func (s *Service) endRepair(ctx context.Context, row *store.AgentPullRepair, because string) (isEnded bool, err error) {
+	if because != "" {
+		if isEnded, err := s.tellRepairEnd(ctx, row, because); err != nil || !isEnded {
+			return false, err
+		}
+	}
+	if err := s.queries.EndAgentPullRepair(context.WithoutCancel(ctx), store.EndAgentPullRepairParams{ProjectID: row.ProjectID, Number: row.Number}); err != nil {
+		return false, fmt.Errorf("end the repairs of a pull request: %w", err)
 	}
 	s.expectMerges()
-	if told == "" {
-		return nil
+	return true, nil
+}
+
+func (s *Service) tellRepairEnd(ctx context.Context, row *store.AgentPullRepair, because string) (isTold bool, err error) {
+	target := pullTarget(row.NodeID, row.ProjectID, row.Number)
+	merge, isMerging, err := s.findMerge(ctx, row.ProjectID, row.Number)
+	if err != nil {
+		return false, err
 	}
-	s.record(ctx, repairByItselfAction, pullTarget(row.NodeID, row.ProjectID, row.Number), core.Refused)
-	return s.pushPull(ctx, repairKept(row), told)
+	if !isMerging {
+		s.record(ctx, repairByItselfAction, target, core.Refused)
+		return true, s.pushPull(ctx, repairKept(row), noLongerRepaired+because)
+	}
+	if merge.ToldGithub {
+		err := s.takeFromGitHub(ctx, merge)
+		if err != nil && s.now().Sub(row.SeenAt) < waitsAtMost {
+			s.logger.Warn("a merge was not taken back after the last repair", "pullRequest", row.Number, "error", err)
+			return false, nil
+		}
+		merge.ToldGithub = err != nil
+	}
+	s.record(ctx, repairByItselfAction, target, core.Refused)
+	return true, s.endMerge(context.WithoutCancel(ctx), merge, mergeLook{ended: noLongerCaredFor + because + leftAtGitHub(merge), outcome: core.Refused})
 }
 
 func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair, maker identity.Caller) (repairLook, error) {
@@ -106,6 +134,8 @@ func (s *Service) lookForRepair(ctx context.Context, row *store.AgentPullRepair,
 	switch {
 	case read.PullRequest.State != nodelink.PullRequestOpen:
 		return repairLook{isOver: true}, nil
+	case read.PullRequest.Merge.Hindrance == mayNotWrite:
+		return repairEnds("the login of the GitHub CLI may no longer write to the repository"), nil
 	case s.isStill(read.PullRequest, repairKept(row)):
 		return repairEnds(nothingMoved + daysText(waitsAtMost)), nil
 	}
@@ -146,13 +176,21 @@ func (s *Service) followRepair(ctx context.Context, row *store.AgentPullRepair, 
 
 func (s *Service) repairIfNeeded(ctx context.Context, row *store.AgentPullRepair, found *nodelink.AgentWholePullRequest) (repairLook, error) {
 	isFailing := found.Failed > 0 && found.Running == 0
+	isRepaired, isAnswered := found.Head == row.RepairedHead, found.Head == row.AnsweredHead
 	calm := repairLook{again: looksLater}
 	if found.Running > 0 {
 		calm.again = looksSoon
 	}
 	switch {
-	case isFailing && found.Head == row.RepairedHead:
+	case found.Running > 0 && (isRepaired || isAnswered):
+		return calm, nil
+	case isFailing && isRepaired:
 		return repairEnds("the agent ended its turn, and the checks still fail"), nil
+	case isAnswered:
+		return repairEnds("the agent ended its turn without a push, so read what it says"), nil
+	}
+	row.RepairedHead, row.AnsweredHead = "", ""
+	switch {
 	case !isFailing && !found.ChangedAt.After(row.ReadThrough):
 		return calm, nil
 	case s.now().Sub(found.ChangedAt) < settlesFor:
@@ -195,11 +233,16 @@ func (s *Service) planRepair(row *store.AgentPullRepair, found *nodelink.AgentWh
 	}
 	row.RunID, row.SessionID, row.RunFrom, row.RunBegun = &runID, session, wishes.From, false
 	row.RunText = repairText(found, wishes.Items, isFailing)
-	row.ReadThrough = latest(wishes.Through, found.ChangedAt)
+	row.ReadThrough = wishes.Through
+	if !wishes.More {
+		row.ReadThrough = latest(wishes.Through, found.ChangedAt)
+	}
 	row.Repairs++
-	row.RepairedHead = ""
 	if isFailing {
 		row.RepairedHead = found.Head
+	}
+	if len(wishes.Items) > 0 {
+		row.AnsweredHead = found.Head
 	}
 	s.expectMerges()
 	return nil

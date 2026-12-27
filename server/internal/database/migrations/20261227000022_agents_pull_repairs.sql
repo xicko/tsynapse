@@ -18,6 +18,7 @@ CREATE TABLE agent_pull_repairs (
     read_through    timestamptz NOT NULL,
     repairs         integer     NOT NULL DEFAULT 0,
     repaired_head   text        NOT NULL DEFAULT '',
+    answered_head   text        NOT NULL DEFAULT '',
     session_id      uuid        REFERENCES agent_sessions (id) ON DELETE SET NULL,
     run_id          uuid,
     run_text        text        NOT NULL DEFAULT '',

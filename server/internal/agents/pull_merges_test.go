@@ -83,15 +83,20 @@ func (m *merging) after(step time.Duration) {
 	}
 }
 
-func (m *merging) wantEnd(body string) {
-	m.t.Helper()
-	m.after(time.Hour)
+func (m *merging) told() []string {
 	var told []string
 	for _, message := range m.fixture.Push.Sent() {
 		if message.Data["pullRequest"] == "12" {
 			told = append(told, message.Body)
 		}
 	}
+	return told
+}
+
+func (m *merging) wantEnd(body string) {
+	m.t.Helper()
+	m.after(time.Hour)
+	told := m.told()
 	if !slices.Equal(told, []string{body}) {
 		m.t.Fatalf("the owner hears %q", told)
 	}

@@ -1,25 +1,25 @@
 query ($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      comments(last: 50) {
+      comments(last: 100) {
         nodes {
           ...said
           createdAt
         }
       }
-      reviews(last: 50) {
+      reviews(last: 100) {
         nodes {
           ...said
           state
           submittedAt
         }
       }
-      reviewThreads(last: 50) {
+      reviewThreads(last: 100) {
         nodes {
           isResolved
           path
           line
-          comments(last: 10) {
+          comments(last: 20) {
             nodes {
               ...said
               createdAt

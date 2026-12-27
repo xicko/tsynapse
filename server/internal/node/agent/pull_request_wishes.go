@@ -13,6 +13,7 @@ import (
 const (
 	wishesLimit   = 20
 	wishLimit     = 4 << 10
+	shortestWish  = 400
 	allWishLimit  = 24 << 10
 	pushedToFirst = "origin/"
 )
@@ -27,7 +28,11 @@ func (e *Executor) pullRequestWishes(ctx context.Context, body json.RawMessage, 
 		if err != nil {
 			return nodelink.AgentPullWishes{}, err
 		}
-		answer := nodelink.AgentPullWishes{Items: toWishes(wishes), Through: through}
+		fitting := thatFit(wishes)
+		answer := nodelink.AgentPullWishes{Items: toWishes(wishes[:fitting]), Through: through, More: fitting < len(wishes)}
+		if answer.More {
+			answer.Through = wishes[fitting-1].At
+		}
 		answer.Folder, answer.From = e.whereToRepair(ctx, place.top, asked)
 		return answer, nil
 	})
@@ -38,13 +43,36 @@ func (e *Executor) pullRequestWishes(ctx context.Context, body json.RawMessage, 
 	return answer, nil
 }
 
+func thatFit(found []github.Wish) int {
+	fitting, letters := 0, 0
+	for fitting < len(found) {
+		end, more := fitting, 0
+		for end < len(found) && found[end].At.Equal(found[fitting].At) {
+			more += min(len(found[end].Body), wishLimit)
+			end++
+		}
+		if fitting > 0 && (end > wishesLimit || letters+more > allWishLimit) {
+			break
+		}
+		fitting, letters = end, letters+more
+	}
+	return fitting
+}
+
 func toWishes(found []github.Wish) []nodelink.AgentPullWish {
+	letters := 0
+	for _, one := range found {
+		letters += min(len(one.Body), wishLimit)
+	}
+	longest := wishLimit
+	if letters > allWishLimit {
+		longest = max(allWishLimit/len(found), shortestWish)
+	}
 	var wishes []nodelink.AgentPullWish
-	left := allWishLimit
-	for _, one := range found[:min(len(found), wishesLimit)] {
-		text := cutText(one.Body, min(wishLimit, max(left, 0)))
-		left -= len(text)
-		wishes = append(wishes, nodelink.AgentPullWish{Author: one.Author, Body: text, Path: cut(one.Path, pathLimit), Line: one.Line, URL: one.URL, At: one.At})
+	for _, one := range found {
+		whole := cutText(one.Body, len(one.Body))
+		text := cutText(whole, longest)
+		wishes = append(wishes, nodelink.AgentPullWish{Author: one.Author, Body: text, Path: cut(one.Path, pathLimit), Line: one.Line, URL: one.URL, Cut: text != whole, At: one.At})
 	}
 	return wishes
 }

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +14,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const checkedOut = "/work/app"
+const (
+	checkedOut     = "/work/app"
+	alsoCheckedOut = "/work/other"
+)
 
 type repairing struct {
 	*merging
@@ -27,7 +31,7 @@ func newRepairing(t *testing.T) *repairing {
 	t.Helper()
 	b := newBench(t)
 	b.onGitHub("")
-	b.disks(map[string]disk{workshop: {checkedOut: repository(checkedOut, "example.com/team/shop")}})
+	b.disks(map[string]disk{workshop: {checkedOut: repository(checkedOut, "example.com/team/shop"), alsoCheckedOut: repository(alsoCheckedOut, "example.com/team/shop")}})
 	if _, err := b.fixture.Dependencies.Database.Exec(t.Context(), "INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at) VALUES ($1, $1, '1', 'linux', 'amd64', '{agent}', now())", workshop); err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +93,12 @@ func (r *repairing) lastMessage() string {
 	return r.node.sent[len(r.node.sent)-1].MessageID
 }
 
+func (r *repairing) lastText() string {
+	r.node.mutex.Lock()
+	defer r.node.mutex.Unlock()
+	return r.node.sent[len(r.node.sent)-1].Text
+}
+
 func (r *repairing) repair() *AgentRepairByItself {
 	r.t.Helper()
 	response := r.phone.Get(r.path)
@@ -99,12 +109,7 @@ func (r *repairing) repair() *AgentRepairByItself {
 func (r *repairing) wantRepairEnds(body string) {
 	r.t.Helper()
 	r.looks(time.Hour)
-	var told []string
-	for _, message := range r.fixture.Push.Sent() {
-		if message.Data["pullRequest"] == "12" {
-			told = append(told, message.Body)
-		}
-	}
+	told := r.told()
 	if body == "" && len(told) > 0 || body != "" && !slices.Equal(told, []string{body}) {
 		r.t.Fatalf("the owner hears %q", told)
 	}
@@ -261,10 +266,140 @@ func TestNothingIsMergedBeforeItsRepairEnded(t *testing.T) {
 	}
 	r.wishes.Items = nil
 	r.turnOver(3)
+	r.pull.Head, r.pull.ChangedAt = "def", r.clock.read()
 	r.looks(looksSoon)
+	r.looks(looksLater)
 	r.after(looksLater)
 	if len(r.merges()) != 1 {
 		t.Fatal("it was not merged after the repair")
+	}
+}
+
+func TestARepairThatGivesUpEndsTheMergeToo(t *testing.T) {
+	t.Parallel()
+	for because, giveUp := range map[string]func(r *repairing){
+		"this folder is not allowed for agents": func(r *repairing) {
+			r.wishes.Folder = ""
+			r.refuseStarts(nodelink.Errorf(nodelink.CodeForbidden, "this folder is not allowed for agents"))
+			r.says("Do not merge this")
+			r.looks(looksLater)
+		},
+		"the agent ended its turn without a push, so read what it says": func(r *repairing) {
+			r.says("Do not merge this")
+			r.looks(looksLater)
+			r.turnOver(3)
+			r.looks(time.Second)
+			r.after(looksSoon)
+			r.looks(looksSoon)
+		},
+		"it still needs a repair after 3 of them. Look at it before you turn it on again": func(r *repairing) {
+			for index := range mostRepairs {
+				r.says("Once more")
+				r.looks(looksLater)
+				r.turnOver(int64(index*3 + 3))
+				r.pull.Head, r.pull.ChangedAt = "head "+strconv.Itoa(index), r.clock.read()
+				r.looks(looksSoon)
+			}
+			r.says("Do not merge this")
+			r.looks(looksLater)
+		},
+	} {
+		t.Run(because, func(t *testing.T) {
+			t.Parallel()
+			r := newRepairing(t)
+			r.repairByItself()
+			r.looks(time.Second)
+			r.turnOn()
+			giveUp(r)
+			r.after(looksLater)
+			r.wantRepairEnds("No longer repaired or merged by itself: " + because)
+			if shown := r.shown(); shown.On || len(r.merges()) > 0 {
+				t.Fatalf("the merge goes on, %+v, and the page shows %+v", r.merges(), shown)
+			}
+		})
+	}
+}
+
+func TestAMergeAtGitHubIsTakenBackBeforeTheRepairGivesUp(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	r.repairByItself()
+	r.looks(time.Second)
+	r.pull.Merge.Hindrance, r.pull.Merge.MayLater = "blocked", true
+	r.turnOn()
+	r.after(time.Second)
+	r.pull.Merge.Later = true
+	r.wishes.Folder, r.wishes.From = "", ""
+	r.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{}, nodelink.ErrDisconnected)
+	r.says("Do not merge this")
+	r.looks(looksLater)
+	if told := r.told(); len(told) > 0 || !r.repair().On || !r.shown().On {
+		t.Fatalf("GitHub still merges it, and the owner hears %q", told)
+	}
+	r.gitHubSays(nodelink.MethodAgentMergeNever, nodelink.AgentPullRequestDone{}, nil)
+	r.wantRepairEnds("No longer repaired or merged by itself: neither its branch nor main is on the computer")
+	if len(*r.asked[nodelink.MethodAgentMergeNever]) != 1 {
+		t.Fatal("the merge was not taken back")
+	}
+}
+
+func TestACheckThatPassesTheSecondTimeIsRepaired(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	r.fail("abc")
+	r.repairByItself()
+	r.looks(time.Second)
+	r.turnOn()
+	r.turnOver(3)
+	r.pull.Failed, r.pull.Running = 0, 1
+	r.looks(looksSoon)
+	r.after(looksSoon)
+	r.pull.Passed, r.pull.Running = 2, 0
+	r.looks(looksLater)
+	r.after(looksLater)
+	if len(r.merges()) != 1 || len(r.node.sent) != 1 {
+		t.Fatalf("the agent let the check run again, and the owner hears %+v", r.fixture.Push.Sent())
+	}
+}
+
+func TestCommentsThatDidNotFitComeWithTheNextRepair(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	r.repairByItself()
+	r.looks(time.Second)
+	r.says("The first half")
+	fitted := r.clock.read().Add(-time.Minute)
+	r.wishes.Items[0].Cut, r.wishes.Items[0].URL = true, "https://github.com/c/1"
+	r.wishes.Through, r.wishes.More = fitted, true
+	r.looks(looksLater)
+	if text := r.lastText(); !strings.HasSuffix(strings.Split(text, "\n\nAll that")[0], "> The first half\nIt is longer. The rest is at https://github.com/c/1") {
+		t.Fatalf("the agent reads\n%s", text)
+	}
+	r.wishes.More, r.wishes.Through = false, r.clock.read()
+	r.wishes.Items[0].Body = "The second half"
+	r.turnOver(3)
+	r.pull.Head = "def"
+	r.looks(looksSoon)
+	r.looks(looksSoon)
+	asked := (*r.since)[len(*r.since)-1].(nodelink.AgentPullWishesAsk)
+	if !asked.Since.Equal(fitted) || !strings.Contains(r.lastText(), "> The second half") {
+		t.Fatalf("the comments were read since %s, and the agent reads\n%s", asked.Since, r.lastText())
+	}
+}
+
+func TestTurnedOnAgainItRepairsInTheOtherFolder(t *testing.T) {
+	t.Parallel()
+	r := newRepairing(t)
+	r.repairByItself()
+	r.startAt(workshop, alsoCheckedOut)
+	r.place["directory"] = alsoCheckedOut
+	r.repairByItself()
+	r.looks(time.Second)
+	r.says("Name it cart")
+	r.looks(looksLater)
+	asked := (*r.since)[len(*r.since)-1].(nodelink.AgentPullWishesAsk)
+	if asked.Directory != alsoCheckedOut {
+		t.Fatalf("the comments were read in %s", asked.Directory)
 	}
 }
 
@@ -290,6 +425,7 @@ func TestARepairIsNotTurnedOnWhereItCannotWork(t *testing.T) {
 	for name, change := range map[string]func(r *repairing){
 		"it comes from a fork": func(r *repairing) { r.pull.Fork = true },
 		"it is merged":         func(r *repairing) { r.pull.State = "merged" },
+		"nobody may push":      func(r *repairing) { r.pull.Merge.Hindrance = mayNotWrite },
 		"the computer is older": func(r *repairing) {
 			r.pull.Merge.OpenDiscussions = nil
 			r.answerWith(nodelink.MethodAgentPullWishes, nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"))

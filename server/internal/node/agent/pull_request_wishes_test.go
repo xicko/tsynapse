@@ -3,11 +3,13 @@
 package agent
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/github"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -53,22 +55,56 @@ func TestARepairFindsTheFolderOfItsBranch(t *testing.T) {
 	}
 }
 
-func TestLongWishesAreCut(t *testing.T) {
+func TestLongWishesComeInParts(t *testing.T) {
+	t.Parallel()
+	at := func(minute int) time.Time { return time.Date(2026, 5, 1, 10, minute, 0, 0, time.UTC) }
+	var apart, together []github.Wish
+	for index := range 8 {
+		apart = append(apart, github.Wish{Author: "writer", Body: strings.Repeat("a", 2*wishLimit), At: at(index)})
+	}
+	for range wishesLimit + 5 {
+		together = append(together, github.Wish{Author: "writer", Body: strings.Repeat("b", wishLimit), At: at(9)})
+	}
+	if fitting := thatFit(apart); fitting != allWishLimit/wishLimit {
+		t.Errorf("%d long comments fit", fitting)
+	}
+	if fitting := thatFit(append(apart[:1:1], together...)); fitting != 1 {
+		t.Errorf("a part of a review was sent, %d in all", fitting)
+	}
+	if fitting := thatFit(together); fitting != len(together) {
+		t.Errorf("of a long review %d comments fit", fitting)
+	}
+	sent := toWishes(together)
+	letters := 0
+	for _, one := range sent {
+		letters += len(one.Body)
+		if one.Body == "" || !one.Cut {
+			t.Fatalf("a comment of a long review is %+v", one)
+		}
+	}
+	if len(sent) != len(together) || letters > allWishLimit+len(sent)*len("…") {
+		t.Fatalf("%d comments have %d letters", len(sent), letters)
+	}
+	if short := toWishes([]github.Wish{{Body: "Name it cart\r\n"}}); short[0].Cut || short[0].Body != "Name it cart" {
+		t.Fatalf("a short comment is %+v", short[0])
+	}
+}
+
+func TestTheNextPartBeginsAfterTheLastWish(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
-	comment := `{"author":{"__typename":"User","login":"writer"},"body":"` + strings.Repeat("a", 3*wishLimit) + `","createdAt":"2026-05-02T10:00:00Z"}`
-	comments := strings.TrimSuffix(strings.Repeat(comment+",", wishesLimit+1), ",")
-	b.computer.GitHub(`{"permission":"admin",`+strings.TrimPrefix(strings.Replace(nothingSaid, `"comments":{"nodes":[]`, `"comments":{"nodes":[`+comments+`]`, 1), "{"), 0)
+	var comments []string
+	for minute := range wishesLimit + 1 {
+		comments = append(comments, fmt.Sprintf(`{"author":{"__typename":"User","login":"writer"},"body":"No %d","createdAt":"2026-05-02T10:%02d:00Z"}`, minute, minute))
+	}
+	b.computer.GitHub(`{"permission":"admin",`+strings.TrimPrefix(strings.Replace(nothingSaid, `"comments":{"nodes":[]`, `"comments":{"nodes":[`+strings.Join(comments, ",")+`]`, 1), "{"), 0)
 	ask := nodelink.AgentPullWishesAsk{AgentPullRequestAsk: nodelink.AgentPullRequestAsk{Directory: cloneOf(b.computer, "git@github.com:someone/shop.git"), Number: 12}, Branch: "fix/cart"}
 	var found nodelink.AgentPullWishes
-	if err := b.call(nodelink.MethodAgentPullWishes, ask, &found); err != nil || len(found.Items) != wishesLimit {
-		t.Fatalf("there are %d wishes, %v", len(found.Items), err)
+	if err := b.call(nodelink.MethodAgentPullWishes, ask, &found); err != nil || len(found.Items) != wishesLimit || !found.More || !found.Through.Equal(found.Items[wishesLimit-1].At) {
+		t.Fatalf("there are %d comments through %s, %v", len(found.Items), found.Through, err)
 	}
-	all := 0
-	for _, one := range found.Items {
-		all += len(one.Body)
-	}
-	if first := len(found.Items[0].Body); first > wishLimit+len("…") || all > allWishLimit+wishesLimit*len("…") {
-		t.Fatalf("the first has %d letters, all have %d", first, all)
+	ask.Since, found = found.Through, nodelink.AgentPullWishes{}
+	if err := b.call(nodelink.MethodAgentPullWishes, ask, &found); err != nil || len(found.Items) != 1 || found.More || found.Items[0].Body != "No 20" {
+		t.Fatalf("after them there is %+v, %v", found, err)
 	}
 }

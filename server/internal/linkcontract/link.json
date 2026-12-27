@@ -2696,6 +2696,9 @@
           "body": {
             "type": "string"
           },
+          "cut": {
+            "type": "boolean"
+          },
           "line": {
             "format": "int64",
             "type": "integer"
@@ -2731,6 +2734,9 @@
               "array",
               "null"
             ]
+          },
+          "more": {
+            "type": "boolean"
           },
           "obstacle": {
             "type": "string"

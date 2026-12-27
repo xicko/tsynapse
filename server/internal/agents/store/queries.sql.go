@@ -2071,7 +2071,7 @@ func (q *Queries) GetAgentPullMerge(ctx context.Context, arg GetAgentPullMergePa
 }
 
 const getAgentPullRepair = `-- name: GetAgentPullRepair :one
-SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs WHERE project_id = $1 AND number = $2
+SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, answered_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs WHERE project_id = $1 AND number = $2
 `
 
 type GetAgentPullRepairParams struct {
@@ -2101,6 +2101,7 @@ func (q *Queries) GetAgentPullRepair(ctx context.Context, arg GetAgentPullRepair
 		&i.ReadThrough,
 		&i.Repairs,
 		&i.RepairedHead,
+		&i.AnsweredHead,
 		&i.SessionID,
 		&i.RunID,
 		&i.RunText,
@@ -4230,7 +4231,7 @@ func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, er
 }
 
 const listAgentPullRepairs = `-- name: ListAgentPullRepairs :many
-SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs ORDER BY look_at
+SELECT project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through, repairs, repaired_head, answered_head, session_id, run_id, run_text, run_from, run_begun FROM agent_pull_repairs ORDER BY look_at
 `
 
 func (q *Queries) ListAgentPullRepairs(ctx context.Context) ([]AgentPullRepair, error) {
@@ -4261,6 +4262,7 @@ func (q *Queries) ListAgentPullRepairs(ctx context.Context) ([]AgentPullRepair, 
 			&i.ReadThrough,
 			&i.Repairs,
 			&i.RepairedHead,
+			&i.AnsweredHead,
 			&i.SessionID,
 			&i.RunID,
 			&i.RunText,
@@ -7802,9 +7804,9 @@ const repairAgentPullByItself = `-- name: RepairAgentPullByItself :exec
 INSERT INTO agent_pull_repairs (project_id, number, title, node_id, directory, provider, model, effort, approval_policy, login, device_id, turned_on_by, turned_on_at, look_at, seen_at, read_through)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $13, $13)
 ON CONFLICT (project_id, number) DO UPDATE
-SET title = excluded.title, provider = excluded.provider, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy,
+SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, provider = excluded.provider, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy,
     login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at,
-    repairs = 0
+    repairs = 0, repaired_head = '', answered_head = ''
 `
 
 type RepairAgentPullByItselfParams struct {
@@ -8081,7 +8083,7 @@ func (q *Queries) SaveAgentProject(ctx context.Context, arg SaveAgentProjectPara
 
 const saveAgentPullRepair = `-- name: SaveAgentPullRepair :exec
 UPDATE agent_pull_repairs
-SET look_at = $3, seen_at = $4, read_through = $5, repairs = $6, repaired_head = $7, session_id = $8, run_id = $9, run_text = $10, run_from = $11, run_begun = $12
+SET look_at = $3, seen_at = $4, read_through = $5, repairs = $6, repaired_head = $7, session_id = $8, run_id = $9, run_text = $10, run_from = $11, run_begun = $12, answered_head = $13
 WHERE project_id = $1 AND number = $2
 `
 
@@ -8098,6 +8100,7 @@ type SaveAgentPullRepairParams struct {
 	RunText      string
 	RunFrom      string
 	RunBegun     bool
+	AnsweredHead string
 }
 
 func (q *Queries) SaveAgentPullRepair(ctx context.Context, arg SaveAgentPullRepairParams) error {
@@ -8114,6 +8117,7 @@ func (q *Queries) SaveAgentPullRepair(ctx context.Context, arg SaveAgentPullRepa
 		arg.RunText,
 		arg.RunFrom,
 		arg.RunBegun,
+		arg.AnsweredHead,
 	)
 	return err
 }
