@@ -135,7 +135,7 @@ test('what a page says instead of its data scrolls when large letters make it to
   await screen.findByRole('button', { name: 'Retry' });
   const page = screen.UNSAFE_getByType(ScrollView);
   expect(within(page).getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
-  expect(page).toHaveProp('keyboardShouldPersistTaps', 'handled');
+  expect(page.props).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
 });
 
 test('a device without a network says so and loads once it is back', async () => {
