@@ -32,8 +32,8 @@ pub const MONGOLIAN: Words = Words {
     },
     quit: "Гарах",
     tray: Tray {
-        open: "tsynapse нээх",
-        panel: "Самбар нээх",
+        open: "tsynapse-г нээх",
+        panel: "Самбарыг нээх",
         copied: "Хуулсан текстүүд",
         requests: |waiting| match waiting {
             0 => "Таныг хүлээж буй агент алга".into(),
@@ -116,7 +116,7 @@ pub const MONGOLIAN: Words = Words {
         title: "Самбараас бусад програмд шууд буулгах уу?",
         text: |hub| {
             format!(
-                "Самбараас сонгосон зүйл тань урд байгаа програм руу шууд орно, нээлттэй терминал \
+                "Самбараас сонгосон зүйл тань идэвхтэй програм руу шууд орно, нээлттэй терминал \
                  руу ч мөн адил. Жагсаалтад {hub} хаягтай хабын бүх төхөөрөмжийн текст байна."
             )
         },
@@ -148,9 +148,7 @@ pub const MONGOLIAN: Words = Words {
         now: "Одоо шинэчлэх",
         later: "Дараа",
         ready: |release| {
-            format!(
-                "{release} хувилбар бэлэн боллоо. Хариу өгөхгүй бол цонх хаалттай үед суулгана."
-            )
+            format!("{release} хувилбар бэлэн боллоо. Хариулахгүй бол цонх хаалттай үед суулгана.")
         },
         on_hub: |release| format!("{release} хувилбар таны хаб дээр байна."),
     },
@@ -159,7 +157,7 @@ pub const MONGOLIAN: Words = Words {
         body: "Таныг нэвтрэхэд апп цонх нээлгүй холбогдоно. Үүнийг тохиргооноос унтрааж болно.",
     },
     shares_texts: Note {
-        title: "Бүх төхөөрөмжид нэг clipboard",
+        title: "Бүх төхөөрөмжид тань нэг clipboard",
         body: "Энэ компьютер дээр хуулсан зүйл одооноос бусад төхөөрөмж рүү тань очно, тэнд \
                хуулсан нь энд ирнэ. Нууц үг шиг харагдах зүйл энд үлдэнэ. Үүнийг энэ аппын \
                тохиргооноос унтрааж болно.",
@@ -215,7 +213,7 @@ fn reason(reason: Reason) -> &'static str {
         Reason::NoClipboard => "Энэ компьютер дээр апп ашиглаж болох clipboard алга.",
         #[cfg(target_os = "macos")]
         Reason::MacKeepsTheClipboard => {
-            "macOS clipboard-г уншихыг tsynapse-д зөвшөөрөхгүй байна. System Settings, Privacy & \
+            "macOS clipboard-ыг уншихыг tsynapse-д зөвшөөрөхгүй байна. System Settings, Privacy & \
              Security, Paste from Other Apps дотор зөвшөөрнө үү."
         }
         Reason::KeysOnWayland => {
@@ -228,7 +226,7 @@ fn reason(reason: Reason) -> &'static str {
         Reason::PageUnfinished => "хуудсан дээр дуусаагүй зүйл байна",
         Reason::AskedToUpdate => "шинэчлэх эсэхийг танаас асуусан",
         Reason::WorkRuns => "энэ компьютер дээр ажил үргэлжилж байна",
-        Reason::NodeSilent => "tsynapse програм хариу өгөхгүй байна",
+        Reason::NodeSilent => "tsynapse програм хариулахгүй байна",
         #[cfg(target_os = "macos")]
         Reason::DidNotOpen => "macOS нээж чадаагүй тул өмнөх хувилбарыг буцаалаа",
         #[cfg(target_os = "macos")]
@@ -298,6 +296,7 @@ fn problem(error: &Error) -> String {
         Error::RemoteDesktop(cause) => format!("Remote Desktop эхэлсэнгүй: {cause}"),
         Error::Menu(cause) => format!("цэсийн жагсаалтыг уншиж чадсангүй: {cause}"),
         Error::Search(cause) => format!("хаб хайж чадсангүй: {cause}"),
+        Error::SearchTooLong => "хаб хайхад хэт удсан".into(),
         Error::NoUpdates => "энэ хувилбар өөрийгөө шинэчилж чадахгүй".into(),
         Error::HubOutside => {
             "хаб tailnet дотор биш, https хаяг ч алга тул түүнээс шинэчлэлт авахгүй".into()
@@ -306,7 +305,7 @@ fn problem(error: &Error) -> String {
         Error::NotInstalled => "энэ апп суулгах файл эсвэл түр фолдероос ажиллаж байна. Эхлээд \
                                 Applications фолдерт хийнэ үү"
             .into(),
-        Error::HubSilent => "хаб хариу өгсөнгүй".into(),
+        Error::HubSilent => "хаб хариулсангүй".into(),
         Error::Untrusted => "хабаас ирсэн файлд энэ аппын гарын үсэг алга".into(),
         Error::TooLarge => "хабаас ирсэн файл хэт том байна".into(),
         Error::App(cause) => cause.to_string(),

@@ -24,8 +24,8 @@
     },
     {
       "id": "new job",
-      "title": "New Schedule…",
-      "mn": "Шинэ хуваарь…"
+      "title": "New Job…",
+      "mn": "Шинэ ажил…"
     }
   ],
   "view": [
@@ -37,8 +37,8 @@
     },
     {
       "id": "sidebar",
-      "title": "Show or Hide Names in Sidebar",
-      "mn": "Хажуугийн самбарын нэрсийг харуулах эсвэл нуух",
+      "title": "Show or Hide the Names in the Sidebar",
+      "mn": "Хажуугийн цэсний нэрсийг харуулах эсвэл нуух",
       "key": "B"
     }
   ],
@@ -58,7 +58,7 @@
     {
       "id": "usual size",
       "title": "Normal Size",
-      "mn": "Ердийн хэмжээ",
+      "mn": "Хэвийн хэмжээ",
       "key": "0"
     }
   ],
@@ -72,7 +72,7 @@
     {
       "id": "page devices",
       "title": "Devices",
-      "mn": "Төхөөрөмжүүд",
+      "mn": "Төхөөрөмж",
       "key": "1"
     },
     {
@@ -84,7 +84,7 @@
     {
       "id": "page agents",
       "title": "Agents",
-      "mn": "Агентууд",
+      "mn": "Агент",
       "key": "3"
     },
     {
@@ -96,13 +96,13 @@
     {
       "id": "page storage",
       "title": "Files",
-      "mn": "Файлууд",
+      "mn": "Файл",
       "key": "5"
     },
     {
       "id": "page terminal",
       "title": "Terminals",
-      "mn": "Терминалууд",
+      "mn": "Терминал",
       "key": "6"
     },
     {

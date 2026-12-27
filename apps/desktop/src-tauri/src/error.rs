@@ -75,6 +75,8 @@ pub enum Error {
     Menu(#[from] serde_json::Error),
     #[error("the search for a hub failed: {0}")]
     Search(String),
+    #[error("the search for a hub took too long")]
+    SearchTooLong,
     #[error("this version cannot update itself")]
     NoUpdates,
     #[error(

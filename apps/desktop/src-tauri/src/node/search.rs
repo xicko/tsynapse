@@ -23,7 +23,7 @@ pub async fn find_hubs(
         .map_err(|error| Error::Search(error.to_string()))?;
     timeout(PATIENCE, answer(program))
         .await
-        .unwrap_or_else(|_| Err(Error::Search("it took too long".into())))
+        .unwrap_or(Err(Error::SearchTooLong))
 }
 
 async fn answer(mut program: Process) -> Result<Vec<FoundHub>> {
