@@ -233,6 +233,15 @@ func TestAWeightComesLaterAndIsKept(t *testing.T) {
 		weights, isWeighing := scales.Of(folders)
 		return weights[folders[0]].Bytes > 0 && !isWeighing
 	})
+	b.write("later/own", "something")
+	folders = append(folders, b.at("later"))
+	if weights, isWeighing := scales.Of(folders); len(weights) != 1 || isWeighing {
+		t.Fatalf("a worktree that came later makes it %+v, %t", weights, isWeighing)
+	}
+	until.True(t, "the weight of the later one is known", func() bool {
+		weights, _ := scales.Of(folders)
+		return weights[folders[1]].Bytes > 0
+	})
 	if weights, isWeighing := scales.Of(nil); len(weights) != 0 || isWeighing {
 		t.Fatalf("a folder that is gone is still %+v, %t", weights, isWeighing)
 	}

@@ -1,6 +1,7 @@
 import { Folder } from '@tamagui/lucide-icons';
-import { Card } from '@tsynapse/ui';
+import { Card, Row } from '@tsynapse/ui';
 import { Accordion } from '@tsynapse/ui/show/accordion';
+import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { Fold, FoldArrow, FoldHead } from '@tsynapse/ui/show/fold';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { LoadingShape, Skeleton, SkeletonText } from '@tsynapse/ui/show/skeleton';
@@ -148,5 +149,24 @@ export const showMore: SpecimenOfFamily = {
     busy: () => <ShowMore busy more={12} onPress={nothingHappens} />,
     error: 'the list says why more did not come',
     empty: 'without more it is not there',
+  },
+};
+
+const rowsAtFirst = 2;
+
+export const firstRows: SpecimenOfFamily = {
+  name: 'FirstRows',
+  Shown: ({ data }) => (
+    <FirstRows items={data.items} few={rowsAtFirst}>
+      {({ key, title, detail }) => (
+        <Row key={key} title={title} detail={detail} onPress={nothingHappens} />
+      )}
+    </FirstRows>
+  ),
+  states: {
+    disabled: 'each row says it for itself',
+    busy: 'each row says it for itself',
+    error: 'the list says why more did not come',
+    empty: 'the page says that there is nothing',
   },
 };

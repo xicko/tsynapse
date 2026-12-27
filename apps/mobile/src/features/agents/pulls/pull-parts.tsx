@@ -13,6 +13,7 @@ import {
   X,
 } from '@tamagui/lucide-icons';
 import { Button, Card, Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -22,7 +23,6 @@ import { askToOpen } from '../text/answer/ask-to-open';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
-import { FirstRows } from './first-rows';
 import { MarkedBody } from './marked-body';
 import { useGitHubChanges, type LoadedPullRequest, type PullPlace } from './pull-changes';
 import { openPullComment } from './pull-comment-sheet';

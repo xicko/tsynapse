@@ -19,11 +19,12 @@ type weighed struct {
 }
 
 type Scales struct {
-	mutex    sync.Mutex
-	known    map[string]weighed
-	isAtWork bool
-	stop     context.CancelFunc
-	isClosed bool
+	mutex      sync.Mutex
+	known      map[string]weighed
+	isAtWork   bool
+	isMeasured bool
+	stop       context.CancelFunc
+	isClosed   bool
 }
 
 func (s *Scales) Of(folders []string) (weights map[string]Weight, isWeighing bool) {
@@ -46,7 +47,7 @@ func (s *Scales) Of(folders []string) (weights map[string]Weight, isWeighing boo
 		s.isAtWork, s.stop = true, stop
 		go s.weigh(ctx, wanted)
 	}
-	return weights, s.isAtWork
+	return weights, s.isAtWork && !s.isMeasured
 }
 
 func (s *Scales) weigh(ctx context.Context, folders []string) {
@@ -63,6 +64,9 @@ func (s *Scales) weigh(ctx context.Context, folders []string) {
 		}
 		s.keep(folder, weight)
 	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.isMeasured = true
 }
 
 func (s *Scales) keep(folder string, weight Weight) {

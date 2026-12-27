@@ -1,6 +1,7 @@
 import type { Node, RemovedWorktree } from '@tsynapse/api';
 import { Copy, FolderX, Undo2 } from '@tamagui/lucide-icons';
-import { Group, Row, Section, showMenu, type MenuItem } from '@tsynapse/ui';
+import { Row, Section, showMenu, type MenuItem } from '@tsynapse/ui';
+import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { Text } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -10,6 +11,8 @@ import { useNow } from '@/time/use-now';
 
 import { useBringBack } from './left-by-agents-queries';
 import { nameOf } from './left-by-agents-words';
+
+const fewRemoved = 5;
 
 type RemovedRowProps = {
   readonly node: Node;
@@ -60,11 +63,9 @@ export function RemovedWorktrees({ node, removed }: RemovedWorktreesProps) {
   if (removed.length === 0) return null;
   return (
     <Section label="Removed in the last 30 days">
-      <Group>
-        {removed.map((one) => (
-          <RemovedRow key={one.folder} node={node} removed={one} now={now} />
-        ))}
-      </Group>
+      <FirstRows items={removed} few={fewRemoved}>
+        {(one) => <RemovedRow key={one.folder} node={node} removed={one} now={now} />}
+      </FirstRows>
       <Text px="$1" fontSize="$2" color="$textMuted">
         All their work is on the main branch. When you bring one back, it stays for at least a day.
       </Text>

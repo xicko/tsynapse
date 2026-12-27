@@ -1,7 +1,15 @@
 import type { Family } from '../specimen';
 
 import { avatar, keys, line, link, progressRing, waiting } from './show-in-line';
-import { accordion, fold, showMore, skeleton, skeletonCard, skeletonRows } from './show-in-rows';
+import {
+  accordion,
+  firstRows,
+  fold,
+  showMore,
+  skeleton,
+  skeletonCard,
+  skeletonRows,
+} from './show-in-rows';
 
 export const show: Family = {
   title: 'Showing',
@@ -19,5 +27,6 @@ export const show: Family = {
     fold,
     accordion,
     showMore,
+    firstRows,
   ],
 };

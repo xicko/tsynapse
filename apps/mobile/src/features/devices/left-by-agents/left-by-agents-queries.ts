@@ -9,7 +9,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { deviceKeys } from '../keys';
 
-import { nameOf } from './left-by-agents-words';
+import { isMeasuring, nameOf } from './left-by-agents-words';
 
 const lookingLimit = 60_000;
 const lastsFor = 60_000;
@@ -29,7 +29,7 @@ export function useLeftByAgents(nodeId: Node['id'], enabled: boolean) {
       ),
     enabled,
     staleTime: lastsFor,
-    refetchInterval: ({ state }) => (state.data?.weighing ? whileWeighing : false),
+    refetchInterval: ({ state }) => (state.data && isMeasuring(state.data) ? whileWeighing : false),
     retry: false,
   });
 }

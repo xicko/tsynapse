@@ -88,6 +88,44 @@ test('sizes come in while they are measured, and then the largest is first', asy
   jest.useRealTimers();
 });
 
+test('a worktree that came later changes neither the order nor the sum', async () => {
+  jest.useFakeTimers();
+  const known = [
+    left('small', { sizeBytes: gigabyte }),
+    left('large', { sizeBytes: 2 * gigabyte }),
+  ];
+  const answers = [
+    found([...known, left('later')]),
+    found([...known, left('later', { sizeBytes: 3 * gigabyte })]),
+  ];
+  hub.answer(
+    'get',
+    '/agent-leftovers',
+    () => answers[Math.min(asked().length, 2) - 1] ?? found([]),
+  );
+  await agents.open(page);
+  expect(await screen.findByText('3 worktrees, 3 GB')).toBeOnTheScreen();
+  expect(firstRow().getByText('large')).toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTimeAsync(3_100));
+  expect(await screen.findByText('3 worktrees, 6 GB')).toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTimeAsync(10_000));
+  expect(asked()).toHaveLength(2);
+  jest.useRealTimers();
+});
+
+test('of many worktrees the largest are there at first, and the rest after a press', async () => {
+  const many = Array.from({ length: 40 }, (_, index) =>
+    left(`tree-${index + 1}`, { sizeBytes: (index + 1) * gigabyte }),
+  );
+  hub.answer('get', '/agent-leftovers', found(many));
+  await agents.open(page);
+  expect(await screen.findByText('tree-40')).toBeOnTheScreen();
+  expect(screen.getByText('tree-31')).toBeOnTheScreen();
+  expect(screen.queryByText('tree-30')).not.toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Show 30 more' }));
+  expect(await screen.findByText('tree-1')).toBeOnTheScreen();
+});
+
 test('a worktree leads to its session and to a terminal in it', async () => {
   const session = agents.session({ title: 'Fix the cart' });
   hub.answer('get', '/agent-leftovers', found([left('cart', { sessionId: session.id })]));

@@ -1,6 +1,7 @@
 import type { AgentLeftoverList, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
-import { EmptyState, Group, Row, showMenu } from '@tsynapse/ui';
+import { EmptyState, Row, showMenu } from '@tsynapse/ui';
+import { FirstRows } from '@tsynapse/ui/show/first-rows';
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, Text, View } from 'tamagui';
@@ -24,6 +25,8 @@ const noAgents: Obstacle = {
   title: 'No agents work there',
   help: 'A computer with Claude Code or Codex shows here what they left.',
 };
+
+const fewWorktrees = 10;
 
 const goesByItself =
   'A finished worktree of an agent goes by itself after a quiet day. Everything else stays.';
@@ -51,8 +54,8 @@ function Worktrees({ node, list }: WorktreesProps) {
   const menuOf = useLeftMenu(node);
   if (list.items.length === 0) return null;
   return (
-    <Group>
-      {inOrder(list).map((left) => {
+    <FirstRows items={inOrder(list)} few={fewWorktrees}>
+      {(left) => {
         const actions = menuOf(left);
         const name = nameOf(left);
         return (
@@ -72,8 +75,8 @@ function Worktrees({ node, list }: WorktreesProps) {
             onPress={(event) => showMenu(name, actions, event)}
           />
         );
-      })}
-    </Group>
+      }}
+    </FirstRows>
   );
 }
 
