@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func Around(folder string) string {
@@ -44,6 +45,18 @@ func mainFolder(worktree string) string {
 		return common
 	}
 	return filepath.Dir(common)
+}
+
+func MadeAt(worktree string) time.Time {
+	private, isNamed := privateFolder(worktree)
+	if !isNamed {
+		return time.Time{}
+	}
+	made, err := os.Lstat(filepath.Join(private, "commondir"))
+	if err != nil {
+		return time.Time{}
+	}
+	return made.ModTime()
 }
 
 func privateFolder(worktree string) (private string, isNamed bool) {
