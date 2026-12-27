@@ -1,3 +1,5 @@
+import { act } from 'react';
+
 import type { ChosenFile } from '../on-device/types';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
@@ -27,10 +29,10 @@ jest.mock('@/features/devices/devices-queries', () => ({
 const file = { name: 'photo.jpg', size: 3, type: 'image/jpeg' } as File;
 const items = [{ kind: 'file', getAsFile: () => file, webkitGetAsEntry: () => null }];
 
-async function send(kind: string, on: Element, transfer: object) {
+function send(kind: string, on: Element, transfer: object) {
   const event = new Event(kind, { bubbles: true, cancelable: true });
   Object.assign(event, transfer);
-  await doing(() => on.dispatchEvent(event));
+  act(() => void on.dispatchEvent(event));
   return event;
 }
 const drag = (kind: string, on: Element, types = ['Files']) =>
@@ -40,7 +42,11 @@ const paste = (on: Element, types = ['Files']) =>
 
 const byId = (id: string) => document.getElementById(id) ?? document.body;
 const said = () => document.querySelector('[role=status]')?.textContent;
-const sent = () => mockOpened.map(([files, targetId]) => [files.map(({ name }) => name), targetId]);
+
+async function sent() {
+  await doing(() => undefined);
+  return mockOpened.map(([files, targetId]) => [files.map(({ name }) => name), targetId]);
+}
 
 function Page({ covered = false }: { readonly covered?: boolean }) {
   return (
@@ -62,58 +68,59 @@ beforeEach(() => mockOpened.splice(0));
 
 test('a file dropped anywhere opens the upload, and the page stays', async () => {
   const remove = await drawInBrowser(<Page />);
-  const over = await drag('dragover', byId('page'));
+  const over = drag('dragover', byId('page'));
   expect(over.defaultPrevented).toBe(true);
   expect(said()).toBe('Drop to upload');
-  const drop = await drag('drop', byId('page'));
+  const drop = drag('drop', byId('page'));
   expect(drop.defaultPrevented).toBe(true);
   expect(said()).toBeUndefined();
-  expect(sent()).toEqual([[['photo.jpg'], undefined]]);
+  expect(await sent()).toEqual([[['photo.jpg'], undefined]]);
   await remove();
 });
 
 test('a file dropped on a device goes to it, and the hint says what will happen', async () => {
   const remove = await drawInBrowser(<Page />);
-  await drag('dragover', byId('desk'));
+  drag('dragover', byId('desk'));
   expect(said()).toBe('Send to desk');
-  await drag('dragover', byId('laptop'));
+  drag('dragover', byId('laptop'));
   expect(said()).toBe('Send to laptop, as soon as it is back');
-  await drag('dragover', byId('tv'));
+  drag('dragover', byId('tv'));
   expect(said()).toBe('Drop to upload. Television takes no files itself');
-  await drag('dragover', byId('me'));
+  drag('dragover', byId('me'));
   expect(said()).toBe('Drop to upload');
-  await drag('drop', byId('desk'));
-  expect(sent()).toEqual([[['photo.jpg'], 'desk']]);
+  drag('drop', byId('desk'));
+  expect(await sent()).toEqual([[['photo.jpg'], 'desk']]);
   await remove();
 });
 
 test('the hint goes when the files leave the window', async () => {
   const remove = await drawInBrowser(<Page />);
-  await drag('dragover', byId('page'));
-  await doing(() => undefined);
+  jest.useFakeTimers();
+  drag('dragover', byId('page'));
+  act(() => jest.advanceTimersByTime(600));
   expect(said()).toBe('Drop to upload');
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  await doing(() => undefined);
+  act(() => jest.advanceTimersByTime(200));
   expect(said()).toBeUndefined();
+  jest.useRealTimers();
   await remove();
 });
 
 test('a dragged text and a page with a dialog are left alone', async () => {
   const remove = await drawInBrowser(<Page covered />);
-  expect((await drag('drop', byId('page'), ['text/plain'])).defaultPrevented).toBe(false);
-  expect((await drag('dragover', byId('page'))).defaultPrevented).toBe(true);
+  expect(drag('drop', byId('page'), ['text/plain']).defaultPrevented).toBe(false);
+  expect(drag('dragover', byId('page')).defaultPrevented).toBe(true);
   expect(said()).toBeUndefined();
-  await drag('drop', byId('page'));
-  await paste(byId('page'));
-  expect(sent()).toEqual([]);
+  drag('drop', byId('page'));
+  paste(byId('page'));
+  expect(await sent()).toEqual([]);
   await remove();
 });
 
 test('a pasted file opens the upload, a text in a field stays a text', async () => {
   const remove = await drawInBrowser(<Page />);
-  expect((await paste(byId('field'), ['text/plain', 'Files'])).defaultPrevented).toBe(false);
-  expect(sent()).toEqual([]);
-  expect((await paste(byId('page'))).defaultPrevented).toBe(true);
-  expect(sent()).toEqual([[['photo.jpg'], undefined]]);
+  expect(paste(byId('field'), ['text/plain', 'Files']).defaultPrevented).toBe(false);
+  expect(await sent()).toEqual([]);
+  expect(paste(byId('page')).defaultPrevented).toBe(true);
+  expect(await sent()).toEqual([[['photo.jpg'], undefined]]);
   await remove();
 });
