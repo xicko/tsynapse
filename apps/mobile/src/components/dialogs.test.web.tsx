@@ -3,6 +3,7 @@ import { getSheetStack, SheetHost, SheetManager } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 
 import { sheets } from '@/sheets/app-sheets';
+import { openSheet } from '@/sheets/open-sheet';
 import { layOutAt } from '@/testing/browser-layout';
 import { closing, doing, drawInBrowser } from '@/testing/draw-in-browser';
 
@@ -109,6 +110,14 @@ describe.each([
     expect(nameField()).toBeNull();
   });
 
+  test('a sheet closes the one that is open, and its caller hears that', async () => {
+    const closed = jest.fn();
+    await doing(() => void openSheet('device-name-sheet').then(closed));
+    await closing(() => void openSheet('shortcuts-sheet'));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(openSheets()).toEqual(['shortcuts-sheet']);
+  });
+
   test('a sheet goes together with the page that could show it', async () => {
     const answers = await ask();
     await remove();
@@ -124,14 +133,4 @@ test('a window that gets narrow keeps what was typed', async () => {
   await doing(() => layOutAt(390, 800));
   expect(nameField()?.value).toBe('desktop');
   await remove();
-});
-
-test('a sheet closes the one that is open, and its caller hears that', async () => {
-  const closed = jest.fn();
-  await doing(() => void openSheet('device-name-sheet').then(closed));
-  await doing(() => void openSheet('shortcuts-sheet'));
-  await doing(() => undefined);
-  expect(nameField()).toBeNull();
-  expect(closed).toHaveBeenCalledTimes(1);
-  expect(byId('shortcuts-sheet-backdrop')).not.toBeNull();
 });

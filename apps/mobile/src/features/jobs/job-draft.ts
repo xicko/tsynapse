@@ -9,7 +9,6 @@ import type {
 import { deviceTimeZone } from '@/time/format-time';
 
 import { guessIcon, isPressed, mayDestroy, type IconName } from './commands';
-import { realDate } from './real-date';
 import { defaultSchedule, toDraft, toExpression, type ScheduleDraft } from './schedule/schedule';
 
 export type JobKind = Job['kind'];

@@ -12,6 +12,7 @@ export type SettingsChange = Pick<
   | 'clipboardShared'
   | 'morningAt'
   | 'quietWhileInUse'
+  | 'ringsOnPhoneInUse'
   | 'removeDoneWorktrees'
   | 'sumUpNotifications'
   | 'wakeEnabled'

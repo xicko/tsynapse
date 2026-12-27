@@ -35,8 +35,8 @@ import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
 import { AppUpdateWatch } from '@/releases/app-update-watch';
 import { UpdateQuestion } from '@/releases/update-question';
+import { HearsPage } from '@/queries/hears-page';
 import { AppSheets } from '@/sheets/app-sheets';
-import { SheetsHost } from '@/sheets/sheets-host';
 import { headerOptions } from '@/theme/app-theme';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
@@ -164,28 +164,30 @@ export default function HubLayout() {
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <WaitingChanges>
-          <TransferRunner />
-          <NoteRunner />
-          <LeftRecordings />
-          <ConnectionWatch>
-            <WithSidebar>
-              <HubPages />
-            </WithSidebar>
-          </ConnectionWatch>
-          <AppSheets />
-          <PaletteHost />
-          <AppShortcuts />
-          <Errands />
-          <PhoneServices />
-          <ShareReceiver />
-          <WaysToSend />
-          <DropAnywhere />
-          <NewRequestWatch />
-          <NewPageWatch />
-          <AppUpdateWatch />
-          <UpdateQuestion />
-          <OwnBattery />
-          <TellTimeZone />
+          <HearsPage>
+            <TransferRunner />
+            <NoteRunner />
+            <LeftRecordings />
+            <ConnectionWatch>
+              <WithSidebar>
+                <HubPages />
+              </WithSidebar>
+            </ConnectionWatch>
+            <AppSheets />
+            <PaletteHost />
+            <AppShortcuts />
+            <Errands />
+            <PhoneServices />
+            <ShareReceiver />
+            <WaysToSend />
+            <DropAnywhere />
+            <NewRequestWatch />
+            <NewPageWatch />
+            <AppUpdateWatch />
+            <UpdateQuestion />
+            <OwnBattery />
+            <TellTimeZone />
+          </HearsPage>
         </WaitingChanges>
       </HubSessionProvider>
     </LockGate>

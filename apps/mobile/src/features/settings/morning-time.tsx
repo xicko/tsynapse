@@ -17,36 +17,6 @@ type MorningTimeProps = {
   readonly onChange: (at: string) => void;
 };
 
-function OwnTime({ at, onChange }: Pick<MorningTimeProps, 'at' | 'onChange'>) {
-  const [typed, setTyped] = useState(at);
-  const [wrong, setWrong] = useState(false);
-  const save = () => {
-    const time = parseClock(typed);
-    setWrong(!time);
-    if (!time) return;
-    const wanted = formatClock(time);
-    setTyped(wanted);
-    if (wanted !== at) onChange(wanted);
-  };
-  return (
-    <TextField
-      label="Time in the morning"
-      placeholder="07:30"
-      error={wrong ? 'Enter a time such as 07:30' : undefined}
-      value={typed}
-      onChangeText={(text) => {
-        setTyped(text);
-        setWrong(false);
-      }}
-      onBlur={save}
-      onSubmitEditing={save}
-      maxLength={8}
-      autoCorrect={false}
-      autoCapitalize="none"
-    />
-  );
-}
-
 export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
   const isOffered = offered.some((time) => time === at);
   const [chooses, setChooses] = useState(false);

@@ -1,5 +1,5 @@
 import type { AgentTodo } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -32,11 +32,14 @@ function entriesOf({ todos, grouped = false }: TodoListProps): readonly Entry[] 
   ]);
 }
 
+const todosIn = (entries: readonly Entry[]) => entries.filter((entry) => 'todo' in entry).length;
+
 export function TodoList(props: TodoListProps) {
   const now = useNow(minute);
   const [shown, setShown] = useState(atOnce);
   const entries = entriesOf(props);
-  const hidden = entries.slice(shown).filter((entry) => 'todo' in entry).length;
+  const hidden = todosIn(entries.slice(shown));
+  const next = todosIn(entries.slice(shown, shown + atOnce));
   const { rows, markClosed } = useMovingRows({
     rows: entries.slice(0, shown),
     keyOf: ({ key }) => key,
@@ -56,7 +59,7 @@ export function TodoList(props: TodoListProps) {
         </MovingRowView>
       ))}
       {hidden > 0 ? (
-        <Button onPress={() => setShown(shown + atOnce)}>{`Show more (${hidden} left)`}</Button>
+        <ShowMore more={hidden} step={next} onPress={() => setShown(shown + atOnce)} />
       ) : null}
     </YStack>
   );

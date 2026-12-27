@@ -84,7 +84,7 @@ function Choices({ state }: { readonly state: BackupState }) {
       <YStack>
         <Group>
           <SwitchRow
-            label="Back up every night"
+            label="Back up every day"
             value={enabled}
             saving={change.isPending}
             onChange={(value) => change.mutate({ enabled: value })}

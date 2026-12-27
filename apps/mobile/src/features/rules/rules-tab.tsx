@@ -1,5 +1,6 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { router } from 'expo-router';
 
 import { leaveShown } from '@/navigation/details/leave-shown';
@@ -42,6 +43,7 @@ export function RulesTab() {
       <GroupedList
         query={useRules()}
         loading="Loading rules…"
+        shape={<SkeletonGroup heading icon end={48} detail={2} />}
         failed="Could not load rules"
         empty={{
           title: 'No rules yet',

@@ -1,3 +1,6 @@
+import type { Device, Node } from '@tsynapse/api';
+
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
@@ -13,6 +16,9 @@ import { DevicePage } from './device-screen';
 import { DevicesHeader } from './devices-header';
 import { useDevices } from './devices-queries';
 import { DevicesShape } from './devices-shape';
+import { GoneComputerRow } from './gone-computer';
+
+const isNode = (listed: Device | Node): listed is Node => 'capabilities' in listed;
 
 const noDevice = {
   title: 'Choose a device',

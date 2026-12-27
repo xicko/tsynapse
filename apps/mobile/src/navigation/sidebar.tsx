@@ -1,5 +1,5 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
-import { motion, settle, StatusDot } from '@tsynapse/ui';
+import { motion, settleCurve, StatusDot } from '@tsynapse/ui';
 import { Line } from '@tsynapse/ui/show/line';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';

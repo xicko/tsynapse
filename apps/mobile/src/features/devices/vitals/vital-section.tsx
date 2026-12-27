@@ -1,4 +1,5 @@
 import type { Device } from '@tsynapse/api';
+import { Activity } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text } from 'tamagui';
 
@@ -8,6 +9,7 @@ import { computerTooOld } from '@/hub/needs-update';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
+import { isComputer } from '../device-facts';
 import { FactFold, FactSection } from '../fact-section';
 import type { Period } from '../history/periods';
 import { useIsOwn } from '../history/use-is-own';
@@ -26,11 +28,17 @@ const rows = [
   { part: 'network', label: 'Network' },
 ] as const satisfies readonly { readonly part: VitalPart; readonly label: string }[];
 
+const now = 'Now and the last hour';
+const before = 'The last 7 days';
+
 type VitalsProps = { readonly deviceId: string; readonly isConnected: boolean };
 
 function Vitals({ deviceId, isConnected }: VitalsProps) {
   const { data: vitals, error } = useVitals(deviceId, isConnected);
-  const before = useVitalHistory(deviceId, isConnected ? 'hour' : 'week');
+  const { data: history, error: problem } = useVitalHistory(
+    deviceId,
+    isConnected ? 'hour' : 'week',
+  );
   const [open, setOpen] = useState<VitalPart>();
   const [period, setPeriod] = useState<Period>(isConnected ? 'day' : 'week');
   const allowsTerminals = useNode(deviceId)?.capabilities.includes('terminal');
@@ -56,7 +64,7 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
             value={words?.shown ?? (vitals ? notAvailable : '')}
             said={words?.said}
             isKnown={words !== undefined}
-            line={{ part, history: before.data }}
+            line={{ part, history }}
             open={open === part}
             onToggle={(opens) => setOpen(opens ? part : undefined)}
           >
@@ -92,8 +100,21 @@ function Vitals({ deviceId, isConnected }: VitalsProps) {
 }
 
 export function VitalSection({ device }: { readonly device: Device }) {
-  const node = useNode(device.id);
+  const nodes = useNodes();
+  useTellMissing(nodes, 'measurements and programs', isComputer(device));
+  const node = nodes.data?.find(({ id }) => id === device.id);
   const isOwn = useIsOwn(device);
-  if (!node || !isOwn) return null;
-  return <Vitals key={String(node.connected)} deviceId={device.id} isConnected={node.connected} />;
+  const isConnected = node?.connected === true;
+  const { error } = useVitals(device.id, isOwn && isConnected);
+  return (
+    <LatePart
+      isHere={node !== undefined && isOwn && !isHidden(error)}
+      label={isConnected ? now : before}
+      detail="Show the processor and the memory"
+      icon={Activity}
+      inGap="$5"
+    >
+      <Vitals key={String(isConnected)} deviceId={device.id} isConnected={isConnected} />
+    </LatePart>
+  );
 }

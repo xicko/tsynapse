@@ -14,14 +14,6 @@
       "count": 1
     }
   },
-  "src/components/dialog-frame.tsx": {
-    "design/line": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/icon-button.tsx": {
     "design/size": {
       "count": 4

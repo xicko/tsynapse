@@ -25,4 +25,5 @@ type Setting struct {
 	MorningAt               string
 	TimeZone                string
 	RemoveDoneWorktrees     bool
+	RingsOnPhoneInUse       bool
 }

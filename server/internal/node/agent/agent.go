@@ -79,6 +79,8 @@ type Executor struct {
 	accounts       *accountBoard
 	repositories   *answers[nodelink.AgentFolders]
 	leftBehind     *leftoverBoard
+	unpushed       *answers[unfinished.Found]
+	pushing        sync.Mutex
 	chosen         map[string]string
 	skillPlaces    func() (skills.Places, error)
 	skillShelf     *skills.Shelf
@@ -122,6 +124,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		accounts:     newAccountBoard(),
 		repositories: newRepositories(),
 		leftBehind:   newLeftoverBoard(),
+		unpushed:     newUnfinished(),
 		gits:         newGitFinder(),
 		gitHubs:      newGitFinder(),
 		skillPlaces:  skills.UsualPlaces,

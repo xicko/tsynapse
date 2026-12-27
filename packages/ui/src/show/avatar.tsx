@@ -56,7 +56,7 @@ export function Avatar({
         />
       ) : null}
       <Picture.Fallback
-        {...(picture ? { delayMs: shortWait } : {})}
+        {...(shown ? { delayMs: shortWait } : {})}
         items="center"
         justify="center"
         bg="$control"

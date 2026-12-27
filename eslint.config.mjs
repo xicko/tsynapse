@@ -255,9 +255,8 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { paths: [partsOfTamagui] }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, partsOfTamagui] }] },
   },
-  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx'],
@@ -285,7 +284,9 @@ export default defineConfig([
   {
     files: ['apps/mobile/src/features/**/*.tsx'],
     ignores: [...tests, ...doesNotAskTheHub],
-    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, statesByHand] }] },
+    rules: {
+      'no-restricted-imports': ['error', { paths: [namesOfSheets, partsOfTamagui, statesByHand] }],
+    },
   },
   {
     files: partsOfTheApps,

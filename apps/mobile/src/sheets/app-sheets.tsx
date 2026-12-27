@@ -1,4 +1,6 @@
 import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
+import { PickerSheet } from '@tsynapse/ui/dates/picker-sheet';
+import { ComboboxSheet } from '@tsynapse/ui/fields/combobox-sheet';
 import { SheetHost } from '@tsynapse/ui/sheets';
 
 import { ConnectionSheet } from '@/events/connection-sheet';

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/conversations"
+	"github.com/xicko/tsynapse/server/internal/node/agent/workplaces"
 	"github.com/xicko/tsynapse/server/internal/node/checkouts"
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/node/leftovers"
@@ -105,16 +105,16 @@ func (e *Executor) cannotClear(err error) error {
 	return nodelink.Errorf(nodelink.CodeUnavailable, "the finished worktrees of this computer are not known")
 }
 
-func (e *Executor) workedIn(ctx context.Context, places []conversations.Place) (map[string][]string, error) {
+func (e *Executor) workedIn(ctx context.Context, places []workplaces.Place) (map[string][]string, error) {
 	homes := map[string]string{}
-	for _, provider := range []string{conversations.Claude, conversations.Codex} {
+	for _, provider := range []string{workplaces.Claude, workplaces.Codex} {
 		home, err := e.homeOf(provider)
 		if err != nil {
 			return nil, err
 		}
 		homes[provider] = home
 	}
-	return conversations.WorkedIn(ctx, homes, places)
+	return workplaces.WorkedIn(ctx, homes, places)
 }
 
 func (e *Executor) findCheckouts(ctx context.Context) (git.Program, checkouts.Found, error) {

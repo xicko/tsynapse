@@ -96,7 +96,7 @@ const helps: Readonly<Partial<Record<Unknown, (computer: string) => Help>>> = {
   }),
   no_program: (computer) => ({
     text: `To see its pull request here, install the GitHub CLI on ${computer} and run gh auth login.`,
-    link: 'https://cli.github.com',
+    link: gitHubProgram,
   }),
   no_access: (computer) => ({
     text: `The GitHub login on ${computer} cannot see this repository, so its pull request is not known.`,

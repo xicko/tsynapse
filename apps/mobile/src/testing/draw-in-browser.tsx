@@ -13,12 +13,6 @@ export async function doing(work: () => void) {
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
 }
 
-export async function closing(work: () => void) {
-  const upper = [...document.querySelectorAll('[role=dialog]')].at(-1);
-  await doing(work);
-  while (upper?.isConnected) await doing(() => undefined);
-}
-
 const turns = 100;
 
 export async function whenDrawn(selector: string): Promise<HTMLElement> {
@@ -28,6 +22,12 @@ export async function whenDrawn(selector: string): Promise<HTMLElement> {
     await doing(() => undefined);
   }
   throw new Error(`Nothing matches ${selector}`);
+}
+
+export async function closing(work: () => void) {
+  const upper = [...document.querySelectorAll('[role=dialog]')].at(-1);
+  await doing(work);
+  while (upper?.isConnected) await doing(() => undefined);
 }
 
 export async function drawInBrowser(content: ReactNode, width = 1280, height = 800) {

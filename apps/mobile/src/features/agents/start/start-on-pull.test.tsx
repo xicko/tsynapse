@@ -28,7 +28,7 @@ function shop(fields: Partial<AgentWholePullRequest> = {}) {
   hub.answer(
     'get',
     '/agent-projects/{projectId}/pull-requests/{number}',
-    answered(pull, { directory: folder }),
+    answered({ ...pull, ...fields }, { directory: folder }),
   );
   return agents.project(agents.session({ title: 'Release', state: 'idle' }), [], {
     repository: 'github.com/someone/shop',

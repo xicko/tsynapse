@@ -1,6 +1,6 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { confirm, FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { Text, View, XStack, YStack } from 'tamagui';
 

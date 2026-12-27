@@ -38,17 +38,17 @@ func (p Program) remoteMain(ctx context.Context, folder string) (name, commit st
 	}
 	home := remoteBranches + chosenRemote(names, usualRemote) + "/"
 	var candidates []string
-	if chosen, isChosen, err := p.answers(ctx, folder, "symbolic-ref", "--quiet", home+"HEAD"); err != nil {
+	if chosen, err := p.answers(ctx, folder, "symbolic-ref", "--quiet", home+"HEAD"); err != nil {
 		return "", "", fmt.Errorf("find the main branch of a remote: %w", err)
-	} else if isChosen {
+	} else if chosen != "" {
 		candidates = append(candidates, strings.TrimPrefix(chosen, home))
 	}
 	for _, candidate := range slices.Concat(candidates, usualMains) {
-		commit, isThere, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", home+candidate+"^{commit}")
+		commit, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", home+candidate+"^{commit}")
 		if err != nil {
 			return "", "", fmt.Errorf("find the main branch of a remote: %w", err)
 		}
-		if isThere {
+		if commit != "" {
 			return candidate, commit, nil
 		}
 	}

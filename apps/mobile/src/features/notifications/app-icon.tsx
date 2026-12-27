@@ -1,6 +1,7 @@
+import { scale } from '@tsynapse/ui';
 import { Avatar } from '@tsynapse/ui/show/avatar';
 
-export const appIconSize = 40;
+export const appIconSize = scale.size[7];
 
 type AppIconProps = {
   readonly name: string;

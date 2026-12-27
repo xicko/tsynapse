@@ -2,9 +2,8 @@ import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { Group, Row, type MenuItem } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
-import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { ComputerAnswer } from '@/features/nodes/computer-answer';
 import type { Answer } from '@/hub/unwrap';
@@ -57,14 +56,12 @@ function FoundFiles({ files, node }: FoundFilesProps) {
         ))}
       </Group>
       {hidden > 0 ? (
-        <Button
-          look="outline"
-          self="flex-start"
-          aria-label={`Show more on ${node.displayName} (${hidden} left)`}
+        <ShowMore
+          more={hidden}
+          step={more}
+          of={node.displayName}
           onPress={() => setShown(shown + more)}
-        >
-          {`Show more (${hidden} left)`}
-        </Button>
+        />
       ) : null}
     </YStack>
   );
@@ -74,39 +71,13 @@ type ComputerResultsProps = { readonly node: Computer; readonly words: string };
 
 export function ComputerResults({ node, words }: ComputerResultsProps) {
   return (
-    <YStack gap="$2" role="group" aria-label={node.displayName}>
-      <XStack items="center" gap="$2" px="$1" minH={28}>
-        <PlatformIcon platform={node.os} size={18} />
-        <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
-          {node.displayName}
-        </Text>
-        {isFetching ? <Waiting /> : null}
-        <Text role="status" fontSize="$2" color="$textMuted">
-          {isFetching ? 'Searching…' : problem ? 'No answer' : data && countOf(data)}
-        </Text>
-      </XStack>
-      <SmoothHeight>
-        <FadeIn key={data ? 'answered' : problem ? 'failed' : 'asked'}>
-          <YStack gap="$2">
-            {data ? <FoundFiles key={words} files={data.items} node={node} /> : null}
-            {said ? (
-              <Text px="$1" fontSize="$2" color="$textMuted">
-                {said}
-              </Text>
-            ) : null}
-            {problem && !isFetching ? (
-              <Button
-                look="outline"
-                self="flex-start"
-                aria-label={`Ask ${node.displayName} again`}
-                onPress={() => void refetch()}
-              >
-                Ask again
-              </Button>
-            ) : null}
-          </YStack>
-        </FadeIn>
-      </SmoothHeight>
-    </YStack>
+    <ComputerAnswer
+      node={node}
+      query={useFileSearch(node.id, words)}
+      countOf={countOf}
+      noteOf={howItWasSearched}
+    >
+      {({ items }) => <FoundFiles key={words} files={items} node={node} />}
+    </ComputerAnswer>
   );
 }

@@ -1,6 +1,6 @@
 import { BottomSheet, Section } from '@tsynapse/ui';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Keys } from '@tsynapse/ui/show/keys';
-import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';

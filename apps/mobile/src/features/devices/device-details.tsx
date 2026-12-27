@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Button, Name, Problem } from '@tsynapse/ui';
-import { useState } from 'react';
+import { Fold } from '@tsynapse/ui/show/fold';
 import { ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -63,7 +63,7 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
 function Facts({ device, now }: DeviceProps & { readonly now: number }) {
   const hasOwnSection = useNode(device.id) !== undefined;
   const isOwn = useIsOwn(device);
-  const { battery, facts } = device;
+  const { battery, facts, inUseSince } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />

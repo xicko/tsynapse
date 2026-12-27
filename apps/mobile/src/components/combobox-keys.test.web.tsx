@@ -1,6 +1,5 @@
 import { Combobox } from '@tsynapse/ui/fields/combobox';
 import { useState } from 'react';
-import { SheetProvider } from '@tsynapse/ui/sheets';
 
 import { AppSheets } from '@/sheets/app-sheets';
 import { closing, doing, drawInBrowser } from '@/testing/draw-in-browser';
@@ -10,10 +9,10 @@ const cities = ['Berlin', 'Bern', 'Oslo', 'Zürich'].map((label) => ({ value: la
 function City() {
   const [city, setCity] = useState<string | undefined>('Bern');
   return (
-    <SheetProvider>
+    <>
       <AppSheets />
       <Combobox label="City" value={city} choices={cities} onChange={setCity} />
-    </SheetProvider>
+    </>
   );
 }
 

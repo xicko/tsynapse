@@ -10,8 +10,10 @@ import {
   SmoothHeight,
   type MenuItem,
 } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState } from 'react';
-import { Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { computerTooOld, hubTooOld } from '@/hub/needs-update';
@@ -85,14 +87,11 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
         ))}
       </Group>
       {shown.length < work.length ? (
-        <Button
-          look="outline"
-          self="flex-start"
-          aria-label={`Show all ${work.length} of ${name} on ${computer}`}
+        <ShowMore
+          more={work.length - shown.length}
+          of={`${name} on ${computer}`}
           onPress={() => setAll(true)}
-        >
-          {`Show all ${work.length}`}
-        </Button>
+        />
       ) : null}
     </YStack>
   );
@@ -101,7 +100,8 @@ function Repository({ path, work, computer, menuOf, doing }: RepositoryProps) {
 export function ComputerWork({ node }: { readonly node: Node }) {
   const { data, error, isFetching, refetch } = useUnpushed(node.id);
   const problem = useProblem(error);
-  const menuOf = useWorkMenu(node);
+  const pushing = usePush(node);
+  const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
   const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
   const answer = isFetching ? 'Looking…' : problem ? 'No answer' : data && shortAnswer(data);
@@ -112,7 +112,7 @@ export function ComputerWork({ node }: { readonly node: Node }) {
         <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
           {node.displayName}
         </Text>
-        {isFetching ? <Spinner size="small" color="$textMuted" /> : null}
+        {isFetching ? <Waiting /> : null}
         <Text role="status" fontSize="$2" color="$textMuted">
           {answer}
         </Text>

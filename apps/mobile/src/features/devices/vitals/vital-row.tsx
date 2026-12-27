@@ -24,7 +24,7 @@ type VitalWordsProps = {
 export function VitalWords({ label, value, said, isKnown = true, line }: VitalWordsProps) {
   return (
     <XStack items="center" gap="$3" minH="$7">
-      <Text width={80} shrink={0} fontSize="$3" color="$textMuted">
+      <Text width="$11" shrink={0} fontSize="$3" color="$textMuted">
         {label}
       </Text>
       {line ? <Before {...line} /> : <View flex={1} />}

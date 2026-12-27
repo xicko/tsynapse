@@ -1,9 +1,7 @@
-import type { JobRun } from '@tsynapse/api';
-import { GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
+import type { Job, JobRun } from '@tsynapse/api';
+import { GroupPart } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
-import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactElement } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { QueryList } from '@/queries/query-list';
@@ -81,29 +79,9 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
   return (
     <QueryList
       testID="job-runs"
-      data={rows}
-      keyExtractor={({ key }) => key}
-      renderItem={({ item: { key, row, moves } }) => (
-        <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
-          <GroupPart first={row === data?.[0]} last={row === data?.at(-1)}>
-            <RunRow
-              job={job}
-              run={row}
-              newest={row === data?.[0]}
-              now={now}
-              delivery={deliveryText(row, nameOf, now)}
-            />
-          </GroupPart>
-        </MovingRowView>
-      )}
-      contentContainerStyle={{
-        ...columnStyle('list'),
-        paddingTop: pageEdge,
-        paddingBottom: spaceBelow,
-      }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      onEndReached={isFetchNextPageError ? undefined : loadNextPage}
-      ListHeaderComponent={
+      query={runs}
+      headerStays
+      header={
         <YStack gap="$3" pb="$3">
           {header}
           <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
@@ -111,20 +89,24 @@ export function JobRuns({ job, now, header }: JobRunsProps) {
           </Text>
         </YStack>
       }
-      ListEmptyComponent={
-        isPending && !problem ? (
-          <Waiting wordless label="Loading the runs" />
-        ) : (
-          <Text color="$textMuted">{nothing}</Text>
-        )
-      }
-      ListFooterComponent={
-        <ListFooter
-          loading={isFetchingNextPage}
-          failed={isFetchNextPageError}
-          onRetry={loadNextPage}
-        />
-      }
+      loading="Loading the history…"
+      failed="Could not load the history"
+      empty={{ title: 'This job never ran', message: 'Each run is listed here with its result.' }}
+      renderItem={(run) => (
+        <GroupPart first={run === data?.[0]} last={run === data?.at(-1)}>
+          <RunRow
+            job={job}
+            run={run}
+            newest={run === data?.[0]}
+            now={now}
+            delivery={deliveryText(run, nameOf, now)}
+          />
+        </GroupPart>
+      )}
+      keyOf={keyOf}
+      listId={jobId}
+      column="list"
+      gap={0}
     />
   );
 }

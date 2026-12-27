@@ -26,8 +26,9 @@ function seenBy({ logins, failedLogins }: SecurityWatcher): string {
 function Watchers() {
   const query = useSecurityWatchers();
   const { nameOf } = useComputers();
-  if (!data) return null;
-  const { items: watchers } = data;
+  useTellMissing(query, 'what each computer notices');
+  if (!query.data) return null;
+  const { items: watchers } = query.data;
   return (
     <FactSection title="What each computer notices" onInfo={explains('security')}>
       {watchers.length === 0 ? (

@@ -1,7 +1,8 @@
 import { Pencil } from '@tamagui/lucide-icons';
 import { Card, IconButton, Section, type OnInfo } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
-import { Text, XStack } from 'tamagui';
+import { Fold } from '@tsynapse/ui/show/fold';
+import type { ComponentProps, ReactNode } from 'react';
+import { Text, View, XStack } from 'tamagui';
 
 import { CopyButton } from './copy-button';
 

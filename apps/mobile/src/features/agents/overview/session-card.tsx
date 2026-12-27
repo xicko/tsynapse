@@ -79,14 +79,11 @@ export function SessionCard({
               </Text>
             </XStack>
           </XStack>
-          <Name fontWeight="600" lines={2}>
+          <Name fontSize="$3" fontWeight="600" lines={2}>
             {revealHidden(title)}
           </Name>
         </YStack>
       </XStack>
-      <Name fontSize="$3" fontWeight="600" lines={2}>
-        {revealHidden(title)}
-      </Name>
       {excerpt ? (
         <ExcerptText excerpt={excerpt} />
       ) : (

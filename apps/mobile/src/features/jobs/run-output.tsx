@@ -1,9 +1,9 @@
 import type { JobRun } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 import { Square } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
-import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button } from '@tsynapse/ui';
+import { Fold } from '@tsynapse/ui/show/fold';
+import { Text, YStack } from 'tamagui';
 
 import { PrintedText } from '@/components/printed-text';
 import { CopyButton } from '@/features/devices/copy-button';
@@ -74,6 +74,7 @@ function StopButton({ jobId, name, run }: RunProps & { readonly name: string }) 
   return (
     <Button
       look="outline"
+      self="flex-start"
       icon={Square}
       aria-label={`Stop ${name}`}
       busy={stopping}
@@ -87,18 +88,12 @@ function StopButton({ jobId, name, run }: RunProps & { readonly name: string }) 
 type RunOutputProps = RunProps & { readonly name: string; readonly opens: boolean };
 
 export function RunOutput({ jobId, name, run, opens }: RunOutputProps) {
-  const [open, setOpen] = useState(opens);
   return (
-    <YStack gap="$2" pt="$1">
-      <Reveal open={open} inGap="$2">
+    <YStack gap="$2">
+      <Fold head="Output" startsOpen={opens}>
         <Printed jobId={jobId} run={run} />
-      </Reveal>
-      <XStack gap="$2" flexWrap="wrap">
-        <Button look="outline" aria-expanded={open} onPress={() => setOpen(!open)}>
-          {open ? 'Hide the output' : 'Show the output'}
-        </Button>
-        {run.status === 'running' ? <StopButton jobId={jobId} name={name} run={run} /> : null}
-      </XStack>
+      </Fold>
+      {run.status === 'running' ? <StopButton jobId={jobId} name={name} run={run} /> : null}
     </YStack>
   );
 }

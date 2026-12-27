@@ -28,13 +28,13 @@ export function useFocusInside(isOnTop: boolean) {
   const { element: body, place: placeBody } = usePart();
   useFocusBack();
   useEffect(() => {
-    if (!isOnTop) return;
+    if (!isOnTop || card.current?.contains(document.activeElement)) return;
     const opensAKeyboard = window.matchMedia('(pointer: coarse)').matches;
     const first =
       (opensAKeyboard ? null : body.current?.querySelector<HTMLElement>(field)) ??
       body.current?.querySelector<HTMLElement>(pressable) ??
       card.current?.querySelector<HTMLElement>(pressable);
     first?.focus({ preventScroll: true });
-  }, [isOnTop]);
-  return { card, body };
+  }, [isOnTop, card, body]);
+  return { body, placeCard, placeBody };
 }

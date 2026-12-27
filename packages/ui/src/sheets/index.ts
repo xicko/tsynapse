@@ -20,25 +20,18 @@ export interface Sheets {
 }
 
 type SheetId = keyof Sheets;
-type PayloadOf<Id extends SheetId> = Sheets[Id] extends { readonly payload: infer Payload }
-  ? Payload
-  : undefined;
-type AnswerOf<Id extends SheetId> = Sheets[Id] extends { readonly returnValue: infer Answer }
-  ? Answer
-  : undefined;
-
 export type SheetProps<Id extends SheetId> = {
   readonly sheetId: string;
-  readonly payload?: PayloadOf<Id>;
+  readonly payload?: Sheets[Id]['payload'];
 };
 
 export const SheetManager = {
-  show: <Id extends SheetId>(id: Id, options: { readonly payload?: PayloadOf<Id> } = {}) =>
-    showSheet(id, options.payload) as Promise<AnswerOf<Id> | undefined>,
+  show: <Id extends SheetId>(id: Id, options: { readonly payload?: Sheets[Id]['payload'] } = {}) =>
+    showSheet(id, options.payload) as Promise<Sheets[Id]['returnValue'] | undefined>,
 
   hide: <Id extends SheetId>(
     id: Id | (string & {}),
-    options: { readonly payload?: AnswerOf<Id> | undefined } = {},
+    options: { readonly payload?: Sheets[Id]['returnValue'] | undefined } = {},
   ) => hideSheet(id, options.payload),
 };
 

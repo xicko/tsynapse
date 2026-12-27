@@ -66,6 +66,8 @@ What cannot be read counts as not done. The answer also names the conversations 
 
 `agent.unfinished` finds work that exists only on one computer: files that are not committed, commits that no remote has, also on a branch in no folder, and repositories without a remote. The node looks only when somebody asks. It searches the folders for agents, not the disk, and asks no remote, so "pushed" means what the computer last knew. **What it could not read or count in time is named,** and never counts as finished. The hub stores nothing of it.
 
+`agent.push` sends one row of it to a new branch `unfinished/…` of its remote. The first answer only says what would go where, with a seal of exactly this work. The push needs that seal, so what changed since is shown again. **The node builds the commit in a private Git folder,** so the folder, its index and its branches stay as they are. The same work always makes the same commit and the same branch, so a second try does no harm. The commit asks the remote to run no builds. The files stay in their folder, so the node remembers a mark of the state that it pushed. The list says that a row was pushed until one of its files changes.
+
 ### Helpers
 
 A helper that an agent starts has a timeline of its own, and the session keeps one event for it. Claude Code sends the texts of helpers only with `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`. In Codex each helper is a thread. What is kept of helpers is limited, because they can do many times more than the agent itself.

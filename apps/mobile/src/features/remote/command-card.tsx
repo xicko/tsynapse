@@ -1,6 +1,5 @@
 import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
-import { ShowMore } from '@tsynapse/ui/show/show-more';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';

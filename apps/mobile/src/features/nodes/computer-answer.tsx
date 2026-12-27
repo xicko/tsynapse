@@ -1,7 +1,8 @@
 import type { Node } from '@tsynapse/api';
 import { Button, FadeIn, PlatformIcon, scale, SmoothHeight } from '@tsynapse/ui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
-import { Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { hubTooOld } from '@/hub/needs-update';
@@ -42,7 +43,7 @@ export function ComputerAnswer<Data>({
         <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
           {node.displayName}
         </Text>
-        {isFetching ? <Spinner size="small" color="$textMuted" /> : null}
+        {isFetching ? <Waiting /> : null}
         <Text role="status" fontSize="$2" color="$textMuted">
           {isFetching ? 'Searching…' : status}
         </Text>

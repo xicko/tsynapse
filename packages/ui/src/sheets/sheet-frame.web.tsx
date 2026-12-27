@@ -9,13 +9,16 @@ import { useShowsDialogs } from '../components/dialog-window';
 import { ScrollingBody } from '../components/scrolling-body';
 import { useTypedField } from '../components/use-typed-field';
 import { motion, settle } from '../theme/motion';
+import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 import { ToastHost } from '../toast/toast';
 import type { SheetForm, SheetFrameProps } from './sheet-frame-props';
 import { useSheetAround } from './shown-sheets.web';
 import { useFocusInside } from './use-focus-inside';
 import { usePullAway } from './use-pull-away';
 
-const corner = 24;
+const dimmed = oneOff('rgba(0, 0, 0, 0.3)', 'the page behind gets darker in light and dark');
+const dialogWidth = oneOff(480, 'one column of a form, and buttons that stay together');
 
 const places = {
   dialog: { items: 'center', justify: 'center', p: '$4' },
@@ -24,12 +27,12 @@ const places = {
   edge: { items: 'center', justify: 'flex-end' },
 } as const;
 
-const centred = { rounded: '$4', borderWidth: 1 } as const;
+const centred = { rounded: '$4', borderWidth: '$line.hairline' } as const;
 const cards = {
   dialog: centred,
   wide: centred,
-  panel: { grow: 1, borderLeftWidth: 1 },
-  edge: { borderTopLeftRadius: corner, borderTopRightRadius: corner },
+  panel: { grow: 1, borderLeftWidth: scale.line.hairline },
+  edge: { borderTopLeftRadius: '$7', borderTopRightRadius: '$7' },
 } as const;
 
 const inside = {
@@ -72,7 +75,7 @@ type SheetWindowProps = Omit<SheetFrameProps, 'title' | 'inWideWindow'> & {
 function SheetWindow({ id, form, isOnTop, header, children, onClose }: SheetWindowProps) {
   const atTheEdge = form === 'edge';
   const { bottom } = useSafeAreaInsets();
-  const { card, body } = useFocusInside(isOnTop);
+  const { body, placeCard, placeBody } = useFocusInside(isOnTop);
   const typedField = useTypedField(body);
   const pullAway = usePullAway(atTheEdge, onClose);
   const movement = useMovement(atTheEdge);
@@ -94,7 +97,7 @@ function SheetWindow({ id, form, isOnTop, header, children, onClose }: SheetWind
       </Animated.View>
       <Animated.View style={[styles[form], pullAway.style, movement.card]}>
         <YStack
-          ref={card as never}
+          ref={placeCard}
           shrink={1}
           minH={0}
           pb={atTheEdge ? bottom : 0}
@@ -106,12 +109,12 @@ function SheetWindow({ id, form, isOnTop, header, children, onClose }: SheetWind
           <GestureDetector gesture={pullAway.gesture}>
             <View px="$4" pt={atTheEdge ? '$1.5' : '$3'} gap="$2" shrink={0}>
               {atTheEdge ? (
-                <View self="center" width={40} height={4} rounded={2} bg="$borderStrong" />
+                <View self="center" width="$7" height="$1" rounded="$round" bg="$borderStrong" />
               ) : null}
               {header}
             </View>
           </GestureDetector>
-          <ScrollingBody ref={body as never}>
+          <ScrollingBody ref={placeBody}>
             <YStack gap="$4" {...inside[form]}>
               {children}
             </YStack>
@@ -142,10 +145,10 @@ export function SheetFrame({ title, inWideWindow, ...frame }: SheetFrameProps) {
 }
 
 const styles = StyleSheet.create({
-  dim: { backgroundColor: 'rgba(0, 0, 0, 0.3)' },
+  dim: { backgroundColor: dimmed },
   outside: { cursor: 'auto' },
-  dialog: { width: '100%', maxWidth: 480, maxHeight: '90%' },
-  wide: { width: '100%', maxWidth: 640, maxHeight: '90%' },
-  panel: { width: '100%', maxWidth: 420, height: '100%' },
-  edge: { width: '100%', maxWidth: 640, maxHeight: '90%' },
+  dialog: { width: '100%', maxWidth: dialogWidth, maxHeight: '90%' },
+  wide: { width: '100%', maxWidth: scale.width.wide, maxHeight: '90%' },
+  panel: { width: '100%', maxWidth: scale.width.narrow, height: '100%' },
+  edge: { width: '100%', maxWidth: scale.width.wide, maxHeight: '90%' },
 });

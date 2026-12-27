@@ -39,7 +39,7 @@ const starts = [
   { value: 'timed', label: 'At a time' },
 ] as const;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'job-sheet': SheetDefinition<{ payload: JobRequest | undefined }>;
   }

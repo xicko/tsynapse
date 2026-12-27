@@ -1,5 +1,5 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View } from 'tamagui';
 

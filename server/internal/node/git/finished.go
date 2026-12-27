@@ -96,11 +96,11 @@ func (p Program) startOf(ctx context.Context, wanted Worktree, commit string) (a
 	if wanted.Branch == "" {
 		return func(path string) []string { return []string{"--detach", "--", path, commit} }, nil
 	}
-	known, isThere, err := p.answers(ctx, wanted.Repository, "rev-parse", "--verify", "--quiet", localBranches+wanted.Branch+"^{commit}")
+	known, err := p.answers(ctx, wanted.Repository, "rev-parse", "--verify", "--quiet", localBranches+wanted.Branch+"^{commit}")
 	switch {
 	case err != nil:
 		return nil, fmt.Errorf("look for the branch of a worktree: %w", err)
-	case !isThere:
+	case known == "":
 		return func(path string) []string { return []string{"--no-track", "-b", wanted.Branch, "--", path, commit} }, nil
 	case known != commit:
 		return nil, ErrPlaceTaken

@@ -26,13 +26,14 @@ const desktop: Node = {
   connectedAt: '2026-01-02T03:04:05Z',
 };
 
-test('says it is loading, then lists the computers', async () => {
-  hub.answer('get', '/nodes', { items: [desktop] });
-  renderWithHub(hub, <NodesScreen />);
-  expect(screen.getByLabelText('Loading computers…')).toBeOnTheScreen();
-  expect(await screen.findByText('desk')).toBeOnTheScreen();
-  expect(screen.getByText('battery level, waking devices')).toBeOnTheScreen();
-  expect(screen.getByText('Connected')).toBeOnTheScreen();
+const show = () =>
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
+
+test('a device without tsynapse has no such part', async () => {
+  hub.answer('get', '/nodes', { items: [{ ...desktop, id: 'node-2' }] });
+  show();
+  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(1));
+  expect(screen.queryByText('tsynapse on this computer')).toBeNull();
 });
 
 test('says the version and whether it is connected', async () => {

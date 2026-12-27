@@ -1208,6 +1208,52 @@
         ],
         "type": "object"
       },
+      "AgentDoneLeftover": {
+        "additionalProperties": true,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "conversations": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "commit"
+        ],
+        "type": "object"
+      },
+      "AgentDoneLeftovers": {
+        "additionalProperties": true,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "worktrees": {
+            "items": {
+              "$ref": "#/components/schemas/AgentDoneLeftover"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "worktrees"
+        ],
+        "type": "object"
+      },
       "AgentEvent": {
         "additionalProperties": true,
         "properties": {
@@ -1753,11 +1799,60 @@
         ],
         "type": "object"
       },
+      "AgentLeftoverCleared": {
+        "additionalProperties": true,
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "type": "object"
+      },
+      "AgentLeftoverToClear": {
+        "additionalProperties": true,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "commit"
+        ],
+        "type": "object"
+      },
+      "AgentLeftoverWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
       "AgentLeftovers": {
         "additionalProperties": true,
         "properties": {
           "complete": {
             "type": "boolean"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRemovedLeftover"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "weighing": {
             "type": "boolean"
@@ -2643,6 +2738,35 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "AgentRemovedLeftover": {
+        "additionalProperties": true,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "removedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "repository",
+          "removedAt",
+          "sizeBytes"
         ],
         "type": "object"
       },
@@ -7604,6 +7728,32 @@
         }
       }
     },
+    "/agent.bringBackLeftover": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentLeftoverWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.changes": {
       "post": {
         "requestBody": {
@@ -7648,6 +7798,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentForkChecked"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.clearLeftover": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentLeftoverToClear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLeftoverCleared"
                 }
               }
             },
@@ -7726,6 +7902,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.conversations": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentConversationSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFoundConversations"
                 }
               }
             },
@@ -8480,6 +8682,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentSimulatedDone"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.doneLeftovers": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDoneLeftovers"
                 }
               }
             },
@@ -10874,6 +11102,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TerminalRan"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.run/stream": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalPart"
                 }
               }
             },

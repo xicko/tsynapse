@@ -433,6 +433,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-limit-days': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read how much of each limit was used on each day, as far as the hub saw it */
+    readonly get: operations['list-agent-limit-days'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-load': {
     readonly parameters: {
       readonly query?: never;
@@ -5913,6 +5930,22 @@ export interface components {
       /** Format: date-time */
       readonly measuredAt: string;
     };
+    readonly BatteryHistory: {
+      /** Format: date-time */
+      readonly from: string;
+      /** @description The oldest first. There is one when something changed, and one after an hour at the latest while the device reports. A longer way between two items is a time without a report */
+      readonly items: readonly components['schemas']['BatteryMoment'][];
+      /** Format: date-time */
+      readonly until: string;
+    };
+    readonly BatteryMoment: {
+      /** Format: date-time */
+      readonly at: string;
+      readonly charging: boolean;
+      readonly holding?: boolean;
+      /** Format: int64 */
+      readonly level: number;
+    };
     readonly BringBackInputBody: {
       readonly folder: string;
       readonly nodeId: string;
@@ -8486,6 +8519,8 @@ export interface components {
       readonly quietWhileInUse?: boolean;
       /** @description Once a day each computer removes the Git worktrees that are surely done. They can be brought back for 30 days */
       readonly removeDoneWorktrees?: boolean;
+      /** @description While a phone is in use, a message that it shows reaches the other phones without a sound. An urgent message rings on all of them */
+      readonly ringsOnPhoneInUse?: boolean;
       /** @description When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that */
       readonly sumUpNotifications?: boolean;
       /** @description The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it */
@@ -8950,6 +8985,7 @@ export interface components {
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
       readonly removeDoneWorktrees?: boolean;
+      readonly ringsOnPhoneInUse?: boolean;
       readonly sumUpNotifications?: boolean;
       readonly timeZone?: string;
       readonly wakeEnabled?: boolean;
@@ -9292,6 +9328,8 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Bark = components['schemas']['Bark'];
 export type Battery = components['schemas']['Battery'];
+export type BatteryHistory = components['schemas']['BatteryHistory'];
+export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
@@ -10355,6 +10393,40 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-limit-days': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many days, with today as the last one */
+        readonly days?: number;
+        /** @description The IANA time zone in which the days begin */
+        readonly timeZone?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentLimitDays'];
+        };
       };
       /** @description Error */
       readonly default: {

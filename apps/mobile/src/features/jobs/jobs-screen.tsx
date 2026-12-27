@@ -1,6 +1,7 @@
-import { Plus } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { Clock, Plus, Workflow } from '@tamagui/lucide-icons';
+import { FloatingButton, FloatingButtons, PageTabs, type PageTab } from '@tsynapse/ui';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
+import { View } from 'tamagui';
 
 import { useTabInAddress } from '@/components/tab-in-address';
 import { RulesTab } from '@/features/rules/rules-tab';

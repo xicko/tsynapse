@@ -1,4 +1,4 @@
-package conversations
+package workplaces
 
 import (
 	"os"

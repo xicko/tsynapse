@@ -189,7 +189,7 @@ test('a long list is drawn in parts', async () => {
   const known = shop();
   for (let count = 0; count < 45; count += 1) left(known, { text: `Look at page ${count}.` });
   await agents.open('/agents/left');
-  const more = await screen.findByText('Show more (6 left)');
+  const more = await screen.findByText('Show 6 more');
   expect(screen.getAllByText(/^Look at page/)).toHaveLength(39);
   fireEvent.press(more);
   expect(screen.getAllByText(/^Look at page/)).toHaveLength(45);

@@ -222,6 +222,7 @@ func (h *harness) start() {
 	h.service = New(h.dependencies, h.computer)
 	h.service.UseGivers(&h.giver)
 	h.service.ask = h.shell.ask
+	h.service.TellMoments(h.moments.note)
 	h.service.probe = h.site.probe
 	h.api = coretest.Serve(h.t, h.service, coretest.Caller)
 	ctx, cancel := context.WithCancel(context.Background())

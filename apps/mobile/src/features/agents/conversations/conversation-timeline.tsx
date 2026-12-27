@@ -1,6 +1,7 @@
 import type { AgentConversationPart } from '@tsynapse/api';
 import { Button, Problem } from '@tsynapse/ui';
-import { Spinner, Text, View, YStack } from 'tamagui';
+import { Waiting } from '@tsynapse/ui/show/waiting';
+import { Text, View, YStack } from 'tamagui';
 
 import { spaceBelow } from '@/components/page-column';
 import { useNow } from '@/time/use-now';
@@ -26,7 +27,7 @@ function Later({ query }: LaterProps) {
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   return (
     <YStack items="center" gap="$2" pt="$4" pb={spaceBelow}>
-      {isFetchingNextPage ? <Spinner color="$color" /> : null}
+      {isFetchingNextPage ? <Waiting wordless label="Loading what was said next" /> : null}
       {isFetchNextPageError && !isFetchingNextPage ? (
         <Problem>Could not load what was said next.</Problem>
       ) : null}

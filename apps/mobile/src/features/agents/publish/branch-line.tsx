@@ -1,8 +1,8 @@
 import type { AgentPullRequest, AgentSessionBranch } from '@tsynapse/api';
 import { ExternalLink, GitBranch, GitMerge, GitPullRequest } from '@tamagui/lucide-icons';
-import { Button, Group, Reveal, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
 import { askToOpen } from '../text/answer/ask-to-open';
 import { revealHidden } from '../text/plain-text';

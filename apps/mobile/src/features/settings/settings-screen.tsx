@@ -66,7 +66,6 @@ function Settings() {
               icon={QrCode}
               onPress={() => void openSheet('add-device-sheet')}
             />
-            <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
             <Row title="Agents" icon={Bot} onPress={() => router.push('/settings/agents')} />
             {hasSidebar ? null : (
               <Row

@@ -1,4 +1,4 @@
-import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
+import type { UnfinishedCode, UnfinishedCodeList, UnfinishedCodePush } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { focusManager, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -148,6 +148,15 @@ test('coming back to the window does not look through a computer again', async (
   expect(asked()).toEqual(['desk']);
 });
 
+test('an older hub says that it needs an update, and no button asks it again', async () => {
+  known.nodes = [computer('desk', { capabilities: ['agent'] })];
+  hub.respond('get', '/unfinished-code', () => problem(404, { detail: 'no route for GET' }));
+  await open();
+  expect(await on('desk').findByText('The hub needs an update for this.')).toBeOnTheScreen();
+  expect(screen.queryByText(/no route/i)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ask desk again' })).toBeNull();
+});
+
 test('a row leads to an agent and to a terminal in its folder', async () => {
   known.nodes = known.nodes.slice(0, 1);
   const session = agents.session({ title: 'Fix the cart' });
@@ -268,7 +277,7 @@ test('a long list begins with the newest', async () => {
   await open();
   expect(await screen.findByText('b4')).toBeOnTheScreen();
   expect(screen.queryByText('b5')).toBeNull();
-  fireEvent.press(screen.getByRole('button', { name: 'Show all 7 of shop on desk' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Show 2 more, shop on desk' }));
   expect(await screen.findByText('b6')).toBeOnTheScreen();
 });
 

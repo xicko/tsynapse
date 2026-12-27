@@ -2,6 +2,8 @@ import type { Device } from '@tsynapse/api';
 import { PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { useDevice } from './devices-queries';
 
 type ComputerNameProps = {
@@ -10,7 +12,9 @@ type ComputerNameProps = {
 };
 
 export function ComputerName({ deviceId, summary }: ComputerNameProps) {
-  const { data: device } = useDevice(deviceId);
+  const query = useDevice(deviceId);
+  useTellMissing(query, 'name of the computer');
+  const device = query.data;
   return (
     <XStack items="center" gap="$3" minH="$true">
       <PlatformIcon platform={device?.os ?? ''} />

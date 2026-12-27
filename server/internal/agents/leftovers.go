@@ -90,15 +90,8 @@ func sessionIn(folder string, workplaces []store.ListAgentWorkplacesRow) string 
 func toLeftover(worktree nodelink.AgentLeftover) AgentLeftover {
 	return AgentLeftover{
 		Folder: worktree.Folder, Repository: worktree.Repository, Branch: worktree.Branch, ChangedAt: worktree.ChangedAt,
-		SizeBytes: atLeastZero(worktree.SizeBytes), Files: max(worktree.Files, 0), Commits: atLeastZero(worktree.Commits),
+		SizeBytes: counted(worktree.SizeBytes), Files: max(worktree.Files, 0), Commits: counted(worktree.Commits),
 		Ignored: namesOfIgnored(worktree.Ignored), IgnoredCount: max(worktree.IgnoredCount, 0),
 		Locked: worktree.Locked, Unread: worktree.Unread,
 	}
-}
-
-func atLeastZero(told *int64) *int64 {
-	if told == nil {
-		return nil
-	}
-	return new(max(*told, 0))
 }

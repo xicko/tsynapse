@@ -78,8 +78,8 @@ export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeCho
           <Checkbox
             label="In a worktree of its own"
             explanation="On a new branch, without files that are not committed, such as .env."
-            chosen={branch !== undefined}
-            onPress={() => onChange(branch === undefined ? first : undefined)}
+            value={branch !== undefined}
+            onChange={(wanted) => onChange(wanted ? first : undefined)}
           />
         ) : null}
         <Reveal open={branch !== undefined && branches.length > 0}>

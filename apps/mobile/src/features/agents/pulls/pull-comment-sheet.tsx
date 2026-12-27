@@ -1,6 +1,6 @@
 import { Send } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import { BottomSheet, scale } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -19,7 +19,7 @@ const commentLimit = 16_000;
 
 type CommentRequest = PullPlace & { readonly isPublic: boolean };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'pull-comment-sheet': SheetDefinition<{ payload: CommentRequest }>;
   }
@@ -58,7 +58,7 @@ function CommentForm(request: CommentRequest) {
           onSubmit={send}
           error={form.problems.text}
           maxLength={commentLimit}
-          minH={96}
+          minH={scale.size[9]}
           tallest={240}
         />
         <Text fontSize="$2" color="$textMuted">

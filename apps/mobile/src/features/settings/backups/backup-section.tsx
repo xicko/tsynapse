@@ -1,10 +1,10 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
-import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
+import { Group, Problem, Row, Section } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { explains } from '@/explained/explained-sheet';
+import { SavedDataNotes } from '@/queries/query-view';
 import { useProblem } from '@/queries/use-problem';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
@@ -37,7 +37,7 @@ export function BackupSection() {
   const unknown = { detail: problem ? 'No data' : 'Reading…' };
   return (
     <Section label="Backups" onInfo={explains('backups')}>
-      {problem ? <StaleNotice message={problem} onRetry={() => void refetch()} /> : null}
+      <SavedDataNotes query={backups} inGap="$2" />
       <Group>
         <FactLine title="Last backup" fact={state ? lastBackup(state, now) : unknown} />
         <FactLine title="Last copy elsewhere" fact={state ? lastCopy(state, now) : unknown} />

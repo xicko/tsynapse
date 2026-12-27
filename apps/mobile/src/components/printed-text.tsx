@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -7,6 +7,7 @@ import { PlainText } from '@/features/agents/text/plain-text-view';
 const firstLength = 4_000;
 const growth = 5;
 const longestLine = 500;
+const above = ['character above', 'characters above'] as const;
 
 function startOfTail(printed: string, length: number): number {
   const cut = printed.length - length;
@@ -22,9 +23,12 @@ export function PrintedText({ children }: { readonly children: string }) {
   return (
     <YStack gap="$2">
       {hidden > 0 ? (
-        <Button self="flex-start" onPress={() => setLength(length * growth)}>
-          {`Show more (${hidden.toLocaleString()} characters above)`}
-        </Button>
+        <ShowMore
+          more={hidden}
+          step={length * (growth - 1)}
+          unit={above}
+          onPress={() => setLength(length * growth)}
+        />
       ) : null}
       <PlainText code fontSize="$2" color={shown ? '$color' : '$textMuted'}>
         {shown || 'No output'}
