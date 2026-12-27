@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentHelper, AgentHelperStep } from '@tsynapse/api';
 
 import type { RingState } from '@tsynapse/ui';
@@ -5,11 +6,11 @@ import type { RingState } from '@tsynapse/ui';
 import { titleOf, type StepTitle } from '../sessions/steps/words';
 
 export function helpersWork(count: number): string {
-  return count === 1 ? '1 helper works' : `${count.toLocaleString('en')} helpers work`;
+  return plural(count, { one: '# helper works', other: '# helpers work' });
 }
 
 export function stepsText(count: number): string {
-  return `${count.toLocaleString('en')} ${count === 1 ? 'step' : 'steps'}`;
+  return plural(count, { one: '# step', other: '# steps' });
 }
 
 type Named = { readonly description?: string; readonly kind?: string };

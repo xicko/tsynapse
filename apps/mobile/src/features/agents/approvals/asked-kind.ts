@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentApproval } from '@tsynapse/api';
 
 type Kind = NonNullable<AgentApproval['kind']>;
@@ -17,7 +18,10 @@ export function whatWaits(approval: AgentApproval): string {
   const { tool, questions = [] } = approval;
   switch (kindOf(approval)) {
     case 'question':
-      return questions.length > 1 ? `${questions.length} questions` : 'A question';
+      return plural(Math.max(questions.length, 1), {
+        one: 'A question',
+        other: '# questions',
+      });
     case 'plan':
       return 'A plan';
     case 'permission':

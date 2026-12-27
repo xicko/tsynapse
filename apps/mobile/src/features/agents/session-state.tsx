@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
@@ -39,8 +40,8 @@ function limitLabel(resetsAt: string | undefined, now: number): string {
 function idleState({ background = 0, role }: AgentSession) {
   const idle = role === 'worker' ? rests : states.idle;
   if (background === 0) return idle;
-  const tasks = background === 1 ? 'task runs' : 'tasks run';
-  return { ...idle, label: `${idle.label}, ${background} ${tasks} on` };
+  const goingOn = plural(background, { one: '# task runs on', other: '# tasks run on' });
+  return { ...idle, label: `${idle.label}, ${goingOn}` };
 }
 
 function stateOf({ session, standstill, now }: SessionStateProps) {

@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
 import { Button, Card, Text } from '@tsynapse/ui';
@@ -63,7 +63,10 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
         ))}
         {failed.length > 0 ? (
           <Button onPress={() => onTryAgain(failed)}>
-            {failed.length === 1 ? 'Try the failed one again' : 'Try the failed ones again'}
+            {plural(failed.length, {
+              one: 'Try the failed one again',
+              other: 'Try the failed ones again',
+            })}
           </Button>
         ) : null}
         <Button look="outline" onPress={() => router.dismissTo('/agents')}>

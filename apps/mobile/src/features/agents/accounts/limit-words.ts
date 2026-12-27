@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type {
   AgentAccount,
   AgentAccountCredits,
@@ -142,7 +142,7 @@ export function placesShown(
   places: readonly AgentAccountPlace[],
   nodes: readonly Known[] | undefined,
 ) {
-  if (!nodes) return places.length === 1 ? 'On 1 computer' : `On ${places.length} computers`;
+  if (!nodes) return plural(places.length, { one: 'On # computer', other: 'On # computers' });
   const names = places.map(({ nodeId }) => {
     const node = nodes.find(({ id }) => id === nodeId);
     if (!node) return 'a computer that is gone';

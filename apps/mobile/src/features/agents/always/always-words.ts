@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type { AgentApproval, AgentApprovalRule } from '@tsynapse/api';
 
 import { timeAgo, timeUntil } from '@/time/format-time';
@@ -51,8 +51,9 @@ export function placeOf({ place, folder, policy }: AgentApprovalRule, computer: 
 }
 
 export function usesOf({ uses, usedAt, endsAt }: AgentApprovalRule, now: number): string {
-  const used = usedAt
-    ? `Used ${uses === 1 ? 'once' : `${uses} times`}, last ${timeAgo(usedAt, now)}`
+  const last = usedAt && timeAgo(usedAt, now);
+  const used = last
+    ? plural(uses, { one: `Used once, last ${last}`, other: `Used # times, last ${last}` })
     : 'Not used yet';
   return `${used} · asks again ${timeUntil(endsAt, now)}`;
 }

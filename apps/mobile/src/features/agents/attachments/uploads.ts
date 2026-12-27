@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { ApiError, type Api } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
@@ -139,7 +140,10 @@ export function attach(place: Place, picked: readonly Picked[]): void {
   if (tooMany.length > 0) {
     showToast({
       title: `Up to ${mostAttachments} pictures and files go at once`,
-      message: `${tooMany.length} of them ${tooMany.length === 1 ? 'was' : 'were'} not added.`,
+      message: plural(tooMany.length, {
+        one: '# of them was not added.',
+        other: '# of them were not added.',
+      }),
       tone: 'warning',
     });
   }

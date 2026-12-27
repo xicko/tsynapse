@@ -1,11 +1,12 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentTodo } from '@tsynapse/api';
 
-import { countOf } from '../projects/project-words';
 import { revealHidden } from '../text/plain-text';
 
 export const todosTitle = 'Left for you';
 
-export const leftWords = (count: number): string => `${countOf(count, 'thing')} left for you`;
+export const leftWords = (count: number): string =>
+  plural(count, { one: '# thing left for you', other: '# things left for you' });
 
 export const kindWords = { question: 'Question', try: 'To try', do: 'To do' } as const;
 

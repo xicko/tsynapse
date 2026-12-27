@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { EyeOff } from '@tamagui/lucide-icons';
 import { Group, Row, Section, withoutPicture } from '@tsynapse/ui';
 
@@ -8,7 +9,6 @@ import { openProject } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
 
 import { useHiddenProjects } from './project-queries';
-import { countOf } from './project-words';
 
 export function HiddenProjects() {
   const query = useHiddenProjects(true);
@@ -18,7 +18,7 @@ export function HiddenProjects() {
     <LatePart
       isHere={projects.length > 0}
       label="Hidden projects"
-      detail={`Show ${countOf(projects.length, 'project')}`}
+      detail={plural(projects.length, { one: 'Show # project', other: 'Show # projects' })}
       icon={EyeOff}
       pb="$4"
     >
@@ -29,7 +29,10 @@ export function HiddenProjects() {
               key={id}
               title={revealHidden(name)}
               icon={withoutPicture('a list of projects, all the same')}
-              detail={countOf(workers.total + others.total + (manager ? 1 : 0), 'conversation')}
+              detail={plural(workers.total + others.total + (manager ? 1 : 0), {
+                one: '# conversation',
+                other: '# conversations',
+              })}
               onPress={() => openProject(id)}
             />
           ))}

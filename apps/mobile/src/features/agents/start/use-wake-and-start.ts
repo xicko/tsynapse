@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { captionOf } from '@/features/devices/waking/wake-then-button';
 
@@ -39,9 +39,13 @@ export function useWakeAndStart(wish: StartWish): WakingToStart {
 }
 
 export function startCaption(waking: WakingToStart, count: number): string {
-  const several = count > 1;
-  if (!waking.needed && !waking.waiting) return several ? t`Start ${count} agents` : t`Start`;
-  return several
-    ? captionOf(waking, t`Wake and start ${count} agents`, t`Start ${count} agents when it is on`)
-    : captionOf(waking, t`Wake and start`, t`Start when it is on`);
+  const agents = Math.max(count, 1);
+  if (!waking.needed && !waking.waiting) {
+    return plural(agents, { one: 'Start', other: 'Start # agents' });
+  }
+  return captionOf(
+    waking,
+    plural(agents, { one: 'Wake and start', other: 'Wake and start # agents' }),
+    plural(agents, { one: 'Start when it is on', other: 'Start # agents when it is on' }),
+  );
 }

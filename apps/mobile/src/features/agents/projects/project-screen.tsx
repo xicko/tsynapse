@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn, Group, Section, Text } from '@tsynapse/ui';
@@ -32,7 +33,6 @@ import { useProject, useProjectSessions } from './project-queries';
 import { ProjectSessionRow } from './project-session-row';
 import { ProjectSessionsShape } from './project-sessions-shape';
 import { ProjectUsage, useProjectUsage } from './project-usage';
-import { countOf } from './project-words';
 import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
@@ -167,7 +167,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
             isHere={approvals.length > 0}
             isExpected={requests > 0}
             label="Needs your answer"
-            detail={`Show ${countOf(requests, 'request')}`}
+            detail={plural(requests, { one: 'Show # request', other: 'Show # requests' })}
             icon={Bot}
             inGap="$5"
           >

@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 
 import { BottomSheet, scale, Text } from '@tsynapse/ui';
@@ -44,9 +44,11 @@ function useWaitsForTurn(session: AgentSession): boolean {
 }
 
 function commentsLeft(count: number): string {
-  return count === 1
-    ? 'Your comment on a line is not sent with this. Send it first when it still matters.'
-    : `Your ${count} comments on lines are not sent with this. Send them first when they still matter.`;
+  return plural(count, {
+    one: 'Your comment on a line is not sent with this. Send it first when it still matters.',
+    other:
+      'Your # comments on lines are not sent with this. Send them first when they still matter.',
+  });
 }
 
 function PublishForm({ session: opened, offered }: PublishRequest) {

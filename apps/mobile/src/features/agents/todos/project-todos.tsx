@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { ListTodo } from '@tamagui/lucide-icons';
 import { Section } from '@tsynapse/ui';
@@ -5,8 +6,6 @@ import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 
 import { LatePart } from '@/queries/late-part';
-
-import { countOf } from '../projects/project-words';
 
 import { TodoList } from './todo-list';
 import { useOpenTodos } from './todo-queries';
@@ -24,7 +23,7 @@ export function ProjectTodos({ project }: { readonly project: AgentProject }) {
       isHere={todos.length > 0}
       isExpected={known > 0}
       label={todosTitle}
-      detail={`Show ${countOf(known, 'thing')}`}
+      detail={plural(known, { one: 'Show # thing', other: 'Show # things' })}
       icon={ListTodo}
       inGap="$5"
     >

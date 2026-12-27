@@ -1,4 +1,4 @@
-import { plural } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { apiUrl, type AgentAttachment } from '@tsynapse/api';
 
 import { inAList } from '@/language/in-a-list';
@@ -38,8 +38,9 @@ export function describeAttachments(
 ): string {
   const pictures = attachments.filter(({ mediaType }) => isShown(mediaType)).length;
   const files = attachments.length - pictures;
-  return inAList([
-    ...(pictures > 0 ? [plural(pictures, { one: '# picture', other: '# pictures' })] : []),
-    ...(files > 0 ? [plural(files, { one: '# file', other: '# files' })] : []),
-  ]);
+  const picturesText = plural(pictures, { one: '# picture', other: '# pictures' });
+  const filesText = plural(files, { one: '# file', other: '# files' });
+  if (pictures > 0 && files > 0) return t`${picturesText} and ${filesText}`;
+  if (pictures > 0) return picturesText;
+  return files > 0 ? filesText : '';
 }

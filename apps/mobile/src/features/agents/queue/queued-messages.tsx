@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
@@ -113,10 +114,10 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
     );
   };
 
-  const next =
-    queued.length === 1
-      ? 'Goes out after this turn'
-      : `${queued.length} messages, one after each turn`;
+  const next = plural(queued.length, {
+    one: 'Goes out after this turn',
+    other: '# messages, one after each turn',
+  });
   const expected = away && session.state === 'idle' ? `Waits until ${computer} is back` : next;
   const note = data?.held ? describeHeld(data.held, computer) : expected;
 

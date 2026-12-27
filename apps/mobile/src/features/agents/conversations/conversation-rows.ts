@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentConversationMessage, AgentEvent } from '@tsynapse/api';
 
 import { timelineRows, type StoredRow } from '../sessions/timeline-rows';
@@ -28,4 +29,5 @@ export function conversationRows(
   });
 }
 
-export const usedText = (tools: number) => (tools === 1 ? 'Used a tool' : `Used ${tools} tools`);
+export const usedText = (tools: number) =>
+  plural(tools, { one: 'Used a tool', other: 'Used # tools' });

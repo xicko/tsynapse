@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { Badge, Group, Reveal, Row, RowButton, Text } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
@@ -21,7 +22,7 @@ function stateOf(questions: readonly AgentSession[]) {
   const waiting = questions.filter(({ state }) => state === 'waiting').length;
   if (waiting > 0) {
     return {
-      label: `${waiting} ${waiting === 1 ? 'waits' : 'wait'}`,
+      label: plural(waiting, { one: '# waits', other: '# wait' }),
       color: '$warningText',
     } as const;
   }

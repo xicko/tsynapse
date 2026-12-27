@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentMorning, AgentSession } from '@tsynapse/api';
 
 export type MorningPart = {
@@ -30,14 +31,14 @@ export function morningParts({ items }: AgentMorning): readonly MorningPart[] {
 }
 
 export function morningWords({ finished, failed, waiting, working }: AgentMorning): string {
-  const parts = [
-    [finished, 'finished'],
-    [failed, 'failed'],
-    [waiting, waiting === 1 ? 'waits for your answer' : 'wait for your answer'],
-    [working, 'not done yet'],
-  ] as const;
-  return parts
-    .filter(([count]) => count > 0)
-    .map(([count, words]) => `${count} ${words}`)
-    .join(' · ');
+  const waits = plural(waiting, {
+    one: '# waits for your answer',
+    other: '# wait for your answer',
+  });
+  return [
+    ...(finished > 0 ? [t`${finished} finished`] : []),
+    ...(failed > 0 ? [t`${failed} failed`] : []),
+    ...(waiting > 0 ? [waits] : []),
+    ...(working > 0 ? [t`${working} not done yet`] : []),
+  ].join(' · ');
 }

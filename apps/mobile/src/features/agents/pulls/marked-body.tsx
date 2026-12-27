@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Text } from '@tsynapse/ui';
 import { useMemo } from 'react';
 import { YStack } from 'tamagui';
@@ -22,9 +23,10 @@ export function MarkedBody({ children }: { readonly children: string }) {
       {more}
       {notes > 0 ? (
         <Text fontSize="$1" color="$textMuted">
-          {notes === 1
-            ? 'One note is left out, which GitHub hides, too.'
-            : `${notes} notes are left out, which GitHub hides, too.`}
+          {plural(notes, {
+            one: 'One note is left out, which GitHub hides, too.',
+            other: '# notes are left out, which GitHub hides, too.',
+          })}
         </Text>
       ) : null}
     </YStack>

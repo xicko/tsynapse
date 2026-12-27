@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
 import { Card, Group, Row, Section, Text, withoutPicture } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
@@ -58,7 +59,7 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
       <Card gap="$4" testID="computer-load">
         <DivisionBar
           title="Processor"
-          whole={count === 1 ? '1 thread' : `${count} threads`}
+          whole={plural(count, { one: '# thread', other: '# threads' })}
           division={processorDivision(load)}
         />
         <DivisionBar

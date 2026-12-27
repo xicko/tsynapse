@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 
 import { isRunning } from '../overview/arrange-sessions';
@@ -21,9 +22,6 @@ export function withoutMarks(markdown: string): string {
   );
 }
 
-export const countOf = (count: number, one: string, many = `${one}s`): string =>
-  `${count} ${count === 1 ? one : many}`;
-
 export const isLoneSession = ({ kind }: Pick<AgentProject, 'kind'>): boolean => kind === 'session';
 
 export function hasOthers({ workers, others }: Pick<AgentProject, 'workers' | 'others'>): boolean {
@@ -35,14 +33,22 @@ export function isProjectRunning({ manager, workers, others }: AgentProject): bo
 }
 
 export function crewText({ workers, others }: Pick<AgentProject, 'workers' | 'others'>): string {
-  if (workers.total === 0) return others.total > 0 ? countOf(others.total, 'more agent') : '';
-  const crew = countOf(workers.total, 'worker');
-  return others.total > 0 ? `${crew}, ${others.total} more` : crew;
+  const more = others.total;
+  if (workers.total === 0) {
+    return more > 0 ? plural(more, { one: '# more agent', other: '# more agents' }) : '';
+  }
+  return more > 0
+    ? plural(workers.total, { one: `# worker, ${more} more`, other: `# workers, ${more} more` })
+    : plural(workers.total, { one: '# worker', other: '# workers' });
 }
 
 export function workingText({ workers, others }: Pick<AgentProject, 'workers' | 'others'>) {
-  if (workers.atWork > 0) return `${countOf(workers.atWork, 'worker')} at work`;
-  if (others.atWork > 0) return `${countOf(others.atWork, 'more agent')} at work`;
+  if (workers.atWork > 0) {
+    return plural(workers.atWork, { one: '# worker at work', other: '# workers at work' });
+  }
+  if (others.atWork > 0) {
+    return plural(others.atWork, { one: '# more agent at work', other: '# more agents at work' });
+  }
   return undefined;
 }
 

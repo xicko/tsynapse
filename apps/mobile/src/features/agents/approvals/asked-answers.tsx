@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentAnswer, AgentAttachment, AgentQuestion } from '@tsynapse/api';
 import { View, YStack } from 'tamagui';
 
@@ -31,7 +32,10 @@ function Answer({ words, ids, attachments }: AnswerProps) {
       ) : null}
       {unseen > 0 ? (
         <PlainText fontSize="$2" color="$textMuted">
-          {unseen === 1 ? 'With a picture or file' : `With ${unseen} pictures or files`}
+          {plural(unseen, {
+            one: 'With a picture or file',
+            other: 'With # pictures or files',
+          })}
         </PlainText>
       ) : null}
     </>
