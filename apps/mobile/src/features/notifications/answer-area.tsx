@@ -13,6 +13,7 @@ import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { useAnswer } from './answer-queries';
 import { wordsFor } from './answer-words';
+import { ChatAround } from './chat-around';
 import { appNameOf, headingOf } from './notification-text';
 import { offerOf, type Offer } from './same-message';
 
@@ -97,6 +98,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
       <Text fontSize="$2" color="$textMuted">
         {`On ${deviceName ?? 'the phone'}`}
       </Text>
+      {answerable ? <ChatAround notificationId={notificationId} /> : null}
       {answerable ? (
         <FieldWithEnd
           label={`Answer ${headingOf(notification)}`}

@@ -1,4 +1,5 @@
-import type { AnswerResult } from '@tsynapse/api';
+import type { AnswerResult, Chat } from '@tsynapse/api';
+import { useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -10,6 +11,20 @@ type Answer = {
   readonly key: string;
   readonly body: { readonly text: string } | { readonly button: string };
 };
+
+export function useChat(notificationId: string) {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: notificationKeys.chat(notificationId),
+    queryFn: ({ signal }): Promise<Chat> =>
+      unwrap(
+        api.GET('/notifications/{notificationId}/chat', {
+          params: { path: { notificationId } },
+          signal,
+        }),
+      ),
+  });
+}
 
 export function useAnswer(notificationId: string) {
   const { api } = useHub();

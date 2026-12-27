@@ -1,6 +1,7 @@
 import { agentAnswers } from './agents.ts';
 import type { EveryAnswer } from './answer-types.ts';
 import { batteryAnswers } from './battery.ts';
+import { chatAnswers } from './chat.ts';
 import { conversationAnswers } from './conversations.ts';
 import { dayAnswers } from './days.ts';
 import { answersOfOneDevice, deviceAnswers } from './devices.ts';
@@ -19,6 +20,7 @@ export const answersOfOne: Readonly<Record<string, unknown>> = answersOfOneDevic
 export const everyAnswer: EveryAnswer = {
   ...agentAnswers,
   ...batteryAnswers,
+  ...chatAnswers,
   ...conversationAnswers,
   ...dayAnswers,
   ...deviceAnswers,

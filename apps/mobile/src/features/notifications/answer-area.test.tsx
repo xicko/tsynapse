@@ -1,4 +1,4 @@
-import type { AnswerResult, Notification } from '@tsynapse/api';
+import type { AnswerResult, ChatLine, Notification } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -25,13 +25,14 @@ const chat: Notification = {
 const field = () => screen.getByLabelText('Answer Ann');
 const answers = () => hub.requests.filter(({ path }) => path.endsWith('/answers'));
 
-function show(notification: Notification = chat) {
+function show(notification: Notification = chat, lines: readonly ChatLine[] = []) {
   hub.answer('get', '/devices', {
     items: [
       createDevice({ id: 'phone', displayName: 'My phone' }),
       createDevice({ id: 'old', displayName: 'Old phone' }),
     ],
   });
+  hub.answer('get', '/notifications/{notificationId}/chat', { items: lines });
   renderWithHub(hub, <AnswerArea notification={notification} />);
 }
 
@@ -127,4 +128,31 @@ test('nothing is offered for a notification that cannot be answered', () => {
   show({ ...chat, answerable: false, buttons: [] });
   expect(screen.queryByLabelText('Answer Ann')).toBeNull();
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+const line = (id: string, sender: string, body: string): ChatLine => ({
+  id,
+  sender,
+  body,
+  postedAt: '2026-01-02T03:00:00Z',
+});
+
+test('the chat stands above the field: what came later, or else what came before', async () => {
+  const opened = line('n1', 'Ann', 'At six?');
+  show(chat, [line('n0', 'Ben', 'When do we meet?'), opened, line('n2', 'Ben', 'At seven!')]);
+  expect(await screen.findByText('Later in this chat')).toBeOnTheScreen();
+  expect(screen.getByText(/At seven!/)).toBeOnTheScreen();
+  expect(screen.queryByText(/When do we meet/)).toBeNull();
+  screen.unmount();
+  show({ ...chat, id: 'n2' }, [opened, line('n2', 'Ben', 'At seven!')]);
+  expect(await screen.findByText('Earlier in this chat')).toBeOnTheScreen();
+  expect(screen.getByText(/At six/)).toBeOnTheScreen();
+  expect(screen.queryByText(/At seven/)).toBeNull();
+});
+
+test('a message that stands alone has nothing above its field', async () => {
+  show(chat, [line('n1', 'Ann', 'At six?')]);
+  await waitFor(() => expect(hub.requests.some(({ path }) => path.endsWith('/chat'))).toBe(true));
+  expect(await screen.findByText('On My phone')).toBeOnTheScreen();
+  expect(screen.queryByText(/in this chat$/)).toBeNull();
 });

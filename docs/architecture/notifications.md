@@ -40,6 +40,7 @@ any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- tak
 - **Never late.** What the phone does not fetch within 20 seconds is thrown away. An answer to a chat of an hour ago would come as a surprise.
 - **Never twice.** Each answer has an `Idempotency-Key` from the app that asks, and the phone gets it once. When the phone fetched it and then said nothing more, the app says that nobody knows if it was sent.
 - **The text is in memory only,** until the phone fetched it, and never in a log. The audit log says who answered on which phone and how it ended.
+- **The chat stands above the field.** The hub finds the last six messages of the same chat among what it stored, by the key that the phone gives to all of them. When something came after the opened message, the app shows that instead of what came before, so nobody answers an old question.
 
 ## A summary by an agent
 

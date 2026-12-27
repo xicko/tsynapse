@@ -3,6 +3,8 @@ export const notificationKeys = {
   list: (filter: object) => ['notifications', 'list', filter],
   details: ['notifications', 'detail'],
   detail: (notificationId: string) => ['notifications', 'detail', notificationId],
+  chats: ['notifications', 'chat'],
+  chat: (notificationId: string) => ['notifications', 'chat', notificationId],
   answer: (notificationId: string) => ['notifications', 'answer', notificationId],
   putAway: ['notifications', 'put-away'],
   senders: ['notifications', 'senders'],
