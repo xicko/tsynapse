@@ -139,6 +139,50 @@ func TestAWorktreeGoesOnlyWhenNothingIsLost(t *testing.T) {
 	}
 }
 
+func TestAWorktreeWaitsForWhoReadsInIt(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.judges(nil)
+	b.makesWorktrees()
+	b.linked(workshop)
+	id := b.start(apart())[0].ID
+	b.compared(id)
+	b.deliver(id, said(1, "the parser is done"), state(2, 1, stateIdle))
+	asked := b.answerWith(nodelink.MethodAgentRemoveWorktree, nodelink.AgentWorktreeLeft{Removed: true}, nil)
+	refuses := func(reason error) {
+		t.Helper()
+		response := b.phone.Post("/agent-sessions/"+id+"/remove-worktree", map[string]any{"force": true})
+		coretest.WantStatus(t, response.Code, http.StatusConflict)
+		if problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); problem.Detail != reason.Error() || len(*asked) != 0 {
+			t.Fatalf("the removal says %q after %d questions to the node", problem.Detail, len(*asked))
+		}
+	}
+
+	events := b.events(id)
+	answer := events[slices.IndexFunc(events, func(event AgentEvent) bool { return event.Text == "the parser is done" })].Sequence
+	opinion := b.judging(id, "codex", map[string]any{"sequence": answer}).SessionID
+	b.opines(opinion)
+	refuses(errWorktreeJudged)
+	b.deliver(opinion, said(3, "I agree."), state(4, 1, stateIdle))
+
+	readsIn := func(folder string) string {
+		t.Helper()
+		place := target(workshop)
+		place["directory"] = folder
+		response := b.laptop.Post("/agent-sessions", map[string]any{"prompt": "read it", "approvalPolicy": readOnlyPolicy, "targets": []any{place}})
+		coretest.WantStatus(t, response.Code, http.StatusCreated)
+		return coretest.Decode[AgentSessionList](t, response.Body.Bytes()).Items[0].ID
+	}
+	reader := readsIn(apartFolder + "/server")
+	refuses(errWorktreeShared)
+	b.deliver(reader, state(1, 1, stateIdle))
+
+	readsIn("/work")
+	if status, removal := b.removeWorktree(id, true); status != http.StatusOK || !removal.Removed {
+		t.Fatalf("after the readers the answer is %d, %+v", status, removal)
+	}
+}
+
 func TestAnIgnoredFileAloneNeedsAYes(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

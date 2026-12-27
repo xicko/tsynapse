@@ -159,10 +159,9 @@ SELECT id, node_id FROM agent_sessions
 WHERE state = 'starting' AND begun_by <> '' AND run = 1 AND node_event = 0 AND node_instance = ''
 ORDER BY id;
 
--- name: ListWritingAgentSessions :many
+-- name: ListAgentSessionsInFolders :many
 SELECT * FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id')
-    AND approval_policy <> 'read_only'
     AND NOT is_question
     AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
         SELECT 1 FROM agent_messages

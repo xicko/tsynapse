@@ -169,7 +169,7 @@ func (s *Service) clearWorktree(ctx context.Context, caller identity.Caller, ses
 	case !isResting(session.State):
 		return nodelink.AgentWorktreeLeft{}, errWorktreeInUse
 	}
-	if err := s.keepsNoWriter(ctx, session); err != nil {
+	if err := s.keepsNobody(ctx, session); err != nil {
 		return nodelink.AgentWorktreeLeft{}, err
 	}
 	left, err := s.askForRemoval(ctx, session, nodelink.AgentWorktreeRemoval{Look: true})

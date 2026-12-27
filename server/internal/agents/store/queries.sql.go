@@ -3758,6 +3758,119 @@ func (q *Queries) ListAgentSessionsAtWork(ctx context.Context) ([]AgentSession, 
 	return items, nil
 }
 
+const listAgentSessionsInFolders = `-- name: ListAgentSessionsInFolders :many
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, is_question, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision, project_id, project_chosen, is_worker, forked_from, forked_at, tokens_counted_at, asked_login, asked_tags, opinion_of, opinion_at, opinion_on, conversation_from FROM agent_sessions
+WHERE node_id = $1
+    AND NOT is_question
+    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
+        SELECT 1 FROM agent_messages
+        WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting' AND agent_messages.after_turn
+            AND agent_messages.created_at > $2
+    )))
+ORDER BY id
+`
+
+type ListAgentSessionsInFoldersParams struct {
+	NodeID      string
+	QueuedAfter time.Time
+}
+
+func (q *Queries) ListAgentSessionsInFolders(ctx context.Context, arg ListAgentSessionsInFoldersParams) ([]AgentSession, error) {
+	rows, err := q.db.Query(ctx, listAgentSessionsInFolders, arg.NodeID, arg.QueuedAfter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentSession{}
+	for rows.Next() {
+		var i AgentSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.NodeID,
+			&i.Provider,
+			&i.Directory,
+			&i.Title,
+			&i.Prompt,
+			&i.Model,
+			&i.ApprovalPolicy,
+			&i.State,
+			&i.ResumeToken,
+			&i.Failure,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
+			&i.AgentIdle,
+			&i.Unanswered,
+			&i.LastTool,
+			&i.QuietSince,
+			&i.ToldQuiet,
+			&i.ToldAway,
+			&i.RequestKey,
+			&i.Position,
+			&i.Pinned,
+			&i.RemovedThrough,
+			&i.Continues,
+			&i.ContinueAt,
+			&i.ContinueTold,
+			&i.Background,
+			&i.IsQuestion,
+			&i.Attachments,
+			&i.Plan,
+			&i.WorktreeFrom,
+			&i.WorktreeDirectory,
+			&i.WorktreeBranch,
+			&i.WorktreeRemoved,
+			&i.Effort,
+			&i.BegunModel,
+			&i.BegunEffort,
+			&i.BegunPolicy,
+			&i.SettingsEvent,
+			&i.RoomUsed,
+			&i.RoomSize,
+			&i.RunningModel,
+			&i.RunningEffort,
+			&i.QueueHeld,
+			&i.Archived,
+			&i.Tasks,
+			&i.SeenThrough,
+			&i.RunningPolicy,
+			&i.WithoutAuto,
+			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
+			&i.Helpers,
+			&i.HelpersRevision,
+			&i.ProjectID,
+			&i.ProjectChosen,
+			&i.IsWorker,
+			&i.ForkedFrom,
+			&i.ForkedAt,
+			&i.TokensCountedAt,
+			&i.AskedLogin,
+			&i.AskedTags,
+			&i.OpinionOf,
+			&i.OpinionAt,
+			&i.OpinionOn,
+			&i.ConversationFrom,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentSessionsThatGoOn = `-- name: ListAgentSessionsThatGoOn :many
 SELECT id FROM agent_sessions
 WHERE continues <> '' AND state IN ('idle', 'failed')
@@ -5807,120 +5920,6 @@ ORDER BY id
 
 func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession, error) {
 	rows, err := q.db.Query(ctx, listWorkingAgentSessions)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []AgentSession{}
-	for rows.Next() {
-		var i AgentSession
-		if err := rows.Scan(
-			&i.ID,
-			&i.GroupID,
-			&i.NodeID,
-			&i.Provider,
-			&i.Directory,
-			&i.Title,
-			&i.Prompt,
-			&i.Model,
-			&i.ApprovalPolicy,
-			&i.State,
-			&i.ResumeToken,
-			&i.Failure,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.EndedAt,
-			&i.Run,
-			&i.NodeInstance,
-			&i.NodeEvent,
-			&i.LastSequence,
-			&i.AgentIdle,
-			&i.Unanswered,
-			&i.LastTool,
-			&i.QuietSince,
-			&i.ToldQuiet,
-			&i.ToldAway,
-			&i.RequestKey,
-			&i.Position,
-			&i.Pinned,
-			&i.RemovedThrough,
-			&i.Continues,
-			&i.ContinueAt,
-			&i.ContinueTold,
-			&i.Background,
-			&i.IsQuestion,
-			&i.Attachments,
-			&i.Plan,
-			&i.WorktreeFrom,
-			&i.WorktreeDirectory,
-			&i.WorktreeBranch,
-			&i.WorktreeRemoved,
-			&i.Effort,
-			&i.BegunModel,
-			&i.BegunEffort,
-			&i.BegunPolicy,
-			&i.SettingsEvent,
-			&i.RoomUsed,
-			&i.RoomSize,
-			&i.RunningModel,
-			&i.RunningEffort,
-			&i.QueueHeld,
-			&i.Archived,
-			&i.Tasks,
-			&i.SeenThrough,
-			&i.RunningPolicy,
-			&i.WithoutAuto,
-			&i.BegunBy,
-			&i.HandsOver,
-			&i.HandedFrom,
-			&i.HandedFor,
-			&i.ChainID,
-			&i.Helpers,
-			&i.HelpersRevision,
-			&i.ProjectID,
-			&i.ProjectChosen,
-			&i.IsWorker,
-			&i.ForkedFrom,
-			&i.ForkedAt,
-			&i.TokensCountedAt,
-			&i.AskedLogin,
-			&i.AskedTags,
-			&i.OpinionOf,
-			&i.OpinionAt,
-			&i.OpinionOn,
-			&i.ConversationFrom,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listWritingAgentSessions = `-- name: ListWritingAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, is_question, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision, project_id, project_chosen, is_worker, forked_from, forked_at, tokens_counted_at, asked_login, asked_tags, opinion_of, opinion_at, opinion_on, conversation_from FROM agent_sessions
-WHERE node_id = $1
-    AND approval_policy <> 'read_only'
-    AND NOT is_question
-    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
-        SELECT 1 FROM agent_messages
-        WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting' AND agent_messages.after_turn
-            AND agent_messages.created_at > $2
-    )))
-ORDER BY id
-`
-
-type ListWritingAgentSessionsParams struct {
-	NodeID      string
-	QueuedAfter time.Time
-}
-
-func (q *Queries) ListWritingAgentSessions(ctx context.Context, arg ListWritingAgentSessionsParams) ([]AgentSession, error) {
-	rows, err := q.db.Query(ctx, listWritingAgentSessions, arg.NodeID, arg.QueuedAfter)
 	if err != nil {
 		return nil, err
 	}
