@@ -4,6 +4,8 @@ import { File, FileImage, FileText, PanelsTopLeft } from '@tamagui/lucide-icons'
 import type { ItemGroup } from '@/queries/grouped-list';
 import { dayName, timeInDay } from '@/time/format-time';
 
+import { revealHidden } from '../text/plain-text';
+
 const kinds = {
   page: { word: 'Page', icon: PanelsTopLeft },
   document: { word: 'Document', icon: FileText },
@@ -13,9 +15,13 @@ const kinds = {
 
 export const iconOf = ({ kind }: AgentArtifact) => kinds[kind].icon;
 
-export function detailOf({ kind, at, recipient }: AgentArtifact, now: number): string {
-  const what = recipient ? `File for ${recipient}` : kinds[kind].word;
-  return `${what} · ${timeInDay(at, now)}`;
+export function partsOf(artifact: AgentArtifact, now: number): readonly string[] {
+  const { kind, at, recipient, sessionTitle } = artifact;
+  return [
+    recipient ? `File for ${recipient}` : kinds[kind].word,
+    ...(sessionTitle ? [revealHidden(sessionTitle)] : []),
+    timeInDay(at, now),
+  ];
 }
 
 export function byDay(

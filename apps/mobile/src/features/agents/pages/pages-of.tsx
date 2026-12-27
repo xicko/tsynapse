@@ -20,9 +20,7 @@ export type Pages = {
   readonly openAttached: (attachment: { readonly id: string; readonly name: string }) => void;
 };
 
-export function usePages(): Pages | undefined {
-  const sessionId = use(SessionOfPages);
-  if (sessionId === undefined) return undefined;
+export function pagesOf(sessionId: string): Pages {
   return {
     sessionId,
     open: (pageId) => openPageOf(sessionId, pageId),
@@ -35,4 +33,9 @@ export function usePages(): Pages | undefined {
       openPageOf(sessionId, attachedPage(id));
     },
   };
+}
+
+export function usePages(): Pages | undefined {
+  const sessionId = use(SessionOfPages);
+  return sessionId === undefined ? undefined : pagesOf(sessionId);
 }

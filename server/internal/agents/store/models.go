@@ -28,7 +28,25 @@ type AgentApproval struct {
 	Questions  []byte
 	Answers    []byte
 	Helper     []byte
-	KeptAnswer []byte
+}
+
+type AgentArtifact struct {
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	Identity   string
+	Kind       string
+	Title      string
+	Sequence   int64
+	LeftAt     time.Time
+	ReviewedAt *time.Time
+	ContentID  *uuid.UUID
+	Sha256     string
+	Address    string
+	Path       string
+	Seal       string
+	Recipient  string
+	ToldAt     *time.Time
+	RemindedAt *time.Time
 }
 
 type AgentAttachment struct {

@@ -152,6 +152,9 @@ func (s *Service) Run(ctx context.Context) error {
 			if err := s.tellOfSilence(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("tell of silent agents", "error", err)
 			}
+			if err := s.remindOfArtifacts(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error("remind of what agents left", "error", err)
+			}
 			var err error
 			if todosSeen, err = s.announceDueTodos(ctx, todosSeen); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("tell what is due again for the owner", "error", err)

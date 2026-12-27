@@ -1,5 +1,10 @@
 import type { AgentArtifact, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import { screenFor } from '@/features/services/opened-message';
+import { hubNeedsUpdate } from '@/hub/needs-update';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { idOf, installFakeAgents } from '../testing/fake-agents';
 
@@ -36,10 +41,13 @@ async function openWith(...artifacts: AgentArtifact[]) {
   return agents.open(`/agents/${session.id}`);
 }
 
+afterEach(restoreWindow);
+
 beforeEach(() => {
   session = agents.session({ state: 'idle' });
   agents.write(session, { text: 'First' }, { text: 'I wrote a plan' }, { text: 'Last' });
   hub.answer('get', '/agent-sessions/{sessionId}/artifacts', () => ({ items: left }));
+  hub.answer('get', '/agent-artifacts', () => ({ items: left.filter((one) => !one.reviewed) }));
   hub.answer('put', '/agent-artifacts/reviewed', ({ body }) => {
     const { ids = [], through } = body as { ids?: string[]; through?: string };
     left = left.map((one) =>
@@ -142,4 +150,84 @@ test('a picture that stood on the screen in the chat is reviewed', async () => {
   );
   expect(await screen.findByText('The page now')).toBeOnTheScreen();
   await waitFor(() => expect(reviews()).toEqual([{ contentIds: [picture] }]), { timeout: 3_000 });
+});
+
+test('what nobody opened stands in one list over all sessions, and a page leaves it', async () => {
+  const pageId = idOf(903);
+  hub.answer('get', '/agent-pages/{pageId}', {
+    id: pageId,
+    sessionId: session.id,
+    title: 'The plan',
+    sizeBytes: 20,
+    markdown: true,
+    createdAt: new Date().toISOString(),
+  });
+  hub.respond('get', '/agent-attachments/{attachmentId}/content', () => new Response('# Two ways'));
+  left = [
+    artifact(812, { kind: 'document', contentId: pageId, sessionTitle: 'Repair the cart' }),
+    artifact(811, { title: 'The shelves', sessionId: idOf(77), sessionTitle: 'Count them' }),
+  ];
+  const app = await agents.open('/agents');
+  fireEvent.press(await tab('To review, 2'));
+  expect(await button(/^The shelves, Page · Count them · /)).toBeOnTheScreen();
+  await press(/^The plan, Document · Repair the cart · /);
+  expect(await screen.findByText('Two ways')).toBeOnTheScreen();
+  expect(app.getPathname()).toBe(`/agents/pages/${session.id}/${pageId}`);
+  act(() => router.back());
+  expect(await tab('To review, 1')).toBeSelected();
+  await waitFor(() => expect(screen.queryByText('The plan')).not.toBeOnTheScreen());
+});
+
+test('in a wide window the page opens beside the list', async () => {
+  resizeWindow(1440);
+  const pageId = idOf(904);
+  hub.answer('get', '/agent-pages/{pageId}', {
+    id: pageId,
+    sessionId: session.id,
+    title: 'The plan',
+    sizeBytes: 20,
+    markdown: true,
+    createdAt: new Date().toISOString(),
+  });
+  hub.respond('get', '/agent-attachments/{attachmentId}/content', () => new Response('# Two ways'));
+  left = [artifact(816, { kind: 'document', contentId: pageId }), artifact(810, { title: 'B' })];
+  const app = await agents.open('/agents?tab=review');
+  await press(/^The plan, Document/);
+  expect(await screen.findByText('Two ways')).toBeOnTheScreen();
+  expect(app.getSearchParams()).toEqual({ tab: 'review', show: session.id, page: pageId });
+  expect(await button(/^B, Page/)).toBeOnTheScreen();
+});
+
+test('the list over all sessions is marked at once and says when nothing is left', async () => {
+  left = [artifact(814, {}), artifact(813, { title: 'Another' })];
+  await agents.open('/agents?tab=review');
+  await press('Mark all as reviewed');
+  expect(await screen.findByText('Nothing to review')).toBeOnTheScreen();
+  expect(reviews()).toEqual([{ through: idOf(814) }]);
+});
+
+test('a row of the list over all sessions leads to its place in the chat', async () => {
+  left = [artifact(815, {})];
+  const app = await agents.open('/agents?tab=review');
+  await press('More for The plan');
+  await press('Show in the chat');
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
+  expect(app.getSearchParams()).toMatchObject({ at: '2' });
+  expect(reviews()).toEqual([]);
+});
+
+test('a hub from before says that it needs an update', async () => {
+  hub.fail('get', '/agent-artifacts', 404);
+  await agents.open('/agents?tab=review');
+  expect(await screen.findByText(hubNeedsUpdate.title)).toBeOnTheScreen();
+});
+
+test('a message about what an agent left leads there', () => {
+  const push = { category: 'agents', shows: 'artifacts', sessionId: session.id };
+  const params = { sessionId: session.id, view: 'artifacts' };
+  expect(screenFor(push)).toEqual({ pathname: '/agents/[sessionId]', params });
+  expect(screenFor({ category: 'agents', shows: 'review' })).toEqual({
+    pathname: '/agents',
+    params: { tab: 'review' },
+  });
 });

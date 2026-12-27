@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
@@ -14,7 +13,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/events"
 )
 
 type AgentArtifactCount struct {
@@ -34,6 +32,8 @@ type AgentArtifact struct {
 	ContentID string    `json:"contentId,omitempty" format:"uuid" doc:"The page, document or picture on the hub. Missing until something that an answer only names was opened"`
 	Address   string    `json:"address,omitempty" doc:"What to open it with when an answer names it"`
 	Recipient string    `json:"recipient,omitempty" doc:"The device that a file was sent to"`
+
+	SessionTitle string `json:"sessionTitle,omitempty" doc:"Only in the list over all sessions"`
 }
 
 type ListArtifactsInput struct {
@@ -45,13 +45,14 @@ type ReviewArtifactsInput struct {
 	Body struct {
 		IDs        []string `json:"ids,omitempty" nullable:"false" maxItems:"200" doc:"These"`
 		ContentIDs []string `json:"contentIds,omitempty" nullable:"false" maxItems:"200" doc:"The ones with these pages, documents or pictures"`
-		SessionID  string   `json:"sessionId,omitempty" format:"uuid" doc:"Everything of this session, together with through"`
+		SessionID  string   `json:"sessionId,omitempty" format:"uuid" doc:"Everything of this session, together with through. With through alone everything of all sessions"`
 		Through    string   `json:"through,omitempty" format:"uuid" doc:"The newest one that the owner saw in the list. What came after it stays to review"`
 	}
 }
 
 func (s *Service) registerArtifacts(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-artifacts", http.MethodGet, "/agent-sessions/{sessionId}/artifacts", tag, "List the pages, documents, pictures and files that an agent left for the owner, newest first", http.StatusOK), s.listArtifacts)
+	huma.Register(api, core.Operation("list-agent-artifacts-to-review", http.MethodGet, "/agent-artifacts", tag, "List what agents left and nobody has opened yet, over all sessions that are not archived, newest first", http.StatusOK), s.listToReview)
 	huma.Register(api, core.Operation("review-agent-artifacts", http.MethodPut, "/agent-artifacts/reviewed", tag, "Mark what agents left as reviewed, for all devices", http.StatusNoContent), s.reviewArtifacts)
 }
 
@@ -85,7 +86,7 @@ func (s *Service) reviewArtifacts(ctx context.Context, input *ReviewArtifactsInp
 	}
 	now := s.now()
 	wanted := store.ReviewAgentArtifactsParams{ReviewedAt: &now, Ids: ids, ContentIds: contentIDs}
-	if (input.Body.SessionID == "") != (input.Body.Through == "") {
+	if input.Body.SessionID != "" && input.Body.Through == "" {
 		return nil, huma.Error422UnprocessableEntity("a session needs the newest one that was seen")
 	}
 	if input.Body.SessionID != "" {
@@ -96,14 +97,39 @@ func (s *Service) reviewArtifacts(ctx context.Context, input *ReviewArtifactsInp
 		wanted.SessionID, wanted.Through = &named[0], &named[1]
 	}
 	reviewed, err := s.queries.ReviewAgentArtifacts(ctx, wanted)
+	if err == nil && input.Body.SessionID == "" && input.Body.Through != "" {
+		reviewed, err = s.reviewEverything(ctx, input.Body.Through)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("mark what agents left as reviewed: %w", err)
 	}
-	slices.SortFunc(reviewed, func(one, other uuid.UUID) int { return strings.Compare(one.String(), other.String()) })
-	for _, sessionID := range slices.Compact(reviewed) {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	return &core.Empty{}, s.wereReviewed(ctx, reviewed)
+}
+
+func (s *Service) reviewEverything(ctx context.Context, through string) ([]uuid.UUID, error) {
+	newest, err := core.ParseIDs("body.through", []string{through})
+	if err != nil {
+		return nil, err
 	}
-	return &core.Empty{}, nil
+	now := s.now()
+	return s.queries.ReviewAllAgentArtifacts(ctx, store.ReviewAllAgentArtifactsParams{ReviewedAt: &now, Through: newest[0]})
+}
+
+func (s *Service) listToReview(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[AgentArtifact]], error) {
+	before, err := core.DecodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.queries.ListAgentArtifactsToReview(ctx, store.ListAgentArtifactsToReviewParams{Before: before, RowLimit: int64(input.Limit) + 1})
+	if err != nil {
+		return nil, fmt.Errorf("list what is to review: %w", err)
+	}
+	shown := func(row store.ListAgentArtifactsToReviewRow) AgentArtifact {
+		artifact := toArtifact(row.AgentArtifact)
+		artifact.SessionTitle = row.SessionTitle
+		return artifact
+	}
+	return &core.Output[core.Page[AgentArtifact]]{Body: core.NewPage(rows, input.Limit, shown, func(row store.ListAgentArtifactsToReviewRow) uuid.UUID { return row.AgentArtifact.ID })}, nil
 }
 
 func toArtifact(row store.AgentArtifact) AgentArtifact {

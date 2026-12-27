@@ -6,6 +6,7 @@ type AgentPush = {
   readonly category?: unknown;
   readonly sessionId?: unknown;
   readonly approvalId?: unknown;
+  readonly shows?: unknown;
 };
 
 type SessionPlace = { readonly at?: string };
@@ -20,6 +21,10 @@ export function sequenceOf(at: unknown): number | undefined {
 
 export function sessionHref(sessionId: string, sequence?: number): Href {
   return { pathname: '/agents/[sessionId]', params: { sessionId, ...placeAt(sequence) } };
+}
+
+export function artifactsHref(sessionId: string): Href {
+  return { pathname: '/agents/[sessionId]', params: { sessionId, view: 'artifacts' } };
 }
 
 export function changesHref(sessionId: string): Href {
@@ -79,11 +84,14 @@ export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';
 export const loadHref: Href = '/agents/load';
 export const todosHref: Href = '/agents/left';
+export const reviewPlace = { pathname: '/agents', params: { tab: 'review' } } as const;
 export const unpushedPlace = { pathname: '/agents', params: { tab: 'unpushed' } } as const;
 
 export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;
   if (isUuid(push.approvalId)) return approvalHref(push.approvalId);
-  if (isUuid(push.sessionId)) return sessionHref(push.sessionId);
-  return '/agents';
+  if (isUuid(push.sessionId)) {
+    return push.shows === 'artifacts' ? artifactsHref(push.sessionId) : sessionHref(push.sessionId);
+  }
+  return push.shows === 'review' ? reviewPlace : '/agents';
 }

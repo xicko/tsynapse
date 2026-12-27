@@ -1,4 +1,4 @@
-import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus } from '@tamagui/lucide-icons';
+import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus, Shapes } from '@tamagui/lucide-icons';
 import { Button, PageTabs } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -17,6 +17,8 @@ import { useHasSidebar } from '@/navigation/layout-store';
 import { AccountsScreen } from '../accounts/accounts-screen';
 import { sequenceOf, startHref } from '../agent-routes';
 import { ApprovalPage } from '../approvals/approval-screen';
+import { useToReview } from '../artifacts/artifact-queries';
+import { ReviewScreen } from '../artifacts/review-screen';
 import { AgentBeside } from '../beside/agent-beside';
 import { ConversationPage } from '../conversations/conversation-screen';
 import { HelperPage } from '../helpers/helper-screen';
@@ -35,7 +37,7 @@ import { AgentsTab } from './agents-tab';
 import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
 
-type AgentsTabName = 'agents' | 'left' | 'unpushed' | 'load' | 'limits' | 'archive';
+type AgentsTabName = 'agents' | 'left' | 'review' | 'unpushed' | 'load' | 'limits' | 'archive';
 
 const start = {
   label: 'Start an agent',
@@ -46,6 +48,11 @@ const start = {
 const noAgent = {
   title: 'Choose an agent',
   message: 'What it does and what it asks appear here.',
+};
+
+const nothingOpen = {
+  title: 'Choose what to look at',
+  message: 'It opens here, beside the chat with its agent.',
 };
 
 function StartBar() {
@@ -73,9 +80,11 @@ function StartBar() {
 
 function useAgentsTabs() {
   const { data: todos } = useOpenTodos();
+  const { data: toReview } = useToReview();
   return [
     { name: 'agents', label: 'Agents', icon: Bot },
     { name: 'left', label: 'Left for you', icon: ListTodo, count: todos?.length },
+    { name: 'review', label: 'To review', icon: Shapes, count: toReview?.length },
     { name: 'unpushed', label: 'Not pushed', icon: GitBranch },
     { name: 'load', label: 'Load', icon: Cpu },
     { name: 'limits', label: 'Limits', icon: Gauge },
@@ -116,15 +125,20 @@ function pageOf(part: Part, { requests, projects, sessions }: ShownAgents): stri
 
 type WithDetailsProps = {
   readonly shown: ShownAgents;
+  readonly nothing?: typeof noAgent;
   readonly children: ReactNode;
 };
 
-function WithDetails({ shown: { requests, details }, children }: WithDetailsProps) {
+function WithDetails({
+  shown: { requests, details },
+  nothing = noAgent,
+  children,
+}: WithDetailsProps) {
   const at = sequenceOf(useLocalSearchParams()['at']);
   return (
     <ListAndDetails
       shown={details}
-      nothing={noAgent}
+      nothing={nothing}
       details={(id) => {
         if (id === requests.shown) return <ApprovalPage approvalId={id} />;
         const [kind, sessionId = '', helperId = ''] = id.split(' ');
@@ -163,7 +177,7 @@ export function AgentsScreen() {
   const wasArchive = textIn(address, 'archive') === 'yes';
   const tabs = useAgentsTabs();
   const [tab, setTab] = useTabInAddress<AgentsTabName>(
-    ['agents', 'left', 'unpushed', 'load', 'limits', 'archive'],
+    ['agents', 'left', 'review', 'unpushed', 'load', 'limits', 'archive'],
     (before) =>
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
@@ -178,6 +192,11 @@ export function AgentsScreen() {
     <View flex={1} bg="$background">
       <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'left' ? <TodosScreen /> : null}
+        {tab === 'review' ? (
+          <WithDetails shown={shown} nothing={nothingOpen}>
+            <ReviewScreen />
+          </WithDetails>
+        ) : null}
         {tab === 'unpushed' ? <UnpushedScreen /> : null}
         {tab === 'load' ? <LoadScreen /> : null}
         {tab === 'limits' ? <AccountsScreen /> : null}

@@ -1489,3 +1489,35 @@ WHERE session_id = sqlc.arg('session_id')
 
 -- name: RemoveAgentArtifacts :exec
 DELETE FROM agent_artifacts WHERE session_id = $1;
+
+-- name: ListAgentArtifactsToReview :many
+SELECT sqlc.embed(artifact), session.title AS session_title
+FROM agent_artifacts AS artifact
+JOIN agent_sessions AS session ON session.id = artifact.session_id
+WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.id < sqlc.arg('before')
+ORDER BY artifact.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ReviewAllAgentArtifacts :many
+UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at')
+WHERE reviewed_at IS NULL AND id <= sqlc.arg('through')
+RETURNING session_id;
+
+-- name: IsAnyAgentArtifactToReview :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_artifacts AS artifact
+    JOIN agent_sessions AS session ON session.id = artifact.session_id
+    WHERE artifact.reviewed_at IS NULL AND NOT session.archived
+);
+
+-- name: TellAgentArtifacts :many
+UPDATE agent_artifacts SET told_at = sqlc.arg('now')
+WHERE session_id = sqlc.arg('session_id') AND reviewed_at IS NULL AND told_at IS NULL
+RETURNING kind;
+
+-- name: RemindOfAgentArtifacts :many
+UPDATE agent_artifacts AS artifact SET reminded_at = sqlc.arg('now')
+FROM agent_sessions AS session
+WHERE session.id = artifact.session_id AND NOT session.archived
+    AND artifact.reviewed_at IS NULL AND artifact.reminded_at IS NULL AND artifact.left_at < sqlc.arg('left_before')
+RETURNING artifact.id, artifact.kind, artifact.title;

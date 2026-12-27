@@ -647,8 +647,11 @@
             "format": "uuid",
             "type": "string"
           },
-          "line": {
-            "description": "The one command that is allowed, character for character",
+          "sessionTitle": {
+            "description": "Only in the list over all sessions",
+            "type": "string"
+          },
+          "title": {
             "type": "string"
           },
           "madeAt": {
@@ -11237,7 +11240,7 @@
             "type": "array"
           },
           "sessionId": {
-            "description": "Everything of this session, together with through",
+            "description": "Everything of this session, together with through. With through alone everything of all sessions",
             "format": "uuid",
             "type": "string"
           },
@@ -14191,6 +14194,64 @@
           }
         },
         "summary": "Allow or deny a request",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-artifacts": {
+      "get": {
+        "operationId": "list-agent-artifacts-to-review",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAgentArtifact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what agents left and nobody has opened yet, over all sessions that are not archived, newest first",
         "tags": [
           "agents"
         ]

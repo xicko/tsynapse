@@ -1,0 +1,172 @@
+import type { AgentArtifact, ReviewArtifactsInputBody } from '@tsynapse/api';
+import { Check, Ellipsis, MessageSquareText } from '@tamagui/lucide-icons';
+import {
+  Button,
+  IconButton,
+  Reveal,
+  Row,
+  showMenu,
+  StatusDot,
+  Text,
+  type MenuItem,
+} from '@tsynapse/ui';
+import { useState } from 'react';
+import { View, XStack } from 'tamagui';
+
+import { PictureViewer } from '@/features/files/view/picture-viewer';
+import { showFailure } from '@/hub/show-failure';
+import { useHubAddress } from '@/hub/use-hub-address';
+import { openPage } from '@/navigation/places';
+import { GroupedList } from '@/queries/grouped-list';
+import type { ListState } from '@/queries/with-data';
+import { useNow } from '@/time/use-now';
+
+import { attachmentAddress } from '../attachments/attachment';
+import { pagesOf } from '../pages/pages-of';
+import { revealHidden } from '../text/plain-text';
+
+import { useReview } from './artifact-queries';
+import { byDay, iconOf, partsOf } from './artifact-words';
+
+const mostCounted = 99;
+const sentFiles = { pathname: '/storage', params: { tab: 'sent' } } as const;
+
+type ArtifactRowProps = {
+  readonly artifact: AgentArtifact;
+  readonly now: number;
+  readonly onOpen: () => void;
+  readonly onShowInChat: () => void;
+  readonly onReviewed: () => void;
+};
+
+function ArtifactRow({ artifact, now, onOpen, onShowInChat, onReviewed }: ArtifactRowProps) {
+  const { reviewed, sequence, sessionTitle, recipient } = artifact;
+  const title = revealHidden(artifact.title);
+  const isOverAll = sessionTitle !== undefined;
+  const isMarked = !reviewed && !isOverAll;
+  const parts = partsOf(artifact, now);
+  const actions: readonly MenuItem[] = [
+    ...(sequence > 0
+      ? [
+          {
+            name: 'chat',
+            label: 'Show in the chat',
+            icon: MessageSquareText,
+            run: onShowInChat,
+          },
+        ]
+      : []),
+    ...(reviewed
+      ? []
+      : [{ name: 'reviewed', label: 'Mark as reviewed', icon: Check, run: onReviewed }]),
+  ];
+  return (
+    <XStack items="center">
+      <View flex={1} minW={0}>
+        <Row
+          icon={iconOf(artifact)}
+          title={title}
+          titleLines={2}
+          detail={parts.slice(isOverAll && !recipient ? 1 : 0).join(' · ')}
+          label={[title, parts.join(' · '), ...(isMarked ? ['to review'] : [])].join(', ')}
+          trailing={isMarked ? <StatusDot tone="accent" /> : null}
+          actions={actions}
+          onPress={onOpen}
+        />
+      </View>
+      {actions.length > 0 ? (
+        <View pr="$2">
+          <IconButton
+            label={`More for ${title}`}
+            icon={Ellipsis}
+            onPress={(pressed) => showMenu(title, actions, pressed)}
+          />
+        </View>
+      ) : null}
+    </XStack>
+  );
+}
+
+type ReviewAllProps = { readonly toReview: number; readonly onPress: () => void };
+
+function ReviewAll({ toReview, onPress }: ReviewAllProps) {
+  return (
+    <Reveal open={toReview > 1}>
+      <XStack items="center" justify="space-between" gap="$3" pb="$3" px="$1">
+        <Text fontSize="$2" color="$textMuted">
+          {`${toReview > mostCounted ? `${mostCounted}+` : toReview} to review`}
+        </Text>
+        <Button look="outline" icon={Check} onPress={onPress}>
+          Mark all as reviewed
+        </Button>
+      </XStack>
+    </Reveal>
+  );
+}
+
+type ArtifactRowsProps = {
+  readonly query: ListState<AgentArtifact>;
+  readonly loading: string;
+  readonly failed: string;
+  readonly empty: { readonly title: string; readonly message: string };
+  readonly toReview: number;
+  readonly within?: Pick<ReviewArtifactsInputBody, 'sessionId'>;
+  readonly onShowInChat: (artifact: AgentArtifact) => void;
+};
+
+export function ArtifactRows({
+  query,
+  toReview,
+  within,
+  onShowInChat,
+  ...words
+}: ArtifactRowsProps) {
+  const { mutate: review } = useReview();
+  const hubAddress = useHubAddress();
+  const now = useNow();
+  const [picture, setPicture] = useState<AgentArtifact>();
+  const newest = query.data?.[0]?.id;
+
+  const mark = (body: ReviewArtifactsInputBody) =>
+    review(body, { onError: (error) => showFailure('Not marked', error) });
+  const open = (artifact: AgentArtifact) => {
+    const { id, sessionId, kind, contentId, address, reviewed } = artifact;
+    if (!reviewed) review({ ids: [id] });
+    if (kind === 'file') openPage(sentFiles);
+    else if (kind === 'picture') setPicture(artifact);
+    else if (address) pagesOf(sessionId).openAt(address);
+    else if (contentId) pagesOf(sessionId).open(contentId);
+  };
+  return (
+    <>
+      <GroupedList
+        {...words}
+        query={query}
+        header={
+          <ReviewAll
+            toReview={newest ? toReview : 0}
+            onPress={() => newest && mark({ ...within, through: newest })}
+          />
+        }
+        groupsOf={(artifacts) => byDay(artifacts, now)}
+        keyOf={({ id }) => id}
+        renderItem={(artifact) => (
+          <ArtifactRow
+            artifact={artifact}
+            now={now}
+            onOpen={() => open(artifact)}
+            onShowInChat={() => onShowInChat(artifact)}
+            onReviewed={() => mark({ ids: [artifact.id] })}
+          />
+        )}
+      />
+      {picture?.contentId ? (
+        <PictureViewer
+          address={attachmentAddress(hubAddress, picture.contentId)}
+          name={revealHidden(picture.title)}
+          onClose={() => setPicture(undefined)}
+        />
+      ) : null}
+    </>
+  );
+}

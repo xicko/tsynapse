@@ -137,11 +137,15 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 		return
 	}
 	s.tellDone(ctx, session, ended)
+	data, left := map[string]string{"sessionId": session.ID.String()}, s.leftWords(ctx, session)
+	if left != "" {
+		data["shows"], left = showsArtifacts, ", "+left
+	}
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
-			Body:            ended.on(computer),
+			Body:            ended.on(computer) + left,
 			Key:             sessionKey(session),
-			Data:            map[string]string{"sessionId": session.ID.String()},
+			Data:            data,
 			OnComputers:     true,
 			ExcludeDeviceID: ended.deviceID,
 		}

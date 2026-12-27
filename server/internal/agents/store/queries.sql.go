@@ -1187,6 +1187,42 @@ func (q *Queries) EndScheduledAgentWork(ctx context.Context, arg EndScheduledAge
 	return err
 }
 
+const findAgentArtifactAt = `-- name: FindAgentArtifactAt :one
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+WHERE session_id = $1 AND address = $2
+ORDER BY id DESC
+LIMIT 1
+`
+
+type FindAgentArtifactAtParams struct {
+	SessionID uuid.UUID
+	Address   string
+}
+
+func (q *Queries) FindAgentArtifactAt(ctx context.Context, arg FindAgentArtifactAtParams) (AgentArtifact, error) {
+	row := q.db.QueryRow(ctx, findAgentArtifactAt, arg.SessionID, arg.Address)
+	var i AgentArtifact
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Identity,
+		&i.Kind,
+		&i.Title,
+		&i.Sequence,
+		&i.LeftAt,
+		&i.ReviewedAt,
+		&i.ContentID,
+		&i.Sha256,
+		&i.Address,
+		&i.Path,
+		&i.Seal,
+		&i.Recipient,
+		&i.ToldAt,
+		&i.RemindedAt,
+	)
+	return i, err
+}
+
 const findAgentAttachments = `-- name: FindAgentAttachments :many
 SELECT id, name, media_type, size_bytes, sha256, created_by, created_at FROM agent_attachments WHERE id = ANY($1::uuid[])
 `
@@ -2165,6 +2201,21 @@ func (q *Queries) IsAddressInAnswer(ctx context.Context, arg IsAddressInAnswerPa
 	return is_named, err
 }
 
+const isAnyAgentArtifactToReview = `-- name: IsAnyAgentArtifactToReview :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_artifacts AS artifact
+    JOIN agent_sessions AS session ON session.id = artifact.session_id
+    WHERE artifact.reviewed_at IS NULL AND NOT session.archived
+)
+`
+
+func (q *Queries) IsAnyAgentArtifactToReview(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, isAnyAgentArtifactToReview)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const isLastAgentAnswer = `-- name: IsLastAgentAnswer :one
 SELECT NOT EXISTS (
     SELECT 1 FROM agent_events
@@ -2676,7 +2727,113 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 			&i.Questions,
 			&i.Answers,
 			&i.Helper,
-			&i.KeptAnswer,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentArtifacts = `-- name: ListAgentArtifacts :many
+SELECT id, session_id, identity, kind, title, sequence, left_at, reviewed_at, content_id, sha256, address, path, seal, recipient, told_at, reminded_at FROM agent_artifacts
+WHERE session_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3::bigint
+`
+
+type ListAgentArtifactsParams struct {
+	SessionID uuid.UUID
+	Before    uuid.UUID
+	RowLimit  int64
+}
+
+func (q *Queries) ListAgentArtifacts(ctx context.Context, arg ListAgentArtifactsParams) ([]AgentArtifact, error) {
+	rows, err := q.db.Query(ctx, listAgentArtifacts, arg.SessionID, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentArtifact{}
+	for rows.Next() {
+		var i AgentArtifact
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Identity,
+			&i.Kind,
+			&i.Title,
+			&i.Sequence,
+			&i.LeftAt,
+			&i.ReviewedAt,
+			&i.ContentID,
+			&i.Sha256,
+			&i.Address,
+			&i.Path,
+			&i.Seal,
+			&i.Recipient,
+			&i.ToldAt,
+			&i.RemindedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentArtifactsToReview = `-- name: ListAgentArtifactsToReview :many
+SELECT artifact.id, artifact.session_id, artifact.identity, artifact.kind, artifact.title, artifact.sequence, artifact.left_at, artifact.reviewed_at, artifact.content_id, artifact.sha256, artifact.address, artifact.path, artifact.seal, artifact.recipient, artifact.told_at, artifact.reminded_at, session.title AS session_title
+FROM agent_artifacts AS artifact
+JOIN agent_sessions AS session ON session.id = artifact.session_id
+WHERE artifact.reviewed_at IS NULL AND NOT session.archived AND artifact.id < $1
+ORDER BY artifact.id DESC
+LIMIT $2::bigint
+`
+
+type ListAgentArtifactsToReviewParams struct {
+	Before   uuid.UUID
+	RowLimit int64
+}
+
+type ListAgentArtifactsToReviewRow struct {
+	AgentArtifact AgentArtifact
+	SessionTitle  string
+}
+
+func (q *Queries) ListAgentArtifactsToReview(ctx context.Context, arg ListAgentArtifactsToReviewParams) ([]ListAgentArtifactsToReviewRow, error) {
+	rows, err := q.db.Query(ctx, listAgentArtifactsToReview, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentArtifactsToReviewRow{}
+	for rows.Next() {
+		var i ListAgentArtifactsToReviewRow
+		if err := rows.Scan(
+			&i.AgentArtifact.ID,
+			&i.AgentArtifact.SessionID,
+			&i.AgentArtifact.Identity,
+			&i.AgentArtifact.Kind,
+			&i.AgentArtifact.Title,
+			&i.AgentArtifact.Sequence,
+			&i.AgentArtifact.LeftAt,
+			&i.AgentArtifact.ReviewedAt,
+			&i.AgentArtifact.ContentID,
+			&i.AgentArtifact.Sha256,
+			&i.AgentArtifact.Address,
+			&i.AgentArtifact.Path,
+			&i.AgentArtifact.Seal,
+			&i.AgentArtifact.Recipient,
+			&i.AgentArtifact.ToldAt,
+			&i.AgentArtifact.RemindedAt,
+			&i.SessionTitle,
 		); err != nil {
 			return nil, err
 		}
@@ -6911,25 +7068,43 @@ func (q *Queries) RemindOfAgentApproval(ctx context.Context, arg RemindOfAgentAp
 	return i, err
 }
 
-const removeAgentApprovalRule = `-- name: RemoveAgentApprovalRule :execrows
-DELETE FROM agent_approval_rules WHERE id = $1
+const remindOfAgentArtifacts = `-- name: RemindOfAgentArtifacts :many
+UPDATE agent_artifacts AS artifact SET reminded_at = $1
+FROM agent_sessions AS session
+WHERE session.id = artifact.session_id AND NOT session.archived
+    AND artifact.reviewed_at IS NULL AND artifact.reminded_at IS NULL AND artifact.left_at < $2
+RETURNING artifact.id, artifact.kind, artifact.title
 `
 
-func (q *Queries) RemoveAgentApprovalRule(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, removeAgentApprovalRule, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+type RemindOfAgentArtifactsParams struct {
+	Now        *time.Time
+	LeftBefore time.Time
 }
 
-const removeAgentApprovalRulesOfNode = `-- name: RemoveAgentApprovalRulesOfNode :exec
-DELETE FROM agent_approval_rules WHERE node_id = $1
-`
+type RemindOfAgentArtifactsRow struct {
+	ID    uuid.UUID
+	Kind  string
+	Title string
+}
 
-func (q *Queries) RemoveAgentApprovalRulesOfNode(ctx context.Context, nodeID string) error {
-	_, err := q.db.Exec(ctx, removeAgentApprovalRulesOfNode, nodeID)
-	return err
+func (q *Queries) RemindOfAgentArtifacts(ctx context.Context, arg RemindOfAgentArtifactsParams) ([]RemindOfAgentArtifactsRow, error) {
+	rows, err := q.db.Query(ctx, remindOfAgentArtifacts, arg.Now, arg.LeftBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RemindOfAgentArtifactsRow{}
+	for rows.Next() {
+		var i RemindOfAgentArtifactsRow
+		if err := rows.Scan(&i.ID, &i.Kind, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const removeAgentApprovals = `-- name: RemoveAgentApprovals :exec
@@ -7136,6 +7311,37 @@ func (q *Queries) ReviewAgentArtifacts(ctx context.Context, arg ReviewAgentArtif
 		arg.SessionID,
 		arg.Through,
 	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var session_id uuid.UUID
+		if err := rows.Scan(&session_id); err != nil {
+			return nil, err
+		}
+		items = append(items, session_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reviewAllAgentArtifacts = `-- name: ReviewAllAgentArtifacts :many
+UPDATE agent_artifacts SET reviewed_at = $1
+WHERE reviewed_at IS NULL AND id <= $2
+RETURNING session_id
+`
+
+type ReviewAllAgentArtifactsParams struct {
+	ReviewedAt *time.Time
+	Through    uuid.UUID
+}
+
+func (q *Queries) ReviewAllAgentArtifacts(ctx context.Context, arg ReviewAllAgentArtifactsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, reviewAllAgentArtifacts, arg.ReviewedAt, arg.Through)
 	if err != nil {
 		return nil, err
 	}
@@ -8003,6 +8209,37 @@ UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived
 func (q *Queries) TakeAgentSessionFromArchive(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, takeAgentSessionFromArchive, id)
 	return err
+}
+
+const tellAgentArtifacts = `-- name: TellAgentArtifacts :many
+UPDATE agent_artifacts SET told_at = $1
+WHERE session_id = $2 AND reviewed_at IS NULL AND told_at IS NULL
+RETURNING kind
+`
+
+type TellAgentArtifactsParams struct {
+	Now       *time.Time
+	SessionID uuid.UUID
+}
+
+func (q *Queries) TellAgentArtifacts(ctx context.Context, arg TellAgentArtifactsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, tellAgentArtifacts, arg.Now, arg.SessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var kind string
+		if err := rows.Scan(&kind); err != nil {
+			return nil, err
+		}
+		items = append(items, kind)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const turnAgentSkillsOff = `-- name: TurnAgentSkillsOff :exec

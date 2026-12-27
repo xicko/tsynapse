@@ -2,6 +2,46 @@ import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, ids } from './basics.ts';
 
 export const artifactAnswers = {
+  '/agent-artifacts': {
+    items: [
+      {
+        id: idOf(701),
+        sessionId: ids.session,
+        sessionTitle: 'Fix the checkout',
+        kind: 'page',
+        title: 'How the cart works',
+        fileName: 'cart.html',
+        sequence: 5,
+        at: at(-12),
+        reviewed: false,
+        contentId: ids.agentPage,
+      },
+      {
+        id: idOf(702),
+        sessionId: ids.session,
+        sessionTitle: 'Fix the checkout',
+        kind: 'document',
+        title: 'What is left to do before the shop opens',
+        fileName: 'plan.md',
+        sequence: 4,
+        at: at(-40),
+        reviewed: false,
+        address: '~/notes/plan.md',
+      },
+      {
+        id: idOf(705),
+        sessionId: ids.worker,
+        sessionTitle: 'Count the shelves',
+        kind: 'picture',
+        title: 'The new shelf page in the dark',
+        fileName: 'shelves.png',
+        sequence: 9,
+        at: at(-1500),
+        reviewed: false,
+        contentId: ids.agentPage,
+      },
+    ],
+  },
   '/agent-sessions/{sessionId}/artifacts': {
     items: [
       {

@@ -184,6 +184,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-artifacts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what agents left and nobody has opened yet, over all sessions that are not archived, newest first */
+    readonly get: operations['list-agent-artifacts-to-review'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-artifacts/reviewed': {
     readonly parameters: {
       readonly query?: never;
@@ -4297,9 +4314,12 @@ export interface components {
        * @description The widest approval policy of a session where always would count. Missing when it cannot be allowed always
        * @enum {string}
        */
-      readonly policy?: 'ask' | 'edit';
-      /** @description True when other computers can be chosen, too, because the repository has an address */
-      readonly shared?: boolean;
+      readonly sequence: number;
+      /** Format: uuid */
+      readonly sessionId: string;
+      /** @description Only in the list over all sessions */
+      readonly sessionTitle?: string;
+      readonly title: string;
     };
     readonly AgentApprovalRule: {
       /**
@@ -8656,7 +8676,7 @@ export interface components {
       readonly ids?: readonly string[];
       /**
        * Format: uuid
-       * @description Everything of this session, together with through
+       * @description Everything of this session, together with through. With through alone everything of all sessions
        */
       readonly sessionId?: string;
       /**
@@ -10402,7 +10422,41 @@ export interface operations {
       };
     };
   };
-  readonly 'take-back-agent-answer': {
+  readonly 'list-agent-artifacts-to-review': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAgentArtifact'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'review-agent-artifacts': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
