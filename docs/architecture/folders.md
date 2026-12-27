@@ -6,9 +6,9 @@ The owner chooses a few small folders and the computers that share them. A chang
 
 ## Configuration
 
-- **A node requests its complete configuration** when it connects, when the hub notifies it, and once an hour. This is the only way, so an old message cannot overwrite a newer one. Without the hub it keeps the last configuration.
-- **Each time a computer joins a folder it gets a new number.** A computer that joins again starts from the beginning, even if it was never told that it had been removed.
-- **Existing files of two computers are only merged after a confirmation.**
+- **A computer asks for everything that it shall hold,** when it links, when the hub tells it to look, and once an hour. There is only this one way, so an old message cannot overtake a newer one. Without the hub it goes on with the last answer.
+- **Each joining of a computer has an id of its own.** A computer that comes back begins anew, also when it never heard that it was taken out.
+- **Files of two computers come together only after a yes.**
 
 ## Whether a folder is in sync
 
@@ -23,12 +23,12 @@ The owner chooses a few small folders and the computers that share them. A chang
 
 ## What keeps files safe
 
-- **A missing folder is never treated as an empty one.** The node creates a marker (`.stfolder`) in the folder once. Without the marker, syncing pauses. Otherwise an empty new folder would delete the files everywhere.
-- **A computer that was removed and joins again** receives the files of the others and deletes none.
-- **Files that another computer deleted or replaced** are kept in `.stversions` in the folder for 30 days. If a file was changed on two computers, both versions stay, one with `.sync-conflict-` in its name.
-- **Removing a computer or the folder from tsynapse changes no file.**
-- **Some files are never synced:** `.git`, `.DS_Store` and similar files, folders such as `.ssh` and `.config`, known files of browsers, and at the top level `bin` and the PowerShell folders. The list is in `stays_out.go`. The node writes it to the top of `.stignore`, because the first matching pattern wins, and leaves the owner's own patterns below it unchanged.
-- **A folder that was deleted elsewhere stays if it still contains such files,** because they may be keys. The page shows how many there are but not their names, since the hub never learns them.
+- **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in it, once. Without the mark the folder rests there. Otherwise an empty new folder would delete the files everywhere.
+- **A computer that was taken out** gets the files of the others when it comes back, and deletes none.
+- **What another computer deleted or replaced** lies in `.stversions` in the folder for 30 days. A file that was changed on two computers stays in both forms, one with `.sync-conflict-` in its name.
+- **Taking a computer out, or removing the folder, changes no file.**
+- **Some files stay on their own computer,** such as keys, `.git` and files of browsers (`stays_out.go`). The node keeps the list at the top of `.stignore`, because the first line that fits decides, and leaves the lines of the owner below it alone.
+- **A folder that was deleted elsewhere stays where it still holds such files,** because they may be keys. The page says how many there are, and not their names, since the hub never learns one.
 
 ## Syncthing
 

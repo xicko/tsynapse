@@ -9,19 +9,19 @@ flowchart LR
   node2[tsyn node, server] -->|link| hub
   hub --> postgres[(Postgres)]
   hub -->|who is calling, which devices exist| tailscaled
-  hub -->|push| fcm[FCM and ntfy]
+  hub -->|push| fcm[FCM, Bark and ntfy]
 ```
 
 There is one server program, `tsyn`.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
+- **`tsyn node`** runs on every computer that should do something. It dials the hub. A computer opens a port only on its Tailscale address and only when it is needed: for a file that comes or goes straight, for a web page that an agent runs, and for synced folders.
 - **`tsyn news`** tells the desktop app what is new, also while its page is closed.
 - **`tsyn deliver`** sends files of the desktop app to phones. It runs only while one is on its way.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
-Each larger part has a page: what it is made of, what it promises, and what other programs demand of it. What a function does is in the code. Why something was chosen is in [decisions.md](decisions.md), and what must stay safe in [security.md](security.md) and [security-of-agents.md](security-of-agents.md).
+Each larger part has a page: what it is made of, what it promises, and what other programs demand of it. What a function does is in the code, and `pnpm map <word>` finds the folders, pages and documents of a part. Why something was chosen is in [decisions.md](decisions.md), and what must stay safe in [security.md](security.md) and [security-of-agents.md](security-of-agents.md).
 
 | Page | About |
 | --- | --- |
@@ -60,14 +60,20 @@ To follow one, read `httpx`, then the `api.go`, `service.go` and `queries.sql` o
 The code is in `server/internal`, one folder for each part.
 
 - **Features of the hub** have the names of what they do, such as `devices`, `files` or `agents`, each with its routes, tables and tests. **They do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
-- **The node** is `node`, with one folder below it for each thing that the hub may use.
+- **The node** is `node`. What the hub may use has a folder of its own below it, such as `adb`, `agent`, `files` or `terminal`. The other folders help these, or belong to another command of `tsyn`.
 - **Between both** are `nodelink` (the protocol) and `linkcontract` (its description, which is compared with the last release).
 
 Names that do not say what is inside:
 
 | Package | Job |
 | --- | --- |
-| `care`, `security`, `audit` | problems that the hub detects, what happened to a device that matters for its security, and who did what |
+| `accounts`, `load` | the limits of the accounts of coding agents, and how much agents may take of a computer |
+| `vitals`, `packages` | how busy, full and warm a computer is, and which programs are installed on it |
+| `programs`, `release`, `installed` | gives out `tsyn` and the apps, the signature of a release, and where the installed program lies |
+| `backup`, `backups`, `backuplink` | one backup, when they are made, and their copies on other computers |
+| `lockedpage`, `papers` | shows an HTML file that can reach nothing, and finds the title of a document |
+| `wording`, `gathering` | the texts of the hub in the language of the reader, and one message out of many events |
+| `care`, `security`, `audit` | problems that the hub finds by itself, what happened to a device that matters for its security, and who did what |
 | `lookout`, `node/lookout` | which computer watches over the hub, and how that one tells the phones when the hub is away |
 | `apptrials` | which phone tries a new Android app before the others |
 | `devicetools`, `testphones` | what an agent may do with devices, and which phones it may use for tests |
@@ -75,11 +81,13 @@ Names that do not say what is inside:
 | `hubproof`, `node/succession` | how a hub proves on a new server that it is the same one, and how a node believes it |
 | `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
 | `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |
-| `node/seat` | lets only one node work on a computer |
+| `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one what it does |
+| `node/straight`, `node/room` | the port for a file between two devices, and the free room on the disks |
+| `node/comeback`, `node/leftovers`, `node/unfinished` | what did not start again, worktrees that are done, and work that was never pushed |
 | `node/throttle`, `node/heavy` | holds agents under a limit, and lets heavy commands wait for each other |
 | `node/agent/crew` | gives an agent the tools of tsynapse |
 
-Folders that end in `test` and `apart` are only for tests. Folders named `store` are generated by sqlc.
+Folders that end in `test`, `apart` and `until` are only for tests. Folders named `store` are generated by sqlc.
 
 ## Apps
 
@@ -95,8 +103,7 @@ What every screen can rely on:
 - **The address in the settings names the hub.** Saved lists, drafts and transfers belong to it, and it never changes automatically. Beside it the app keeps the address that is used now, and changes to another one that the hub named when the present one is silent.
 - **A change that can be repeated without harm waits for the hub** (`waitForHub` in `src/changes`), also after a restart of the app. A message to an agent waits for at most 24 hours. Whatever else acts on a device at once is never kept.
 - **"Tailscale is off" and "the hub does not answer" are two messages.** `src/hub/tailnet.ts` has the one answer for the whole app. A web page and the desktop app cannot know it.
-- **A button shows its shape:** a fill, or the look `outline`. The look `ghost` is only for rows that open or fold something, titles in a header, and buttons that are only an icon.
-- **A button with only a picture is `IconButton`,** with a name for screen readers. On a computer the name shows as a hint automatically.
+- **A button shows its shape,** see [components.md](components.md).
 
 ## Settings
 
