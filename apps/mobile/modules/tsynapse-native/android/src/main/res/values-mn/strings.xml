@@ -117,8 +117,8 @@
   <string name="tsynapse_connection_away_text">Таны өөр компьютер ч холбогдож чадахгүй байна. Хаб ажилладаг компьютерийг харна уу.</string>
   <string name="tsynapse_connection_refused_title">Хаб энэ утаснаас татгалзаж байна</string>
   <string name="tsynapse_connection_refused_text">Хаб аль бүртгэлийг зөвшөөрдгийг шалгана уу.</string>
-  <string name="tsynapse_lost_messages_title">Зарим мессеж энэ утсанд хүрсэнгүй</string>
-  <string name="tsynapse_lost_messages_text">Хэт олон мессеж хүлээж байсан, эсвэл утас хэт удаан холболтгүй байсан. Бүгдийг харахын тулд tsynapse-г нээнэ үү.</string>
+  <string name="tsynapse_lost_messages_title">Зарим мэдэгдэл энэ утсанд хүрсэнгүй</string>
+  <string name="tsynapse_lost_messages_text">Хэт олон мэдэгдэл хүлээж байсан эсвэл утас хэт удаан холболтгүй байсан. Бүгдийг харахын тулд tsynapse-г нээнэ үү.</string>
   <string name="tsynapse_update_ask_title">tsynapse-г шинэчлэх үү?</string>
   <string name="tsynapse_update_repair_title">tsynapse ажиллахаа больсон. Шинэчлэх үү?</string>
   <string name="tsynapse_update_ask_text">%1$s хувилбар таны хаб дээр байна.</string>
