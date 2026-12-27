@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/coder/websocket"
-
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -82,7 +80,7 @@ func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
 		http.Error(response, "nodes only", http.StatusForbidden)
 		return
 	}
-	connection, err := websocket.Accept(response, request, nil)
+	connection, err := nodelink.Accept(response, request)
 	if err != nil {
 		s.dependencies.Logger.Debug("accept a node link", "error", err)
 		return

@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -56,6 +57,7 @@ func (d dialer) agrees(device string) bool {
 
 func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 	var device string
+	d.open = steadily(d.open)
 	client := d.client(0, func(recognized string) { device = recognized })
 	connection, response, err := websocket.Dial(ctx, d.address, &websocket.DialOptions{HTTPClient: client})
 	if response != nil && response.Body != nil {
@@ -65,6 +67,16 @@ func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 		return nil, "", fmt.Errorf("reach the hub: %w", err)
 	}
 	return connection, device, nil
+}
+
+func steadily(open opener) opener {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		connection, err := open(ctx, network, address)
+		if err == nil {
+			nodelink.Steady(connection)
+		}
+		return connection, err
+	}
 }
 
 func (d dialer) client(idle time.Duration, reached func(device string)) *http.Client {
