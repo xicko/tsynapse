@@ -29,6 +29,7 @@ import { SearchRow } from './search-row';
 import { SendTileRow } from './send-tile-row';
 import { ShareSwitch } from './share-switch';
 import { TakeCopiesRow } from './take-copies-row';
+import { TrustedAppsAlone } from './trusted-apps-row';
 import { useDeviceName } from './use-device-name';
 
 const wholePage = { flex: 1 };
@@ -123,8 +124,11 @@ function Shared({ settings }: PartProps) {
 
 export function CopiedScreen() {
   const { query, settings } = useSettings();
+  const isFirstTry = query.isLoading && query.failureCount === 0;
+  const hasNoSwitch = settings?.clipboardShared === undefined && !isFirstTry;
   return (
     <View flex={1} bg="$background">
+      {hasNoSwitch ? <TrustedAppsAlone /> : null}
       <QueryView
         query={withData(query, settings)}
         loading={t`Looking at your clipboard…`}
