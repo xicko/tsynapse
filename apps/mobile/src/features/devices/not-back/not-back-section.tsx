@@ -3,6 +3,8 @@ import { Cog, Ellipsis, Play, Plug, SquareTerminal, X } from '@tamagui/lucide-ic
 import { type MenuItem, Reveal, Row, Section, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 
+import { useBelongsHere, type WhenItComes } from '@/queries/arrives-together';
+import { useAwaited } from '@/queries/awaited-parts';
 import { sinceTime } from '@/time/format-time';
 
 import { useIsOwn } from '../history/use-is-own';
@@ -40,14 +42,20 @@ function ThingRow({ deviceId, thing }: ThingRowProps) {
   );
 }
 
-type NotBackSectionProps = { readonly device: Device; readonly now: number };
+type NotBackSectionProps = {
+  readonly device: Device;
+  readonly now: number;
+  readonly onlyIf?: WhenItComes;
+};
 
-export function NotBackSection({ device, now }: NotBackSectionProps) {
-  const { data } = useNotBack(device.id);
+export function NotBackSection({ device, now, onlyIf }: NotBackSectionProps) {
+  const { data, isLoading } = useNotBack(device.id);
+  useAwaited(isLoading);
   const isOwn = useIsOwn(device);
   const items = isOwn ? (data?.items ?? []) : [];
+  const belongsHere = useBelongsHere(items.length > 0, onlyIf);
   return (
-    <Reveal open={items.length > 0} inGap="$4">
+    <Reveal open={belongsHere} inGap="$4">
       <Section label="Did not come back">
         <FirstRows items={items} few={fewThings}>
           {(thing) => <ThingRow key={thing.id} deviceId={device.id} thing={thing} />}

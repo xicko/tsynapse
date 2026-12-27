@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useNode, useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 import { computerTooOld } from '@/hub/needs-update';
+import type { WhenItComes } from '@/queries/arrives-together';
 import { LatePart } from '@/queries/late-part';
 import { useTellMissing } from '@/queries/missing-parts';
 
@@ -114,7 +115,9 @@ function Vitals({ device, isConnected }: VitalsProps) {
   );
 }
 
-export function VitalSection({ device }: DeviceProps) {
+type VitalSectionProps = DeviceProps & { readonly onlyIf: WhenItComes };
+
+export function VitalSection({ device, onlyIf }: VitalSectionProps) {
   const nodes = useNodes();
   useTellMissing(nodes, 'measurements and programs', isComputer(device));
   const node = nodes.data?.find(({ id }) => id === device.id);
@@ -124,6 +127,7 @@ export function VitalSection({ device }: DeviceProps) {
   return (
     <LatePart
       isHere={node !== undefined && isOwn && !isHidden(error)}
+      onlyIf={onlyIf}
       label={isConnected ? now : before}
       detail="Show the processor and the memory"
       icon={Activity}

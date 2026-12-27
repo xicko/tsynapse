@@ -119,7 +119,7 @@ export function DeviceNow({ device, now }: NowProps) {
     <YStack gap="$4">
       <KeyWarning device={device} now={now} />
       <LostLineNote device={device} />
-      <NotBackSection device={device} now={now} />
+      <NotBackSection device={device} now={now} onlyIf="in time" />
       <Reveal open={hasPower && (!device.online || offersPower(device, node))} inGap="$4">
         <PowerSection device={device} node={node} />
       </Reveal>
@@ -130,10 +130,13 @@ export function DeviceNow({ device, now }: NowProps) {
         ) : null}
         {address ? <CopyRow label="Copy IP" text={address} /> : null}
       </Group>
-      <ComputerCommands deviceId={device.id} now={now} />
-      <VitalSection device={device} />
+      <ComputerCommands deviceId={device.id} now={now} onlyIf="in time" />
+      <VitalSection device={device} onlyIf="in time" />
       {device.battery || !isComputer(device) ? <BatterySection device={device} now={now} /> : null}
       <DiskSection device={device} now={now} />
+      <NotBackSection device={device} now={now} onlyIf="late" />
+      <VitalSection device={device} onlyIf="late" />
+      <ComputerCommands deviceId={device.id} now={now} onlyIf="late" />
     </YStack>
   );
 }

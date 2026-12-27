@@ -1,7 +1,8 @@
 import { GroupPart, Reveal, Row, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { useNode } from '@/features/nodes/nodes-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
+import { useBelongsHere, type WhenItComes } from '@/queries/arrives-together';
 import { useTellMissing } from '@/queries/missing-parts';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -9,15 +10,23 @@ import { commandsOn } from './commands';
 import { JobRow } from './job-row';
 import { useJobs } from './jobs-queries';
 
-type ComputerCommandsProps = { readonly deviceId: string; readonly now: number };
+type ComputerCommandsProps = {
+  readonly deviceId: string;
+  readonly now: number;
+  readonly onlyIf?: WhenItComes;
+};
 
-export function ComputerCommands({ deviceId, now }: ComputerCommandsProps) {
+export function ComputerCommands({ deviceId, now, onlyIf }: ComputerCommandsProps) {
   const jobs = useJobs();
   useTellMissing(jobs, 'commands');
-  const mayHaveOne = useNode(deviceId)?.capabilities.includes('terminal') === true;
+  const nodes = useNodes();
+  const node = nodes.data?.find(({ id }) => id === deviceId);
+  const mayHaveOne = node?.capabilities.includes('terminal') === true;
   const commands = commandsOn(jobs.data ?? [], deviceId);
+  const isKnown = !jobs.isLoading && !nodes.isLoading;
+  const belongsHere = useBelongsHere(isKnown && (mayHaveOne || commands.length > 0), onlyIf);
   return (
-    <Reveal open={mayHaveOne || commands.length > 0} inGap="$4">
+    <Reveal open={belongsHere} inGap="$4" follows>
       <Section label="Commands">
         <YStack>
           {commands.map((job, index) => (
