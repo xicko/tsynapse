@@ -26,6 +26,8 @@ Each backup is verified after it was written, and once a week one is restored in
 
 The first command lists the backups with their names, the second one restores one. It verifies the backup before it changes anything, and saves the current data. If that fails, it stops. `--without-backup` continues without saving the current data. If files in the backup are damaged or missing, for example because a copy of it was cut off, it names them and stops. `--without-missing` restores everything else. If the database in the backup is damaged, nothing can be restored from it, so take another backup. If the backup needs a newer version of the hub, it names the version and stops. Update the hub first, and restore again.
 
+A restore takes about one minute per gigabyte, and longer on a slow disk. If the power fails during a restore, the data from before is still there, but the hub stays stopped. Restore again, or continue with that data: `~/tsynapse/hub.sh start`. If the hub does not start with the restored data, the command prints how to go back. Uploads that were not finished when the backup was created start again from the beginning.
+
 ### A copy on another computer
 
 **These backups are on the same disk as the hub,** so a disk failure destroys them, too. Let one of your computers keep copies:
@@ -76,7 +78,7 @@ This moves the hub with all its devices, also when the old server is lost. Nothi
 
    In PowerShell, run the second one with `cmd /c`, because the redirection of PowerShell corrupts binary files: `cmd /c "tsyn copies --export newest > tsynapse.tar"`.
 
-2. **Install the hub** as in [step 2 of the setup](setup.md#2-the-hub), with the same version as before or a newer one. The new server still has a different address, so no device sees the empty hub.
+2. **Install the hub** as in [step 2 of the setup](setup.md#2-the-hub), with the same version as before or a newer one. The new server still has a different address, so no device sees the empty hub. It needs free disk space of about two and a half times the size of `tsynapse.tar`, because during the restore all files are on the disk twice. Delete `tsynapse.tar` when everything works.
 
 3. **Restore the settings.** Copy the lines that you had added from the old `hub.env` into the new `~/tsynapse/hub.env`, and the keys into `~/tsynapse/credentials/`. Without the old files, set them again as in [step 3](setup.md#3-a-computer) and [step 4](setup.md#4-the-phone) of the setup.
 

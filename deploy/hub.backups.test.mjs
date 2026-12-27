@@ -49,6 +49,25 @@ test('the number of backups to keep is chosen once and used by every command', a
   assert.equal(computer.mode('.env'), '600');
 });
 
+test('a hub that does not start with restored data names the way back', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('from the backup');
+  succeeded(computer.hub('backup'));
+  const backup = join(computer.home, 'backups', computer.backups()[0]);
+  computer.write('from today');
+  computer.change({ broken: ['v1'] });
+  const told = refused(computer.hub('restore', backup), /does not start with the restored data/);
+  assert.deepEqual(computer.docker.data.notes, ['from the backup']);
+  const [saved] = computer.kept();
+  assert.ok(told.includes(`hub.sh restore ${saved} --without-backup`), told);
+  const careless = computer.hub('restore', backup, '--without-backup');
+  assert.ok(!refused(careless, /does not start/).includes('go back to the data'));
+  computer.change({ broken: [] });
+  succeeded(computer.hub('restore', saved, '--without-backup'));
+  assert.deepEqual(computer.docker.data.notes, ['from the backup', 'from today']);
+  assert.equal(computer.docker.running, 'v1');
+});
+
 test('nonsense instead of a number deletes no backup', async (t) => {
   const computer = await computerWith(t, 'v1');
   addBackups(computer, 9);

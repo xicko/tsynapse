@@ -120,7 +120,7 @@ restore() {
   fi
   compose up --detach --wait database
   put_back "$chosen" || fail 'the backup was not restored'
-  start || fail 'the hub does not start'
+  start || fail "the hub does not start with the restored data. See why with: $home/hub.sh logs${kept:+. To go back to the data from before, run: $home/hub.sh restore $(place_of "$kept") --without-backup}"
   rotate
 }
 
