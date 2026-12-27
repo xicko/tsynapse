@@ -34,7 +34,7 @@ for (const locale of config.locales) {
     assert.deepEqual(
       missing,
       [],
-      `Run pnpm texts, write the translation into apps/mobile/src/language/${locale}.po and mark it with "#, fuzzy" until a person has read it.`,
+      `Run pnpm texts and write the translation into apps/mobile/src/language/${locale}.po.`,
     );
   });
 }
