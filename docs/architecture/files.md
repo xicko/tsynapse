@@ -42,6 +42,7 @@ The content lies on the disk of the hub under `TSYN_FILES_DIR`, the details are 
 **Straight to a phone** the phone does the work, because it cannot listen while it sleeps. The sender keeps the file ready and offers it on the hub (`POST /file-offers`). The hub makes the two keys, takes the address from Tailscale, and wakes the phone, which fetches the file with `Range`.
 
 - **The hub takes over** when nobody comes within 10 seconds, when nothing moves for 30, or when the phone says no. The offer stays open meanwhile: a phone that wakes late still fetches straight, and the upload stops.
+- **An offer counts for 5 minutes** after the hub last confirmed it. When the hub is away for longer, a computer hands nothing out until it is back.
 - **The offer and the upload have the same id,** so the phone goes on at its last byte on either way.
 - **The sender asks the hub whether the file arrived.** An offer closes when it is taken or withdrawn, or 5 minutes after the last word of its sender.
 - **Of a folder** a computer offers up to 16 files at once, and a phone 3.

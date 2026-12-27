@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/straight"
 )
 
@@ -50,14 +51,15 @@ type readyFile struct {
 	stop        context.CancelCauseFunc
 	news        chan struct{}
 
-	fetchKey  string
-	proofKey  string
-	offeredAt time.Time
-	interrupt context.CancelCauseFunc
-	serving   int
-	reached   int64
-	whenMoved context.CancelCauseFunc
-	isOnHub   bool
+	fetchKey    string
+	proofKey    string
+	offeredAt   time.Time
+	confirmedAt time.Time
+	interrupt   context.CancelCauseFunc
+	serving     int
+	reached     int64
+	whenMoved   context.CancelCauseFunc
+	isOnHub     bool
 }
 
 func newReadyFiles(tailnet tailnet, port uint16, logger *slog.Logger) *readyFiles {
@@ -126,7 +128,7 @@ func (r *readyFiles) leave() {
 func (r *readyFiles) put(id string, file *readyFile) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
-	file.shelf, file.offeredAt, file.news = r, time.Now(), make(chan struct{}, 1)
+	file.shelf, file.offeredAt, file.confirmedAt, file.news = r, time.Now(), clock.Now(), make(chan struct{}, 1)
 	r.files[id] = file
 }
 
@@ -179,6 +181,9 @@ func (r *readyFiles) begin(ctx context.Context, id string, caller straight.Calle
 	if file == nil || file.recipientID != caller.DeviceID || subtle.ConstantTimeCompare([]byte(file.fetchKey), []byte(caller.Key)) != 1 {
 		return visit{}, false
 	}
+	if clock.Since(file.confirmedAt) >= offerLasts {
+		return visit{}, false
+	}
 	if file.interrupt != nil {
 		file.interrupt(errReplaced)
 	}
@@ -229,6 +234,10 @@ func (h *handedOut) Read(target []byte) (int, error) {
 
 func (f *readyFile) handed(reached int64) {
 	f.shelf.mutex.Lock()
+	if reached <= f.reached {
+		f.shelf.mutex.Unlock()
+		return
+	}
 	f.reached = reached
 	f.shelf.movedAt[f.recipientID], f.shelf.absent[f.recipientID] = time.Now(), false
 	for _, other := range f.shelf.files {

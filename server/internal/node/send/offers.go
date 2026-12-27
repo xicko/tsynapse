@@ -15,6 +15,7 @@ const (
 	comesWithin   = 10 * time.Second
 	silentFor     = 30 * time.Second
 	settlesWithin = 2 * time.Minute
+	offerLasts    = 5 * time.Minute
 	asksSoon      = time.Second
 	asksLater     = 5 * time.Second
 	asksSeldom    = 30 * time.Second
@@ -183,7 +184,7 @@ func (d delivery) forget(ctx context.Context, path string) {
 func (f *readyFile) knows(now offer) {
 	f.shelf.mutex.Lock()
 	defer f.shelf.mutex.Unlock()
-	f.fetchKey, f.proofKey = now.FetchKey, now.ProofKey
+	f.fetchKey, f.proofKey, f.confirmedAt = now.FetchKey, now.ProofKey, clock.Now()
 }
 
 func (f *readyFile) interruptWhenItMoves(stop context.CancelCauseFunc) {
