@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
 
 	"github.com/google/uuid"
 )
@@ -51,6 +52,17 @@ func (s *stagedFiles) add(name string, content io.Reader) error {
 	}
 	s.names = append(s.names, name)
 	return nil
+}
+
+func (s *stagedFiles) forget(name string) (wasAdded bool, err error) {
+	if index := slices.Index(s.names, name); index >= 0 {
+		s.names = slices.Delete(s.names, index, index+1)
+		wasAdded = true
+	}
+	if err := s.folder.Remove(stagedName(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return wasAdded, fmt.Errorf("leave out a damaged file: %w", err)
+	}
+	return wasAdded, nil
 }
 
 func (s *stagedFiles) takeBack(ctx context.Context, content Content) (bool, error) {

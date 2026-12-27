@@ -29,14 +29,29 @@ func (l *loader) fillTable(ctx context.Context, transaction pgx.Tx, filled table
 	}
 	for {
 		rows, err := tryToFill(ctx, transaction, filled, packed)
+		if err == nil {
+			return rows, nil
+		}
+		if err := checkPacked(packed); err != nil {
+			return 0, err
+		}
 		var refused *pgconn.PgError
 		if !errors.As(err, &refused) || !strings.HasPrefix(refused.Code, brokenRule) {
-			return rows, err
+			return 0, err
 		}
 		if err := loosen(ctx, transaction, filled, refused); err != nil {
 			return 0, errors.Join(refused, err)
 		}
 	}
+}
+
+func checkPacked(packed []byte) error {
+	content, err := unpacked(bytes.NewReader(packed))
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(io.Discard, content)
+	return err
 }
 
 func tryToFill(ctx context.Context, transaction pgx.Tx, filled table, packed []byte) (rows int64, err error) {

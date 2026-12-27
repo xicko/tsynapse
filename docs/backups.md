@@ -24,7 +24,7 @@ Each backup is verified after it was written, and once a week one is restored in
 ~/tsynapse/hub.sh restore 2026-12-27T040000Z
 ```
 
-The first command lists the backups with their names, the second one restores one. It verifies the backup before it changes anything, and saves the current data. If that fails, it stops. `--without-backup` continues without saving the current data. If a file in the backup is damaged or missing, it names the file and stops. `--without-missing` restores everything else. If the backup needs a newer version of the hub, it names the version and stops. Update the hub first, and restore again.
+The first command lists the backups with their names, the second one restores one. It verifies the backup before it changes anything, and saves the current data. If that fails, it stops. `--without-backup` continues without saving the current data. If files in the backup are damaged or missing, for example because a copy of it was cut off, it names them and stops. `--without-missing` restores everything else. If the database in the backup is damaged, nothing can be restored from it, so take another backup. If the backup needs a newer version of the hub, it names the version and stops. Update the hub first, and restore again.
 
 ### A copy on another computer
 

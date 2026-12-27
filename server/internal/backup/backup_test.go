@@ -421,6 +421,30 @@ func (r *hookedReader) Read(target []byte) (int, error) {
 
 func withEntry(t *testing.T, saved []byte, name string) []byte {
 	t.Helper()
+	return rewritten(t, saved, func(copied *archiveWriter, entry string, content []byte) error {
+		if entry == checksumsName {
+			return copied.add(name, 4, strings.NewReader("evil"))
+		}
+		return copied.addBytes(entry, content)
+	})
+}
+
+func withoutEntry(t *testing.T, saved []byte, name string) []byte {
+	t.Helper()
+	return rewritten(t, saved, func(copied *archiveWriter, entry string, content []byte) error {
+		if entry == name {
+			copied.checksums[name] = digestOf(content)
+			return nil
+		}
+		if entry == checksumsName {
+			return nil
+		}
+		return copied.addBytes(entry, content)
+	})
+}
+
+func rewritten(t *testing.T, saved []byte, write func(copied *archiveWriter, entry string, content []byte) error) []byte {
+	t.Helper()
 	archive, described, err := openArchive(bytes.NewReader(saved))
 	if err != nil {
 		t.Fatal(err)
@@ -442,11 +466,11 @@ func withEntry(t *testing.T, saved []byte, name string) []byte {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := copied.add(entry, int64(len(held)), bytes.NewReader(held)); err != nil {
+		if err := write(copied, entry, held); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := errors.Join(copied.add(name, 4, strings.NewReader("evil")), copied.finish()); err != nil {
+	if err := errors.Join(write(copied, checksumsName, nil), copied.finish()); err != nil {
 		t.Fatal(err)
 	}
 	return output.Bytes()

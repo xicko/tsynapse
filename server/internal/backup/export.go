@@ -3,7 +3,6 @@ package backup
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 	"time"
@@ -40,7 +39,7 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 		switch {
 		case part == contentsName:
 			if contents, err = readContents(described, content); err == nil {
-				err = v.checkPresent(contents, withoutMissing, &summary)
+				contents, err = v.present(ctx, contents, withoutMissing, &summary)
 			}
 		case strings.HasPrefix(part, databasePart):
 			err = exported.addStream(part, content)
@@ -52,9 +51,6 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 		}
 	}
 	for _, content := range contents {
-		if !v.has(content) {
-			continue
-		}
 		if content.IsPreview {
 			if preview, isWhole := readPreview(v.folder, contentName(content.SHA256), content); isWhole {
 				if err := exported.addBytes(filesPart+content.ID.String(), preview); err != nil {
@@ -71,16 +67,27 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 	return summary, exported.finish()
 }
 
-func (v *Vault) checkPresent(contents []Content, withoutMissing bool, summary *Summary) error {
-	for _, content := range withoutPreviews(contents) {
-		if !v.has(content) {
+func (v *Vault) present(ctx context.Context, contents []Content, withoutMissing bool, summary *Summary) ([]Content, error) {
+	present := make([]Content, 0, len(contents))
+	for _, content := range contents {
+		isPresent := v.has(content)
+		if isPresent && withoutMissing {
+			var err error
+			if isPresent, err = matches(ctx, v.folder, contentName(content.SHA256), content); err != nil {
+				return nil, err
+			}
+		}
+		switch {
+		case isPresent:
+			present = append(present, content)
+		case !content.IsPreview:
 			summary.Lost = append(summary.Lost, content.ID)
 		}
 	}
 	if len(summary.Lost) > 0 && !withoutMissing {
-		return &MissingError{Count: len(summary.Lost)}
+		return nil, &MissingError{Count: len(summary.Lost)}
 	}
-	return nil
+	return present, nil
 }
 
 func (v *Vault) exportContent(ctx context.Context, exported *archiveWriter, content Content) error {
@@ -94,7 +101,7 @@ func (v *Vault) exportContent(ctx context.Context, exported *archiveWriter, cont
 		return err
 	}
 	if exported.checksums[name] != content.SHA256 {
-		return fmt.Errorf("%w: the content of the file %s is not what was saved", ErrDamaged, content.ID)
+		return &MissingError{Count: 1}
 	}
 	return nil
 }

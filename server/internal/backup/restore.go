@@ -107,19 +107,23 @@ func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
 	}
 	for {
 		name, content, err := l.archive.next()
-		if errors.Is(err, io.EOF) {
-			if err := newer.drop(ctx, transaction); err != nil {
-				return err
-			}
-			l.summary.LeftOut = newer.names()
-			return l.finish(ctx, queries)
+		if err == nil {
+			err = l.accept(ctx, transaction, name, content)
 		}
-		if err != nil {
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, io.EOF) {
+			err = l.goOnWithoutFiles(ctx, queries, err)
+		}
+		if err != nil && !errors.Is(err, io.EOF) {
 			return err
 		}
-		if err := l.accept(ctx, transaction, name, content); err != nil {
+		if err := newer.drop(ctx, transaction); err != nil {
 			return err
 		}
+		l.summary.LeftOut = newer.names()
+		return l.finish(ctx, queries)
 	}
 }
 
@@ -152,10 +156,13 @@ func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, co
 		if err != nil {
 			return err
 		}
+		if err := l.files.add(stored, content); err != nil {
+			return err
+		}
 		if !isPreview {
 			l.summary.Files++
 		}
-		return l.files.add(stored, content)
+		return nil
 	}
 	if name == contentsName && l.described.isPacked() {
 		return l.takeBack(ctx, content)
@@ -179,36 +186,11 @@ func (l *loader) takeBack(ctx context.Context, list io.Reader) error {
 		return err
 	}
 	for _, content := range contents {
-		found, err := l.files.takeBack(ctx, content)
-		if content.IsPreview && ctx.Err() == nil {
-			continue
-		}
-		if err != nil {
+		if err := l.takeBackOne(ctx, content); err != nil {
 			return err
-		}
-		if found {
-			l.summary.Files++
-		} else {
-			l.summary.Lost = append(l.summary.Lost, content.ID)
 		}
 	}
 	return nil
-}
-
-const mostNames = 10
-
-type MissingError struct {
-	Names []string
-	Count int
-}
-
-func (e *MissingError) Error() string {
-	named := e.Names[:min(len(e.Names), mostNames)]
-	more := ""
-	if e.Count > len(named) {
-		more = ", …"
-	}
-	return fmt.Sprintf("the content of %d files of this backup is not here or damaged: %s%s", e.Count, strings.Join(named, ", "), more)
 }
 
 func sameTables(present, saved []table) error {

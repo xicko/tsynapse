@@ -14,6 +14,8 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -181,13 +183,23 @@ func (a *archiveReader) verify() error {
 	if err := json.NewDecoder(io.LimitReader(a.input, largestList)).Decode(&expected); err != nil {
 		return unreadable(err)
 	}
-	for name, checksum := range a.checksums {
-		if expected[name] != checksum {
+	for name := range a.checksums {
+		if _, isKnown := expected[name]; !isKnown {
+			return stray(name)
+		}
+	}
+	var files []string
+	for name, checksum := range expected {
+		switch {
+		case a.checksums[name] == checksum:
+		case strings.HasPrefix(name, filesPart):
+			files = append(files, name)
+		default:
 			return fmt.Errorf("%w: %s is not what was saved", ErrDamaged, name)
 		}
 	}
-	if len(expected) != len(a.checksums) {
-		return fmt.Errorf("%w: a part is missing", ErrDamaged)
+	if len(files) > 0 {
+		return &damagedFilesError{parts: slices.Sorted(slices.Values(files))}
 	}
 	return io.EOF
 }

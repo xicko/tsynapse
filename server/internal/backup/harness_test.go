@@ -252,7 +252,7 @@ func unpack(t *testing.T, content []byte) []byte {
 	return rows
 }
 
-func flipped(t *testing.T, saved []byte, name string) []byte {
+func positionOf(t *testing.T, saved []byte, name string) (start, size int) {
 	t.Helper()
 	reader := bytes.NewReader(saved)
 	archive := tar.NewReader(reader)
@@ -262,9 +262,15 @@ func flipped(t *testing.T, saved []byte, name string) []byte {
 			t.Fatalf("find %s: %v", name, err)
 		}
 		if header.Name == name {
-			changed := bytes.Clone(saved)
-			changed[int(reader.Size())-reader.Len()+int(header.Size)/2] ^= 0x20
-			return changed
+			return int(reader.Size()) - reader.Len(), int(header.Size)
 		}
 	}
+}
+
+func flipped(t *testing.T, saved []byte, name string) []byte {
+	t.Helper()
+	start, size := positionOf(t, saved, name)
+	changed := bytes.Clone(saved)
+	changed[start+size/2] ^= 0x20
+	return changed
 }
