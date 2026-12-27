@@ -8,6 +8,7 @@ import { IconButton } from '../../components/icon-button';
 import { reachable } from '../../components/pressable';
 import { faded } from '../../theme/faded';
 import { focusRing } from '../../theme/focus-ring';
+import { scale } from '../../theme/scale';
 import { pick, type LoadChoosing, type PickRequest } from './pick';
 import { TypedValue, useTypedValue, type WhenItChanges, type Writing } from './typed-value';
 
@@ -41,7 +42,7 @@ const PressedField = styled(XStack, {
   minH: '$8',
   px: '$3',
   py: '$2',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: '$borderColor',
   rounded: '$4',
   bg: '$field',
@@ -93,7 +94,7 @@ export function PickerField({
   const end = busy ? (
     <Spinner size="small" color="$textMuted" aria-hidden />
   ) : (
-    <Icon size={18} color="$textMuted" />
+    <Icon size={scale.icon.standard} color="$textMuted" />
   );
 
   return (

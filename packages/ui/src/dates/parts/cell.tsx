@@ -13,7 +13,7 @@ const CellFrame = styled(View, {
   p: 0,
   items: 'center',
   justify: 'center',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: 'transparent',
   rounded: '$4',
   bg: 'transparent',

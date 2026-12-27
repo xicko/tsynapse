@@ -101,7 +101,7 @@ export function TypedValue({
       flex={1}
       minW={0}
       minH="$true"
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor={isWrong ? '$danger' : '$borderColor'}
       aria-label={label}
       aria-invalid={isWrong}
