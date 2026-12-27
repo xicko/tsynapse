@@ -15,9 +15,15 @@ import { useMerge, type LoadedPullRequest, type PullPlace } from './pull-changes
 
 type OwnCommand = NonNullable<AgentWholePullRequest['merge']['command']>;
 
-type MergeProps = { readonly place: PullPlace; readonly pull: LoadedPullRequest };
+type MergeProps = {
+  readonly place: PullPlace;
+  readonly pull: LoadedPullRequest;
+  readonly old: boolean;
+};
 
-function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { command: OwnCommand }) {
+type ByCommandProps = Omit<MergeProps, 'pull'> & { readonly command: OwnCommand };
+
+function MergeByCommand({ place, command, old }: ByCommandProps) {
   const { number, nodeId } = place;
   const { line, script, directory } = command;
   const { nameOf, loading } = useComputers();
@@ -42,7 +48,7 @@ function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { comman
       look="outline"
       icon={GitMerge}
       busy={openingOn === nodeId}
-      disabled={loading}
+      disabled={loading || old}
       aria-haspopup="dialog"
       onPress={() => void ask()}
     >
@@ -51,7 +57,7 @@ function MergeByCommand({ place, command }: Pick<MergeProps, 'place'> & { comman
   );
 }
 
-function MergeOnGitHub({ place, pull }: MergeProps) {
+function MergeOnGitHub({ place, pull, old }: MergeProps) {
   const { loading } = useComputers();
   const { askAndMerge, isPending } = useMerge(place, pull);
   return (
@@ -59,7 +65,7 @@ function MergeOnGitHub({ place, pull }: MergeProps) {
       look="outline"
       icon={GitMerge}
       busy={isPending}
-      disabled={loading || whatHoldsBack(pull) !== undefined}
+      disabled={loading || old || whatHoldsBack(pull) !== undefined}
       aria-haspopup="dialog"
       onPress={() => void askAndMerge()}
     >
@@ -68,12 +74,12 @@ function MergeOnGitHub({ place, pull }: MergeProps) {
   );
 }
 
-export function MergeButton({ place, pull }: MergeProps) {
+export function MergeButton({ place, pull, old }: MergeProps) {
   if (!isMergeOffered(pull)) return null;
   const { command } = pull.merge;
   return command ? (
-    <MergeByCommand place={place} command={command} />
+    <MergeByCommand place={place} command={command} old={old} />
   ) : (
-    <MergeOnGitHub place={place} pull={pull} />
+    <MergeOnGitHub place={place} pull={pull} old={old} />
   );
 }

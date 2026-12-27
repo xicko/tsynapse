@@ -10,7 +10,7 @@ import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { forgetSavedQueries, keepSaving, restoreQueries } from './saved-queries';
+import { forgetSavedQueries, keepSaving, restoreQueries, savedAnswer } from './saved-queries';
 
 let mockContract: string | undefined = 'one';
 
@@ -71,6 +71,19 @@ test('requests for approval and filtered lists are never kept', () => {
   keep(first, ['notifications', 'list', { q: 'code' }], ['found']);
   const next = start();
   expect(next.getQueryCache().getAll()).toHaveLength(0);
+});
+
+test('the last 20 opened pull requests are kept, without files and without a failed look', () => {
+  const first = start();
+  const numbers = Array.from({ length: 21 }, (_, index) => index);
+  for (const number of numbers) keep(first, agentKeys.pull('shop', number), { number });
+  expect(numbers.filter((number) => !savedAnswer(agentKeys.pull('shop', number)))).toEqual([0]);
+
+  keep(first, agentKeys.pull('shop', 20), { obstacle: 'unreachable' });
+  expect(savedAnswer(agentKeys.pull('shop', 20))?.data).toEqual({ number: 20 });
+
+  keep(first, agentKeys.pullFiles('shop', 20, 'abc'), ['a file']);
+  expect(savedAnswer(agentKeys.pullFiles('shop', 20, 'abc'))).toBeUndefined();
 });
 
 test('a list of another contract, or of an app that does not know its own, starts empty', () => {

@@ -1,6 +1,6 @@
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
-import { Button, EmptyState, Problem, Text } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -12,17 +12,12 @@ import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView, SavedDataNotes } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
-import { shortTime } from '@/time/format-time';
-import { useNow } from '@/time/use-now';
 
 import { startOnPullHref } from '../agent-routes';
 import { filesText } from '../changes/counts';
 import { openPulls } from '../open-agent';
-import { pullRequestProblem } from '../publish/branch-words';
 import { LineCounts } from '../sessions/steps/diff-view';
 import { askToOpen } from '../text/answer/ask-to-open';
-import { revealHidden } from '../text/plain-text';
-import { PlainText } from '../text/plain-text-view';
 
 import { MarkedBody } from './marked-body';
 import { MergeButton } from './merge-button';
@@ -30,38 +25,30 @@ import { isMergeOffered, whatHoldsBack } from './merge-words';
 import type { LoadedPullRequest, PullPlace } from './pull-changes';
 import { PullFile } from './pull-file';
 import { PullChecks, PullComments, PullCommits } from './pull-parts';
-import { usePull, usePullFiles } from './pull-queries';
-import { standingText } from './pull-words';
+import { PullLines } from './pull-lines';
+import { useOpenPulls, usePull, usePullFiles } from './pull-queries';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
 import { PullShape } from './pulls-shape';
+import { useTimeOfOld } from './read-before';
 
 const none: ReadonlySet<string> = new Set();
 const noFiles: readonly AgentPullRequestFile[] = [];
 
 type PageProps = { readonly projectId: string; readonly number: number };
 
-type SummaryProps = { readonly pull: LoadedPullRequest; readonly place: PullPlace };
+type SummaryProps = {
+  readonly pull: LoadedPullRequest;
+  readonly place: PullPlace;
+  readonly age: { readonly old: string | undefined; readonly looking: boolean };
+};
 
-function Summary({ pull, place }: SummaryProps) {
-  const now = useNow();
-  const { number, title, url, state, author, branch, base, fork, changedAt } = pull;
-  const problem = pullRequestProblem(pull);
-  const standing = standingText(pull);
+function Summary({ pull, place, age }: SummaryProps) {
+  const { number, url, state } = pull;
   const held = isMergeOffered(pull) ? whatHoldsBack(pull) : undefined;
   return (
     <YStack gap="$1">
-      <Text role="heading" fontSize="$5" fontWeight="600">
-        {revealHidden(title)}
-      </Text>
-      {problem ? <Problem lasts>{problem}</Problem> : null}
-      {standing ? <Text fontSize="$3">{standing}</Text> : null}
-      <Text fontSize="$2" color="$textMuted">
-        {`${revealHidden(author ?? 'A deleted account')} · ${shortTime(changedAt, now)}`}
-      </Text>
-      <PlainText code fontSize="$2" color="$textMuted">
-        {`${fork ? 'a copy: ' : ''}${branch} → ${base}`}
-      </PlainText>
+      <PullLines pull={pull} {...age} />
       <XStack mt="$2" gap="$2" flexWrap="wrap">
         {state === 'open' ? (
           <Button
@@ -72,7 +59,7 @@ function Summary({ pull, place }: SummaryProps) {
             Work on this
           </Button>
         ) : null}
-        <MergeButton place={place} pull={pull} />
+        <MergeButton place={place} pull={pull} old={age.old !== undefined} />
         <Button look="outline" icon={ExternalLink} onPress={() => void askToOpen(url)}>
           Open on GitHub
         </Button>
@@ -97,10 +84,10 @@ function FilesHead({ pull }: Pick<SummaryProps, 'pull'>) {
   );
 }
 
-function Head({ pull, place }: SummaryProps) {
+function Head({ pull, place, age }: SummaryProps) {
   return (
     <YStack gap="$5" pb="$2">
-      <Summary pull={pull} place={place} />
+      <Summary pull={pull} place={place} age={age} />
       {pull.body ? <MarkedBody>{pull.body}</MarkedBody> : null}
       <PullChecks runs={pull.runs} />
       <PullCommits {...pull} />
@@ -119,14 +106,15 @@ function FilesNote({ files }: { readonly files: ReturnType<typeof usePullFiles> 
   );
 }
 
-type LoadedPullProps = SummaryProps & {
-  readonly look: () => Promise<unknown>;
+type LoadedPullProps = Omit<SummaryProps, 'age'> & {
+  readonly query: ReturnType<typeof usePull>;
 };
 
-function LoadedPull({ place, pull, look }: LoadedPullProps) {
+function LoadedPull({ place, pull, query }: LoadedPullProps) {
+  const old = useTimeOfOld(query.dataUpdatedAt);
   const { projectId, number } = place;
   const files = usePullFiles({ projectId, number }, pull.files > 0 ? pull.head : undefined);
-  const { refreshing, refresh } = useManualRefresh(look);
+  const { refreshing, refresh } = useManualRefresh(query.refetch);
   const [open, setOpen] = useState(none);
   const toggle = (path: string) =>
     setOpen((before) => {
@@ -156,7 +144,9 @@ function LoadedPull({ place, pull, look }: LoadedPullProps) {
         paddingBottom: spaceBelow,
       }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={<Head pull={pull} place={place} />}
+      ListHeaderComponent={
+        <Head pull={pull} place={place} age={{ old, looking: query.isFetching }} />
+      }
       ListFooterComponent={
         unlisted > 0 ? (
           <Text pt="$3" fontSize="$2" color="$textMuted">
@@ -173,6 +163,9 @@ function LoadedPull({ place, pull, look }: LoadedPullProps) {
 export function PullPage({ projectId, number }: PageProps) {
   const query = usePull({ projectId, number }, { follows: useIsFocused() });
   const { data } = query;
+  const row = useOpenPulls(projectId, { enabled: false }).data?.items.find(
+    (one) => one.number === number,
+  );
   return (
     <View key={`${projectId} ${number}`} flex={1} bg="$background">
       <PullsHead
@@ -196,7 +189,7 @@ export function PullPage({ projectId, number }: PageProps) {
         <QueryView
           query={query}
           loading="Asking GitHub…"
-          shape={<PullShape />}
+          shape={<PullShape row={row} />}
           failed="Could not load the pull request"
         >
           {({ pullRequest, mayChange, nodeId = '', directory = '' }) =>
@@ -204,7 +197,7 @@ export function PullPage({ projectId, number }: PageProps) {
               <LoadedPull
                 place={{ projectId, number, nodeId, directory }}
                 pull={{ ...pullRequest, mayChange }}
-                look={query.refetch}
+                query={query}
               />
             ) : null
           }

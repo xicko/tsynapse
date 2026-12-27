@@ -32,3 +32,11 @@ const keys: readonly QueryKey[] = [
 export const keptQueries: ReadonlyMap<string, QueryKey> = new Map(
   keys.map((key) => [hashKey(key), key]),
 );
+
+export type SavedAnswer = { readonly updatedAt: number; readonly data: unknown };
+
+const openedOnes: Readonly<Record<string, number>> = { pulls: 1, pull: 2 };
+
+export function isOpenedOne([feature, kind, ...ids]: QueryKey): boolean {
+  return feature === 'agents' && typeof kind === 'string' && openedOnes[kind] === ids.length;
+}

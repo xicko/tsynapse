@@ -72,7 +72,7 @@ What tsynapse writes on a computer or a phone goes by itself, too:
 | | What another computer deleted in a shared folder | 30 days |
 | | Installer of the desktop app, on Windows | until the app starts again |
 | Phone | An app that was downloaded for an update | until the next one, or until it is installed |
-| | Messages that it shows, and the first page of the usual lists | 7 days |
+| | Messages that it shows, the first page of the usual lists, and the last 20 opened pull requests and lists of them | 7 days |
 | | Drafts | 30 days |
 
 The computer that builds the releases keeps the two newest archives.

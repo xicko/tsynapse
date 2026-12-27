@@ -1,30 +1,24 @@
-import type { Query, QueryClient } from '@tanstack/react-query';
+import { hashKey, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { Paths } from 'expo-file-system';
 import { AppState } from 'react-native';
 import { MMKV } from 'react-native-mmkv';
 
-import { keptQueries } from './kept-queries';
+import { hasObstacle, isPaged } from './answers';
+import { isOpenedOne, keptQueries, type SavedAnswer } from './kept-queries';
 import { ownContract } from './own-contract';
 
 const keptFor = 7 * 24 * 60 * 60 * 1_000;
 const pauseBeforeWriting = 1_000;
 const hubKey = 'hub';
+const openedKey = 'opened';
+const mostOpened = 20;
 
 const store = new MMKV({
   id: 'last-lists',
   path: `${Paths.cache.uri.replace(/^file:\/\//, '').replace(/\/$/, '')}/last-lists`,
 });
 
-type Saved = {
-  readonly contract: string | undefined;
-  readonly updatedAt: number;
-  readonly data: unknown;
-};
-
-type Paged = { readonly pages: readonly unknown[]; readonly pageParams?: readonly unknown[] };
-
-const isPaged = (data: unknown): data is Paged =>
-  typeof data === 'object' && data !== null && 'pages' in data && Array.isArray(data.pages);
+type Saved = SavedAnswer & { readonly contract: string | undefined };
 
 function firstPageOf(data: unknown): unknown {
   if (!isPaged(data)) return data;
@@ -55,7 +49,7 @@ function read(hash: string): Saved | undefined {
 }
 
 function write(query: Query | undefined): void {
-  if (query?.state.data === undefined) return;
+  if (query?.state.data === undefined || hasObstacle(query.state.data)) return;
   const { data, dataUpdatedAt } = query.state;
   const saved: Saved = {
     contract: ownContract(),
@@ -63,6 +57,18 @@ function write(query: Query | undefined): void {
     data: firstPageOf(data),
   };
   store.set(query.queryHash, JSON.stringify(saved));
+  if (isOpenedOne(query.queryKey)) dropAllBut(query.queryHash);
+}
+
+function dropAllBut(newest: string): void {
+  const opened = (store.getString(openedKey) ?? '').split('\n').filter((hash) => hash !== newest);
+  const kept = [newest, ...opened.filter(Boolean)];
+  for (const hash of kept.splice(mostOpened)) store.delete(hash);
+  store.set(openedKey, kept.join('\n'));
+}
+
+export function savedAnswer(queryKey: QueryKey): SavedAnswer | undefined {
+  return read(hashKey(queryKey));
 }
 
 export function forgetSavedQueries(): void {
@@ -101,7 +107,8 @@ export function keepSaving(queryClient: QueryClient): () => void {
   const unsubscribe = queries.subscribe((event) => {
     if (event.type !== 'updated' || event.action.type !== 'success') return;
     const { queryHash } = event.query;
-    if (!keptQueries.has(queryHash)) return;
+    const isOpened = isOpenedOne(queries.get(queryHash)?.queryKey ?? []);
+    if (!isOpened && !keptQueries.has(queryHash)) return;
     changed.add(queryHash);
     timer ??= setTimeout(flush, pauseBeforeWriting);
   });

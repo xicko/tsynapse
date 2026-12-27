@@ -303,7 +303,7 @@ A computer accepts files only with `files`, which is off at first.
 | Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |
 | Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
 | Unsent notifications | the phone or the computer | 14 days | only the app or the user of the computer |
-| First page of the usual lists | the app on the phone | 7 days | only the app |
+| First page of the usual lists, and the last 20 opened pull requests and lists of them, without their files | the app on the phone | 7 days | only the app |
 | Drafts, and changes that wait for the hub | the app | 30 days, 24 hours for a message that waits, 7 days for other changes | only the app |
 | Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
 

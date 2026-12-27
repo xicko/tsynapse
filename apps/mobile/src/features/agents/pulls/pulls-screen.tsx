@@ -18,6 +18,7 @@ import { useOpenPulls } from './pull-queries';
 import { openText, pullDetail } from './pull-words';
 import { PullsHead } from './pulls-head';
 import { PullsObstacle } from './pulls-obstacle';
+import { useTimeOfOld } from './read-before';
 import { PullsShape } from './pulls-shape';
 
 type PullRowProps = {
@@ -40,12 +41,20 @@ function PullRow({ projectId, pull, now }: PullRowProps) {
   );
 }
 
-function About({ list }: { readonly list: AgentPullRequestList }) {
+type AboutProps = {
+  readonly list: AgentPullRequestList;
+  readonly updatedAt: number;
+  readonly looking: boolean;
+};
+
+function About({ list, updatedAt, looking }: AboutProps) {
   const { nameOf } = useComputers();
+  const old = useTimeOfOld(updatedAt);
+  const computer = nameOf(list.nodeId ?? '');
   return (
     <YStack pb="$3" px="$1">
       <Text fontSize="$2" color="$textMuted">
-        {`${openText(list)}. Asked through ${nameOf(list.nodeId ?? '')}.`}
+        {`${[openText(list), old].filter(Boolean).join(' ')}. ${old && looking ? `Asking ${computer} again…` : `Asked through ${computer}.`}`}
       </Text>
     </YStack>
   );
@@ -80,7 +89,13 @@ export function PullsPage({ projectId }: { readonly projectId: string }) {
             title: 'No open pull request',
             message: 'When an agent or a person opens one, it is here.',
           }}
-          {...(data && data.total > 0 ? { header: <About list={data} /> } : {})}
+          {...(data && data.total > 0
+            ? {
+                header: (
+                  <About list={data} updatedAt={query.dataUpdatedAt} looking={query.isFetching} />
+                ),
+              }
+            : {})}
           keyOf={({ number }) => String(number)}
           renderItem={(pull) => <PullRow projectId={projectId} pull={pull} now={now} />}
         />

@@ -9,13 +9,16 @@ import {
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { savedAnswer } from '@/saved/saved-queries';
 
 import { agentKeys } from '../keys';
 
 import { keepKnown, notAnswered } from './keep-known';
+import { stillNew } from './read-before';
 
 const pageSize = 30;
-const knownFor = 30_000;
+const aDay = 24 * 60 * 60_000;
+const anHour = 60 * 60_000;
 const whileChecksRun = 30_000;
 
 type Cursor = string | undefined;
@@ -40,6 +43,7 @@ type Wish = { readonly enabled?: boolean; readonly follows?: boolean };
 
 export function useOpenPulls(projectId: string, { enabled = true, follows = false }: Wish = {}) {
   const { api } = useHub();
+  const before = () => savedAnswer(listKey(projectId));
   return useInfiniteQuery({
     queryKey: listKey(projectId),
     queryFn: async ({ client, pageParam: cursor, signal }) => {
@@ -52,11 +56,14 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
       if (cursor && page.obstacle) throw notAnswered('GitHub did not send the next page.');
       return keepKnown(page, client.getQueryData(listKey(projectId))?.pages[0]);
     },
+    initialData: () => before()?.data as Pages | undefined,
+    initialDataUpdatedAt: () => before()?.updatedAt,
     initialPageParam: undefined as Cursor,
     getNextPageParam: ({ nextCursor }) => nextCursor,
     select: joined,
     enabled,
-    staleTime: knownFor,
+    staleTime: stillNew,
+    gcTime: aDay,
     refetchInterval: ({ state: { data } }) =>
       follows && isAnyRunning(data?.pages) ? whileChecksRun : false,
     retry: false,
@@ -65,6 +72,7 @@ export function useOpenPulls(projectId: string, { enabled = true, follows = fals
 
 export function usePull({ projectId, number }: OnePull, { follows = false }: Wish = {}) {
   const { api } = useHub();
+  const before = () => savedAnswer(pullKey({ projectId, number }));
   return useQuery({
     queryKey: pullKey({ projectId, number }),
     queryFn: async ({ client, signal }) => {
@@ -76,7 +84,10 @@ export function usePull({ projectId, number }: OnePull, { follows = false }: Wis
       );
       return keepKnown(answer, client.getQueryData(pullKey({ projectId, number })));
     },
-    staleTime: knownFor,
+    initialData: () => before()?.data as AgentPullRequestAnswer | undefined,
+    initialDataUpdatedAt: () => before()?.updatedAt,
+    staleTime: stillNew,
+    gcTime: aDay,
     refetchInterval: ({ state: { data } }) =>
       follows && (data?.pullRequest?.checks.running ?? 0) > 0 ? whileChecksRun : false,
     retry: false,
@@ -100,6 +111,7 @@ export function usePullFiles({ projectId, number }: OnePull, head: string | unde
     placeholderData: keepPreviousData,
     enabled: head !== undefined,
     staleTime: Infinity,
+    gcTime: anHour,
     retry: false,
   });
 }
