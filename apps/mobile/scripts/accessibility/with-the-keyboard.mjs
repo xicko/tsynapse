@@ -48,9 +48,9 @@ function missedByTab() {
     )
     .filter((element) => !isOff(element) && !element.closest(movedByArrows))
     .filter((element) => !isKeyOfNumber(nameOf(element)));
-  const wasThere = (element) => window.thereAtFirst.has(element);
-  return Object.entries(Object.groupBy(shown, nameOf))
-    .filter(([name, all]) => !reached[name] || all.filter(wasThere).length > reached[name].length)
+  const shownAtFirst = shown.filter((element) => window.thereAtFirst.has(element));
+  return Object.entries(Object.groupBy(shownAtFirst, nameOf))
+    .filter(([name, all]) => all.length > (reached[name]?.length ?? 0))
     .map(([name]) => name);
 }
 
