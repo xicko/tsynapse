@@ -68,7 +68,7 @@ pub fn listen(app: &AppHandle) {
 fn paths_on(chosen: &NSPasteboard) -> Vec<PathBuf> {
     let kind = NSString::from_str(FILE_ADDRESS);
     let files = chosen.pasteboardItems().map(|files| files.to_vec());
-    let path = |address| NSURL::URLWithString(address)?.filePathURL()?.path();
+    let path = |address: &NSString| NSURL::URLWithString(address)?.filePathURL()?.path();
     files
         .into_iter()
         .flatten()
