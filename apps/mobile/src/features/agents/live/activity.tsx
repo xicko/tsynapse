@@ -15,6 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { useIsCramped } from '../room-for-field';
+import { useShownWork, type ShownWork } from '../shown/shown-work';
 import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
@@ -122,10 +123,12 @@ type ActivityProps = Omit<WorkOptions, 'live'> & {
 };
 
 export function Activity({ live, ...options }: ActivityProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const shown = useShownWork((state) => state.shown);
+  const [turned, setTurned] = useState<{ readonly in: ShownWork; readonly isOpen: boolean }>();
+  const isOpen = turned?.in === shown ? turned.isOpen : shown === 'everything';
   const work = useWork({ ...options, live: live.state });
   const thinking = openBlock(live.state, 'thinking');
-  const output = openBlock(live.state, 'output');
+  const output = shown === 'answers' ? undefined : openBlock(live.state, 'output');
   const isCramped = useIsCramped();
   return (
     <View pb={leastBelow}>
@@ -134,7 +137,9 @@ export function Activity({ live, ...options }: ActivityProps) {
           <Line
             work={work}
             thoughts={
-              thinking === undefined ? undefined : { isOpen, onPress: () => setIsOpen(!isOpen) }
+              thinking === undefined
+                ? undefined
+                : { isOpen, onPress: () => setTurned({ in: shown, isOpen: !isOpen }) }
             }
           />
         </Reveal>

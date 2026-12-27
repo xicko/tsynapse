@@ -38,7 +38,11 @@ const headingStyle = {
 const anchoredHere = { flex: 1, overflowAnchor: 'none' } as object;
 const noHeadings: readonly number[] = [];
 
+export type RowPlace = { readonly key: string; readonly offset: number };
+
 export type VirtualListHandle = {
+  readonly seen: () => readonly RowPlace[];
+  readonly putAt: (place: RowPlace) => void;
   readonly scrollToStart: () => void;
   readonly scrollToEnd: () => void;
   readonly element: () => HTMLElement | undefined;
@@ -127,6 +131,18 @@ export function VirtualList<Row>({
 
   useImperativeHandle(ref, () => ({
     element,
+    seen: () => {
+      const { scrollTop = 0, clientHeight = 0 } = element() ?? {};
+      return virtualizer
+        .getVirtualItems()
+        .filter(({ start, end }) => end > scrollTop && start < scrollTop + clientHeight)
+        .map(({ key, start }) => ({ key: String(key), offset: start - scrollTop }));
+    },
+    putAt: ({ key, offset }) => {
+      const node = element();
+      const row = virtualizer.measurementsCache.find((measured) => measured.key === key);
+      if (node && row) node.scrollTop = row.start - offset;
+    },
     scrollToStart: () => {
       const node = element();
       if (node) node.scrollTop = 0;

@@ -38,6 +38,15 @@ export function TimelineList<Row extends { readonly kind: string }>({
   useImperativeHandle(ref, () => ({
     scrollToEnd: () => void list.current?.scrollToEnd({ animated: false }),
     stayAtEnd: () => undefined,
+    seen: () => {
+      const { start = 0, end = -1, scroll = 0, positionAtIndex } = list.current?.getState() ?? {};
+      return rows.slice(start, end + 1).map((row, index) => ({
+        key: keyOf(row),
+        offset: (positionAtIndex?.(start + index) ?? 0) - scroll,
+      }));
+    },
+    putAt: ({ key, offset }) =>
+      void list.current?.scrollToKey({ key, viewOffset: offset, animated: false }),
   }));
   const { hasLanded, ready, look } = useLanding(() => {
     const { distanceFromEnd = 0, isFollowingEnd = false } = list.current?.getState() ?? {};

@@ -4,7 +4,7 @@ import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { useUnfoldedStore } from '../../text/unfolded-store';
+import { useStepOpen } from '../../shown/use-step-open';
 
 import { LineCounts } from './diff-view';
 import { changesOf, firstEventOf, statusOf, type Step } from './step';
@@ -112,14 +112,13 @@ type StepRowProps = { readonly sessionId: string; readonly step: Step; readonly 
 
 export function StepRow({ sessionId, step, now }: StepRowProps) {
   const id = stepId(sessionId, step);
-  const open = useUnfoldedStore((state) => state.unfolded.has(id));
-  const toggle = useUnfoldedStore((state) => state.toggle);
+  const { open, toggle } = useStepOpen(id);
   return (
     <YStack>
       <FoldButton
         open={hasDetails(step) ? open : undefined}
         sign={<StateRing {...signOf(step)} cools />}
-        onPress={() => toggle(id)}
+        onPress={toggle}
       >
         <TitleLine parts={titleParts(titleOf(step))} />
         <StepMark step={step} />

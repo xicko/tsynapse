@@ -25,6 +25,7 @@ import { LoadFact } from '../load/load-fact';
 import { insteadOfAuto, workplaceName } from '../names';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
+import { ShownChoice } from '../shown/shown-choice';
 import { TokensFact } from '../tokens/tokens-fact';
 import { useDeviceName } from '../use-computers';
 import { useSessionProvider } from '../use-providers';
@@ -55,6 +56,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
   const instead = insteadOfAuto(session);
   return (
     <YStack px="$4" pb="$3">
+      <ShownChoice />
       <Facts>
         <Fact label={t`Computer`} icon="computer">
           {computer}

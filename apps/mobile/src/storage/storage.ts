@@ -18,6 +18,7 @@ export const storageKeys = {
   agentsAnswerer: 'agents-answerer',
   agentsWhen: 'agents-when',
   agentsLastLooks: 'agents-last-looks',
+  agentsShownWork: 'agents-shown-work',
   terminalTextSize: 'terminal-text-size',
   terminalScreenReader: 'terminal-screen-reader',
   terminalFolders: 'terminal-folders',

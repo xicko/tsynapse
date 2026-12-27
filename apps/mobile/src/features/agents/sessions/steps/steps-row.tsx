@@ -6,6 +6,7 @@ import { memo, useLayoutEffect, useRef } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { useLate } from '../../live/use-late';
+import { useStepOpen } from '../../shown/use-step-open';
 import { useUnfoldedStore } from '../../text/unfolded-store';
 import { useShare } from '../../text/use-share';
 import type { StepsRow } from '../timeline-rows';
@@ -127,8 +128,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
   const firstId = first && stepId(sessionId, first);
   const isGroup = steps.length > 1;
   const id = isGroup ? groupId : (firstId ?? groupId);
-  const open = useUnfoldedStore((state) => state.unfolded.has(id));
-  const toggle = useUnfoldedStore((state) => state.toggle);
+  const { open, toggle } = useStepOpen(id);
   useStaysOpen(groupId, firstId, isGroup);
   const goesOn = row.isLast && isGoingOn;
   const signNow = isGroup ? signOfGroup(steps) : first && signOf(first);
@@ -148,7 +148,7 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
       <FoldButton
         open={isGroup || hasDetails(first) ? open : undefined}
         sign={<StateRing {...sign} cools />}
-        onPress={() => toggle(id)}
+        onPress={toggle}
       >
         <TitleLine
           parts={isGroup ? summaryOf(steps) : titleParts(titleOf(first))}

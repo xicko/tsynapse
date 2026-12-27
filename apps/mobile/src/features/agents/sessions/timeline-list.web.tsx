@@ -24,7 +24,12 @@ export function TimelineList<Row>({
 
   useImperativeHandle(ref, () => {
     const scrollToEnd = () => list.current?.scrollToEnd();
-    return { scrollToEnd, stayAtEnd: scrollToEnd };
+    return {
+      scrollToEnd,
+      stayAtEnd: scrollToEnd,
+      seen: () => list.current?.seen() ?? [],
+      putAt: (place) => list.current?.putAt(place),
+    };
   });
 
   const hold = useEffectEvent(onHeld);

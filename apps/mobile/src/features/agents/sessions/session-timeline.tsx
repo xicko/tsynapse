@@ -15,13 +15,17 @@ import { LiveMessage } from '../live/live-message';
 import { useLive } from '../live/use-live';
 import { NextMessage } from '../next-message/next-message';
 import { AnswerOpinionsOf } from '../opinions/answer-opinions';
+import { newestRunning, shownRows } from '../shown/shown-rows';
+import { useShownWork } from '../shown/shown-work';
+import { useFillView } from '../shown/use-fill-view';
+import { useKeepPlace } from '../shown/use-keep-place';
+import { useShownKey } from '../shown/use-shown-key';
 
 import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
 import { useSoughtLetter } from './letters/use-sought-letter';
-import { isStep, statusOf, type Step } from './steps/step';
 import { StepsFrom } from './steps/whole-step';
 import { useTimeline, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
@@ -49,13 +53,19 @@ type OutputProps = SessionTimelineProps & {
   readonly end: ReturnType<typeof useFollowEnd>;
 };
 
-function newestRunning(rows: readonly TimelineRow[]): Step | undefined {
-  const last = rows.at(-1);
-  if (last?.kind !== 'steps') return undefined;
-  return last.entries.filter(isStep).findLast((step) => statusOf(step) === 'running');
-}
-
 const keyOf = ({ key }: TimelineRow) => key;
+
+const arrivalsForEach = () => ({
+  answers: createArrivals(),
+  steps: createArrivals(),
+  everything: createArrivals(),
+});
+
+const countNewer = (rows: readonly TimelineRow[], looked: number) =>
+  rows.reduce(
+    (count, { events }) => count + events.filter(({ sequence }) => sequence > looked).length,
+    0,
+  );
 
 function latestLabel(unseen: number, full: boolean): string {
   if (unseen === 0) return t`Latest`;
@@ -67,19 +77,24 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
   const live = useLive(session, events);
   useForgetEarlier(earlier, end);
   useSoughtLetter(session.id, events, from);
-  const { list, following, moved, held, resized, jumpToEnd } = end;
+  const { list, following, moved, held, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);
   const newsAfter = useNewsLine(session, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
   const looked = useLooking(session, newest, isShown && visible && focused && following);
-  const unseen = Math.max(0, newest - looked);
   const hasHelpers = events.some(({ helperId }) => helperId);
   const { data: helpers } = useHelpers(session.id, hasHelpers);
 
-  const rows = timelineRows(events, { newsAfter, pageStarts, live });
-  const [arrivals] = useState(createArrivals);
+  const shown = useShownWork((state) => state.shown);
+  const all = timelineRows(events, { newsAfter, pageStarts, live });
+  const rows = shownRows(all, shown);
+  const unseen = countNewer(rows, looked);
+  useKeepPlace(rows, end);
+  useShownKey(focused && isShown);
+  const resized = useFillView(earlier, end);
+  const [{ [shown]: arrivals }] = useState(arrivalsForEach);
   const keys = rows.map(keyOf);
   const newKeys = arrivals.newIn(keys);
   const lastKey = keys.at(-1);
@@ -90,7 +105,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
     row.kind === 'live' ? (
       <LiveMessage live={live.blocks} id={row.id} block={row.block} event={row.event} />
     ) : (
-      <ArrivingRow id={row.key} arrivals={arrivals} isNew={newKeys.includes(row.key)}>
+      <ArrivingRow key={shown} id={row.key} arrivals={arrivals} isNew={newKeys.includes(row.key)}>
         <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
           <TimelineRowView
             id={session.id}
@@ -132,7 +147,7 @@ function Output({ session, standsStill, from, isShown = true, timeline, end }: O
           <Activity
             session={session}
             events={events}
-            step={newestRunning(rows)}
+            step={newestRunning(all)}
             standsStill={standsStill}
             live={live}
           />

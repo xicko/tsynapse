@@ -5,6 +5,7 @@ import { XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 
+import { useOpensAll } from '../../shown/shown-work';
 import { FoldableText } from '../../text/foldable-text';
 import { PlainText } from '../../text/plain-text-view';
 
@@ -44,13 +45,20 @@ export function hasDetails(step: Step): boolean {
 type PartProps = { readonly id: string; readonly title: string; readonly children: string };
 
 function Part({ id, title, children }: PartProps) {
+  const opensAll = useOpensAll();
   if (children === '') return null;
   return (
     <YStack gap="$1">
       <Text fontSize="$1" fontWeight="600" color="$textMuted">
         {title}
       </Text>
-      <FoldableText id={id} kind="code" fontSize="$1" lineHeight="$1" color="$color">
+      <FoldableText
+        id={id}
+        kind={opensAll ? 'wholeCode' : 'code'}
+        fontSize="$1"
+        lineHeight="$1"
+        color="$color"
+      >
         {children}
       </FoldableText>
     </YStack>

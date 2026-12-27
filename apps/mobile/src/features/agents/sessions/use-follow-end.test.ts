@@ -12,7 +12,12 @@ const place = (offset: number, content = 2_000) => ({ offset, viewport: 600, con
 function followed() {
   const stayAtEnd = jest.fn();
   const { result } = renderHook(() => useFollowEnd());
-  result.current.list.current = { scrollToEnd: jest.fn(), stayAtEnd };
+  result.current.list.current = {
+    scrollToEnd: jest.fn(),
+    stayAtEnd,
+    seen: () => [],
+    putAt: jest.fn(),
+  };
   return { end: result, stayAtEnd };
 }
 

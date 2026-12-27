@@ -10,6 +10,7 @@ import { useUnfoldedStore } from './unfolded-store';
 
 const limits = {
   code: { lines: 6, characters: 600 },
+  wholeCode: { lines: 40, characters: 4_000 },
   prose: { lines: 40, characters: 4_000 },
 } as const;
 
@@ -29,7 +30,7 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
   const toggle = useUnfoldedStore((state) => state.toggle);
   const folded = fold(children, limits[kind]);
   const text = (
-    <PlainText code={kind === 'code'} maxW="100%" {...props}>
+    <PlainText code={kind !== 'prose'} maxW="100%" {...props}>
       {unfolded ? children : folded.shown}
     </PlainText>
   );
