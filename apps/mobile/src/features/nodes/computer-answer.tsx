@@ -37,7 +37,8 @@ export function ComputerAnswer<Data>({
   const isHeard = useTellAnswer(node.id, data !== undefined || problem !== undefined);
   const isOlderHub = isMissing(error);
   const said = isOlderHub ? hubTooOld : problem ? sentence(problem) : data && noteOf(data);
-  const status = problem ? 'No answer' : data && countOf(data);
+  const failed = isOlderHub ? 'Not searched' : 'No answer';
+  const status = problem ? failed : data && countOf(data);
   if (!isHeard) return null;
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>

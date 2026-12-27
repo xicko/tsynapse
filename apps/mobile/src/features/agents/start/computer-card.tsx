@@ -1,6 +1,6 @@
 import type { AgentProvider } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Card, FadeIn, Reveal, Text } from '@tsynapse/ui';
+import { Button, Card, FadeIn, Reveal } from '@tsynapse/ui';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';

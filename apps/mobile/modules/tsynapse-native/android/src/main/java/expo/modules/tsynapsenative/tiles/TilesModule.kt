@@ -18,7 +18,7 @@ class TilesModule : Module() {
     get() = Services.of(context).waker
 
   private val presser: Presser
-    get() = Services.of(context).presser
+    get() = Services.of(context).commands.presser
 
   override fun definition() = ModuleDefinition {
     Name("TsynapseTiles")

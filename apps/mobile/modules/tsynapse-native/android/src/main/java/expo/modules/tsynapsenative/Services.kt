@@ -16,8 +16,7 @@ import expo.modules.tsynapsenative.clipboard.Arrivals
 import expo.modules.tsynapsenative.clipboard.ClipApi
 import expo.modules.tsynapsenative.clipboard.TrustedApps
 import expo.modules.tsynapsenative.clipboard.WaysToSend
-import expo.modules.tsynapsenative.commands.CommandApi
-import expo.modules.tsynapsenative.commands.Presser
+import expo.modules.tsynapsenative.commands.Commands
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -258,7 +257,7 @@ internal class Services(
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen, receivesCopies = settings.takesCopies) }
   val shareTargets = ShareTargets(context, settings)
   val appLock = AppLock(settings)
-  val widgets = Widgets(context, settings, hub, opensTheApp = appLock::isOn)
+  val widgets = Widgets(context, settings, hub, schedule, opensTheApp = appLock::isOn)
   val sessions = SessionApi(tailnetGuard, settings::hubUrl)
   val answers = Answers(settings, sessions, scope)
   val bubbles = Bubbles(
@@ -291,14 +290,7 @@ internal class Services(
   )
   val trustedApps = TrustedApps(settings)
   val waker = Waker(TileMemory(database, SettingName.WAKE_TILE), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
-  private val commands = CommandApi(quickCalls)
-  val presser = Presser(
-    memory = TileMemory(database, SettingName.COMMAND_TILE),
-    api = commands,
-    hasHub = { settings.hubUrl != null },
-    isLocked = { !appLock.isOpen },
-    scope = scope,
-  )
+  val commands = Commands(database, settings, quickCalls, scope, appLock, widgets)
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
     context = context,
@@ -513,24 +505,6 @@ internal class Services(
 
   fun sendNow() = mirror.sendNow()
 
-  fun refreshWidgets() {
-    if (widgets.areUsed) schedule.refreshWidgets()
-  }
-
-  suspend fun pressCommand(id: String) {
-    if (!appLock.isOn) {
-      widgets.showRunning(id)
-      commands.run(id)
-    }
-    refreshWidgets()
-  }
-
-  suspend fun updateWidgets(): Boolean {
-    val answered = widgets.refresh()
-    widgets.untilNextChange()?.let(schedule::refreshWidgetsLater)
-    return answered
-  }
-
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()
     return catchUp.now() && delivered
@@ -541,7 +515,7 @@ internal class Services(
       mirror.networkArrived()
       catchUp.networkArrived()
       transfers.engine.wake()
-      refreshWidgets()
+      widgets.refreshSoon()
       tailnet.changed()
     }
 

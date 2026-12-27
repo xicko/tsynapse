@@ -11,7 +11,11 @@ import expo.modules.tsynapsenative.inBackground
 internal class PressCommand : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val commandId = intent.data?.lastPathSegment ?: return
-    inBackground("running a command") { Services.of(context).pressCommand(commandId) }
+    inBackground("running a command") {
+      val services = Services.of(context)
+      services.commands.pressInWidget(commandId)
+      services.widgets.refreshSoon()
+    }
   }
 }
 

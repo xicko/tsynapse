@@ -61,7 +61,7 @@ class TsynapseNativeModule : Module() {
     OnActivityEntersBackground {
       OnScreen.path = null
       appContext.currentActivity?.let(recentApps::goesToBackground)
-      services.refreshWidgets()
+      services.widgets.refreshSoon()
     }
 
     Function("setPageOnScreen") { path: String? -> OnScreen.path = path }

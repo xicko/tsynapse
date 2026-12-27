@@ -1,4 +1,4 @@
-import { Button, scale, useTypedText } from '@tsynapse/ui';
+import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';

@@ -68,6 +68,6 @@ What each system lets the desktop app do is in [its README](../../apps/desktop/R
 
 Both are native, because they have to change while no JavaScript runs.
 
-- **The widgets** show devices, requests of agents that wait, and saved commands that a press runs. They read the hub when a push arrives, with the battery report, and every 15 seconds in the first two minutes of a command. The time in the header is the time of the data. Nothing can be approved from them, and no command of an agent is shown.
+- **The widgets** show devices, requests of agents that wait, and saved commands that a press runs. They read the hub when a push arrives, with the battery report, and every 15 seconds in the first two minutes of a command. The time in the header is the time of the data. Nothing can be approved from them, and no command of an agent is shown. A device stands there beside its animal, and so does the message that one is online or offline. The hub sends only the name of the animal. Its picture is the one that the app has already.
 - **A bubble** floats a session over other apps. Android draws it and allows an app none at first. Nothing becomes a bubble by itself. A closed one is a notification with a dot and has no socket and no timer. An open one is a small window without React Native, which reads the hub while it is on the screen.
 - **An answer goes out once,** from a bubble as from a notification: its text and key are stored before the first attempt.

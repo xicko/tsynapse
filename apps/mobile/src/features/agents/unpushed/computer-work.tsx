@@ -107,7 +107,8 @@ export function ComputerWork({ node }: { readonly node: Node }) {
   const menuOf = useWorkMenu(node, pushing);
   const older = whoIsOlder(error);
   const said = older ? tooOld[older] : problem ? sentence(problem) : data && whatIsMissing(data);
-  const answer = isFetching ? 'Looking…' : problem ? 'No answer' : data && shortAnswer(data);
+  const failed = older ? 'Not looked at' : 'No answer';
+  const answer = isFetching ? 'Looking…' : problem ? failed : data && shortAnswer(data);
   if (!isHeard) return null;
   return (
     <YStack gap="$2" role="group" aria-label={node.displayName}>

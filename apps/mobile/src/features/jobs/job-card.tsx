@@ -1,6 +1,6 @@
 import type { Job, JobCommand } from '@tsynapse/api';
-import { Button, Card, Group } from '@tsynapse/ui';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Button, Card, Group, Text } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { TileChoice } from '@/components/tile-choice';

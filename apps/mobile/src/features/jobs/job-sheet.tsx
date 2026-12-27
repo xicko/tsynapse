@@ -128,53 +128,14 @@ function JobForm({ job, commandOn }: JobFormProps) {
       title={job ? `Edit ${thing}` : commandOn === undefined ? 'New job' : 'New command'}
       subtitle={job && !isCommand ? kindLabel(job.kind) : undefined}
     >
-      <SheetScroll>
-        <Reveal open={!isPrompt} inGap="$4">
-          <TextField
-            label={fieldLabels.name}
-            placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
-            error={form.problems.name}
-            value={draft.name}
-            onChangeText={(name) => change({ name }, 'name')}
-            maxLength={100}
-          />
-        </Reveal>
-        {job || commandOn !== undefined ? null : (
-          <ChoiceGroup
-            label="What it does"
-            choices={jobKinds}
-            selected={draft.kind}
-            onSelect={(kind) =>
-              change({ kind }, ...jobFields.filter((field) => field.startsWith('parameters.')))
-            }
-          />
-        )}
-        <SmoothHeight>
-          <Swap at={draft.kind}>
-            <YStack gap="$4">
-              <KindFields
-                draft={draft}
-                problems={form.problems}
-                computerIsGiven={commandOn !== undefined}
-                isNew={job === undefined}
-                onChange={change}
-              />
-            </YStack>
-          </Swap>
-        </SmoothHeight>
-        <Reveal open={isCommand} follows inGap="$4">
-          <ChoiceGroup
-            label="When it runs"
-            choices={starts}
-            selected={draft.pressed ? 'pressed' : 'timed'}
-            onSelect={(start) => change({ pressed: start === 'pressed' }, 'schedule')}
-          />
-        </Reveal>
-        <WakeFirst
-          shown={mayWake}
-          hint="When it is off or sleeps"
-          wakes={draft.wakes}
-          onChange={(wakes) => change({ wakes })}
+      <Reveal open={!isPrompt} inGap="$4">
+        <TextField
+          label={fieldLabels.name}
+          placeholder={isCommand ? 'Restart the web server' : 'My reminder'}
+          error={form.problems.name}
+          value={draft.name}
+          onChangeText={(name) => change({ name }, 'name')}
+          maxLength={100}
         />
       </Reveal>
       {job || commandOn !== undefined ? null : (
@@ -194,6 +155,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
               draft={draft}
               problems={form.problems}
               computerIsGiven={commandOn !== undefined}
+              isNew={job === undefined}
               onChange={change}
             />
           </YStack>

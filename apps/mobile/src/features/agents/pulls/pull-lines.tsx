@@ -1,6 +1,5 @@
 import type { AgentOpenPullRequest } from '@tsynapse/api';
-import { Problem } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { Problem, Text } from '@tsynapse/ui';
 
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';

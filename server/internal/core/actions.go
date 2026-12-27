@@ -80,7 +80,7 @@ type Waker interface {
 type JobStarter interface {
 	Startable(ctx context.Context, jobID uuid.UUID) (ActionTarget, error)
 	MayStart(ctx context.Context, jobID uuid.UUID) error
-	Start(ctx context.Context, jobID uuid.UUID, source ActionSource) error
+	Start(ctx context.Context, jobID uuid.UUID, source ActionSource) (computerID string, err error)
 }
 
 type AgentPauser interface {

@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.animals.Animals
 import expo.modules.tsynapsenative.commands.pageOf
 import expo.modules.tsynapsenative.commands.pressIntent
 import expo.modules.tsynapsenative.push.openAppIntent
@@ -25,6 +26,8 @@ internal class WidgetPainter(
   private val opensTheApp: () -> Boolean,
   private val now: () -> Long,
 ) {
+  private val animals = Animals(context)
+
   fun devices(state: WidgetState, height: Float): RemoteViews {
     val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
     val frame = frame(Source.DEVICES, state, R.string.tsynapse_widget_devices)

@@ -1,7 +1,7 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
-import { Button, FadeIn } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Button, FadeIn, Text } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { AnswerRow } from './answer-row';
 import type { useDecide } from './approval-queries';

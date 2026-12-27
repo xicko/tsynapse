@@ -33,7 +33,7 @@ internal class PushService : FirebaseMessagingService() {
       null -> readPushed(message, now)?.let(services::showMessage)
       else -> services.takeBack(withdrawal)
     }
-    services.refreshWidgets()
+    services.widgets.refreshSoon()
   }
 
   override fun onDeletedMessages() {

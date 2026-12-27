@@ -100,7 +100,7 @@ class WidgetsTest {
   }
 
   private fun refresh() {
-    runBlocking { services.updateWidgets() }
+    runBlocking { services.widgets.refreshNow() }
     waitForWork()
   }
 
@@ -305,11 +305,11 @@ class WidgetsTest {
   fun `asks the hub only for what is on the home screen`() {
     services.useHub(test.hub.url)
     refresh()
-    services.refreshWidgets()
+    services.widgets.refreshSoon()
     assertEquals(emptyList<String>(), asked())
     assertEquals(0, test.work("widgets").size)
     add(Source.DEVICES)
-    services.refreshWidgets()
+    services.widgets.refreshSoon()
     waitForWork()
     assertEquals(1, test.work("widgets").size)
     refresh()
@@ -363,7 +363,7 @@ class WidgetsTest {
     jobs = listOf(jobAnswer("web", "Restart"))
     refresh()
     press(id, row = 0)
-    runBlocking { services.pressCommand("web") }
+    runBlocking { services.commands.pressInWidget("web") }
     waitForWork()
     assertEquals(0, runs)
   }

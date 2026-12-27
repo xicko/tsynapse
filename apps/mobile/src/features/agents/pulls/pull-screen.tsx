@@ -1,6 +1,6 @@
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

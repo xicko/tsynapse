@@ -1,6 +1,6 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { ArrowUp, Check } from '@tamagui/lucide-icons';
-import { Button, scale, useTypedText } from '@tsynapse/ui';
+import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 

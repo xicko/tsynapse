@@ -140,7 +140,7 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if refusal != "" {
 		return result{state: stateSkipped, message: refusal}
 	}
-	ended := s.act(ctx, row, actions, core.ActionSource{
+	ended := s.act(ctx, row, actions, by.with(row), core.ActionSource{
 		Kind: core.SourceRule, Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()},
 		DeviceID: moment.DeviceID, Happened: s.whatHappened(ctx, trigger, moment),
 	})

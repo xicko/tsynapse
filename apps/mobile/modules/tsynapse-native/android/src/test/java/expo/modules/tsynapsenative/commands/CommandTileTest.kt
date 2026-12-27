@@ -133,7 +133,7 @@ class CommandTileTest {
     jobs = listOf(jobAnswer("a", "First"), jobAnswer("b", "Second"), jobAnswer("c", "Stand up", kind = "reminder"))
     service.onStartListening()
     shows("Run a command", "Choose one")
-    services.current.presser.choose(Chosen("b", "Second"))
+    services.current.commands.presser.choose(Chosen("b", "Second"))
     service.onStopListening()
     service.onStartListening()
     shows("Second", "Press to run")
@@ -153,6 +153,6 @@ class CommandTileTest {
     service.onStopListening()
     service.onStartListening()
     shows("Run a command", "Choose one")
-    assertNull(services.current.presser.chosen)
+    assertNull(services.current.commands.presser.chosen)
   }
 }

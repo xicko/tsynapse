@@ -14,14 +14,14 @@ private const val REFRESH = "expo.modules.tsynapsenative.REFRESH_WIDGETS"
 internal abstract class HubWidget : AppWidgetProvider() {
   final override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != REFRESH) return super.onReceive(context, intent)
-    inBackground("refreshing the widgets") { Services.of(context).refreshWidgets() }
+    inBackground("refreshing the widgets") { Services.of(context).widgets.refreshSoon() }
   }
 
   final override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
     inBackground("updating the widgets") {
       val services = Services.of(context)
       services.widgets.paint()
-      services.refreshWidgets()
+      services.widgets.refreshSoon()
     }
 
   final override fun onAppWidgetOptionsChanged(

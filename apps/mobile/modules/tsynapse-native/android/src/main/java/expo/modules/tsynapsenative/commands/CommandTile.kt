@@ -10,7 +10,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 internal class CommandTile : HubTile() {
-  private val starting = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { Services.of(this@CommandTile).presser }
+  private val starting = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { Services.of(this@CommandTile).commands.presser }
 
   override suspend fun follow() = coroutineScope {
     val presser = starting.await()

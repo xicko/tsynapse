@@ -17,11 +17,6 @@ type TileChoiceProps = {
   readonly offers: string;
 };
 
-const nextStep = (outcome: Exclude<TileOutcome, 'there'>, tileName: string) =>
-  outcome === 'not-added'
-    ? `It works once the tile “${tileName}” is in the quick settings.`
-    : `Open the quick settings, press the pencil and add the tile “${tileName}”.`;
-
 export function TileChoice({ tiles, tileName, id, name, does, offers }: TileChoiceProps) {
   const [chosen, setChosen] = useState(tiles.chosen);
   const [asking, setAsking] = useState(false);
@@ -31,7 +26,10 @@ export function TileChoice({ tiles, tileName, id, name, does, offers }: TileChoi
     setAsking(false);
     setChosen(tiles.chosen());
     if (outcome === 'there') return;
-    showToast({ title: `The tile is for ${name} now`, message: nextStep(outcome, tileName) });
+    showToast({
+      title: `The tile is for ${name} now`,
+      message: `Add the tile “${tileName}” to the quick settings.`,
+    });
   };
   return (
     <Row

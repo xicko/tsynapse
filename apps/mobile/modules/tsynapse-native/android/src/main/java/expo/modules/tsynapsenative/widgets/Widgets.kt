@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,15 +17,12 @@ internal class Widgets(
   private val context: Context,
   private val settings: ServiceSettings,
   private val hub: HubLink,
-  opensTheApp: () -> Boolean,
+  private val schedule: WorkSchedule,
+  private val opensTheApp: () -> Boolean,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   private val manager: AppWidgetManager? = AppWidgetManager.getInstance(context)
-  private val painter = WidgetPainter(context, opensTheApp, now)
   private val refreshing = Mutex()
-
-  val areUsed: Boolean
-    get() = Source.entries.any(::isUsed)
 
   val canBeAdded: Boolean
     get() = manager?.isRequestPinAppWidgetSupported == true
@@ -34,7 +32,17 @@ internal class Widgets(
     return manager?.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null) == true
   }
 
-  suspend fun refresh(): Boolean = refreshing.withLock {
+  fun refreshSoon() {
+    if (Source.entries.any(::isUsed)) schedule.refreshWidgets()
+  }
+
+  suspend fun refreshNow(): Boolean {
+    val answered = fetchAll()
+    untilNextChange()?.let(schedule::refreshWidgetsLater)
+    return answered
+  }
+
+  private suspend fun fetchAll(): Boolean = refreshing.withLock {
     val hubUrl = settings.hubUrl
     val answered = hubUrl == null || Source.entries.filter(::isUsed).map { fetch(hubUrl, it) }.all { it }
     paint()
@@ -43,7 +51,7 @@ internal class Widgets(
 
   @Synchronized
   fun paint() {
-    val painter = WidgetPainter(context, now)
+    val painter = WidgetPainter(context, opensTheApp, now)
     Source.entries.forEach { source ->
       val state = if (settings.hubUrl == null) WidgetState.NoHub else WidgetState.Known(saved(source))
       idsOf(source).forEach { id -> painter.paint(source, state, id) }
@@ -85,9 +93,9 @@ internal class Widgets(
     val manager = manager ?: return
     val views = manager.getAppWidgetOptions(id).paintedFor { height ->
       when (source) {
-        Source.DEVICES -> painter.devices(state, height)
-        Source.REQUESTS -> painter.requests(state, height)
-        Source.COMMANDS -> painter.commands(state, height)
+        Source.DEVICES -> devices(state, height)
+        Source.REQUESTS -> requests(state, height)
+        Source.COMMANDS -> commands(state, height)
       }
     }
     manager.updateAppWidget(id, views)

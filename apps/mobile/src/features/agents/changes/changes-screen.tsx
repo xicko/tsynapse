@@ -97,7 +97,7 @@ function Summary(props: SummaryProps) {
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
       <WhyNotTakenBack {...{ session, turns, inWorktree, range }} />
-      <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
+      <BranchLine branch={branch} computer={computer} session={session} />
     </YStack>
   );
 }

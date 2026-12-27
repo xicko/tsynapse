@@ -47,9 +47,9 @@ func (d *doer) MayStart(context.Context, uuid.UUID) error {
 	return d.err
 }
 
-func (d *doer) Start(_ context.Context, jobID uuid.UUID, source core.ActionSource) error {
+func (d *doer) Start(_ context.Context, jobID uuid.UUID, source core.ActionSource) (string, error) {
 	d.did = append(d.did, "start "+jobID.String()+" for "+source.Name)
-	return d.err
+	return d.worksOn, d.err
 }
 
 func (d *doer) Ringable(context.Context, string) error {

@@ -11,6 +11,7 @@ import org.json.JSONObject
 internal const val ASKS_FIRST = "asksFirst"
 internal const val STATUS = "status"
 internal const val RAN_AT = "ranAt"
+internal const val CHARACTER = "character"
 
 internal enum class Source(
   val kind: String,
@@ -24,7 +25,7 @@ internal enum class Source(
     setting = SettingName.WIDGET_DEVICES,
     path = "devices",
     query = emptyMap(),
-    pick = { JSONObject(it, arrayOf("id", "displayName", "online", "current", "lastSeenAt", "battery")) },
+    pick = ::deviceIn,
   ),
   REQUESTS(
     kind = "requests",
@@ -41,10 +42,6 @@ internal enum class Source(
     pick = ::commandIn,
   ),
   ;
-
-  private fun keep(item: JSONObject): JSONObject = JSONObject(item, fields).apply {
-    item.optJSONObject("config")?.optString(CHARACTER)?.takeIf(String::isNotEmpty)?.let { put(CHARACTER, it) }
-  }
 
   fun take(answer: JSONObject, takenAt: Long): Listing? {
     val items = answer.optJSONArray("items")?.objects() ?: return null
@@ -65,6 +62,11 @@ internal data class Listing(val takenAt: Long, val items: List<JSONObject>, val 
     }
   }
 }
+
+private fun deviceIn(device: JSONObject): JSONObject =
+  JSONObject(device, arrayOf("id", "displayName", "online", "current", "lastSeenAt", "battery")).apply {
+    device.optJSONObject("config")?.optString(CHARACTER)?.takeIf(String::isNotEmpty)?.let { put(CHARACTER, it) }
+  }
 
 private fun commandIn(job: JSONObject): JSONObject? {
   if (job.optString("kind") != COMMAND || job.optBoolean("waitsForYes")) return null

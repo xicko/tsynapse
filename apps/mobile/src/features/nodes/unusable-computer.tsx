@@ -1,6 +1,6 @@
 import type { Node } from '@tsynapse/api';
-import { Card } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Card, Text } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { ComputerMark } from '@/features/devices/computer-mark';

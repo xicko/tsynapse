@@ -227,12 +227,56 @@ test('the newest run shows what it printed, an older one after a press', async (
   expect(await screen.findByText('printed by run-1')).toBeOnTheScreen();
 });
 
+test('while it runs the page follows what it prints, and stops it after a question', async () => {
+  jest.useFakeTimers();
+  jobs = [restart()];
+  runs = [createRun({ id: 'run-9', status: 'running', startedAt: new Date().toISOString() })];
+  let printed = '';
+  hub.answer('get', output, () => ({ text: printed }));
+  hub.answer('post', '/jobs/{jobId}/runs/{runId}/stop', () => undefined);
+  showPage();
+  expect(await screen.findByText('It printed nothing yet')).toBeOnTheScreen();
+  printed = 'copied 1 of 9';
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(screen.getByText('copied 1 of 9')).toBeOnTheScreen();
+  sure.mockResolvedValueOnce(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Stop Restart the shop' }));
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(sent('POST')).toHaveLength(0);
+  fireEvent.press(screen.getByRole('button', { name: 'Stop Restart the shop' }));
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(sent('POST').map(({ path }) => path)).toEqual(['/jobs/job-1/runs/run-9/stop']);
+  jest.useRealTimers();
+});
+
 test('on Android a command goes on a tile of the quick settings', async () => {
   jobs = [restart()];
   showPage();
   await press(/^Tile in the quick settings/);
   expect(await screen.findByText('It runs this command')).toBeOnTheScreen();
   expect(phone.commandTile).toBe('job-1');
+});
+
+test('a computer that sleeps is woken first, unless somebody says no', async () => {
+  const config = { macAddress: '00:00:5e:00:53:01' };
+  const off = createDevice({ id: 'desk', os: 'linux', online: false, config });
+  hub.answer('get', '/devices', { items: [off, createDevice({ id: 'phone', current: true })] });
+  showComputer();
+  await openForm();
+  fill('Name', 'Restart the shop');
+  fill('Command', 'docker compose restart');
+  expect(await screen.findByRole('switch', { name: /^Wake the computer first/ })).toBeChecked();
+  await press('Save');
+  await waitFor(() => expect(sent('POST')).toHaveLength(1));
+  expect(sent('POST')[0]?.body).toMatchObject({ parameters: { command: { wake: true } } });
+  await sheetToClose('New command');
+});
+
+test('while the computer wakes up its command says so', async () => {
+  const lastRun = createRun({ status: 'running', message: 'the computer is waking up' });
+  jobs = [restart({ wake: true }, { lastRun })];
+  showComputer();
+  expect(await screen.findByText('Waking the computer…')).toBeOnTheScreen();
 });
 
 test('a computer that offers no shell and has no command says nothing about them', async () => {

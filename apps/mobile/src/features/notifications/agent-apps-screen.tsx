@@ -11,9 +11,11 @@ import { useChooseSummaryApp, useSummaryApps, type ShownSummaryApp } from './sum
 
 const nameOf = ({ appName, appId }: ShownSummaryApp) => appName || appId;
 
-const isKnownByName = ({ appName, sent }: ShownSummaryApp) => Boolean(appName) || sent;
+const hasName = ({ appName, leftOutFor, sent }: ShownSummaryApp) =>
+  Boolean(appName) || !leftOutFor || sent;
 
-function hintOf({ platform }: ShownSummaryApp): string | undefined {
+function hintOf({ leftOutFor, platform }: ShownSummaryApp): string | undefined {
+  if (leftOutFor === 'unchecked') return 'Not checked in Google Play yet';
   if (platform === 'android') return undefined;
   return platforms.find(({ value }) => value === platform)?.label;
 }
@@ -47,8 +49,9 @@ export function AgentAppsScreen() {
       {(all) => {
         const apps = [...all].sort((one, other) => nameOf(one).localeCompare(nameOf(other)));
         const banks = apps.filter(({ leftOutFor }) => leftOutFor === 'money');
-        const unlisted = apps.filter((app) => app.leftOutFor === 'unlisted' && isKnownByName(app));
-        const others = apps.filter(({ leftOutFor }) => !leftOutFor);
+        const named = apps.filter((app) => app.leftOutFor !== 'money' && hasName(app));
+        const unlisted = named.filter(({ leftOutFor }) => leftOutFor === 'unlisted');
+        const others = named.filter(({ leftOutFor }) => leftOutFor !== 'unlisted');
         return (
           <ScrollView bg="$background">
             <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
