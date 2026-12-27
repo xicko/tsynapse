@@ -27,7 +27,7 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 - **It says what is wrong in `FieldNote`,** also when a sentence stands in place of the field because there is nothing to choose. The button of a form in a sheet, `FormButtons`, leads to the topmost one.
 - **It can be hit:** the target is 48 dp, also when the drawing is smaller.
 - **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use `start` and `end` instead of left and right.
-- **Letters that are typed have 16 px at least** (`typedLook`). Safari on an iPhone zooms into a field with smaller ones.
+- **Letters that are typed have 16 px at least** (`typedLook`). Safari on an iPhone zooms into a field with smaller ones. How high a field may grow is said in lines (`mostLines`), so as many fit with large letters.
 - **It takes its values from the tokens,** and works in the light and the dark theme. The ring of the focus, what is faded and the curve have names beside them: `focusRing`, `faded` and `settleCurve`. Code and paths take `codeStyle`. The linter also finds a number in a sum and one that another file hands over. A page that runs in a web view, such as the terminal, takes them from `@tsynapse/ui/plain`, which brings no component along.
 
 ## Looks

@@ -20,7 +20,7 @@ import { appNameOf, headingOf } from './notification-text';
 import { offerOf, type Offer } from './same-message';
 
 const longestAnswer = 4_000;
-const tallestField = 120;
+const mostLines = 4;
 
 type AnswerProblemProps = {
   readonly answer: ReturnType<typeof useAnswer>;
@@ -123,7 +123,7 @@ function AnswerForm({ notification, offer }: AnswerFormProps) {
           value={text}
           onChangeText={setText}
           onSubmit={() => void send()}
-          tallest={tallestField}
+          mostLines={mostLines}
           maxLength={longestAnswer}
           isDraft
           end={

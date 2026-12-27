@@ -16,6 +16,7 @@ import { nothingHappens, type ShownProps } from '../example';
 
 function LongFields({ data }: ShownProps) {
   const [text, setText] = useState(data.text);
+  const shared = { minH: scale.size[11], mostLines: 8, onChangeText: setText };
   return (
     <MultilineField
       label={data.labels[0] ?? ''}
@@ -50,7 +51,7 @@ function Notes({ data }: ShownProps) {
 
 const threeLines = scale.size[11];
 
-const tallest = 160;
+const mostLines = 6;
 
 function Boxes({ data }: ShownProps) {
   const [text, setText] = useState(data.text);
@@ -62,7 +63,7 @@ function Boxes({ data }: ShownProps) {
       value={text}
       onChangeText={setText}
       minH={threeLines}
-      tallest={tallest}
+      mostLines={mostLines}
     />
   );
 }
@@ -84,7 +85,7 @@ function WithEnds({ data }: ShownProps) {
         label="Several lines"
         value={text}
         onChangeText={setText}
-        tallest={tallest}
+        mostLines={mostLines}
         onSubmit={nothingHappens}
         end={<Button onPress={nothingHappens}>Send</Button>}
       />

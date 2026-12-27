@@ -14,7 +14,7 @@ const onAScale = {
     scales: ['space'],
   },
   size: {
-    of: /^(width|height|flexBasis|minW|minH|maxW|maxH|(min|max)(Width|Height))$/,
+    of: /^(width|height|flexBasis|minW|minH|maxW|maxH|(min|max)(Width|Height)|tallest)$/,
     scales: ['size', 'width'],
   },
   icon: { of: /^(size|iconSize)$/, scales: ['icon'] },

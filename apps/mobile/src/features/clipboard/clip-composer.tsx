@@ -17,7 +17,7 @@ import { usePastedPicture } from './use-pasted-picture';
 import { useSharePicture } from './use-share-picture';
 import { useShareText } from './use-share-text';
 
-const tallest = 160;
+const mostLines = 6;
 const pasteButton = { width: 120, height: 44 };
 
 type SendCopiedProps = {
@@ -77,7 +77,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
         autoComplete="off"
         value={text}
         onChangeText={setText}
-        tallest={tallest}
+        mostLines={mostLines}
         onSubmit={() => void send()}
         end={
           <Button

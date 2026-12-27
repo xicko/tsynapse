@@ -39,7 +39,7 @@ import { StopButton, useStoppedTurn } from './stop-button';
 import { useEndingAgent } from './use-ending-agent';
 
 const messageLimit = 100_000;
-const tallestField = 160;
+const mostLines = 6;
 
 type ComposerProps = { readonly session: AgentSession; readonly computer: string };
 
@@ -118,7 +118,7 @@ export function Composer({ session, computer }: ComposerProps) {
       }
     >
       <YStack gap="$2" onLayout={onLayout}>
-        <WithVoice voice={voice} tallest={tallestField}>
+        <WithVoice voice={voice} mostLines={mostLines}>
           <View
             ref={(around) => offer.aroundField(around)}
             shrink={givesWay.early}
@@ -135,7 +135,7 @@ export function Composer({ session, computer }: ComposerProps) {
               takesKey={(key) => takesKey(key) || offer.takesKey(key)}
               maxLength={messageLimit - size}
               minH={scale.size.true}
-              tallest={tallestField}
+              mostLines={mostLines}
               pl={scale.size.true}
               {...(offersVoice ? { pr: scale.size.true } : {})}
               {...field}

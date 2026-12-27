@@ -15,7 +15,7 @@ export type TextBoxProps = Omit<
   FieldWords & {
     readonly value: string;
     readonly minH: number;
-    readonly tallest?: number;
+    readonly mostLines?: number;
     readonly room?: number;
     readonly labelShown?: boolean;
     readonly isDraft?: boolean;
@@ -34,14 +34,14 @@ export function TextBox({
   onSubmit,
   takesKey,
   value,
-  tallest,
+  mostLines,
   room,
   corner,
   ...input
 }: TextBoxProps) {
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { disabled });
-  const growing = useGrowingField(value, tallest, room);
+  const growing = useGrowingField(value, mostLines, room);
   useTypedText(isDraft ? undefined : value);
   const area = (
     <TextArea

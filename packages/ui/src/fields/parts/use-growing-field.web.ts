@@ -1,9 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 
-import { useShowsDialogs } from '../../components/dialog-window';
-
-const shareOfWideWindow = 0.4;
+import { useHeightOfLines } from '../../components/height-of-lines';
 
 const growsByItself = () => typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 
@@ -24,16 +21,9 @@ function fit(field: HTMLTextAreaElement, tallest: number): void {
   field.style.overflowY = height > tallest ? 'auto' : 'hidden';
 }
 
-function useTallest(limit = Infinity, room: number): number {
-  const { height } = useWindowDimensions();
-  const wide = useShowsDialogs();
-  const wanted = wide ? Math.max(limit, Math.round(height * shareOfWideWindow)) : limit;
-  return Math.min(wanted, room);
-}
-
-export function useGrowingField(text: string, limit?: number, room = Infinity): object {
+export function useGrowingField(text: string, mostLines?: number, room = Infinity): object {
   const [field, setField] = useState<HTMLTextAreaElement | null>(null);
-  const tallest = useTallest(limit, room);
+  const tallest = Math.min(useHeightOfLines(mostLines), room);
   const limited = Number.isFinite(tallest) ? { maxH: tallest } : {};
   const measured = growsByItself() ? null : field;
 

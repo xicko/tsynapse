@@ -144,7 +144,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
         onSubmit={start}
         maxLength={messageLimit}
         minH={scale.size[11]}
-        tallest={200}
+        mostLines={8}
       />
       <FormButtons
         submitLabel={t`Start`}

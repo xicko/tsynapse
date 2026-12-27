@@ -138,7 +138,7 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
         error={form.problems.text}
         maxLength={messageLimit}
         minH={scale.size[12]}
-        tallest={280}
+        mostLines={10}
       />
       <AttachedStrip
         shown={attachments.shown}

@@ -56,7 +56,7 @@ function CommentForm(request: CommentRequest) {
         error={form.problems.text}
         maxLength={commentLimit}
         minH={scale.size[9]}
-        tallest={240}
+        mostLines={10}
       />
       <Text fontSize="$2" color="$textMuted">
         {[

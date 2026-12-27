@@ -18,6 +18,7 @@ export { FadeIn } from './components/fade-in';
 export { Swap } from './components/swap';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { IconButton } from './components/icon-button';
+export { useHeightOfLines } from './components/height-of-lines';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart } from './components/group';
 export { InfoRow } from './components/info-row';

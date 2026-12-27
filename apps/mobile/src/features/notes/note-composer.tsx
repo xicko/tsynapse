@@ -12,7 +12,7 @@ import { WithVoice } from '@/features/agents/voice/voice-strip';
 import { lengthOf, longestNote } from './note-text';
 import { mostWaiting } from './waiting/waiting-store';
 
-const tallest = 220;
+const mostLines = 8;
 
 type NoteComposerProps = {
   readonly draftName: string;
@@ -44,7 +44,7 @@ export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteCo
   return (
     <YStack gap="$2">
       {problem ? <Problem>{problem}</Problem> : null}
-      <WithVoice voice={voice} tallest={tallest}>
+      <WithVoice voice={voice} mostLines={mostLines}>
         <View shrink={givesWay.early} minH="$true">
           <FieldWithEnd
             isDraft
@@ -54,7 +54,7 @@ export function NoteComposer({ draftName, text, full, onChange, onSend }: NoteCo
             wrong={problem !== undefined}
             value={text}
             onChangeText={onChange}
-            tallest={tallest}
+            mostLines={mostLines}
             onSubmit={send}
             {...caret}
             end={

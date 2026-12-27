@@ -249,7 +249,7 @@ function TaskFields({ draft, targets, problems, onChange }: RuleFieldsProps) {
         error={problems.task}
         maxLength={2000}
         minH={scale.size[11]}
-        tallest={200}
+        mostLines={8}
         onChangeText={(task) => onChange({ task }, 'task')}
       />
       <ChoiceGroup

@@ -163,7 +163,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
         error={form.problems.text}
         maxLength={promptLimit}
         minH={scale.size[11]}
-        tallest={200}
+        mostLines={8}
       />
       <WhenFields
         draft={draft}

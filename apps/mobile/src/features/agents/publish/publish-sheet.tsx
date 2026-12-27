@@ -99,7 +99,7 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
         error={form.problems.text}
         maxLength={wishLimit}
         minH={scale.size[9]}
-        tallest={160}
+        mostLines={6}
       />
       <Text fontSize="$2" color="$textMuted">
         {waits

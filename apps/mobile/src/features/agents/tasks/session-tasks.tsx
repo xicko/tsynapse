@@ -6,6 +6,7 @@ import {
   readAsOne,
   Reveal,
   RollingText,
+  scale,
   settleCurve,
   StateRing,
   Text,
@@ -23,7 +24,7 @@ import { revealHidden } from '../text/plain-text';
 
 import { howFar } from './task-words';
 
-const tallest = 240;
+const tallest = scale.width.short;
 
 const looks = {
   done: { sign: 'done', word: t`Done` },

@@ -23,7 +23,7 @@ type FieldWithEndProps = Omit<
   FieldWords & {
     readonly value: string;
     readonly end: ReactNode;
-    readonly tallest?: number;
+    readonly mostLines?: number;
     readonly labelShown?: boolean;
     readonly isDraft?: boolean;
     readonly onSubmit: () => void;
@@ -45,7 +45,7 @@ export function FieldWithEnd({
   disabled = false,
   isDraft = false,
   wrong = error !== undefined,
-  tallest,
+  mostLines,
   value,
   onSubmit,
   end,
@@ -53,10 +53,10 @@ export function FieldWithEnd({
 }: FieldWithEndProps) {
   const words = { label, hint, error };
   const { noteId, said } = useFieldWords(words, { wrong, disabled });
-  const growing = useGrowingField(value, tallest);
+  const growing = useGrowingField(value, mostLines);
   useTypedText(isDraft ? undefined : value);
   const lines =
-    tallest === undefined
+    mostLines === undefined
       ? ({ submitBehavior: 'submit', onSubmitEditing: onSubmit } as const)
       : { ...severalLines, onKeyPress: keysOfField({ onSubmit }), ...growing };
   return (

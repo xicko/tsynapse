@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, FieldNote, Reveal, Swap, Text } from '@tsynapse/ui';
+import { Button, FieldNote, Reveal, Swap, Text, useHeightOfLines } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import { useState, type ReactNode } from 'react';
 import { Linking, useWindowDimensions } from 'react-native';
@@ -193,15 +193,15 @@ function VoiceStrip({ voice, below }: VoiceStripProps) {
 
 type WithVoiceProps = {
   readonly voice: Voice;
-  readonly tallest?: number;
+  readonly mostLines?: number;
   readonly below?: boolean;
   readonly children: ReactNode;
 };
 
-export function WithVoice({ voice, tallest = Infinity, below = false, children }: WithVoiceProps) {
+export function WithVoice({ voice, mostLines, below = false, children }: WithVoiceProps) {
   const scale = Math.max(useWindowDimensions().fontScale, 1);
   const room = Math.max(useRoomForField(), stripWithField * scale);
-  const limit = Math.min(tallest * scale, room);
+  const limit = Math.min(useHeightOfLines(mostLines), room);
   if (!offersVoice) return children;
   const strip = (
     <GivingWay when="late">

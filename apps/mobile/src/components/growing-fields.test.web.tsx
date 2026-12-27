@@ -6,7 +6,7 @@ import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 const lineHeight = 20;
 const linesOf = (field: HTMLTextAreaElement) => field.value.split('\n').length;
 
-function Field({ limit }: { readonly limit?: number }) {
+function Field({ mostLines }: { readonly mostLines?: number }) {
   const [text, setText] = useState('');
   return (
     <TextBox
@@ -14,7 +14,7 @@ function Field({ limit }: { readonly limit?: number }) {
       minH={0}
       value={text}
       onChangeText={setText}
-      {...(limit === undefined ? {} : { tallest: limit })}
+      {...(mostLines === undefined ? {} : { mostLines })}
     />
   );
 }
@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 test('without field-sizing the field follows its text up to the limit and back', async () => {
-  const remove = await drawInBrowser(<Field limit={160} />, 390, 844);
+  const remove = await drawInBrowser(<Field mostLines={6} />, 390, 844);
   expect(shown()).toEqual(['20px', 'hidden']);
   expect(field().rows).toBe(1);
 
@@ -55,7 +55,7 @@ test('without field-sizing the field follows its text up to the limit and back',
   expect(shown()).toEqual(['60px', 'hidden']);
 
   await doing(() => write('line\n'.repeat(20)));
-  expect(shown()).toEqual(['160px', 'auto']);
+  expect(shown()).toEqual(['158px', 'auto']);
 
   await doing(() => write(''));
   expect(shown()).toEqual(['20px', 'hidden']);
@@ -64,7 +64,7 @@ test('without field-sizing the field follows its text up to the limit and back',
 });
 
 test('a wide window lets the field grow to 40 % of its height', async () => {
-  const remove = await drawInBrowser(<Field limit={160} />, 1280, 800);
+  const remove = await drawInBrowser(<Field mostLines={6} />, 1280, 800);
   await doing(() => write('line\n'.repeat(40)));
   expect(shown()).toEqual(['320px', 'auto']);
   await remove();
@@ -79,7 +79,7 @@ test('a field without a limit shows its whole text', async () => {
 
 test('a browser with field-sizing does the work itself', async () => {
   Object.assign(globalThis, { CSS: { supports: (name: string) => name === 'field-sizing' } });
-  const remove = await drawInBrowser(<Field limit={160} />, 390, 844);
+  const remove = await drawInBrowser(<Field mostLines={6} />, 390, 844);
   await doing(() => write('a\nb\nc'));
   expect(field().style.height).toBe('');
   await remove();

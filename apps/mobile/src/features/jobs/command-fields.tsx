@@ -119,7 +119,7 @@ export function CommandFields({
         placeholder="docker compose restart web"
         error={problems['parameters.command.line']}
         minH={scale.size[10]}
-        tallest={200}
+        mostLines={8}
         maxLength={4000}
         value={line}
         onChangeText={(text) => onChange({ line: text, does: '' }, 'parameters.command.line')}

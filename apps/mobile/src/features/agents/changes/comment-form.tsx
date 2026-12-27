@@ -108,7 +108,7 @@ export function CommentForm(props: CommentFormProps) {
         maxLength={noteLimit}
         autoFocus={Platform.OS === 'web'}
         minH={scale.size.true}
-        tallest={160}
+        mostLines={6}
       />
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
         {before ? (

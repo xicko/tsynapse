@@ -40,7 +40,7 @@ import { targetOf, whatToKnow, whoAnswers } from './question-words';
 import { openWhoAnswers } from './who-answers-sheet';
 
 const longestQuestion = 100_000;
-const tallestField = 160;
+const mostLines = 6;
 
 function AskFailure({ error }: { readonly error: unknown }) {
   if (!error) return null;
@@ -164,7 +164,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
         onRemove={attachments.remove}
         onTryAgain={attachments.tryAgain}
       />
-      <WithVoice voice={voice} tallest={tallestField} below>
+      <WithVoice voice={voice} mostLines={mostLines} below>
         <View shrink={givesWay.early} minH="$true">
           <MultilineField
             label={t`Your question`}
@@ -180,7 +180,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
             }}
             maxLength={longestQuestion}
             minH={scale.size.true}
-            tallest={tallestField}
+            mostLines={mostLines}
             pl={scale.size.true}
             {...(offersVoice ? { pr: scale.size.true } : {})}
             {...caret}

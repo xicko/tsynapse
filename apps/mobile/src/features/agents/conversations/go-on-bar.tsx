@@ -55,7 +55,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
             onSubmit={send}
             maxLength={promptLimit}
             minH={scale.size.true}
-            tallest={160}
+            mostLines={6}
           />
         </View>
         <IconButton
