@@ -10,7 +10,7 @@ import { useTellAge } from '@/events/shown-age';
 import { useReach } from '@/events/use-reach';
 import { sentence } from '@/features/nodes/capabilities';
 import { isRefused, isUnreachable } from '@/hub/failure';
-import { isMissing } from '@/hub/is-missing';
+import { isGone } from '@/hub/is-missing';
 import { useOffline } from '@/hub/use-offline';
 
 import { ArrivesTogether } from './arrives-together';
@@ -27,7 +27,11 @@ type QueryViewProps<Data> = {
   readonly loading: string;
   readonly shape?: ReactElement | undefined;
   readonly failed: string;
-  readonly gone?: { readonly title: string; readonly message: string };
+  readonly gone?: {
+    readonly title: string;
+    readonly message: string;
+    readonly children?: ReactNode;
+  };
   readonly fits?: 'page' | 'content';
   readonly awaitsMore?: boolean;
   readonly children: (data: Data) => ReactNode;
@@ -80,7 +84,7 @@ function QueryStates<Data>({
   const retry = () => void refetch();
   const isAway = away || reach !== 'ok';
 
-  if (gone && isMissing(error)) return <ErrorState {...gone} />;
+  if (gone && isGone(error)) return <ErrorState {...gone} />;
   if (data === undefined && problem && isRefused(error)) {
     return <ErrorState title={t`Not allowed`} message={sentence(problem)} />;
   }

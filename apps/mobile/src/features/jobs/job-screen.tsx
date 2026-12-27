@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { ApiError } from '@tsynapse/api';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -15,7 +14,6 @@ import { JobShape } from './job-shape';
 import { useJob } from './jobs-queries';
 
 const listPath = '/crons';
-const missing = [404, 422];
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -32,13 +30,6 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
   const job = useJob(jobId);
   const now = useNow();
 
-  if (job.error instanceof ApiError && missing.includes(job.error.status)) {
-    return (
-      <EmptyState title={t`This job is gone`} message={t`It was deleted, or the link is old.`}>
-        <Button onPress={leave}>{t`Go to crons`}</Button>
-      </EmptyState>
-    );
-  }
   return (
     <View flex={1} bg="$background">
       <QueryView
@@ -46,6 +37,11 @@ export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
         loading={t`Loading the job…`}
         shape={<JobShape />}
         failed={t`Could not load the job`}
+        gone={{
+          title: t`This job is gone`,
+          message: t`It was deleted, or the link is old.`,
+          children: <Button onPress={leave}>{t`Go to crons`}</Button>,
+        }}
       >
         {(found) => (
           <JobRuns

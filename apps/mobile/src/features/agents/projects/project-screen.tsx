@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentProject, AgentSession } from '@tsynapse/api';
 import { Bot, Merge, PenLine } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn, Group, oneLineOrTwo, Section, Text } from '@tsynapse/ui';
+import { Button, FadeIn, Group, oneLineOrTwo, Section, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -9,7 +9,6 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
-import { isMissing } from '@/hub/is-missing';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { useAwaited } from '@/queries/awaited-parts';
@@ -220,20 +219,16 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
 
 export function ProjectPage({ projectId }: { readonly projectId: string }) {
   const query = useProject(projectId);
-  if (isMissing(query.error)) {
-    return (
-      <EmptyState
-        title={t`This project is gone`}
-        message={t`It was joined with another one, or its last conversation was deleted.`}
-      />
-    );
-  }
   return (
     <View key={projectId} flex={1} bg="$background">
       <QueryView
         query={query}
         loading={t`Loading the project…`}
         failed={t`Could not load the project`}
+        gone={{
+          title: t`This project is gone`,
+          message: t`It was joined with another one, or its last conversation was deleted.`,
+        }}
       >
         {(project) => <LoadedProject project={project} onRefresh={query.refetch} />}
       </QueryView>

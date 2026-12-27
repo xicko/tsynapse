@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { ApiError, type RuleRun } from '@tsynapse/api';
-import { Button, EmptyState, Text } from '@tsynapse/ui';
+import type { RuleRun } from '@tsynapse/api';
+import { Button, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
@@ -16,7 +16,6 @@ import { runStates, runTime } from './rule-words';
 import { useRule, useRuleRuns } from './rules-queries';
 
 const listPath = '/crons';
-const missing = [404, 422];
 
 const showList = () => router.replace({ pathname: listPath, params: { tab: 'rules' } });
 
@@ -53,13 +52,6 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
   const runs = useRuleRuns(ruleId);
   const now = useNow();
 
-  if (rule.error instanceof ApiError && missing.includes(rule.error.status)) {
-    return (
-      <EmptyState title={t`This rule is gone`} message={t`It was deleted, or the link is old.`}>
-        <Button onPress={leave}>{t`Show all rules`}</Button>
-      </EmptyState>
-    );
-  }
   return (
     <View flex={1} bg="$background">
       <QueryView
@@ -67,6 +59,11 @@ export function RulePage({ ruleId, onDelete, leave }: RulePageProps) {
         loading={t`Loading the rule…`}
         shape={<JobShape />}
         failed={t`Could not load the rule`}
+        gone={{
+          title: t`This rule is gone`,
+          message: t`It was deleted, or the link is old.`,
+          children: <Button onPress={leave}>{t`Show all rules`}</Button>,
+        }}
       >
         {(found) => (
           <GroupedList

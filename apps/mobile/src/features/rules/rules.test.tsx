@@ -1,6 +1,5 @@
 import type { Rule, RuleTrial } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { holdsTypedText } from '@tsynapse/ui';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
@@ -421,6 +420,16 @@ test('a rule is turned off in the list', async () => {
 const leave = jest.fn();
 const openPage = () =>
   renderWithHub(hub, <RulePage ruleId="arrive" onDelete={() => leave} leave={leave} />);
+
+test.each([404, 422])('a link to a rule that answers %i leads to the list', async (status) => {
+  leave.mockClear();
+  hub.fail('get', '/rules/{ruleId}', status, { detail: 'the rule does not exist' });
+  openPage();
+  const told = await screen.findByRole('alert');
+  expect(within(told).getByText('This rule is gone')).toBeOnTheScreen();
+  press('Show all rules');
+  expect(leave).toHaveBeenCalled();
+});
 
 test('a trial says what would happen and what stands in the way', async () => {
   const trial: RuleTrial = {
