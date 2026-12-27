@@ -237,27 +237,73 @@ export default defineConfig([
     },
   },
   {
-    files: typescriptFiles,
-    rules: forbid(
-      outsideOfJavaScript,
-      underTheFinger,
-      withoutLayout,
-      lessMotion,
-      drawnByHand,
-      foldedByHand,
-    ),
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'tamagui', importNames: ['Input', 'TextArea'], ...bareFields },
+            {
+              name: 'react-native',
+              importNames: ['TextInput'],
+              allowTypeImports: true,
+              ...bareFields,
+            },
+          ],
+        },
+      ],
+    },
   },
   {
-    files: opensNoFold,
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, drawnByHand),
+    files: ['packages/ui/src/sheets/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
   },
   {
-    files: ['packages/ui/src/{choices,components,show}/**/*.tsx'],
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+    files: ['apps/mobile/src/features/**/*.tsx'],
+    ignores: [...tests, ...doesNotAskTheHub],
+    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets, statesByHand] }] },
+  },
+  {
+    files: partsOfTheApps,
+    ignores: [...tests, '**/theme/**'],
+    plugins: { design: { rules: designRules } },
+    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
+  },
+  {
+    files: ['**/scripts/**', 'deploy/**'],
+    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
+    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
+  },
+  { files: typescriptFiles, rules: forbid(casts, drawnByHand, foldedByHand, ...movement) },
+  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
+  {
+    files: partsOfTheApps,
+    ignores: [...tests, '**/hub/needs-update.ts'],
+    rules: forbid(words, casts, drawnByHand, foldedByHand, ...movement),
+  },
+  { files: opensNoFold, rules: forbid(words, casts, drawnByHand, ...movement) },
+  {
+    files: [
+      'packages/ui/src/{choices,components,show}/**/*.tsx',
+      'packages/ui/src/dates/parts/choice-grid.tsx',
+      'packages/ui/src/fields/parts/listed-line.tsx',
+    ],
+    ignores: tests,
+    rules: forbid(words, casts, ...movement),
   },
   {
     files: movesWhatIsBeside,
-    rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion, drawnByHand, foldedByHand),
+    rules: forbid(
+      words,
+      casts,
+      drawnByHand,
+      foldedByHand,
+      outsideOfJavaScript,
+      underTheFinger,
+      lessMotion,
+    ),
   },
   {
     files: isAskedAbove,
@@ -303,7 +349,7 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, casts, ...movement, {
+    rules: forbid(words, casts, foldedByHand, ...movement, {
       selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
       message:
         'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',

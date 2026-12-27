@@ -93,6 +93,7 @@ function Facts({ device, now }: DeviceProps & { readonly now: number }) {
 }
 
 export function DeviceDetails({ device }: DeviceProps) {
+  const now = useNow();
   return (
     <ScrollView bg="$background" {...takesDropsFor(device.id)}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
@@ -113,7 +114,8 @@ export function DeviceDetails({ device }: DeviceProps) {
         </XStack>
         <LostLineNote device={device} />
         <DeviceControls device={device} />
-        <Facts device={device} />
+        <ComputerSection device={device} now={now} />
+        <Facts device={device} now={now} />
         <Fold head="Raw data">
           <RawDevice device={device} />
         </Fold>

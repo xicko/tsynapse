@@ -1,4 +1,5 @@
-import { FadeIn, Section } from '@tsynapse/ui';
+import { ListTodo } from '@tamagui/lucide-icons';
+import { Section } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 

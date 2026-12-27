@@ -1,6 +1,4 @@
 import type { AgentChangedFile } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
-import { FoldHead } from '@tsynapse/ui/show/fold';
 import { memo } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -88,52 +86,21 @@ function commentsText(count: number): string {
 
 export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {
   const { open, comments, onToggle, ...file } = props;
-  const { kind, path, added, removed, hidden } = file.file;
-  const { name, folder } = nameAndFolder(path);
-  const about = [kinds[kind], folder].filter(Boolean).join(' · ');
+  const { hidden } = file.file;
   return (
-    <YStack borderBottomWidth={1} borderColor="$borderColor">
-      <FoldHead
-        open={open}
-        name={[
-          revealHidden(path),
-          kinds[kind],
-          `${added} added`,
-          `${removed} removed`,
-          comments > 0 ? commentsText(comments) : '',
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        onToggle={() => onToggle(path)}
-      >
-        <XStack items="center" gap="$2">
-          <YStack flex={1} minW={0} items="flex-start">
-            <Text maxW="100%" fontSize="$3" color="$color" numberOfLines={1}>
-              {revealHidden(name)}
-            </Text>
-            <Text maxW="100%" fontSize="$1" color="$textMuted" numberOfLines={1}>
-              {revealHidden(about)}
-            </Text>
-          </YStack>
-          {comments > 0 ? (
-            <Text fontSize="$1" fontWeight="600" color="$warningText">
-              {commentsText(comments)}
-            </Text>
-          ) : null}
-          <LineCounts added={added} removed={removed} />
-        </XStack>
-      </FoldHead>
-      <Reveal open={open}>
-        <YStack pb="$3">
-          {hidden ? (
-            <Text fontSize="$2" color="$textMuted">
-              {hiddenText[hidden]}
-            </Text>
-          ) : (
-            <FileDiff {...file} />
-          )}
-        </YStack>
-      </Reveal>
-    </YStack>
+    <FileFold
+      file={file.file}
+      open={open}
+      note={comments > 0 ? commentsText(comments) : undefined}
+      onToggle={onToggle}
+    >
+      {hidden ? (
+        <Text fontSize="$2" color="$textMuted">
+          {hiddenText[hidden]}
+        </Text>
+      ) : (
+        <FileDiff {...file} />
+      )}
+    </FileFold>
   );
 });

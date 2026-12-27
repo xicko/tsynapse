@@ -1,4 +1,5 @@
 import type { AgentChange } from '@tsynapse/api';
+import { faded } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';

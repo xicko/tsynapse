@@ -1,4 +1,12 @@
-import { motion, ProgressBar, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
+import {
+  faded,
+  motion,
+  ProgressBar,
+  Reveal,
+  RollingText,
+  settleCurve,
+  StateRing,
+} from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
 import { useState } from 'react';
