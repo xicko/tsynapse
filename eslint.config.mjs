@@ -239,6 +239,20 @@ const forbid = (...groups) => ({
 });
 const movement = [outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion];
 
+const missingOnAndroid = [
+  'DisplayNames',
+  'DurationFormat',
+  'ListFormat',
+  'Locale',
+  'PluralRules',
+  'RelativeTimeFormat',
+  'Segmenter',
+].map((property) => ({
+  object: 'Intl',
+  property,
+  message: `Hermes on Android has no Intl.${property}, so the page ends the app there. Tests and browsers do not show it.`,
+}));
+
 export default defineConfig([
   globalIgnores(['**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**', '**/*.d.ts']),
   expo,
@@ -405,8 +419,14 @@ export default defineConfig([
           message:
             'Use openSheet from @/sheets/open-sheet. It closes the sheet that is open, because two sheets on top of each other lose the reader. See docs/architecture/places.md.',
         },
+        ...missingOnAndroid,
       ],
     },
+  },
+  {
+    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx', '**/*.web.{ts,tsx}'],
+    rules: { 'no-restricted-properties': ['error', ...missingOnAndroid] },
   },
   {
     files: ['apps/mobile/src/**/*.{ts,tsx}'],

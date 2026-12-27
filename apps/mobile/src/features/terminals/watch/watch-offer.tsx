@@ -6,12 +6,10 @@ import { useComputers } from '@/features/agents/use-computers';
 
 import { useChangeAgentWatch, useSilentComputers } from './agent-watch-queries';
 
-const inWords = new Intl.ListFormat('en', { type: 'conjunction' });
-
 export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][] }) {
   const computers = useComputers();
   const silent = useSilentComputers(nodeIds);
-  const names = inWords.format(silent.map((nodeId) => computers.nameOf(nodeId)));
+  const names = silent.map((nodeId) => computers.nameOf(nodeId)).join(', ');
   const { mutateAsync, isPending } = useChangeAgentWatch(names);
   if (silent.length === 0) return null;
   const turnOn = async () => {
