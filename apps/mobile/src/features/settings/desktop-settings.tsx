@@ -100,7 +100,7 @@ function OfThisComputer({ shell, state }: DesktopProps) {
         offQuestion={agentOff}
       />
       <BelowRow>
-        <AgentFolders shell={shell} folders={state.agentFolders} />
+        <AgentFolders shell={shell} folders={state.agentFolders} isUsed={state.agent} />
       </BelowRow>
       {state.folders === undefined ? null : (
         <DesktopSwitch

@@ -8480,6 +8480,7 @@ msgid "Equals"
 msgstr "Тэнцүү тэмдэг"
 
 #: apps/mobile/src/features/settings/desktop-settings.tsx
+#: apps/mobile/src/features/settings/hub-address-sheet.tsx
 #, fuzzy
 msgid "Every agent on this computer ends at once, and a terminal may end too."
 msgstr "Энэ компьютер дээрх бүх агент шууд зогсоно. Терминал ч хаагдаж магадгүй."
@@ -8489,6 +8490,11 @@ msgstr "Энэ компьютер дээрх бүх агент шууд зогс
 #, fuzzy
 msgid "Every agent on this computer ends at once."
 msgstr "Энэ компьютер дээр ажиллаж буй бүх агент шууд зогсоно."
+
+#: apps/mobile/src/features/settings/agent-folders.tsx
+#, fuzzy
+msgid "Every agent that works in it ends at once."
+msgstr "Дотор нь ажиллаж буй бүх агент шууд зогсоно."
 
 #: apps/mobile/src/features/clipboard/trusted-apps-sheet.tsx
 #, fuzzy
@@ -16868,6 +16874,7 @@ msgstr "Зайнаас түгжээ тайлах"
 #: apps/mobile/src/features/files/arrived/use-arrived-actions.ts
 #: apps/mobile/src/features/later/planned-prompts.tsx
 #: apps/mobile/src/features/nodes/remove-computer.tsx
+#: apps/mobile/src/features/settings/agent-folders.tsx
 #, fuzzy
 msgid "Remove"
 msgstr "Хасах"
@@ -16886,6 +16893,11 @@ msgstr "{displayName}-г хасах уу?"
 #, fuzzy
 msgid "Remove {folder}"
 msgstr "{folder}-г хасах"
+
+#: apps/mobile/src/features/settings/agent-folders.tsx
+#, fuzzy
+msgid "Remove {folder}?"
+msgstr "{folder}-г хасах уу?"
 
 #: apps/mobile/src/features/agents/attachments/attached-strip.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
@@ -23386,6 +23398,7 @@ msgid "Use again: {text}"
 msgstr "Дахин ашиглах: {text}"
 
 #: apps/mobile/src/features/connect/join-screen.tsx
+#: apps/mobile/src/features/settings/hub-address-sheet.tsx
 #, fuzzy
 msgid "Use another hub?"
 msgstr "Өөр хаб ашиглах уу?"

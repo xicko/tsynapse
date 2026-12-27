@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, Text } from '@tsynapse/ui';
+import { Button, confirm, Text } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
 import { XStack, YStack } from 'tamagui';
 
@@ -11,10 +11,24 @@ import { useDesktopAction } from './use-desktop-action';
 type AgentFoldersProps = {
   readonly shell: DesktopShell;
   readonly folders: readonly string[];
+  readonly isUsed: boolean;
 };
 
-export function AgentFolders({ shell, folders }: AgentFoldersProps) {
+const askToRemove = (folder: string) =>
+  confirm({
+    title: t`Remove ${folder}?`,
+    message: t`Every agent that works in it ends at once.`,
+    confirmLabel: t`Remove`,
+    icon: 'delete',
+    because: 'lost',
+  });
+
+export function AgentFolders({ shell, folders, isUsed }: AgentFoldersProps) {
   const { busy, run } = useDesktopAction(t`Agent folders`);
+  const remove = async (folder: string) => {
+    if (isUsed && !(await askToRemove(folder))) return;
+    run(() => shell.removeAgentFolder(folder));
+  };
   return (
     <YStack gap="$0.5">
       {folders.map((folder) => (
@@ -27,7 +41,7 @@ export function AgentFolders({ shell, folders }: AgentFoldersProps) {
             icon={X}
             aria-label={t`Remove ${folder}`}
             disabled={busy}
-            onPress={() => run(() => shell.removeAgentFolder(folder))}
+            onPress={() => void remove(folder)}
           />
         </XStack>
       ))}

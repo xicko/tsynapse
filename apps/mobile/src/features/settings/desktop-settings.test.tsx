@@ -205,6 +205,18 @@ test('folders for agents are added and removed', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'Remove /work/one' }));
   await waitFor(() => expect(shell.calls.removeAgentFolder).toHaveBeenCalledWith('/work/one'));
   expect(shell.calls.addAgentFolder).toHaveBeenCalledTimes(1);
+  expect(sure).not.toHaveBeenCalled();
+});
+
+test('a folder where agents may work is only removed after a yes', async () => {
+  await open({ agent: true, agentFolders: ['/work/one'] });
+  sure.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const remove = screen.getByRole('button', { name: 'Remove /work/one' });
+  fireEvent.press(remove);
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(shell.calls.removeAgentFolder).not.toHaveBeenCalled();
+  fireEvent.press(remove);
+  await waitFor(() => expect(shell.calls.removeAgentFolder).toHaveBeenCalledWith('/work/one'));
 });
 
 test('files are received once a folder is chosen, and the folder can change', async () => {

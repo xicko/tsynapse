@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, showToast } from '@tsynapse/ui';
+import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 
+import { useDesktopStore } from '@/desktop/desktop-store';
 import { HubAddressForm } from '@/features/connect/hub-address-form';
 import { useHubStore } from '@/hub/hub-store';
 
@@ -13,7 +14,24 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
+function endsWorkHere(): boolean {
+  const { state } = useDesktopStore.getState();
+  if (!state?.node || state.nodeReport.status.state === 'elsewhere') return false;
+  return state.agent || state.terminal;
+}
+
+const askToSwitch = () =>
+  confirm({
+    title: t`Use another hub?`,
+    message: t`Every agent on this computer ends at once, and a terminal may end too.`,
+    confirmLabel: t`Change hub`,
+    icon: 'disconnect',
+    because: 'lost',
+  });
+
 async function switchHub(hubUrl: string) {
+  const isOther = hubUrl !== useHubStore.getState().hubUrl;
+  if (isOther && endsWorkHere() && !(await askToSwitch())) return;
   await SheetManager.hide(sheetId);
   useHubStore.getState().saveHubUrl(hubUrl);
   showToast({ title: t`Hub changed`, message: hubUrl });
