@@ -45,6 +45,7 @@ on:
       - 'server/internal/wording/**'
       - '.github/actions/setup-node/**'
       - '.github/workflows/desktop.yml'
+      - 'server/internal/push/testdata/pages.json'
   push:
     branches: [main]
     paths: *paths
