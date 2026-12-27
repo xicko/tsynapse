@@ -17,6 +17,6 @@ var (
 	moneyNames = secrecy.NewWords(
 		"bank", "banco", "banque", "banca", "банк", "银行", "銀行", "은행", "wallet", "paypal", "alipay", "revolut", "venmo", "cashapp", " cash app ",
 		"binance", "coinbase", "crypto", "kraken", "metamask", "monzo", "klarna", "financ", "broker", " invest", " credit", " loan", " pay ", " wise ",
-		" n26 ", " zelle ", " tdbm ", "etrade", " trading", "golomt", "голомт", "socialpay", "qpay", "lendmn", "storepay", "monpay", "hipay", "candypay",
+		" n26 ", " zelle ", " tdbm ", " tdb ", "etrade", " trading", "golomt", "голомт", "socialpay", "qpay", "lendmn", "storepay", "monpay", "hipay", "candypay",
 	)
 )

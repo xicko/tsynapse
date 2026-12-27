@@ -8648,10 +8648,10 @@ export interface components {
       /** Format: uri */
       readonly iconUrl?: string;
       /**
-       * @description Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unlisted: an Android app that Google Play does not list, or that was not looked up yet
+       * @description Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unchecked: an Android app that the hub did not find out about at Google Play yet. unlisted: an Android app that Google Play does not list
        * @enum {string}
        */
-      readonly leftOutFor?: 'money' | 'unlisted';
+      readonly leftOutFor?: 'money' | 'unchecked' | 'unlisted';
       /** @enum {string} */
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
       /** @description True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same */

@@ -13,7 +13,8 @@ import (
 const listingPage = `<!doctype html><html><head><title>Chat &amp; more</title>
 <script nonce="a">var data = "<b>not this</b>";</script><script type="application/ld+json"></script></head><body>
 <script type="application/ld+json" nonce="b">{"@context":"https://schema.org","@type":"SoftwareApplication",
-"name":"Chat \u0026 more","url":"https://play.example.com/chat?id\u003dcom.example.chat","image":"https://icons.example.com/chat"}</script>
+"name":"Chat \u0026 more","url":"https://play.example.com/chat?id\u003dcom.example.chat","image":"https://icons.example.com/chat",
+"author":{"@type":"Person","name":"Sample \u0026 Sons","url":"https://sample.example.com"},"applicationCategory":"SOCIAL"}</script>
 <p>Text</p></body></html>`
 
 func servePlayStore(t *testing.T, handler http.HandlerFunc) playStore {
@@ -35,7 +36,7 @@ func TestPlayStoreReadsAListing(t *testing.T) {
 		_, _ = response.Write([]byte(listingPage))
 	})
 	details, err := store.Find(t.Context(), "com.example.chat")
-	if want := (appDetails{Name: "Chat & more", IconURL: "https://icons.example.com/chat"}); err != nil || details != want {
+	if want := (appDetails{Name: "Chat & more", IconURL: "https://icons.example.com/chat", Category: "SOCIAL", Publisher: "Sample & Sons"}); err != nil || details != want {
 		t.Fatalf("Find() = %+v, %v, want %+v", details, err, want)
 	}
 }

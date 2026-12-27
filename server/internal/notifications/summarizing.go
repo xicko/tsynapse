@@ -137,7 +137,7 @@ func (s *summarizer) compose(ctx context.Context, ids []uuid.UUID, timeZone stri
 	}
 	texts := make([]summary.Text, 0, len(rows))
 	for _, row := range rows {
-		app := summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category}
+		app := summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category, Publisher: row.Publisher}
 		if isSent, _ := choices.about(app, s.aliases); isSent {
 			texts = append(texts, summary.Text{App: app, Title: row.Title, Conversation: row.Conversation, Body: row.Body, PostedAt: row.PostedAt})
 		}

@@ -398,13 +398,20 @@ SELECT EXISTS (
     SELECT 1 FROM app_icons WHERE app_id = sqlc.arg('app_id') AND recheck_at > sqlc.arg('now')
 );
 
+-- name: ListUncheckedApps :many
+SELECT app_id FROM app_icons
+WHERE publisher IS NULL AND recheck_at <= sqlc.arg('now')
+ORDER BY app_id
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: SaveApp :exec
-INSERT INTO app_icons (app_id, app_name, icon_url, category, recheck_at)
-VALUES (sqlc.arg('app_id'), sqlc.arg('app_name'), sqlc.narg('icon_url'), sqlc.narg('category'), sqlc.arg('recheck_at'))
+INSERT INTO app_icons (app_id, app_name, icon_url, category, publisher, recheck_at)
+VALUES (sqlc.arg('app_id'), sqlc.arg('app_name'), sqlc.narg('icon_url'), sqlc.narg('category'), sqlc.narg('publisher'), sqlc.arg('recheck_at'))
 ON CONFLICT (app_id) DO UPDATE
 SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
     icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
     category = coalesce(nullif(excluded.category, ''), app_icons.category, excluded.category),
+    publisher = coalesce(nullif(excluded.publisher, ''), app_icons.publisher, excluded.publisher),
     recheck_at = excluded.recheck_at;
 
 -- name: NameApps :many
@@ -427,6 +434,7 @@ SELECT
     notification_sources.app_id,
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.category,
+    app_icons.publisher,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -449,6 +457,7 @@ SELECT
     notification_sources.app_id,
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.category,
+    app_icons.publisher,
     app_icons.recheck_at,
     notifications.title,
     notifications.body,
@@ -482,6 +491,7 @@ SELECT DISTINCT
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.icon_url,
     app_icons.category,
+    app_icons.publisher,
     app_icons.recheck_at
 FROM notification_sources
 LEFT JOIN app_icons

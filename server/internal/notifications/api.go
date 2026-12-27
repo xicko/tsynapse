@@ -174,7 +174,7 @@ type SummaryApp struct {
 	AppName    string `json:"appName,omitempty"`
 	IconURL    string `json:"iconUrl,omitempty" format:"uri"`
 	Sent       bool   `json:"sent" doc:"True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same"`
-	LeftOutFor string `json:"leftOutFor,omitempty" enum:"money,unlisted" doc:"Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unlisted: an Android app that Google Play does not list, or that was not looked up yet"`
+	LeftOutFor string `json:"leftOutFor,omitempty" enum:"money,unchecked,unlisted" doc:"Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unchecked: an Android app that the hub did not find out about at Google Play yet. unlisted: an Android app that Google Play does not list"`
 }
 
 type SummaryAppList struct {

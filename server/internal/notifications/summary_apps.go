@@ -59,7 +59,8 @@ func (s *Service) listSummaryApps(ctx context.Context, _ *core.Empty) (*core.Out
 		if row.RecheckAt == nil || row.RecheckAt.Before(s.now()) {
 			s.apps.refresh(row.Platform, appID)
 		}
-		isSent, reason := choices.about(summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category}, s.aliases)
+		app := summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category, Publisher: row.Publisher}
+		isSent, reason := choices.about(app, s.aliases)
 		item := SummaryApp{Platform: row.Platform, AppID: appID, AppName: row.AppName, Sent: isSent, LeftOutFor: string(reason)}
 		if row.IconUrl != nil {
 			item.IconURL = *row.IconUrl

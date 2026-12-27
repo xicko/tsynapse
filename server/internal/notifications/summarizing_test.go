@@ -45,7 +45,12 @@ func newAsideHarness(t *testing.T) *asideHarness {
 
 func (h *asideHarness) know(t *testing.T, appID, category string) {
 	t.Helper()
-	h.store.answer(appDetails{Name: "Known", Category: category}, nil)
+	h.knowFrom(t, "Sample Studio", appID, category)
+}
+
+func (h *asideHarness) knowFrom(t *testing.T, publisher, appID, category string) {
+	t.Helper()
+	h.store.answer(appDetails{Name: "Known", Category: category, Publisher: publisher}, nil)
 	if err := h.service.apps.lookUp(t.Context(), appID); err != nil {
 		t.Fatal(err)
 	}
@@ -158,6 +163,64 @@ func TestAnotherAgentIsAskedWhenOneFails(t *testing.T) {
 	}
 }
 
+func (h *asideHarness) choices(t *testing.T) string {
+	t.Helper()
+	response := h.serve(t, phone).Get("/notification-summary-apps")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	var lines []string
+	for _, item := range coretest.Decode[SummaryAppList](t, response.Body.Bytes()).Items {
+		lines = append(lines, fmt.Sprintf("%s %t %s", strings.TrimPrefix(item.AppID, "com.example."), item.Sent, item.LeftOutFor))
+	}
+	return strings.Join(lines, ", ")
+}
+
+func TestAnAppThatTurnsOutToBeABankIsTurnedOff(t *testing.T) {
+	h := newAsideHarness(t)
+	h.show(t, "com.example.safe", "Hidden", "Hello")
+	h.show(t, "com.example.chat", "Ann", "Hello")
+	choice := map[string]any{"platform": "android", "appId": "com.example.safe", "sent": true}
+	coretest.WantStatus(t, h.serve(t, phone).Patch("/notification-summary-apps", choice).Code, http.StatusNoContent)
+	h.know(t, "com.example.safe", "BUSINESS")
+	if got := h.choices(t); got != "chat true , safe true " {
+		t.Fatalf("listed %q while it was an app like others", got)
+	}
+	if titles, _ := h.read(t, core.NotificationSearch{}); len(titles) != 2 {
+		t.Fatalf("read %v while it was an app like others", titles)
+	}
+
+	h.clock.advance(appRecheckAfter + time.Hour)
+	h.knowFrom(t, "Sample and Example Bank", "com.example.safe", "BUSINESS")
+	h.showAt(t, 1, "com.example.safe", "Hidden", "Hello again")
+	h.showAt(t, 1, "com.example.chat", "Ann", "Hello again")
+	if got := h.choices(t); got != "chat true , safe false money" {
+		t.Fatalf("listed %q after the look at its publisher", got)
+	}
+	if titles, read := h.read(t, core.NotificationSearch{}); !slices.Equal(titles, []string{"Ann"}) || read.LeftOut != 1 {
+		t.Fatalf("an agent read %v, %d left out", titles, read.LeftOut)
+	}
+	coretest.WantStatus(t, h.serve(t, phone).Patch("/notification-summary-apps", choice).Code, http.StatusUnprocessableEntity)
+}
+
+func TestANewAppIsHeldBackUntilItWasLookedUp(t *testing.T) {
+	h := newAsideHarness(t)
+	h.showAt(t, 1, "com.example.fresh", "Fresh", "Hello")
+	if titles, read := h.read(t, core.NotificationSearch{}); len(titles) > 0 || read.LeftOut != 1 || h.choices(t) != "fresh false unchecked" {
+		t.Fatalf("read %v of an app nobody looked up, listed %q", titles, h.choices(t))
+	}
+	h.store.answer(appDetails{}, errors.New("no network"))
+	if err := h.service.apps.lookUp(t.Context(), "com.example.fresh"); err == nil {
+		t.Fatal("the look did not fail")
+	}
+	if titles, _ := h.read(t, core.NotificationSearch{}); len(titles) > 0 || h.choices(t) != "fresh false unchecked" {
+		t.Fatalf("read %v after a look that failed, listed %q", titles, h.choices(t))
+	}
+	h.clock.advance(appRetryAfter + time.Second)
+	h.know(t, "com.example.fresh", "SOCIAL")
+	if titles, _ := h.read(t, core.NotificationSearch{}); !slices.Equal(titles, []string{"Fresh"}) || h.choices(t) != "fresh true " {
+		t.Fatalf("read %v after the look, listed %q", titles, h.choices(t))
+	}
+}
+
 func TestTheOwnerChoosesTheAppsButNeverABank(t *testing.T) {
 	h := newAsideHarness(t)
 	h.know(t, "com.example.safe", "FINANCE")
@@ -166,23 +229,14 @@ func TestTheOwnerChoosesTheAppsButNeverABank(t *testing.T) {
 		h.show(t, app, "Ann", "Hello")
 	}
 	api := h.serve(t, phone)
-	shown := func() string {
-		response := api.Get("/notification-summary-apps")
-		coretest.WantStatus(t, response.Code, http.StatusOK)
-		var lines []string
-		for _, item := range coretest.Decode[SummaryAppList](t, response.Body.Bytes()).Items {
-			lines = append(lines, fmt.Sprintf("%s %t %s", strings.TrimPrefix(item.AppID, "com.example."), item.Sent, item.LeftOutFor))
-		}
-		return strings.Join(lines, ", ")
-	}
-	if got := shown(); got != "chat true , safe false money, unlisted false unlisted" {
+	if got := h.choices(t); got != "chat true , safe false money, unlisted false unlisted" {
 		t.Fatalf("listed %q", got)
 	}
 	for app, want := range map[string]int{"com.example.safe": http.StatusUnprocessableEntity, "com.example.unlisted": http.StatusNoContent} {
 		response := api.Patch("/notification-summary-apps", map[string]any{"platform": "android", "appId": app, "sent": true})
 		coretest.WantStatus(t, response.Code, want)
 	}
-	if got := shown(); got != "chat true , safe false money, unlisted true unlisted" {
+	if got := h.choices(t); got != "chat true , safe false money, unlisted true unlisted" {
 		t.Fatalf("listed %q after the choice", got)
 	}
 }

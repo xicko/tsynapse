@@ -157,8 +157,8 @@ Off until the owner turns it on, on a device that may trust a computer. The text
 Off until the owner turns it on. The hub decides what is never sent, and when in doubt a text is left out:
 
 - **one-time codes and passwords,** by words in 17 languages and by their form,
-- **banks and wallets,** also as a sender or as a text about a balance or a payment. The owner cannot allow these,
-- **Android apps that Google Play does not list,** until the owner allows one, and apps that the owner leaves out.
+- **banks and wallets,** known by the name, the publisher or the category in Google Play, also as a sender or as a text about a balance or a payment. The owner cannot allow these, and an app that turns out to be one is turned off,
+- **Android apps that Google Play does not list, or that the hub did not look up there yet,** until the owner allows one, and apps that the owner leaves out.
 
 Long numbers and links are taken out of every other text. **This finds words, not meaning:** a code without any such word is sent.
 

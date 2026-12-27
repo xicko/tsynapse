@@ -92,7 +92,7 @@ func (s *Service) rowsForAgent(ctx context.Context, search core.NotificationSear
 
 func readable(row store.ListNotificationsForAgentRow) summary.Text {
 	return summary.Text{
-		App:   summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category},
+		App:   summary.App{Platform: row.Platform, ID: row.AppID, Name: row.AppName, Category: row.Category, Publisher: row.Publisher},
 		Title: row.Title, Conversation: row.Conversation, Body: row.Body, PostedAt: row.PostedAt,
 	}
 }

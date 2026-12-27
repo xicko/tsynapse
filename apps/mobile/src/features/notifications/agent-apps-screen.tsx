@@ -13,6 +13,7 @@ const nameOf = ({ appName, appId }: ShownSummaryApp) => appName || appId;
 
 function hintOf({ leftOutFor, platform }: ShownSummaryApp): string | undefined {
   if (leftOutFor === 'unlisted') return 'Not in Google Play, could be a bank';
+  if (leftOutFor === 'unchecked') return 'Not checked in Google Play yet';
   if (platform === 'android') return undefined;
   return platforms.find(({ value }) => value === platform)?.label;
 }
@@ -58,7 +59,10 @@ export function AgentAppsScreen() {
               )}
               {banks.length > 0 ? (
                 <Section label="Banks and payments, never sent">
-                  <Text>{banks.map(nameOf).join(', ')}</Text>
+                  <Text px="$1">{banks.map(nameOf).join(', ')}</Text>
+                  <Text px="$1" fontSize="$2" color="$textMuted">
+                    Known by the name, the publisher or the category in Google Play.
+                  </Text>
                 </Section>
               ) : null}
             </PageColumn>

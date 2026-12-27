@@ -63,7 +63,21 @@ func (d *appDirectory) refresh(platform, appID string) {
 	}
 }
 
+func (d *appDirectory) refreshUnchecked(ctx context.Context) {
+	appIDs, err := d.queries.ListUncheckedApps(ctx, store.ListUncheckedAppsParams{Now: d.now(), RowLimit: appQueueSize})
+	if err != nil {
+		if ctx.Err() == nil {
+			d.logger.Error("list the apps that were never looked up", "error", err)
+		}
+		return
+	}
+	for _, appID := range appIDs {
+		d.refresh(platformAndroid, appID)
+	}
+}
+
 func (d *appDirectory) run(ctx context.Context) {
+	d.refreshUnchecked(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -99,10 +113,10 @@ func (d *appDirectory) lookUp(ctx context.Context, appID string) error {
 	if errors.Is(findErr, errAppNotFound) {
 		findErr = nil
 	}
-	saved := store.SaveAppParams{AppID: appID, AppName: details.Name, Category: &details.Category}
+	saved := store.SaveAppParams{AppID: appID, AppName: details.Name, Category: &details.Category, Publisher: &details.Publisher}
 	if findErr != nil {
 		recheckAfter = appRetryAfter
-		saved.Category = nil
+		saved.Category, saved.Publisher = nil, nil
 	}
 	saved.RecheckAt = d.now().Add(recheckAfter)
 	if details.IconURL != "" {

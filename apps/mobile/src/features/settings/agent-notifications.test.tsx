@@ -39,6 +39,7 @@ beforeEach(() => {
     app('Chat'),
     app('Savings', { sent: false, leftOutFor: 'money' }),
     app('Unknown', { sent: false, leftOutFor: 'unlisted' }),
+    app('Fresh', { sent: false, leftOutFor: 'unchecked' }),
   ];
   hub.answer('get', '/settings', () => settings);
   hub.answer('patch', '/settings', ({ body }: FakeRequest) => {
@@ -100,8 +101,13 @@ test('the owner leaves out an app and allows another one, but never a bank', asy
   await waitFor(() => expect(screen).toHavePathname('/settings/agent-apps'));
   const choice = (name: string) => screen.getByRole('switch', { name });
   await waitFor(() => expect(choice('Chat')).toBeChecked());
-  expect(screen.getAllByRole('switch')).toHaveLength(3);
+  expect(screen.getAllByRole('switch')).toHaveLength(4);
+  expect(choice('Fresh')).not.toBeChecked();
+  expect(screen.getByText('Not checked in Google Play yet')).toBeOnTheScreen();
   expect(screen.getByText('Savings')).toBeOnTheScreen();
+  expect(
+    screen.getByText('Known by the name, the publisher or the category in Google Play.'),
+  ).toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'Savings' })).toBeNull();
   expect(screen.getByText('macOS')).toBeOnTheScreen();
   expect(choice('Unknown')).not.toBeChecked();

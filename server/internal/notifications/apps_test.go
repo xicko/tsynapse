@@ -122,6 +122,26 @@ func TestAFailedLookupKeepsTheKnownIcon(t *testing.T) {
 	}
 }
 
+func TestAppsWithoutAPublisherAreLookedUpAtTheStart(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.store.answer(chatDetails, nil)
+	for _, appID := range []string{"com.example.chat", "com.example.diary"} {
+		if err := h.service.apps.lookUp(t.Context(), appID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := h.database.Exec(t.Context(), "UPDATE app_icons SET publisher = NULL, recheck_at = $1 WHERE app_id = 'com.example.chat'", h.clock.now()); err != nil {
+		t.Fatal(err)
+	}
+	h.service = h.newService()
+	h.run(t)
+	until.True(t, "the app without a publisher is looked up", func() bool { return len(h.store.requests()) == 3 })
+	if asked := h.store.requests(); asked[2] != "com.example.chat" {
+		t.Fatalf("asked the store for %v", asked)
+	}
+}
+
 func TestListingLooksUpWhatWasMissed(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

@@ -491,6 +491,7 @@ SELECT DISTINCT
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.icon_url,
     app_icons.category,
+    app_icons.publisher,
     app_icons.recheck_at
 FROM notification_sources
 LEFT JOIN app_icons
@@ -505,6 +506,7 @@ type ListAppsToSumUpRow struct {
 	AppName   string
 	IconUrl   *string
 	Category  *string
+	Publisher *string
 	RecheckAt *time.Time
 }
 
@@ -523,6 +525,7 @@ func (q *Queries) ListAppsToSumUp(ctx context.Context, aliases []byte) ([]ListAp
 			&i.AppName,
 			&i.IconUrl,
 			&i.Category,
+			&i.Publisher,
 			&i.RecheckAt,
 		); err != nil {
 			return nil, err
@@ -836,6 +839,7 @@ SELECT
     notification_sources.app_id,
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.category,
+    app_icons.publisher,
     app_icons.recheck_at,
     notifications.title,
     notifications.body,
@@ -880,6 +884,7 @@ type ListNotificationsForAgentRow struct {
 	AppID        string
 	AppName      string
 	Category     *string
+	Publisher    *string
 	RecheckAt    *time.Time
 	Title        string
 	Body         string
@@ -911,6 +916,7 @@ func (q *Queries) ListNotificationsForAgent(ctx context.Context, arg ListNotific
 			&i.AppID,
 			&i.AppName,
 			&i.Category,
+			&i.Publisher,
 			&i.RecheckAt,
 			&i.Title,
 			&i.Body,
@@ -1124,6 +1130,7 @@ SELECT
     notification_sources.app_id,
     coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
     app_icons.category,
+    app_icons.publisher,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -1149,6 +1156,7 @@ type ListTextsToSumUpRow struct {
 	AppID        string
 	AppName      string
 	Category     *string
+	Publisher    *string
 	Title        string
 	Body         string
 	Conversation string
@@ -1169,6 +1177,7 @@ func (q *Queries) ListTextsToSumUp(ctx context.Context, arg ListTextsToSumUpPara
 			&i.AppID,
 			&i.AppName,
 			&i.Category,
+			&i.Publisher,
 			&i.Title,
 			&i.Body,
 			&i.Conversation,
@@ -1177,6 +1186,38 @@ func (q *Queries) ListTextsToSumUp(ctx context.Context, arg ListTextsToSumUpPara
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUncheckedApps = `-- name: ListUncheckedApps :many
+SELECT app_id FROM app_icons
+WHERE publisher IS NULL AND recheck_at <= $1
+ORDER BY app_id
+LIMIT $2::bigint
+`
+
+type ListUncheckedAppsParams struct {
+	Now      time.Time
+	RowLimit int64
+}
+
+func (q *Queries) ListUncheckedApps(ctx context.Context, arg ListUncheckedAppsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listUncheckedApps, arg.Now, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var app_id string
+		if err := rows.Scan(&app_id); err != nil {
+			return nil, err
+		}
+		items = append(items, app_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1353,12 +1394,13 @@ func (q *Queries) OpenMirrorQueue(ctx context.Context, arg OpenMirrorQueueParams
 }
 
 const saveApp = `-- name: SaveApp :exec
-INSERT INTO app_icons (app_id, app_name, icon_url, category, recheck_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO app_icons (app_id, app_name, icon_url, category, publisher, recheck_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (app_id) DO UPDATE
 SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
     icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
     category = coalesce(nullif(excluded.category, ''), app_icons.category, excluded.category),
+    publisher = coalesce(nullif(excluded.publisher, ''), app_icons.publisher, excluded.publisher),
     recheck_at = excluded.recheck_at
 `
 
@@ -1367,6 +1409,7 @@ type SaveAppParams struct {
 	AppName   string
 	IconUrl   *string
 	Category  *string
+	Publisher *string
 	RecheckAt time.Time
 }
 
@@ -1376,6 +1419,7 @@ func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
 		arg.AppName,
 		arg.IconUrl,
 		arg.Category,
+		arg.Publisher,
 		arg.RecheckAt,
 	)
 	return err

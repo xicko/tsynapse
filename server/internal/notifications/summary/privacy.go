@@ -14,16 +14,18 @@ const moneyCategory = "FINANCE"
 type Reason string
 
 const (
-	Allowed  Reason = ""
-	Money    Reason = "money"
-	Unlisted Reason = "unlisted"
+	Allowed   Reason = ""
+	Money     Reason = "money"
+	Unchecked Reason = "unchecked"
+	Unlisted  Reason = "unlisted"
 )
 
 type App struct {
-	Platform string
-	ID       string
-	Name     string
-	Category *string
+	Platform  string
+	ID        string
+	Name      string
+	Category  *string
+	Publisher *string
 }
 
 type Text struct {
@@ -41,9 +43,13 @@ var (
 
 func (a App) LeftOutFor() Reason {
 	switch {
-	case a.Category != nil && *a.Category == moneyCategory, namesMoney(a.ID, a.Name):
+	case known(a.Category) == moneyCategory, namesMoney(a.ID, a.Name, known(a.Publisher)):
 		return Money
-	case a.Platform == "android" && (a.Category == nil || *a.Category == ""):
+	case a.Platform != "android":
+		return Allowed
+	case a.Publisher == nil:
+		return Unchecked
+	case known(a.Category) == "":
 		return Unlisted
 	default:
 		return Allowed
@@ -56,6 +62,13 @@ func (t Text) IsPrivate() bool {
 	return secrecy.HoldsCode(whole) || secrecy.NamesSecret(t.App.Name) ||
 		shortNumber.MatchString(title) || namesMoney(t.Title, t.Conversation) ||
 		moneyWords.In(secrecy.Folded(whole)) && hasDigit.MatchString(whole)
+}
+
+func known(text *string) string {
+	if text == nil {
+		return ""
+	}
+	return *text
 }
 
 func namesMoney(names ...string) bool {

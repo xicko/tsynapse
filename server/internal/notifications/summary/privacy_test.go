@@ -60,18 +60,21 @@ func TestOrdinaryTextsAreSent(t *testing.T) {
 }
 
 func TestWhichAppsAreLeftOutByThemselves(t *testing.T) {
-	category := func(name string) *string { return &name }
+	named := func(name string) *string { return &name }
 	for _, check := range []struct {
 		app  App
 		want Reason
 	}{
-		{App{Platform: "android", ID: "com.example.chat", Name: "Chat", Category: category("COMMUNICATION")}, Allowed},
-		{App{Platform: "android", ID: "com.example.sample", Name: "Sample", Category: category("FINANCE")}, Money},
-		{App{Platform: "android", ID: "com.samplebank.retail", Name: "Sample", Category: category("BUSINESS")}, Money},
-		{App{Platform: "android", ID: "com.example.sample", Name: "Төрийн Банк", Category: category("")}, Money},
-		{App{Platform: "android", ID: "com.example.pay", Name: "Sample", Category: category("TOOLS")}, Money},
-		{App{Platform: "android", ID: "com.example.sample", Name: "Sample", Category: category("")}, Unlisted},
-		{App{Platform: "android", ID: "com.example.sample", Name: "Sample"}, Unlisted},
+		{App{Platform: "android", ID: "com.example.chat", Name: "Chat", Category: named("COMMUNICATION"), Publisher: named("Sample Studio")}, Allowed},
+		{App{Platform: "android", ID: "com.example.chat", Name: "Chat", Category: named("COMMUNICATION"), Publisher: named("")}, Allowed},
+		{App{Platform: "android", ID: "com.example.chat", Name: "Chat", Category: named("COMMUNICATION")}, Unchecked},
+		{App{Platform: "android", ID: "com.example.sample", Name: "Sample", Category: named("BUSINESS"), Publisher: named("Sample and Example Bank")}, Money},
+		{App{Platform: "android", ID: "com.example.sample", Name: "Sample", Category: named("FINANCE")}, Money},
+		{App{Platform: "android", ID: "com.samplebank.retail", Name: "Sample", Category: named("BUSINESS")}, Money},
+		{App{Platform: "android", ID: "com.example.sample", Name: "Төрийн Банк", Category: named("")}, Money},
+		{App{Platform: "android", ID: "com.example.pay", Name: "Sample", Category: named("TOOLS")}, Money},
+		{App{Platform: "android", ID: "com.example.sample", Name: "Sample", Category: named(""), Publisher: named("")}, Unlisted},
+		{App{Platform: "android", ID: "com.example.sample", Name: "Sample"}, Unchecked},
 		{App{Platform: "macos", ID: "com.example.mail", Name: "Mail"}, Allowed},
 		{App{Platform: "windows", ID: "Sample.Banking", Name: "Sample"}, Money},
 	} {
