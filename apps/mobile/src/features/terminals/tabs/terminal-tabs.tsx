@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
-import { titleHeight } from '../split/use-split';
+import { titleHeight } from '@/navigation/split/layout';
 
 import { revealTab } from './reveal-tab';
 

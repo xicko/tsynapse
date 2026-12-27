@@ -19,7 +19,7 @@ import { usesTouch } from '../uses-touch';
 
 import { saveTabs } from './tabs';
 
-jest.mock('../split/can-divide', () => ({ canDivide: true }));
+jest.mock('@/navigation/split/can-divide', () => ({ canDivide: true }));
 jest.mock('../emulator/emulator-view', () => ({
   __esModule: true,
   default: jest.requireActual<{ FakeEmulatorView: unknown }>('../testing/fake-emulator')

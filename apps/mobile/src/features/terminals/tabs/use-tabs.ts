@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { canDivide } from '../split/can-divide';
+import { canDivide } from '@/navigation/split/can-divide';
 
 import { savedTabs, saveTabs, tabsWith } from './tabs';
 
