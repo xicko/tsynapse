@@ -12,7 +12,7 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 
 `@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so one that a single page uses is loaded with this page. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
 
-**What two pages use is loaded at the start,** because the bundler puts shared code there, and the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` does it for `Calendar` and `LineChart`, and `DataTable` by itself because of its type of row. All parts that need this library go through the same file.
+**What two pages use is loaded at the start,** because the bundler puts shared code there, and the gallery counts as a page. A small component may do that. One with a library of its own goes behind `import()`, as `whenLoaded` does it for `Calendar`, `LineChart` and `DataTable`, and all parts that need this library go through the same file.
 
 `pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
 

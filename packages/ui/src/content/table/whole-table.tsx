@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { YStack } from 'tamagui';
 
 import { Reveal, SmoothHeight } from '../../components/reveal';
@@ -96,4 +97,13 @@ export function WholeTable<Row extends object>({
       <Pagination label={`Pages of ${label}`} page={page} pages={pages} onChange={setPage} />
     </YStack>
   );
+}
+
+export type WithTableProps = {
+  readonly empty: string;
+  readonly children: (Table: typeof WholeTable) => ReactNode;
+};
+
+export function WithTable({ children }: WithTableProps) {
+  return children(WholeTable);
 }

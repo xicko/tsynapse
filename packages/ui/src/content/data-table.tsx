@@ -1,35 +1,23 @@
-import { Suspense, use } from 'react';
-
 import { SmoothHeight } from '../components/reveal';
+import { whenLoaded } from '../components/when-loaded';
 
 import { InsteadOfRows } from './shown/instead';
 import type { Column } from './table/columns';
-import type { WholeTable, WholeTableProps } from './table/whole-table';
+import type { WholeTableProps, WithTableProps } from './table/whole-table';
 
 export type { Column };
 
-let loading: Promise<{ readonly WholeTable: typeof WholeTable }> | undefined;
-
-function loadTable() {
-  loading ??= import('./table/whole-table');
-  return loading;
-}
-
-function LoadedTable<Row extends object>(props: WholeTableProps<Row>) {
-  const { WholeTable: Loaded } = use(loadTable());
-  return <Loaded {...props} />;
-}
+const WithTableWhenLoaded = whenLoaded<WithTableProps>(
+  async () => (await import('./table/whole-table')).WithTable,
+  ({ empty }) => <InsteadOfRows busy problem={undefined} empty={empty} onRetry={undefined} />,
+);
 
 export function DataTable<Row extends object>(props: WholeTableProps<Row>) {
   return (
     <SmoothHeight>
-      <Suspense
-        fallback={
-          <InsteadOfRows busy problem={undefined} empty={props.empty} onRetry={undefined} />
-        }
-      >
-        <LoadedTable {...props} />
-      </Suspense>
+      <WithTableWhenLoaded empty={props.empty}>
+        {(Table) => <Table {...props} />}
+      </WithTableWhenLoaded>
     </SmoothHeight>
   );
 }
