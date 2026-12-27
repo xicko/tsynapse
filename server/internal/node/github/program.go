@@ -20,7 +20,7 @@ const (
 	hostForSSH = "ssh.github.com"
 
 	needsLogin = 4
-	pipeGrace  = time.Second
+	pipeGrace  = 10 * time.Second
 )
 
 var (

@@ -17,7 +17,7 @@ import (
 const (
 	outputLimit = 64 << 20
 	reasonLimit = 4 << 10
-	pipeGrace   = time.Second
+	pipeGrace   = 10 * time.Second
 
 	emptyBlob       = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 	emptyLongerBlob = "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813"
