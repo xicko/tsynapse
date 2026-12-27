@@ -36,7 +36,21 @@ test('a beginning that is not loaded is not guessed', () => {
   expect(lastTurnTook(rest, new Date(start - 18_000).toISOString())).toBe('1:00');
 });
 
-test('a turn that nobody asked for has no time', () => {
+test('a turn that begins by itself lasts from the moment that the agent works', () => {
+  const turns = events(
+    1,
+    [0, 'prompt'],
+    [1, 'working'],
+    [10, 'idle'],
+    [50, 'working'],
+    [55, 'message'],
+    [80, 'idle'],
+  );
+  expect(currentTurn(turns.slice(0, -1)).beganAt).toBe(turns[3]?.at);
+  expect(lastTurnTook(turns, undefined)).toBe('0:30');
+});
+
+test('a turn whose beginning was not told has no time', () => {
   const turns = events(1, [0, 'prompt'], [10, 'idle'], [50, 'message'], [60, 'idle']);
   expect(lastTurnTook(turns, new Date(start).toISOString())).toBeUndefined();
 });

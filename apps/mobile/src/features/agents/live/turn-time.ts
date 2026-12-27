@@ -6,9 +6,13 @@ import { endsTurn } from '../sessions/timeline-rows';
 
 type Turn = { readonly beganAt: string | undefined; readonly isWhole: boolean };
 
+function beginsTurn({ kind, tool, text }: AgentEvent): boolean {
+  return kind === 'prompt' || (kind === 'state' && !tool && text === 'working');
+}
+
 function turnUntil(events: readonly AgentEvent[], end: number): Turn {
   const before = events.slice(0, end).findLastIndex(endsTurn);
-  const began = events.slice(before + 1, end).find(({ kind }) => kind === 'prompt');
+  const began = events.slice(before + 1, end).find(beginsTurn);
   return { beganAt: began?.at, isWhole: before !== -1 || events.at(0)?.sequence === 1 };
 }
 
