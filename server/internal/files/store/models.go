@@ -65,6 +65,7 @@ type FileGroup struct {
 	ArrivedAt     *time.Time
 	CreatedAt     time.Time
 	DeletedAt     *time.Time
+	ArrivedFiles  []uuid.UUID
 }
 
 type FileOffer struct {

@@ -114,18 +114,20 @@ func (q *Queries) AnswerOffer(ctx context.Context, arg AnswerOfferParams) ([]Fil
 
 const arriveInGroup = `-- name: ArriveInGroup :exec
 UPDATE file_groups
-SET arrived_count = arrived_count + 1,
-    arrived_at = $1::timestamptz
-WHERE id = $2
+SET arrived_count = arrived_count + ($1::uuid <> ALL(arrived_files))::integer,
+    arrived_files = array_remove(arrived_files, $1::uuid) || $1::uuid,
+    arrived_at = $2::timestamptz
+WHERE id = $3
 `
 
 type ArriveInGroupParams struct {
-	Now time.Time
-	ID  uuid.UUID
+	FileID uuid.UUID
+	Now    time.Time
+	ID     uuid.UUID
 }
 
 func (q *Queries) ArriveInGroup(ctx context.Context, arg ArriveInGroupParams) error {
-	_, err := q.db.Exec(ctx, arriveInGroup, arg.Now, arg.ID)
+	_, err := q.db.Exec(ctx, arriveInGroup, arg.FileID, arg.Now, arg.ID)
 	return err
 }
 
@@ -1227,7 +1229,7 @@ VALUES (
     $5, $6, $7
 )
 ON CONFLICT (device_id, key) DO UPDATE SET key = excluded.key
-RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at, arrived_files
 `
 
 type JoinGroupParams struct {
@@ -1263,6 +1265,7 @@ func (q *Queries) JoinGroup(ctx context.Context, arg JoinGroupParams) (FileGroup
 		&i.ArrivedAt,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.ArrivedFiles,
 	)
 	return i, err
 }
@@ -2554,7 +2557,7 @@ UPDATE file_groups SET told_count = arrived_count
 WHERE id = $1
   AND arrived_count >= expected_count
   AND told_count < expected_count
-RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at, arrived_files
 `
 
 func (q *Queries) TellCompleteGroup(ctx context.Context, id uuid.UUID) ([]FileGroup, error) {
@@ -2578,6 +2581,7 @@ func (q *Queries) TellCompleteGroup(ctx context.Context, id uuid.UUID) ([]FileGr
 			&i.ArrivedAt,
 			&i.CreatedAt,
 			&i.DeletedAt,
+			&i.ArrivedFiles,
 		); err != nil {
 			return nil, err
 		}
@@ -2595,7 +2599,7 @@ WHERE told_count = 0
   AND recipient_id IS NULL
   AND deleted_at IS NULL
   AND arrived_at <= $1::timestamptz
-RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at, arrived_files
 `
 
 func (q *Queries) TellSettledGroups(ctx context.Context, settledBefore time.Time) ([]FileGroup, error) {
@@ -2619,6 +2623,7 @@ func (q *Queries) TellSettledGroups(ctx context.Context, settledBefore time.Time
 			&i.ArrivedAt,
 			&i.CreatedAt,
 			&i.DeletedAt,
+			&i.ArrivedFiles,
 		); err != nil {
 			return nil, err
 		}

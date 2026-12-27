@@ -58,7 +58,7 @@ func (s *Service) createInGroup(ctx context.Context, parameters store.CreateUplo
 			parameters.GroupID, parameters.Folder = &joined, group.Folder
 		}
 		if parameters.CompletedAt != nil {
-			if err := arriveInGroup(ctx, queries, parameters.GroupID, parameters.Now); err != nil {
+			if err := arriveInGroup(ctx, queries, parameters.GroupID, sentAs(parameters.ID, parameters.IdempotencyKey), parameters.Now); err != nil {
 				return err
 			}
 		}
@@ -107,10 +107,10 @@ func checkRoom(ctx context.Context, queries *store.Queries, groupID uuid.UUID, n
 	return nil
 }
 
-func (s *Service) completeInGroup(ctx context.Context, completed store.CompleteUploadParams, groupID *uuid.UUID) error {
+func (s *Service) completeInGroup(ctx context.Context, completed store.CompleteUploadParams, upload store.File) error {
 	return pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := store.New(transaction)
-		if err := arriveInGroup(ctx, queries, groupID, completed.Now); err != nil {
+		if err := arriveInGroup(ctx, queries, upload.GroupID, sentAs(upload.ID, upload.IdempotencyKey), completed.Now); err != nil {
 			return err
 		}
 		changed, err := queries.CompleteUpload(ctx, completed)
@@ -124,11 +124,18 @@ func (s *Service) completeInGroup(ctx context.Context, completed store.CompleteU
 	})
 }
 
-func arriveInGroup(ctx context.Context, queries *store.Queries, groupID *uuid.UUID, now time.Time) error {
+func sentAs(id uuid.UUID, idempotencyKey *string) uuid.UUID {
+	if idempotencyKey == nil {
+		return id
+	}
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(*idempotencyKey))
+}
+
+func arriveInGroup(ctx context.Context, queries *store.Queries, groupID *uuid.UUID, fileID uuid.UUID, now time.Time) error {
 	if groupID == nil {
 		return nil
 	}
-	if err := queries.ArriveInGroup(ctx, store.ArriveInGroupParams{ID: *groupID, Now: now}); err != nil {
+	if err := queries.ArriveInGroup(ctx, store.ArriveInGroupParams{ID: *groupID, FileID: fileID, Now: now}); err != nil {
 		return fmt.Errorf("count the file in its group: %w", err)
 	}
 	return checkRoom(ctx, queries, *groupID, now)

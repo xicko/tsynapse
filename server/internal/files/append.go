@@ -214,7 +214,7 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, root *os
 		ExpiresAt:     keptUntil(now, upload.KeepSeconds, upload.RecipientID, upload.ExpiresAt),
 		Now:           now,
 	}
-	err := s.completeInGroup(ctx, completed, upload.GroupID)
+	err := s.completeInGroup(ctx, completed, upload)
 	if errors.Is(err, errGroupFull) {
 		_, problem := s.discard(ctx, upload.ID)
 		return progress{}, cmp.Or(problem, err)

@@ -398,7 +398,8 @@ RETURNING *;
 
 -- name: ArriveInGroup :exec
 UPDATE file_groups
-SET arrived_count = arrived_count + 1,
+SET arrived_count = arrived_count + (sqlc.arg('file_id')::uuid <> ALL(arrived_files))::integer,
+    arrived_files = array_remove(arrived_files, sqlc.arg('file_id')::uuid) || sqlc.arg('file_id')::uuid,
     arrived_at = sqlc.arg('now')::timestamptz
 WHERE id = sqlc.arg('id');
 
