@@ -37,6 +37,11 @@ test.each([
   expect(card()).toBeNull();
 });
 
+test('a card tells a screen reader what is asked and how long it waits', async () => {
+  const { summary } = await openWaiting();
+  expect(card()?.props.accessibilityHint).toMatch(new RegExp(`^${summary}\\. .* left$`));
+});
+
 test('an answer that waits for its computer stays in the session, and is no open request', async () => {
   const approval = await openWaiting();
   const givenAt = new Date().toISOString();

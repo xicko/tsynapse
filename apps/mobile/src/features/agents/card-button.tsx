@@ -1,4 +1,4 @@
-import { Button, menuTrigger, type MenuItem } from '@tsynapse/ui';
+import { Button, describedBy, menuTrigger, type MenuItem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
@@ -7,6 +7,7 @@ const leftAligned = Platform.OS === 'web' ? { style: { textAlign: 'left' as cons
 
 type CardButtonProps = {
   readonly label: string;
+  readonly described?: { readonly ids: string; readonly words: string };
   readonly onPress: (() => void) | undefined;
   readonly urgent?: boolean;
   readonly framed?: boolean;
@@ -17,6 +18,7 @@ type CardButtonProps = {
 
 export function CardButton({
   label,
+  described,
   onPress,
   urgent = false,
   framed = false,
@@ -29,6 +31,7 @@ export function CardButton({
   return (
     <Button
       aria-label={label}
+      {...(described ? describedBy(described.ids, described.words) : {})}
       {...(shown === undefined ? {} : { 'aria-current': shown })}
       {...(menu ? menuTrigger(menu.title, menu.items) : {})}
       height="auto"

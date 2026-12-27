@@ -1,9 +1,12 @@
 import type { AgentApproval } from '@tsynapse/api';
 import { StateRing, Swap, Text } from '@tsynapse/ui';
+import { useId } from 'react';
 import { XStack } from 'tamagui';
 
 import { isMissing } from '@/hub/is-missing';
 import { useTellMissing } from '@/queries/missing-parts';
+import { spanUntil } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import { CardButton } from '../card-button';
 import { askingHelper } from '../helpers/helper-words';
@@ -78,12 +81,22 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
     : kind === 'permission'
       ? `Review the request for ${title}, ${place}`
       : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
+  const id = useId();
+  const now = useNow();
+  const asked = fold(previewOf(approval), preview).shown;
+  const described = isClosed
+    ? { ids: `${id}asked`, words: asked }
+    : {
+        ids: `${id}asked ${id}left`,
+        words: `${asked}. ${spanUntil(approval.expiresAt, now)} left`,
+      };
   const isAnswered = isClosed || approval.keptAnswer !== undefined;
   return (
     <CardButton
       urgent={!isAnswered}
       framed={isAnswered}
       label={label}
+      described={described}
       shown={shown}
       onPress={isClosed ? undefined : () => openApproval(approval.id)}
     >
@@ -91,10 +104,16 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         <PlainText fontWeight="600" shrink={1} numberOfLines={1} select="none">
           {title}
         </PlainText>
-        {isClosed ? null : <TimeLeft until={approval.expiresAt} />}
+        {isClosed ? null : <TimeLeft id={`${id}left`} until={approval.expiresAt} />}
       </XStack>
-      <PlainText code={kind === 'permission'} fontSize="$2" numberOfLines={2} select="none">
-        {fold(previewOf(approval), preview).shown}
+      <PlainText
+        id={`${id}asked`}
+        code={kind === 'permission'}
+        fontSize="$2"
+        numberOfLines={2}
+        select="none"
+      >
+        {asked}
       </PlainText>
       <XStack justify="space-between" items="center" gap="$3">
         <PlainText fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1} select="none">
