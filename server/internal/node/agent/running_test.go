@@ -85,7 +85,7 @@ func TestOnlyTheConversationItselfNamesItsModel(t *testing.T) {
 		refused = `{"type":"control_response","response":{"subtype":"error","request_id":"ID","error":"Unsupported control request subtype: get_settings"}}`
 	)
 	receive(`{"type":"system","subtype":"init","model":"claude-opus-5-6[1m]"}`)
-	wantNoted(t, report, "runs claude-opus-5-6[1m]")
+	wantNoted(t, report, "runs claude-opus-5-6[1m]", "working")
 	receive(`{"type":"assistant","message":{"model":"claude-opus-5-6","content":[]}}`)
 	wantNoted(t, report)
 	answer(success + `{"effective":{"model":"secret"},"applied":{"effort":"xhigh"}}}}`)
@@ -101,12 +101,12 @@ func TestOnlyTheConversationItselfNamesItsModel(t *testing.T) {
 	answer(success + `{"applied":{"effort":null}}}}`)
 	wantNoted(t, report, "runs claude-sonnet-5-6 none")
 	receive(`{"type":"system","subtype":"init","model":"claude-fable-5-2","effort":"low"}`)
-	wantNoted(t, report, "runs claude-fable-5-2 low")
+	wantNoted(t, report, "runs claude-fable-5-2 low", "working")
 	receive(`{"type":"system","subtype":"init","model":"claude-fable-5-2"}`)
 	answer(refused)
-	wantNoted(t, report, "runs claude-fable-5-2")
+	wantNoted(t, report, "working", "runs claude-fable-5-2")
 	receive(`{"type":"system","subtype":"init","model":"claude-opus-5-6"}`)
-	wantNoted(t, report, "runs claude-opus-5-6")
+	wantNoted(t, report, "runs claude-opus-5-6", "working")
 	if written.Len() > 0 {
 		t.Fatalf("asked again: %s", written.String())
 	}
