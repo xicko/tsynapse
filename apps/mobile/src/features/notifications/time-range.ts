@@ -12,9 +12,9 @@ const lastOfAMinute = 59_999;
 
 export const dayAgo = (now: number, days: number): string => dateText(startOfDay(now, days));
 
-const today = (now: number): MomentSpan => ({ from: dayAgo(now, 0), until: dayAgo(now, 0) });
+const today = (now: number): MomentSpan => ({ from: dayAgo(now, 0) });
 const yesterday = (now: number): MomentSpan => ({ from: dayAgo(now, 1), until: dayAgo(now, 1) });
-const week = (now: number): MomentSpan => ({ from: dayAgo(now, 6), until: dayAgo(now, 0) });
+const week = (now: number): MomentSpan => ({ from: dayAgo(now, 6) });
 
 export const quickRanges = (now: number): readonly QuickSpan[] => [
   { label: 'Last hour', span: { from: momentText(now - anHour) } },

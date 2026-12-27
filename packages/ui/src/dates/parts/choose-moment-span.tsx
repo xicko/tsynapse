@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { ToggleButton } from '../../choices/toggle-button';
 import { Button } from '../../components/button';
 import { ChoiceGroup } from '../../components/choice-group';
 import { FieldNote } from '../../components/field-note';
@@ -90,20 +91,17 @@ function Shortcuts({ quick, chosen, onChoose }: ShortcutsProps) {
   if (quick.length === 0) return null;
   return (
     <XStack role="group" aria-label="Shortcuts" flexWrap="wrap" gap="$2">
-      {quick.map(({ label, name = label, span }) => {
+      {quick.map(({ label, name, span }) => {
         const value = momentSpanText(span);
         return (
-          <Button
+          <ToggleButton
             key={label}
-            look={value === chosen ? 'selected' : 'secondary'}
-            aria-label={name}
-            height="auto"
-            minH="$8"
+            label={label}
+            {...(name ? { name } : {})}
+            value={value === chosen}
             px="$2"
-            onPress={() => onChoose(value)}
-          >
-            {label}
-          </Button>
+            onChange={() => onChoose(value)}
+          />
         );
       })}
     </XStack>

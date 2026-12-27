@@ -49,7 +49,9 @@ test.each([
 
 test.each([
   [{ from: '2026-03-09T18:00' }, 'Yesterday 18:00 to now'],
+  [{ from: '2026-03-10' }, 'Today'],
   [{ from: '2026-03-10', until: '2026-03-10' }, 'Today'],
+  [{ from: '2026-03-04' }, '4 Mar to now'],
   [{ from: '2026-03-04', until: '2026-03-10' }, '4 Mar to today'],
   [{ from: '2026-03-09T18:00', until: '2026-03-09T20:15' }, 'Yesterday 18:00 to 20:15'],
   [{ from: '2026-03-09', until: '2026-03-09T20:15' }, 'Yesterday until 20:15'],
@@ -63,12 +65,12 @@ test.each([
   ]);
 });
 
-test('the shortcuts fill in the range of this moment', () => {
+test('only yesterday ends, so new messages come into each other shortcut', () => {
   expect(quickRanges(now).map(({ span }) => span)).toEqual([
     { from: '2026-03-10T13:30' },
-    { from: '2026-03-10', until: '2026-03-10' },
+    { from: '2026-03-10' },
     { from: '2026-03-09', until: '2026-03-09' },
-    { from: '2026-03-04', until: '2026-03-10' },
+    { from: '2026-03-04' },
   ]);
 });
 

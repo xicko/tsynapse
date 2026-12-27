@@ -7,7 +7,7 @@ const pressedOrNot = (value: boolean): object =>
     ? { 'aria-pressed': value }
     : { role: undefined, accessibilityRole: 'togglebutton', 'aria-checked': value };
 
-type ToggleButtonProps = Pick<ButtonProps, 'icon' | 'busy' | 'disabled'> & {
+type ToggleButtonProps = Pick<ButtonProps, 'icon' | 'busy' | 'disabled' | 'px'> & {
   readonly label: string;
   readonly name?: string;
   readonly value: boolean;
@@ -18,6 +18,7 @@ export function ToggleButton({
   label,
   name = label,
   value,
+  px = '$3',
   onChange,
   ...button
 }: ToggleButtonProps) {
@@ -30,7 +31,7 @@ export function ToggleButton({
       height="auto"
       minH="$8"
       maxW="100%"
-      px="$3"
+      px={px}
       textProps={upToTwoLines}
       onPress={() => onChange(!value)}
     >

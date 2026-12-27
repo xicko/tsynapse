@@ -56,7 +56,7 @@ async function apply() {
 test('a range finds exactly what is inside of it, and is taken away above the list', async () => {
   await openFilters();
   fireEvent.press(button('Time range, from: Any time'));
-  fireEvent.press(await screen.findByRole('button', { name: 'Yesterday' }));
+  fireEvent.press(await screen.findByRole('togglebutton', { name: 'Yesterday' }));
   await sheetToClose('Done');
   await apply();
   await waitFor(() => expect(titles()).toEqual(['Last of the evening', 'First of the day']));

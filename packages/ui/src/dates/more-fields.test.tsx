@@ -37,7 +37,7 @@ async function open<Value>(first: Value, field: HeldProps<Value>['children']) {
   return told;
 }
 
-const press = (role: 'button' | 'radio', name: string | RegExp) =>
+const press = (role: 'button' | 'radio' | 'togglebutton', name: string | RegExp) =>
   fireEvent.press(screen.getByRole(role, { name }));
 
 test('a span is two presses in any order, and only a whole one is handed on', async () => {
@@ -205,7 +205,7 @@ describe('a span of moments', () => {
 
   test('takes both ends from a shortcut and closes', async () => {
     const told = await openAt('from: Any time', {});
-    press('button', 'Yesterday');
+    press('togglebutton', 'Yesterday');
     await waitFor(() => expect(told.mock.calls).toEqual([[day.span]]));
     expect(await screen.findAllByText('Yesterday')).toHaveLength(2);
   });
