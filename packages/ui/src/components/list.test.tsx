@@ -98,6 +98,15 @@ test('a switch without a known value cannot be used and says so', async () => {
   expect(change).not.toHaveBeenCalled();
 });
 
+test('a switch that waits for its value is busy and says nothing yet', () => {
+  renderThemed(
+    <SwitchRow icon="notifications" label="Alerts" value={undefined} saving onChange={jest.fn()} />,
+  );
+  expect(toggle()).toBeBusy();
+  expect(toggle()).toBeDisabled();
+  expect(screen.queryByText('No data')).not.toBeOnTheScreen();
+});
+
 test('a switch can cut a long hint and show marks below it', () => {
   renderThemed(
     <SwitchRow

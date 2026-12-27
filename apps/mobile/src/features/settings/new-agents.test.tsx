@@ -80,6 +80,18 @@ test('one computer gets an exception, and loses it again', async () => {
   );
 });
 
+test('no computer is said to be missing before the hub named them', async () => {
+  hub.fail('get', '/nodes', 500);
+  await open();
+  fireEvent.press(screen.getByRole('button', { name: 'Choose for a computer' }));
+  await screen.findByTestId('computer-policy-sheet');
+  expect(await sheet().findByText('Could not load your computers')).toBeOnTheScreen();
+  expect(sheet().queryByText('No other computer offers agents.')).toBeNull();
+  hub.answer('get', '/nodes', { items: [computer('desk')] });
+  fireEvent.press(sheet().getByRole('button', { name: 'Retry' }));
+  expect(await sheet().findByRole('radio', { name: 'desk' })).toBeChecked();
+});
+
 test('an older hub shows none of it', async () => {
   const { updatedAt } = saved;
   saved = { alertsEnabled: true, wakeEnabled: true, agentAnswerMinutes: 60, updatedAt };

@@ -46,15 +46,14 @@ export function SavedDataNotes<Data>({ query, inGap }: SavedDataNotesProps<Data>
   const missing = useHubMissing();
   const offline = useOffline();
   const problem = useProblem(error);
+  const said = sentence(problem ?? '');
   const away = offline || isUnreachable(error);
   useTellAge(dataUpdatedAt);
   return (
     <Reveal open={problem !== undefined && !(missing && away)} inGap={inGap}>
       <StaleNotice
-        message={
-          data === undefined ? (problem ?? '') : `${sentence(problem ?? '')} Showing saved data.`
-        }
-        onRetry={() => void refetch()}
+        message={data === undefined ? said : `${said} Showing saved data.`}
+        onRetry={isRefused(error) ? undefined : () => void refetch()}
       />
     </Reveal>
   );

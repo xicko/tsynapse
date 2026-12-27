@@ -13,6 +13,8 @@ export function HubSettings() {
   const { query, settings, unsaved, waits } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
+  const stateOf = (field: keyof SettingsChange) =>
+    query.isLoading ? { saving: true } : switchState(unsaved[field] !== undefined, waits);
 
   return (
     <>
@@ -22,14 +24,14 @@ export function HubSettings() {
           label="Devices come and go"
           icon="devices"
           value={settings?.alertsEnabled}
-          {...switchState(unsaved.alertsEnabled !== undefined, waits)}
+          {...stateOf('alertsEnabled')}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
           label="Wake on LAN"
           icon="power"
           value={settings?.wakeEnabled}
-          {...switchState(unsaved.wakeEnabled !== undefined, waits)}
+          {...stateOf('wakeEnabled')}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
         />
         {settings && settings.quietWhileInUse === undefined ? null : (
@@ -37,7 +39,7 @@ export function HubSettings() {
             label="Quiet at a computer"
             icon="quiet"
             value={settings?.quietWhileInUse}
-            {...switchState(unsaved.quietWhileInUse !== undefined, waits)}
+            {...stateOf('quietWhileInUse')}
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}
           />
         )}
@@ -47,7 +49,7 @@ export function HubSettings() {
             icon="ring"
             onInfo={explains('ringing')}
             value={settings?.ringsOnPhoneInUse}
-            {...switchState(unsaved.ringsOnPhoneInUse !== undefined, waits)}
+            {...stateOf('ringsOnPhoneInUse')}
             onChange={(ringsOnPhoneInUse) => save({ ringsOnPhoneInUse })}
           />
         )}

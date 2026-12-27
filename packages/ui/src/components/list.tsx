@@ -283,7 +283,7 @@ export function SwitchRow({
 }: SwitchRowProps) {
   const off = disabled || value === undefined;
   const detailId = useId();
-  const detail = value === undefined ? 'No data' : hint;
+  const detail = value === undefined && !saving ? 'No data' : hint;
   const text = {
     title: label,
     detail,

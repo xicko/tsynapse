@@ -1,3 +1,4 @@
+import type { Node } from '@tsynapse/api';
 import { BottomSheet, Section, Text } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
@@ -8,6 +9,7 @@ import { FormButtons } from '@/components/form-buttons';
 import { policies, policyAsChoice, type ApprovalPolicy } from '@/features/agents/names';
 import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useChangeSettings, useSettings } from './settings-queries';
@@ -28,43 +30,32 @@ export function openComputerPolicy(nodeId?: string) {
 
 const likeAllOthers = { value: 'default', label: 'Like all others' } as const;
 
-function useComputersWithAgents() {
-  const { data = [] } = useNodes();
-  const { settings } = useSettings();
-  const exceptions = settings?.agentPolicyExceptions ?? {};
-  return data.filter(
-    ({ id, leftTailnet, capabilities, withheldCapabilities }) =>
-      !leftTailnet &&
-      !(id in exceptions) &&
-      [...capabilities, ...withheldCapabilities].includes('agent'),
-  );
-}
+const offersAgents = ({ leftTailnet, capabilities, withheldCapabilities }: Node) =>
+  !leftTailnet && [...capabilities, ...withheldCapabilities].includes('agent');
 
-function PolicyForm({ nodeId }: PolicyRequest) {
+type PolicyFormProps = {
+  readonly nodeId: string;
+  readonly computers?: readonly Node[];
+};
+
+function PolicyForm({ nodeId, computers }: PolicyFormProps) {
   const { settings } = useSettings();
   const { mutate } = useChangeSettings();
   const { nameOf } = useComputers();
-  const computers = useComputersWithAgents();
-  const [picked, setPicked] = useState(nodeId);
-  const before = settings?.agentPolicyExceptions?.[nodeId ?? ''];
+  const [computer, setComputer] = useState(nodeId);
+  const before = settings?.agentPolicyExceptions?.[nodeId];
   const [policy, setPolicy] = useState<ApprovalPolicy | 'default'>(before ?? 'ask');
-  const computer = picked ?? computers[0]?.id;
 
   const close = () => void SheetManager.hide(sheetId);
   const save = () => {
-    if (computer !== undefined && policy !== before) {
-      mutate({ agentPolicyExceptions: { [computer]: policy } });
-    }
+    if (policy !== before) mutate({ agentPolicyExceptions: { [computer]: policy } });
     close();
   };
 
-  if (computer === undefined) {
-    return <Text color="$textMuted">No other computer offers agents.</Text>;
-  }
   return (
     <>
       <YStack gap="$5">
-        {nodeId === undefined ? (
+        {computers ? (
           <Section label="Computer">
             <ChoiceList
               label="Computer"
@@ -73,7 +64,7 @@ function PolicyForm({ nodeId }: PolicyRequest) {
                 label: displayName,
               }))}
               selected={computer}
-              onSelect={setPicked}
+              onSelect={setComputer}
             />
           </Section>
         ) : null}
@@ -91,10 +82,37 @@ function PolicyForm({ nodeId }: PolicyRequest) {
   );
 }
 
+function PolicyForAnother() {
+  const { settings } = useSettings();
+  const exceptions = settings?.agentPolicyExceptions ?? {};
+  return (
+    <QueryView
+      query={useNodes()}
+      fits="content"
+      loading="Looking for your computers…"
+      failed="Could not load your computers"
+    >
+      {(nodes) => {
+        const computers = nodes.filter((node) => offersAgents(node) && !(node.id in exceptions));
+        const [first] = computers;
+        return first ? (
+          <PolicyForm nodeId={first.id} computers={computers} />
+        ) : (
+          <Text color="$textMuted">No other computer offers agents.</Text>
+        );
+      }}
+    </QueryView>
+  );
+}
+
 export function ComputerPolicySheet({ payload }: SheetProps<'computer-policy-sheet'>) {
   return (
     <BottomSheet id={sheetId} title="New sessions on one computer">
-      {payload ? <PolicyForm {...payload} /> : null}
+      {payload?.nodeId === undefined ? (
+        <PolicyForAnother />
+      ) : (
+        <PolicyForm nodeId={payload.nodeId} />
+      )}
     </BottomSheet>
   );
 }

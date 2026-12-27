@@ -8,6 +8,7 @@ import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { useThemeStore } from '@/theme/theme-store';
 
+import { HubSettings } from './hub-settings';
 import { SettingsScreen } from './settings-screen';
 
 const hub = installFakeHub();
@@ -44,8 +45,21 @@ test('switches cannot be used before the settings are known', async () => {
   hub.answer('get', '/settings', () => new Promise<never>(() => undefined));
   renderWithHub(hub, <SettingsScreen />);
   expect(alerts()).toBeDisabled();
-  expect(screen.getAllByText('No data')).toHaveLength(4);
+  expect(alerts()).toBeBusy();
+  expect(screen.queryByText('No data')).not.toBeOnTheScreen();
   await act(() => Promise.resolve());
+});
+
+test.each([
+  { status: 500, detail: 'the database is away', said: 'The database is away.', retries: 1 },
+  { status: 403, detail: 'not for this account', said: 'Not for this account.', retries: 0 },
+])('settings that failed with $status say why', async ({ status, detail, said, retries }) => {
+  hub.fail('get', '/settings', status, { detail });
+  renderWithHub(hub, <HubSettings />);
+  expect(await screen.findByText(said)).toBeOnTheScreen();
+  expect(screen.getAllByText('No data')).toHaveLength(4);
+  expect(alerts()).not.toBeBusy();
+  expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(retries);
 });
 
 test('a change shows at once and sends only that field', async () => {
@@ -153,9 +167,8 @@ test('a change made on another device arrives through its event', async () => {
 test('the rest of the screen works while the hub fails', async () => {
   hub.fail('get', '/settings', 500, { detail: 'the database is away' });
   renderWithHub(hub, <SettingsScreen />);
-  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
-  const theme = within(screen.getByLabelText('Theme'));
-  expect(theme.getByRole('radio', { name: 'System' })).toBeChecked();
+  expect(await screen.findByText('The database is away.')).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
   fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
   expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
   expect(useThemeStore.getState().theme).toBe('light');
