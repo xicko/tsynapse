@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -30,10 +31,14 @@ const (
 func Intercept() {
 	switch filepath.Base(os.Args[0]) {
 	case "claude":
-		os.Exit(runClaude(os.Args[1:]))
+		leave(runClaude(os.Args[1:]))
 	case "codex":
-		os.Exit(runCodex(os.Args[1:]))
+		leave(runCodex(os.Args[1:]))
 	}
+}
+
+func leave(code int) {
+	syscall.Exit(code)
 }
 
 func Run(m *testing.M) int {
