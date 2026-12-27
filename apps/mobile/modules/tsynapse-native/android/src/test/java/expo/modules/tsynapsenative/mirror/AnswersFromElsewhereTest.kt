@@ -28,8 +28,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowNotificationListenerService
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowNotificationListenerService
 
 private const val FIELD = "text of the answer"
 private const val WROTE = "org.example.chat.WROTE"
