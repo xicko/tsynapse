@@ -688,11 +688,6 @@
       "count": 1
     }
   },
-  "src/features/devices/vitals/vital-row.tsx": {
-    "design/size": {
-      "count": 4
-    }
-  },
   "src/features/devices/waking/readiness-section.tsx": {
     "design/icon": {
       "count": 1
