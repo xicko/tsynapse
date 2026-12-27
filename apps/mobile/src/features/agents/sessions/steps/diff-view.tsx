@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentChange } from '@tsynapse/api';
 import { faded, reachable, Text } from '@tsynapse/ui';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
@@ -57,11 +58,16 @@ const Line = memo(
     const { kind, text, place } = line;
     if (!place) return <Run kind={kind} text={text} />;
     const { bg, color } = { ...looks[kind], ...(mark ? marked[mark] : {}) };
+    const number = place.line;
     return (
       <XStack
         role="button"
         {...reachable}
-        aria-label={`Comment on line ${place.line}: ${text}${mark === 'commented' ? ', has a comment' : ''}`}
+        aria-label={
+          mark === 'commented'
+            ? t`Comment on line ${number}: ${text}, has a comment`
+            : t`Comment on line ${number}: ${text}`
+        }
         bg={bg}
         pr="$3"
         py="$0.5"
@@ -72,7 +78,7 @@ const Line = memo(
         onPress={() => onPick(line)}
       >
         <Text minW="$7" px="$2" text="right" fontSize="$1" lineHeight="$1" color={color}>
-          {place.line}
+          {number}
         </Text>
         <PlainText code select="none" fontSize="$1" lineHeight="$1" color={color}>
           {text}
@@ -83,9 +89,10 @@ const Line = memo(
   (before, after) => before.line === after.line && before.mark === after.mark,
 );
 
-function countedLines(count: number, change: string): string {
-  return `${count.toLocaleString('en')} ${count === 1 ? 'line' : 'lines'} ${change}`;
-}
+const addedLines = (lines: number) =>
+  plural(lines, { one: '# line added', other: '# lines added' });
+const removedLines = (lines: number) =>
+  plural(lines, { one: '# line removed', other: '# lines removed' });
 
 type LineCountsProps = Pick<AgentChange, 'added' | 'removed'>;
 
@@ -93,12 +100,12 @@ export function LineCounts({ added, removed }: LineCountsProps) {
   return (
     <XStack gap="$1.5">
       {added > 0 ? (
-        <Text fontSize="$1" color="$infoText" aria-label={countedLines(added, 'added')}>
+        <Text fontSize="$1" color="$infoText" aria-label={addedLines(added)}>
           {`+${added.toLocaleString('en')}`}
         </Text>
       ) : null}
       {removed > 0 ? (
-        <Text fontSize="$1" color="$dangerText" aria-label={countedLines(removed, 'removed')}>
+        <Text fontSize="$1" color="$dangerText" aria-label={removedLines(removed)}>
           {`−${removed.toLocaleString('en')}`}
         </Text>
       ) : null}
@@ -113,11 +120,14 @@ const kinds: Readonly<Record<AgentChange['kind'], string>> = {
   move: 'Moved',
 };
 
-const lineOrLines = ['line', 'lines'] as const;
+const showLines = (lines: number) =>
+  plural(lines, { one: 'Show # more line', other: 'Show # more lines' });
 
-function linesText(lines: number): string {
-  return `${lines.toLocaleString('en')} more ${lines === 1 ? 'line' : 'lines'}`;
-}
+const notSent = (lines: number) =>
+  plural(lines, {
+    one: '# more line in this change, which the computer did not send',
+    other: '# more lines in this change, which the computer did not send',
+  });
 
 type DiffViewProps = {
   readonly id: string;
@@ -169,10 +179,10 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         </YStack>
       ) : null}
       {left > 0 ? (
-        <ShowMore more={left} step={linesAtOnce} unit={lineOrLines} onPress={takeMore} />
+        <ShowMore more={left} step={linesAtOnce} inWords={showLines} onPress={takeMore} />
       ) : omitted > 0 ? (
         <Text fontSize="$1" color="$textMuted">
-          {`${linesText(omitted)} in this change, which the computer did not send`}
+          {notSent(omitted)}
         </Text>
       ) : null}
     </YStack>

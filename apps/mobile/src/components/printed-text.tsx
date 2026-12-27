@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
@@ -7,7 +8,11 @@ import { PlainText } from '@/features/agents/text/plain-text-view';
 const firstLength = 4_000;
 const growth = 5;
 const longestLine = 500;
-const above = ['character above', 'characters above'] as const;
+const showAbove = (characters: number) =>
+  plural(characters, {
+    one: 'Show # more character above',
+    other: 'Show # more characters above',
+  });
 
 function startOfTail(printed: string, length: number): number {
   const cut = printed.length - length;
@@ -26,7 +31,7 @@ export function PrintedText({ children }: { readonly children: string }) {
         <ShowMore
           more={hidden}
           step={length * (growth - 1)}
-          unit={above}
+          inWords={showAbove}
           onPress={() => setLength(length * growth)}
         />
       ) : null}

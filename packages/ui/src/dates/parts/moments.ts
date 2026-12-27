@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { parseClock } from './clock-text';
 import { monthInWords, parseDay, parseMonth, shortDay, weekdayAndDay } from './day-text';
 import type { Writing } from './typed-value';
@@ -39,10 +40,8 @@ export function outsideMoments({ earliest, latest }: DayLimits) {
 
 const daysOf = (value: string) => value.split(',');
 
-export function countOfDays(value: string): string {
-  const { length } = daysOf(value);
-  return `${length} ${length === 1 ? 'day' : 'days'}`;
-}
+export const countOfDays = (value: string) =>
+  plural(daysOf(value).length, { one: '# day', other: '# days' });
 
 const listedDays = 3;
 
@@ -56,7 +55,8 @@ export const asDays: Writing = {
       const isSameYear = listed[place + 1]?.slice(0, 4) === day.slice(0, 4);
       return isSameYear ? weekdayAndDay(day) : shortDay(day);
     });
+    const first = names.join(', ');
     const more = days.length - listed.length;
-    return `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+    return more > 0 ? t`${first} and ${more} more` : first;
   },
 };

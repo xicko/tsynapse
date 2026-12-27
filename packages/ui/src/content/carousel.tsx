@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { ChevronLeft, ChevronRight } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import type { ReactNode } from 'react';
@@ -21,12 +22,14 @@ const outOfReach = Platform.OS === 'web' ? { inert: true } : { 'aria-hidden': tr
 
 const described = (what: string) => (Platform.OS === 'web' ? { 'aria-roledescription': what } : {});
 
+const placeOf = (one: number, count: number) => t`${one} of ${count}`;
+
 export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item>) {
   const count = items.length;
   const { scroller, width, setWidth, page, go, follow, takeOver } = useSlides(count);
   const isMirrored = useDirection() === 'rtl';
   if (count === 0) return null;
-  const nameOf = (one: number) => `${one} of ${count}`;
+  const [earlier, later] = [page - 1, page + 1];
   return (
     <YStack {...described('carousel')} role="group" aria-label={label} width="100%" gap="$1">
       <View
@@ -49,7 +52,7 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
               {...described('slide')}
               {...(index === page - 1 ? {} : outOfReach)}
               role="group"
-              aria-label={nameOf(index + 1)}
+              aria-label={placeOf(index + 1, count)}
               width={width}
             >
               {show(item)}
@@ -61,20 +64,20 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
         <XStack items="center" justify="center" gap="$2">
           <IconButton
             large
-            label={page === 1 ? 'No earlier one' : `Back to ${nameOf(page - 1)}`}
+            label={page === 1 ? t`No earlier one` : t`Back to ${earlier} of ${count}`}
             icon={isMirrored ? ChevronRight : ChevronLeft}
             keepsFocus
             disabled={page === 1}
-            onPress={() => go(page - 1)}
+            onPress={() => go(earlier)}
           />
           <PageDots label={label} page={page} pages={count} onChange={go} />
           <IconButton
             large
-            label={page === count ? 'No later one' : `On to ${nameOf(page + 1)}`}
+            label={page === count ? t`No later one` : t`On to ${later} of ${count}`}
             icon={isMirrored ? ChevronLeft : ChevronRight}
             keepsFocus
             disabled={page === count}
-            onPress={() => go(page + 1)}
+            onPress={() => go(later)}
           />
         </XStack>
       ) : null}

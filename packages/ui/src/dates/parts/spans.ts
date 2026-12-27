@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro';
 import { parseClock, partsOfClock } from './clock-text';
 import { parseDay, shortDay } from './day-text';
 import type { Writing } from './typed-value';
@@ -11,10 +12,11 @@ const betweenDays = /\s+(?:-|to|until)\s+|\s*[–—/]\s*/i;
 const betweenTimes = /\s*(?:[-–—/]|to|until)\s*/i;
 const aDay = 24 * 60 * 60 * 1000;
 const minutesInADay = 24 * 60;
-const nextDay = ', next day';
-const typedNextDay = /,?\s*next day$/i;
+const nextDay = /,.*$|\s+next day$/i;
 
-const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const inDays = (days: number) => plural(days, { one: '# day', other: '# days' });
+const inHours = (hours: number) => plural(hours, { one: '# hour', other: '# hours' });
+const inMinutes = (minutes: number) => plural(minutes, { one: '# minute', other: '# minutes' });
 
 function pairOf(value: string): readonly [string, string] {
   const [first = '', second = ''] = value.split(between);
@@ -49,16 +51,16 @@ export const asDateSpan: Writing = {
 
 export const asTimeSpan: Writing = {
   example: '22:00 – 07:00',
-  parse: (text) => parsePair(text.trim().replace(typedNextDay, '').split(betweenTimes), parseClock),
+  parse: (text) => parsePair(text.trim().replace(nextDay, '').split(betweenTimes), parseClock),
   shown: (value) => {
     const [from, to] = pairOf(value);
-    return `${from} – ${to}${to < from ? nextDay : ''}`;
+    return to < from ? t`${from} – ${to}, next day` : `${from} – ${to}`;
   },
 };
 
 export function howManyDays(value: string): string {
   const [first, last] = pairOf(value).map((day) => Date.parse(`${day}T00:00:00Z`));
-  return counted(Math.round(((last ?? 0) - (first ?? 0)) / aDay) + 1, 'day');
+  return inDays(Math.round(((last ?? 0) - (first ?? 0)) / aDay) + 1);
 }
 
 export function howLong(value: string): string {
@@ -68,8 +70,10 @@ export function howLong(value: string): string {
   });
   const total = (to - from + minutesInADay) % minutesInADay;
   const [hours, minutes] = [Math.floor(total / 60), total % 60];
-  const length = [hours && counted(hours, 'hour'), minutes && counted(minutes, 'minute')];
-  return `${length.filter(Boolean).join(' ')}${to < from ? ', until the next day' : ''}`;
+  const length = [hours > 0 && inHours(hours), minutes > 0 && inMinutes(minutes)]
+    .filter(Boolean)
+    .join(' ');
+  return to < from ? t`${length}, until the next day` : length;
 }
 
 export function problemInDates(limits: DayLimits) {

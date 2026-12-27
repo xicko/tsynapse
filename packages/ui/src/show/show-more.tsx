@@ -1,13 +1,10 @@
-import { t } from '@lingui/core/macro';
-
+import { plural, t } from '@lingui/core/macro';
 import { Button } from '../components/button';
-
-type Unit = readonly [one: string, several: string];
 
 type ShowMoreProps = {
   readonly more?: number | undefined;
   readonly step?: number;
-  readonly unit?: Unit;
+  readonly inWords?: (next: number) => string;
   readonly of?: string;
   readonly open?: boolean;
   readonly busy?: boolean;
@@ -15,31 +12,26 @@ type ShowMoreProps = {
   readonly onPress: () => void;
 };
 
-export function moreWords(left: number | undefined, unit?: Unit, step = left): string {
+export const showNext = (next: number) => plural(next, { other: 'Show # more' });
+
+export function moreWords(left: number | undefined, step = left, inWords = showNext): string {
   if (left === undefined || step === undefined) return t`Show more`;
   const next = Math.min(step, left);
-  const count = next.toLocaleString('en');
-  const all = left.toLocaleString('en');
-  if (unit) {
-    const things = unit[next === 1 ? 0 : 1];
-    return next < left
-      ? t`Show ${count} more ${things} (${all} left)`
-      : t`Show ${count} more ${things}`;
-  }
-  return next < left ? t`Show ${count} more (${all} left)` : t`Show ${count} more`;
+  const rest = next < left && plural(left, { other: '(# left)' });
+  return [inWords(next), rest].filter(Boolean).join(' ');
 }
 
 export function ShowMore({
   more,
   step,
-  unit,
+  inWords,
   of,
   open,
   busy = false,
   disabled = false,
   onPress,
 }: ShowMoreProps) {
-  const words = open ? t`Show less` : moreWords(more, unit, step);
+  const words = open ? t`Show less` : moreWords(more, step, inWords);
   return (
     <Button
       look="outline"

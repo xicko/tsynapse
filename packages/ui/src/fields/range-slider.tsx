@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useDirection } from '@tamagui/use-direction';
 import { useState } from 'react';
 import { Platform, type AccessibilityActionEvent, type LayoutChangeEvent } from 'react-native';
@@ -63,6 +64,7 @@ function End({
   onMove,
 }: EndProps) {
   const own = now[end];
+  const name = said['aria-label'];
   const keys = {
     tabIndex: disabled ? -1 : 0,
     onKeyDown: (event: KeyboardEvent) => {
@@ -85,7 +87,7 @@ function End({
         {...(Platform.OS === 'web' ? keys : actions)}
         {...around}
         role="slider"
-        aria-label={`${said['aria-label']}, ${end === 0 ? 'from' : 'to'}`}
+        aria-label={end === 0 ? t`${name}, from` : t`${name}, to`}
         aria-valuemin={end === 0 ? scale.least : now[0]}
         aria-valuemax={end === 0 ? now[1] : scale.most}
         aria-valuenow={own}
@@ -123,6 +125,8 @@ export function RangeSlider({
   const [from, to] = value;
   const scale = { least, most, step };
   const now = held ?? value;
+  const lower = inWords(now[0]);
+  const upper = inWords(now[1]);
   const width = useSharedValue(0);
   const first = useSettledShare(shareOf(from, scale), held !== undefined);
   const last = useSettledShare(shareOf(to, scale), held !== undefined);
@@ -183,12 +187,7 @@ export function RangeSlider({
   };
 
   return (
-    <FieldFrame
-      {...words}
-      noteId={noteId}
-      shown={`${inWords(now[0])} to ${inWords(now[1])}`}
-      disabled={disabled}
-    >
+    <FieldFrame {...words} noteId={noteId} shown={t`${lower} to ${upper}`} disabled={disabled}>
       <GestureDetector gesture={gesture} touchAction="pan-y">
         <View
           role="group"

@@ -42,13 +42,16 @@ test('a picture hides the letters, until it fails or is taken away', () => {
   expect(letters()).toBeOnTheScreen();
 });
 
+const showLines = (lines: number) =>
+  lines === 1 ? 'Show 1 more line' : `Show ${lines} more lines`;
+
 test('more is counted in words', () => {
   expect(moreWords(undefined)).toBe('Show more');
   expect(moreWords(1_284)).toBe('Show 1,284 more');
-  expect(moreWords(1, ['line', 'lines'])).toBe('Show 1 more line');
-  expect(moreWords(2, ['line', 'lines'])).toBe('Show 2 more lines');
-  expect(moreWords(60, undefined, 40)).toBe('Show 40 more (60 left)');
-  expect(moreWords(20, undefined, 40)).toBe('Show 20 more');
+  expect(moreWords(1, 1, showLines)).toBe('Show 1 more line');
+  expect(moreWords(90, 40, showLines)).toBe('Show 40 more lines (90 left)');
+  expect(moreWords(60, 40)).toBe('Show 40 more (60 left)');
+  expect(moreWords(20, 40)).toBe('Show 20 more');
 });
 
 test('more that can be hidden again says whether it is open and what it belongs to', () => {
