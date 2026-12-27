@@ -34,6 +34,7 @@ type Service struct {
 	marked       core.MarkedPhones
 	carried      core.CarriedPhone
 	deciding     sync.Mutex
+	untold       func(context.Context) error
 }
 
 func New(dependencies core.Dependencies, apps core.AndroidApps, marked core.MarkedPhones, carried core.CarriedPhone) *Service {
@@ -48,6 +49,9 @@ func (s *Service) report(ctx context.Context, input *ReportRunInput) (*core.Outp
 	}
 	s.deciding.Lock()
 	defer s.deciding.Unlock()
+	if s.untold != nil {
+		s.warn(ctx, s.untold)
+	}
 	said := input.Body
 	run, err := s.queries.StoreRun(ctx, store.StoreRunParams{
 		DeviceID: input.DeviceID, VersionCode: said.VersionCode, Follows: said.Follows, KnowsEnds: said.KnowsEnds,
@@ -84,7 +88,7 @@ func (s *Service) hear(ctx context.Context, deviceID string) error {
 		return fmt.Errorf("begin a trial of the app again: %w", err)
 	}
 	if begun > 0 {
-		s.dependencies.Push.Withdraw(pushKey)
+		s.withdraw()
 	}
 	return nil
 }
@@ -103,19 +107,32 @@ func (s *Service) judge(ctx context.Context, run store.AppRun, version string) (
 	if verdict == current.State {
 		return verdict, nil
 	}
-	if current.State == silent {
-		s.dependencies.Push.Withdraw(pushKey)
-	}
-	if waiting := current.waitingFor(run.DeviceID); verdict == failed && len(waiting) > 0 {
-		if err := s.tellFailure(ctx, run.DeviceID, version, len(waiting)); err != nil {
-			return noTrial, err
-		}
-	}
 	if err := s.queries.DecideTrial(ctx, store.DecideTrialParams{VersionCode: run.VersionCode, State: verdict}); err != nil {
 		return noTrial, fmt.Errorf("store how a trial of the app ended: %w", err)
 	}
+	if current.State == silent {
+		s.withdraw()
+	}
+	if waiting := current.waitingFor(run.DeviceID); verdict == failed && len(waiting) > 0 {
+		s.warn(ctx, func(ctx context.Context) error {
+			return s.tellFailure(ctx, run.DeviceID, version, len(waiting))
+		})
+	}
 	s.dependencies.Logger.Info("a phone has tried the new app", "device", run.DeviceID, "version", version, "result", verdict, "seconds_on_screen", run.OnScreenSeconds, "bad_ends", run.BadEnds)
 	return verdict, nil
+}
+
+func (s *Service) warn(ctx context.Context, tell func(context.Context) error) {
+	s.untold = nil
+	if err := tell(ctx); err != nil {
+		s.untold = tell
+		s.dependencies.Logger.Error("a warning about the new app waits for the next report of a phone", "error", err)
+	}
+}
+
+func (s *Service) withdraw() {
+	s.untold = nil
+	s.dependencies.Push.Withdraw(pushKey)
 }
 
 func (s *Service) tellFailure(ctx context.Context, deviceID, version string, waiting int) error {
@@ -155,15 +172,13 @@ func (s *Service) tell(ctx context.Context, deviceID string, title, body wording
 }
 
 func (s *Service) callSilent(ctx context.Context, current trial, version string) error {
+	if err := s.queries.DecideTrial(ctx, store.DecideTrialParams{VersionCode: current.VersionCode, State: silent}); err != nil {
+		return fmt.Errorf("store that the phone that tries the app is silent: %w", err)
+	}
 	first := *current.DeviceID
 	waiting := current.waitingFor(first)
 	if len(waiting) > 0 {
-		if err := s.tellSilence(ctx, first, version, len(waiting)); err != nil {
-			return err
-		}
-	}
-	if err := s.queries.DecideTrial(ctx, store.DecideTrialParams{VersionCode: current.VersionCode, State: silent}); err != nil {
-		return fmt.Errorf("store that the phone that tries the app is silent: %w", err)
+		s.warn(ctx, func(ctx context.Context) error { return s.tellSilence(ctx, first, version, len(waiting)) })
 	}
 	s.dependencies.Logger.Warn("a phone took the new app and is silent since", "device", first, "version", version, "waiting", len(waiting))
 	return nil
@@ -325,7 +340,7 @@ func (s *Service) give(ctx context.Context, input *GiveAppInput) (*core.Empty, e
 		return nil, fmt.Errorf("store that all phones get the app: %w", err)
 	}
 	outcome = core.Succeeded
-	s.dependencies.Push.Withdraw(pushKey)
+	s.withdraw()
 	s.dependencies.Events.Publish(events.AppTrialUpdated, nil)
 	return nil, nil
 }

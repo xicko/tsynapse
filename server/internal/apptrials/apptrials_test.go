@@ -298,8 +298,8 @@ func TestAWarningThatWasNotTakenIsTriedAgain(t *testing.T) {
 				teller = pocket
 				h.now = h.now.Add(12 * time.Hour)
 			}
-			caller := identity.Caller{Login: "me@example.com", DeviceID: teller}
-			coretest.WantStatus(t, coretest.Serve(t, h.service, caller).Put("/devices/"+teller+"/app-run", reports).Code, http.StatusInternalServerError)
+			h.says(teller, reports)
+			h.wantGoes(tablet, true, false)
 			push.isBroken = false
 			for range 2 {
 				h.says(teller, reports)
@@ -309,6 +309,22 @@ func TestAWarningThatWasNotTakenIsTriedAgain(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAVersionThatFailsLaterStopsAlsoWhenNobodyCanBeTold(t *testing.T) {
+	t.Parallel()
+	h := newHouse(t)
+	h.marked = bench
+	h.knows(bench, pocket)
+	h.wantGoes(bench, true, true)
+	if turn := h.runs(bench, 5*time.Minute, time.Hour, 0); turn.State != passed {
+		t.Fatalf("after the trial the phone hears %+v", turn)
+	}
+	h.service.dependencies.Push = &brokenPush{Push: h.fixture.Push, isBroken: true}
+	if turn := h.runs(bench, 6*time.Minute, 0, 2); turn.State != failed {
+		t.Fatalf("after two bad ends the phone hears %+v", turn)
+	}
+	h.wantGoes(pocket, true, false)
 }
 
 func silentHouse(t *testing.T) *house {
