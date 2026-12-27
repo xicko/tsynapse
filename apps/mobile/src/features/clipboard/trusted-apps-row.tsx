@@ -9,7 +9,7 @@ function AppsRow({ clipboard }: { readonly clipboard: PhoneClipboard }) {
   if (apps.length === 0) return null;
   return (
     <Row
-      title="Apps that send without asking"
+      title="Send without asking"
       detail={apps.map(({ name }) => name).join(', ')}
       icon="clipboard"
       onPress={openTrustedApps}

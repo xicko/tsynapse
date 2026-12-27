@@ -7,7 +7,7 @@ import { openApp } from '@/testing/open-app';
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
-const row = /^Apps that send without asking/;
+const row = /^Send without asking/;
 const browser = { packageName: 'com.example.browser', name: 'Browser' };
 const reader = { packageName: 'com.example.reader', name: 'Reader' };
 
