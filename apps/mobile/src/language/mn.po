@@ -271,12 +271,6 @@ msgstr "{1} ур чадвараас {0} нь асаалттай"
 msgid "{0} offers no terminal now, so run it there yourself."
 msgstr "{0} дээр одоо терминал нээх боломжгүй тул тэнд өөрөө ажиллуулна уу."
 
-#. placeholder {0}: changed.name
-#: apps/mobile/src/features/jobs/job-sheet.tsx
-#, fuzzy
-#~ msgid "{0} saved"
-#~ msgstr "{0}-г хадгаллаа"
-
 #. placeholder {0}: exactly(usedOf(tokens))
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 #, fuzzy
@@ -347,7 +341,7 @@ msgstr "{agents, plural, one {# агент ажиллаж байна} other {# �
 #: apps/mobile/src/features/agents/projects/project-computer-rows.tsx
 #, fuzzy
 msgid "{agents, plural, one {# agent, none at work since {since}} other {# agents, none at work since {since}}}"
-msgstr "{agents, plural, one {# агент, {since} үеэс хойш ажиллаагүй} other {# агент, {since} үеэс хойш ажиллаагүй}}"
+msgstr "{agents, plural, one {# агент, сүүлд ажилласан: {since}} other {# агент, сүүлд ажилласан: {since}}}"
 
 #: apps/mobile/src/features/devices/device-lines.tsx
 #, fuzzy
@@ -1771,11 +1765,6 @@ msgstr "{name} (гэр)"
 msgid "{name} and its data are removed from {phone}. This cannot be undone."
 msgstr "{name} болон түүний өгөгдлийг {phone} утаснаас устгана. Үүнийг буцаах боломжгүй."
 
-#: apps/mobile/src/features/devices/power/ask-first.ts
-#, fuzzy
-#~ msgid "{name} anyway"
-#~ msgstr "Ямар ч байсан: {name}"
-
 #: apps/mobile/src/features/agents/pulls/pull-words.ts
 #, fuzzy
 msgid "{name} approved"
@@ -1883,17 +1872,17 @@ msgstr "{name} холбогдоогүй байна"
 #: apps/mobile/src/features/files/send-to.tsx
 #, fuzzy
 msgid "{name} is not connected. The hub keeps the file for it until it is back, for at most {kept}."
-msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална, дээд тал нь {kept}."
+msgstr "{name} холбогдоогүй байна. Дахин холбогдтол нь хаб файлыг хадгална, дээд тал нь {kept}."
 
 #: apps/mobile/src/features/files/send-to.tsx
 #, fuzzy
 msgid "{name} is not connected. The hub keeps the file for it until it is back, for at most {longest}, and then for {kept} more."
-msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална, дээд тал нь {longest}, дараа нь дахиад {kept}."
+msgstr "{name} холбогдоогүй байна. Дахин холбогдтол нь хаб файлыг хадгална, дээд тал нь {longest}, дараа нь дахиад {kept}."
 
 #: apps/mobile/src/features/files/send-to.tsx
 #, fuzzy
 msgid "{name} is not connected. The hub keeps the file for it until it is back."
-msgstr "{name} холбогдоогүй байна. Буцаж холбогдтол нь хаб файлыг хадгална."
+msgstr "{name} холбогдоогүй байна. Дахин холбогдтол нь хаб файлыг хадгална."
 
 #: apps/mobile/src/features/agents/projects/join-project-sheet.tsx
 #, fuzzy
@@ -2568,7 +2557,7 @@ msgstr "{size} токеноос {used}"
 #: apps/mobile/src/features/agents/tokens/token-words.ts
 #, fuzzy
 msgid "{used} since {began}"
-msgstr "{began} үеэс хойш: {used}"
+msgstr "{began} үеэс: {used}"
 
 #: apps/mobile/src/features/agents/tokens/token-words.ts
 #, fuzzy
@@ -9508,11 +9497,6 @@ msgstr "Дэлгэрэнгүйг нуух"
 msgid "Hide the tasks"
 msgstr "Даалгавруудыг нуух"
 
-#: apps/mobile/src/features/agents/folded-list.tsx
-#, fuzzy
-#~ msgid "Hide them. {title}"
-#~ msgstr "Нуух. {title}"
-
 #: packages/ui/src/fields/secret-field.tsx
 #, fuzzy
 msgid "Hide what is typed"
@@ -11287,11 +11271,6 @@ msgstr "нэг минут хүрэхгүй"
 #, fuzzy
 msgid "Less: {label}"
 msgstr "Багасгах: {label}"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-#, fuzzy
-#~ msgid "let {agents} go on"
-#~ msgstr "үргэлжлүүлэх: {agents}"
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
@@ -13551,6 +13530,11 @@ msgstr "Одоо хэн ч хариулж чадахгүй"
 msgid "Nobody can look at it now"
 msgstr "Одоо үүнийг үзэж өгөх агент алга"
 
+#: apps/mobile/src/features/settings/language-setting.tsx
+#, fuzzy
+msgid "Nobody has checked the Mongolian yet"
+msgstr "Монгол орчуулгыг хараахан хэн ч шалгаагүй"
+
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
 msgid "Nobody is logged in to {name} there. Start it once on that computer and log in."
@@ -14751,11 +14735,6 @@ msgstr "Одоо холбогдсон"
 msgid "Only {name} gets what you write here. The hub and its backups keep the text readable."
 msgstr "Энд бичсэнийг тань зөвхөн {name} авна. Хаб болон түүний нөөцлөлтөд текст нь уншигдах хэвээр хадгалагдана."
 
-#: apps/mobile/src/features/settings/language-setting.tsx
-#, fuzzy
-msgid "Only a part of the app is translated so far"
-msgstr "Одоогоор аппын зөвхөн нэг хэсгийг орчуулсан"
-
 #: apps/mobile/src/features/files/search/search-words.ts
 #, fuzzy
 msgid "Only a part of the home folder was searched."
@@ -15738,11 +15717,6 @@ msgstr "Зам"
 #, fuzzy
 msgid "Pause"
 msgstr "Түр зогсоох"
-
-#: apps/mobile/src/features/rules/rule-words.ts
-#, fuzzy
-#~ msgid "pause {agents}"
-#~ msgstr "түр зогсоох: {agents}"
 
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 #, fuzzy
@@ -18198,26 +18172,6 @@ msgstr "Харуулах"
 msgid "Show {computer}"
 msgstr "{computer}-г харуулах"
 
-#: packages/ui/src/show/show-more.tsx
-#, fuzzy
-#~ msgid "Show {count} more"
-#~ msgstr "Дахиад {count}-г харуулах"
-
-#: packages/ui/src/show/show-more.tsx
-#, fuzzy
-#~ msgid "Show {count} more ({all} left)"
-#~ msgstr "Дахиад {count}-г харуулах ({all} үлдсэн)"
-
-#: packages/ui/src/show/show-more.tsx
-#, fuzzy
-#~ msgid "Show {count} more {things}"
-#~ msgstr "Дахиад {count} {things} харуулах"
-
-#: packages/ui/src/show/show-more.tsx
-#, fuzzy
-#~ msgid "Show {count} more {things} ({all} left)"
-#~ msgstr "Дахиад {count} {things} харуулах ({all} үлдсэн)"
-
 #: apps/mobile/src/features/agents/pulls/pull-parts.tsx
 #, fuzzy
 msgid "Show {hidden} more that did not fail"
@@ -18394,11 +18348,6 @@ msgstr "Даалгавруудыг харуулах"
 msgid "Show them here"
 msgstr "Энд харуулах"
 
-#: apps/mobile/src/features/agents/folded-list.tsx
-#, fuzzy
-#~ msgid "Show them. {title}"
-#~ msgstr "Харуулах. {title}"
-
 #: apps/mobile/src/features/agents/beside/beside-buttons.tsx
 #, fuzzy
 msgid "Show what changed"
@@ -18493,7 +18442,7 @@ msgstr "{0} үеэс хойш"
 #: apps/mobile/src/features/agents/changes/range-text.ts
 #, fuzzy
 msgid "since {began}"
-msgstr "{began} үеэс хойш"
+msgstr "{began} үеэс"
 
 #: apps/mobile/src/features/jobs/job-text.ts
 #, fuzzy
@@ -18514,7 +18463,7 @@ msgstr "{since} үеэс хойш: {title}"
 #: apps/mobile/src/palette/work-entries.ts
 #, fuzzy
 msgid "since {time}"
-msgstr "{time} үеэс хойш"
+msgstr "{time} үеэс"
 
 #: apps/mobile/src/features/agents/changes/range-choices.ts
 #, fuzzy
@@ -19022,11 +18971,6 @@ msgstr "Ажилтан эхлүүлж байна"
 #, fuzzy
 msgid "Starting the worker {worker}"
 msgstr "{worker} ажилтныг эхлүүлж байна"
-
-#: apps/mobile/src/features/tags/tag-words.ts
-#, fuzzy
-#~ msgid "Starts {target}"
-#~ msgstr "{target}-г эхлүүлнэ"
 
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 #, fuzzy
