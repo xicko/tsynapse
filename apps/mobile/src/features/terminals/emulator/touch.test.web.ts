@@ -17,6 +17,7 @@ async function openPhone(output: string) {
   const send = (type: string, points: readonly (readonly [column: number, row: number])[]) => {
     const touches = points.map(([column, row]) => centreOf(column, row));
     const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches });
+    Object.defineProperty(event, 'timeStamp', { value: performance.now() });
     target.dispatchEvent(event);
     return event;
   };
@@ -44,6 +45,23 @@ describe('a finger that moves', () => {
     await settle();
     expect(shown().at(-1)).toBe('line 44');
     expect(events.onSelection).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { calm: false, rolls: true },
+    { calm: true, rolls: false },
+  ])('lets the output roll on after it: $rolls, less motion: $calm', async ({ calm, rolls }) => {
+    const { send, shown, settle } = await openPhone(numbered);
+    const wish = Object.assign(window.matchMedia(''), { matches: calm });
+    const asked = jest.spyOn(window, 'matchMedia').mockReturnValue(wish);
+    send('touchstart', [[5, 2]]);
+    send('touchmove', [[5, 3]]);
+    jest.advanceTimersByTime(20);
+    send('touchmove', [[5, 4]]);
+    send('touchend', []);
+    await settle();
+    expect(shown().at(-1) !== 'line 47').toBe(rolls);
+    asked.mockRestore();
   });
 
   test('sends arrow keys to a full-screen program, which cannot scroll', async () => {

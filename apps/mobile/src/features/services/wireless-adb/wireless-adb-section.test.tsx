@@ -176,6 +176,7 @@ test('asks root once, however often the switch is pressed', async () => {
   fireEvent.press(screen.getByRole('switch', openSwitch));
   fireEvent.press(screen.getByRole('switch', openSwitch));
   expect(await screen.findByText(/Waiting for root/)).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Tell the hub' })).toBeDisabled();
   fireEvent.press(screen.getByRole('switch', openSwitch));
   expect(phone.rootCalls).toEqual(['close']);
   root.open();

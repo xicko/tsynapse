@@ -34,6 +34,7 @@ export default function EmulatorView({ ref, settings, fillsWindow, ...events }: 
   const onCopy = useEffectEvent(events.onCopy);
   const onPaste = useEffectEvent(events.onPaste);
   const onPicture = useEffectEvent(events.onPicture);
+  const onUnreadable = useEffectEvent(events.onUnreadable);
   const onLink = useEffectEvent(events.onLink);
   const onTitle = useEffectEvent(events.onTitle);
   const onLeave = useEffectEvent(events.onLeave);
@@ -49,6 +50,7 @@ export default function EmulatorView({ ref, settings, fillsWindow, ...events }: 
       onCopy,
       onPaste,
       onPicture,
+      onUnreadable,
       onLink,
       onTitle,
       onLeave,

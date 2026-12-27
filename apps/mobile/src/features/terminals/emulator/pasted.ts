@@ -3,6 +3,7 @@ const pictureTypes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/web
 type Pasted = {
   readonly onText: (text: string) => void;
   readonly onPicture: (address: string) => void;
+  readonly onUnreadable: () => void;
 };
 
 function addressOf(picture: Blob): Promise<string> {
@@ -29,12 +30,15 @@ async function handOver(attached: Blob | undefined, onPicture: Pasted['onPicture
   if (picture) onPicture(await addressOf(picture));
 }
 
-export function takePasted(content: DataTransfer | null, { onText, onPicture }: Pasted): void {
+export function takePasted(
+  content: DataTransfer | null,
+  { onText, onPicture, onUnreadable }: Pasted,
+): void {
   const text = content?.getData('text/plain') ?? '';
   if (text !== '') {
     onText(text);
     return;
   }
   const attached = Array.from(content?.files ?? []).find(({ type }) => pictureTypes.has(type));
-  handOver(attached, onPicture).catch(() => undefined);
+  handOver(attached, onPicture).catch(onUnreadable);
 }

@@ -36,6 +36,7 @@ function createEvents(): jest.Mocked<EmulatorEvents> {
     onCopy: jest.fn(),
     onPaste: jest.fn(),
     onPicture: jest.fn(),
+    onUnreadable: jest.fn(),
     onLink: jest.fn(),
     onTitle: jest.fn(),
     onLeave: jest.fn(),

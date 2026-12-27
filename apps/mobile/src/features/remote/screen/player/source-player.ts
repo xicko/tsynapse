@@ -41,6 +41,12 @@ export function createSourcePlayer({ onShown, onBroken, onSlow, onStale }: Playe
     if (!isGone) onBroken();
   }
 
+  function play() {
+    video.play().catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) fail();
+    });
+  }
+
   function trim(open: SourceBuffer): boolean {
     const now = video.currentTime;
     const start = open.buffered.length > 0 ? open.buffered.start(0) : now;
@@ -120,7 +126,7 @@ export function createSourcePlayer({ onShown, onBroken, onSlow, onStale }: Playe
     }
     waiting.push(fragment(sequence, { data: withLengths(data), at, duration: tail, isKey }));
     pump();
-    if (video.paused) void video.play().catch(() => undefined);
+    if (video.paused) play();
   }
 
   source.addEventListener('sourceopen', pump);

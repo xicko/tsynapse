@@ -313,6 +313,17 @@ describe('input', () => {
       expect(await paste('', []).arrived).toBe(address);
       Reflect.deleteProperty(navigator, 'clipboard');
     });
+
+    test('says when the clipboard may not be read', async () => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { read: () => Promise.reject(new DOMException('no', 'NotAllowedError')) },
+      });
+      const { events } = paste('', []);
+      await new Promise<void>((done) => events.onUnreadable.mockImplementation(done));
+      expect(events.onPicture).not.toHaveBeenCalled();
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
   });
 
   test.each([false, true])('is still possible while a replay runs, touch: %s', async (touch) => {

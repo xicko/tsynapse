@@ -115,6 +115,19 @@ test('a full picture is asked for once when none came for a minute', () => {
   expect(buffer.removed).toEqual([]);
 });
 
+test.each([
+  { name: 'NotAllowedError', told: 1 },
+  { name: 'AbortError', told: 0 },
+])('a video that does not play because of $name is told $told times', async ({ name, told }) => {
+  jest.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('no', name));
+  const { open, show, events } = createRig();
+  open();
+  show(0, true);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(events.onBroken).toHaveBeenCalledTimes(told);
+});
+
 test('a source that refuses a picture is replaced', () => {
   const { player, open, show, buffer, events } = createRig();
   open();

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { CodeXml, Search } from '@tamagui/lucide-icons';
-import { Button, Group, Section, showToast, SwitchRow, Text } from '@tsynapse/ui';
+import { Button, Group, Reveal, Section, showToast, SwitchRow, Text } from '@tsynapse/ui';
 import type { RootState, WirelessAdb, WirelessAdbState } from 'tsynapse-native';
 
 import { explains } from '@/explained/explained-sheet';
@@ -95,12 +95,12 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
       <Text aria-live="polite" px="$2" fontSize="$2" color="$color">
         {root.isPending ? t`Waiting for root. Your root app may ask you.` : root.problem}
       </Text>
-      {root.result === 'debugging-off' ? (
+      <Reveal open={root.result === 'debugging-off'} inGap="$2">
         <Button icon={CodeXml} onPress={() => openScreen(wirelessAdb.openDeveloperOptions)}>
           {t`Developer options`}
         </Button>
-      ) : null}
-      {root.isPending ? null : <HubPort access={access} port={port} hub={hub} />}
+      </Reveal>
+      <HubPort access={access} port={port} hub={hub} busy={root.isPending} />
       {usesRoot ? (
         <Button icon={Search} disabled={root.isPending} onPress={() => change('askRoot')}>
           {t`Check with root`}

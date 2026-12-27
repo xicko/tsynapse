@@ -111,7 +111,11 @@ export function createEmulator(
   function onPaste(event: ClipboardEvent) {
     event.preventDefault();
     event.stopPropagation();
-    takePasted(event.clipboardData, { onText: events.onPaste, onPicture: events.onPicture });
+    takePasted(event.clipboardData, {
+      onText: events.onPaste,
+      onPicture: events.onPicture,
+      onUnreadable: events.onUnreadable,
+    });
   }
 
   function onInsert(event: InputEvent) {

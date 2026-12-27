@@ -34,6 +34,7 @@ export function createStage(
   let waiting: Packet[] = [];
   let decoderBroke = false;
   let isShown = false;
+  let isUnable = false;
   let isGone = false;
 
   const send = (message: Bytes) => events.onMessage(encodeBase64(message));
@@ -61,9 +62,15 @@ export function createStage(
     events.onShown();
   }
 
+  function giveUp() {
+    isUnable = true;
+    waiting = [];
+    events.onUnable();
+  }
+
   async function open() {
     if (!canPlay()) {
-      events.onUnable();
+      giveUp();
       return;
     }
     const opened = await createPlayer(
@@ -88,6 +95,10 @@ export function createStage(
     player?.dispose();
     player?.element.remove();
     player = undefined;
+    if (decoderBroke && !isShown) {
+      giveUp();
+      return;
+    }
     decoderBroke = true;
     isShown = false;
     waiting = [];
@@ -97,6 +108,7 @@ export function createStage(
   }
 
   function show(bytes: Uint8Array) {
+    if (isUnable) return;
     const packet = readPacket(bytes);
     if (!packet) return;
     if (packet.kind === 'size') resize(packet);

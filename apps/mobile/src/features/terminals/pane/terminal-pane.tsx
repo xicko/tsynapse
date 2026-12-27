@@ -20,7 +20,7 @@ import { useTerminalExists } from '../terminals-queries';
 import { SizeBar } from '../tmux/size-bar';
 import { usesTouch } from '../uses-touch';
 
-import { canReadClipboard, readTextOrPicture, writeClipboard } from './clipboard';
+import { canReadClipboard, readTextOrPicture, tellUnreadable, writeClipboard } from './clipboard';
 import { askToOpen } from './open-link';
 import { PaneNotice } from './pane-notice';
 import { approvePaste } from './paste';
@@ -184,6 +184,7 @@ export function TerminalPane({
             onCopy={(text) => void copy(text)}
             onPaste={(text) => void paste(text)}
             onPicture={(address) => void pastePicture(address)}
+            onUnreadable={tellUnreadable}
             onLink={(target) => void askToOpen(target)}
             onTitle={(title) => onTitle(revealHidden(title.slice(0, longestTitle)))}
             onLeave={onFocusOut}

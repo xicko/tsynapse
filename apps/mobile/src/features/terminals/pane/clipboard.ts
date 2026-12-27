@@ -23,17 +23,20 @@ async function readPicture(): Promise<string | undefined> {
   return (await getImageAsync({ format: 'jpeg', jpegQuality: 0.8 }))?.data;
 }
 
+export const tellUnreadable = () =>
+  showToast({
+    title: t`Could not paste`,
+    message: t`The clipboard cannot be read. Allow it for this app.`,
+    tone: 'error',
+  });
+
 async function orSay<Value>(read: () => Promise<Value | undefined>): Promise<Value | undefined> {
   try {
     const found = await read();
     if (!found) showToast({ title: t`Nothing to paste`, message: t`The clipboard is empty.` });
     return found;
   } catch {
-    showToast({
-      title: t`Could not paste`,
-      message: t`The clipboard cannot be read. Allow it for this app.`,
-      tone: 'error',
-    });
+    tellUnreadable();
     return undefined;
   }
 }

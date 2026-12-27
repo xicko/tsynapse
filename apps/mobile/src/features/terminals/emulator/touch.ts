@@ -18,6 +18,8 @@ type Gesture =
   | { readonly kind: 'selecting'; readonly word: Span }
   | { readonly kind: 'ignored' };
 
+const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const isFar = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.y - from.y) > slack;
 
 function pointOf(event: TouchEvent): Point | undefined {
@@ -144,7 +146,8 @@ export function attachTouch(host: HTMLElement, terminal: Terminal): () => void {
     if (gesture.kind === 'scrolling') {
       const velocity = velocityOf(gesture.moves, event.timeStamp);
       const last = gesture.moves.at(-1);
-      if (last && event.type === 'touchend' && Math.abs(velocity) > slowest) glide(velocity, last);
+      const glides = event.type === 'touchend' && Math.abs(velocity) > slowest && !isCalm();
+      if (last && glides) glide(velocity, last);
     }
     if (gesture.kind !== 'pressed') event.preventDefault();
     gesture = { kind: 'ignored' };
