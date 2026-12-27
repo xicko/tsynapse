@@ -422,6 +422,10 @@ internal class Services(
     scope.launch { push.register() }
   }
 
+  fun languageChanged() {
+    scope.launch { widgets.paint() }
+  }
+
   fun showAgentsAtWork(work: AgentsAtWork) {
     atWork.show(work)
     if (!atWork.isOn) schedule.deliver()

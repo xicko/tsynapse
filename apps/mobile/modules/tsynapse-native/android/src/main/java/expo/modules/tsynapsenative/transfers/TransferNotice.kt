@@ -90,7 +90,9 @@ internal class TransferNotice(
 
   private fun movementOf(progress: Progress): String? {
     val speed = progress.bytesPerSecond ?: return null
-    val left = progress.secondsLeft?.let { context.getString(R.string.tsynapse_transfer_left, formatSpan(it)) }
+    val left = progress.secondsLeft?.let {
+      context.getString(R.string.tsynapse_transfer_left, context.resources.span(it))
+    }
     return listOfNotNull("${formatBytes(speed)}/s", left).joinToString(", ")
   }
 

@@ -15,6 +15,7 @@ data class ReceivedRequest(
   val path: String,
   val body: String,
   val idempotencyKey: String? = null,
+  val language: String? = null,
 ) {
   val json: JSONObject
     get() = JSONObject(body)
@@ -69,6 +70,7 @@ class TestHub : AutoCloseable {
           request.path.orEmpty(),
           body,
           request.getHeader("Idempotency-Key"),
+          request.getHeader("Accept-Language"),
         )
         requests += received
         return respond(received) ?: answer(received)

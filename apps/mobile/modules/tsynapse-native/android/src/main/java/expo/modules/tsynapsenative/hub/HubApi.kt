@@ -98,7 +98,8 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     whenRefused: JSONObject? = null,
   ): JSONObject? {
     val address = address(hubUrl, path, query) ?: return null
-    val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).build()
+    val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken())
+      .inTheLanguageOfTheReader().build()
     return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused) }
   }
 
@@ -118,7 +119,8 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   ): HubAnswer {
     val address = address(hubUrl, path) ?: return HubAnswer.Unreachable
     val route = RouteTaken()
-    val request = Request.Builder().url(address).tag(RouteTaken::class.java, route).prepare().build()
+    val request = Request.Builder().url(address).tag(RouteTaken::class.java, route)
+      .inTheLanguageOfTheReader().prepare().build()
     return await(client.newCall(request), HubAnswer.Unreachable) { read(it, route) }
   }
 

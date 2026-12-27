@@ -13,6 +13,7 @@ import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
 import expo.modules.tsynapsenative.push.postNotice
 import expo.modules.tsynapsenative.wirelessDebuggingSettings
+import expo.modules.tsynapsenative.wordOfThePhone
 
 private const val TAG = "tsynapse-pairing"
 private const val CODE = "tsynapse.pairing-code"
@@ -66,15 +67,21 @@ internal class PairingNotice(
       leadsToServices()
     }
 
-    PairingEnd.UNKNOWN -> build(about(R.string.tsynapse_pair_unknown_title), text(R.string.tsynapse_pair_unknown_text)) {
+    PairingEnd.UNKNOWN -> build(about(R.string.tsynapse_pair_unknown_title), whereItWouldBe()) {
       setAutoCancel(true)
       setContentIntent(settings())
     }
   }
 
-  private fun whereTheCodeIs(): String = text(
-    if (hasDeveloperOptions) R.string.tsynapse_pair_looking_text else R.string.tsynapse_pair_build_number,
-  )
+  private fun whereTheCodeIs(): String {
+    val pairWithCode = wordOfThePhone(context, R.string.tsynapse_setting_pair_with_code)
+    if (hasDeveloperOptions) return context.getString(R.string.tsynapse_pair_looking_text, pairWithCode)
+    val buildNumber = wordOfThePhone(context, R.string.tsynapse_setting_build_number)
+    return context.getString(R.string.tsynapse_pair_build_number, pairWithCode, buildNumber)
+  }
+
+  private fun whereItWouldBe(): String =
+    context.getString(R.string.tsynapse_pair_unknown_text, wordOfThePhone(context, R.string.tsynapse_setting_paired_devices))
 
   private fun titleOf(step: PairingStep.Asking): String =
     if (step.problem == null) about(R.string.tsynapse_pair_asking_title) else text(R.string.tsynapse_pair_problem_title)

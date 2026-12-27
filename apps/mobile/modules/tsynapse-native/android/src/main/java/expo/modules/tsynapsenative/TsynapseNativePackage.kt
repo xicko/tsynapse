@@ -2,6 +2,9 @@ package expo.modules.tsynapsenative
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
+import androidx.core.os.UserManagerCompat
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
@@ -12,14 +15,28 @@ class TsynapseNativePackage : Package {
   private val overlap = ScreenOverlap { application -> InterfaceRestart.of(application).onceTheOldScreenIsClosed() }
 
   override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> =
-    listOf(ChannelCreator(), ScreenWatcher())
+    listOf(TextsOfTheSystem(), ScreenWatcher())
 
   override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> =
     listOf(overlap)
 }
 
-private class ChannelCreator : ApplicationLifecycleListener {
-  override fun onCreate(application: Application) = Channels.create(application)
+private class TextsOfTheSystem : ApplicationLifecycleListener {
+  private lateinit var application: Application
+  private lateinit var languages: LocaleList
+
+  override fun onCreate(application: Application) {
+    this.application = application
+    languages = application.resources.configuration.locales
+    Channels.create(application)
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    if (newConfig.locales == languages) return
+    languages = newConfig.locales
+    Channels.create(application)
+    if (UserManagerCompat.isUserUnlocked(application)) Services.of(application).languageChanged()
+  }
 }
 
 private class ScreenWatcher : ApplicationLifecycleListener {

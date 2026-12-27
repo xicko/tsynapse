@@ -13,6 +13,7 @@ import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.documents.FolderPickerContract
 import expo.modules.tsynapsenative.documents.PickRequest
 import expo.modules.tsynapsenative.transfers.Recipient
+import expo.modules.tsynapsenative.wordOfThePhone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -49,7 +50,9 @@ class ScreenshotsModule : Module() {
 
   private suspend fun askForTheFolder(): Uri? {
     withContext(Dispatchers.Main) {
-      Toast.makeText(context, R.string.tsynapse_use_this_folder, Toast.LENGTH_LONG).show()
+      val use = wordOfThePhone(context, R.string.tsynapse_setting_use_folder)
+      val allow = wordOfThePhone(context, R.string.tsynapse_setting_allow)
+      Toast.makeText(context, context.getString(R.string.tsynapse_use_this_folder, use, allow), Toast.LENGTH_LONG).show()
     }
     return folderPicker.launch(PickRequest(multiple = false, startIn = screenshots.usualPlace.toString()))
   }

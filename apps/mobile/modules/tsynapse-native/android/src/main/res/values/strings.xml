@@ -46,6 +46,13 @@
   <string name="tsynapse_transfer_connecting">connecting to the computer</string>
   <string name="tsynapse_transfer_waiting">waiting for the hub</string>
   <string name="tsynapse_transfer_left">%1$s left</string>
+  <string name="tsynapse_span_short">less than a minute</string>
+  <string name="tsynapse_span_minutes">%1$d min</string>
+  <string name="tsynapse_span_hours">%1$d h</string>
+  <plurals name="tsynapse_span_days">
+    <item quantity="one">%1$d day</item>
+    <item quantity="other">%1$d days</item>
+  </plurals>
   <string name="tsynapse_transfer_pause">Pause</string>
   <string name="tsynapse_transfer_cancel">Cancel</string>
   <string name="tsynapse_transfer_continue">Continue</string>
@@ -128,11 +135,16 @@
   <string name="tsynapse_update_done_text">Version %1$s is installed. Press here to open it.</string>
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
+  <string name="tsynapse_setting_pair_with_code">Pair device with pairing code</string>
+  <string name="tsynapse_setting_paired_devices">Paired devices</string>
+  <string name="tsynapse_setting_build_number">Build number</string>
+  <string name="tsynapse_setting_use_folder">Use this folder</string>
+  <string name="tsynapse_setting_allow">Allow</string>
   <string name="tsynapse_pair_looking_title">Pair %1$s</string>
-  <string name="tsynapse_pair_looking_text">Turn on Wireless debugging, open it, and press \"Pair device with pairing code\". Then type the code here.</string>
-  <string name="tsynapse_pair_build_number">Press Build number 7 times, then press here. Turn on Wireless debugging, open it, and press \"Pair device with pairing code\". Then type the code here.</string>
-  <string name="tsynapse_build_number">Press Build number 7 times.</string>
-  <string name="tsynapse_use_this_folder">Press \"Use this folder\", then \"Allow\".</string>
+  <string name="tsynapse_pair_looking_text">Turn on Wireless debugging, open it, and press \"%1$s\". Then type the code here.</string>
+  <string name="tsynapse_pair_build_number">Press %2$s 7 times, then press here. Turn on Wireless debugging, open it, and press \"%1$s\". Then type the code here.</string>
+  <string name="tsynapse_build_number">Press %1$s 7 times.</string>
+  <string name="tsynapse_use_this_folder">Press \"%1$s\", then \"%2$s\".</string>
   <string name="tsynapse_pair_asking_title">Type the 6 digits to pair %1$s</string>
   <string name="tsynapse_pair_asking_text">Leave the window with the code open, and pull this notification down.</string>
   <string name="tsynapse_pair_problem_title">Not paired yet</string>
@@ -146,7 +158,7 @@
   <string name="tsynapse_pair_done_title">%1$s is paired</string>
   <string name="tsynapse_pair_done_text">It can control this phone now. Repeat it for other computers.</string>
   <string name="tsynapse_pair_unknown_title">Nobody knows whether %1$s is paired</string>
-  <string name="tsynapse_pair_unknown_text">The answer did not come. Look under Paired devices in Wireless debugging, and pair again when it is not there.</string>
+  <string name="tsynapse_pair_unknown_text">The answer did not come. Look under %1$s in Wireless debugging, and pair again when it is not there.</string>
   <string name="tsynapse_pair_over_title">No computer was paired</string>
   <string name="tsynapse_pair_over_text">The 3 minutes are over. Press here to start again.</string>
   <plurals name="tsynapse_at_work">
@@ -210,7 +222,7 @@
   <string name="tsynapse_widget_hub_away">The hub cannot be reached</string>
   <string name="tsynapse_widget_refresh">Refresh</string>
   <string name="tsynapse_widget_seen">Seen %1$s</string>
-  <string name="tsynapse_widget_percent">%1$d%%</string>
+  <string name="tsynapse_widget_percent" translatable="false">%1$d%%</string>
   <string name="tsynapse_widget_is_online">online</string>
   <string name="tsynapse_widget_is_offline">offline</string>
   <string name="tsynapse_widget_battery">battery %1$d percent</string>
@@ -222,12 +234,12 @@
   <string name="tsynapse_widget_until">until %1$s</string>
   <string name="tsynapse_widget_sample_online">2 online</string>
   <string name="tsynapse_widget_sample_waiting">1 waiting</string>
-  <string name="tsynapse_widget_sample_time">09:41</string>
+  <string name="tsynapse_widget_sample_time" translatable="false">09:41</string>
   <string name="tsynapse_widget_sample_laptop">Laptop</string>
   <string name="tsynapse_widget_sample_phone">Phone</string>
   <string name="tsynapse_widget_sample_server">Server</string>
-  <string name="tsynapse_widget_sample_level" formatted="false">83%</string>
-  <string name="tsynapse_widget_sample_low" formatted="false">24%</string>
+  <string name="tsynapse_widget_sample_level" formatted="false" translatable="false">83%</string>
+  <string name="tsynapse_widget_sample_low" formatted="false" translatable="false">24%</string>
   <string name="tsynapse_widget_sample_seen">Seen 08:15</string>
   <string name="tsynapse_widget_sample_wants">Wants to use Bash</string>
   <string name="tsynapse_widget_sample_restart">Restart the web server</string>

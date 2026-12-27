@@ -49,7 +49,8 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
   ): HubReply<T> {
     val address = address(path, query) ?: return HubReply.Away
     return try {
-      client.newCall(Request.Builder().url(address).prepare().build()).answerWith { response ->
+      val request = Request.Builder().url(address).inTheLanguageOfTheReader().prepare().build()
+      client.newCall(request).answerWith { response ->
         when {
           response.isSuccessful && (response.code in withoutText || typeOf(response) == "application/json") ->
             HubReply.Given(understand(response, read))

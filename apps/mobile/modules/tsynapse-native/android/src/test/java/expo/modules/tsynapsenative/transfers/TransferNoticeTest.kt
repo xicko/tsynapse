@@ -243,6 +243,6 @@ class TransferNoticeTest {
     val sizes = listOf(-1L, 0, 1023, 1024, 1_572_864, 120 * MIB, 2_576_980_378)
     assertEquals(listOf("0 B", "0 B", "1023 B", "1 KB", "1.5 MB", "120 MB", "2.4 GB"), sizes.map(::formatBytes))
     val spans = listOf(59L, 60, 3_599, 7_300, 90_000, 270_000)
-    assertEquals(listOf("less than a minute", "1 min", "59 min", "2 h", "1 day", "3 days"), spans.map(::formatSpan))
+    assertEquals(listOf("less than a minute", "1 min", "59 min", "2 h", "1 day", "3 days"), spans.map(context.resources::span))
   }
 }

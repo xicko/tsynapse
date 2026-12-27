@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.transfers
 
+import android.content.res.Resources
+import expo.modules.tsynapsenative.R
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -38,10 +40,12 @@ private fun sizeText(bytes: Long, mostDigits: Int): String {
   return "$rounded ${sizeUnits[unit]}"
 }
 
-internal fun formatSpan(seconds: Long): String = when {
-  seconds < MINUTE -> "less than a minute"
-  seconds < HOUR -> "${seconds / MINUTE} min"
-  seconds < DAY -> "${seconds / HOUR} h"
-  seconds < 2 * DAY -> "1 day"
-  else -> "${seconds / DAY} days"
+internal fun Resources.span(seconds: Long): String {
+  val days = (seconds / DAY).toInt()
+  return when {
+    seconds < MINUTE -> getString(R.string.tsynapse_span_short)
+    seconds < HOUR -> getString(R.string.tsynapse_span_minutes, seconds / MINUTE)
+    seconds < DAY -> getString(R.string.tsynapse_span_hours, seconds / HOUR)
+    else -> getQuantityString(R.plurals.tsynapse_span_days, days, days)
+  }
 }

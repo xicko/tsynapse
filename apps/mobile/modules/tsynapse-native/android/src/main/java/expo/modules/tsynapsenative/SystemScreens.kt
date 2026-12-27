@@ -63,7 +63,8 @@ internal class SystemScreens(private val context: Context) {
   }
 
   private fun sayWhereTheyAre() = ContextCompat.getMainExecutor(context).execute {
-    Toast.makeText(context, R.string.tsynapse_build_number, Toast.LENGTH_LONG).show()
+    val buildNumber = wordOfThePhone(context, R.string.tsynapse_setting_build_number)
+    Toast.makeText(context, context.getString(R.string.tsynapse_build_number, buildNumber), Toast.LENGTH_LONG).show()
   }
 
   fun openWirelessDebugging(): Boolean = openForDevelopers(wirelessDebuggingSettings())
