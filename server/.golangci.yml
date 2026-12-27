@@ -2,24 +2,38 @@ version: '2'
 linters:
   enable:
     - bodyclose
+    - canonicalheader
+    - copyloopvar
     - depguard
     - errorlint
     - exhaustive
+    - exptostd
+    - fatcontext
     - forbidigo
     - gocritic
     - gosec
+    - iface
+    - mirror
     - misspell
     - musttag
     - nilerr
+    - nilnesserr
     - noctx
     - nolintlint
+    - nosprintfhostport
+    - reassign
+    - recvcheck
     - revive
     - rowserrcheck
+    - sloglint
+    - spancheck
     - sqlclosecheck
+    - testifylint
     - unconvert
     - unparam
     - usestdlibvars
     - usetesting
+    - wastedassign
   settings:
     depguard:
       rules:

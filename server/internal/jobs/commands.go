@@ -39,7 +39,7 @@ func personOf(ctx context.Context) (identity.Caller, error) {
 	return caller, nil
 }
 
-func (d definition) checkCommand(found *problems) {
+func (d *definition) checkCommand(found *problems) {
 	const command = "parameters.command"
 	given := d.parameters
 	found.add("parameters.message", refuseUnused(given.Message))

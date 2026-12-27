@@ -181,7 +181,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	next := time.NewTimer(0)
 	defer next.Stop()
 	for {
-		wait := lookInterval
+		var wait time.Duration
 		select {
 		case <-ctx.Done():
 			return nil

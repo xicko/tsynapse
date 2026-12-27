@@ -169,14 +169,14 @@ func (s *Service) openRun(ctx context.Context, queries *store.Queries, jobID uui
 	return queries.TrimRuns(ctx, store.TrimRunsParams{JobID: jobID, Keep: keptRuns})
 }
 
-func (d definition) dueAfter(now time.Time) *time.Time {
+func (d *definition) dueAfter(now time.Time) *time.Time {
 	if d.runAt != nil {
 		return nil
 	}
 	return d.next(now)
 }
 
-func (d definition) lastDue(dueAt, now time.Time) time.Time {
+func (d *definition) lastDue(dueAt, now time.Time) time.Time {
 	from := now.Add(-longestLateness)
 	if d.runAt != nil || !dueAt.Before(now) {
 		return dueAt
@@ -193,7 +193,7 @@ func (d definition) lastDue(dueAt, now time.Time) time.Time {
 	}
 }
 
-func (d definition) waitsUntil(dueAt, now time.Time) time.Time {
+func (d *definition) waitsUntil(dueAt, now time.Time) time.Time {
 	agent := d.parameters.Agent.withDefaults()
 	until := dueAt.Add(time.Duration(agent.WaitHours) * time.Hour)
 	if agent.WhenAway == whenAwaySkip && now.Sub(dueAt) > lateLimit {

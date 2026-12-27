@@ -88,7 +88,7 @@ func runFake(command, home string) error {
 func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	if request.Header.Get("X-API-Key") != os.Getenv("STGUIAPIKEY") {
+	if request.Header.Get("X-Api-Key") != os.Getenv("STGUIAPIKEY") {
 		answer.WriteHeader(http.StatusForbidden)
 		return
 	}

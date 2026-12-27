@@ -54,7 +54,8 @@ func (e *Executor) devices(ctx context.Context, body json.RawMessage, _ *nodelin
 }
 
 func (e *Executor) plugged(ctx context.Context, looks bool) ([]nodelink.ADBDevice, error) {
-	seen, err := cables.Seen{}, error(nil)
+	var seen cables.Seen
+	var err error
 	if looks {
 		seen, err = e.cables.Look(ctx, areReady)
 	} else {

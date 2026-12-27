@@ -40,7 +40,7 @@ func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output
 
 func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Created[Job], error) {
 	now := s.dependencies.Now()
-	wanted, err := definition{
+	wanted := definition{
 		name:       input.Body.Name,
 		kind:       input.Body.Kind,
 		schedule:   input.Body.Schedule,
@@ -49,8 +49,8 @@ func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Crea
 		enabled:    *input.Body.Enabled,
 		runAt:      input.Body.RunAt,
 		limits:     limitsFrom(input.Body.Limits),
-	}.checked(now)
-	if err != nil {
+	}
+	if err := wanted.check(now); err != nil {
 		return nil, err
 	}
 	planned, err := s.planned(ctx, &wanted, now)
@@ -145,7 +145,7 @@ func (s *Service) applyChanges(ctx context.Context, queries *store.Queries, curr
 	replace(&wanted.enabled, input.Body.Enabled)
 	wanted.replaceTimes(input)
 	now := s.dependencies.Now()
-	if wanted, err = wanted.checked(now); err != nil {
+	if err := wanted.check(now); err != nil {
 		return store.Job{}, err
 	}
 	planned, err := s.plannedAgain(ctx, &wanted, current, input, now)

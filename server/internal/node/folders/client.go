@@ -55,7 +55,7 @@ func (c client) call(ctx context.Context, method, path string, body, result any)
 	if err != nil {
 		return err
 	}
-	request.Header.Set("X-API-Key", c.Key)
+	request.Header.Set("X-Api-Key", c.Key)
 	request.Header.Set("Content-Type", "application/json")
 	response, err := (&http.Client{Transport: &http.Transport{DisableKeepAlives: true}}).Do(request)
 	if err != nil {

@@ -88,7 +88,7 @@ type area struct {
 	bottom int
 }
 
-func (n node) area() (area, bool) {
+func (n *node) area() (area, bool) {
 	var read area
 	count, err := fmt.Sscanf(n.Bounds, "[%d,%d][%d,%d]", &read.left, &read.top, &read.right, &read.bottom)
 	return read, err == nil && count == 4 && read.right > read.left && read.bottom > read.top

@@ -167,7 +167,7 @@ func TestAnotherScreenKeepsItsSize(t *testing.T) {
 	phone := attach(t, server, one(t, server), "", true, 50, 30)
 	var held Client
 	until.True(t, "both are attached", func() bool {
-		found := false
+		var found bool
 		held, found = clientOfProcess(server, phone.Process.Pid)
 		return found && len(one(t, server).Clients) == 2
 	})

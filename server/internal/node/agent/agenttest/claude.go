@@ -291,7 +291,8 @@ func (c *fakeClaude) assistant(block map[string]any) {
 }
 
 func (c *fakeClaude) await() string {
-	message, open := claudeUserMessage{}, true
+	var message claudeUserMessage
+	var open bool
 	select {
 	case message, open = <-c.input:
 	case <-c.turning.over.Done():

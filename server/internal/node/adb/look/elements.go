@@ -62,11 +62,11 @@ func (f *found) add(on node, place area, label string) {
 	f.elements = append(f.elements, element)
 }
 
-func (n node) isPressed() bool {
+func (n *node) isPressed() bool {
 	return n.Clickable || n.LongClicks || n.Editable || n.Checked != nil
 }
 
-func (n node) ownLabel() string {
+func (n *node) ownLabel() string {
 	if n.Editable {
 		label := n.Description
 		if label == "" {
@@ -83,7 +83,7 @@ func (n node) ownLabel() string {
 	return oneLine(n.Text, labelLimit)
 }
 
-func (n node) label() string {
+func (n *node) label() string {
 	if own := n.ownLabel(); own != "" || n.Editable {
 		return own
 	}
@@ -92,7 +92,7 @@ func (n node) label() string {
 	return oneLine(strings.Join(parts, ", "), labelLimit)
 }
 
-func (n node) gather(parts *[]string) {
+func (n *node) gather(parts *[]string) {
 	for _, child := range n.Children {
 		if child.isPressed() || child.Scrollable {
 			continue
@@ -105,7 +105,7 @@ func (n node) gather(parts *[]string) {
 	}
 }
 
-func (n node) kind() string {
+func (n *node) kind() string {
 	class := n.Class[strings.LastIndexByte(n.Class, '.')+1:]
 	switch {
 	case n.Editable:
@@ -139,7 +139,7 @@ func (n node) kind() string {
 	}
 }
 
-func (n node) name() string {
+func (n *node) name() string {
 	name := n.ResourceID[strings.LastIndexByte(n.ResourceID, '/')+1:]
 	name = strings.Map(func(character rune) rune {
 		if character > ' ' && character < 0x7f {
@@ -150,7 +150,7 @@ func (n node) name() string {
 	return name[:min(len(name), nameLimit)]
 }
 
-func (n node) states() []string {
+func (n *node) states() []string {
 	var states []string
 	for _, state := range []struct {
 		holds bool

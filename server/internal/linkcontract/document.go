@@ -91,7 +91,7 @@ func anyOf(values []string) []any {
 	return listed
 }
 
-func (d declared) check(registry huma.Registry) error {
+func (d *declared) check(registry huma.Registry) error {
 	var problems []error
 	for _, name := range d.methods {
 		if _, isDescribed := methods[name]; !isDescribed {

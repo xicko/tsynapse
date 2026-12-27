@@ -34,7 +34,7 @@ func (f Found) Choose(off []string) []Choice {
 	return choices
 }
 
-func (s Skill) tokens() int64 {
+func (s *Skill) tokens() int64 {
 	line := fmt.Sprintf(listedLine, s.Name, Shortened(s.About, aboutLimit), s.ID, fileName)
 	return int64((len(line) + bytesPerToken - 1) / bytesPerToken)
 }

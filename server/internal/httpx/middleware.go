@@ -23,7 +23,7 @@ type handlerFunc = func(http.Handler) http.Handler
 func nameRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		id := uuid.NewString()
-		response.Header().Set("X-Request-Id", id)
+		response.Header().Set("X-Request-ID", id)
 		ctx := context.WithValue(request.Context(), middleware.RequestIDKey, id)
 		next.ServeHTTP(response, request.WithContext(ctx))
 	})

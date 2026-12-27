@@ -105,7 +105,7 @@ func (i installScript) fill(address, device string, described offer) string {
 	return first + "\n" + values.String() + rest
 }
 
-func (m manifest) lines() string {
+func (m *manifest) lines() string {
 	var lines strings.Builder
 	for _, program := range m.Programs {
 		fmt.Fprintf(&lines, "%s %s %s %s %s\n", program.Name, program.OS, program.Arch, majorOf(program.MinimumSystem), program.SHA256)

@@ -23,7 +23,7 @@ type crewComputer struct {
 	isSilent  bool
 }
 
-func (c crewComputer) holdsRepository() bool {
+func (c *crewComputer) holdsRepository() bool {
 	return c.kind != nodelink.PlaceFolder
 }
 

@@ -54,7 +54,7 @@ func (d *definition) replaceTimes(input *UpdateJobInput) {
 	replace(&d.limits, input.Body.Limits)
 }
 
-func (d definition) checkTimes(found *problems) {
+func (d *definition) checkTimes(found *problems) {
 	const runAt, limits = "runAt", "limits"
 	hasLimits := d.limits.EndsAt != nil || d.limits.MostRuns != nil
 	switch {
@@ -69,7 +69,7 @@ func (d definition) checkTimes(found *problems) {
 	}
 }
 
-func (d definition) checkPrompt(found *problems) {
+func (d *definition) checkPrompt(found *problems) {
 	const agent = "parameters.agent"
 	given := d.parameters
 	found.add("parameters.message", refuseUnused(given.Message))
@@ -176,7 +176,7 @@ func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current 
 	return plan, nil
 }
 
-func (d definition) nextDue(now time.Time) (*time.Time, error) {
+func (d *definition) nextDue(now time.Time) (*time.Time, error) {
 	var found problems
 	next := d.next(now)
 	switch {
@@ -188,7 +188,7 @@ func (d definition) nextDue(now time.Time) (*time.Time, error) {
 	return next, found.result()
 }
 
-func (d definition) next(after time.Time) *time.Time {
+func (d *definition) next(after time.Time) *time.Time {
 	if d.runAt != nil {
 		return d.runAt
 	}

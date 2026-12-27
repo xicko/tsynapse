@@ -90,7 +90,7 @@ func (p *problems) result() error {
 	return huma.NewError(http.StatusUnprocessableEntity, "validation failed", *p...)
 }
 
-func (d definition) checked(now time.Time) (definition, error) {
+func (d *definition) check(now time.Time) error {
 	var found problems
 	d.name = strings.TrimSpace(d.name)
 	if d.name != "" || d.kind != kindAgentPrompt {
@@ -110,10 +110,10 @@ func (d definition) checked(now time.Time) (definition, error) {
 		location = time.UTC
 	}
 	d.checkParameters(&found, now.In(location))
-	return d, found.result()
+	return found.result()
 }
 
-func (d definition) checkParameters(found *problems, now time.Time) {
+func (d *definition) checkParameters(found *problems, now time.Time) {
 	const message, since, address = "parameters.message", "parameters.since", "parameters.url"
 	given := d.parameters
 	if d.kind != kindCommand && given.Command != nil {
