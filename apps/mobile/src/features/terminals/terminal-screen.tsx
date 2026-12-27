@@ -8,6 +8,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { showFailure } from '@/hub/show-failure';
 import { titleWithConnection } from '@/navigation/connection-title';
 import { useContentSize } from '@/navigation/layout-store';
+import { useTitleInPage } from '@/navigation/use-window-title';
 import { QueryView } from '@/queries/query-view';
 
 import { useLiveArgumentsStore } from './live-arguments';
@@ -158,6 +159,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     ]
       .filter(Boolean)
       .join(' · ');
+  useTitleInPage(active && nameOf(active));
   const nameBeside = (pane: Pane) =>
     [nameOf(pane), !pane.title && !pane.terminal.tmux && pane.terminal.directory]
       .filter(Boolean)

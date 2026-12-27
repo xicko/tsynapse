@@ -1,10 +1,11 @@
 import { Text, useAwake } from '@tsynapse/ui';
-import { ExpoRoot, router, Tabs } from 'expo-router';
+import { ExpoRoot, router, Tabs, useLocalSearchParams } from 'expo-router';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { inPageFrame } from './page-frame';
 import { useTabScenes } from './use-tab-scenes';
+import { useTitleInPage } from './use-window-title';
 
 jest.mock('@/events/connection-line', () => ({ ConnectionLine: () => null }));
 jest.mock('@/page/new-page-line', () => ({ NewPageLine: () => null }));
@@ -28,10 +29,15 @@ function Page({ children }: { readonly children: string }) {
   return <p data-awake={useAwake()}>{children}</p>;
 }
 
+function FilesAndOne() {
+  useTitleInPage(useLocalSearchParams<{ show?: string }>().show);
+  return <Page>All files</Page>;
+}
+
 const pages: Record<string, unknown> = {
   './_layout.tsx': { default: TwoTabs },
   './devices.tsx': { default: () => <Page>All devices</Page> },
-  './storage.tsx': { default: () => <Page>All files</Page> },
+  './storage.tsx': { default: FilesAndOne },
 };
 const context = Object.assign((name: string) => pages[name], {
   id: 'pages',
@@ -81,6 +87,26 @@ test('the window has the name of the page that is shown', async () => {
 
   await doing(() => router.navigate('/devices'));
   expect(document.title).toBe('Devices · tsynapse');
+  await remove();
+});
+
+test('what is open beside a list names the window while it is there', async () => {
+  const titles = jest.spyOn(document, 'title', 'set');
+  const remove = await drawInBrowser(<ExpoRoot context={context} location="/storage?show=Plan" />);
+  expect(document.title).toBe('Plan · tsynapse');
+
+  await doing(() => router.setParams({ show: 'Budget' }));
+  expect(titles.mock.calls).toEqual([['Plan · tsynapse'], ['Budget · tsynapse']]);
+  titles.mockRestore();
+
+  await doing(() => router.navigate('/devices'));
+  expect(document.title).toBe('Devices · tsynapse');
+
+  await doing(() => router.navigate('/storage?show=Budget'));
+  expect(document.title).toBe('Budget · tsynapse');
+
+  await doing(() => router.setParams({ show: undefined }));
+  expect(document.title).toBe('Files · tsynapse');
   await remove();
 });
 
