@@ -132,6 +132,7 @@ function HubPages() {
         name="devices/set-up/[deviceId]"
         options={page('Set up like another computer')}
       />
+      <Stack.Screen name="message/[deviceId]" options={page('Chat')} />
       <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
       <Stack.Screen name="rules/[ruleId]" options={page('Rule')} />
       <Stack.Screen
