@@ -49,11 +49,18 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
             PermissionKind::ClipboardRead => PermissionResponse::Default,
             _ => PermissionResponse::Deny,
         })
+        .on_document_title_changed(|window, title| name(&window, &title))
         .build()?;
     window.set_background_color(Some(background(window.theme()?)))?;
     #[cfg(target_os = "linux")]
     crate::dead_page::load_again(&window)?;
     Ok(window)
+}
+
+fn name(window: &WebviewWindow, title: &str) {
+    if let Err(error) = window.set_title(title) {
+        log::warn!("the window could not take the name of its page: {error}");
+    }
 }
 
 pub fn config(app: &AppHandle, label: &str) -> Result<WindowConfig> {
