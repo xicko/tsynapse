@@ -46,6 +46,8 @@ Two devices are at the same place when they are on the same real network, like t
 
 **The way of a battery is kept for 7 days,** from what the devices report anyway. There is a row when something changed and one after an hour, so a phone never wakes up for it. Only the owner reads it, because it shows when somebody is up. When a device no longer shares its battery, the rows go.
 
+The app looks for falls in it: 10 points or more within an hour, and at least one and a half times what the battery usually loses. For a computer it says how busy the processor was meanwhile. What a program on a phone used is not known, because Android and iOS do not tell it to an app.
+
 ## The state of a computer
 
 The hub asks each linked computer once a minute how busy, full and warm it is. The node answers with sums since its start, so the hub can make the mean of any time. **Not available is never zero.** Only the owner reads the numbers, because they show when somebody works there. In WSL and in a virtual machine they are those of that system.

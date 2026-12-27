@@ -8,10 +8,10 @@ const periods = {
 
 export type Period = keyof typeof periods;
 
-export const periodChoices = (['hour', 'day', 'week'] as const).map((value) => ({
-  value,
-  label: periods[value].label,
-}));
+export const allPeriods: readonly Period[] = ['hour', 'day', 'week'];
+
+export const choicesOf = (offered: readonly Period[]) =>
+  offered.map((value) => ({ value, label: periods[value].label }));
 
 export const saidOf = (period: Period): string => periods[period].said;
 

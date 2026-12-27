@@ -11,6 +11,7 @@ import { openAddress } from '@/features/notes/open-address';
 import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { BatteryChart } from './battery/battery-chart';
 import { BatteryBar } from './battery-bar';
 import { ComputerSection } from './computer-section';
 import { CopyButton } from './copy-button';
@@ -20,7 +21,8 @@ import { isComputer, ownerOf, systemOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
 import { DiskSection } from './disk-section';
-import { FactRow, FactSection } from './fact-section';
+import { FactFold, FactRow, FactSection } from './fact-section';
+import { useIsOwn } from './history/use-is-own';
 import { LostLineNote } from './lost-line-note';
 import { NetworkSection } from './network-section';
 import { SenderSection } from './sender-section';
@@ -60,7 +62,8 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
 
 function Facts({ device, now }: DeviceProps & { readonly now: number }) {
   const hasOwnSection = useNode(device.id) !== undefined;
-  const { battery, facts, inUseSince } = device;
+  const isOwn = useIsOwn(device);
+  const { battery, facts } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
@@ -85,6 +88,11 @@ function Facts({ device, now }: DeviceProps & { readonly now: number }) {
           ) : (
             <FactRow label="Level" value="Not reported" />
           )}
+          {battery && isOwn ? (
+            <FactFold head="The last 7 days">
+              <BatteryChart device={device} />
+            </FactFold>
+          ) : null}
         </FactSection>
       ) : null}
       <SenderSection device={device} now={now} />

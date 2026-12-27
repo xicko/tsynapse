@@ -5,12 +5,13 @@ import { YStack } from 'tamagui';
 
 import { problemOf } from '@/hub/failure';
 
-import { periodChoices, saidOf, type Period } from './periods';
+import { allPeriods, choicesOf, saidOf, type Period } from './periods';
 
 type ChartProps = ComponentProps<typeof LineChart>;
 
 type HistoryChartProps = Omit<ChartProps, 'lines' | 'empty' | 'busy' | 'problem' | 'onRetry'> & {
   readonly lines: readonly Line[] | undefined;
+  readonly periods?: readonly Period[];
   readonly period: Period;
   readonly onPeriod: (period: Period) => void;
   readonly history: {
@@ -25,6 +26,7 @@ const nothing: readonly Line[] = [];
 export function HistoryChart({
   label,
   lines,
+  periods = allPeriods,
   period,
   onPeriod,
   history: { error, isPlaceholderData, refetch },
@@ -34,7 +36,7 @@ export function HistoryChart({
     <YStack gap="$3">
       <Segments
         label="How far back"
-        choices={periodChoices}
+        choices={choicesOf(periods)}
         selected={period}
         onSelect={onPeriod}
       />
