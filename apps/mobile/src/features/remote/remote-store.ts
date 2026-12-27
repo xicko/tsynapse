@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { useHubStore } from '@/hub/hub-store';
 import { storage, storageKeys } from '@/storage/storage';
 
-import { readCommands, withCommand, type RecentCommand } from './recent-commands';
+import { readCommands, withCommand, withForgotten, type RecentCommand } from './recent-commands';
 import { choiceNamed, type QualityChoice } from './screen/quality';
 
 export const sections = [
@@ -26,6 +26,7 @@ type Memory = {
   readonly quality: QualityChoice;
 };
 
+type BringBack = () => void;
 type ScreenRequest = { readonly deviceId: string };
 
 type RemoteState = Memory & {
@@ -38,8 +39,8 @@ type RemoteState = Memory & {
   readonly showSection: (section: Section) => void;
   readonly typeCommand: (text: string) => void;
   readonly rememberCommand: (text: string, deviceId: string) => void;
-  readonly forgetCommand: (text: string) => void;
-  readonly forgetCommands: () => void;
+  readonly forgetCommand: (text: string) => BringBack;
+  readonly forgetCommands: () => BringBack;
 };
 
 const nothing: Memory = { deviceId: null, section: null, commands: [], quality: 'automatic' };
@@ -74,6 +75,15 @@ export function createRemoteStore() {
         JSON.stringify({ hubUrl, deviceId, section, commands, quality }),
       );
     };
+    const keepOnly = (kept: readonly RecentCommand[]): BringBack => {
+      const { commands: before } = get();
+      const { hubUrl } = useHubStore.getState();
+      keep({ commands: kept });
+      return () => {
+        if (useHubStore.getState().hubUrl !== hubUrl) return;
+        keep({ commands: withForgotten(get().commands, before) });
+      };
+    };
     return {
       ...recall(useHubStore.getState().hubUrl),
       screenRequest: null,
@@ -86,9 +96,8 @@ export function createRemoteStore() {
       typeCommand: (unsentCommand) => set({ unsentCommand }),
       rememberCommand: (text, deviceId) =>
         keep({ commands: withCommand(get().commands, text, deviceId) }),
-      forgetCommand: (text) =>
-        keep({ commands: get().commands.filter((command) => command.text !== text) }),
-      forgetCommands: () => keep({ commands: [] }),
+      forgetCommand: (text) => keepOnly(get().commands.filter((command) => command.text !== text)),
+      forgetCommands: () => keepOnly([]),
     };
   });
   useHubStore.subscribe(({ hubUrl }, before) => {

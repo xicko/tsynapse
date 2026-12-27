@@ -1,5 +1,6 @@
+import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { confirm, Problem, scale } from '@tsynapse/ui';
+import { confirm, Problem, scale, showToast } from '@tsynapse/ui';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { YStack } from 'tamagui';
@@ -16,6 +17,7 @@ import { EmptyTerminal } from './empty-terminal';
 import { useStartLiveView } from './live-view';
 import { LiveViews } from './live-views';
 import { parseCommand, straightenQuotes } from './parse-command';
+import { isLostBy } from './recent-commands';
 import { useRemoteStore } from './remote-store';
 
 function progressOf(runs: readonly CommandRun[]): string {
@@ -35,6 +37,16 @@ export function TerminalTab({ device }: { readonly device: Device }) {
   const edit = (text: string) => {
     typeCommand(text);
     setProblem(undefined);
+  };
+
+  const pick = (text: string) => {
+    const { commands, unsentCommand: typed } = useRemoteStore.getState();
+    edit(text);
+    if (!isLostBy(text, typed, commands)) return;
+    showToast({
+      title: t`Your command was replaced`,
+      action: { label: t`Undo`, onPress: () => edit(typed) },
+    });
   };
 
   const isAgreed = async (words: readonly string[]) => {
@@ -89,17 +101,17 @@ export function TerminalTab({ device }: { readonly device: Device }) {
               key={shown.id}
               run={shown}
               device={device}
-              onReuse={edit}
+              onReuse={pick}
               onRepeat={() => void repeat(shown)}
               onLive={() => start(shown.words)}
             />
           ))}
           {runs.length > 0 ? null : (
-            <EmptyTerminal starting={starting} onPick={edit} onLive={(words) => start(words)} />
+            <EmptyTerminal starting={starting} onPick={pick} onLive={(words) => start(words)} />
           )}
         </ScrollView>
         <Problem>{problem}</Problem>
-        <CommandSuggestions deviceId={device.id} typed={draft} onPick={edit} />
+        <CommandSuggestions deviceId={device.id} typed={draft} onPick={pick} />
         <CommandField
           deviceId={device.id}
           draft={draft}

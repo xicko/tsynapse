@@ -6144,6 +6144,11 @@ msgstr "Таслал"
 msgid "Command"
 msgstr "Command"
 
+#: apps/mobile/src/features/remote/command-history-sheet.tsx
+#, fuzzy
+msgid "Command forgotten"
+msgstr "Command-ыг мартлаа"
+
 #: apps/mobile/src/features/jobs/from-project.tsx
 #, fuzzy
 msgid "Command or project"
@@ -9647,6 +9652,11 @@ msgstr "Өндөр, секундэд 0.8 MB хүртэл"
 #, fuzzy
 msgid "History"
 msgstr "Түүх"
+
+#: apps/mobile/src/features/remote/command-history-sheet.tsx
+#, fuzzy
+msgid "History cleared"
+msgstr "Түүхийг арилгалаа"
 
 #: apps/mobile/src/features/services/widgets-section.tsx
 #, fuzzy
@@ -22941,6 +22951,8 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/panel/panel-strips.tsx
+#: apps/mobile/src/features/remote/command-history-sheet.tsx
+#: apps/mobile/src/features/remote/terminal-tab.tsx
 #, fuzzy
 msgid "Undo"
 msgstr "Буцаах"
@@ -25348,6 +25360,11 @@ msgstr "Таны өөрчлөлт компьютерийг хүлээж байн
 #, fuzzy
 msgid "Your change was not needed any more"
 msgstr "Таны өөрчлөлт хэрэггүй болсон"
+
+#: apps/mobile/src/features/remote/terminal-tab.tsx
+#, fuzzy
+msgid "Your command was replaced"
+msgstr "Таны command солигдлоо"
 
 #: apps/mobile/src/features/agents/attachments/attach-area.web.tsx
 #, fuzzy

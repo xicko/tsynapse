@@ -1,5 +1,13 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Button, IconButton, SheetButton, SheetButtons, Text } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  IconButton,
+  SheetButton,
+  SheetButtons,
+  showToast,
+  Text,
+} from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
@@ -22,6 +30,9 @@ export function pickRecentCommand(): Promise<string | undefined> {
 
 const answer = (text?: string) => void SheetManager.hide(sheetId, { payload: text });
 
+const offerUndo = (title: string, bringBack: () => void) =>
+  showToast({ title, action: { label: t`Undo`, onPress: bringBack } });
+
 function RecentCommandRow({ text }: { readonly text: string }) {
   const forgetCommand = useRemoteStore((state) => state.forgetCommand);
   return (
@@ -40,7 +51,11 @@ function RecentCommandRow({ text }: { readonly text: string }) {
           {text}
         </Text>
       </Button>
-      <IconButton label={t`Forget ${text}`} icon={X} onPress={() => forgetCommand(text)} />
+      <IconButton
+        label={t`Forget ${text}`}
+        icon={X}
+        onPress={() => offerUndo(t`Command forgotten`, forgetCommand(text))}
+      />
     </XStack>
   );
 }
@@ -69,7 +84,7 @@ export function CommandHistorySheet() {
           icon="clear"
           disabled={commands.length === 0}
           onPress={() => {
-            forgetCommands();
+            offerUndo(t`History cleared`, forgetCommands());
             answer();
           }}
         >

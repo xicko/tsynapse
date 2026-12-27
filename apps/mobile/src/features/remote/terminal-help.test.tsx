@@ -111,6 +111,9 @@ describe('commands that were used before', () => {
     const list = await openList();
     fireEvent.press(list.getByRole('button', { name: 'Forget shell a' }));
     expect(list.queryByRole('button', { name: 'shell a' })).toBeNull();
+    fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await list.findByRole('button', { name: 'shell a' })).toBeOnTheScreen();
+    fireEvent.press(list.getByRole('button', { name: 'Forget shell a' }));
     fireEvent.press(list.getByRole('button', { name: 'shell b' }));
     await waitFor(() => expect(field().props.value).toBe('shell b'));
     await waitFor(() =>
@@ -123,6 +126,32 @@ describe('commands that were used before', () => {
     );
     expect(screen.queryByRole('button', { name: 'Recent commands' })).toBeNull();
     expect(storage.getString(storageKeys.remoteMemory)).not.toContain('shell');
+    fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('button', { name: 'Recent commands' })).toBeOnTheScreen();
+    expect(storage.getString(storageKeys.remoteMemory)).toContain('shell c');
+  });
+
+  test('give a half written command back, and say nothing when none is lost', async () => {
+    await openShellTab(hub, 'Terminal');
+    remember(['shell uptime', phone.id], ['shell df -h', phone.id]);
+    const replaced = () => screen.queryByText('Your command was replaced');
+    fireEvent.changeText(field(), 'shell d');
+    press('shell df -h');
+    press('Recent commands');
+    const list = within(await screen.findByTestId('command-history-sheet'));
+    fireEvent.press(list.getByRole('button', { name: 'shell uptime' }));
+    await waitFor(() => expect(field().props.value).toBe('shell uptime'));
+    expect(replaced()).toBeNull();
+    fireEvent.changeText(field(), 'shell dumpsys activity | grep');
+    press('Recent commands');
+    fireEvent.press(
+      within(await screen.findByTestId('command-history-sheet')).getByRole('button', {
+        name: 'shell uptime',
+      }),
+    );
+    expect(await screen.findByText('Your command was replaced')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(field().props.value).toBe('shell dumpsys activity | grep');
   });
 
   test('come back with the arrow keys on a computer, and the typed text after them', async () => {

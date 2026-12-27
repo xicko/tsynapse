@@ -37,6 +37,22 @@ export function withCommand(
   return [{ text, deviceIds }, ...others].slice(0, mostRecentCommands);
 }
 
+export function withForgotten(
+  commands: readonly RecentCommand[],
+  before: readonly RecentCommand[],
+): readonly RecentCommand[] {
+  const known = new Map(commands.map((command) => [command.text, command]));
+  const older = before.map((command) => known.get(command.text) ?? command);
+  const newer = commands.filter(({ text }) => !before.some((command) => command.text === text));
+  return [...newer, ...older].slice(0, mostRecentCommands);
+}
+
+export function isLostBy(next: string, typed: string, commands: readonly RecentCommand[]): boolean {
+  const wanted = typed.trim();
+  if (next.toLowerCase().includes(wanted.toLowerCase())) return false;
+  return !commands.some(({ text }) => text === wanted);
+}
+
 export function commandsOn(
   commands: readonly RecentCommand[],
   deviceId: string,

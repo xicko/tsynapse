@@ -144,6 +144,26 @@ describe('the memory', () => {
     expect(storage.getString(storageKeys.remoteMemory)).not.toContain('shell');
   });
 
+  test('brings forgotten commands back below newer ones, and never to another hub', () => {
+    const store = createRemoteStore();
+    for (const text of ['shell a', 'shell b', 'shell c']) {
+      store.getState().rememberCommand(text, 'phone');
+    }
+    const bringOneBack = store.getState().forgetCommand('shell b');
+    bringOneBack();
+    expect(texts(store.getState().commands)).toEqual(['shell c', 'shell b', 'shell a']);
+    const bringAllBack = store.getState().forgetCommands();
+    store.getState().rememberCommand('shell d', 'phone');
+    store.getState().rememberCommand('shell a', 'tablet');
+    bringAllBack();
+    expect(texts(store.getState().commands)).toEqual(['shell d', 'shell c', 'shell b', 'shell a']);
+    expect(store.getState().commands.at(-1)?.deviceIds).toEqual(['tablet']);
+    const bringBackElsewhere = store.getState().forgetCommands();
+    useAddress(other);
+    bringBackElsewhere();
+    expect(store.getState().commands).toEqual([]);
+  });
+
   test.each(['', '{', '7', 'null', '[]'])('that is broken counts as empty: "%s"', (saved) => {
     storage.set(storageKeys.remoteMemory, saved);
     expect(memoryOf(createRemoteStore())).toEqual(empty);
