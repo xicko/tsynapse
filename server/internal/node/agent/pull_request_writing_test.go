@@ -68,3 +68,22 @@ func TestWhatHoldsAMergeBackIsAnAnswer(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubIsToldToMergeLaterAndToLeaveIt(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	asked := nodelink.AgentPullRequestAsk{Directory: cloneOf(b.computer, "git@github.com:someone/shop.git"), Number: 12}
+	later := nodelink.AgentMergeAsk{AgentPullRequestAsk: asked, Head: "abc", Method: "squash"}
+	b.computer.GitHub(`{"data":{"repository":{"viewerPermission":"WRITE","pullRequest":{"id":"PR_1","state":"OPEN","headRefOid":"abc","mergeStateStatus":"BLOCKED","viewerCanEnableAutoMerge":true}},"change":{}}}`, 0)
+	for method, ask := range map[string]any{nodelink.MethodAgentMergeLater: later, nodelink.MethodAgentMergeNever: asked} {
+		var done nodelink.AgentPullRequestDone
+		if err := b.call(method, ask, &done); err != nil || done != (nodelink.AgentPullRequestDone{}) {
+			t.Errorf("%s gives %+v, %v", method, done, err)
+		}
+	}
+	later.Head = "old"
+	var done nodelink.AgentPullRequestDone
+	if err := b.call(nodelink.MethodAgentMergeLater, later, &done); err != nil || done.Hindrance != "moved" {
+		t.Errorf("a merge of an older commit gives %+v, %v", done, err)
+	}
+}

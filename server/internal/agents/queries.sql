@@ -869,6 +869,28 @@ INSERT INTO agent_github_changes (node_id, allowed_at) VALUES ($1, $2) ON CONFLI
 -- name: ForbidGitHubChanges :exec
 DELETE FROM agent_github_changes WHERE node_id = $1;
 
+-- name: MergeAgentPullWhenReady :exec
+INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, look_at, seen_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, sqlc.arg('now'), sqlc.arg('now'), sqlc.arg('now'))
+ON CONFLICT (project_id, number) DO UPDATE
+SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method,
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0;
+
+-- name: GetAgentPullMerge :one
+SELECT * FROM agent_pull_merges WHERE project_id = $1 AND number = $2;
+
+-- name: ListAgentPullMerges :many
+SELECT * FROM agent_pull_merges ORDER BY look_at;
+
+-- name: PlanAgentPullMerge :exec
+UPDATE agent_pull_merges SET look_at = $3, at_github = $4, refusals = $5, seen_at = $6 WHERE project_id = $1 AND number = $2;
+
+-- name: LookAtAgentPullMergesOf :exec
+UPDATE agent_pull_merges SET look_at = sqlc.arg('now') WHERE node_id = sqlc.arg('node_id');
+
+-- name: EndAgentPullMerge :exec
+DELETE FROM agent_pull_merges WHERE project_id = $1 AND number = $2;
+
 -- name: GetLastAgentRoom :one
 SELECT room_size FROM agent_sessions
 WHERE provider = sqlc.arg('provider') AND room_size > 0

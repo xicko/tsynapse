@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -76,6 +77,8 @@ func (s *Service) UseTrust(trust core.Trust) {
 func (s *Service) registerGitHubChanges(api huma.API) {
 	huma.Register(api, core.Operation("allow-github-changes", http.MethodPut, "/agent-github-changes/{nodeId}", tag, "Choose whether comments and merges may go to GitHub through a computer", http.StatusNoContent), s.allowGitHubChanges)
 	huma.Register(api, core.Operation("merge-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/merge", tag, "Merge a pull request, unless a rule of GitHub or a newer commit holds it back", http.StatusOK), s.mergePullRequest)
+	huma.Register(api, core.Operation("merge-agent-project-pull-request-when-ready", http.MethodPut, "/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready", tag, "Merge a pull request by itself, once its checks pass and nobody asks for more", http.StatusOK), s.mergeWhenReady)
+	huma.Register(api, core.Operation("merge-agent-project-pull-request-by-hand", http.MethodDelete, "/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready", tag, "No longer merge a pull request by itself", http.StatusNoContent), s.mergeByHand)
 	huma.Register(api, core.Operation("comment-agent-project-pull-request", http.MethodPost, "/agent-projects/{projectId}/pull-requests/{number}/comments", tag, "Write a comment on a pull request", http.StatusNoContent), s.commentOnPullRequest)
 }
 
@@ -88,6 +91,10 @@ func (s *Service) allowGitHubChanges(ctx context.Context, input *GitHubChangesIn
 		if err := s.queries.ForbidGitHubChanges(ctx, input.NodeID); err != nil {
 			return nil, fmt.Errorf("take back changes on GitHub: %w", err)
 		}
+		if err := s.queries.LookAtAgentPullMergesOf(ctx, store.LookAtAgentPullMergesOfParams{Now: s.now(), NodeID: input.NodeID}); err != nil {
+			return nil, fmt.Errorf("end the merges through a computer: %w", err)
+		}
+		s.expectMerges()
 		s.record(ctx, takeChangesAction, input.NodeID, core.Succeeded)
 		return &core.Empty{}, nil
 	}
@@ -111,9 +118,25 @@ func (s *Service) allowGitHubChanges(ctx context.Context, input *GitHubChangesIn
 
 func (s *Service) mergePullRequest(ctx context.Context, input *MergePullRequestInput) (*core.Output[AgentPullRequestDone], error) {
 	asked := input.Body
-	return s.changeOnGitHub(ctx, mergeAction, &input.PullRequestPathInput, asked.PullRequestPlace, nodelink.MethodAgentMergePullRequest, func(at nodelink.AgentPullRequestAsk) any {
+	projectID, err := projectIDFrom(input.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	release, err := s.holdPull(ctx, projectID, input.Number)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	done, err := s.changeOnGitHub(ctx, mergeAction, &input.PullRequestPathInput, asked.PullRequestPlace, nodelink.MethodAgentMergePullRequest, func(at nodelink.AgentPullRequestAsk) any {
 		return nodelink.AgentMergeAsk{AgentPullRequestAsk: at, Head: asked.Head, Method: asked.Method}
 	})
+	if err != nil || done.Body.Hindrance != "" {
+		return done, err
+	}
+	if err := s.queries.EndAgentPullMerge(context.WithoutCancel(ctx), store.EndAgentPullMergeParams{ProjectID: projectID, Number: input.Number}); err != nil {
+		s.logger.Warn("a pull request that is merged is still looked after", "pullRequest", input.Number, "error", err)
+	}
+	return done, nil
 }
 
 func (s *Service) commentOnPullRequest(ctx context.Context, input *CommentOnPullRequestInput) (*core.Empty, error) {
@@ -131,29 +154,41 @@ func (s *Service) commentOnPullRequest(ctx context.Context, input *CommentOnPull
 	}
 }
 
-func (s *Service) changeOnGitHub(ctx context.Context, action string, path *PullRequestPathInput, at PullRequestPlace, method string, askAt func(at nodelink.AgentPullRequestAsk) any) (*core.Output[AgentPullRequestDone], error) {
+func (s *Service) pullToChange(ctx context.Context, action string, path *PullRequestPathInput, at PullRequestPlace) (target string, err error) {
 	if _, err := callerOf(ctx); err != nil {
-		return nil, err
+		return "", err
 	}
 	projectID, err := projectIDFrom(path.ProjectID)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	places, err := s.placesOfProject(ctx, projectID)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if !slices.Contains(places, projectFolder{nodeID: at.NodeID, folder: at.Directory}) {
-		return nil, huma.Error404NotFound("the project is not in this folder of this computer")
+		return "", huma.Error404NotFound("the project is not in this folder of this computer")
 	}
-	target := fmt.Sprintf("%s %s#%d", at.NodeID, projectID, path.Number)
+	target = pullTarget(at.NodeID, projectID, path.Number)
 	isAllowed, err := s.queries.MayChangeGitHub(ctx, at.NodeID)
 	if err != nil {
-		return nil, fmt.Errorf("find out if a computer may write to GitHub: %w", err)
+		return "", fmt.Errorf("find out if a computer may write to GitHub: %w", err)
 	}
 	if !isAllowed {
 		s.record(ctx, action, target, core.Refused)
-		return nil, huma.Error403Forbidden("nobody allowed changes on GitHub through this computer yet")
+		return "", huma.Error403Forbidden("nobody allowed changes on GitHub through this computer yet")
+	}
+	return target, nil
+}
+
+func pullTarget(nodeID string, projectID uuid.UUID, number int64) string {
+	return fmt.Sprintf("%s %s#%d", nodeID, projectID, number)
+}
+
+func (s *Service) changeOnGitHub(ctx context.Context, action string, path *PullRequestPathInput, at PullRequestPlace, method string, askAt func(at nodelink.AgentPullRequestAsk) any) (*core.Output[AgentPullRequestDone], error) {
+	target, err := s.pullToChange(ctx, action, path, at)
+	if err != nil {
+		return nil, err
 	}
 	var done nodelink.AgentPullRequestDone
 	err = s.call(ctx, gitHubChangeTimeout, at.NodeID, method, askAt(nodelink.AgentPullRequestAsk{Directory: at.Directory, Number: path.Number}), &done)

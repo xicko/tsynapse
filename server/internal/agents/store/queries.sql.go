@@ -1205,6 +1205,20 @@ func (q *Queries) ElectAgentManagers(ctx context.Context) ([]uuid.UUID, error) {
 	return items, nil
 }
 
+const endAgentPullMerge = `-- name: EndAgentPullMerge :exec
+DELETE FROM agent_pull_merges WHERE project_id = $1 AND number = $2
+`
+
+type EndAgentPullMergeParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) EndAgentPullMerge(ctx context.Context, arg EndAgentPullMergeParams) error {
+	_, err := q.db.Exec(ctx, endAgentPullMerge, arg.ProjectID, arg.Number)
+	return err
+}
+
 const endScheduledAgentWork = `-- name: EndScheduledAgentWork :exec
 UPDATE agent_continuations AS work SET result = $1
 WHERE work.session_id = $2
@@ -2002,6 +2016,39 @@ func (q *Queries) GetAgentProjectFolder(ctx context.Context, arg GetAgentProject
 		&i.Main,
 		&i.Apart,
 		&i.ToldAt,
+	)
+	return i, err
+}
+
+const getAgentPullMerge = `-- name: GetAgentPullMerge :one
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, at_github, refusals, look_at, seen_at FROM agent_pull_merges WHERE project_id = $1 AND number = $2
+`
+
+type GetAgentPullMergeParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+func (q *Queries) GetAgentPullMerge(ctx context.Context, arg GetAgentPullMergeParams) (AgentPullMerge, error) {
+	row := q.db.QueryRow(ctx, getAgentPullMerge, arg.ProjectID, arg.Number)
+	var i AgentPullMerge
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Number,
+		&i.Title,
+		&i.NodeID,
+		&i.Directory,
+		&i.Head,
+		&i.Base,
+		&i.Method,
+		&i.Login,
+		&i.DeviceID,
+		&i.TurnedOnBy,
+		&i.TurnedOnAt,
+		&i.AtGithub,
+		&i.Refusals,
+		&i.LookAt,
+		&i.SeenAt,
 	)
 	return i, err
 }
@@ -4070,6 +4117,47 @@ func (q *Queries) ListAgentProjects(ctx context.Context, arg ListAgentProjectsPa
 			&i.AgentProject.ManagerChosen,
 			&i.AgentProject.CreatedAt,
 			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentPullMerges = `-- name: ListAgentPullMerges :many
+SELECT project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, at_github, refusals, look_at, seen_at FROM agent_pull_merges ORDER BY look_at
+`
+
+func (q *Queries) ListAgentPullMerges(ctx context.Context) ([]AgentPullMerge, error) {
+	rows, err := q.db.Query(ctx, listAgentPullMerges)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentPullMerge{}
+	for rows.Next() {
+		var i AgentPullMerge
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Number,
+			&i.Title,
+			&i.NodeID,
+			&i.Directory,
+			&i.Head,
+			&i.Base,
+			&i.Method,
+			&i.Login,
+			&i.DeviceID,
+			&i.TurnedOnBy,
+			&i.TurnedOnAt,
+			&i.AtGithub,
+			&i.Refusals,
+			&i.LookAt,
+			&i.SeenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -6755,6 +6843,20 @@ func (q *Queries) LockAgentTodo(ctx context.Context, id uuid.UUID) (AgentTodo, e
 	return i, err
 }
 
+const lookAtAgentPullMergesOf = `-- name: LookAtAgentPullMergesOf :exec
+UPDATE agent_pull_merges SET look_at = $1 WHERE node_id = $2
+`
+
+type LookAtAgentPullMergesOfParams struct {
+	Now    time.Time
+	NodeID string
+}
+
+func (q *Queries) LookAtAgentPullMergesOf(ctx context.Context, arg LookAtAgentPullMergesOfParams) error {
+	_, err := q.db.Exec(ctx, lookAtAgentPullMergesOf, arg.Now, arg.NodeID)
+	return err
+}
+
 const mayChangeGitHub = `-- name: MayChangeGitHub :one
 SELECT EXISTS (SELECT 1 FROM agent_github_changes WHERE node_id = $1)
 `
@@ -6788,6 +6890,47 @@ func (q *Queries) MeasureShownPictures(ctx context.Context, sessionID uuid.UUID)
 	var i MeasureShownPicturesRow
 	err := row.Scan(&i.ThisTurn, &i.SizeBytes)
 	return i, err
+}
+
+const mergeAgentPullWhenReady = `-- name: MergeAgentPullWhenReady :exec
+INSERT INTO agent_pull_merges (project_id, number, title, node_id, directory, head, base, method, login, device_id, turned_on_by, turned_on_at, look_at, seen_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $12)
+ON CONFLICT (project_id, number) DO UPDATE
+SET title = excluded.title, node_id = excluded.node_id, directory = excluded.directory, head = excluded.head, base = excluded.base, method = excluded.method,
+    login = excluded.login, device_id = excluded.device_id, turned_on_by = excluded.turned_on_by, turned_on_at = excluded.turned_on_at, look_at = excluded.look_at, seen_at = excluded.seen_at, refusals = 0
+`
+
+type MergeAgentPullWhenReadyParams struct {
+	ProjectID  uuid.UUID
+	Number     int64
+	Title      string
+	NodeID     string
+	Directory  string
+	Head       string
+	Base       string
+	Method     string
+	Login      string
+	DeviceID   string
+	TurnedOnBy string
+	Now        time.Time
+}
+
+func (q *Queries) MergeAgentPullWhenReady(ctx context.Context, arg MergeAgentPullWhenReadyParams) error {
+	_, err := q.db.Exec(ctx, mergeAgentPullWhenReady,
+		arg.ProjectID,
+		arg.Number,
+		arg.Title,
+		arg.NodeID,
+		arg.Directory,
+		arg.Head,
+		arg.Base,
+		arg.Method,
+		arg.Login,
+		arg.DeviceID,
+		arg.TurnedOnBy,
+		arg.Now,
+	)
+	return err
 }
 
 const moveAgentProjectFolders = `-- name: MoveAgentProjectFolders :exec
@@ -7252,6 +7395,31 @@ type PlaceAgentSessionsParams struct {
 
 func (q *Queries) PlaceAgentSessions(ctx context.Context, arg PlaceAgentSessionsParams) error {
 	_, err := q.db.Exec(ctx, placeAgentSessions, arg.ProjectID, arg.NodeID, arg.Directory)
+	return err
+}
+
+const planAgentPullMerge = `-- name: PlanAgentPullMerge :exec
+UPDATE agent_pull_merges SET look_at = $3, at_github = $4, refusals = $5, seen_at = $6 WHERE project_id = $1 AND number = $2
+`
+
+type PlanAgentPullMergeParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+	LookAt    time.Time
+	AtGithub  bool
+	Refusals  int32
+	SeenAt    time.Time
+}
+
+func (q *Queries) PlanAgentPullMerge(ctx context.Context, arg PlanAgentPullMergeParams) error {
+	_, err := q.db.Exec(ctx, planAgentPullMerge,
+		arg.ProjectID,
+		arg.Number,
+		arg.LookAt,
+		arg.AtGithub,
+		arg.Refusals,
+		arg.SeenAt,
+	)
 	return err
 }
 

@@ -5,6 +5,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
     viewerPermission
     viewerDefaultMergeMethod
     pullRequest(number: $number) {
+      id
       number
       title
       url
@@ -14,6 +15,18 @@ query ($owner: String!, $name: String!, $number: Int!) {
       mergeable
       mergeStateStatus
       isMergeQueueEnabled
+      viewerCanEnableAutoMerge
+      autoMergeRequest {
+        enabledAt
+      }
+      reviewRequests {
+        totalCount
+      }
+      reviewThreads(last: 100) {
+        nodes {
+          isResolved
+        }
+      }
       baseRefName
       headRefName
       headRefOid

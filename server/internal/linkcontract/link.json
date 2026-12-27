@@ -2007,14 +2007,28 @@
       "AgentMerge": {
         "additionalProperties": true,
         "properties": {
+          "askedReviews": {
+            "format": "int64",
+            "type": "integer"
+          },
           "command": {
             "$ref": "#/components/schemas/AgentMergeCommand"
           },
           "hindrance": {
             "type": "string"
           },
+          "later": {
+            "type": "boolean"
+          },
+          "mayLater": {
+            "type": "boolean"
+          },
           "method": {
             "type": "string"
+          },
+          "openDiscussions": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9560,6 +9574,58 @@
         }
       }
     },
+    "/agent.mergePullRequestLater": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentMergeAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.mergePullRequestNever": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPullRequestAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.openSite": {
       "post": {
         "requestBody": {
@@ -12052,7 +12118,9 @@
                   "auto",
                   "backup",
                   "battery",
+                  "behind",
                   "binary",
+                  "blocked",
                   "breaks_off",
                   "cable",
                   "cask",

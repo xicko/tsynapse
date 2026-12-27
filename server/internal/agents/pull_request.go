@@ -35,6 +35,8 @@ type AgentPullRequestAnswer struct {
 	Directory   string                 `json:"directory,omitempty" doc:"The folder of the project there, where an agent can go on with the pull request"`
 	MayChange   bool                   `json:"mayChange" doc:"Comments and merges through this computer were allowed once"`
 	PullRequest *AgentWholePullRequest `json:"pullRequest,omitempty"`
+
+	MergeWhenReady *AgentMergeWhenReady `json:"mergeWhenReady,omitempty" doc:"Missing when it cannot be turned on: the pull request is not open, the login may not merge, a command or a queue does it, or the computer runs an older version of tsyn"`
 }
 
 type AgentWholePullRequest struct {
@@ -113,6 +115,9 @@ func (s *Service) readPullRequest(ctx context.Context, input *PullRequestPathInp
 	answer.PullRequest = toWholePullRequest(*found.PullRequest)
 	if answer.MayChange, err = s.queries.MayChangeGitHub(ctx, at.nodeID); err != nil {
 		return nil, fmt.Errorf("find out if a computer may write to GitHub: %w", err)
+	}
+	if answer.MergeWhenReady, err = s.mergeOf(ctx, input, found.PullRequest); err != nil {
+		return nil, err
 	}
 	return &PrivateOutput[AgentPullRequestAnswer]{CacheControl: privateAnswer, Body: answer}, nil
 }

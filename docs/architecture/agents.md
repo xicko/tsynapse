@@ -72,6 +72,16 @@ What cannot be read counts as not done. The answer also names the conversations 
 
 `agent.push` sends one row of it to a new branch `unfinished/…` of its remote. The first answer only says what would go where, with a seal of exactly this work. The push needs that seal, so what changed since is shown again. **The node builds the commit in a private Git folder,** so the folder, its index and its branches stay as they are. The same work always makes the same commit and the same branch, so a second try does no harm. The commit asks the remote to run no builds. The files stay in their folder, so the node remembers a mark of the state that it pushed. The list says that a row was pushed until one of its files changes.
 
+### Merging when it is ready
+
+On the page of a pull request the switch **Merge when ready** merges it later, without another press. It belongs to that pull request and is off at first. Below it stand what it waits for, and which device turned it on. One message tells the end, and the row in `agent_pull_merges` goes with it.
+
+- **Where a rule of the repository holds the merge back** and the repository allows the automatic merge, `agent.mergePullRequestLater` turns that on. GitHub then merges by its rules, also while the computer is off. `agent.mergePullRequestNever` takes it back.
+- **Everywhere else the hub looks and merges,** through the computer of the project. It looks each minute while checks run or that computer is away, otherwise every five minutes, and not at all while no switch is on. One look costs one of the 5,000 points that GitHub gives a login each hour. So a merge waits for the computer.
+- **Ready means:** it is no draft and has no conflicts, each check passed, no review is asked for or wants changes, no discussion is open, and nothing changed for a minute.
+
+The switch needs **Comment and merge through** that computer, below the comments. A project with a merge command of its own has no use of it, because that command starts only by hand, and neither has a repository with a merge queue. [What ends it](../security-of-agents.md) stands with the rest about GitHub.
+
 ### Helpers
 
 A helper that an agent starts has a timeline of its own, and the session keeps one event for it. Claude Code sends the texts of helpers only with `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`. In Codex each helper is a thread. What is kept of helpers is limited, because they can do many times more than the agent itself.

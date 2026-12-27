@@ -76,6 +76,9 @@ func pageOf(about core.Message) string {
 	}
 	switch about.Category {
 	case "agents":
+		if project, number := one("/agents/pulls/", "projectId"), one("/", "pullRequest"); project != "" && number != "" {
+			return project + number
+		}
 		return cmp.Or(one("/agents/approvals/", "approvalId"), one("/agents/", "sessionId"), "/agents")
 	case "devices":
 		return cmp.Or(one("/devices/", "deviceId"), "/devices")

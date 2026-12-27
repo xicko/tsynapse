@@ -70,6 +70,7 @@ type Service struct {
 	promptsMoved  chan struct{}
 	projectsMoved chan struct{}
 	workMoved     chan struct{}
+	mergesMoved   chan struct{}
 	careful       sync.Map
 	queues        sync.Map
 	known         sync.Map
@@ -114,6 +115,7 @@ func New(dependencies core.Dependencies) *Service {
 		promptsMoved:  make(chan struct{}, 1),
 		projectsMoved: make(chan struct{}, 1),
 		workMoved:     make(chan struct{}, 1),
+		mergesMoved:   make(chan struct{}, 1),
 		live:          newLiveViews(),
 		crew:          newCrewBoard(),
 		mayUse:        dependencies.StillAllows,
@@ -133,6 +135,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.keepPlaced(ctx) })
 	group.Go(func() { s.keepTokensCounted(ctx) })
 	group.Go(func() { s.keepCleared(ctx) })
+	group.Go(func() { s.keepMerging(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()

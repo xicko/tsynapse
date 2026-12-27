@@ -212,6 +212,25 @@ type AgentProjectKey struct {
 	ProjectID uuid.UUID
 }
 
+type AgentPullMerge struct {
+	ProjectID  uuid.UUID
+	Number     int64
+	Title      string
+	NodeID     string
+	Directory  string
+	Head       string
+	Base       string
+	Method     string
+	Login      string
+	DeviceID   string
+	TurnedOnBy string
+	TurnedOnAt time.Time
+	AtGithub   bool
+	Refusals   int32
+	LookAt     time.Time
+	SeenAt     time.Time
+}
+
 type AgentSession struct {
 	ID                uuid.UUID
 	GroupID           *uuid.UUID

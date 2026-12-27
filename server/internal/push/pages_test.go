@@ -29,6 +29,8 @@ func TestEveryMessageLeadsToItsPage(t *testing.T) {
 	}{
 		{"agents", map[string]string{"sessionId": "s1", "approvalId": "a1"}, "/agents/approvals/a1"},
 		{"agents", map[string]string{"sessionId": "s1"}, "/agents/s1"},
+		{"agents", map[string]string{"projectId": "p1", "pullRequest": "12"}, "/agents/pulls/p1/12"},
+		{"agents", map[string]string{"pullRequest": "12"}, "/agents"},
 		{"devices", map[string]string{"deviceId": "nPHONE1CNTRL"}, "/devices/nPHONE1CNTRL"},
 		{"devices", nil, "/devices"},
 		{"files", map[string]string{"fileId": "f1"}, "/storage?open=f1"},

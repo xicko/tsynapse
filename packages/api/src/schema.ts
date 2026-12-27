@@ -799,6 +799,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Merge a pull request by itself, once its checks pass and nobody asks for more */
+    readonly put: operations['merge-agent-project-pull-request-when-ready'];
+    readonly post?: never;
+    /** No longer merge a pull request by itself */
+    readonly delete: operations['merge-agent-project-pull-request-by-hand'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -5099,6 +5117,31 @@ export interface components {
       /** @description What the project says that it does */
       readonly script: string;
     };
+    readonly AgentMergeWhenReady: {
+      /** @description GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would */
+      readonly atGitHub?: boolean;
+      /** @description The name of the device that turned it on */
+      readonly by?: string;
+      readonly on: boolean;
+      /** Format: date-time */
+      readonly since?: string;
+      /**
+       * @description What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written less than a minute ago. Missing when nothing is
+       * @enum {string}
+       */
+      readonly waitsFor?:
+        | 'draft'
+        | 'conflicts'
+        | 'checks_failed'
+        | 'checks_running'
+        | 'changes_wanted'
+        | 'review'
+        | 'discussions'
+        | 'behind'
+        | 'blocked'
+        | 'unknown'
+        | 'quiet';
+    };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
       readonly attachments?: readonly string[];
@@ -5412,6 +5455,8 @@ export interface components {
       readonly directory?: string;
       /** @description Comments and merges through this computer were allowed once */
       readonly mayChange: boolean;
+      /** @description Missing when it cannot be turned on: the pull request is not open, the login may not merge, a command or a queue does it, or the computer runs an older version of tsyn */
+      readonly mergeWhenReady?: components['schemas']['AgentMergeWhenReady'];
       /** @description The computer that asked GitHub, or the one with the obstacle */
       readonly nodeId?: string;
       /**
@@ -9972,6 +10017,7 @@ export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMerge = components['schemas']['AgentMerge'];
 export type AgentMergeCommand = components['schemas']['AgentMergeCommand'];
+export type AgentMergeWhenReady = components['schemas']['AgentMergeWhenReady'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
@@ -11910,6 +11956,72 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentPullRequestDone'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'merge-agent-project-pull-request-when-ready': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['MergePullRequestInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPullRequestDone'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'merge-agent-project-pull-request-by-hand': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+        readonly number: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

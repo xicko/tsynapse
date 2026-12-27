@@ -8,6 +8,8 @@ const (
 	MethodAgentPullRequestFiles = "agent.pullRequestFiles"
 	MethodAgentMergePullRequest = "agent.mergePullRequest"
 	MethodAgentCommentOnRequest = "agent.commentOnPullRequest"
+	MethodAgentMergeLater       = "agent.mergePullRequestLater"
+	MethodAgentMergeNever       = "agent.mergePullRequestNever"
 )
 
 const (
@@ -21,6 +23,8 @@ const (
 	MergeByRebase = "rebase"
 
 	MergeUnknown = "unknown"
+	MergeBlocked = "blocked"
+	MergeBehind  = "behind"
 
 	ReviewCommented = "commented"
 	ReviewDismissed = "dismissed"
@@ -83,6 +87,11 @@ type AgentMerge struct {
 	Method    string             `json:"method,omitempty"`
 	Hindrance string             `json:"hindrance,omitempty"`
 	Command   *AgentMergeCommand `json:"command,omitempty"`
+
+	MayLater        bool   `json:"mayLater,omitempty"`
+	Later           bool   `json:"later,omitempty"`
+	AskedReviews    int64  `json:"askedReviews,omitempty"`
+	OpenDiscussions *int64 `json:"openDiscussions,omitempty"`
 }
 
 type AgentMergeCommand struct {

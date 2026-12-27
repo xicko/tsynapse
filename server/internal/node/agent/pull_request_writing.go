@@ -22,7 +22,23 @@ var mergeMethods = map[github.Method]string{
 	github.ByCommit: nodelink.MergeByCommit, github.BySquash: nodelink.MergeBySquash, github.ByRebase: nodelink.MergeByRebase,
 }
 
+type merging func(program github.Program, ctx context.Context, repository github.Repository, number int64, head string, by github.Method) error
+
 func (e *Executor) mergePullRequest(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return e.mergeWith(ctx, body, github.Program.Merge)
+}
+
+func (e *Executor) mergePullRequestLater(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return e.mergeWith(ctx, body, github.Program.MergeLater)
+}
+
+func (e *Executor) mergePullRequestNever(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return e.writeToPullRequest(ctx, body, func(ctx context.Context, place onGitHub, number int64) error {
+		return place.program.MergeNever(ctx, place.repository, number)
+	})
+}
+
+func (e *Executor) mergeWith(ctx context.Context, body json.RawMessage, merge merging) (any, error) {
 	var asked nodelink.AgentMergeAsk
 	if err := json.Unmarshal(body, &asked); err != nil || asked.Head == "" {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the merge is not valid")
@@ -30,7 +46,7 @@ func (e *Executor) mergePullRequest(ctx context.Context, body json.RawMessage, _
 	for method, name := range mergeMethods {
 		if name == asked.Method {
 			return e.writeToPullRequest(ctx, body, func(ctx context.Context, place onGitHub, number int64) error {
-				return place.program.Merge(ctx, place.repository, number, asked.Head, method)
+				return merge(place.program, ctx, place.repository, number, asked.Head, method)
 			})
 		}
 	}

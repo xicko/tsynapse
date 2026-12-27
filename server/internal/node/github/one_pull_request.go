@@ -41,6 +41,11 @@ type Whole struct {
 	IsPublic  bool
 	MergesBy  Method
 	Hindrance Hindrance
+
+	MayMergeLater   bool
+	MergesLater     bool
+	AskedReviews    int64
+	OpenDiscussions int64
 }
 
 type CheckRun struct {
@@ -89,6 +94,16 @@ type wholeNode struct {
 
 	MergeStateStatus    string `json:"mergeStateStatus"`
 	IsMergeQueueEnabled bool   `json:"isMergeQueueEnabled"`
+
+	ID                       string         `json:"id"`
+	ViewerCanEnableAutoMerge bool           `json:"viewerCanEnableAutoMerge"`
+	AutoMergeRequest         *struct{}      `json:"autoMergeRequest"`
+	ReviewRequests           listed[any]    `json:"reviewRequests"`
+	ReviewThreads            listed[thread] `json:"reviewThreads"`
+}
+
+type thread struct {
+	IsResolved bool `json:"isResolved"`
 }
 
 type listed[T any] struct {
@@ -156,17 +171,16 @@ type review struct {
 	} `json:"comments"`
 }
 
-func (p Program) Read(ctx context.Context, repository Repository, number int64) (Whole, error) {
-	found, err := ask[struct {
-		rights
+type foundRepository struct {
+	rights
 
-		PullRequest *wholeNode `json:"pullRequest"`
-	}](ctx, p, pullRequestQuestion, numberVariables{Owner: repository.Owner, Name: repository.Name, Number: number})
+	PullRequest *wholeNode `json:"pullRequest"`
+}
+
+func (p Program) Read(ctx context.Context, repository Repository, number int64) (Whole, error) {
+	found, err := p.find(ctx, repository, number)
 	if err != nil {
 		return Whole{}, err
-	}
-	if found.PullRequest == nil {
-		return Whole{}, ErrNoPullRequest
 	}
 	whole := found.PullRequest.whole()
 	whole.IsPublic, whole.MergesBy = !found.IsPrivate, found.MergesBy
@@ -174,10 +188,28 @@ func (p Program) Read(ctx context.Context, repository Repository, number int64) 
 	return whole, nil
 }
 
+func (p Program) find(ctx context.Context, repository Repository, number int64) (*foundRepository, error) {
+	found, err := ask[foundRepository](ctx, p, pullRequestQuestion, numberVariables{Owner: repository.Owner, Name: repository.Name, Number: number})
+	if err != nil {
+		return nil, err
+	}
+	if found.PullRequest == nil {
+		return nil, ErrNoPullRequest
+	}
+	return found, nil
+}
+
 func (n *wholeNode) whole() Whole {
 	whole := Whole{
 		OpenPullRequest: n.open(), Head: n.HeadRefOid, IsFork: n.IsCrossRepository, Files: n.ChangedFiles, Body: n.Body,
 		CommitsInAll: n.Commits.TotalCount, RemarksInAll: n.Comments.TotalCount + n.Reviews.TotalCount,
+
+		MayMergeLater: n.ViewerCanEnableAutoMerge, MergesLater: n.AutoMergeRequest != nil, AskedReviews: n.ReviewRequests.TotalCount,
+	}
+	for _, one := range n.ReviewThreads.Nodes {
+		if !one.IsResolved {
+			whole.OpenDiscussions++
+		}
 	}
 	for _, head := range n.Head.Nodes {
 		contexts := head.Commit.StatusCheckRollup.Contexts

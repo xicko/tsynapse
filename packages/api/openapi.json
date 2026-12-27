@@ -2231,6 +2231,47 @@
         ],
         "type": "object"
       },
+      "AgentMergeWhenReady": {
+        "additionalProperties": false,
+        "properties": {
+          "atGitHub": {
+            "description": "GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would",
+            "type": "boolean"
+          },
+          "by": {
+            "description": "The name of the device that turned it on",
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "waitsFor": {
+            "description": "What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, and quiet that something was pushed or written less than a minute ago. Missing when nothing is",
+            "enum": [
+              "draft",
+              "conflicts",
+              "checks_failed",
+              "checks_running",
+              "changes_wanted",
+              "review",
+              "discussions",
+              "behind",
+              "blocked",
+              "unknown",
+              "quiet"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "AgentMessageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2966,6 +3007,10 @@
           "mayChange": {
             "description": "Comments and merges through this computer were allowed once",
             "type": "boolean"
+          },
+          "mergeWhenReady": {
+            "$ref": "#/components/schemas/AgentMergeWhenReady",
+            "description": "Missing when it cannot be turned on: the pull request is not open, the login may not merge, a command or a queue does it, or the computer runs an older version of tsyn"
           },
           "nodeId": {
             "description": "The computer that asked GitHub, or the one with the obstacle",
@@ -16524,6 +16569,113 @@
           }
         },
         "summary": "Merge a pull request, unless a rule of GitHub or a newer commit holds it back",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/pull-requests/{number}/merge-when-ready": {
+      "delete": {
+        "operationId": "merge-agent-project-pull-request-by-hand",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "No longer merge a pull request by itself",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "merge-agent-project-pull-request-when-ready",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergePullRequestInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPullRequestDone"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Merge a pull request by itself, once its checks pass and nobody asks for more",
         "tags": [
           "agents"
         ]
