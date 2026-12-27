@@ -1,13 +1,14 @@
 import { YStack } from 'tamagui';
 
 import { ChoiceGrid } from './choice-grid';
-import { clockText, partsOfClock, twoDigits } from './clock-text';
+import { clockText, lastMinute, partsOfClock, twoDigits } from './clock-text';
+import type { DayLimits } from './writings';
 import { Text } from '../../components/text';
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 const minutes = Array.from({ length: 12 }, (_, step) => step * 5);
 
-export type ClockProps = {
+export type ClockProps = DayLimits & {
   readonly label: string;
   readonly value: string | undefined;
   readonly disabled?: boolean;
@@ -20,12 +21,12 @@ type PartProps = {
   readonly label: string;
   readonly values: readonly number[];
   readonly chosen: number | undefined;
-  readonly disabled: boolean;
+  readonly isOff: (value: number) => boolean;
   readonly said: (value: number) => string;
   readonly onChoose: (value: number) => void;
 };
 
-function Part({ name, label, values, chosen, disabled, said, onChoose }: PartProps) {
+function Part({ name, label, values, chosen, isOff, said, onChoose }: PartProps) {
   return (
     <YStack gap="$1">
       <Text fontSize="$2" color="$textMuted" aria-hidden>
@@ -39,7 +40,7 @@ function Part({ name, label, values, chosen, disabled, said, onChoose }: PartPro
           value,
           text: twoDigits(value),
           said: said(value),
-          disabled,
+          disabled: isOff(value),
         }))}
         onChoose={onChoose}
       />
@@ -52,9 +53,14 @@ export function HoursAndMinutes({
   value,
   disabled = false,
   wholeHours = false,
+  earliest = '00:00',
+  latest = '23:59',
   onChange,
 }: ClockProps) {
   const { hour, minute } = partsOfClock(value);
+  const isOff = (first: string, last = first) => disabled || last < earliest || first > latest;
+  const choose = (time: string) =>
+    onChange(time < earliest ? earliest : time > latest ? latest : time);
   return (
     <YStack gap="$3">
       <Part
@@ -62,9 +68,11 @@ export function HoursAndMinutes({
         label={label}
         values={hours}
         chosen={hour}
-        disabled={disabled}
+        isOff={(one) =>
+          isOff(clockText({ hour: one, minute: 0 }), clockText({ hour: one, minute: lastMinute }))
+        }
         said={(one) => clockText({ hour: one, minute: minute ?? 0 })}
-        onChoose={(one) => onChange(clockText({ hour: one, minute: minute ?? 0 }))}
+        onChoose={(one) => choose(clockText({ hour: one, minute: minute ?? 0 }))}
       />
       {wholeHours ? null : (
         <Part
@@ -72,9 +80,9 @@ export function HoursAndMinutes({
           label={label}
           values={minutes}
           chosen={minute}
-          disabled={disabled}
+          isOff={(one) => isOff(clockText({ hour: hour ?? 0, minute: one }))}
           said={(one) => `${one} minutes past`}
-          onChoose={(one) => onChange(clockText({ hour: hour ?? 0, minute: one }))}
+          onChoose={(one) => choose(clockText({ hour: hour ?? 0, minute: one }))}
         />
       )}
     </YStack>

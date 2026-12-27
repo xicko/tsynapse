@@ -1,6 +1,7 @@
 export { ChooseDay } from './choose-day';
 export { ChooseDays } from './choose-days';
 export { ChooseMoment } from './choose-moment';
+export { ChooseMomentSpan } from './choose-moment-span';
 export { ChooseMonth } from './choose-month';
 export { ChooseDates, ChooseTimes } from './choose-span';
 export { ChooseHour, ChooseTime } from './choose-time';

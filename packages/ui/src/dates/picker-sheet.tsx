@@ -25,7 +25,8 @@ function PickerBody({ request, Choosing }: Opened) {
   const isTypedHere = !useShowsDialogs() && isTyped;
   const typed = useTypedValue({ writing, value, canBeEmpty, problemOf, onChange: setValue });
   const problem = value && problemOf?.(value);
-  const isReady = Boolean(value) && !problem;
+  const isEmptied = value === '' && canBeEmpty && Boolean(request.value);
+  const isReady = (Boolean(value) || isEmptied) && !problem;
   const finish = () => {
     if (isReady) close({ value });
   };
@@ -55,6 +56,7 @@ function PickerBody({ request, Choosing }: Opened) {
           setValue(next);
           if (closesAtOnce && next) close({ value: next });
         }}
+        onFinish={(next) => close({ value: next })}
       />
       <FieldNote hint={noteOf?.(value)} error={problem} />
       <SheetButtons>

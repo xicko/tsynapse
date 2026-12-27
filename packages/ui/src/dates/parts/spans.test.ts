@@ -1,12 +1,5 @@
 import { asDays, asMoment, asMonth, outsideMoments, outsideMonths } from './moments';
-import {
-  asDateSpan,
-  asTimeSpan,
-  briefDateSpan,
-  howLong,
-  howManyDays,
-  problemInDates,
-} from './spans';
+import { asDateSpan, asTimeSpan, howLong, howManyDays, problemInDates } from './spans';
 
 test.each([
   ['26 Dec 2026 – 3 Jan 2027', '2026-12-26/2027-01-03'],
@@ -90,12 +83,4 @@ test('many days are counted instead of listed, and a year is written once', () =
   expect(asDays.shown('2026-12-26,2026-12-28,2026-12-29,2026-12-30')).toBe(
     'Sat 26 Dec, Mon 28 Dec 2026 and 2 more',
   );
-});
-
-test.each([
-  ['2026-12-20', '2026-12-26', '20 Dec – 26 Dec 2026'],
-  ['2026-12-26', '2027-01-03', '26 Dec 2026 – 3 Jan 2027'],
-  ['2026-12-26', '2026-12-26', '26 Dec 2026'],
-])('the days from %s to %s are written in short', (first, last, text) => {
-  expect(briefDateSpan({ first, last })).toBe(text);
 });

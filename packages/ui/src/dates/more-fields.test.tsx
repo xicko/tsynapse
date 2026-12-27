@@ -6,6 +6,7 @@ import { WithSheets } from '../testing/sheets';
 import { DateSpanField, type DateSpan } from './date-span-field';
 import { DaysField } from './days-field';
 import { MomentField } from './moment-field';
+import { MomentSpanField, type MomentSpan } from './moment-span-field';
 import { MonthField } from './month-field';
 import { TimeSpanField, type TimeSpan } from './time-span-field';
 
@@ -137,4 +138,83 @@ test('a month closes with one press, and those outside cannot be pressed', async
   press('button', 'The year after');
   fireEvent.press(await screen.findByRole('radio', { name: 'February 2032' }));
   await waitFor(() => expect(told.mock.calls).toEqual([['2032-02']]));
+});
+
+describe('a span of moments', () => {
+  const now = '2031-12-27T09:20';
+  const day = { label: 'Yesterday', span: { from: '2031-12-26', until: '2031-12-26' } };
+
+  beforeEach(() => jest.useFakeTimers({ now: new Date(now), advanceTimers: true }));
+  afterEach(() => jest.useRealTimers());
+
+  async function openAt(end: string, first: MomentSpan) {
+    const told = jest.fn();
+    renderThemed(
+      <Held first={first} told={told}>
+        {(value, onChange) => (
+          <MomentSpanField
+            label="When"
+            value={value}
+            latest={now}
+            quick={[day]}
+            onChange={onChange}
+          />
+        )}
+      </Held>,
+    );
+    fireEvent.press(screen.getByRole('button', { name: `When, ${end}` }));
+    await screen.findByRole('button', { name: 'Done' });
+    return told;
+  }
+
+  test('has a time of day only when one is chosen, and an end that may stay open', async () => {
+    const told = await openAt('from: Any time', {});
+    expect(screen.getByRole('radio', { name: 'Add a time' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sunday, 28 December 2031' })).toBeDisabled();
+    press('button', 'Friday, 26 December 2031');
+    press('radio', 'Add a time');
+    fireEvent.press(await screen.findByRole('radio', { name: '18:00' }));
+    press('button', 'Done');
+    await waitFor(() => expect(told.mock.calls).toEqual([[{ from: '2031-12-26T18:00' }]]));
+    press('button', 'Take away from');
+    expect(told).toHaveBeenLastCalledWith({ from: undefined });
+  });
+
+  test('cannot end before it begins, or later than now', async () => {
+    const told = await openAt('until: Now', { from: '2031-12-26T18:30' });
+    expect(screen.getByRole('button', { name: 'Thursday, 25 December 2031' })).toBeDisabled();
+    press('button', 'Friday, 26 December 2031');
+    press('radio', 'Add a time');
+    expect(await screen.findByRole('radio', { name: '17:00' })).toBeDisabled();
+    press('radio', '18:00');
+    const [theDay, theHour] = await screen.findAllByRole('radio', { name: '18:30' });
+    expect(theDay).toBeChecked();
+    expect(theHour).toBeChecked();
+    press('radio', 'Fri 26 Dec 2031');
+    fireEvent.press(await screen.findByRole('button', { name: /^Today, Saturday, 27 December/ }));
+    press('radio', 'Add a time');
+    expect(await screen.findByRole('radio', { name: '10:00' })).toBeDisabled();
+    fireEvent.changeText(screen.getByLabelText('Write when, until, time'), '9:21');
+    expect(await screen.findByText('Not after 09:20')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Write when, until, time'), '9:07');
+    press('button', 'Done');
+    await waitFor(() =>
+      expect(told.mock.calls).toEqual([[{ from: '2031-12-26T18:30', until: '2031-12-27T09:07' }]]),
+    );
+  });
+
+  test('takes both ends from a shortcut and closes', async () => {
+    const told = await openAt('from: Any time', {});
+    press('button', 'Yesterday');
+    await waitFor(() => expect(told.mock.calls).toEqual([[day.span]]));
+    expect(await screen.findAllByText('Yesterday')).toHaveLength(2);
+  });
+
+  test('can be emptied from inside', async () => {
+    const told = await openAt('from: Friday, 26 December 2031', { from: '2031-12-26' });
+    const [, inside] = screen.getAllByRole('button', { name: 'Take away from' });
+    if (inside) fireEvent.press(inside);
+    press('button', 'Done');
+    await waitFor(() => expect(told.mock.calls).toEqual([[{}]]));
+  });
 });

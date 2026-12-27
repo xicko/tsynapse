@@ -1,6 +1,6 @@
 const hoursInHalfADay = 12;
 const lastHour = 23;
-const lastMinute = 59;
+export const lastMinute = 59;
 const typedClock = /^(\d{1,2})(?:[:.h]?(\d{2}))?\s*(am|pm)?$/i;
 
 export type Clock = { readonly hour: number; readonly minute: number };

@@ -21,6 +21,7 @@ export type ChoosingProps = {
   readonly value: string | undefined;
   readonly request: PickRequest;
   readonly onChange: (value: string | undefined) => void;
+  readonly onFinish: (value: string) => void;
 };
 
 export type Opened = {

@@ -21,7 +21,7 @@ type Ends = { readonly start: CalendarDate; readonly end: CalendarDate };
 
 const hasAPointer = Platform.OS === 'web';
 
-function lookInside(ends: Ends | null, day: CalendarDate): DayLook {
+export function lookInside(ends: Ends | null, day: CalendarDate): DayLook {
   if (!ends) return { chosen: false };
   const [fromFirst, toLast] = [day.compare(ends.start), ends.end.compare(day)];
   if (fromFirst < 0 || toLast < 0) return { chosen: false };

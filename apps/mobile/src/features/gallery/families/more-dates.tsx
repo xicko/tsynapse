@@ -2,6 +2,7 @@ import { DateSpanField, type DateSpan } from '@tsynapse/ui/dates/date-span-field
 import { DaysCalendar } from '@tsynapse/ui/dates/days-calendar';
 import { DaysField } from '@tsynapse/ui/dates/days-field';
 import { MomentField } from '@tsynapse/ui/dates/moment-field';
+import { MomentSpanField, type MomentSpan } from '@tsynapse/ui/dates/moment-span-field';
 import { MonthField } from '@tsynapse/ui/dates/month-field';
 import { Months } from '@tsynapse/ui/dates/months';
 import { SpanCalendar } from '@tsynapse/ui/dates/span-calendar';
@@ -14,6 +15,8 @@ const aMonth = '2026-12';
 const aMoment = '2026-12-26T07:30';
 const someDays = ['2026-12-23', '2026-12-26', '2026-12-28'];
 const someWeeks: DateSpan = { first: '2026-12-22', last: '2027-01-03' };
+const sinceThen: MomentSpan = { from: '2026-12-26T18:00' };
+const aWeek = { label: 'Christmas', span: { from: '2026-12-24', until: '2026-12-26' } };
 const aNight: TimeSpan = { from: '22:00', to: '07:00' };
 const always = 'a day is picked at once, so nothing is on its way';
 const saidAround = 'the field around it says what is wrong';
@@ -22,6 +25,19 @@ function OneMoment({ data }: ShownProps) {
   const [moment, setMoment] = useState<string | undefined>(aMoment);
   return (
     <MomentField canBeEmpty label="Start" hint={data.line} value={moment} onChange={setMoment} />
+  );
+}
+
+function SinceThen({ data }: ShownProps) {
+  const [span, setSpan] = useState(sinceThen);
+  return (
+    <MomentSpanField
+      label="Time range"
+      hint={data.line}
+      value={span}
+      quick={[aWeek]}
+      onChange={setSpan}
+    />
   );
 }
 
@@ -73,6 +89,25 @@ export const moreDates: Family['specimens'] = [
         <MomentField label="Start" error={data.problem} value={aMoment} onChange={nothingHappens} />
       ),
       empty: () => <MomentField label="Start" value={undefined} onChange={nothingHappens} />,
+    },
+  },
+  {
+    name: 'MomentSpanField',
+    Shown: SinceThen,
+    states: {
+      disabled: () => (
+        <MomentSpanField disabled label="Sent" value={sinceThen} onChange={nothingHappens} />
+      ),
+      busy: () => <MomentSpanField busy label="Sent" value={sinceThen} onChange={nothingHappens} />,
+      error: ({ data }) => (
+        <MomentSpanField
+          label="Sent"
+          error={data.problem}
+          value={sinceThen}
+          onChange={nothingHappens}
+        />
+      ),
+      empty: () => <MomentSpanField label="Sent" value={{}} onChange={nothingHappens} />,
     },
   },
   {

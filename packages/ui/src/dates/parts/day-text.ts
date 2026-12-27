@@ -6,6 +6,8 @@ const monthByNumber = /^(\d{4})[-/.](\d{1,2})$/;
 const monthByName = /^([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 const inWords = /^(?:[a-z]+,?\s+)?(\d{1,2})\.?\s+([a-z]{3,9})\.?,?\s+(\d{4})$/i;
 
+const oneDay = 24 * 60 * 60 * 1000;
+
 const padded = (value: number, length = 2) => String(value).padStart(length, '0');
 
 function dayOf(year: number, month: number, day: number): string | undefined {
@@ -63,6 +65,21 @@ export function monthText(year: number, month: number): string {
 export function thisMonth(): string {
   const now = new Date();
   return monthText(now.getFullYear(), now.getMonth() + 1);
+}
+
+export function dayText(time: Date): string {
+  return `${monthText(time.getFullYear(), time.getMonth() + 1)}-${padded(time.getDate())}`;
+}
+
+export function dayBefore(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - oneDay).toISOString().slice(0, 10);
+}
+
+export function nearDay(day: string, today: string): string {
+  if (day === today) return 'Today';
+  if (day === dayBefore(today)) return 'Yesterday';
+  const year = yearOf(day);
+  return year === yearOf(today) ? dayAndMonth(day) : `${dayAndMonth(day)} ${year}`;
 }
 
 export function parseMonth(text: string): string | undefined {

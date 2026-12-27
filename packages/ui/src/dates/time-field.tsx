@@ -15,15 +15,22 @@ const onlyHours = {
   problemOf: notAnHour,
 } as const;
 
-type TimeFieldProps = PickerFieldProps & { readonly wholeHours?: boolean };
+type TimeFieldProps = PickerFieldProps & {
+  readonly wholeHours?: boolean;
+  readonly nothing?: string;
+};
 
-export function TimeField({ wholeHours = false, ...field }: TimeFieldProps) {
+export function TimeField({
+  wholeHours = false,
+  nothing = 'No time chosen',
+  ...field
+}: TimeFieldProps) {
   return (
     <PickerField
       {...field}
       {...(wholeHours ? onlyHours : anyTime)}
       icon={Clock}
-      nothing="No time chosen"
+      nothing={nothing}
       inWords={asClock.shown}
     />
   );
