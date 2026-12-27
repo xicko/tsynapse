@@ -1,6 +1,8 @@
 package agenthooks
 
 import (
+	"fmt"
+	"math"
 	"os"
 
 	"github.com/shirou/gopsutil/v4/process"
@@ -19,5 +21,8 @@ func watchAgent() (isThere func() bool) {
 }
 
 func parentOf(id int) (int32, error) {
+	if id < 1 || id > math.MaxInt32 {
+		return 0, fmt.Errorf("%d is no process", id)
+	}
 	return (&process.Process{Pid: int32(id)}).Ppid()
 }
