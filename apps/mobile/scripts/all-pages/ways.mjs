@@ -7,6 +7,10 @@ const declared = /^(?=(?:export )?(?:async )?(?:const|function) )/m;
 const declaredName = /^(?:export )?(?:async )?(?:const|function) (\w+)/;
 const address = /['`](\/[a-z][^'`\s]*)['`]/g;
 const askedOfHub = /\bapi\.[A-Z]+\(\s*'[^']+'/g;
+const said = /\bt`([^`]+)`/g;
+const rowWithPage = /\btitle=\{t`([^`]+)`\}[^<]*?['`](\/[a-z][^'`\s]*)['`]/g;
+const pageWithTitle = /<Stack\.Screen\s+name="([^"]+)"(?:(?!<Stack\.Screen)[^])*/g;
+const layout = 'app/(hub)/_layout.tsx';
 
 const wordsIn = (text) => new Set(text.match(/\w+/g));
 const isComponent = (file) => file.endsWith('.tsx');
@@ -18,7 +22,7 @@ export function readSources(src) {
   return new Map(files.map((file) => [file, readFileSync(join(src, file), 'utf8')]));
 }
 
-export function linksOf(sources, routeOf) {
+function readerOf(sources) {
   const fileOf = (from, name) => {
     const path = name.startsWith('@/') ? name.slice(2) : normalize(join(dirname(from), name));
     return [`${path}.tsx`, `${path}.ts`].find((file) => sources.has(file));
@@ -49,14 +53,71 @@ export function linksOf(sources, routeOf) {
     const key = isComponent(file) ? file : `${file} ${name}`;
     if (seen.has(key)) return [];
     seen.add(key);
-    return partsOf(file, name).flatMap((part) => [
-      ...Array.from(part.replaceAll(askedOfHub, '').matchAll(address), ([, path]) =>
-        routeOf({ path }),
+    return partsOf(file, name).flatMap((part) => [part, ...reachedFrom(file, part, seen)]);
+  };
+  const reachedFrom = (file, part, seen = new Set()) =>
+    usedBy(file, part).flatMap((used) => visit(used, seen));
+
+  return { partsBehind: (file) => visit({ file }, new Set()), reachedFrom };
+}
+
+export function linksOf(sources, routeOf) {
+  const { partsBehind } = readerOf(sources);
+  return (file) =>
+    new Set(
+      partsBehind(file).flatMap((part) =>
+        Array.from(part.replaceAll(askedOfHub, '').matchAll(address), ([, path]) =>
+          routeOf({ path }),
+        ),
       ),
-      ...usedBy(file, part).flatMap((used) => visit(used, seen)),
+    );
+}
+
+const textsIn = (parts) =>
+  parts.flatMap((part) => Array.from(part.matchAll(said), ([, text]) => text));
+
+export function namesOnPages(sources, routeOf) {
+  const { partsBehind, reachedFrom } = readerOf(sources);
+  const linksIn = linksOf(sources, routeOf);
+  const titles = Array.from(sources.get(layout).matchAll(pageWithTitle), ([screen, name]) => ({
+    route: `/${name.replace(/\/index$/, '')}`,
+    names: textsIn([screen, ...reachedFrom(layout, screen)]),
+  }));
+  const known = new Map();
+  const read = (file) => {
+    const parts = partsBehind(file);
+    const links = linksIn(file);
+    return new Map([
+      ...textsIn(parts).map((name) => [name, undefined]),
+      ...titles
+        .filter(({ route }) => links.has(route))
+        .flatMap(({ route, names }) => names.map((name) => [name, route])),
+      ...parts.flatMap((part) =>
+        Array.from(part.matchAll(rowWithPage), ([, name, path]) => [name, routeOf({ path })]),
+      ),
     ]);
   };
-  return (file) => new Set(visit({ file }, new Set()));
+  return (file) => {
+    if (!known.has(file)) known.set(file, read(file));
+    return known.get(file);
+  };
+}
+
+export function brokenStep(way, start, namesOf) {
+  const between = way.match(/^(?:, then |, | > )/)[0];
+  let page = start;
+  let rest = way;
+  while (rest.startsWith(between)) {
+    rest = rest.slice(between.length);
+    const names = namesOf(page);
+    const [name] = Array.from(names.keys())
+      .filter((known) => rest.startsWith(known) && !/^\w/.test(rest.slice(known.length)))
+      .toSorted((one, other) => other.length - one.length);
+    if (name === undefined) return `${page} has no "${rest.slice(0, 40)}"`;
+    page = names.get(name) ?? page;
+    rest = rest.slice(name.length);
+  }
+  return undefined;
 }
 
 export function stepsFrom(starts, linksOfRoute) {

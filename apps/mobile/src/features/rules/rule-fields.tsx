@@ -159,7 +159,7 @@ function TagField({ draft, targets, problems, onChange }: RuleFieldsProps) {
   if (targets.tags?.length === 0) {
     return (
       <Nothing error={problems['trigger.tagId']}>
-        {t`There is no tag yet. Make one under Settings, NFC tags first.`}
+        {t`There is no tag yet. Make one on a phone first, under Settings, This phone, NFC tags.`}
       </Nothing>
     );
   }

@@ -34,7 +34,7 @@ export type UpdateText = {
   readonly canPress: boolean;
 };
 
-const howToMove = t`To move once: save what you need, uninstall this app, and install the one under Settings of the hub in your browser.`;
+const howToMove = t`To move once: save what you need, uninstall this app, and get the new one in your browser under Settings, This browser.`;
 
 const quiet = (text: string, canPress = false): UpdateText => ({
   text,

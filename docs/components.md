@@ -1,6 +1,6 @@
 # Shared components
 
-What every shared component keeps to, and where it lives. The tokens are in `packages/ui/src/theme`. Settings > Components in the app shows all of them, by category and with a search.
+What every shared component keeps to, and where it lives. The tokens are in `packages/ui/src/theme`. **Settings > About > Components** in the app shows all of them, by category and with a search.
 
 ## Where a component lives
 
@@ -41,7 +41,7 @@ Parts that only one family uses are in its folder `parts`. They need no example 
 
 ## The gallery
 
-Settings > Components has a page for each category, named by what one looks for. A component stands in one of them, and only the category that is open is loaded.
+**Settings > About > Components** has a page for each category, named by what one looks for. A component stands in one of them, and only the category that is open is loaded.
 
 A new component takes two steps, both in `apps/mobile/src/features/gallery`:
 

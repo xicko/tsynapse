@@ -32,7 +32,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
   const port = adbPortOf(device) ?? usualPort;
   const inTheApp = [
     t`Open tsynapse on ${phone}.`,
-    t`Go to Settings, then Background services, then Wireless ADB.`,
+    t`Go to Settings, then This phone, then Background services, then Wireless ADB.`,
   ];
   const overCable: Way = {
     title: t`Without root`,

@@ -9477,8 +9477,8 @@ msgstr "Төхөөрөмжүүд рүү очих"
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 #, fuzzy
-msgid "Go to Settings, then Background services, then Wireless ADB."
-msgstr "Тохиргоо, дараа нь Background үйлчилгээ, дараа нь Утасгүй ADB руу орно уу."
+msgid "Go to Settings, then This phone, then Background services, then Wireless ADB."
+msgstr "Тохиргоо, дараа нь Энэ утас, дараа нь Background үйлчилгээ, дараа нь Утасгүй ADB руу орно уу."
 
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #, fuzzy
@@ -21542,8 +21542,8 @@ msgstr "Ийм pull request алга"
 
 #: apps/mobile/src/features/rules/rule-fields.tsx
 #, fuzzy
-msgid "There is no tag yet. Make one under Settings, NFC tags first."
-msgstr "Одоогоор таг алга. Эхлээд Тохиргоо, NFC таг дотор нэгийг үүсгэнэ үү."
+msgid "There is no tag yet. Make one on a phone first, under Settings, This phone, NFC tags."
+msgstr "Одоогоор таг алга. Эхлээд утсан дээр Тохиргоо, Энэ утас, NFC таг дотор нэгийг үүсгэнэ үү."
 
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 #, fuzzy
@@ -22400,8 +22400,8 @@ msgstr "Хийх"
 
 #: apps/mobile/src/releases/update-texts.ts
 #, fuzzy
-msgid "To move once: save what you need, uninstall this app, and install the one under Settings of the hub in your browser."
-msgstr "Нэг удаа шилжихийн тулд хэрэгтэйгээ хадгалаад энэ аппыг устгана уу. Дараа нь хөтчөөрөө хабын Тохиргоог нээж, тэндхийн аппыг суулгана уу."
+msgid "To move once: save what you need, uninstall this app, and get the new one in your browser under Settings, This browser."
+msgstr "Нэг удаа шилжихийн тулд хэрэгтэйгээ хадгалаад энэ аппыг устгана уу. Дараа нь хөтчөөрөө Тохиргоо, Энэ хөтөч дотроос шинэ аппыг авна уу."
 
 #: apps/mobile/src/features/agents/artifacts/artifact-rows.tsx
 #, fuzzy

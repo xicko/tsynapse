@@ -7,9 +7,10 @@ import { emptyAnswer, fullAnswer } from './all-pages/answers.mjs';
 import { categories } from './all-pages/gallery.mjs';
 import { leftOut, onlyFromOutside, pages } from './all-pages/pages.mjs';
 import { failed, only } from './all-pages/rules.mjs';
-import { linksOf, readSources, stepsFrom } from './all-pages/ways.mjs';
+import { brokenStep, linksOf, namesOnPages, readSources, stepsFrom } from './all-pages/ways.mjs';
 
 const app = new URL('../src/app/', import.meta.url).pathname;
+const repository = new URL('../../../', import.meta.url).pathname;
 const notFound = '/+not-found';
 
 const fileOfRoute = new Map(
@@ -35,6 +36,15 @@ const changedTwice = {
   agentPolicies: 'the start of an agent offers to keep what was chosen there',
   agentPolicyExceptions: 'a computer that is gone has no page, so the list forgets its choice',
 };
+
+const wayInAText = /(?<!System )\bSettings((?:, | > )[^`\n]+)/g;
+const wayInADocument = /(?<!System )\bSettings( > [^\n]+)/g;
+const toldOutside = [
+  'README.md',
+  'docs/**/*.md',
+  'server/**/*.go',
+  'apps/desktop/src-tauri/src/**/*.rs',
+];
 
 const bodyOf = ({ body }) => JSON.parse(body);
 
@@ -81,6 +91,26 @@ test('every page is at most two steps from the bar or from the settings', () => 
     Object.keys(onlyFromOutside).filter((route) => steps.has(route)),
     [],
   );
+});
+
+test('a text that says the way to a setting names the pages as they are', () => {
+  const waysIn = (file, text, pattern) =>
+    Array.from(text.matchAll(pattern), ([, way]) => ({ file, way }));
+  const ways = [
+    ...Array.from(sources).flatMap(([file, text]) =>
+      waysIn(file, text.match(/\bt`[^`]*`/g)?.join('\n') ?? '', wayInAText),
+    ),
+    ...globSync(toldOutside, { cwd: repository }).flatMap((file) =>
+      waysIn(file, readFileSync(`${repository}${file}`, 'utf8'), wayInADocument),
+    ),
+  ];
+  assert.ok(ways.length > 20);
+  const namesOf = namesOnPages(sources, routeOf);
+  const wrong = ways.flatMap(({ file, way }) => {
+    const step = brokenStep(way, '/settings', (route) => namesOf(fileOfRoute.get(route)));
+    return step ? [`${file}: ${step}`] : [];
+  });
+  assert.deepEqual(wrong, []);
 });
 
 test('a setting of the hub is changed on one page', () => {
