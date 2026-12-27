@@ -22,6 +22,7 @@ export type JobDraft = {
   readonly nodeId: string | undefined;
   readonly folder: string;
   readonly line: string;
+  readonly does: string;
   readonly icon: IconName | undefined;
   readonly asksFirst: boolean | undefined;
   readonly wakes: boolean;
@@ -61,6 +62,7 @@ const noCommand = {
   nodeId: undefined,
   folder: '',
   line: '',
+  does: '',
   icon: undefined,
   asksFirst: undefined,
   wakes: true,
@@ -102,8 +104,11 @@ export function draftOf(job: Job): JobDraft {
   };
 }
 
+export const mayEndSomething = ({ line, does }: Pick<JobDraft, 'line' | 'does'>): boolean =>
+  mayDestroy(line) || mayDestroy(does);
+
 function commandOf(draft: JobDraft, problems: JobProblems): JobCommand {
-  const { nodeId = '', asksFirst = mayDestroy(draft.line), icon = guessIcon(draft.line) } = draft;
+  const { nodeId = '', asksFirst = mayEndSomething(draft), icon = guessIcon(draft.line) } = draft;
   const [line, folder] = [draft.line.trim(), draft.folder.trim()];
   if (!line) problems['parameters.command.line'] = 'Enter a command.';
   if (!nodeId) problems['parameters.command.nodeId'] = 'Choose a computer.';

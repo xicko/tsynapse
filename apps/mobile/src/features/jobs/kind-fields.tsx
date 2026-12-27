@@ -8,6 +8,7 @@ type KindFieldsProps = {
   readonly draft: JobDraft;
   readonly problems: JobProblems;
   readonly computerIsGiven: boolean;
+  readonly isNew: boolean;
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 

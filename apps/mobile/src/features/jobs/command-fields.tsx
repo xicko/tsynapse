@@ -8,13 +8,15 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { FolderCompletion } from '@/features/terminals/known-folders';
 
-import { commandIcons, guessIcon, iconNames, mayDestroy } from './commands';
-import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';
+import { commandIcons, guessIcon, iconNames } from './commands';
+import { FromProject } from './from-project';
+import { fieldLabels, mayEndSomething, type JobDraft, type JobProblems } from './job-draft';
 
 type CommandFieldsProps = {
   readonly draft: JobDraft;
   readonly problems: JobProblems;
   readonly computerIsGiven: boolean;
+  readonly isNew: boolean;
   readonly onChange: (part: Partial<JobDraft>, ...fields: readonly (keyof JobProblems)[]) => void;
 };
 
@@ -29,7 +31,7 @@ function Computers({
   draft: { nodeId },
   problems,
   onChange,
-}: Omit<CommandFieldsProps, 'computerIsGiven'>) {
+}: Omit<CommandFieldsProps, 'computerIsGiven' | 'isNew'>) {
   const nodes = useNodes();
   const { mayWake } = useSleepers();
   const hosts = hostsOf(nodes.data ?? [], mayWake);
@@ -87,11 +89,19 @@ function IconRow({ draft, onChange }: Pick<CommandFieldsProps, 'draft' | 'onChan
   );
 }
 
-export function CommandFields({ draft, problems, computerIsGiven, onChange }: CommandFieldsProps) {
+export function CommandFields({
+  draft,
+  problems,
+  computerIsGiven,
+  isNew,
+  onChange,
+}: CommandFieldsProps) {
   const { nodeId, folder, line, asksFirst } = draft;
-  const isGuess = asksFirst === undefined && mayDestroy(line);
+  const isGuess = asksFirst === undefined && mayEndSomething(draft);
   return (
     <>
+      {computerIsGiven ? null : <Computers draft={draft} problems={problems} onChange={onChange} />}
+      {isNew ? <FromProject draft={draft} onChange={onChange} /> : null}
       <TextBox
         {...plainTyping}
         label={fieldLabels['parameters.command.line']}
@@ -102,9 +112,8 @@ export function CommandFields({ draft, problems, computerIsGiven, onChange }: Co
         tallest={200}
         maxLength={4000}
         value={line}
-        onChangeText={(text) => onChange({ line: text }, 'parameters.command.line')}
+        onChangeText={(text) => onChange({ line: text, does: '' }, 'parameters.command.line')}
       />
-      {computerIsGiven ? null : <Computers draft={draft} problems={problems} onChange={onChange} />}
       <TextField
         {...plainTyping}
         label={fieldLabels['parameters.command.folder']}

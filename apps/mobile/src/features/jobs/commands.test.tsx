@@ -70,6 +70,7 @@ beforeEach(() => {
   mockAgrees.mockReset().mockResolvedValue(true);
   hub.answer('get', '/nodes', { items: [desk] });
   hub.answer('get', '/jobs', () => ({ items: jobs }));
+  hub.answer('get', '/terminal-projects', { complete: true, items: [] });
   hub.answer('get', '/jobs/{jobId}', () => jobs[0] ?? createJob());
   hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: runs }));
   hub.answer('post', '/jobs/{jobId}/runs', () => createRun({ status: 'running' }));
@@ -92,6 +93,51 @@ test('a command is saved on the page of its computer, with an icon and without a
     kind: 'command',
     schedule: '',
     parameters: { command: { nodeId: 'desk', line: 'docker compose restart', icon: 'restart' } },
+  });
+  await sheetToClose('New command');
+});
+
+test('a choice from a project fills the form, and what somebody typed stays', async () => {
+  hub.answer('get', '/terminal-projects', {
+    complete: true,
+    items: [
+      {
+        folder: '/projects/shop',
+        tasks: [
+          { name: 'clean', line: 'pnpm run clean', does: 'rm -rf dist' },
+          { name: 'test', line: 'pnpm run test', does: 'vitest run' },
+        ],
+      },
+    ],
+  });
+  const pick = async (name: string, detail: string) => {
+    fireEvent.press(await screen.findByRole('button', { name: /^From a project, / }));
+    fireEvent.press(await screen.findByRole('radio', { name: `${name}, ${detail}` }));
+    await sheetToClose(detail);
+  };
+  const ask = () => screen.getByRole('switch', { name: /^Ask before it runs/ });
+  showComputer();
+  await openForm();
+  await pick('clean', 'shop · rm -rf dist');
+  expect(screen.getByLabelText('Name')).toHaveDisplayValue('shop: clean');
+  expect(ask()).toBeChecked();
+  await pick('test', 'shop · vitest run');
+  expect(screen.getByLabelText('Name')).toHaveDisplayValue('shop: test');
+  expect(ask()).not.toBeChecked();
+  fill('Name', 'Tidy up');
+  await pick('clean', 'shop · rm -rf dist');
+  await press('Save');
+  expect(await screen.findByText('Tidy up saved')).toBeOnTheScreen();
+  expect(sent('POST')[0]?.body).toMatchObject({
+    parameters: {
+      command: {
+        nodeId: 'desk',
+        line: 'pnpm run clean',
+        folder: '/projects/shop',
+        icon: 'clean',
+        asksFirst: true,
+      },
+    },
   });
   await sheetToClose('New command');
 });

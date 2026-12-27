@@ -10,6 +10,7 @@ export const jobKeys = {
     runId,
     isRunning,
   ],
+  projects: (nodeId: string) => ['jobs', 'projects', nodeId],
   stop: (runId: string) => ['jobs', 'stop', runId],
   allow: (jobId: string) => ['jobs', 'allow', jobId],
   enable: ['jobs', 'enable'],
