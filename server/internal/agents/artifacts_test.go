@@ -81,7 +81,7 @@ func TestEverythingThatAnAgentLeavesIsInOneList(t *testing.T) {
 	if left[0].FileName != "plan.md" || left[0].Address != notesPath || left[0].Sequence != 4 || left[1].ContentID != picture || left[2].ContentID != page {
 		t.Fatalf("the list is %+v", left)
 	}
-	b.reviews(map[string]any{"ids": []string{left[2].ID}})
+	b.reviews(map[string]any{"contentIds": []string{page}})
 	b.wantLeft(session.ID, "document My notes new", "picture The page now new", "page The plan")
 	b.deliver(session.ID, naming(3, named("/home/me/later.html", "Later", "later")))
 	b.reviews(map[string]any{"sessionId": session.ID, "through": left[0].ID})

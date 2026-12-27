@@ -1,17 +1,27 @@
 # Pages, pictures and web pages that an agent shows
 
-An agent can show an HTML page instead of a long text, a picture, or a web page that it runs. What each of them may not do is in [security.md](../security-of-agents.md#pages-of-an-agent).
+An agent can show an HTML page or a Markdown document instead of a long text, a picture, or a web page that it runs. What each of them may not do is in [security.md](../security-of-agents.md#pages-of-an-agent).
 
 ## Pages
 
-- **How they arrive:** the agent uses the tool `show_page`, or its answer names an HTML file, which the hub then fetches from the computer. The content lies on the disk of the hub like every attachment and goes with the output of the session.
+- **How they arrive:** the agent uses the tool `show_page`, or its answer names an HTML or Markdown file, which the hub then fetches from the computer. The content lies on the disk of the hub like every attachment and goes with the output of the session.
 - **Two addresses:** `GET /agent-pages/{pageId}/view` is a small page of the hub with one frame, and `…/document` is the page of the agent for that frame. It needs an address of its own, because its links to its own parts (`#second`) would leave a page that is written into the frame.
 - **A page can offer a text.** The hub replaces `navigator.clipboard.writeText` inside the page, which the copy buttons of such pages call already. The app shows the text, and a press puts it into the message field.
+- **A Markdown document is no page.** The app draws its text like an answer, without a web view. For an app from before, the locked view shows it as plain text.
 - **HTML files in Files and in attachments** open in the same view (`features/page-view`, `server/internal/lockedpage`). Without the hub there is no locked view. The app then offers to open the copy on the phone in another app.
 
 ## Pictures
 
 The tool `show_picture` takes a file from the folder of the session and one line about it. The hub finds the type in the bytes. Every picture has the same height in the chat, so that nothing moves when it arrives.
+
+## What an agent left
+
+The tab Artifacts of a session lists its pages, documents, pictures and sent files, with a mark until somebody opened them on any device. The hub keeps one row for each in `agent_artifacts`, with its place in the chat and never its content.
+
+- **What counts when an answer only names it:** an HTML or Markdown file that was written since the program of the session began, and that Git does not count as a file of a repository. Those belong to the changes. The computer decides this (`node/agent/named_files.go`), because only it sees the file.
+- **A new version** has another checksum. It moves to the top and is to review again. The same file named once more changes nothing.
+- **What only a worker names** is for its manager and has no mark. What it shows with a tool has one.
+- **Seen in the chat** counts for a picture, after a second on the screen.
 
 ## Web pages that an agent runs
 

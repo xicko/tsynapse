@@ -43,9 +43,10 @@ type ListArtifactsInput struct {
 
 type ReviewArtifactsInput struct {
 	Body struct {
-		IDs       []string `json:"ids,omitempty" nullable:"false" maxItems:"200" doc:"These"`
-		SessionID string   `json:"sessionId,omitempty" format:"uuid" doc:"Everything of this session, together with through"`
-		Through   string   `json:"through,omitempty" format:"uuid" doc:"The newest one that the owner saw in the list. What came after it stays to review"`
+		IDs        []string `json:"ids,omitempty" nullable:"false" maxItems:"200" doc:"These"`
+		ContentIDs []string `json:"contentIds,omitempty" nullable:"false" maxItems:"200" doc:"The ones with these pages, documents or pictures"`
+		SessionID  string   `json:"sessionId,omitempty" format:"uuid" doc:"Everything of this session, together with through"`
+		Through    string   `json:"through,omitempty" format:"uuid" doc:"The newest one that the owner saw in the list. What came after it stays to review"`
 	}
 }
 
@@ -78,8 +79,12 @@ func (s *Service) reviewArtifacts(ctx context.Context, input *ReviewArtifactsInp
 	if err != nil {
 		return nil, err
 	}
+	contentIDs, err := core.ParseIDs("body.contentIds", input.Body.ContentIDs)
+	if err != nil {
+		return nil, err
+	}
 	now := s.now()
-	wanted := store.ReviewAgentArtifactsParams{ReviewedAt: &now, Ids: ids}
+	wanted := store.ReviewAgentArtifactsParams{ReviewedAt: &now, Ids: ids, ContentIds: contentIDs}
 	if (input.Body.SessionID == "") != (input.Body.Through == "") {
 		return nil, huma.Error422UnprocessableEntity("a session needs the newest one that was seen")
 	}

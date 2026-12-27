@@ -18,6 +18,7 @@ import { sequenceOf } from '../agent-routes';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { isOfWorkerIn } from '../approvals/new-requests';
 import { WaitingCard } from '../approvals/waiting-card';
+import { ChatAndArtifacts } from '../artifacts/chat-and-artifacts';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { PagesOf } from '../pages/pages-of';
@@ -70,58 +71,69 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
         <PageWithBar head={<PageTitle>{revealHidden(session.title)}</PageTitle>}>
-          <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
-            <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
-            <ProjectLine session={session} />
-            <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
-            <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
-              <QuoteInto draftName={sessionDraft(session.id)}>
-                <PagesOf sessionId={session.id}>
-                  <SessionTimeline
-                    key={from ?? 'end'}
+          <PagesOf sessionId={session.id}>
+            <ChatAndArtifacts
+              session={session}
+              chat={(isShown) => (
+                <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
+                  <SessionSummary
                     session={session}
-                    standsStill={standstill !== undefined}
-                    from={from}
+                    computer={name}
+                    standstill={standstill}
+                    now={now}
                   />
-                </PagesOf>
-              </QuoteInto>
-            </View>
-            <BottomBar
-              above={
-                <>
-                  <PhoneOfSession session={session} />
-                  <RunningSites session={session} computer={name} />
-                  {away ? (
-                    <Notice
-                      title={`${name} is not connected`}
-                      message="The agent may still work there. What it does shows up when the computer is back."
-                    />
-                  ) : null}
-                  {!isOff && isPaused(session.nodeId) ? <PausedHere computer={name} /> : null}
-                  {isOff && (away || hasWaiting) ? (
-                    <WakeOffer
-                      computer={computer}
-                      inGap="$2"
-                      then="What you send meanwhile waits for it."
-                    />
-                  ) : null}
-                  <SharedTask session={session} />
-                  <AskAgain session={session} />
-                  <LaterMessages sessionId={session.id} />
-                  <WaitingMessages session={session} computer={name} />
-                  <QueuedMessages session={session} computer={name} away={away} />
-                  <PlannedPrompts session={session} />
-                </>
-              }
-              urgent={<WaitingCard approval={approval} />}
-            >
-              {session.worktree?.removed ? (
-                <WorktreeGone session={session} />
-              ) : (
-                <Composer session={session} computer={name} />
+                  <ProjectLine session={session} />
+                  <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
+                  <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
+                    <QuoteInto draftName={sessionDraft(session.id)}>
+                      <SessionTimeline
+                        key={from ?? 'end'}
+                        session={session}
+                        standsStill={standstill !== undefined}
+                        from={from}
+                        isShown={isShown}
+                      />
+                    </QuoteInto>
+                  </View>
+                  <BottomBar
+                    urgent={<WaitingCard approval={approval} />}
+                    above={
+                      <>
+                        <PhoneOfSession session={session} />
+                        <RunningSites session={session} computer={name} />
+                        {away ? (
+                          <Notice
+                            title={`${name} is not connected`}
+                            message="The agent may still work there. What it does shows up when the computer is back."
+                          />
+                        ) : null}
+                        {!isOff && isPaused(session.nodeId) ? <PausedHere computer={name} /> : null}
+                        {isOff && (away || hasWaiting) ? (
+                          <WakeOffer
+                            computer={computer}
+                            inGap="$2"
+                            then="What you send meanwhile waits for it."
+                          />
+                        ) : null}
+                        <SharedTask session={session} />
+                        <AskAgain session={session} />
+                        <LaterMessages sessionId={session.id} />
+                        <WaitingMessages session={session} computer={name} />
+                        <QueuedMessages session={session} computer={name} away={away} />
+                        <PlannedPrompts session={session} />
+                      </>
+                    }
+                  >
+                    {session.worktree?.removed ? (
+                      <WorktreeGone session={session} />
+                    ) : (
+                      <Composer session={session} computer={name} />
+                    )}
+                  </BottomBar>
+                </SuggestionArea>
               )}
-            </BottomBar>
-          </SuggestionArea>
+            />
+          </PagesOf>
         </PageWithBar>
       </AttachArea>
     </RestsUnseen>
@@ -145,9 +157,9 @@ export function SessionPage({ sessionId }: { readonly sessionId: string }) {
 }
 
 export function SessionScreen() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  const { sessionId, view } = useLocalSearchParams<{ sessionId: string; view?: string }>();
   return (
-    <BesideList list="/agents" itemId={sessionId}>
+    <BesideList list="/agents" itemId={sessionId} view={view}>
       <SessionPage sessionId={sessionId} />
     </BesideList>
   );

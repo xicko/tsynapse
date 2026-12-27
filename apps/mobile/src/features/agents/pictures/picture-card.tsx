@@ -1,7 +1,8 @@
 import { FileImage } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
 import { scale, Text } from '@tsynapse/ui';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
+import { View as Frame } from 'react-native';
 import { View, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
@@ -10,6 +11,7 @@ import { PictureViewer } from '@/features/files/view/picture-viewer';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { clockTime } from '@/time/format-time';
 
+import { useSeenInChat } from '../artifacts/to-review';
 import { attachmentAddress, isShown } from '../attachments/attachment';
 import { revealHidden } from '../text/plain-text';
 
@@ -25,46 +27,52 @@ export function PictureCard({ event, now }: PictureCardProps) {
   const { text = '', attachments: [content] = [], at } = event;
   const about = revealHidden(text);
   const isThere = content !== undefined && isShown(content.mediaType);
+  const card = useRef<ComponentRef<typeof Frame>>(null);
+  useSeenInChat(card, isThere && !broken ? content.id : undefined);
   const address = isThere ? attachmentAddress(hubAddress, content.id) : undefined;
   const from = isThere ? 'Picture from the agent' : 'Picture from the agent, no longer on the hub';
   return (
-    <YStack gap="$2" maxW={widest}>
-      {address ? (
-        <View
-          {...reachable}
-          role="button"
-          aria-label={broken ? `Get the picture again: ${about}` : `Look at the picture: ${about}`}
-          height={height}
-          rounded="$4"
-          borderWidth="$line.hairline"
-          borderColor="$borderColor"
-          bg="$field"
-          overflow="hidden"
-          items="center"
-          justify="center"
-          gap="$2"
-          cursor="pointer"
-          onPress={() => (broken ? setBroken(false) : setOpen(true))}
-        >
-          <FileImage size="$icon.large" color="$textMuted" />
-          {broken ? (
-            <Text fontSize="$2" color="$textMuted">
-              Could not get the picture. Press to try again.
-            </Text>
-          ) : (
-            <Picture address={address} label="" fit="contain" onFailed={() => setBroken(true)} />
-          )}
-        </View>
-      ) : null}
-      <YStack gap="$1">
-        <Text fontSize="$3">{about}</Text>
-        <Text fontSize="$1" color="$textMuted">
-          {`${from} · ${clockTime(at, now)}`}
-        </Text>
+    <Frame ref={card}>
+      <YStack gap="$2" maxW={widest}>
+        {address ? (
+          <View
+            {...reachable}
+            role="button"
+            aria-label={
+              broken ? `Get the picture again: ${about}` : `Look at the picture: ${about}`
+            }
+            height={height}
+            rounded="$4"
+            borderWidth="$line.hairline"
+            borderColor="$borderColor"
+            bg="$field"
+            overflow="hidden"
+            items="center"
+            justify="center"
+            gap="$2"
+            cursor="pointer"
+            onPress={() => (broken ? setBroken(false) : setOpen(true))}
+          >
+            <FileImage size="$icon.large" color="$textMuted" />
+            {broken ? (
+              <Text fontSize="$2" color="$textMuted">
+                Could not get the picture. Press to try again.
+              </Text>
+            ) : (
+              <Picture address={address} label="" fit="contain" onFailed={() => setBroken(true)} />
+            )}
+          </View>
+        ) : null}
+        <YStack gap="$1">
+          <Text fontSize="$3">{about}</Text>
+          <Text fontSize="$1" color="$textMuted">
+            {`${from} · ${clockTime(at, now)}`}
+          </Text>
+        </YStack>
+        {open && address ? (
+          <PictureViewer address={address} name={about} onClose={() => setOpen(false)} />
+        ) : null}
       </YStack>
-      {open && address ? (
-        <PictureViewer address={address} name={about} onClose={() => setOpen(false)} />
-      ) : null}
-    </YStack>
+    </Frame>
   );
 }

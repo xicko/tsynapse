@@ -8488,6 +8488,8 @@ export interface components {
       readonly to?: string;
     };
     readonly ReviewArtifactsInputBody: {
+      /** @description The ones with these pages, documents or pictures */
+      readonly contentIds?: readonly string[];
       /** @description These */
       readonly ids?: readonly string[];
       /**

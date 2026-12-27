@@ -11005,6 +11005,14 @@
       "ReviewArtifactsInputBody": {
         "additionalProperties": false,
         "properties": {
+          "contentIds": {
+            "description": "The ones with these pages, documents or pictures",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
           "ids": {
             "description": "These",
             "items": {

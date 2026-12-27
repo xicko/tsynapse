@@ -7144,13 +7144,14 @@ func (q *Queries) ReviewAgentArtifactAt(ctx context.Context, arg ReviewAgentArti
 const reviewAgentArtifacts = `-- name: ReviewAgentArtifacts :many
 UPDATE agent_artifacts SET reviewed_at = $1
 WHERE reviewed_at IS NULL
-    AND (id = ANY($2::uuid[]) OR session_id = $3 AND id <= $4)
+    AND (id = ANY($2::uuid[]) OR content_id = ANY($3::uuid[]) OR session_id = $4 AND id <= $5)
 RETURNING session_id
 `
 
 type ReviewAgentArtifactsParams struct {
 	ReviewedAt *time.Time
 	Ids        []uuid.UUID
+	ContentIds []uuid.UUID
 	SessionID  *uuid.UUID
 	Through    *uuid.UUID
 }
@@ -7159,6 +7160,7 @@ func (q *Queries) ReviewAgentArtifacts(ctx context.Context, arg ReviewAgentArtif
 	rows, err := q.db.Query(ctx, reviewAgentArtifacts,
 		arg.ReviewedAt,
 		arg.Ids,
+		arg.ContentIds,
 		arg.SessionID,
 		arg.Through,
 	)

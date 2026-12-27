@@ -1,4 +1,4 @@
-import { ChevronRight, PanelsTopLeft } from '@tamagui/lucide-icons';
+import { ChevronRight, FileText, PanelsTopLeft } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { View, XStack, YStack } from 'tamagui';
@@ -17,8 +17,11 @@ export function PageCard({ event, now }: PageCardProps) {
   const pages = usePages();
   const { text = '', attachments: [content] = [], at } = event;
   const title = revealHidden(text);
+  const isDocument = content?.mediaType === 'text/markdown';
+  const from = isDocument ? 'Document from the agent' : 'Page from the agent';
+  const Icon = isDocument ? FileText : PanelsTopLeft;
   const facts = content
-    ? ['Page from the agent', formatBytes(content.sizeBytes), clockTime(at, now)]
+    ? [from, formatBytes(content.sizeBytes), clockTime(at, now)]
     : ['Page from the agent, no longer on the hub', clockTime(at, now)];
   return (
     <CardButton
@@ -27,7 +30,7 @@ export function PageCard({ event, now }: PageCardProps) {
     >
       <XStack items="center" gap="$3">
         <View shrink={0}>
-          <PanelsTopLeft size="$icon.large" color="$textMuted" />
+          <Icon size="$icon.large" color="$textMuted" />
         </View>
         <YStack flex={1} minW={0} gap="$1">
           <Text fontWeight="600" numberOfLines={2}>

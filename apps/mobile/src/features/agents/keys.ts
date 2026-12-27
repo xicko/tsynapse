@@ -57,6 +57,8 @@ export const agentKeys = {
     at ?? 'end',
   ],
   goOnWith: (nodeId: string, id: string) => ['agents', 'go-on-with', nodeId, id],
+  artifacts: (sessionId: string) => ['agents', 'session', sessionId, 'artifacts'],
+  reviewArtifacts: ['agents', 'review-artifacts'],
   opinions: (sessionId: string) => ['agents', 'session', sessionId, 'opinions'],
   opinionChoices: (sessionId: string, about: object) => [
     'agents',
@@ -88,6 +90,7 @@ export const agentKeys = {
   ],
   helper: (sessionId: string, helperId: string) => ['agents', 'helper', sessionId, helperId],
   page: (pageId: string) => ['agents', 'page', pageId],
+  document: (pageId: string) => ['agents', 'document', pageId],
   givePage: (pageId: string) => ['agents', 'give-page', pageId],
   pageAt: (sessionId: string, address: string) => ['agents', 'page-at', sessionId, address],
   sites: (sessionId: string) => ['agents', 'sites', sessionId],

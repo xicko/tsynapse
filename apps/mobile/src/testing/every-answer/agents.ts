@@ -45,6 +45,7 @@ export const session = sessionOf(ids.session, 'Fix the checkout', {
   },
   opinions: 1,
   helpers: 1,
+  artifacts: { count: 4, toReview: 2 },
   tasks: {
     total: 3,
     done: 1,

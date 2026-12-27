@@ -39,6 +39,7 @@ type SessionTimelineProps = {
   readonly session: AgentSession;
   readonly standsStill: boolean;
   readonly from?: number | undefined;
+  readonly isShown?: boolean | undefined;
 };
 
 type OutputProps = SessionTimelineProps & {
@@ -59,7 +60,7 @@ function latestLabel(unseen: number, full: boolean): string {
   return full ? `${unseen}+ new` : `${unseen} new`;
 }
 
-function Output({ session, standsStill, from, timeline, end }: OutputProps) {
+function Output({ session, standsStill, from, isShown = true, timeline, end }: OutputProps) {
   const { events, pageStarts, earlier, caughtUp, full } = timeline;
   const live = useLive(session, events);
   useForgetEarlier(earlier, end);
@@ -70,7 +71,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const newsAfter = useNewsLine(session, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
-  const looked = useLooking(session, newest, visible && focused && following);
+  const looked = useLooking(session, newest, isShown && visible && focused && following);
   const unseen = Math.max(0, newest - looked);
   const hasHelpers = events.some(({ helperId }) => helperId);
   const { data: helpers } = useHelpers(session.id, hasHelpers);
@@ -145,7 +146,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   );
 }
 
-export function SessionTimeline({ session, standsStill, from }: SessionTimelineProps) {
+export function SessionTimeline({ session, standsStill, from, isShown }: SessionTimelineProps) {
   const end = useFollowEnd(from === undefined);
   const source = useMemo(() => eventsOfSession(session.id), [session.id]);
   const timeline = useTimeline(source, end.isFollowing, from);
@@ -167,6 +168,7 @@ export function SessionTimeline({ session, standsStill, from }: SessionTimelineP
                 session={session}
                 standsStill={standsStill}
                 from={from}
+                isShown={isShown}
                 timeline={timeline}
                 end={end}
               />

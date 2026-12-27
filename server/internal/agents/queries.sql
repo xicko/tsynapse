@@ -1445,7 +1445,7 @@ GROUP BY session_id;
 -- name: ReviewAgentArtifacts :many
 UPDATE agent_artifacts SET reviewed_at = sqlc.arg('reviewed_at')
 WHERE reviewed_at IS NULL
-    AND (id = ANY(sqlc.arg('ids')::uuid[]) OR session_id = sqlc.narg('session_id') AND id <= sqlc.narg('through'))
+    AND (id = ANY(sqlc.arg('ids')::uuid[]) OR content_id = ANY(sqlc.arg('content_ids')::uuid[]) OR session_id = sqlc.narg('session_id') AND id <= sqlc.narg('through'))
 RETURNING session_id;
 
 -- name: ReviewAgentArtifactAt :execrows

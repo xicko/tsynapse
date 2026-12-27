@@ -9,6 +9,7 @@ import { focusRing } from '../theme/focus-ring';
 import { oneOff } from '../theme/one-off';
 
 import { reachable } from './pressable';
+import { Reveal } from './reveal';
 import { Swap } from './swap';
 import { TabLine } from './tab-line';
 import { useChosenInView } from './chosen-in-view';
@@ -34,6 +35,7 @@ type PageTabsProps<Name extends string> = {
   readonly selected: Name;
   readonly onSelect: (name: Name) => void;
   readonly instead?: ReactNode;
+  readonly isRowShown?: boolean;
   readonly waitsForPress?: boolean;
   readonly children: ReactNode;
 };
@@ -124,6 +126,7 @@ export function PageTabs<Name extends string>({
   selected,
   onSelect,
   instead,
+  isRowShown = true,
   waitsForPress = false,
   children,
 }: PageTabsProps<Name>) {
@@ -141,19 +144,21 @@ export function PageTabs<Name extends string>({
       value={selected}
       onValueChange={choose}
     >
-      <View height={rowHeight + 1} justify="flex-end">
-        <View
-          position="absolute"
-          b={0}
-          l={0}
-          r={0}
-          height={scale.line.hairline}
-          bg="$borderColor"
-        />
-        <Swap quick at={instead ? 'instead' : 'tabs'}>
-          {instead ?? <TabRow label={label} tabs={tabs} selected={selected} />}
-        </Swap>
-      </View>
+      <Reveal open={isRowShown}>
+        <View height={rowHeight + 1} justify="flex-end">
+          <View
+            position="absolute"
+            b={0}
+            l={0}
+            r={0}
+            height={scale.line.hairline}
+            bg="$borderColor"
+          />
+          <Swap quick at={instead ? 'instead' : 'tabs'}>
+            {instead ?? <TabRow label={label} tabs={tabs} selected={selected} />}
+          </Swap>
+        </View>
+      </Reveal>
       <Tabs.Content value={selected} flex={1} minH={0} tabIndex={-1}>
         {children}
       </Tabs.Content>

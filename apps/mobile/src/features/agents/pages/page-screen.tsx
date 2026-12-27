@@ -14,12 +14,14 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 
+import { useReview } from '../artifacts/artifact-queries';
 import { PageWithBar } from '../bottom-bar';
 import { closeBeside, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
 import { revealHidden } from '../text/plain-text';
 
 import { attachedIn, useAttachedNamesStore } from './attached-page';
+import { DocumentOfAgent } from './document-of-agent';
 import { PageActions } from './page-actions';
 import { usePage, usePageAt } from './page-queries';
 import { messageFrom } from './reply';
@@ -44,7 +46,7 @@ function Head({ sessionId, page }: HeadProps) {
       back="Back to the agent"
       onClose={() => closeBeside(sessionId)}
     >
-      {page ? <PageActions page={page} /> : null}
+      {page && !page.markdown ? <PageActions page={page} /> : null}
     </PageHead>
   );
 }
@@ -75,7 +77,11 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
           The computer is away. This is the page as it was the last time.
         </Text>
       ) : null}
-      <OfferedPage sessionId={sessionId} place={`/agent-pages/${page.id}`} title={page.title} />
+      {page.markdown ? (
+        <DocumentOfAgent page={page} />
+      ) : (
+        <OfferedPage sessionId={sessionId} place={`/agent-pages/${page.id}`} title={page.title} />
+      )}
     </>
   );
 }
@@ -101,6 +107,11 @@ function AttachedPage({ sessionId, attachmentId }: AttachedPageProps) {
 
 function KnownPage({ sessionId, pageId }: PageOfSession) {
   const query = usePage(pageId);
+  const isOpen = query.data !== undefined;
+  const { mutate: review } = useReview();
+  useEffect(() => {
+    if (isOpen) review({ contentIds: [pageId] });
+  }, [isOpen, review, pageId]);
   return (
     <>
       <Head sessionId={sessionId} page={query.data} />

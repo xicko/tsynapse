@@ -1,13 +1,13 @@
 const longest = 600;
 const file = 'file://';
-const ending = /\.html?(?:#[^\s#]*)?$/i;
+const ending = /\.(?:html?|md|markdown)(?:#[^\s#]*)?$/i;
 const invisible = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const otherScheme = /^(?!file:)[a-z][a-z\d+.-]+:/i;
 const noPath = /[*?"<>|{}$]/;
 const startOfAPath = /^(?:file:\/\/(?:localhost)?|~)?\/[^\s/]/i;
 const longestStart = 'file://localhost/ '.length;
 const upToTheEnding =
-  /^[^\s<>"'`|]*?\.html?(?![\p{L}\p{N}/\\]|[-_.][\p{L}\p{N}])(?:#[\p{L}\p{N}_-]+)?/iu;
+  /^[^\s<>"'`|]*?\.(?:html?|md|markdown)(?![\p{L}\p{N}/\\]|[-_.][\p{L}\p{N}])(?:#[\p{L}\p{N}_-]+)?/iu;
 
 export function namesAPage(address: string): boolean {
   if (address.length > longest || !ending.test(address) || invisible.test(address)) return false;
