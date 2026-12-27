@@ -238,6 +238,8 @@ type AgentApproval struct {
 	Questions []AgentQuestion `json:"questions,omitempty" nullable:"false"`
 	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
 
+	KeptAnswer *AgentKeptAnswer `json:"keptAnswer,omitempty" doc:"While the request is pending: the answer that waits until the computer asks again. Afterwards: an answer that never reached the agent"`
+
 	Helper *AgentHelperName `json:"helper,omitempty" doc:"The helper that asks. Missing when the agent itself does"`
 
 	Command *AgentApprovalCommand `json:"command,omitempty" doc:"The plain command that waits for a yes. Missing for everything else, and from a node that is older"`
@@ -262,6 +264,7 @@ type DecideApprovalInput struct {
 	Body struct {
 		Decision   string `json:"decision" enum:"allow,deny"`
 		Reason     string `json:"reason,omitempty" maxLength:"1000"`
+		Keep       bool   `json:"keep,omitempty" doc:"When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then"`
 		ForSession bool   `json:"forSession,omitempty" doc:"Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request"`
 
 		Always *AlwaysAllow `json:"always,omitempty" doc:"Also allow exactly this command from now on. Only with allow, only for a request with a command that may, and only from a device that may trust computers"`
@@ -318,4 +321,5 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)
 	huma.Register(api, core.Operation("get-agent-approval", http.MethodGet, "/agent-approvals/{approvalId}", tag, "Read an approval request", http.StatusOK), s.getApproval)
 	huma.Register(api, core.Operation("decide-agent-approval", http.MethodPost, "/agent-approvals/{approvalId}/decision", tag, "Allow or deny a request", http.StatusOK), s.decideApproval)
+	huma.Register(api, core.Operation("take-back-agent-answer", http.MethodDelete, "/agent-approvals/{approvalId}/decision", tag, "Take back an answer that still waits for its computer", http.StatusOK), s.removeDecision)
 }

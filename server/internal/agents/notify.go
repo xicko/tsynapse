@@ -105,6 +105,21 @@ func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSessio
 	})
 }
 
+func (s *Service) pushDropped(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
+	s.sendPush(ctx, session, func(computer string) core.Message {
+		because := "the agent on " + computer + " no longer waited for it"
+		if asked.Status == statusExpired {
+			because = computer + " was not back in time"
+		}
+		return core.Message{
+			Body:       "Your answer did not count, " + because,
+			Key:        "answer:" + asked.ID.String(),
+			Data:       map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
+			OnlyPushed: true,
+		}
+	})
+}
+
 func sessionKey(session store.AgentSession) string {
 	return "session:" + session.ID.String()
 }

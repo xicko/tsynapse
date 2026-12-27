@@ -177,7 +177,7 @@ func (c *change) beginTurn() {
 }
 
 func (c *change) end(ctx context.Context, state, detail string) error {
-	if err := c.closeApprovals(ctx, "the session ended before anybody answered"); err != nil {
+	if err := c.closeApprovals(ctx, "the session ended before an answer reached it"); err != nil {
 		return err
 	}
 	if err := c.loseHelpers(ctx, detail); err != nil {
@@ -270,8 +270,11 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	for _, approval := range made.approvals {
 		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})
 		s.waiters.wake(waiting{nodeID: made.session.NodeID, approvalID: approval.ID})
-		if approval.Status != statusPending {
+		if approval.Status != statusPending || approval.KeptAnswer != nil {
 			s.push.Withdraw(approvalKey(approval))
+		}
+		if approval.Status != statusPending && approval.KeptAnswer != nil && made.session.State != stateStopped {
+			s.pushDropped(ctx, made.session, approval)
 		}
 	}
 	if made.asked != nil {

@@ -297,7 +297,8 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 		return nil, err
 	}
 	approval, err := s.decide(ctx, caller, approvalID, answer{
-		allow:      input.Body.Decision == "allow",
+		allow:      input.Body.Decision == decisionAllow,
+		keep:       input.Body.Keep,
 		forSession: input.Body.ForSession,
 		reason:     strings.TrimSpace(storable(input.Body.Reason)),
 		answers:    answers,
@@ -306,6 +307,18 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if refusal := notGiverError(""); errors.As(err, &refusal) {
 		return nil, huma.Error403Forbidden(refusal.Error())
 	}
+	if err != nil {
+		return nil, problem(err)
+	}
+	return s.answerWithApproval(ctx, approval)
+}
+
+func (s *Service) removeDecision(ctx context.Context, input *ApprovalPathInput) (*core.Output[AgentApproval], error) {
+	approvalID, err := approvalIDFrom(input)
+	if err != nil {
+		return nil, err
+	}
+	approval, err := s.takeBackAnswer(ctx, approvalID)
 	if err != nil {
 		return nil, problem(err)
 	}
@@ -363,7 +376,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
 		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed), errors.Is(err, errUnknownTodo), errors.Is(err, errUnknownRule):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
+	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errNoKeptAnswer), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared), errors.Is(err, errWorktreeJudged),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
@@ -468,12 +481,12 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 	if approval.Helper, err = toHelperName(row.Helper); err != nil {
 		return AgentApproval{}, err
 	}
-	if approval.Command, err = toApprovalCommand(row); err != nil {
+	if approval.Answers, err = read[AgentAnswer](row.Answers); err != nil {
 		return AgentApproval{}, err
 	}
-	if row.RuleID != nil {
-		approval.RuleID = row.RuleID.String()
+	kept, err := keptIn(row)
+	if kept != nil {
+		approval.KeptAnswer = &kept.AgentKeptAnswer
 	}
-	approval.Answers, err = read[AgentAnswer](row.Answers)
 	return approval, err
 }

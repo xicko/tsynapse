@@ -370,7 +370,13 @@ RETURNING *;
 
 -- name: DecideAgentApproval :one
 UPDATE agent_approvals
-SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7, rule_id = $8
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7,
+    kept_answer = CASE WHEN $4 = '' THEN kept_answer END
+WHERE id = $1 AND status = 'pending'
+RETURNING *;
+
+-- name: KeepAgentAnswer :one
+UPDATE agent_approvals SET kept_answer = $2
 WHERE id = $1 AND status = 'pending'
 RETURNING *;
 
@@ -409,7 +415,7 @@ ORDER BY id;
 
 -- name: ListOpenAgentApprovals :many
 SELECT * FROM agent_approvals
-WHERE status = 'pending' AND expires_at > sqlc.arg('now')
+WHERE status = 'pending' AND kept_answer IS NULL AND expires_at > sqlc.arg('now')
 ORDER BY created_at, id;
 
 -- name: ListOverdueAgentApprovals :many
@@ -419,7 +425,7 @@ ORDER BY id;
 
 -- name: ListForgottenAgentApprovals :many
 SELECT * FROM agent_approvals
-WHERE status = 'pending'
+WHERE status = 'pending' AND kept_answer IS NULL
     AND expires_at > sqlc.arg('expires_after')
     AND ((reminded < 1 AND created_at <= sqlc.arg('asked_before_first')) OR (reminded < 2 AND created_at <= sqlc.arg('asked_before_second')))
 ORDER BY id;
@@ -1070,7 +1076,7 @@ SELECT manager_id::uuid AS manager_id FROM agent_projects WHERE manager_id = ANY
 SELECT session.project_id::uuid AS project_id, count(*) AS waiting
 FROM agent_approvals AS approval
 JOIN agent_sessions AS session ON session.id = approval.session_id
-WHERE approval.status = 'pending' AND session.project_id = ANY(sqlc.arg('ids')::uuid[])
+WHERE approval.status = 'pending' AND approval.kept_answer IS NULL AND session.project_id = ANY(sqlc.arg('ids')::uuid[])
 GROUP BY session.project_id;
 
 -- name: ListLastAgentMessages :many

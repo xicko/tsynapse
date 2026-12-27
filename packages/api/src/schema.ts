@@ -177,7 +177,8 @@ export interface paths {
     readonly put?: never;
     /** Allow or deny a request */
     readonly post: operations['decide-agent-approval'];
-    readonly delete?: never;
+    /** Take back an answer that still waits for its computer */
+    readonly delete: operations['take-back-agent-answer'];
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -4239,6 +4240,8 @@ export interface components {
       readonly helper?: components['schemas']['AgentHelperName'];
       /** Format: uuid */
       readonly id: string;
+      /** @description While the request is pending: the answer that waits until the computer asks again. Afterwards: an answer that never reached the agent */
+      readonly keptAnswer?: components['schemas']['AgentKeptAnswer'];
       /**
        * @description For a plan the summary is the plan in Markdown, for a question it is the whole question as text
        * @enum {string}
@@ -4784,6 +4787,17 @@ export interface components {
       /** @enum {string} */
       readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
       readonly tool?: string;
+    };
+    readonly AgentKeptAnswer: {
+      readonly answers?: readonly components['schemas']['AgentAnswer'][];
+      /** @enum {string} */
+      readonly decision: 'allow' | 'deny';
+      readonly forSession?: boolean;
+      /** Format: date-time */
+      readonly givenAt: string;
+      /** @description The device that gave it */
+      readonly givenBy: string;
+      readonly reason?: string;
     };
     readonly AgentLeftover: {
       /** @description Missing when it is on no branch */
@@ -6603,6 +6617,8 @@ export interface components {
       readonly decision: 'allow' | 'deny';
       /** @description Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request */
       readonly forSession?: boolean;
+      /** @description When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then */
+      readonly keep?: boolean;
       readonly reason?: string;
     };
     readonly DeliveryTarget: {
@@ -9706,6 +9722,7 @@ export type AgentHelper = components['schemas']['AgentHelper'];
 export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
+export type AgentKeptAnswer = components['schemas']['AgentKeptAnswer'];
 export type AgentLeftover = components['schemas']['AgentLeftover'];
 export type AgentLeftoverList = components['schemas']['AgentLeftoverList'];
 export type AgentLimit = components['schemas']['AgentLimit'];
@@ -10385,25 +10402,25 @@ export interface operations {
       };
     };
   };
-  readonly 'review-agent-artifacts': {
+  readonly 'take-back-agent-answer': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
-      readonly path?: never;
+      readonly path: {
+        readonly approvalId: string;
+      };
       readonly cookie?: never;
     };
-    readonly requestBody: {
-      readonly content: {
-        readonly 'application/json': components['schemas']['ReviewArtifactsInputBody'];
-      };
-    };
+    readonly requestBody?: never;
     readonly responses: {
-      /** @description No Content */
-      readonly 204: {
+      /** @description OK */
+      readonly 200: {
         headers: {
           readonly [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          readonly 'application/json': components['schemas']['AgentApproval'];
+        };
       };
       /** @description Error */
       readonly default: {

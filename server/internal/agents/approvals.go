@@ -107,8 +107,8 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		existing, err := made.queries.GetAgentApproval(ctx, approvalID)
 		switch {
 		case err == nil && existing.SessionID == sessionID:
-			approval = existing
-			return nil
+			approval, err = s.passKept(ctx, made, existing, tool, summary)
+			return err
 		case err == nil:
 			return nodelink.Errorf(nodelink.CodeForbidden, "the approval belongs to another session")
 		case !errors.Is(err, pgx.ErrNoRows):
@@ -178,13 +178,8 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 		return store.AgentApproval{}, err
 	}
 	ctx = context.WithoutCancel(ctx)
-	given.deviceID, given.login, given.by = caller.DeviceID, caller.Login, core.CallerName(ctx, s.devices, caller)
-	if len(given.always) > 0 {
-		err = s.checkAlways(ctx, caller, approval, given.always)
-	}
-	if err == nil {
-		approval, err = s.answer(ctx, approval, given)
-	}
+	given.deviceID, given.by, given.sender = caller.DeviceID, core.CallerName(ctx, s.devices, caller), caller
+	approval, err = s.answer(ctx, approval, given)
 	s.record(ctx, given.action(approval.Kind), approvalID.String(), outcomeOf(err))
 	s.noteUse(ctx, approval.SessionID, err)
 	return approval, err
@@ -205,12 +200,14 @@ func outcomeOf(err error) core.Outcome {
 
 type answer struct {
 	allow      bool
+	keep       bool
 	forSession bool
 	expired    bool
 	reason     string
 	deviceID   string
 	login      string
 	by         string
+	sender     identity.Caller
 	answers    []AgentAnswer
 	always     []string
 	ruleID     *uuid.UUID
@@ -272,6 +269,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		approval = current
+		isHeard := s.waiters.present(waiting{nodeID: made.session.NodeID, approvalID: current.ID})
 		isRepeated, err := given.repeats(current)
 		if err != nil {
 			return err
@@ -289,28 +287,32 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errTooLate
 			approval, err = made.expire(ctx, current)
 			return err
-		case given.allow && !s.waiters.present(waiting{nodeID: made.session.NodeID, approvalID: current.ID}):
+		case given.allow && !given.keep && !isHeard:
 			refusal = errNotAsking
 			return nil
 		}
 		if err := s.attach(ctx, made.queries, asked.SessionID, attachmentsIn(given.answers)); err != nil {
 			return err
 		}
-		if len(given.always) > 0 {
-			if given.ruleID, err = made.keepRules(ctx, current, given); err != nil {
-				return err
-			}
-		}
-		approval, err = made.settle(ctx, current.ID, given)
-		if err != nil {
+		if given.keep && !isHeard {
+			approval, err = made.keep(ctx, current.ID, given)
 			return err
 		}
-		if given.allow && current.Kind == kindPlan {
-			made.session.Plan = planApproved
-		}
-		return made.proceed(ctx, approval, given.detailOf(current.Kind))
+		approval, err = made.decide(ctx, current, given)
+		return err
 	})
 	return approval, errors.Join(err, refusal)
+}
+
+func (c *change) decide(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
+	settled, err := c.settle(ctx, asked.ID, given)
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
+	if given.allow && asked.Kind == kindPlan {
+		c.session.Plan = planApproved
+	}
+	return settled, c.proceed(ctx, settled, given.detailOf(asked.Kind))
 }
 
 func (s *Service) answerWindow(ctx context.Context) time.Duration {
@@ -350,12 +352,16 @@ func (c *change) proceed(ctx context.Context, settled store.AgentApproval, detai
 }
 
 func (c *change) expire(ctx context.Context, approval store.AgentApproval) (store.AgentApproval, error) {
-	expired, err := c.settle(ctx, approval.ID, answer{expired: true, reason: unansweredReason})
+	reason := unansweredReason
+	if approval.KeptAnswer != nil {
+		reason = cameTooLate
+	}
+	expired, err := c.settle(ctx, approval.ID, answer{expired: true, reason: reason})
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
 	waited := c.session.State == stateWaiting
-	if err := c.proceed(ctx, expired, unansweredReason); err != nil {
+	if err := c.proceed(ctx, expired, reason); err != nil {
 		return store.AgentApproval{}, err
 	}
 	if waited && c.session.State == stateIdle {

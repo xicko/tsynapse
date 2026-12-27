@@ -25,6 +25,7 @@ A session is one conversation with an agent in one folder of one computer. The h
 
 - **A permission, a question and a plan are requests of different `kind`.** They wait as long as the owner chose, are pushed, reminded of and taken back in the same way.
 - **When nobody answers, the agent stops its turn.** It does not go on after a no that nobody said.
+- **An answer waits for a computer that is away.** The node asks each open request again after a lost link, with the same id. The hub keeps the answer beside the request, which stays open, and gives it as the reply to that. So a node needs nothing new for it. When the request is gone by then, the answer is dropped and a notification says so.
 - **A yes for the session** is kept by the node and holds for exactly the same command in the same folder.
 - **"Always" is a rule of the hub** (`agents/approval_rules.go`): one command, one folder of one repository, one computer, and the login that made it. The node tells the command, the address of the repository and the folder in it, and the hub answers by itself when all of it is the same. So a rule counts for Claude Code and Codex, in every clone and worktree on that computer. `internal/commandline` reads the line and says which commands never get one.
 - **Claude Code asks in two ways,** through a `PermissionRequest` hook and through its permission host on standard input and output. The node joins both, so a request rings once. Only the host offers `AskUserQuestion` and `ExitPlanMode`.

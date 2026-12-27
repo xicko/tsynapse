@@ -499,6 +499,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "keptAnswer": {
+            "$ref": "#/components/schemas/AgentKeptAnswer",
+            "description": "While the request is pending: the answer that waits until the computer asks again. Afterwards: an answer that never reached the agent"
+          },
           "kind": {
             "description": "For a plan the summary is the plan in Markdown, for a question it is the whole question as text",
             "enum": [
@@ -1784,6 +1788,44 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AgentKeptAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAnswer"
+            },
+            "type": "array"
+          },
+          "decision": {
+            "enum": [
+              "allow",
+              "deny"
+            ],
+            "type": "string"
+          },
+          "forSession": {
+            "type": "boolean"
+          },
+          "givenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "givenBy": {
+            "description": "The device that gave it",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "givenBy",
+          "givenAt"
+        ],
         "type": "object"
       },
       "AgentLeftover": {
@@ -5979,6 +6021,10 @@
           },
           "forSession": {
             "description": "Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request",
+            "type": "boolean"
+          },
+          "keep": {
+            "description": "When the computer does not listen now, keep the answer and hand it over once it asks the same again, at the latest at expiresAt. Without it a yes is refused with 503 then",
             "type": "boolean"
           },
           "reason": {
@@ -14059,6 +14105,46 @@
       }
     },
     "/agent-approvals/{approvalId}/decision": {
+      "delete": {
+        "operationId": "take-back-agent-answer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "approvalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentApproval"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take back an answer that still waits for its computer",
+        "tags": [
+          "agents"
+        ]
+      },
       "post": {
         "operationId": "decide-agent-approval",
         "parameters": [
