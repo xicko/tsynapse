@@ -62,7 +62,7 @@ func toldByItself(told reflect.Value, reader wording.Language) bool {
 	if !told.CanSet() {
 		return false
 	}
-	chooses, isChoosing := told.Interface().(knowsItsWords)
+	chooses, isChoosing := reflect.TypeAssert[knowsItsWords](told)
 	if !isChoosing {
 		return false
 	}
@@ -107,18 +107,18 @@ func looksForOurWords(kind reflect.Type, seen map[reflect.Type]bool) bool {
 		return false
 	}
 	seen[kind] = true
-	switch kind.Kind() {
-	case reflect.Pointer, reflect.Slice:
+	if kind.Kind() == reflect.Pointer || kind.Kind() == reflect.Slice {
 		return looksForOurWords(kind.Elem(), seen)
-	case reflect.Struct:
-		if kind.Implements(reflect.TypeFor[knowsItsWords]()) {
+	}
+	if kind.Kind() != reflect.Struct {
+		return false
+	}
+	if kind.Implements(reflect.TypeFor[knowsItsWords]()) {
+		return true
+	}
+	for field := range kind.Fields() {
+		if isOurs(field) || isRead(field) && looksForOurWords(field.Type, seen) {
 			return true
-		}
-		for index := range kind.NumField() {
-			field := kind.Field(index)
-			if isOurs(field) || isRead(field) && looksForOurWords(field.Type, seen) {
-				return true
-			}
 		}
 	}
 	return false

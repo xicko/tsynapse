@@ -80,7 +80,7 @@ func knownPart(part string) Text {
 		return said
 	}
 	var each []Text
-	for _, one := range strings.Split(part, listed) {
+	for one := range strings.SplitSeq(part, listed) {
 		each = append(each, knownPart(one))
 	}
 	return Join(each, listed)
